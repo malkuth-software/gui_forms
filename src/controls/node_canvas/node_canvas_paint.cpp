@@ -51,9 +51,15 @@ constexpr std::string_view socket_class_prefix = "socket-";
 // A node's look state from its anatomy states: disabled first, then
 // selected, then under the pointer.
 [[nodiscard]] CanvasNodeState canvas_node_state(const AnatomyStateSet& states) noexcept {
-    if (states.contains(AnatomyState::disabled)) return CanvasNodeState::disabled;
-    if (states.contains(AnatomyState::selected)) return CanvasNodeState::selected;
-    if (states.contains(AnatomyState::hot)) return CanvasNodeState::hot;
+    if (states.contains(AnatomyState::disabled)) {
+        return CanvasNodeState::disabled;
+    }
+    if (states.contains(AnatomyState::selected)) {
+        return CanvasNodeState::selected;
+    }
+    if (states.contains(AnatomyState::hot)) {
+        return CanvasNodeState::hot;
+    }
     return CanvasNodeState::normal;
 }
 
@@ -67,9 +73,13 @@ constexpr std::string_view socket_class_prefix = "socket-";
 }
 
 [[nodiscard]] bool same_classes(std::span<const std::string> current, const std::vector<std::string>& kept) noexcept {
-    if (current.size() != kept.size()) return false;
+    if (current.size() != kept.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < current.size(); ++index) {
-        if (current[index] != kept[index]) return false;
+        if (current[index] != kept[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -96,7 +106,9 @@ void NodeCanvas::ensure_look() {
                            look_composite_rules_ == composite_look &&
                            look_dark_ == context.dark && look_high_contrast_ == context.high_contrast &&
                            look_back_color_ == authored && same_classes(current_classes, look_classes_);
-    if (unchanged) return;
+    if (unchanged) {
+        return;
+    }
     // Each part resolves in its own states over the canvas's colour scheme
     // and contrast; the control's own interaction state is not the parts'.
     ControlVisualContext scheme{};
@@ -106,8 +118,12 @@ void NodeCanvas::ensure_look() {
     // back_color is the per-control override of the region's colour, as
     // VirtualRowsView's is of its well; high contrast keeps the plate.
     const Color* authored_fill = authored.value();
-    if (authored_fill != nullptr && !context.high_contrast) look_.background.fill = *authored_fill;
-    if (grid_spacing_set_.present()) look_.grid.spacing = *grid_spacing_set_.value();
+    if (authored_fill != nullptr && !context.high_contrast) {
+        look_.background.fill = *authored_fill;
+    }
+    if (grid_spacing_set_.present()) {
+        look_.grid.spacing = *grid_spacing_set_.value();
+    }
     look_theme_ = &theme;
     look_inline_rules_ = inline_rules;
     look_composite_rules_ = composite_look;
@@ -193,7 +209,9 @@ const CanvasLook& NodeCanvas::node_look(std::uint32_t slot, const NodeRecord& no
     const NodeItemLook& kept = node_looks_[slot];
     const bool fresh = kept.stamp == look_stamp_ && kept.generation == node.generation &&
                        kept.ports.size() == node.ports.size();
-    if (!fresh) resolve_node_look(slot, node);
+    if (!fresh) {
+        resolve_node_look(slot, node);
+    }
     item_look_.nodes = kept.nodes;
     item_look_.headers = kept.headers;
     item_look_.titles = kept.titles;
@@ -208,7 +226,9 @@ const CanvasLook& NodeCanvas::port_look(std::uint32_t slot, const NodeRecord& no
                        node_looks_[slot].stamp == look_stamp_;
     if (!known) {
         static_cast<void>(node_look(slot, node));
-        if (slot >= node_looks_.size() || port >= node_looks_[slot].ports.size()) return item_look_;
+        if (slot >= node_looks_.size() || port >= node_looks_[slot].ports.size()) {
+            return item_look_;
+        }
     }
     const PortItemLook& parts = node_looks_[slot].ports[port];
     item_look_.ports = parts.ports;
@@ -226,7 +246,9 @@ const CanvasLook& NodeCanvas::link_look(std::uint32_t slot, const LinkRecord& li
     }
     const LinkItemLook& kept = link_looks_[slot];
     const bool fresh = kept.stamp == look_stamp_ && kept.generation == link.generation;
-    if (!fresh) resolve_link_look(slot, link);
+    if (!fresh) {
+        resolve_link_look(slot, link);
+    }
     item_look_.links = kept.links;
     item_look_.dashed_links = kept.dashed_links;
     return item_look_;
@@ -251,7 +273,9 @@ void NodeCanvas::on_paint(Painter& painter, Rect) {
     }
     ensure_caches();
     const SceneDetailLevel level = next_scene_detail_level(level_, view_.zoom, thresholds_);
-    if (level != level_) ++statistics_.level_transitions;
+    if (level != level_) {
+        ++statistics_.level_transitions;
+    }
     level_ = level;
     statistics_.level = level;
 
@@ -261,7 +285,9 @@ void NodeCanvas::on_paint(Painter& painter, Rect) {
     // assumes.
     const SpatialQueryResult found = node_index_.query(view_.rect_to_world(client), SpatialQueryMode::intersecting,
                                                        std::span<std::uint32_t>(query_.data(), query_.size()));
-    for (std::size_t index = 0U; index < found.written; ++index) visible_nodes_.push_back(query_[index]);
+    for (std::size_t index = 0U; index < found.written; ++index) {
+        visible_nodes_.push_back(query_[index]);
+    }
     std::sort(visible_nodes_.begin(), visible_nodes_.end());
 
     paint_links(painter);
@@ -298,16 +324,22 @@ void NodeCanvas::paint_links(Painter& painter) {
     const WorldRect area = world_rect_inflated(view_.rect_to_world(client_rectangle()), reach);
     const SpatialQueryResult found = link_index_.query(area, SpatialQueryMode::intersecting,
                                                        std::span<std::uint32_t>(query_.data(), query_.size()));
-    for (std::size_t index = 0U; index < found.written; ++index) visible_links_.push_back(query_[index]);
+    for (std::size_t index = 0U; index < found.written; ++index) {
+        visible_links_.push_back(query_[index]);
+    }
     std::sort(visible_links_.begin(), visible_links_.end());
     const std::size_t segments = curve_segments();
     const std::span<Point> points(link_points_.data(), link_points_.size());
     std::size_t painted = 0U;
     for (const std::uint32_t slot : visible_links_) {
-        if (slot >= links.size() || !links[slot].live) continue;
+        if (slot >= links.size() || !links[slot].live) {
+            continue;
+        }
         const LinkRecord& link = links[slot];
         const std::size_t count = link_path(slot, link, segments, points);
-        if (count < 2U) continue;
+        if (count < 2U) {
+            continue;
+        }
         statistics_.link_points_flattened += count;
         const std::span<const Point> path(link_points_.data(), count);
         const LinkId id{slot, link.generation};
@@ -318,7 +350,9 @@ void NodeCanvas::paint_links(Painter& painter) {
         // A flowing link at rest joins the flow's snapshot, its path
         // sampled down to the effect's batch.
         const bool flows = !chosen && std::binary_search(flowing_.begin(), flowing_.end(), id, link_before);
-        if (!flows || flow_view_.links.count >= maximum_flow_links) continue;
+        if (!flows || flow_view_.links.count >= maximum_flow_links) {
+            continue;
+        }
         EffectPoints& target = flow_view_.links.items[flow_view_.links.count];
         const std::size_t kept = std::min(count, maximum_effect_batch);
         for (std::size_t index = 0U; index < kept; ++index) {
@@ -347,7 +381,9 @@ void NodeCanvas::paint_flow(Painter& painter) {
     }
     flow_paints_ = flow_paints_ + 1U;
     update_flow_ambient(true);
-    if (flow_.entry() == nullptr || flow_view_.links.count == 0U) return;
+    if (flow_.entry() == nullptr || flow_view_.links.count == 0U) {
+        return;
+    }
     EffectColours colours{};
     colours.primary = link_flow_mark_colour(look_);
     flow_.set_colours(colours);
@@ -366,7 +402,9 @@ void NodeCanvas::paint_nodes(Painter& painter) {
         overview_rects_.clear();
         overview_selected_.clear();
         for (const std::uint32_t slot : visible_nodes_) {
-            if (slot >= slots.size() || !slots[slot].live) continue;
+            if (slot >= slots.size() || !slots[slot].live) {
+                continue;
+            }
             const Rect rect = view_.rect_to_view(slots[slot].bounds);
             const bool chosen = slot < selected_flags_.size() && selected_flags_[slot] != 0U;
             if (chosen) {
@@ -383,7 +421,9 @@ void NodeCanvas::paint_nodes(Painter& painter) {
         return;
     }
     for (const std::uint32_t slot : visible_nodes_) {
-        if (slot >= slots.size() || !slots[slot].live) continue;
+        if (slot >= slots.size() || !slots[slot].live) {
+            continue;
+        }
         paint_node(painter, slot, slots[slot]);
     }
     statistics_.nodes_painted += visible_nodes_.size();
@@ -397,7 +437,9 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
     const double zoom = view_.zoom;
     const double corner = node_corner_radius * zoom;
     const CanvasLook& look = node_look(slot, node);
-    if (states.contains(AnatomyState::selected)) paint_canvas_node_selection(painter, look, rect);
+    if (states.contains(AnatomyState::selected)) {
+        paint_canvas_node_selection(painter, look, rect);
+    }
     if (level_ == SceneDetailLevel::silhouette) {
         // The body alone: no header, ports, text or body callback.
         paint_canvas_node(painter, look, rect, 0.0, state);
@@ -458,15 +500,25 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
 
 CanvasPortState NodeCanvas::port_state(std::uint32_t slot, std::size_t port) const {
     const bool linking = (gesture_ == NodeCanvasGesture::link && gesture_planned_) || keyboard_link_;
-    if (!linking) return CanvasPortState::normal;
+    if (!linking) {
+        return CanvasPortState::normal;
+    }
     // The dragged link's own end, and the input it is captured by, are hot.
-    if (link_from_.node.index == slot && link_from_.port.value == port) return CanvasPortState::hot;
+    if (link_from_.node.index == slot && link_from_.port.value == port) {
+        return CanvasPortState::hot;
+    }
     std::optional<std::size_t> target{};
-    if (keyboard_link_ && keyboard_target_ < candidates_.size()) target = keyboard_target_;
-    if (!keyboard_link_ && link_hit_.present() && *link_hit_.value() < candidates_.size()) target = *link_hit_.value();
+    if (keyboard_link_ && keyboard_target_ < candidates_.size()) {
+        target = keyboard_target_;
+    }
+    if (!keyboard_link_ && link_hit_.present() && *link_hit_.value() < candidates_.size()) {
+        target = *link_hit_.value();
+    }
     if (target.has_value()) {
         const PortRef captured = candidates_[*target].port;
-        if (captured.node.index == slot && captured.port.value == port) return CanvasPortState::hot;
+        if (captured.node.index == slot && captured.port.value == port) {
+            return CanvasPortState::hot;
+        }
     }
     // The magnet's candidates take the link; any other port refuses it.
     // Candidates are looked up only on flagged nodes.
@@ -489,7 +541,9 @@ void NodeCanvas::paint_ports(Painter& painter, std::uint32_t slot, const NodeRec
     const bool full = level_ == SceneDetailLevel::full;
     const double label_size = port_label_size * zoom;
     const bool labels = full && label_size >= smallest_text;
-    if (full && label_size < smallest_text) ++statistics_.text_skipped_small;
+    if (full && label_size < smallest_text) {
+        ++statistics_.text_skipped_small;
+    }
     FontSpec label_base{};
     label_base.size = label_size;
     const FontSpec label_font = effective_font(label_base);
@@ -549,15 +603,23 @@ void NodeCanvas::paint_overlay(Painter& painter) {
         paint_canvas_knife(painter, look_, std::span<const Point>(stroke.data(), stroke.size()));
         return;
     }
-    if (!linking || graph_ == nullptr) return;
+    if (!linking || graph_ == nullptr) {
+        return;
+    }
     const NodeRecord* from_node = (*graph_).node(link_from_.node);
     const PortRecord* from_port = (*graph_).port(link_from_);
-    if (from_node == nullptr || from_port == nullptr) return;
+    if (from_node == nullptr || from_port == nullptr) {
+        return;
+    }
     // The dangling end: the captured (or keyboard-chosen) input, else the
     // pointer.
     std::optional<std::size_t> target{};
-    if (keyboard_link_ && keyboard_target_ < candidates_.size()) target = keyboard_target_;
-    if (!keyboard_link_ && link_hit_.present() && *link_hit_.value() < candidates_.size()) target = *link_hit_.value();
+    if (keyboard_link_ && keyboard_target_ < candidates_.size()) {
+        target = keyboard_target_;
+    }
+    if (!keyboard_link_ && link_hit_.present() && *link_hit_.value() < candidates_.size()) {
+        target = *link_hit_.value();
+    }
     WorldPoint end = view_.to_world(current_view_);
     SceneEdge end_edge = SceneEdge::left;
     if (target.has_value()) {
@@ -584,15 +646,21 @@ void NodeCanvas::paint_overlay(Painter& painter) {
 // -- flow motion ----------------------------------------------------------------------------
 
 bool NodeCanvas::flow_moves() const noexcept {
-    if (attached_surface_root() == nullptr || flow_.entry() == nullptr) return false;
+    if (attached_surface_root() == nullptr || flow_.entry() == nullptr) {
+        return false;
+    }
     const PresentationSettings settings = surface_presentation();
-    if (!settings.ambient_motion) return false;
+    if (!settings.ambient_motion) {
+        return false;
+    }
     return link_flow_wants_frames(flow_view_, settings.reduced_motion);
 }
 
 void NodeCanvas::update_flow_ambient(bool painting) {
     SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     MotionClock& clock = (*root).motion_clock();
     // No flowing link shown, no marks, reduced motion or the motion switch
     // off: the flow leaves the clock.
@@ -600,11 +668,15 @@ void NodeCanvas::update_flow_ambient(bool painting) {
         clock.withdraw_control_ambient(*this);
         return;
     }
-    if (!painting && !clock.control_ambient(*this)) return;
+    if (!painting && !clock.control_ambient(*this)) {
+        return;
+    }
     const FrameInterval interval = std::chrono::ceil<FrameInterval>(
         std::chrono::duration<double>(1.0 / LinkFlow::declaration.frames_per_second));
     const bool started = clock.enlist_control_ambient(*this, interval);
-    if (!started) return;
+    if (!started) {
+        return;
+    }
     // The flow starts or resumes: its time restarts, with no catch-up for
     // the pause.
     flow_.rebase(clock.now());
@@ -612,7 +684,9 @@ void NodeCanvas::update_flow_ambient(bool painting) {
 }
 
 bool NodeCanvas::on_ambient_frame(FrameTime now) {
-    if (flow_paints_ == flow_paints_seen_) return false;
+    if (flow_paints_ == flow_paints_seen_) {
+        return false;
+    }
     flow_paints_seen_ = flow_paints_;
     static_cast<void>(flow_.advance(now));
     ++statistics_.flow_frames;

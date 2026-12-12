@@ -65,12 +65,16 @@ bool window_band_options_valid(const WindowBandOptions& options) noexcept {
 
 bool window_band_texture_valid(const WindowBandTexture& texture) noexcept {
     const bool opacity = std::isfinite(texture.opacity) && texture.opacity >= 0.0 && texture.opacity <= 1.0;
-    if (!opacity) return false;
+    if (!opacity) {
+        return false;
+    }
     switch (texture.source) {
     case WindowBandTextureSource::procedural: break;
     case WindowBandTextureSource::finish:
         // The glint's cost is refused over a window's strips.
-        if (texture.finish.kind == FinishKind::glint) return false;
+        if (texture.finish.kind == FinishKind::glint) {
+            return false;
+        }
         break;
     default: return false;
     }
@@ -119,7 +123,9 @@ void Window::declare_band(const WindowBandOptions& options) {
 
 void Window::undeclare_band() {
     require_root_thread("band removal");
-    if (!owned_band().declared) return;
+    if (!owned_band().declared) {
+        return;
+    }
     owned_band().declared = false;
     refresh_band();
 }
@@ -131,7 +137,9 @@ void Window::set_band_appearance(const WindowBandAppearance& appearance) {
             "GUI.Forms band appearance needs a known state and role, a finite frequency not below 0 and a valid "
             "texture");
     }
-    if (owned_band().appearance == appearance) return;
+    if (owned_band().appearance == appearance) {
+        return;
+    }
     owned_band().appearance = appearance;
     refresh_band();
 }
@@ -163,7 +171,9 @@ WindowShapingReport Window::shaping_report() const {
     report.full_screen = owned_band().full_screen;
     report.preference = owned_band().corner_preference;
     report.corners = owned_band().corners;
-    if (owned_host_services() == nullptr) return report;
+    if (owned_host_services() == nullptr) {
+        return report;
+    }
     const HostServicesSnapshot services = (*owned_host_services()).snapshot();
     const HostCapabilities& capabilities = services.capabilities;
     report.host_attached = true;
@@ -184,7 +194,9 @@ void Window::report_native_window_state(NativeWindowState state) {
     const bool full_screen = state == NativeWindowState::full_screen;
     // Minimised is a model state: the window rests while it holds.
     set_native_window_state(state);
-    if (owned_band().full_screen == full_screen) return;
+    if (owned_band().full_screen == full_screen) {
+        return;
+    }
     owned_band().full_screen = full_screen;
     refresh_band();
 }
@@ -193,8 +205,12 @@ void Window::set_corner_preference(WindowCornerPreference preference) {
     require_root_thread("corner preference");
     const bool known = preference == WindowCornerPreference::system || preference == WindowCornerPreference::square ||
                        preference == WindowCornerPreference::round;
-    if (!known) throw std::invalid_argument("GUI.Forms corner preference is not a WindowCornerPreference");
-    if (owned_band().corner_preference == preference) return;
+    if (!known) {
+        throw std::invalid_argument("GUI.Forms corner preference is not a WindowCornerPreference");
+    }
+    if (owned_band().corner_preference == preference) {
+        return;
+    }
     owned_band().corner_preference = preference;
     apply_corner_preference();
 }
@@ -202,7 +218,9 @@ void Window::set_corner_preference(WindowCornerPreference preference) {
 void Window::set_system_border_colour(stxlib::Optional<Color> colour) {
     require_root_thread("system border color");
     system_border_colour_ = colour;
-    if (owned_host_services() != nullptr) static_cast<void>((*owned_host_services()).apply_system_border_colour(colour));
+    if (owned_host_services() != nullptr) {
+        static_cast<void>((*owned_host_services()).apply_system_border_colour(colour));
+    }
 }
 
 void Window::apply_corner_preference() {
@@ -215,7 +233,9 @@ void Window::apply_corner_preference() {
         const HostWindowCornersResult applied = (*owned_host_services()).apply_window_corners(owned_band().corner_preference);
         report = applied.report;
     }
-    if (report == owned_band().corners) return;
+    if (report == owned_band().corners) {
+        return;
+    }
     // The old corners' reach and the new: each repaints its strips.
     damage_band_strips(owned_band().reserved);
     owned_band().corners = report;

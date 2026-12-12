@@ -30,13 +30,19 @@ namespace {
 // letters can fold to ".png", so an ASCII lowering is the same test, and it
 // allocates nothing (STXC A5).
 [[nodiscard]] bool ends_with_png(std::string_view name) noexcept {
-    if (name.size() < 4U) return false;
+    if (name.size() < 4U) {
+        return false;
+    }
     const std::string_view tail = text_slice(name, name.size() - 4U);
     constexpr std::string_view expected = ".png";
     for (std::size_t index = 0U; index < expected.size(); ++index) {
         unsigned char byte = static_cast<unsigned char>(tail[index]);
-        if (byte >= 'A' && byte <= 'Z') byte = static_cast<unsigned char>(byte - 'A' + 'a');
-        if (byte != static_cast<unsigned char>(expected[index])) return false;
+        if (byte >= 'A' && byte <= 'Z') {
+            byte = static_cast<unsigned char>(byte - 'A' + 'a');
+        }
+        if (byte != static_cast<unsigned char>(expected[index])) {
+            return false;
+        }
     }
     return true;
 }
@@ -58,16 +64,24 @@ struct WordOccurrence final {
 
 struct OccurrenceOrder final {
     bool operator()(const WordOccurrence& left, const WordOccurrence& right) const noexcept {
-        if (left.word != right.word) return left.word < right.word;
-        if (left.record != right.record) return left.record < right.record;
+        if (left.word != right.word) {
+            return left.word < right.word;
+        }
+        if (left.record != right.record) {
+            return left.record < right.record;
+        }
         return left.in_title && !right.in_title;
     }
 };
 
 struct KeywordOrder final {
     bool operator()(const HelpKeywordEntry& left, const HelpKeywordEntry& right) const noexcept {
-        if (left.folded != right.folded) return left.folded < right.folded;
-        if (left.subkeyword != right.subkeyword) return left.subkeyword < right.subkeyword;
+        if (left.folded != right.folded) {
+            return left.folded < right.folded;
+        }
+        if (left.subkeyword != right.subkeyword) {
+            return left.subkeyword < right.subkeyword;
+        }
         return left.record < right.record;
     }
 };
@@ -126,7 +140,9 @@ bool check_body(std::string_view stable_id, std::string_view body, const std::ve
         entry.target = image.source;
         links.push_back(std::move(entry));
     }
-    if (passed) markdown_plain_text(document, plain);
+    if (passed) {
+        markdown_plain_text(document, plain);
+    }
     return passed;
 }
 
@@ -182,7 +198,9 @@ struct SectionReader final {
     std::size_t offset{};
 
     [[nodiscard]] bool unsigned_value(std::size_t width, std::uint64_t& value) noexcept {
-        if (bytes.size() - offset < width) return false;
+        if (bytes.size() - offset < width) {
+            return false;
+        }
         value = 0U;
         for (std::size_t index = 0U; index < width; ++index) {
             value |= static_cast<std::uint64_t>(std::to_integer<std::uint8_t>(bytes[offset + index])) << (8U * index);
@@ -192,27 +210,37 @@ struct SectionReader final {
     }
     [[nodiscard]] bool u8(std::uint8_t& value) noexcept {
         std::uint64_t read = 0U;
-        if (!unsigned_value(1U, read)) return false;
+        if (!unsigned_value(1U, read)) {
+            return false;
+        }
         value = static_cast<std::uint8_t>(read);
         return true;
     }
     [[nodiscard]] bool u16(std::uint16_t& value) noexcept {
         std::uint64_t read = 0U;
-        if (!unsigned_value(2U, read)) return false;
+        if (!unsigned_value(2U, read)) {
+            return false;
+        }
         value = static_cast<std::uint16_t>(read);
         return true;
     }
     [[nodiscard]] bool u32(std::uint32_t& value) noexcept {
         std::uint64_t read = 0U;
-        if (!unsigned_value(4U, read)) return false;
+        if (!unsigned_value(4U, read)) {
+            return false;
+        }
         value = static_cast<std::uint32_t>(read);
         return true;
     }
     [[nodiscard]] bool u64(std::uint64_t& value) noexcept { return unsigned_value(8U, value); }
     [[nodiscard]] bool text(std::string& value) {
         std::uint32_t length = 0U;
-        if (!u32(length)) return false;
-        if (bytes.size() - offset < length) return false;
+        if (!u32(length)) {
+            return false;
+        }
+        if (bytes.size() - offset < length) {
+            return false;
+        }
         value.assign(stxlib::byte_view<const char>(bytes.data() + offset), length);
         offset += length;
         const Utf8ValidationResult validation = validate_utf8(value);
@@ -221,8 +249,12 @@ struct SectionReader final {
     // A count that the remaining bytes could hold at `minimum_size` bytes an
     // entry and that `limit` allows.
     [[nodiscard]] bool count(std::uint32_t& value, std::size_t minimum_size, std::size_t limit) noexcept {
-        if (!u32(value)) return false;
-        if (value > limit) return false;
+        if (!u32(value)) {
+            return false;
+        }
+        if (value > limit) {
+            return false;
+        }
         return static_cast<std::size_t>(value) <= (bytes.size() - offset) / minimum_size;
     }
     [[nodiscard]] bool done() const noexcept { return offset == bytes.size(); }
@@ -265,14 +297,18 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
 }
 
 [[nodiscard]] bool read_header(SectionReader& reader, HelpBookSection& section) {
-    if (!reader.text(section.language)) return false;
+    if (!reader.text(section.language)) {
+        return false;
+    }
     return reader.u64(section.catalog_revision);
 }
 
 [[nodiscard]] bool read_records(SectionReader& reader, const HelpBookReadLimits& limits, HelpBookSection& section) {
     std::uint32_t count = 0U;
     // Six empty strings, a node and a flag: 29 bytes at least.
-    if (!reader.count(count, 29U, limits.maximum_records)) return false;
+    if (!reader.count(count, 29U, limits.maximum_records)) {
+        return false;
+    }
     section.records.resize(count);
     for (HelpBookRecord& record : section.records) {
         std::uint8_t fallback = 0U;
@@ -281,18 +317,24 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
             !reader.u32(record.contents_node) || !reader.u8(fallback)) {
             return false;
         }
-        if (fallback > 1U || !valid_stable_id(record.stable_id)) return false;
+        if (fallback > 1U || !valid_stable_id(record.stable_id)) {
+            return false;
+        }
         record.fallback = fallback == 1U;
     }
     for (std::size_t index = 1U; index < section.records.size(); ++index) {
-        if (!(section.records[index - 1U].stable_id < section.records[index].stable_id)) return false;
+        if (!(section.records[index - 1U].stable_id < section.records[index].stable_id)) {
+            return false;
+        }
     }
     return true;
 }
 
 [[nodiscard]] bool read_contents(SectionReader& reader, const HelpBookReadLimits& limits, HelpContentsTree& contents) {
     std::uint32_t count = 0U;
-    if (!reader.count(count, 17U, limits.maximum_records)) return false;
+    if (!reader.count(count, 17U, limits.maximum_records)) {
+        return false;
+    }
     contents.nodes.resize(count);
     for (std::size_t index = 0U; index < contents.nodes.size(); ++index) {
         HelpContentsNode& node = contents.nodes[index];
@@ -301,70 +343,102 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
             !reader.u32(node.depth) || !reader.u8(topic)) {
             return false;
         }
-        if (topic > 1U || !valid_stable_id(node.stable_id)) return false;
+        if (topic > 1U || !valid_stable_id(node.stable_id)) {
+            return false;
+        }
         node.topic = topic == 1U;
         // Preorder: a parent comes first and is one level up.
         if (node.parent == help_no_parent) {
-            if (node.depth != 0U) return false;
+            if (node.depth != 0U) {
+                return false;
+            }
         } else if (node.parent >= index || contents.nodes[node.parent].depth + 1U != node.depth) {
             return false;
         }
     }
     std::uint32_t line_count = 0U;
-    if (!reader.count(line_count, 16U, limits.maximum_entries)) return false;
+    if (!reader.count(line_count, 16U, limits.maximum_entries)) {
+        return false;
+    }
     contents.lines.resize(line_count);
     for (HelpContentsLine& line : contents.lines) {
         if (!reader.u32(line.page) || !reader.text(line.stable_id) || !reader.text(line.title) ||
             !reader.text(line.help_line)) {
             return false;
         }
-        if (line.page >= contents.nodes.size() || !valid_stable_id(line.stable_id)) return false;
+        if (line.page >= contents.nodes.size() || !valid_stable_id(line.stable_id)) {
+            return false;
+        }
     }
     return true;
 }
 
 [[nodiscard]] bool read_keywords(SectionReader& reader, const HelpBookReadLimits& limits, HelpBookSection& section) {
     std::uint32_t count = 0U;
-    if (!reader.count(count, 16U, limits.maximum_entries)) return false;
+    if (!reader.count(count, 16U, limits.maximum_entries)) {
+        return false;
+    }
     section.keywords.resize(count);
     for (HelpKeywordEntry& entry : section.keywords) {
         if (!reader.text(entry.folded) || !reader.text(entry.keyword) || !reader.text(entry.subkeyword) ||
             !reader.u32(entry.record)) {
             return false;
         }
-        if (entry.record >= section.records.size()) return false;
+        if (entry.record >= section.records.size()) {
+            return false;
+        }
     }
     const KeywordOrder order{};
     for (std::size_t index = 1U; index < section.keywords.size(); ++index) {
-        if (order(section.keywords[index], section.keywords[index - 1U])) return false;
+        if (order(section.keywords[index], section.keywords[index - 1U])) {
+            return false;
+        }
     }
     return true;
 }
 
 [[nodiscard]] bool read_terms(SectionReader& reader, const HelpBookReadLimits& limits, HelpBookSection& section) {
     std::uint32_t count = 0U;
-    if (!reader.count(count, 12U, limits.maximum_entries)) return false;
+    if (!reader.count(count, 12U, limits.maximum_entries)) {
+        return false;
+    }
     section.terms.resize(count);
     for (HelpSearchTerm& term : section.terms) {
-        if (!reader.text(term.term) || !reader.u32(term.first_posting) || !reader.u32(term.posting_count)) return false;
+        if (!reader.text(term.term) || !reader.u32(term.first_posting) || !reader.u32(term.posting_count)) {
+            return false;
+        }
     }
     std::uint32_t posting_count = 0U;
-    if (!reader.count(posting_count, 9U, limits.maximum_entries)) return false;
+    if (!reader.count(posting_count, 9U, limits.maximum_entries)) {
+        return false;
+    }
     section.postings.resize(posting_count);
     for (HelpSearchPosting& posting : section.postings) {
         std::uint8_t in_title = 0U;
-        if (!reader.u32(posting.record) || !reader.u32(posting.count) || !reader.u8(in_title)) return false;
-        if (in_title > 1U || posting.record >= section.records.size()) return false;
+        if (!reader.u32(posting.record) || !reader.u32(posting.count) || !reader.u8(in_title)) {
+            return false;
+        }
+        if (in_title > 1U || posting.record >= section.records.size()) {
+            return false;
+        }
         posting.in_title = in_title == 1U;
     }
     for (std::size_t index = 0U; index < section.terms.size(); ++index) {
         const HelpSearchTerm& term = section.terms[index];
-        if (term.term.empty()) return false;
-        if (index > 0U && !(section.terms[index - 1U].term < term.term)) return false;
+        if (term.term.empty()) {
+            return false;
+        }
+        if (index > 0U && !(section.terms[index - 1U].term < term.term)) {
+            return false;
+        }
         const std::uint64_t end = static_cast<std::uint64_t>(term.first_posting) + term.posting_count;
-        if (term.posting_count == 0U || end > section.postings.size()) return false;
+        if (term.posting_count == 0U || end > section.postings.size()) {
+            return false;
+        }
         for (std::uint64_t posting = term.first_posting + 1U; posting < end; ++posting) {
-            if (!(section.postings[posting - 1U].record < section.postings[posting].record)) return false;
+            if (!(section.postings[posting - 1U].record < section.postings[posting].record)) {
+                return false;
+            }
         }
     }
     return true;
@@ -372,7 +446,9 @@ void write_contents(SectionWriter& writer, const HelpContentsTree& contents) {
 
 [[nodiscard]] bool read_links(SectionReader& reader, const HelpBookReadLimits& limits, HelpBookSection& section) {
     std::uint32_t count = 0U;
-    if (!reader.count(count, 13U, limits.maximum_entries)) return false;
+    if (!reader.count(count, 13U, limits.maximum_entries)) {
+        return false;
+    }
     section.links.resize(count);
     for (HelpLinkEntry& link : section.links) {
         std::uint8_t kind = 0U;
@@ -430,7 +506,9 @@ stxlib::Optional<std::size_t> HelpBookSection::find(std::string_view stable_id) 
             high = middle;
         }
     }
-    if (low < records.size() && records[low].stable_id == stable_id) return stxlib::Optional<std::size_t>::of(low);
+    if (low < records.size() && records[low].stable_id == stable_id) {
+        return stxlib::Optional<std::size_t>::of(low);
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 
@@ -479,14 +557,20 @@ struct DecodedPoint final {
     } else {
         return result;
     }
-    if (text.size() < length) return result;
+    if (text.size() < length) {
+        return result;
+    }
     for (std::size_t index = 1U; index < length; ++index) {
         const unsigned char next = static_cast<unsigned char>(text[index]);
-        if ((next & 0xC0U) != 0x80U) return result;
+        if ((next & 0xC0U) != 0x80U) {
+            return result;
+        }
         point = (point << 6U) | (next & 0x3FU);
     }
     const bool surrogate = point >= 0xD800U && point <= 0xDFFFU;
-    if (point < minimum || point > 0x10FFFFU || surrogate) return result;
+    if (point < minimum || point > 0x10FFFFU || surrogate) {
+        return result;
+    }
     result.code_point = point;
     result.length = length;
     return result;
@@ -536,10 +620,16 @@ void split_help_words(std::string_view text, std::vector<std::string_view>& word
     words.clear();
     std::size_t index = 0U;
     while (index < text.size()) {
-        while (index < text.size() && !word_byte(static_cast<unsigned char>(text[index]))) ++index;
+        while (index < text.size() && !word_byte(static_cast<unsigned char>(text[index]))) {
+            ++index;
+        }
         const std::size_t begin = index;
-        while (index < text.size() && word_byte(static_cast<unsigned char>(text[index]))) ++index;
-        if (index > begin) words.push_back(text.substr(begin, index - begin));
+        while (index < text.size() && word_byte(static_cast<unsigned char>(text[index]))) {
+            ++index;
+        }
+        if (index > begin) {
+            words.push_back(text.substr(begin, index - begin));
+        }
     }
 }
 
@@ -550,7 +640,9 @@ HelpLinkTarget classify_help_link(std::string_view destination, std::string_view
     if (valid_stable_id(identity)) {
         target.kind = title == "popup" ? HelpLinkKind::popup : HelpLinkKind::topic;
         target.target = std::string(identity);
-        if (hash != std::string_view::npos) target.fragment = std::string(destination.substr(hash + 1U));
+        if (hash != std::string_view::npos) {
+            target.fragment = std::string(destination.substr(hash + 1U));
+        }
         return target;
     }
     target.kind = HelpLinkKind::external;
@@ -570,7 +662,9 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
     catalog.collect_ids(ids);
     // Every record and every node of the structure may be a link target.
     std::vector<std::string> known_ids = ids;
-    for (const HelpSkeletonNode& node : skeleton) known_ids.push_back(node.stable_id);
+    for (const HelpSkeletonNode& node : skeleton) {
+        known_ids.push_back(node.stable_id);
+    }
     std::sort(known_ids.begin(), known_ids.end());
     const std::vector<std::string>::iterator known_end = std::unique(known_ids.begin(), known_ids.end());
     known_ids.erase(known_end, known_ids.end());
@@ -621,9 +715,15 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
         }
         HelpRecordEntry entry{};
         entry.stable_id = stable_id;
-        if (!record.title.empty()) entry.title.set(record.title);
-        if (!record.help_line.empty()) entry.help_line.set(record.help_line);
-        if (!record.help.empty()) entry.help.set(record.help);
+        if (!record.title.empty()) {
+            entry.title.set(record.title);
+        }
+        if (!record.help_line.empty()) {
+            entry.help_line.set(record.help_line);
+        }
+        if (!record.help.empty()) {
+            entry.help.set(record.help);
+        }
         shown.put(std::move(entry));
         section.records.push_back(std::move(record));
     }
@@ -631,13 +731,19 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
     build_help_contents(skeleton, topics, effective, section.contents);
     for (std::size_t node = 0U; node < section.contents.nodes.size(); ++node) {
         const stxlib::Optional<std::size_t> record = section.find(section.contents.nodes[node].stable_id);
-        if (record.present()) section.records[(*record.value())].contents_node = static_cast<std::uint32_t>(node);
+        if (record.present()) {
+            section.records[(*record.value())].contents_node = static_cast<std::uint32_t>(node);
+        }
     }
 
     for (std::size_t index = 0U; index < section.records.size(); ++index) {
         const HelpBookRecord& record = section.records[index];
-        if (record.keywords.empty()) continue;
-        if (!parse_help_keywords(record.keywords, parsed_keywords)) continue;
+        if (record.keywords.empty()) {
+            continue;
+        }
+        if (!parse_help_keywords(record.keywords, parsed_keywords)) {
+            continue;
+        }
         for (HelpKeyword& keyword : parsed_keywords) {
             HelpKeywordEntry entry{};
             fold_help_text(keyword.keyword, entry.folded);
@@ -659,9 +765,13 @@ HelpBookCompileResult compile_helpbook_section(const HelpCatalog& catalog, std::
         const std::uint32_t record = static_cast<std::uint32_t>(index);
         fold_help_text(section.records[index].title, folded_titles[index]);
         split_help_words(folded_titles[index], words);
-        for (const std::string_view word : words) occurrences.push_back(WordOccurrence{word, record, true});
+        for (const std::string_view word : words) {
+            occurrences.push_back(WordOccurrence{word, record, true});
+        }
         split_help_words(section.records[index].folded_text, words);
-        for (const std::string_view word : words) occurrences.push_back(WordOccurrence{word, record, false});
+        for (const std::string_view word : words) {
+            occurrences.push_back(WordOccurrence{word, record, false});
+        }
     }
     std::sort(occurrences.begin(), occurrences.end(), OccurrenceOrder{});
     std::size_t position = 0U;
@@ -787,14 +897,23 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
         reader.offset += static_cast<std::size_t>(length);
         // A later version of a known sub-section is skipped like an unknown
         // one; the required ones are then missing and the section is refused.
-        if (version != sub_section_version) continue;
+        if (version != sub_section_version) {
+            continue;
+        }
         bool* seen = nullptr;
-        if (tag == tag_header) seen = &seen_header;
-        else if (tag == tag_records) seen = &seen_records;
-        else if (tag == tag_contents) seen = &seen_contents;
-        else if (tag == tag_keywords) seen = &seen_keywords;
-        else if (tag == tag_terms) seen = &seen_terms;
-        else if (tag == tag_links) seen = &seen_links;
+        if (tag == tag_header) {
+            seen = &seen_header;
+        } else if (tag == tag_records) {
+            seen = &seen_records;
+        } else if (tag == tag_contents) {
+            seen = &seen_contents;
+        } else if (tag == tag_keywords) {
+            seen = &seen_keywords;
+        } else if (tag == tag_terms) {
+            seen = &seen_terms;
+        } else if (tag == tag_links) {
+            seen = &seen_links;
+        }
         if (seen != nullptr) {
             if (*seen) {
                 malformed = true;
@@ -821,7 +940,9 @@ HelpBookReadResult read_helpbook_section(std::span<const std::byte> bytes, const
         } else {
             continue;
         }
-        if (!read || !part.done()) malformed = true;
+        if (!read || !part.done()) {
+            malformed = true;
+        }
     }
     if (malformed || !has_header || !has_records || !has_contents) {
         result.error = HelpBookReadError::malformed;

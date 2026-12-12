@@ -142,7 +142,9 @@ struct ChildTrackCapability {
     static void assign(ChildTrackCapability& capability, const Control& child, stxlib::Optional<std::uint32_t> value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(child, value);
-        if (!container.replace_child_track(child, value)) return;
+        if (!container.replace_child_track(child, value)) {
+            return;
+        }
         container.written(child);
     }
 

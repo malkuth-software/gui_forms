@@ -33,7 +33,9 @@ struct FlexPanelDirectionCapability {
     static void assign(FlexPanelDirectionCapability& capability, FlexDirection incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.flex_direction), incoming);
-        if (!capability.flex_direction.replace(std::move(incoming))) return;
+        if (!capability.flex_direction.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.flex_direction));
     }
 };
@@ -46,7 +48,9 @@ struct FlexPanelWrapCapability {
     static void assign(FlexPanelWrapCapability& capability, FlexWrap incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.flex_wrap), incoming);
-        if (!capability.flex_wrap.replace(std::move(incoming))) return;
+        if (!capability.flex_wrap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.flex_wrap));
     }
 };
@@ -59,7 +63,9 @@ struct FlexPanelJustifyContentCapability {
     static void assign(FlexPanelJustifyContentCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.justify_content), incoming);
-        if (!capability.justify_content.replace(std::move(incoming))) return;
+        if (!capability.justify_content.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.justify_content));
     }
 };
@@ -72,7 +78,9 @@ struct FlexPanelAlignContentCapability {
     static void assign(FlexPanelAlignContentCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.align_content), incoming);
-        if (!capability.align_content.replace(std::move(incoming))) return;
+        if (!capability.align_content.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.align_content));
     }
 };
@@ -85,7 +93,9 @@ struct FlexPanelAlignItemsCapability {
     static void assign(FlexPanelAlignItemsCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.align_items), incoming);
-        if (!capability.align_items.replace(std::move(incoming))) return;
+        if (!capability.align_items.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.align_items));
     }
 };
@@ -98,7 +108,9 @@ struct FlexPanelRowGapCapability {
     static void assign(FlexPanelRowGapCapability& capability, LengthPercentage incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_gap), incoming);
-        if (!capability.row_gap.replace(std::move(incoming))) return;
+        if (!capability.row_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_gap));
     }
 };
@@ -111,7 +123,9 @@ struct FlexPanelColumnGapCapability {
     static void assign(FlexPanelColumnGapCapability& capability, LengthPercentage incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_gap), incoming);
-        if (!capability.column_gap.replace(std::move(incoming))) return;
+        if (!capability.column_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_gap));
     }
 };

@@ -63,9 +63,10 @@ bool direct_manipulation_allowed(const char *variable) noexcept {
 }
 
 bool direct_manipulation_wanted(bool allowed, bool requested, bool engaged, bool running) noexcept {
-  if (!allowed)
-    return false;
-  const bool wanted = requested || (engaged && running);
+  if (!allowed) {
+        return false;
+    }
+    const bool wanted = requested || (engaged && running);
   return wanted;
 }
 
@@ -75,17 +76,19 @@ ManipulationReport manipulation_transform(ManipulationTracker &tracker, double s
   ManipulationReport report{};
   const bool usable = std::isfinite(scale) && scale > 0.0 && std::isfinite(device_offset.x) &&
                       std::isfinite(device_offset.y);
-  if (!usable)
-    return report;
-  const double previous_scale = tracker.scale > 0.0 ? tracker.scale : 1.0;
+  if (!usable) {
+        return report;
+    }
+    const double previous_scale = tracker.scale > 0.0 ? tracker.scale : 1.0;
   const Point previous_offset = tracker.offset;
   tracker.scale = scale;
   tracker.offset = device_offset;
   // A report outside a gesture (the reset's own update) only moves the
   // baseline; so does one after a pinch's fingers left.
-  if (!tracker.running || tracker.finished)
-    return report;
-  const double pixels = std::isfinite(window_scale) && window_scale > 0.0 ? window_scale : 1.0;
+  if (!tracker.running || tracker.finished) {
+        return report;
+    }
+    const double pixels = std::isfinite(window_scale) && window_scale > 0.0 ? window_scale : 1.0;
   const double change = scale / previous_scale;
   // The change in window space, y -> change * y + (offset - change *
   // previous offset), as a scale about the focal point plus the fingers'
@@ -115,9 +118,10 @@ ManipulationReport manipulation_transform(ManipulationTracker &tracker, double s
     report.gesture.translation = travel;
     return report;
   }
-  if (travel.x == 0.0 && travel.y == 0.0)
-    return report;
-  const WheelPhase phase = tracker.inertia ? WheelPhase::momentum
+  if (travel.x == 0.0 && travel.y == 0.0) {
+        return report;
+    }
+    const WheelPhase phase = tracker.inertia ? WheelPhase::momentum
                            : tracker.panned ? WheelPhase::changed
                                             : WheelPhase::began;
   tracker.panned = true;
@@ -132,9 +136,10 @@ ManipulationReport manipulation_status(ManipulationTracker &tracker, Manipulatio
   switch (status) {
   case ManipulationStatus::running:
     // Fingers down again during a pan's inertia start a new gesture.
-    if (tracker.running && tracker.inertia)
-      close_gesture(tracker, report, focal, modifiers, timestamp_nanoseconds);
-    if (!tracker.running) {
+    if (tracker.running && tracker.inertia) {
+            close_gesture(tracker, report, focal, modifiers, timestamp_nanoseconds);
+        }
+        if (!tracker.running) {
       tracker.running = true;
       tracker.pinching = false;
       tracker.finished = false;
@@ -143,9 +148,10 @@ ManipulationReport manipulation_status(ManipulationTracker &tracker, Manipulatio
     }
     break;
   case ManipulationStatus::inertia:
-    if (!tracker.running)
-      break;
-    tracker.inertia = true;
+    if (!tracker.running) {
+            break;
+        }
+        tracker.inertia = true;
     if (tracker.pinching && !tracker.finished) {
       // A pinch has no inertia: the fingers left, the pinch ended.
       report.has_gesture = true;

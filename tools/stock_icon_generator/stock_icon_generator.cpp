@@ -72,7 +72,9 @@ struct SourceBefore final {
 std::vector<char> read_file(const std::filesystem::path& path) {
     const std::optional<std::vector<std::byte>> read =
         gui_forms::platform::read_file_bytes(path, std::numeric_limits<std::size_t>::max());
-    if (!read.has_value()) throw GeneratorError(path.string() + ": cannot be read");
+    if (!read.has_value()) {
+        throw GeneratorError(path.string() + ": cannot be read");
+    }
     const char* const first = stxlib::byte_view<const char>((*read).data());
     std::vector<char> contents(first, first + (*read).size());
     return contents;
@@ -82,13 +84,17 @@ std::vector<Source> list_sources(const std::filesystem::path& source) {
     std::vector<Source> sources;
     for (const std::string_view directory : variant_directories) {
         const std::filesystem::path folder = source / std::filesystem::path(directory);
-        if (!gui_forms::platform::names_directory(folder)) throw GeneratorError(folder.string() + " is missing");
+        if (!gui_forms::platform::names_directory(folder)) {
+            throw GeneratorError(folder.string() + " is missing");
+        }
         std::vector<gui_forms::platform::ListedEntry> entries{};
         if (!gui_forms::platform::list_directory_entries(folder, entries)) {
             throw GeneratorError(folder.string() + " cannot be listed");
         }
         for (const gui_forms::platform::ListedEntry& entry : entries) {
-            if (entry.path.extension().string() != ".svg") continue;
+            if (entry.path.extension().string() != ".svg") {
+                continue;
+            }
             Source found{};
             found.name = std::string(directory) + "/" + entry.path.stem().string();
             found.path = folder / entry.path.filename();
@@ -113,7 +119,9 @@ std::vector<std::byte> build_pack(const std::vector<Source>& sources) {
         }
         const stx_svg::Diagnostics& diagnostics = owned.drawing().diagnostics();
         for (std::size_t kind = 0U; kind < stx_svg::skipped_kinds; ++kind) {
-            if (diagnostics.counts[kind] == 0U) continue;
+            if (diagnostics.counts[kind] == 0U) {
+                continue;
+            }
             throw GeneratorError(source.path.string() + ": skipped " +
                                  std::string(stx_svg::skipped_name(static_cast<stx_svg::Skipped>(kind))));
         }
@@ -121,7 +129,9 @@ std::vector<std::byte> build_pack(const std::vector<Source>& sources) {
         for (const stx_svg::Draw& draw : owned.drawing().draws()) {
             draws = draws || draw.kind == stx_svg::DrawKind::fill || draw.kind == stx_svg::DrawKind::stroke;
         }
-        if (!draws) throw GeneratorError(source.path.string() + ": draws nothing");
+        if (!draws) {
+            throw GeneratorError(source.path.string() + ": draws nothing");
+        }
         drawings.push_back(std::move(owned));
     }
     std::vector<stx_svg::PackInput> inputs;
@@ -130,7 +140,9 @@ std::vector<std::byte> build_pack(const std::vector<Source>& sources) {
         inputs.push_back(stx_svg::PackInput{sources[index].name, drawings[index].drawing().bytes()});
     }
     std::vector<std::byte> pack;
-    if (!stx_svg::write_pack(inputs, pack)) throw GeneratorError("the pack cannot be written (a repeated name?)");
+    if (!stx_svg::write_pack(inputs, pack)) {
+        throw GeneratorError("the pack cannot be written (a repeated name?)");
+    }
     return pack;
 }
 
@@ -145,8 +157,12 @@ struct VariantRow final {
 
 struct VariantRowBefore final {
     bool operator()(const VariantRow& left, const VariantRow& right) const noexcept {
-        if (left.name != right.name) return left.name < right.name;
-        if (left.style != right.style) return left.style < right.style;
+        if (left.name != right.name) {
+            return left.name < right.name;
+        }
+        if (left.style != right.style) {
+            return left.style < right.style;
+        }
         return left.grid < right.grid;
     }
 };
@@ -156,7 +172,9 @@ struct VariantRowBefore final {
 void index_pack(const std::vector<std::byte>& pack, std::vector<std::string>& names, std::vector<VariantRow>& rows) {
     stx_svg::OpenError error{};
     const stx_svg::Pack opened = stx_svg::Pack::open(pack, error);
-    if (!opened.valid()) throw GeneratorError("the written pack does not open");
+    if (!opened.valid()) {
+        throw GeneratorError("the written pack does not open");
+    }
     struct Split final {
         std::string name{};
         VariantRow row{};
@@ -178,7 +196,9 @@ void index_pack(const std::vector<std::byte>& pack, std::vector<std::string>& na
     }
     std::sort(names.begin(), names.end());
     names.erase(std::unique(names.begin(), names.end()), names.end());
-    if (names.size() > 0xFFFFU || opened.count() > 0xFFFFU) throw GeneratorError("more than 65535 icons");
+    if (names.size() > 0xFFFFU || opened.count() > 0xFFFFU) {
+        throw GeneratorError("more than 65535 icons");
+    }
     for (Split& item : split) {
         const std::vector<std::string>::const_iterator at = std::lower_bound(names.cbegin(), names.cend(), item.name);
         item.row.name = static_cast<std::uint32_t>(at - names.cbegin());
@@ -202,7 +222,9 @@ std::string render(const std::vector<std::byte>& pack, const std::size_t count) 
     output += "namespace gui_forms::detail::stock_icon_data {\n\n";
     output += "alignas(8) inline constexpr unsigned char pack[] = {";
     for (std::size_t index = 0U; index < pack.size(); ++index) {
-        if (index % 24U == 0U) output += "\n   ";
+        if (index % 24U == 0U) {
+            output += "\n   ";
+        }
         output += ' ';
         output += std::to_string(static_cast<std::uint32_t>(pack[index]));
         output += ',';
@@ -229,15 +251,21 @@ std::string render(const std::vector<std::byte>& pack, const std::size_t count) 
 
 void write_whole(const std::filesystem::path& output, const std::string& text) {
     // A missing parent is made first; a failure shows in the write below.
-    if (output.has_parent_path()) static_cast<void>(gui_forms::platform::create_directories(output.parent_path()));
+    if (output.has_parent_path()) {
+        static_cast<void>(gui_forms::platform::create_directories(output.parent_path()));
+    }
     // STXlib's write_file writes a temporary file beside the output and
     // renames it over.
     const stxlib::OperationResult<stxlib::Path> target = gui_forms::platform::stxlib_path(output);
-    if (target.failed()) throw GeneratorError(output.string() + ": cannot be named");
+    if (target.failed()) {
+        throw GeneratorError(output.string() + ": cannot be named");
+    }
     const stxlib::View<stxlib::Byte> content(stxlib::byte_view<const stxlib::Byte>(text.data()),
                                              static_cast<stxlib::usize>(text.size()));
     const stxlib::OperationStatus written = stxlib::write_file(*target.value(), content, stxlib::Durability::none);
-    if (written.failed()) throw GeneratorError(output.string() + ": cannot be replaced");
+    if (written.failed()) {
+        throw GeneratorError(output.string() + ": cannot be replaced");
+    }
 }
 
 // The program, run by main.

@@ -60,7 +60,9 @@ void ScrollableControl::validate_size(Size size, const char* message) {
 
 void ScrollableControl::validate_axis_value(double value,
                                             const char* message) {
-    if (!std::isfinite(value)) throw std::invalid_argument(message);
+    if (!std::isfinite(value)) {
+        throw std::invalid_argument(message);
+    }
 }
 
 // The capabilities' hooks (study section 14; G9).
@@ -84,7 +86,9 @@ void ScrollableControl::written(const decltype(auto_scroll)&) {
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
-    if (previous_position != scroll_position_) on_scroll_position_changed();
+    if (previous_position != scroll_position_) {
+        on_scroll_position_changed();
+    }
     on_auto_scroll_changed(previous_position);
 }
 
@@ -96,7 +100,9 @@ void ScrollableControl::prepare_write(const decltype(auto_scroll_margin)&, Size&
 }
 
 void ScrollableControl::written(const decltype(auto_scroll_margin)&) {
-    if (!auto_scroll.read()) return;
+    if (!auto_scroll.read()) {
+        return;
+    }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
 }
@@ -111,7 +117,9 @@ void ScrollableControl::prepare_write(const decltype(auto_scroll_min_size)&, Siz
 void ScrollableControl::written(const decltype(auto_scroll_min_size)&) {
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
-    if (!auto_scroll.read()) auto_scroll = true;
+    if (!auto_scroll.read()) {
+        auto_scroll = true;
+    }
 }
 
 // auto_scroll_position is a view of the scroll position: the read negates
@@ -165,13 +173,17 @@ Rect ScrollableControl::effective_viewport_rectangle() const noexcept {
 
 void ScrollableControl::set_hscroll(bool visible) {
     require_mutable();
-    if (auto_scroll.read()) return;
+    if (auto_scroll.read()) {
+        return;
+    }
     horizontal_scroll_.set_visible(visible);
 }
 
 void ScrollableControl::set_vscroll(bool visible) {
     require_mutable();
-    if (auto_scroll.read()) return;
+    if (auto_scroll.read()) {
+        return;
+    }
     vertical_scroll_.set_visible(visible);
 }
 
@@ -182,9 +194,15 @@ void ScrollableControl::set_vscroll(bool visible) {
 bool ScrollableControl::get_scroll_state(std::uint32_t bit) const noexcept {
     std::uint32_t state = scroll_state_ & ~(scroll_state_auto_scrolling | scroll_state_hscroll_visible |
                                             scroll_state_vscroll_visible);
-    if (auto_scroll.read()) state |= scroll_state_auto_scrolling;
-    if (hscroll()) state |= scroll_state_hscroll_visible;
-    if (vscroll()) state |= scroll_state_vscroll_visible;
+    if (auto_scroll.read()) {
+        state |= scroll_state_auto_scrolling;
+    }
+    if (hscroll()) {
+        state |= scroll_state_hscroll_visible;
+    }
+    if (vscroll()) {
+        state |= scroll_state_vscroll_visible;
+    }
     const bool set = (state & bit) != 0U;
     return set;
 }
@@ -197,13 +215,22 @@ void ScrollableControl::set_scroll_state(std::uint32_t bit, bool value) {
     if (bit == 0U || (bit & ~known) != 0U) {
         throw std::invalid_argument("unknown ScrollableControl state bit");
     }
-    if ((bit & scroll_state_auto_scrolling) != 0U) auto_scroll = value;
-    if ((bit & scroll_state_hscroll_visible) != 0U) set_hscroll(value);
-    if ((bit & scroll_state_vscroll_visible) != 0U) set_vscroll(value);
+    if ((bit & scroll_state_auto_scrolling) != 0U) {
+        auto_scroll = value;
+    }
+    if ((bit & scroll_state_hscroll_visible) != 0U) {
+        set_hscroll(value);
+    }
+    if ((bit & scroll_state_vscroll_visible) != 0U) {
+        set_vscroll(value);
+    }
     const std::uint32_t passive = bit &
         (scroll_state_user_has_scrolled | scroll_state_full_drag);
-    if (value) scroll_state_ |= passive;
-    else scroll_state_ &= ~passive;
+    if (value) {
+        scroll_state_ |= passive;
+    } else {
+        scroll_state_ &= ~passive;
+    }
 }
 
 ScrollSnapshot ScrollableControl::scroll_snapshot() const noexcept {
@@ -222,11 +249,15 @@ Size ScrollableControl::content_extent() {
     const std::vector<Control::Ptr> retained = snapshot_layout_children();
     for (const Control::Ptr& child : retained) {
         if (!is_current_layout_child(child) || !(*child).visible.read() ||
-            (*child).dock.read() != DockStyle::none) continue;
+            (*child).dock.read() != DockStyle::none) {
+            continue;
+        }
         Rect bounds = (*child).requested_bounds();
         if ((*child).auto_size.read()) {
             const Size preferred = (*child).get_preferred_size({0.0, 0.0});
-            if (!is_alive()) return extent;
+            if (!is_alive()) {
+                return extent;
+            }
             if (!is_current_layout_child(child) || !(*child).visible.read() ||
                 (*child).dock.read() != DockStyle::none) {
                 continue;
@@ -251,7 +282,9 @@ Size ScrollableControl::content_extent() {
 
 void ScrollableControl::recompute_scroll_layout(Size client_size) {
     const Size extent = content_extent();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     arrange_scroll_viewport(client_size, extent);
 }
 
@@ -264,7 +297,9 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
 
     content_extent_ = {std::max(auto_scroll_min_size.read().width, measured_content.width),
                        std::max(auto_scroll_min_size.read().height, measured_content.height)};
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     const double width = std::max(0.0, client_size.width);
     const double height = std::max(0.0, client_size.height);
     bool h = auto_scroll.read() ? false : horizontal_scroll_.visible_;
@@ -279,7 +314,9 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
                 content_extent_.width, available_width);
             const bool next_v = approximately_greater(
                 content_extent_.height, available_height);
-            if (h == next_h && v == next_v) break;
+            if (h == next_h && v == next_v) {
+                break;
+            }
             h = next_h;
             v = next_v;
         }
@@ -314,10 +351,16 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
                             ? horizontal_scroll_.value_ : 0.0,
                         vertical_scroll_.visible_
                             ? vertical_scroll_.value_ : 0.0};
-    if (h) scroll_state_ |= scroll_state_hscroll_visible;
-    else scroll_state_ &= ~scroll_state_hscroll_visible;
-    if (v) scroll_state_ |= scroll_state_vscroll_visible;
-    else scroll_state_ &= ~scroll_state_vscroll_visible;
+    if (h) {
+        scroll_state_ |= scroll_state_hscroll_visible;
+    } else {
+        scroll_state_ &= ~scroll_state_hscroll_visible;
+    }
+    if (v) {
+        scroll_state_ |= scroll_state_vscroll_visible;
+    } else {
+        scroll_state_ &= ~scroll_state_vscroll_visible;
+    }
 
     // A new scroll bar or position moves what is drawn. A viewport or
     // content extent that only changed size repaints the control only when
@@ -327,14 +370,20 @@ void ScrollableControl::arrange_scroll_viewport(Size client_size, Size measured_
     const bool resized = previous_viewport != viewport_rectangle_ || previous_content != content_extent_;
     if (scrolled || resized) {
         Dirty effects = Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
-        if (scrolled || paint_depends_on_size()) effects |= Dirty::paint;
+        if (scrolled || paint_depends_on_size()) {
+            effects |= Dirty::paint;
+        }
         invalidate(effects);
     }
     // A resize that keeps the bars still moves and rescales them: repaint
     // the strips they occupy, before and after, when the rest keeps its
     // pixels.
-    if (resized && !scrolled && !paint_depends_on_size() && (h || v)) invalidate_scroll_bar_strips(previous_viewport);
-    if (previous_position != scroll_position_) on_scroll_position_changed();
+    if (resized && !scrolled && !paint_depends_on_size() && (h || v)) {
+        invalidate_scroll_bar_strips(previous_viewport);
+    }
+    if (previous_position != scroll_position_) {
+        on_scroll_position_changed();
+    }
 }
 
 // The strips the scroll bars and their corner occupy, right of and below
@@ -344,8 +393,12 @@ void ScrollableControl::invalidate_scroll_bar_strips(Rect previous_viewport) {
     const Rect bounds = committed_arranged_bounds();
     const double right = std::min(previous_viewport.width, viewport_rectangle_.width);
     const double bottom = std::min(previous_viewport.height, viewport_rectangle_.height);
-    if (vscroll() && bounds.width > right) invalidate(Rect{right, 0.0, bounds.width - right, bounds.height});
-    if (hscroll() && bounds.height > bottom) invalidate(Rect{0.0, bottom, bounds.width, bounds.height - bottom});
+    if (vscroll() && bounds.width > right) {
+        invalidate(Rect{right, 0.0, bounds.width - right, bounds.height});
+    }
+    if (hscroll() && bounds.height > bottom) {
+        invalidate(Rect{0.0, bottom, bounds.width, bounds.height - bottom});
+    }
 }
 
 void ScrollableControl::adjust_scrollbars(bool display_scrollbars) {
@@ -357,7 +410,9 @@ void ScrollableControl::adjust_scrollbars(bool display_scrollbars) {
         scroll_position_ = {};
         scroll_state_ &= ~(scroll_state_hscroll_visible |
                            scroll_state_vscroll_visible);
-        if (previous_position != scroll_position_) on_scroll_position_changed();
+        if (previous_position != scroll_position_) {
+            on_scroll_position_changed();
+        }
     }
 }
 
@@ -375,8 +430,12 @@ void ScrollableControl::arrange(Rect final_bounds) {
     const Rect previous_viewport = viewport_rectangle_;
     arrange_self(final_bounds);
     recompute_scroll_layout({final_bounds.width, final_bounds.height});
-    if (!is_alive()) return;
-    if (auto_scroll.read()) adjust_scrollbars(true);
+    if (!is_alive()) {
+        return;
+    }
+    if (auto_scroll.read()) {
+        adjust_scrollbars(true);
+    }
     Control::arrange(final_bounds);
     copy_arranged_ = true;
     const Point previous_painted = painted_scroll_position_;
@@ -388,7 +447,9 @@ void ScrollableControl::arrange(Rect final_bounds) {
     if (painted != Point{}) {
         for (const Control::Ptr& child : children()) {
             if (!child || !(*child).is_alive() || !(*child).visible.read() ||
-                (*child).dock.read() != DockStyle::none) continue;
+                (*child).dock.read() != DockStyle::none) {
+                continue;
+            }
             // The base arrange just assigned the unscrolled slot; offset that, not
             // the committed bounds, which still carry the previous scroll offset.
             Rect bounds = (*child).pending_layout_bounds();
@@ -397,7 +458,9 @@ void ScrollableControl::arrange(Rect final_bounds) {
             set_child_layout(child, bounds);
         }
     }
-    if (!scroll_copy_pending_) return;
+    if (!scroll_copy_pending_) {
+        return;
+    }
     // A scroll left the viewport's repaint to this arrange: the children
     // moved by whole device pixels, so their pixels are copied and only the
     // band exposed and the bars are repainted, when this arrange changed
@@ -414,8 +477,12 @@ void ScrollableControl::arrange(Rect final_bounds) {
     }
     // The bars were repainted by the scroll (apply_axis_value); what they
     // paint over the viewport was copied with it.
-    if (copied && moved != Point{}) invalidate_scroll_bar_ink(moved);
-    if (!copied) invalidate(Dirty::paint);
+    if (copied && moved != Point{}) {
+        invalidate_scroll_bar_ink(moved);
+    }
+    if (!copied) {
+        invalidate(Dirty::paint);
+    }
 }
 
 // The bars are this control's overlay paint, drawn over the viewport's
@@ -453,10 +520,14 @@ Point ScrollableControl::translate_scrolled_children(const Point before) {
     const Point to = scrolled_slot_shift(scroll_position_);
     const Point moved{to.x - from.x, to.y - from.y};
     painted_scroll_position_ = device_scroll_position();
-    if (moved == Point{}) return moved;
+    if (moved == Point{}) {
+        return moved;
+    }
     for (const Control::Ptr& child : children()) {
         if (!child || !(*child).is_alive() || !(*child).visible.read() ||
-            (*child).dock.read() != DockStyle::none) continue;
+            (*child).dock.read() != DockStyle::none) {
+            continue;
+        }
         const Rect placed = (*child).pending_layout_bounds();
         set_child_layout(child, {placed.x + moved.x, placed.y + moved.y, placed.width, placed.height});
     }
@@ -467,7 +538,9 @@ Point ScrollableControl::translate_scrolled_children(const Point before) {
 // placed (a scroll then moves their pixels exactly).
 Point ScrollableControl::device_scroll_position() const noexcept {
     const double scale = surface_scale();
-    if (!(scale > 0.0)) return scroll_position_;
+    if (!(scale > 0.0)) {
+        return scroll_position_;
+    }
     const Point rounded{std::round(scroll_position_.x * scale) / scale,
                         std::round(scroll_position_.y * scale) / scale};
     return rounded;
@@ -475,7 +548,9 @@ Point ScrollableControl::device_scroll_position() const noexcept {
 
 // Whether a scroll may leave its repaint to the next arrange's copy.
 bool ScrollableControl::scroll_copies_children() const noexcept {
-    if (!copy_arranged_ || paints_scrolled_content() || surface_root() == nullptr) return false;
+    if (!copy_arranged_ || paints_scrolled_content() || surface_root() == nullptr) {
+        return false;
+    }
     const bool supported = (*surface_root()).scroll_copies_supported();
     return supported;
 }
@@ -498,7 +573,9 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
     const double old_value = axis.value_;
     const double next = std::clamp(
         value, axis.minimum_, maximum_offset(orientation));
-    if (std::abs(next - old_value) <= comparison_epsilon) return false;
+    if (std::abs(next - old_value) <= comparison_epsilon) {
+        return false;
+    }
     // A position moved from this control's own arrange asks for another
     // arrange: named once (layout liveness); the layout pass ends the loop
     // it makes.
@@ -508,9 +585,14 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
     }
     const Point before = scroll_position_;
     axis.value_ = next;
-    if (orientation == ScrollOrientation::horizontal) scroll_position_.x = next;
-    else scroll_position_.y = next;
-    if (notify) scroll_state_ |= scroll_state_user_has_scrolled;
+    if (orientation == ScrollOrientation::horizontal) {
+        scroll_position_.x = next;
+    } else {
+        scroll_position_.y = next;
+    }
+    if (notify) {
+        scroll_state_ |= scroll_state_user_has_scrolled;
+    }
     // A scroll is a translation of placed content, not a layout input: the
     // children move to their new origins at their size, which the layout
     // pass places without arranging them or this control. Their pixels move
@@ -529,9 +611,13 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
         effects |= Dirty::paint;
     }
     invalidate(effects);
-    if (copy) invalidate_scroll_bar_strips(viewport_rectangle_);
+    if (copy) {
+        invalidate_scroll_bar_strips(viewport_rectangle_);
+    }
     on_scroll_position_changed();
-    if (notify) notify_scroll(orientation, type, old_value, next);
+    if (notify) {
+        notify_scroll(orientation, type, old_value, next);
+    }
     return true;
 }
 
@@ -574,7 +660,9 @@ bool ScrollableControl::apply_axis_input(ScrollOrientation orientation,
         value, axis.minimum_, maximum_offset(orientation));
     // A write of the position the axis already stands at (a text box
     // restating its offset on paint) leaves a smooth scroll moving.
-    if (std::abs(next - axis.value_) > comparison_epsilon) stop_glide(orientation);
+    if (std::abs(next - axis.value_) > comparison_epsilon) {
+        stop_glide(orientation);
+    }
     const bool changed = apply_axis_value(orientation, value, type, notify);
     return changed;
 }
@@ -582,7 +670,9 @@ bool ScrollableControl::apply_axis_input(ScrollOrientation orientation,
 double ScrollableControl::glide_base(ScrollOrientation orientation) const noexcept {
     const bool horizontal = orientation == ScrollOrientation::horizontal;
     const MotionValue& glide = horizontal ? horizontal_glide_ : vertical_glide_;
-    if (!glide.settled()) return glide.target();
+    if (!glide.settled()) {
+        return glide.target();
+    }
     const double position = horizontal ? horizontal_scroll_.value_ : vertical_scroll_.value_;
     return position;
 }
@@ -590,7 +680,9 @@ double ScrollableControl::glide_base(ScrollOrientation orientation) const noexce
 void ScrollableControl::stop_glide(ScrollOrientation orientation) noexcept {
     MotionValue& glide = orientation == ScrollOrientation::horizontal
         ? horizontal_glide_ : vertical_glide_;
-    if (!glide.settled()) glide.finish();
+    if (!glide.settled()) {
+        glide.finish();
+    }
 }
 
 void ScrollableControl::stop_glides() noexcept {
@@ -610,12 +702,18 @@ bool ScrollableControl::glide_axis(ScrollOrientation orientation,
     const double position = axis.value_;
     const double clamped = std::clamp(
         target, axis.minimum_, maximum_offset(orientation));
-    if (std::abs(clamped - glide_base(orientation)) <= comparison_epsilon) return false;
+    if (std::abs(clamped - glide_base(orientation)) <= comparison_epsilon) {
+        return false;
+    }
     // A settled glide starts from where the position stands now (it may
     // have moved by other means since the last glide settled).
-    if (glide.settled()) glide.jump_to(position);
+    if (glide.settled()) {
+        glide.jump_to(position);
+    }
     const MotionStart started = glide.animate_to(clamped);
-    if (started == MotionStart::refused || started == MotionStart::unchanged) return false;
+    if (started == MotionStart::refused || started == MotionStart::unchanged) {
+        return false;
+    }
     if (started != MotionStart::started) {
         // Reduced motion, an occluded window or no window: the glide stands
         // at its target and the position moves there at once.
@@ -630,7 +728,9 @@ bool ScrollableControl::glide_axis(ScrollOrientation orientation,
 }
 
 void ScrollableControl::glide_stepped(const MotionStep& step) {
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     const ScrollOrientation orientation = step.value == &horizontal_glide_
         ? ScrollOrientation::horizontal : ScrollOrientation::vertical;
     static_cast<void>(apply_axis_value(orientation, step.current,
@@ -658,7 +758,9 @@ bool ScrollableControl::place_scroll_in_arrange(Point position) {
                                 maximum_offset(ScrollOrientation::vertical));
     const bool horizontal = std::abs(x - horizontal_scroll_.value_) > comparison_epsilon;
     const bool vertical = std::abs(y - vertical_scroll_.value_) > comparison_epsilon;
-    if (!horizontal && !vertical) return false;
+    if (!horizontal && !vertical) {
+        return false;
+    }
     if (horizontal) {
         stop_glide(ScrollOrientation::horizontal);
         horizontal_scroll_.value_ = x;
@@ -720,7 +822,9 @@ Point ScrollableControl::scroll_to_control(const Control& control) const {
         bounds = control.requested_bounds();
         for (Control::Ptr ancestor = control.parent(); ancestor;
              ancestor = (*ancestor).parent()) {
-            if (ancestor.get() == this) break;
+            if (ancestor.get() == this) {
+                break;
+            }
             const Rect parent_bounds = (*ancestor).requested_bounds();
             bounds.x += parent_bounds.x;
             bounds.y += parent_bounds.y;
@@ -751,7 +855,9 @@ void ScrollableControl::scroll_control_into_view(
     const Control::Ptr& control) {
     require_mutable();
     if (!control || !contains(*control) || !auto_scroll.read() ||
-        (!hscroll() && !vscroll()) || viewport_rectangle_.empty()) return;
+        (!hscroll() && !vscroll()) || viewport_rectangle_.empty()) {
+        return;
+    }
     static_cast<void>(scroll_to(scroll_to_control(*control)));
     scroll_state_ &= ~scroll_state_user_has_scrolled;
 }
@@ -784,7 +890,9 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
     const double button_extent =
         product::scroll_arrows(*this) ? scrollbar_button_extent_ : 0.0;
     if (orientation == ScrollOrientation::horizontal) {
-        if (!horizontal_scroll_.visible_) return geometry;
+        if (!horizontal_scroll_.visible_) {
+            return geometry;
+        }
         geometry.bar = {0.0, viewport_rectangle_.height,
                         viewport_rectangle_.width, scrollbar_thickness_};
         const double button = std::min(button_extent, geometry.bar.width * 0.5);
@@ -796,7 +904,9 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
                           std::max(0.0, geometry.bar.width - button * 2.0),
                           geometry.bar.height};
     } else {
-        if (!vertical_scroll_.visible_) return geometry;
+        if (!vertical_scroll_.visible_) {
+            return geometry;
+        }
         geometry.bar = {viewport_rectangle_.width, 0.0,
                         scrollbar_thickness_, viewport_rectangle_.height};
         const double button = std::min(button_extent, geometry.bar.height * 0.5);
@@ -848,9 +958,15 @@ ScrollableControl::ScrollPart ScrollableControl::part_at(
     Point local) const noexcept {
     const AxisGeometry horizontal = axis_geometry(ScrollOrientation::horizontal);
     if (horizontal.bar.contains(local)) {
-        if (horizontal.first_button.contains(local)) return ScrollPart::horizontal_first;
-        if (horizontal.last_button.contains(local)) return ScrollPart::horizontal_last;
-        if (horizontal.thumb.contains(local)) return ScrollPart::horizontal_thumb;
+        if (horizontal.first_button.contains(local)) {
+            return ScrollPart::horizontal_first;
+        }
+        if (horizontal.last_button.contains(local)) {
+            return ScrollPart::horizontal_last;
+        }
+        if (horizontal.thumb.contains(local)) {
+            return ScrollPart::horizontal_thumb;
+        }
         // Before the thumb is toward offset 0: its right under RightToLeft.
         const bool left_of_thumb = local.x < horizontal.thumb.x;
         const bool before = left_of_thumb != (effective_layout_direction() == LayoutDirection::right_to_left);
@@ -858,9 +974,15 @@ ScrollableControl::ScrollPart ScrollableControl::part_at(
     }
     const AxisGeometry vertical = axis_geometry(ScrollOrientation::vertical);
     if (vertical.bar.contains(local)) {
-        if (vertical.first_button.contains(local)) return ScrollPart::vertical_first;
-        if (vertical.last_button.contains(local)) return ScrollPart::vertical_last;
-        if (vertical.thumb.contains(local)) return ScrollPart::vertical_thumb;
+        if (vertical.first_button.contains(local)) {
+            return ScrollPart::vertical_first;
+        }
+        if (vertical.last_button.contains(local)) {
+            return ScrollPart::vertical_last;
+        }
+        if (vertical.thumb.contains(local)) {
+            return ScrollPart::vertical_thumb;
+        }
         return local.y < vertical.thumb.y
             ? ScrollPart::vertical_track_before
             : ScrollPart::vertical_track_after;
@@ -885,7 +1007,9 @@ bool ScrollableControl::handle_scroll_pointer(PointerEvent& event) {
     }
     if (dragging_orientation_.present()) {
         if (event.pointer_id != 0U && dragging_pointer_id_ != 0U &&
-            event.pointer_id != dragging_pointer_id_) return false;
+            event.pointer_id != dragging_pointer_id_) {
+            return false;
+        }
         const AxisGeometry geometry = axis_geometry((*dragging_orientation_.value()));
         const double track_extent = (*dragging_orientation_.value()) ==
                 ScrollOrientation::horizontal
@@ -931,7 +1055,9 @@ bool ScrollableControl::handle_scroll_pointer(PointerEvent& event) {
     }
     if (pressed_part_ != ScrollPart::none) {
         if (event.pointer_id != 0U && pressed_pointer_id_ != 0U &&
-            event.pointer_id != pressed_pointer_id_) return false;
+            event.pointer_id != pressed_pointer_id_) {
+            return false;
+        }
         if (event.action == PointerAction::move) {
             repeat_pointer_ = local;
             set_hot_part(part_at(local));
@@ -951,9 +1077,13 @@ bool ScrollableControl::handle_scroll_pointer(PointerEvent& event) {
         return false;
     }
     if (event.action != PointerAction::down ||
-        event.button != PointerButton::primary) return false;
+        event.button != PointerButton::primary) {
+        return false;
+    }
     const ScrollPart part = part_at(local);
-    if (part == ScrollPart::none) return false;
+    if (part == ScrollPart::none) {
+        return false;
+    }
     const bool horizontal = part >= ScrollPart::horizontal_first &&
         part <= ScrollPart::horizontal_last;
     const ScrollOrientation orientation = horizontal
@@ -974,14 +1104,18 @@ bool ScrollableControl::handle_scroll_pointer(PointerEvent& event) {
         // smooth scroll where the position stands.
         stop_glide(orientation);
         set_pointer_capture(true);
-        if (!is_alive() || !has_pointer_capture()) return true;
+        if (!is_alive() || !has_pointer_capture()) {
+            return true;
+        }
         dragging_orientation_.set(orientation);
         dragging_pointer_id_ = event.pointer_id == 0U ? 1U : event.pointer_id;
         dragging_origin_ = local;
         dragging_start_value_ = axis.value_;
     } else {
         set_pointer_capture(true);
-        if (!is_alive() || !has_pointer_capture()) return true;
+        if (!is_alive() || !has_pointer_capture()) {
+            return true;
+        }
         pressed_part_ = part;
         pressed_pointer_id_ = event.pointer_id == 0U ? 1U : event.pointer_id;
         repeat_pointer_ = local;
@@ -1027,7 +1161,9 @@ bool ScrollableControl::step_part(ScrollPart part) {
 
 void ScrollableControl::begin_repeat() {
     repeat_frames_.disconnect();
-    if (window() == nullptr || pressed_part_ == ScrollPart::none) return;
+    if (window() == nullptr || pressed_part_ == ScrollPart::none) {
+        return;
+    }
     const FrameTime now = FrameClock::now();
     const std::shared_ptr<ScrollableControl> self =
         std::static_pointer_cast<ScrollableControl>(shared_from_this());
@@ -1038,7 +1174,9 @@ void ScrollableControl::begin_repeat() {
 void ScrollableControl::RepeatTick::operator()(FrameTime now) const {
     static_cast<void>(now);
     const std::shared_ptr<ScrollableControl> live = control.lock();
-    if (live) (*live).repeat_step();
+    if (live) {
+        (*live).repeat_step();
+    }
 }
 
 void ScrollableControl::repeat_step() {
@@ -1055,7 +1193,9 @@ void ScrollableControl::repeat_step() {
         repeat_frames_.disconnect();
         return;
     }
-    if (!step_part(pressed_part_)) repeat_frames_.disconnect();
+    if (!step_part(pressed_part_)) {
+        repeat_frames_.disconnect();
+    }
 }
 
 bool ScrollableControl::track_press_continues() const noexcept {
@@ -1080,9 +1220,13 @@ void ScrollableControl::stop_press() noexcept {
 }
 
 void ScrollableControl::set_hot_part(ScrollPart part) {
-    if (hot_part_ == part) return;
+    if (hot_part_ == part) {
+        return;
+    }
     hot_part_ = part;
-    if (hscroll() || vscroll()) invalidate_scroll_bar_strips(viewport_rectangle_);
+    if (hscroll() || vscroll()) {
+        invalidate_scroll_bar_strips(viewport_rectangle_);
+    }
 }
 
 void ScrollableControl::end_broken_scroll_press() {
@@ -1103,7 +1247,9 @@ void ScrollableControl::on_detached_from_window() noexcept {
 }
 
 bool ScrollableControl::reveal_focused_descendant(const Control& descendant) {
-    if (!auto_scroll.read()) return false;
+    if (!auto_scroll.read()) {
+        return false;
+    }
     if ((hscroll() || vscroll()) && !viewport_rectangle_.empty()) {
         glide_to(scroll_to_control(descendant));
         scroll_state_ &= ~scroll_state_user_has_scrolled;
@@ -1112,11 +1258,15 @@ bool ScrollableControl::reveal_focused_descendant(const Control& descendant) {
 }
 
 bool ScrollableControl::handle_wheel(PointerEvent& event) {
-    if (event.action != PointerAction::wheel || event.handled) return false;
+    if (event.action != PointerAction::wheel || event.handled) {
+        return false;
+    }
     // With wheel_scrolls off the consumer owns wheel scrolling (a
     // compatibility layer raising OnMouseWheel up the parent chain), so the
     // turn passes through unhandled.
-    if (!wheel_scrolls.read()) return false;
+    if (!wheel_scrolls.read()) {
+        return false;
+    }
     const double vertical_delta = -normalize_wheel_delta(event.wheel_delta.y, event.wheel_unit);
     const double horizontal_delta = -normalize_wheel_delta(event.wheel_delta.x, event.wheel_unit);
     // A detented wheel's lines add to the axis's glide target. A precise
@@ -1159,12 +1309,18 @@ bool ScrollableControl::handle_wheel(PointerEvent& event) {
         gesture == WheelPhase::momentum || gesture == WheelPhase::momentum_ended;
     const bool absorbed = !changed && continuing && wheel_gesture_owner_;
     if (gesture == WheelPhase::began || gesture == WheelPhase::changed) {
-        if (changed) wheel_gesture_owner_ = true;
-        if (gesture == WheelPhase::began && !changed) wheel_gesture_owner_ = false;
+        if (changed) {
+            wheel_gesture_owner_ = true;
+        }
+        if (gesture == WheelPhase::began && !changed) {
+            wheel_gesture_owner_ = false;
+        }
     } else if (!continuing || gesture == WheelPhase::momentum_ended) {
         wheel_gesture_owner_ = false;
     }
-    if (changed || absorbed) event.handled = true;
+    if (changed || absorbed) {
+        event.handled = true;
+    }
     return changed || absorbed;
 }
 
@@ -1174,8 +1330,12 @@ bool ScrollableControl::handle_wheel(PointerEvent& event) {
 // line count above 8 is a host reporting pixels without saying so, taken
 // as pixels.
 double ScrollableControl::normalize_wheel_delta(double delta, WheelDeltaUnit unit) noexcept {
-    if (delta == 0.0) return 0.0;
-    if (unit == WheelDeltaUnit::pixels) return delta;
+    if (delta == 0.0) {
+        return 0.0;
+    }
+    if (unit == WheelDeltaUnit::pixels) {
+        return delta;
+    }
     const double pixels = std::abs(delta) <= 8.0 ? delta * 48.0 : delta;
     return pixels;
 }
@@ -1187,7 +1347,9 @@ void ScrollableControl::scroll_pointer(MouseEventArgs& arguments) {
 }
 
 void ScrollableControl::scroll_pointer(PointerEvent& event) {
-    if (!handle_scroll_pointer(event)) static_cast<void>(handle_wheel(event));
+    if (!handle_scroll_pointer(event)) {
+        static_cast<void>(handle_wheel(event));
+    }
 }
 
 void ScrollableControl::scroll_pointer_left() {
@@ -1247,7 +1409,9 @@ void ScrollableControl::axis_properties_changed(
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
-    if (previous_position != scroll_position_) on_scroll_position_changed();
+    if (previous_position != scroll_position_) {
+        on_scroll_position_changed();
+    }
 }
 
 struct ScrollableControl::AxisPress final {
@@ -1318,7 +1482,9 @@ void ScrollableControl::paint_axis(Painter& painter,
                                    ScrollOrientation orientation,
                                    const AxisGeometry& geometry,
                                    const Parts& declared) const {
-    if (geometry.bar.empty()) return;
+    if (geometry.bar.empty()) {
+        return;
+    }
     const bool horizontal = orientation == ScrollOrientation::horizontal;
     const ScrollProperties& axis = horizontal ? horizontal_scroll_ : vertical_scroll_;
     const PartGeometry& track = horizontal ? declared.horizontal_track : declared.vertical_track;
@@ -1383,7 +1549,9 @@ ScrollableControl::semantic_virtual_children() const {
 void ScrollableControl::append_semantic_axis(
     std::vector<SemanticNode>& nodes, Rect absolute,
     ScrollOrientation orientation, const ScrollProperties& axis) const {
-    if (!axis.visible_) return;
+    if (!axis.visible_) {
+        return;
+    }
     SemanticNode node;
     node.stable_id = std::string(stable_id().value()) +
         (orientation == ScrollOrientation::horizontal
@@ -1423,7 +1591,9 @@ bool ScrollableControl::on_semantic_child_action(
     }
     ScrollProperties& axis = *orientation == ScrollOrientation::horizontal
         ? horizontal_scroll_ : vertical_scroll_;
-    if (!axis.visible_ || !axis.enabled_ || !effectively_enabled()) return false;
+    if (!axis.visible_ || !axis.enabled_ || !effectively_enabled()) {
+        return false;
+    }
     double next = axis.value_;
     ScrollEventType type = ScrollEventType::thumb_position;
     if (action == SemanticAction::increment) {
@@ -1433,7 +1603,9 @@ bool ScrollableControl::on_semantic_child_action(
         next -= axis.small_change();
         type = ScrollEventType::small_decrement;
     } else if (action == SemanticAction::set_value) {
-        if (!scrolling_detail::parse_finite_number(value, next)) return false;
+        if (!scrolling_detail::parse_finite_number(value, next)) {
+            return false;
+        }
     } else {
         return false;
     }
@@ -1557,7 +1729,9 @@ namespace {
 // Whether `anatomy` declares the ground (scrollable_detail::GroundParts).
 bool declares_ground(const ControlAnatomy& anatomy) noexcept {
     for (const PartDeclaration& part : anatomy.parts) {
-        if (part.name == "face") return true;
+        if (part.name == "face") {
+            return true;
+        }
     }
     return false;
 }
@@ -1570,7 +1744,9 @@ bool declares_ground(const ControlAnatomy& anatomy) noexcept {
 // must ask for it.
 bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexcept {
     const ThemeEngine::PartPlan named = product::part_plan(control, keyed);
-    if (named.drawing != ThemeEngine::PartDrawing::primitive) return false;
+    if (named.drawing != ThemeEngine::PartDrawing::primitive) {
+        return false;
+    }
     PartPaint unkeyed = keyed;
     unkeyed.key.reset();
     const ThemeEngine::PartPlan broad = product::part_plan(control, unkeyed);
@@ -1579,7 +1755,9 @@ bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexce
         return true;
     }
     for (std::size_t field = 0; field < named.resolution.materials.size(); ++field) {
-        if (broad.resolution.materials[field] != named.resolution.materials[field]) return true;
+        if (broad.resolution.materials[field] != named.resolution.materials[field]) {
+            return true;
+        }
     }
     return false;
 }
@@ -1587,7 +1765,9 @@ bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexce
 } // namespace
 
 void ScrollableControl::on_paint(Painter& painter, Rect) {
-    if (!declares_ground(anatomy())) return;
+    if (!declares_ground(anatomy())) {
+        return;
+    }
     const Rect arranged = committed_arranged_bounds();
     PartPaint ground;
     ground.family = ControlVisualRole::panel;
@@ -1595,7 +1775,9 @@ void ScrollableControl::on_paint(Painter& painter, Rect) {
     ground.bounds = Rect{0.0, 0.0, arranged.width, arranged.height};
     ground.states = anatomy_states();
     ground.key.set(PartKey{"face", {}, {}});
-    if (!ground_named_by_rule(*this, ground)) return;
+    if (!ground_named_by_rule(*this, ground)) {
+        return;
+    }
     paint_part(painter, *this, ground);
 }
 
@@ -1637,8 +1819,12 @@ void ScrollableControl::append_interactions(std::vector<InteractionDeclaration>&
 }
 
 ResizeAxes ScrollableControl::layout_resize_response() const noexcept {
-    if (!auto_scroll.read()) return Control::layout_resize_response();
-    if (children().empty()) return ResizeAxes::none;
+    if (!auto_scroll.read()) {
+        return Control::layout_resize_response();
+    }
+    if (children().empty()) {
+        return ResizeAxes::none;
+    }
     return ResizeAxes::both;
 }
 

@@ -352,7 +352,9 @@ WindowDispatcher HandleRegistry::wake_locked(ThreadDomain domain) noexcept {
         // The run's wake is the host's callback: its exception is a defect,
         // reported and stopped at the fail-fast gate (STXC A5, class (b)).
         // The registry outlives every run (process-wide): held by its caller.
-        if (run_wake_) detail::call_out_held_gated("abi_registry.run_wake", run_wake_);
+        if (run_wake_) {
+            detail::call_out_held_gated("abi_registry.run_wake", run_wake_);
+        }
         return WindowDispatcher{};
     }
     SubSurfaceDomain& owner = domains_[domain.value - 1U];
@@ -966,7 +968,9 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
             // call is dropped (its callback still released) and the stale
             // identity never dereferenced (N5).
             reference_live = found != nullptr;
-            if (reference_live) target = (*found).object;
+            if (reference_live) {
+                target = (*found).object;
+            }
         }
         if (target && (*target).is_alive()) {
             gf_event event{};
@@ -982,7 +986,9 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
         call.callback.reset();
         target.reset();
         // Gives back the posted reference, when it still exists.
-        if (reference_live) static_cast<void>(release(call.target, SlotIdentity{GF_TABLE_DISPATCH, 1U}));
+        if (reference_live) {
+            static_cast<void>(release(call.target, SlotIdentity{GF_TABLE_DISPATCH, 1U}));
+        }
     }
     WindowDispatcher wake;
     {
@@ -1074,9 +1080,13 @@ struct RegistryEnd final {
     RegistryEnd& operator=(const RegistryEnd&) = delete;
     ~RegistryEnd() {
         HandleRegistry* const found = registry_instance.load(std::memory_order_acquire);
-        if (found == nullptr || !(*found).idle_at_module_end()) return;
+        if (found == nullptr || !(*found).idle_at_module_end()) {
+            return;
+        }
         HandleRegistry* expected = found;
-        if (registry_instance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) delete found;
+        if (registry_instance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
+            delete found;
+        }
     }
 };
 
@@ -1098,10 +1108,14 @@ HandleRegistry* make_registry() {
 // end and a later use makes a new one (gui_forms_abi_module_unload).
 HandleRegistry& registry() noexcept {
     HandleRegistry* const found = registry_instance.load(std::memory_order_acquire);
-    if (found != nullptr) return *found;
+    if (found != nullptr) {
+        return *found;
+    }
     HandleRegistry* const made = gui_forms::detail::call_failing_fast("abi.registry.make", &make_registry);
     HandleRegistry* expected = nullptr;
-    if (registry_instance.compare_exchange_strong(expected, made, std::memory_order_acq_rel)) return *made;
+    if (registry_instance.compare_exchange_strong(expected, made, std::memory_order_acq_rel)) {
+        return *made;
+    }
     delete made;
     return *expected;
 }

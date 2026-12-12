@@ -31,8 +31,12 @@ struct PixelRectangle final {
 };
 
 [[nodiscard]] inline PixelRectangle unite_pixels(const PixelRectangle first, const PixelRectangle second) noexcept {
-    if (first.empty()) return second;
-    if (second.empty()) return first;
+    if (first.empty()) {
+        return second;
+    }
+    if (second.empty()) {
+        return first;
+    }
     PixelRectangle result;
     result.left = std::min(first.left, second.left);
     result.top = std::min(first.top, second.top);
@@ -82,17 +86,25 @@ public:
     [[nodiscard]] bool changes_since(const std::uint64_t held, const std::uint64_t latest,
                                      PixelRectangle& united) const noexcept {
         united = PixelRectangle{};
-        if (held == 0U || latest < held) return false;
-        if (latest - held > capacity) return false;
+        if (held == 0U || latest < held) {
+            return false;
+        }
+        if (latest - held > capacity) {
+            return false;
+        }
         PixelRectangle found_area{};
         std::uint64_t found = 0U;
         for (const Change& change : changes_) {
             const bool missed = change.generation > held && change.generation <= latest;
-            if (!missed) continue;
+            if (!missed) {
+                continue;
+            }
             found_area = unite_pixels(found_area, change.area);
             ++found;
         }
-        if (found != latest - held) return false;
+        if (found != latest - held) {
+            return false;
+        }
         united = found_area;
         return true;
     }

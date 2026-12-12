@@ -51,7 +51,9 @@ BackstageView::BackstageView(StableId stable_id) : Control(std::move(stable_id))
 
 void BackstageView::set_items(std::vector<BackstageItemSpec> items) {
     require_mutable();
-    if (items.size() > maximum_items) throw std::invalid_argument("BackstageView has more items than maximum_items");
+    if (items.size() > maximum_items) {
+        throw std::invalid_argument("BackstageView has more items than maximum_items");
+    }
     std::unordered_set<std::string> identities{};
     std::unordered_set<const Control*> pages{};
     for (const BackstageItemSpec& item : items) {
@@ -75,7 +77,9 @@ void BackstageView::set_items(std::vector<BackstageItemSpec> items) {
         }
     }
     std::string selected_id;
-    if (selected_.present()) selected_id = items_[*selected_.value()].stable_id;
+    if (selected_.present()) {
+        selected_id = items_[*selected_.value()].stable_id;
+    }
     // Pages that leave are removed; pages that stay keep their place.
     for (const BackstageItemSpec& old : items_) {
         if (old.page && pages.count(old.page.get()) == 0U && (*old.page).parent().get() == this) {
@@ -86,15 +90,23 @@ void BackstageView::set_items(std::vector<BackstageItemSpec> items) {
     watches_.clear();
     watches_.reserve(items_.size());
     for (const BackstageItemSpec& item : items_) {
-        if (item.page && (*item.page).parent().get() != this) add_child(item.page);
-        if (item.command) watches_.push_back((*item.command).state_changed().subscribe(*this, CommandWatch{this}));
+        if (item.page && (*item.page).parent().get() != this) {
+            add_child(item.page);
+        }
+        if (item.command) {
+            watches_.push_back((*item.command).state_changed().subscribe(*this, CommandWatch{this}));
+        }
     }
     selected_.reset();
     for (std::size_t item = 0; item < items_.size(); ++item) {
-        if (items_[item].kind == BackstageItemKind::topic && items_[item].stable_id == selected_id) selected_.set(item);
+        if (items_[item].kind == BackstageItemKind::topic && items_[item].stable_id == selected_id) {
+            selected_.set(item);
+        }
     }
     for (std::size_t item = 0; item < items_.size() && selected_.absent(); ++item) {
-        if (items_[item].kind == BackstageItemKind::topic) selected_.set(item);
+        if (items_[item].kind == BackstageItemKind::topic) {
+            selected_.set(item);
+        }
     }
     hot_.reset();
     pressed_.reset();
@@ -103,7 +115,9 @@ void BackstageView::set_items(std::vector<BackstageItemSpec> items) {
 }
 
 void BackstageView::CommandWatch::operator()(const CommandState&) const {
-    if (view != nullptr && (*view).is_alive()) (*view).invalidate(Dirty::paint | Dirty::semantics);
+    if (view != nullptr && (*view).is_alive()) {
+        (*view).invalidate(Dirty::paint | Dirty::semantics);
+    }
 }
 
 stxlib::Optional<std::size_t> BackstageView::read_view(const decltype(selected_topic)&) const {
@@ -112,15 +126,23 @@ stxlib::Optional<std::size_t> BackstageView::read_view(const decltype(selected_t
 
 void BackstageView::write_view(const decltype(selected_topic)&, stxlib::Optional<std::size_t> incoming) {
     require_mutable();
-    if (incoming.absent()) throw std::invalid_argument("BackstageView selection cannot be cleared");
+    if (incoming.absent()) {
+        throw std::invalid_argument("BackstageView selection cannot be cleared");
+    }
     const std::size_t item = *incoming.value();
-    if (item >= items_.size()) throw std::out_of_range("BackstageView item index is past the end");
-    if (items_[item].kind != BackstageItemKind::topic) throw std::invalid_argument("BackstageView item is not a topic");
+    if (item >= items_.size()) {
+        throw std::out_of_range("BackstageView item index is past the end");
+    }
+    if (items_[item].kind != BackstageItemKind::topic) {
+        throw std::invalid_argument("BackstageView item is not a topic");
+    }
     select_topic(item);
 }
 
 const std::string& BackstageView::authored_text(const BackstageItemSpec& item) noexcept {
-    if (item.text.empty() && item.command) return (*item.command).state().text;
+    if (item.text.empty() && item.command) {
+        return (*item.command).state().text;
+    }
     return item.text;
 }
 
@@ -135,7 +157,9 @@ bool BackstageView::item_enabled(const BackstageItemSpec& item) const {
 }
 
 void BackstageView::select_topic(std::size_t item) {
-    if (selected_ == stxlib::Optional<std::size_t>::of(item)) return;
+    if (selected_ == stxlib::Optional<std::size_t>::of(item)) {
+        return;
+    }
     selected_.set(item);
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     const BackstageTopicChange change{std::string(stable_id().value()), item, items_[item].stable_id};
@@ -145,8 +169,12 @@ void BackstageView::select_topic(std::size_t item) {
 bool BackstageView::activate(std::string_view item_id) {
     require_mutable();
     for (std::size_t item = 0; item < items_.size(); ++item) {
-        if (items_[item].stable_id != item_id) continue;
-        if (!item_enabled(items_[item])) return false;
+        if (items_[item].stable_id != item_id) {
+            continue;
+        }
+        if (!item_enabled(items_[item])) {
+            return false;
+        }
         activate_item(item);
         return true;
     }
@@ -156,7 +184,9 @@ bool BackstageView::activate(std::string_view item_id) {
 // The one path: a command runs (a definitive one then asks to close); a
 // topic is selected.
 void BackstageView::activate_item(std::size_t item) {
-    if (item >= items_.size() || !item_enabled(items_[item])) return;
+    if (item >= items_.size() || !item_enabled(items_[item])) {
+        return;
+    }
     focus_item_.set(item);
     if (items_[item].kind == BackstageItemKind::topic) {
         select_topic(item);
@@ -166,7 +196,9 @@ void BackstageView::activate_item(std::size_t item) {
     const bool definitive = items_[item].definitive;
     const Control::Ptr lifetime = shared_from_this();
     static_cast<void>((*command).execute(stable_id().value()));
-    if (is_alive() && definitive) gui_forms::detail::call_out_last(close_requested_);
+    if (is_alive() && definitive) {
+        gui_forms::detail::call_out_last(close_requested_);
+    }
 }
 
 // -- layout --------------------------------------------------------------------
@@ -200,10 +232,14 @@ void BackstageView::arrange(Rect final_bounds) {
     const Rect page = geometry().page;
     for (std::size_t item = 0; item < items_.size(); ++item) {
         const Control::Ptr& control = items_[item].page;
-        if (!control || !is_current_layout_child(control)) continue;
+        if (!control || !is_current_layout_child(control)) {
+            continue;
+        }
         const bool shown = selected_ == stxlib::Optional<std::size_t>::of(item) && !page.empty();
         set_child_layout_collapsed(control, !shown);
-        if (shown) set_child_layout(control, page);
+        if (shown) {
+            set_child_layout(control, page);
+        }
     }
 }
 
@@ -233,11 +269,19 @@ BackstageView::ItemParts BackstageView::item_parts(const Geometry& placed, std::
 AnatomyStateSet BackstageView::item_states(std::size_t item) const {
     AnatomyStateSet states;
     const bool enabled = item_enabled(items_[item]);
-    if (!enabled) states.insert(AnatomyState::disabled);
+    if (!enabled) {
+        states.insert(AnatomyState::disabled);
+    }
     const stxlib::Optional<std::size_t> index = stxlib::Optional<std::size_t>::of(item);
-    if (enabled && hot_ == index) states.insert(AnatomyState::hot);
-    if (pressed_ == index) states.insert(AnatomyState::pressed);
-    if (selected_ == index) states.insert(AnatomyState::selected);
+    if (enabled && hot_ == index) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_ == index) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (selected_ == index) {
+        states.insert(AnatomyState::selected);
+    }
     if (focused_ && focus_item_ == index && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -302,9 +346,13 @@ void BackstageView::on_paint(Painter& painter, Rect) {
 
 stxlib::Optional<std::size_t> BackstageView::item_at(Point local) const {
     const Geometry placed = geometry();
-    if (!placed.column.contains(local)) return stxlib::Optional<std::size_t>::none();
+    if (!placed.column.contains(local)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t item = 0; item < placed.items.size(); ++item) {
-        if (placed.items[item].contains(local)) return stxlib::Optional<std::size_t>::of(item);
+        if (placed.items[item].contains(local)) {
+            return stxlib::Optional<std::size_t>::of(item);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -363,15 +411,21 @@ void BackstageView::move_focus(bool forward) {
     if (forward) {
         const std::size_t start = focus_item_.present() ? *focus_item_.value() + 1U : 0U;
         for (std::size_t item = start; item < items_.size() && found.absent(); ++item) {
-            if (item_enabled(items_[item])) found.set(item);
+            if (item_enabled(items_[item])) {
+                found.set(item);
+            }
         }
     } else {
         const std::size_t end = focus_item_.present() ? *focus_item_.value() : items_.size();
         for (std::size_t item = end; item > 0U && found.absent(); --item) {
-            if (item_enabled(items_[item - 1U])) found.set(item - 1U);
+            if (item_enabled(items_[item - 1U])) {
+                found.set(item - 1U);
+            }
         }
     }
-    if (found.absent()) return;
+    if (found.absent()) {
+        return;
+    }
     focus_item_ = found;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -381,7 +435,9 @@ void BackstageView::move_focus(bool forward) {
 // leaves the column for the page's controls.
 void BackstageView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !effectively_enabled()) return;
+    if (arguments.handled || !focused_ || !effectively_enabled()) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     if (key == PhysicalKey::down) {
         move_focus(true);
@@ -396,7 +452,9 @@ void BackstageView::on_key_down(KeyEventArgs& arguments) {
     } else if ((key == PhysicalKey::enter || key == PhysicalKey::space) && focus_item_.present()) {
         activate_item(*focus_item_.value());
     } else if (key == PhysicalKey::escape) {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), close_requested_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), close_requested_)) {
+            return;
+        }
     } else {
         return;
     }
@@ -405,14 +463,20 @@ void BackstageView::on_key_down(KeyEventArgs& arguments) {
 
 void BackstageView::on_focus_changed(bool focused) {
     focused_ = focused;
-    if (focused && focus_item_.absent()) focus_item_ = selected_;
-    if (focused && focus_item_.absent() && !items_.empty()) focus_item_.set(0U);
+    if (focused && focus_item_.absent()) {
+        focus_item_ = selected_;
+    }
+    if (focused && focus_item_.absent() && !items_.empty()) {
+        focus_item_.set(0U);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 bool BackstageView::mnemonic_matches(char32_t character) const noexcept {
     for (const BackstageItemSpec& item : items_) {
-        if (is_mnemonic(character, authored_text(item))) return true;
+        if (is_mnemonic(character, authored_text(item))) {
+            return true;
+        }
     }
     return false;
 }
@@ -420,7 +484,9 @@ bool BackstageView::mnemonic_matches(char32_t character) const noexcept {
 bool BackstageView::process_mnemonic_self(char32_t character) {
     for (std::size_t item = 0; item < items_.size(); ++item) {
         const BackstageItemSpec& spec = items_[item];
-        if (!is_mnemonic(character, authored_text(spec)) || !item_enabled(spec)) continue;
+        if (!is_mnemonic(character, authored_text(spec)) || !item_enabled(spec)) {
+            continue;
+        }
         activate_item(item);
         return true;
     }
@@ -454,15 +520,23 @@ std::vector<SemanticNode> BackstageView::semantic_virtual_children() const {
         node.role = spec.kind == BackstageItemKind::topic ? SemanticRole::tab : SemanticRole::button;
         node.name = item_text(spec);
         node.access_key = mnemonic_access_key(authored_text(spec));
-        if (spec.command) node.description = (*spec.command).state().description;
+        if (spec.command) {
+            node.description = (*spec.command).state().description;
+        }
         node.position_in_set.set(item + 1U);
         node.set_size.set(items_.size());
         const Rect bounds = placed.items[item];
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible | SemanticState::focusable;
-        if (item_enabled(spec)) node.states |= SemanticState::enabled;
-        if (selected_ == stxlib::Optional<std::size_t>::of(item)) node.states |= SemanticState::selected;
-        if (focused_ && focus_item_ == stxlib::Optional<std::size_t>::of(item)) node.states |= SemanticState::focused;
+        if (item_enabled(spec)) {
+            node.states |= SemanticState::enabled;
+        }
+        if (selected_ == stxlib::Optional<std::size_t>::of(item)) {
+            node.states |= SemanticState::selected;
+        }
+        if (focused_ && focus_item_ == stxlib::Optional<std::size_t>::of(item)) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {spec.kind == BackstageItemKind::topic ? SemanticAction::select : SemanticAction::press};
         nodes.push_back(std::move(node));
     }
@@ -472,11 +546,15 @@ std::vector<SemanticNode> BackstageView::semantic_virtual_children() const {
 bool BackstageView::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
     const std::string view_id(stable_id().value());
     for (std::size_t item = 0; item < items_.size(); ++item) {
-        if (node_id(view_id, items_[item].stable_id) != id) continue;
+        if (node_id(view_id, items_[item].stable_id) != id) {
+            continue;
+        }
         const bool topic = items_[item].kind == BackstageItemKind::topic;
         const bool fits = topic ? action == SemanticAction::select || action == SemanticAction::press
                                 : action == SemanticAction::press;
-        if (!fits || !item_enabled(items_[item])) return false;
+        if (!fits || !item_enabled(items_[item])) {
+            return false;
+        }
         activate_item(item);
         return true;
     }
@@ -573,7 +651,9 @@ std::size_t BackstageView::realized_item_count() const {
 }
 
 std::string BackstageView::realized_item_stable_id(std::size_t item) const {
-    if (item >= items_.size()) throw std::out_of_range("BackstageView realized item is past the items");
+    if (item >= items_.size()) {
+        throw std::out_of_range("BackstageView realized item is past the items");
+    }
     return node_id(stable_id().value(), items_[item].stable_id);
 }
 
@@ -582,13 +662,17 @@ ItemSystemIndex BackstageView::publish_realized_item_system(std::size_t) const {
 }
 
 void BackstageView::publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry_parts) const {
-    if (item >= items_.size()) return;
+    if (item >= items_.size()) {
+        return;
+    }
     const ItemParts record = item_parts(geometry(), item);
     write_item_parts(anatomy().item_systems[0], backstage_item_part_fields, record, geometry_parts);
 }
 
 AnatomyStateSet BackstageView::realized_item_anatomy_states(std::size_t item) const {
-    if (item >= items_.size()) throw std::out_of_range("BackstageView realized item is past the items");
+    if (item >= items_.size()) {
+        throw std::out_of_range("BackstageView realized item is past the items");
+    }
     return item_states(item);
 }
 

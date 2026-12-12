@@ -27,11 +27,17 @@ struct HitOrder final {
     const HelpBookSection* section{};
 
     bool operator()(const HelpSearchHit& left, const HelpSearchHit& right) const noexcept {
-        if (left.title_hit != right.title_hit) return left.title_hit;
-        if (left.frequency != right.frequency) return left.frequency > right.frequency;
+        if (left.title_hit != right.title_hit) {
+            return left.title_hit;
+        }
+        if (left.frequency != right.frequency) {
+            return left.frequency > right.frequency;
+        }
         const std::uint32_t left_order = (*section).records[left.record].contents_node;
         const std::uint32_t right_order = (*section).records[right.record].contents_node;
-        if (left_order != right_order) return left_order < right_order;
+        if (left_order != right_order) {
+            return left_order < right_order;
+        }
         return left.record < right.record;
     }
 };
@@ -67,20 +73,30 @@ void gather_postings(const HelpBookSection& section, std::string_view word, bool
         const HelpSearchTerm& term = section.terms[position];
         const bool exact = term.term == word;
         const bool begins = prefix && std::string_view(term.term).substr(0U, word.size()) == word;
-        if (!exact && !begins) break;
+        if (!exact && !begins) {
+            break;
+        }
         const std::uint64_t end = static_cast<std::uint64_t>(term.first_posting) + term.posting_count;
         const std::uint32_t posting_count = end <= section.postings.size() ? term.posting_count : 0U;
         for (std::uint32_t index = 0U; index < posting_count; ++index) {
             const HelpSearchPosting& posting = section.postings[term.first_posting + index];
             ++spent;
-            if (titles_only && !posting.in_title) continue;
-            if (posting.record >= section.records.size()) continue;
+            if (titles_only && !posting.in_title) {
+                continue;
+            }
+            if (posting.record >= section.records.size()) {
+                continue;
+            }
             postings.push_back(posting);
         }
-        if (!prefix) break;
+        if (!prefix) {
+            break;
+        }
         ++position;
     }
-    if (!prefix) return;
+    if (!prefix) {
+        return;
+    }
     std::sort(postings.begin(), postings.end(), PostingRecordOrder{});
     std::size_t written = 0U;
     for (std::size_t index = 0U; index < postings.size(); ++index) {
@@ -98,13 +114,21 @@ void gather_postings(const HelpBookSection& section, std::string_view word, bool
 // Whether `phrase` appears as consecutive words of `words`.
 [[nodiscard]] bool holds_phrase(const std::vector<std::string_view>& words, const std::vector<std::string>& phrase,
                                 std::size_t& spent) noexcept {
-    if (phrase.empty()) return true;
-    if (words.size() < phrase.size()) return false;
+    if (phrase.empty()) {
+        return true;
+    }
+    if (words.size() < phrase.size()) {
+        return false;
+    }
     for (std::size_t start = 0U; start + phrase.size() <= words.size(); ++start) {
         ++spent;
         std::size_t matched = 0U;
-        while (matched < phrase.size() && words[start + matched] == phrase[matched]) ++matched;
-        if (matched == phrase.size()) return true;
+        while (matched < phrase.size() && words[start + matched] == phrase[matched]) {
+            ++matched;
+        }
+        if (matched == phrase.size()) {
+            return true;
+        }
     }
     return false;
 }
@@ -125,7 +149,9 @@ void parse_help_query(std::string_view text, HelpSearchQuery& query) {
         const std::string_view plain =
             source.substr(index, quote == std::string_view::npos ? std::string_view::npos : quote - index);
         split_help_words(plain, words);
-        for (const std::string_view word : words) query.words.push_back(std::string(word));
+        for (const std::string_view word : words) {
+            query.words.push_back(std::string(word));
+        }
         if (quote == std::string_view::npos) {
             // The last word is still being typed when nothing follows it.
             const bool ends_in_word = !plain.empty() && !words.empty() &&
@@ -142,8 +168,12 @@ void parse_help_query(std::string_view text, HelpSearchQuery& query) {
             phrase.push_back(std::string(word));
             query.words.push_back(std::string(word));
         }
-        if (!phrase.empty()) query.phrases.push_back(std::move(phrase));
-        if (close == std::string_view::npos) return;
+        if (!phrase.empty()) {
+            query.phrases.push_back(std::move(phrase));
+        }
+        if (close == std::string_view::npos) {
+            return;
+        }
         index = close + 1U;
     }
 }
@@ -151,7 +181,9 @@ void parse_help_query(std::string_view text, HelpSearchQuery& query) {
 HelpSearchStatus search_help(const HelpBookSection& section, const HelpSearchQuery& query,
                              const HelpSearchOptions& options, std::vector<HelpSearchHit>& hits) {
     hits.clear();
-    if (query.words.empty()) return HelpSearchStatus::empty_query;
+    if (query.words.empty()) {
+        return HelpSearchStatus::empty_query;
+    }
     std::size_t spent = 0U;
     bool partial = false;
     std::vector<Candidate> candidates;
@@ -185,7 +217,9 @@ HelpSearchStatus search_help(const HelpBookSection& section, const HelpSearchQue
             }
             std::swap(candidates, kept);
         }
-        if (candidates.empty()) return HelpSearchStatus::complete;
+        if (candidates.empty()) {
+            return HelpSearchStatus::complete;
+        }
         if (spent > options.budget) {
             partial = true;
             break;
@@ -218,7 +252,9 @@ HelpSearchStatus search_help(const HelpBookSection& section, const HelpSearchQue
                     }
                 }
             }
-            if (!all) continue;
+            if (!all) {
+                continue;
+            }
         }
         hits.push_back(HelpSearchHit{candidate.record, candidate.title_hit, candidate.frequency});
         if (spent > options.budget) {
@@ -227,7 +263,9 @@ HelpSearchStatus search_help(const HelpBookSection& section, const HelpSearchQue
         }
     }
     std::sort(hits.begin(), hits.end(), HitOrder{&section});
-    if (hits.size() > options.maximum_hits) hits.resize(options.maximum_hits);
+    if (hits.size() > options.maximum_hits) {
+        hits.resize(options.maximum_hits);
+    }
     return partial ? HelpSearchStatus::partial : HelpSearchStatus::complete;
 }
 

@@ -20,10 +20,16 @@ constexpr std::size_t maximum_blur_side = std::size_t{1} << 14U;
 // Whether `image` is whole: some pixels, rows at least a row wide, and
 // every row within the span.
 bool whole_image(const GroupEffectImage& image) noexcept {
-    if (image.width == 0U || image.height == 0U) return false;
+    if (image.width == 0U || image.height == 0U) {
+        return false;
+    }
     const std::size_t row = static_cast<std::size_t>(image.width) * 4U;
-    if (image.row_bytes < row) return false;
-    if (image.pixels.size() < row) return false;
+    if (image.row_bytes < row) {
+        return false;
+    }
+    if (image.pixels.size() < row) {
+        return false;
+    }
     // The rows before the last each take row_bytes; the last takes `row`.
     const std::size_t rows_before_last = static_cast<std::size_t>(image.height) - 1U;
     const bool fits = rows_before_last <= (image.pixels.size() - row) / image.row_bytes;
@@ -83,7 +89,9 @@ std::shared_ptr<const PartRaster> group_mask(const std::shared_ptr<const PaintGr
     const bool reusable = work.mask && work.mask_effect == effect && work.mask_size.width == placement.bounds_size.width &&
                           work.mask_size.height == placement.bounds_size.height &&
                           work.mask_scale == placement.scale.value;
-    if (reusable) return work.mask;
+    if (reusable) {
+        return work.mask;
+    }
     const SurfaceMaterial material = paint_group_effect_mask_material(*effect);
     std::shared_ptr<const PartRaster> baked = bake_material_raster(material, placement.bounds_size, placement.scale, 0.0);
     work.mask_effect = effect;
@@ -177,18 +185,24 @@ void apply_weights(const std::vector<std::uint8_t>& weights, const GroupEffectIm
 
 GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffect>& effect, const GroupEffectImage image,
                                      const GroupEffectPlacement placement, GroupEffectWork& work) {
-    if (!effect || !valid_paint_group_effect(*effect) || !whole_image(image)) return GroupEffectStatus::refused;
+    if (!effect || !valid_paint_group_effect(*effect) || !whole_image(image)) {
+        return GroupEffectStatus::refused;
+    }
     const PaintGroupEffect& stages = *effect;
     const std::uint32_t half = engine_primitives::box_blur_half(stages.blur, placement.scale.value);
     const std::size_t margin = static_cast<std::size_t>(half) * 3U;
     const bool blur_fits = static_cast<std::size_t>(image.width) + 2U * margin <= maximum_blur_side &&
                            static_cast<std::size_t>(image.height) + 2U * margin <= maximum_blur_side;
-    if (half != 0U && !blur_fits) return GroupEffectStatus::refused;
+    if (half != 0U && !blur_fits) {
+        return GroupEffectStatus::refused;
+    }
     // The mask first, so that a refused bake leaves the image untouched.
     std::shared_ptr<const PartRaster> mask{};
     if (!stages.masks.empty()) {
         mask = group_mask(effect, placement, work);
-        if (!mask) return GroupEffectStatus::refused;
+        if (!mask) {
+            return GroupEffectStatus::refused;
+        }
     }
     if (stages.vector_mask) {
         const bool drawn =

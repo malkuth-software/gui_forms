@@ -105,7 +105,9 @@ void ToggleSwitch::written(const decltype(checked)&) {
 }
 
 const std::string& ToggleSwitch::state_text() const noexcept {
-    if (checked.read()) return on_text.read();
+    if (checked.read()) {
+        return on_text.read();
+    }
     return off_text.read();
 }
 
@@ -177,10 +179,16 @@ Size ToggleSwitch::measure(Size available) {
         state_width = std::max(state_width, std::ceil(measured.width));
         height = std::max(height, std::ceil(measured.height));
     }
-    if (state_width > 0.0) width += gap + state_width;
+    if (state_width > 0.0) {
+        width += gap + state_width;
+    }
     const Rect requested = requested_bounds();
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -240,7 +248,9 @@ Insets ToggleSwitch::visual_outsets() const noexcept {
 void ToggleSwitch::on_activate() {
     const Control::Ptr retained = weak_from_this().lock();
     checked = !checked.read();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     ButtonBase::on_activate();
 }
 
@@ -249,7 +259,9 @@ SemanticDescriptor ToggleSwitch::semantic_descriptor() const {
     descriptor.role = SemanticRole::toggle_switch;
     descriptor.states |= SemanticState::checkable;
     descriptor.value = checked.read() ? "checked" : "unchecked";
-    if (checked.read()) descriptor.states |= SemanticState::checked;
+    if (checked.read()) {
+        descriptor.states |= SemanticState::checked;
+    }
     return descriptor;
 }
 
@@ -259,7 +271,9 @@ const ControlAnatomy& ToggleSwitch::anatomy() const noexcept {
 
 AnatomyStateSet ToggleSwitch::anatomy_states() const {
     AnatomyStateSet states = button_anatomy_states();
-    if (checked.read()) states.insert(AnatomyState::checked);
+    if (checked.read()) {
+        states.insert(AnatomyState::checked);
+    }
     return states;
 }
 

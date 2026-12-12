@@ -13,7 +13,9 @@ namespace gui_forms {
 namespace {
 
 void require_dialog_text(std::string_view text, const char* message) {
-    if (!file_dialog_text_valid(text)) throw std::invalid_argument(message);
+    if (!file_dialog_text_valid(text)) {
+        throw std::invalid_argument(message);
+    }
 }
 
 } // namespace
@@ -42,9 +44,13 @@ void FolderBrowserDialog::reset() {
 }
 
 DialogResult FolderBrowserDialog::show_dialog(Window& owner) {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot show a disposed FolderBrowserDialog");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot show a disposed FolderBrowserDialog");
+    }
     owner.verify_access("FolderBrowserDialog::show_dialog");
-    if (showing_) throw std::logic_error("GUI.Forms cannot show a FolderBrowserDialog that is already showing");
+    if (showing_) {
+        throw std::logic_error("GUI.Forms cannot show a FolderBrowserDialog that is already showing");
+    }
     const std::weak_ptr<Presence> presence = presence_;
     const detail::ShowingScope showing(showing_, presence);
     HostServices* const services = owner.host_services();
@@ -59,17 +65,27 @@ DialogResult FolderBrowserDialog::show_dialog(Window& owner) {
     HostDialogRequest host_request;
     host_request.request_id = detail::take_dialog_request_id();
     const Control::Ptr root = owner.root();
-    if (root) host_request.owner_id.assign((*root).stable_id().value());
+    if (root) {
+        host_request.owner_id.assign((*root).stable_id().value());
+    }
     host_request.payload = std::move(payload);
     const HostDialogResult answer = (*services).show_dialog(host_request);
-    if (presence.expired()) return DialogResult::cancel;
+    if (presence.expired()) {
+        return DialogResult::cancel;
+    }
     status_ = answer.status;
-    if (!answer.status.accepted()) return DialogResult::none;
+    if (!answer.status.accepted()) {
+        return DialogResult::none;
+    }
     // HostServices has checked that an accepted answer to a folder request
     // carries exactly one path.
     const HostPathDialogResult* const paths = std::get_if<HostPathDialogResult>(&answer.payload);
-    if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) return DialogResult::cancel;
-    if (!is_alive()) return DialogResult::cancel;
+    if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) {
+        return DialogResult::cancel;
+    }
+    if (!is_alive()) {
+        return DialogResult::cancel;
+    }
     selected_path_ = (*paths).paths.front();
     return DialogResult::ok;
 }

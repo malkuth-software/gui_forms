@@ -50,8 +50,12 @@ namespace {
 // The item hides `hidden`: its covers hold the hidden item's box, in the
 // same innermost group.
 [[nodiscard]] bool hides(const PlanItem& cover, const PlanItem& hidden) noexcept {
-    if (!cover.has_covers() || cover.group != hidden.group) return false;
-    if (plan_scope_begin(cover.kind) || plan_scope_end(cover.kind)) return false;
+    if (!cover.has_covers() || cover.group != hidden.group) {
+        return false;
+    }
+    if (plan_scope_begin(cover.kind) || plan_scope_end(cover.kind)) {
+        return false;
+    }
     return cover.covers.contains(hidden.box);
 }
 
@@ -136,7 +140,9 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
         return;
     }
     // A picture draws its list's items and nothing else.
-    if (picture.list == nullptr) return;
+    if (picture.list == nullptr) {
+        return;
+    }
     const PaintList& list = *picture.list;
     for (std::size_t index = 0U; index < list.size(); ++index) {
         const PaintItem& paint = list.item(index);
@@ -166,7 +172,9 @@ namespace {
 // The calls a picture's recorder left out (PaintList::dropped_calls); none
 // for a picture with no list.
 [[nodiscard]] std::uint64_t picture_dropped_calls(const PlanPicture& picture) noexcept {
-    if (picture.kind != PlanPictureKind::picture || picture.list == nullptr) return 0U;
+    if (picture.kind != PlanPictureKind::picture || picture.list == nullptr) {
+        return 0U;
+    }
     const std::uint64_t dropped = (*picture.list).dropped_calls();
     return dropped;
 }
@@ -197,8 +205,12 @@ void FramePlanList::rebuild(const std::span<const PlanPicture> pictures, const P
 bool FramePlanList::replace(const std::size_t first, const std::span<const PlanPicture> pictures,
                             const PaintPlane plane) {
     const std::size_t count = pictures.size();
-    if (count == 0U) return true;
-    if (first > entry_count() || count > entry_count() - first) return false;
+    if (count == 0U) {
+        return true;
+    }
+    if (first > entry_count() || count > entry_count() - first) {
+        return false;
+    }
     scratch_.clear();
     scratch_first_.clear();
     for (std::size_t offset = 0U; offset < count; ++offset) {
@@ -238,7 +250,9 @@ std::uint64_t FramePlanList::take_placed() noexcept {
 }
 
 void FramePlanList::settle() {
-    if (settled_) return;
+    if (settled_) {
+        return;
+    }
     link_groups();
     build_grid();
     compute_levels();
@@ -254,7 +268,9 @@ void FramePlanList::link_groups() {
         PlanItem& item = items_[index];
         item.partner = no_plan_index;
         item.group = depth > 0U ? open_[depth - 1U] : no_plan_index;
-        if (item.window_group()) window_groups_ = true;
+        if (item.window_group()) {
+            window_groups_ = true;
+        }
         if (plan_scope_begin(item.kind)) {
             if (depth < open_.size() && overflow == 0U) {
                 open_[depth] = static_cast<std::uint32_t>(index);
@@ -264,12 +280,16 @@ void FramePlanList::link_groups() {
             }
             continue;
         }
-        if (!plan_scope_end(item.kind)) continue;
+        if (!plan_scope_end(item.kind)) {
+            continue;
+        }
         if (overflow > 0U) {
             --overflow;
             continue;
         }
-        if (depth == 0U) continue;
+        if (depth == 0U) {
+            continue;
+        }
         --depth;
         const std::uint32_t begin = open_[depth];
         item.partner = begin;
@@ -282,7 +302,9 @@ void FramePlanList::link_groups() {
 
 bool FramePlanList::cells_of(const Rect box, std::int64_t& left, std::int64_t& top, std::int64_t& right,
                              std::int64_t& bottom) const noexcept {
-    if (box.empty() || columns_ <= 0 || rows_ <= 0 || !box.finite()) return false;
+    if (box.empty() || columns_ <= 0 || rows_ <= 0 || !box.finite()) {
+        return false;
+    }
     const double first_column = std::floor((box.x - grid_left_) / cell_);
     const double last_column = std::ceil((box.right() - grid_left_) / cell_);
     const double first_row = std::floor((box.y - grid_top_) / cell_);
@@ -305,11 +327,15 @@ void FramePlanList::build_grid() {
     Rect bounds{};
     bool any = false;
     for (const PlanItem& item : items_) {
-        if (item.box.empty() || !item.box.finite()) continue;
+        if (item.box.empty() || !item.box.finite()) {
+            continue;
+        }
         bounds = any ? Rect::united(bounds, item.box) : item.box;
         any = true;
     }
-    if (!any) return;
+    if (!any) {
+        return;
+    }
     cell_ = plan_cell_size;
     double columns = std::max(1.0, std::ceil(bounds.width / cell_));
     double rows = std::max(1.0, std::ceil(bounds.height / cell_));
@@ -327,7 +353,9 @@ void FramePlanList::build_grid() {
     // Two passes: count each cell's items, then lay them out ascending.
     for (std::size_t pass = 0U; pass < 2U; ++pass) {
         if (pass == 1U) {
-            for (std::size_t cell = 0U; cell < cells; ++cell) cell_first_[cell + 1U] += cell_first_[cell];
+            for (std::size_t cell = 0U; cell < cells; ++cell) {
+                cell_first_[cell + 1U] += cell_first_[cell];
+            }
             cell_items_.assign(cell_first_[cells], 0U);
             cell_fill_.assign(cell_first_.begin(), cell_first_.end() - 1);
         }
@@ -336,10 +364,14 @@ void FramePlanList::build_grid() {
             std::int64_t top = 0;
             std::int64_t right = 0;
             std::int64_t bottom = 0;
-            if (!cells_of(items_[index].box, left, top, right, bottom)) continue;
+            if (!cells_of(items_[index].box, left, top, right, bottom)) {
+                continue;
+            }
             const std::size_t reached = static_cast<std::size_t>((right - left) * (bottom - top));
             if (reached > wide_plan_cells) {
-                if (pass == 0U) wide_.push_back(static_cast<std::uint32_t>(index));
+                if (pass == 0U) {
+                    wide_.push_back(static_cast<std::uint32_t>(index));
+                }
                 continue;
             }
             for (std::int64_t row = top; row < bottom; ++row) {
@@ -369,7 +401,9 @@ constexpr std::uint8_t level_wide = 3U;
 
 bool PlanLevelGrid::cells_of(const Rect box, std::int64_t& first_column, std::int64_t& first_row,
                              std::int64_t& end_column, std::int64_t& end_row) const noexcept {
-    if (box.empty() || columns <= 0 || rows <= 0 || !box.finite()) return false;
+    if (box.empty() || columns <= 0 || rows <= 0 || !box.finite()) {
+        return false;
+    }
     const double columns_held = static_cast<double>(columns);
     const double rows_held = static_cast<double>(rows);
     first_column = gui_forms::detail::saturating_cast<std::int64_t>(
@@ -410,11 +444,15 @@ std::uint32_t FramePlanList::level_in(const PlanLevelGrid& grid, const Rect oute
     std::int64_t top = 0;
     std::int64_t right = 0;
     std::int64_t bottom = 0;
-    if (!grid.cells_of(reach, left, top, right, bottom)) return level;
+    if (!grid.cells_of(reach, left, top, right, bottom)) {
+        return level;
+    }
     for (std::int64_t row = top; row < bottom; ++row) {
         for (std::int64_t column = left; column < right; ++column) {
             const PlanLevelCell& cell = grid.cells[static_cast<std::size_t>(row * grid.columns + column)];
-            if (level >= cell.above) continue;
+            if (level >= cell.above) {
+                continue;
+            }
             // Every item a cell notes reaches inside it: a box holding the
             // cell whole overlaps them all.
             if (outer.contains(grid.cell_rect(column, row))) {
@@ -443,12 +481,16 @@ std::uint32_t FramePlanList::small_level_under(const Rect outer, std::uint32_t l
     std::int64_t top = 0;
     std::int64_t right = 0;
     std::int64_t bottom = 0;
-    if (!large_.cells_of(outer, left, top, right, bottom)) return level;
+    if (!large_.cells_of(outer, left, top, right, bottom)) {
+        return level;
+    }
     for (std::int64_t row = top; row < bottom; ++row) {
         for (std::int64_t column = left; column < right; ++column) {
             const std::size_t cell = static_cast<std::size_t>(row * large_.columns + column);
             const std::uint32_t above = large_.small_above[cell];
-            if (level >= above) continue;
+            if (level >= above) {
+                continue;
+            }
             const Rect rect = large_.cell_rect(column, row);
             // A small item noted in a large cell reaches inside it: a box
             // holding the cell whole overlaps them all. Elsewhere only the
@@ -470,7 +512,9 @@ void FramePlanList::note_level(PlanLevelGrid& grid, const std::uint32_t item, co
     std::int64_t top = 0;
     std::int64_t right = 0;
     std::int64_t bottom = 0;
-    if (!grid.cells_of(outer, left, top, right, bottom)) return;
+    if (!grid.cells_of(outer, left, top, right, bottom)) {
+        return;
+    }
     for (std::int64_t row = top; row < bottom; ++row) {
         for (std::int64_t column = left; column < right; ++column) {
             PlanLevelCell& cell = grid.cells[static_cast<std::size_t>(row * grid.columns + column)];
@@ -487,7 +531,9 @@ void FramePlanList::note_small_level(PlanLevelGrid& grid, const Rect outer, cons
     std::int64_t top = 0;
     std::int64_t right = 0;
     std::int64_t bottom = 0;
-    if (!grid.cells_of(outer, left, top, right, bottom)) return;
+    if (!grid.cells_of(outer, left, top, right, bottom)) {
+        return;
+    }
     for (std::int64_t row = top; row < bottom; ++row) {
         for (std::int64_t column = left; column < right; ++column) {
             std::uint32_t& above = grid.small_above[static_cast<std::size_t>(row * grid.columns + column)];
@@ -508,12 +554,16 @@ void FramePlanList::compute_levels() {
     bool any = false;
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         const Rect box = items_[index].box;
-        if (box.empty() || !box.finite()) continue;
+        if (box.empty() || !box.finite()) {
+            continue;
+        }
         outer_[index] = outward(box);
         bounds = any ? Rect::united(bounds, outer_[index]) : outer_[index];
         any = true;
     }
-    if (!any) return;
+    if (!any) {
+        return;
+    }
     large_.cover(bounds, cell_, cell_, maximum_plan_cells);
     fine_.cover(bounds, cell_ * 0.25, 1.0, maximum_fine_plan_cells);
     // The grids' notes, counted as the items are classed, so that each
@@ -525,12 +575,16 @@ void FramePlanList::compute_levels() {
         std::int64_t top = 0;
         std::int64_t right = 0;
         std::int64_t bottom = 0;
-        if (!cells_of(items_[index].box, left, top, right, bottom)) continue;
+        if (!cells_of(items_[index].box, left, top, right, bottom)) {
+            continue;
+        }
         if (static_cast<std::size_t>((right - left) * (bottom - top)) > wide_plan_cells) {
             level_class_[index] = level_wide;
             continue;
         }
-        if (!fine_.cells_of(outer_[index], left, top, right, bottom)) continue;
+        if (!fine_.cells_of(outer_[index], left, top, right, bottom)) {
+            continue;
+        }
         const std::size_t reached = static_cast<std::size_t>((right - left) * (bottom - top));
         if (reached <= small_plan_cells) {
             level_class_[index] = level_small;
@@ -538,7 +592,9 @@ void FramePlanList::compute_levels() {
             continue;
         }
         level_class_[index] = level_large;
-        if (!large_.cells_of(outer_[index], left, top, right, bottom)) continue;
+        if (!large_.cells_of(outer_[index], left, top, right, bottom)) {
+            continue;
+        }
         large_notes += static_cast<std::size_t>((right - left) * (bottom - top));
     }
     fine_.cells.assign(static_cast<std::size_t>(fine_.columns * fine_.rows), PlanLevelCell{});
@@ -559,7 +615,9 @@ void FramePlanList::compute_levels() {
             level = kind == level_small ? level_in(fine_, outer, outer, level) : small_level_under(outer, level);
             level = level_in(large_, outer, outer, level);
             for (const std::uint32_t other : wide_) {
-                if (other >= index) break;
+                if (other >= index) {
+                    break;
+                }
                 ++settle_checks_;
                 if (items_[other].level + 1U > level && overlaps(outer_[other], outer)) {
                     level = items_[other].level + 1U;
@@ -570,7 +628,9 @@ void FramePlanList::compute_levels() {
                 note_level(fine_, item, outer, level);
                 note_small_level(large_, outer, level);
             }
-            if (kind == level_large) note_level(large_, item, outer, level);
+            if (kind == level_large) {
+                note_level(large_, item, outer, level);
+            }
         }
         items_[index].level = level;
         levels_ = std::max(levels_, level + 1U);
@@ -587,18 +647,24 @@ void FramePlanList::compute_hidden() {
     for (std::size_t cell = 0U; cell < cells; ++cell) {
         for (std::uint32_t at = cell_first_[cell]; at < cell_first_[cell + 1U]; ++at) {
             const PlanItem& other = items_[cell_items_[at]];
-            if (other.has_covers()) cover_items_.push_back(cell_items_[at]);
+            if (other.has_covers()) {
+                cover_items_.push_back(cell_items_[at]);
+            }
         }
         cover_first_[cell + 1U] = static_cast<std::uint32_t>(cover_items_.size());
     }
     wide_covers_.clear();
     for (const std::uint32_t other : wide_) {
-        if (items_[other].has_covers()) wide_covers_.push_back(other);
+        if (items_[other].has_covers()) {
+            wide_covers_.push_back(other);
+        }
     }
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         PlanItem& item = items_[index];
         item.flags = static_cast<std::uint8_t>(item.flags & ~static_cast<std::uint8_t>(PlanItemFlag::hidden));
-        if (item.box.empty() || plan_scope_begin(item.kind) || plan_scope_end(item.kind)) continue;
+        if (item.box.empty() || plan_scope_begin(item.kind) || plan_scope_end(item.kind)) {
+            continue;
+        }
         // A cover holding the box holds its top-left corner: only the cell
         // of that corner (and the wide items) can hold it. The later
         // covers, newest first, down to the item itself.
@@ -614,15 +680,21 @@ void FramePlanList::compute_hidden() {
             for (std::uint32_t at = cover_first_[cell + 1U]; at > cover_first_[cell] && !hidden;) {
                 --at;
                 const std::uint32_t other = cover_items_[at];
-                if (other <= index) break;
+                if (other <= index) {
+                    break;
+                }
                 ++settle_checks_;
-                if (hides(items_[other], item)) hidden = true;
+                if (hides(items_[other], item)) {
+                    hidden = true;
+                }
             }
         }
         for (std::size_t at = wide_covers_.size(); at > 0U && !hidden;) {
             --at;
             const std::uint32_t other = wide_covers_[at];
-            if (other <= index) break;
+            if (other <= index) {
+                break;
+            }
             ++settle_checks_;
             if (hides(items_[other], item)) hidden = true;
         }
@@ -633,14 +705,18 @@ void FramePlanList::compute_hidden() {
 }
 
 void FramePlanList::select(const std::uint32_t index, std::vector<std::uint32_t>& selected) {
-    if (chosen_[index] == stamp_) return;
+    if (chosen_[index] == stamp_) {
+        return;
+    }
     chosen_[index] = stamp_;
     selected.push_back(index);
 }
 
 void FramePlanList::visit(const std::uint32_t index, const std::span<const Rect> rectangles,
                           std::vector<std::uint32_t>& selected, PlanGatherCounts& counts) {
-    if (touched_[index] == stamp_) return;
+    if (touched_[index] == stamp_) {
+        return;
+    }
     touched_[index] = stamp_;
     ++counts.touched;
     const PlanItem& item = items_[index];
@@ -651,7 +727,9 @@ void FramePlanList::visit(const std::uint32_t index, const std::span<const Rect>
             break;
         }
     }
-    if (!meets) return;
+    if (!meets) {
+        return;
+    }
     if (item.hidden()) {
         ++counts.hidden;
         counts.hidden_area += item.box.area();
@@ -663,7 +741,9 @@ void FramePlanList::visit(const std::uint32_t index, const std::span<const Rect>
 void FramePlanList::gather(const std::span<const Rect> rectangles, std::vector<std::uint32_t>& selected,
                            PlanGatherCounts& counts) {
     selected.clear();
-    if (items_.empty()) return;
+    if (items_.empty()) {
+        return;
+    }
     if (touched_.size() != items_.size()) {
         touched_.assign(items_.size(), 0U);
         chosen_.assign(items_.size(), 0U);
@@ -680,7 +760,9 @@ void FramePlanList::gather(const std::span<const Rect> rectangles, std::vector<s
         std::int64_t top = 0;
         std::int64_t right = 0;
         std::int64_t bottom = 0;
-        if (!cells_of(rectangle, left, top, right, bottom)) continue;
+        if (!cells_of(rectangle, left, top, right, bottom)) {
+            continue;
+        }
         for (std::int64_t row = top; row < bottom; ++row) {
             for (std::int64_t column = left; column < right; ++column) {
                 const std::size_t cell = static_cast<std::size_t>(row * columns_ + column);
@@ -690,12 +772,18 @@ void FramePlanList::gather(const std::span<const Rect> rectangles, std::vector<s
             }
         }
     }
-    for (const std::uint32_t index : wide_) visit(index, rectangles, selected, counts);
+    for (const std::uint32_t index : wide_) {
+        visit(index, rectangles, selected, counts);
+    }
     // Every scope around a selected item, and every scope's other end.
     for (std::size_t at = 0U; at < selected.size(); ++at) {
         const PlanItem& item = items_[selected[at]];
-        if (item.partner != no_plan_index) select(item.partner, selected);
-        if (item.group != no_plan_index) select(item.group, selected);
+        if (item.partner != no_plan_index) {
+            select(item.partner, selected);
+        }
+        if (item.group != no_plan_index) {
+            select(item.group, selected);
+        }
     }
     std::sort(selected.begin(), selected.end());
 }

@@ -291,7 +291,9 @@ private:
     // rather than shifting by the type's width or more.
     [[nodiscard]] static constexpr std::uint16_t custom_bit(
         CustomStateIndex state) noexcept {
-        if (state.value >= 16U) return 0U;
+        if (state.value >= 16U) {
+            return 0U;
+        }
         const std::uint32_t one = 1U;
         const std::uint32_t shifted = one << static_cast<std::uint32_t>(state.value);
         return static_cast<std::uint16_t>(shifted);
@@ -462,14 +464,18 @@ struct GUI_FORMS_API PartGeometry final {
     // `bounds`.
     [[nodiscard]] Rect drawn_bounds() const noexcept {
         const Rect* const set = drawn.value();
-        if (set != nullptr) return *set;
+        if (set != nullptr) {
+            return *set;
+        }
         return bounds;
     }
     // The states the routine draws the part with: `drawn_states` when set,
     // else `states`.
     [[nodiscard]] AnatomyStateSet drawn_state_set() const noexcept {
         const AnatomyStateSet* const set = drawn_states.value();
-        if (set != nullptr) return *set;
+        if (set != nullptr) {
+            return *set;
+        }
         return states;
     }
 

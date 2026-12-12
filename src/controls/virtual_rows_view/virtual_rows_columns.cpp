@@ -36,8 +36,12 @@ constexpr double label_inset = 6.0;
 constexpr std::string_view column_segment = ".column-";
 
 bool valid_column(const VirtualRowsColumn& column) {
-    if (column.id.empty() || !validate_utf8(column.header).valid()) return false;
-    if (!std::isfinite(column.width) || !std::isfinite(column.minimum_width)) return false;
+    if (column.id.empty() || !validate_utf8(column.header).valid()) {
+        return false;
+    }
+    if (!std::isfinite(column.width) || !std::isfinite(column.minimum_width)) {
+        return false;
+    }
     const bool ordered = column.minimum_width >= 0.0 && column.width >= column.minimum_width;
     return ordered;
 }
@@ -48,13 +52,19 @@ bool valid_column(const VirtualRowsColumn& column) {
 
 void VirtualRowsView::set_columns(std::span<const VirtualRowsColumn> columns) {
     require_outside_callback();
-    if (columns.size() > maximum_columns) throw std::invalid_argument("VirtualRowsView: too many columns");
+    if (columns.size() > maximum_columns) {
+        throw std::invalid_argument("VirtualRowsView: too many columns");
+    }
     std::unordered_set<std::string_view> seen{};
     seen.reserve(columns.size());
     for (const VirtualRowsColumn& column : columns) {
-        if (!valid_column(column)) throw std::invalid_argument("VirtualRowsView: invalid column");
+        if (!valid_column(column)) {
+            throw std::invalid_argument("VirtualRowsView: invalid column");
+        }
         const bool fresh = seen.insert(std::string_view(column.id)).second;
-        if (!fresh) throw std::invalid_argument("VirtualRowsView: repeated column id");
+        if (!fresh) {
+            throw std::invalid_argument("VirtualRowsView: repeated column id");
+        }
     }
     columns_.assign(columns.begin(), columns.end());
     sort_column_.reset();
@@ -68,11 +78,15 @@ void VirtualRowsView::set_columns(std::span<const VirtualRowsColumn> columns) {
 
 void VirtualRowsView::set_column_width(std::size_t column, double width) {
     require_outside_callback();
-    if (column >= columns_.size()) throw std::out_of_range("VirtualRowsView: column past the end");
+    if (column >= columns_.size()) {
+        throw std::out_of_range("VirtualRowsView: column past the end");
+    }
     if (!std::isfinite(width) || width < columns_[column].minimum_width) {
         throw std::invalid_argument("VirtualRowsView: column width below its minimum");
     }
-    if (columns_[column].width == width) return;
+    if (columns_[column].width == width) {
+        return;
+    }
     columns_[column].width = width;
     place_columns();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -84,7 +98,9 @@ void VirtualRowsView::move_column(std::size_t from, std::size_t to) {
     if (from >= columns_.size() || to >= columns_.size()) {
         throw std::out_of_range("VirtualRowsView: column past the end");
     }
-    if (from == to) return;
+    if (from == to) {
+        return;
+    }
     VirtualRowsColumn moved = std::move(columns_[from]);
     columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(from));
     columns_.insert(columns_.begin() + static_cast<std::ptrdiff_t>(to), std::move(moved));
@@ -117,7 +133,9 @@ void VirtualRowsView::set_sort(stxlib::Optional<std::size_t> column, VirtualRows
     const bool cleared = column.absent() || direction == VirtualRowsSort::none;
     const stxlib::Optional<std::size_t> next = cleared ? stxlib::Optional<std::size_t>::none() : column;
     const VirtualRowsSort next_direction = cleared ? VirtualRowsSort::none : direction;
-    if (next == sort_column_ && next_direction == sort_direction_) return;
+    if (next == sort_column_ && next_direction == sort_direction_) {
+        return;
+    }
     sort_column_ = next;
     sort_direction_ = next_direction;
     invalidate(Dirty::paint | Dirty::semantics);
@@ -125,7 +143,9 @@ void VirtualRowsView::set_sort(stxlib::Optional<std::size_t> column, VirtualRows
 
 void VirtualRowsView::place_columns() {
     column_widths_.resize(columns_.size());
-    for (std::size_t column = 0U; column < columns_.size(); ++column) column_widths_[column] = columns_[column].width;
+    for (std::size_t column = 0U; column < columns_.size(); ++column) {
+        column_widths_[column] = columns_[column].width;
+    }
     // No frozen columns here: the header scrolls with nothing.
     column_strip_.assign(column_widths_, 0U);
 }
@@ -140,7 +160,9 @@ Rect VirtualRowsView::column_extent(std::size_t column) const noexcept {
 }
 
 Rect VirtualRowsView::column_cell(std::size_t column, Rect row) const {
-    if (column >= columns_.size()) throw std::out_of_range("VirtualRowsView: column past the end");
+    if (column >= columns_.size()) {
+        throw std::out_of_range("VirtualRowsView: column past the end");
+    }
     const Rect extent = column_extent(column);
     const Rect cell{extent.x, row.y, extent.width, row.height};
     return cell;
@@ -153,24 +175,36 @@ stxlib::Optional<std::size_t> VirtualRowsView::column_at(Point local_point) cons
     const std::size_t count = column_strip_.count();
     if (!mirrored_) {
         const std::size_t found = column_strip_.position_at(local_point.x - viewport_.x);
-        if (found >= count) return stxlib::Optional<std::size_t>::none();
+        if (found >= count) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return stxlib::Optional<std::size_t>::of(found);
     }
     const double distance = viewport_.x + viewport_.width - local_point.x;
     const std::size_t past = column_strip_.first_start_at_or_past(distance, 0U, count);
-    if (past == 0U) return stxlib::Optional<std::size_t>::none();
+    if (past == 0U) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t found = past - 1U;
-    if (distance > column_strip_.start(found) + column_strip_.width(found)) return stxlib::Optional<std::size_t>::none();
+    if (distance > column_strip_.start(found) + column_strip_.width(found)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(found);
 }
 
 AnatomyStateSet VirtualRowsView::column_states(std::size_t column) const noexcept {
     AnatomyStateSet states;
-    if (hot_column_.present() && *hot_column_.value() == column) states.insert(AnatomyState::hot);
+    if (hot_column_.present() && *hot_column_.value() == column) {
+        states.insert(AnatomyState::hot);
+    }
     const bool pressed = header_gesture_ != HeaderGesture::none && header_gesture_ != HeaderGesture::resizing &&
                          gesture_column_ == column;
-    if (pressed) states.insert(AnatomyState::pressed);
-    if (sort_column_.present() && *sort_column_.value() == column) states.insert(AnatomyState::selected);
+    if (pressed) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (sort_column_.present() && *sort_column_.value() == column) {
+        states.insert(AnatomyState::selected);
+    }
     return states;
 }
 
@@ -180,7 +214,9 @@ VirtualRowsView::ColumnHeaderParts VirtualRowsView::column_header_parts(std::siz
     ColumnHeaderParts record;
     const Rect header = column_extent(column);
     const Rect shown = Rect::intersection(header, header_);
-    if (shown.empty()) return record;
+    if (shown.empty()) {
+        return record;
+    }
     record.column_header = PartGeometry::from_bounds(shown);
     // The sort glyph's lane is kept at the reading end (the right, or the
     // left right to left); the label takes the rest, inset.
@@ -216,7 +252,9 @@ FontSpec VirtualRowsView::part_text_font(const std::string_view part, const Anat
 }
 
 void VirtualRowsView::paint_column_headers(Painter& painter) const {
-    if (header_.empty()) return;
+    if (header_.empty()) {
+        return;
+    }
     painter.save();
     painter.clip_rect(header_);
     PartPaint band;
@@ -231,7 +269,9 @@ void VirtualRowsView::paint_column_headers(Painter& painter) const {
     std::string column_id;
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
         const ColumnHeaderParts parts = column_header_parts(column);
-        if (!parts.column_header.present) continue;
+        if (!parts.column_header.present) {
+            continue;
+        }
         column_identity(column, column_id);
         const stxlib::Optional<std::size_t> column_index = stxlib::Optional<std::size_t>::of(column);
         part.states = parts.column_header.drawn_state_set();
@@ -271,12 +311,18 @@ void VirtualRowsView::paint_column_headers(Painter& painter) const {
 // -- the header's pointer ---------------------------------------------------------------
 
 stxlib::Optional<std::size_t> VirtualRowsView::divider_at(Point local) const noexcept {
-    if (!header_.contains(local)) return stxlib::Optional<std::size_t>::none();
+    if (!header_.contains(local)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
-        if (!columns_[column].resizable) continue;
+        if (!columns_[column].resizable) {
+            continue;
+        }
         const Rect extent = column_extent(column);
         const double edge = mirrored_ ? extent.x : extent.x + extent.width;
-        if (std::fabs(local.x - edge) <= column_grip_half_width) return stxlib::Optional<std::size_t>::of(column);
+        if (std::fabs(local.x - edge) <= column_grip_half_width) {
+            return stxlib::Optional<std::size_t>::of(column);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -284,14 +330,18 @@ stxlib::Optional<std::size_t> VirtualRowsView::divider_at(Point local) const noe
 std::size_t VirtualRowsView::reorder_target(Point local) const noexcept {
     // The column under the pointer, or the nearer end past the columns.
     const stxlib::Optional<std::size_t> under = column_at(local);
-    if (under.present()) return *under.value();
+    if (under.present()) {
+        return *under.value();
+    }
     const double reading = mirrored_ ? viewport_.x + viewport_.width - local.x : local.x - viewport_.x;
     const std::size_t target = reading < 0.0 ? 0U : columns_.size() - 1U;
     return target;
 }
 
 bool VirtualRowsView::header_press(Point local, Modifier modifiers) {
-    if (columns_.empty() || !header_.contains(local)) return false;
+    if (columns_.empty() || !header_.contains(local)) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> divider = divider_at(local);
     if (divider.present()) {
         header_gesture_ = HeaderGesture::resizing;
@@ -299,7 +349,9 @@ bool VirtualRowsView::header_press(Point local, Modifier modifiers) {
         gesture_width_ = columns_[*divider.value()].width;
     } else {
         const stxlib::Optional<std::size_t> under = column_at(local);
-        if (under.absent()) return true;
+        if (under.absent()) {
+            return true;
+        }
         header_gesture_ = HeaderGesture::pressed;
         gesture_column_ = *under.value();
     }
@@ -311,7 +363,9 @@ bool VirtualRowsView::header_press(Point local, Modifier modifiers) {
 
 bool VirtualRowsView::header_move(Point local) {
     stxlib::Optional<std::size_t> hot{};
-    if (header_.contains(local)) hot = column_at(local);
+    if (header_.contains(local)) {
+        hot = column_at(local);
+    }
     if (hot != hot_column_) {
         hot_column_ = hot;
         invalidate(Dirty::paint);
@@ -354,7 +408,9 @@ bool VirtualRowsView::header_release(Point local) {
         return false;
     case HeaderGesture::resizing:
         invalidate(Dirty::paint);
-        if (columns_[column].width != gesture_width_) gui_forms::detail::call_out_last(column_resized_, column);
+        if (columns_[column].width != gesture_width_) {
+            gui_forms::detail::call_out_last(column_resized_, column);
+        }
         return true;
     case HeaderGesture::pressed: {
         invalidate(Dirty::paint);
@@ -386,18 +442,28 @@ void VirtualRowsView::column_identity(std::size_t column, std::string& identity)
 
 stxlib::Optional<std::size_t> VirtualRowsView::column_of_child_id(std::string_view stable_id_text) const noexcept {
     const std::string_view own = stable_id().value();
-    if (stable_id_text.size() <= own.size() + column_segment.size()) return stxlib::Optional<std::size_t>::none();
-    if (text_slice(stable_id_text, 0U, own.size()) != own) return stxlib::Optional<std::size_t>::none();
-    if (text_slice(stable_id_text, own.size(), column_segment.size()) != column_segment) return stxlib::Optional<std::size_t>::none();
+    if (stable_id_text.size() <= own.size() + column_segment.size()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (text_slice(stable_id_text, 0U, own.size()) != own) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (text_slice(stable_id_text, own.size(), column_segment.size()) != column_segment) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::string_view id = text_slice(stable_id_text, own.size() + column_segment.size());
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
-        if (columns_[column].id == id) return stxlib::Optional<std::size_t>::of(column);
+        if (columns_[column].id == id) {
+            return stxlib::Optional<std::size_t>::of(column);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 void VirtualRowsView::append_column_semantics(std::vector<SemanticNode>& children) const {
-    if (header_.empty()) return;
+    if (header_.empty()) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const bool enabled = effectively_enabled();
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
@@ -413,8 +479,12 @@ void VirtualRowsView::append_column_semantics(std::vector<SemanticNode>& childre
         }
         node.bounds = frame_to_outer(local_frame, shown);
         node.states = SemanticState::visible;
-        if (enabled) node.states |= SemanticState::enabled;
-        if (columns_[column].sortable) node.actions = {SemanticAction::press};
+        if (enabled) {
+            node.states |= SemanticState::enabled;
+        }
+        if (columns_[column].sortable) {
+            node.actions = {SemanticAction::press};
+        }
         children.push_back(std::move(node));
     }
 }

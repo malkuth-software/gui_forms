@@ -20,10 +20,18 @@ MaterialBorderEdges MaterialBorderEdges::from_parts(
     const MaterialBorder* top_value, const MaterialBorder* right_value,
     const MaterialBorder* bottom_value, const MaterialBorder* left_value) {
     MaterialBorderEdges result;
-    if (top_value != nullptr) result.top.set(*top_value);
-    if (right_value != nullptr) result.right.set(*right_value);
-    if (bottom_value != nullptr) result.bottom.set(*bottom_value);
-    if (left_value != nullptr) result.left.set(*left_value);
+    if (top_value != nullptr) {
+        result.top.set(*top_value);
+    }
+    if (right_value != nullptr) {
+        result.right.set(*right_value);
+    }
+    if (bottom_value != nullptr) {
+        result.bottom.set(*bottom_value);
+    }
+    if (left_value != nullptr) {
+        result.left.set(*left_value);
+    }
     return result;
 }
 

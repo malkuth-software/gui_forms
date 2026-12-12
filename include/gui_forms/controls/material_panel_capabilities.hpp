@@ -32,7 +32,9 @@ struct MaterialPanelMaterialCapability {
     static void assign(MaterialPanelMaterialCapability& capability, SurfaceMaterial incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.material), incoming);
-        if (!capability.material.replace(std::move(incoming))) return;
+        if (!capability.material.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.material));
     }
 };

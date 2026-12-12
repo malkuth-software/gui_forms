@@ -61,7 +61,9 @@ public:
 
     void on_key_down(KeyEventArgs& arguments) override {
         Control::on_key_down(arguments);
-        if (arguments.handled || arguments.physical_key != PhysicalKey::escape) return;
+        if (arguments.handled || arguments.physical_key != PhysicalKey::escape) {
+            return;
+        }
         arguments.handled = true;
         (*system_).cancel_help_mode();
     }
@@ -114,7 +116,9 @@ struct HelpWindowReady final {
     void operator()(Window& window, ApplicationWindowHandle handle) const {
         static_cast<void>(window);
         const std::shared_ptr<detail::HelpBookWindowState> held = state.lock();
-        if (!held) return;
+        if (!held) {
+            return;
+        }
         (*held).handle = handle;
     }
 };
@@ -126,7 +130,9 @@ struct HelpWindowClosed final {
 
     void operator()() const {
         const std::shared_ptr<detail::HelpBookWindowState> held = state.lock();
-        if (!held) return;
+        if (!held) {
+            return;
+        }
         (*held).open = false;
         (*held).handle = ApplicationWindowHandle{};
         (*held).viewer.reset();
@@ -156,7 +162,9 @@ HostServiceStatus HelpBookWindow::open(Window& owner, const ApplicationWindowHan
     detail::HelpBookWindowState& state = *state_;
     if (state.open && state.handle.active()) {
         const HostServiceStatus shown = state.handle.show();
-        if (shown.accepted()) static_cast<void>(state.handle.bring_to_front());
+        if (shown.accepted()) {
+            static_cast<void>(state.handle.bring_to_front());
+        }
         return shown;
     }
     const ApplicationWindows windows = owner_handle.windows();
@@ -183,12 +191,16 @@ HostServiceStatus HelpBookWindow::open(Window& owner, const ApplicationWindowHan
         return opened.status;
     }
     state.open = true;
-    if (opened.window.active()) state.handle = opened.window;
+    if (opened.window.active()) {
+        state.handle = opened.window;
+    }
     return opened.status;
 }
 
 void HelpBookWindow::close() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     detail::HelpBookWindowState& state = *state_;
     if (state.open && state.handle.active()) {
         const ApplicationWindowHandle handle = state.handle;
@@ -225,27 +237,37 @@ void HelpBookSystem::refresh_catalog() { catalog_.adopt_locale(locale_); }
 
 bool HelpBookSystem::refresh_program_values() {
     LocaleLayer program;
-    for (const Attachment& attachment : attachments_) append_control_help_fields(*attachment.window, program);
+    for (const Attachment& attachment : attachments_) {
+        append_control_help_fields(*attachment.window, program);
+    }
     const bool changed = locale_.set_program_values(std::move(program));
-    if (changed) refresh_catalog();
+    if (changed) {
+        refresh_catalog();
+    }
     return changed;
 }
 
 LocaleReadResult HelpBookSystem::load_built_in(std::string_view locale_xml) {
     LocaleReadResult result = locale_.load_built_in(locale_xml);
-    if (result) refresh_catalog();
+    if (result) {
+        refresh_catalog();
+    }
     return result;
 }
 
 LocaleReadResult HelpBookSystem::load_translation(std::string_view locale_xml) {
     LocaleReadResult result = locale_.load_translation(locale_xml);
-    if (result) refresh_catalog();
+    if (result) {
+        refresh_catalog();
+    }
     return result;
 }
 
 LocaleReadResult HelpBookSystem::load_user_overrides(std::string_view locale_xml) {
     LocaleReadResult result = locale_.load_user_overrides(locale_xml);
-    if (result) refresh_catalog();
+    if (result) {
+        refresh_catalog();
+    }
     return result;
 }
 
@@ -297,7 +319,9 @@ void HelpBookSystem::add_topics(std::span<const HelpTopicRecord> topics) {
 const HelpBookCompileResult& HelpBookSystem::compile() {
     static_cast<void>(refresh_program_values());
     std::vector<HelpSkeletonNode> skeleton;
-    for (const Attachment& attachment : attachments_) append_help_skeleton(*attachment.window, skeleton);
+    for (const Attachment& attachment : attachments_) {
+        append_help_skeleton(*attachment.window, skeleton);
+    }
     std::vector<HelpTopicPlacement> topics;
     collect_declared_topics(topics);
     put_declared_topics(catalog_.built_in());
@@ -312,23 +336,35 @@ const HelpBookCompileResult& HelpBookSystem::compile() {
     external_section_ = false;
     ++counters_.compiles;
     counters_.rejections = compiled_.rejections.size();
-    if (embedded_viewer_) (*embedded_viewer_).set_section(section_);
+    if (embedded_viewer_) {
+        (*embedded_viewer_).set_section(section_);
+    }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
-    if (window_viewer) (*window_viewer).set_section(section_);
+    if (window_viewer) {
+        (*window_viewer).set_section(section_);
+    }
     return compiled_;
 }
 
 void HelpBookSystem::set_section(std::shared_ptr<const HelpBookSection> section) {
     section_ = std::move(section);
     external_section_ = true;
-    if (embedded_viewer_) (*embedded_viewer_).set_section(section_);
+    if (embedded_viewer_) {
+        (*embedded_viewer_).set_section(section_);
+    }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
-    if (window_viewer) (*window_viewer).set_section(section_);
+    if (window_viewer) {
+        (*window_viewer).set_section(section_);
+    }
 }
 
 std::shared_ptr<const HelpBookSection> HelpBookSystem::section() {
-    if (!external_section_) static_cast<void>(refresh_program_values());
-    if (!external_section_ && (!compiled_once_ || catalog_.revision() != compiled_revision_)) compile();
+    if (!external_section_) {
+        static_cast<void>(refresh_program_values());
+    }
+    if (!external_section_ && (!compiled_once_ || catalog_.revision() != compiled_revision_)) {
+        compile();
+    }
     return section_;
 }
 
@@ -336,13 +372,17 @@ std::shared_ptr<const HelpBookSection> HelpBookSystem::section() {
 
 HelpBookSystem::Attachment* HelpBookSystem::find_attachment(const Window& window) noexcept {
     for (Attachment& attachment : attachments_) {
-        if (attachment.window == &window) return &attachment;
+        if (attachment.window == &window) {
+            return &attachment;
+        }
     }
     return nullptr;
 }
 
 void HelpBookSystem::attach(Window& window, ApplicationWindowHandle handle, std::string window_id) {
-    if (find_attachment(window) != nullptr) return;
+    if (find_attachment(window) != nullptr) {
+        return;
+    }
     Attachment attachment{};
     attachment.window = &window;
     attachment.handle = handle;
@@ -358,12 +398,18 @@ void HelpBookSystem::attach(Window& window, ApplicationWindowHandle handle, std:
 
 void HelpBookSystem::detach(Window& window) noexcept {
     const PickShown* const pick = pick_presentation_.shown_state();
-    if (pick != nullptr && (*pick).window == &window) cancel_help_mode();
+    if (pick != nullptr && (*pick).window == &window) {
+        cancel_help_mode();
+    }
     const PopupShown* const popup = popup_presentation_.open_state();
     const Control::Ptr anchor = popup != nullptr && (*popup).layer ? (*(*popup).layer).anchor() : Control::Ptr{};
-    if (anchor && (*anchor).attached_window() == &window) close_popup();
+    if (anchor && (*anchor).attached_window() == &window) {
+        close_popup();
+    }
     for (std::size_t index = 0U; index < attachments_.size(); ++index) {
-        if (attachments_[index].window != &window) continue;
+        if (attachments_[index].window != &window) {
+            continue;
+        }
         attachments_.erase(attachments_.begin() + static_cast<std::ptrdiff_t>(index));
         compiled_once_ = false;
         return;
@@ -371,13 +417,19 @@ void HelpBookSystem::detach(Window& window) noexcept {
 }
 
 void HelpBookSystem::set_viewer(std::shared_ptr<HelpBookViewer> viewer) {
-    if (viewer == embedded_viewer_) return;
+    if (viewer == embedded_viewer_) {
+        return;
+    }
     embedded_viewer_ = std::move(viewer);
-    if (embedded_viewer_) wire_viewer(*embedded_viewer_);
+    if (embedded_viewer_) {
+        wire_viewer(*embedded_viewer_);
+    }
 }
 
 std::shared_ptr<HelpBookViewer> HelpBookSystem::active_viewer() const {
-    if (embedded_viewer_) return embedded_viewer_;
+    if (embedded_viewer_) {
+        return embedded_viewer_;
+    }
     return window_.viewer();
 }
 
@@ -405,12 +457,18 @@ void HelpBookSystem::wire_viewer(HelpBookViewer& viewer) {
 void HelpBookSystem::on_window_viewer_created(HelpBookViewer& viewer) { wire_viewer(viewer); }
 
 std::shared_ptr<HelpBookViewer> HelpBookSystem::present() {
-    if (embedded_viewer_) return embedded_viewer_;
+    if (embedded_viewer_) {
+        return embedded_viewer_;
+    }
     for (const Attachment& attachment : attachments_) {
-        if (!attachment.handle.active()) continue;
+        if (!attachment.handle.active()) {
+            continue;
+        }
         const HostServiceStatus status = window_.open(*attachment.window, attachment.handle, attachment.window_id,
                                                       options_.window_title, options_.window_size);
-        if (!status.accepted()) return {};
+        if (!status.accepted()) {
+            return {};
+        }
         return window_.viewer();
     }
     return window_.viewer();
@@ -421,7 +479,9 @@ std::shared_ptr<HelpBookViewer> HelpBookSystem::present() {
 HelpTarget HelpBookSystem::resolve(const Control& control) {
     HelpTarget target{};
     const std::shared_ptr<const HelpBookSection> held = section();
-    if (!held) return target;
+    if (!held) {
+        return target;
+    }
     const HelpBookSection& book = *held;
     // Up from the control: the first record with a body is the page; a
     // record with only a help line on the way is shown as a line on that
@@ -439,7 +499,9 @@ HelpTarget HelpBookSystem::resolve(const Control& control) {
                 target.page = id;
                 return target;
             }
-            if (target.anchor.empty() && !found.help_line.empty()) target.anchor = id;
+            if (target.anchor.empty() && !found.help_line.empty()) {
+                target.anchor = id;
+            }
         }
         held_parent = (*current).parent();
         current = held_parent.get();
@@ -458,41 +520,55 @@ HelpTarget HelpBookSystem::resolve(const Control& control) {
             return target;
         }
     }
-    if (!book.records.empty()) target.page = book.records.front().stable_id;
+    if (!book.records.empty()) {
+        target.page = book.records.front().stable_id;
+    }
     return target;
 }
 
 bool HelpBookSystem::show(std::string_view stable_id, std::string_view anchor) {
     const std::shared_ptr<HelpBookViewer> viewer = present();
-    if (!viewer) return false;
+    if (!viewer) {
+        return false;
+    }
     const bool shown = (*viewer).show(stable_id, anchor);
-    if (shown) ++counters_.pages_shown;
+    if (shown) {
+        ++counters_.pages_shown;
+    }
     return shown;
 }
 
 bool HelpBookSystem::show_help_for(const Control& control) {
     const HelpTarget target = resolve(control);
-    if (target.page.empty()) return false;
+    if (target.page.empty()) {
+        return false;
+    }
     return show(target.page, target.anchor);
 }
 
 bool HelpBookSystem::show_contents() {
     const std::shared_ptr<HelpBookViewer> viewer = present();
-    if (!viewer) return false;
+    if (!viewer) {
+        return false;
+    }
     (*viewer).show_contents();
     return true;
 }
 
 bool HelpBookSystem::show_index(std::string_view keyword) {
     const std::shared_ptr<HelpBookViewer> viewer = present();
-    if (!viewer) return false;
+    if (!viewer) {
+        return false;
+    }
     (*viewer).show_index(keyword);
     return true;
 }
 
 bool HelpBookSystem::show_search(std::string_view text) {
     const std::shared_ptr<HelpBookViewer> viewer = present();
-    if (!viewer) return false;
+    if (!viewer) {
+        return false;
+    }
     (*viewer).show_search(text);
     return true;
 }
@@ -501,9 +577,13 @@ bool HelpBookSystem::show_search(std::string_view text) {
 
 bool HelpBookSystem::show_popup(std::string_view stable_id, const Control::Ptr& anchor) {
     const std::shared_ptr<const HelpBookSection> held = section();
-    if (!held || !anchor) return false;
+    if (!held || !anchor) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> record = (*held).find(stable_id);
-    if (record.absent()) return false;
+    if (record.absent()) {
+        return false;
+    }
     HelpPageModel page{};
     static_cast<void>(build_help_page(*held, (*record.value()), page));
     return open_popup(std::move(page), anchor);
@@ -513,7 +593,9 @@ bool HelpBookSystem::show_card(const Control::Ptr& anchor) { return show_card_fo
 
 bool HelpBookSystem::show_card_for(const Control::Ptr& subject, const Control::Ptr& anchor) {
     const std::shared_ptr<const HelpBookSection> held = section();
-    if (!held || !subject || !anchor) return false;
+    if (!held || !subject || !anchor) {
+        return false;
+    }
     const HelpTarget target = resolve(*subject);
     // The help line: the subject's own, else the nearest one above it.
     const HelpBookRecord* line_record = nullptr;
@@ -521,12 +603,16 @@ bool HelpBookSystem::show_card_for(const Control::Ptr& subject, const Control::P
     std::size_t steps = 0U;
     while (current && steps < maximum_resolve_depth && line_record == nullptr) {
         const stxlib::Optional<std::size_t> record = (*held).find((*current).stable_id().value());
-        if (record.present() && !(*held).records[(*record.value())].help_line.empty()) line_record = &(*held).records[(*record.value())];
+        if (record.present() && !(*held).records[(*record.value())].help_line.empty()) {
+            line_record = &(*held).records[(*record.value())];
+        }
         current = (*current).parent();
         ++steps;
     }
     if (line_record == nullptr) {
-        if (target.page.empty()) return false;
+        if (target.page.empty()) {
+            return false;
+        }
         return show_popup(target.page, anchor);
     }
     HelpPageModel page{};
@@ -561,9 +647,13 @@ bool HelpBookSystem::show_card_for(const Control::Ptr& subject, const Control::P
 bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) {
     close_popup();
     // A popup still closing is not replaced until it has closed.
-    if (!popup_presentation_.is_closed()) return false;
+    if (!popup_presentation_.is_closed()) {
+        return false;
+    }
     Window* const window = (*anchor).attached_window();
-    if (window == nullptr) return false;
+    if (window == nullptr) {
+        return false;
+    }
     const std::string prefix = options_.stable_id;
     std::shared_ptr<HelpBook> book = make_control<HelpBook>(StableId(prefix + ".popup"));
     (*book).set_close_visible(true);
@@ -606,7 +696,9 @@ bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) 
 // The layer and book stay alive (retired) past a close from inside their
 // own event. A close or open asked meanwhile is refused.
 void HelpBookSystem::close_popup() noexcept {
-    if (!popup_presentation_.begin_closing()) return;
+    if (!popup_presentation_.begin_closing()) {
+        return;
+    }
     PopupShown& closing = *popup_presentation_.closing_state();
     Window* const window = closing.layer ? (*closing.layer).attached_window() : nullptr;
     closing.overlay.disconnect();
@@ -635,8 +727,12 @@ void HelpBookSystem::retire(Window* const window, Control::Ptr first, Control::P
             return;
         }
     }
-    if (first) retired_.push_back(std::move(first));
-    if (second) retired_.push_back(std::move(second));
+    if (first) {
+        retired_.push_back(std::move(first));
+    }
+    if (second) {
+        retired_.push_back(std::move(second));
+    }
 }
 
 bool HelpBookSystem::popup_open() const noexcept {
@@ -646,7 +742,9 @@ bool HelpBookSystem::popup_open() const noexcept {
 
 std::shared_ptr<HelpBook> HelpBookSystem::popup_book() const noexcept {
     const PopupShown* const shown = popup_presentation_.open_state();
-    if (shown == nullptr) return {};
+    if (shown == nullptr) {
+        return {};
+    }
     return (*shown).book;
 }
 
@@ -656,7 +754,9 @@ void HelpBookSystem::on_popup_link(HelpLinkActivation& activation) {
         gui_forms::detail::call_out_last(external_link_, activation);
         return;
     }
-    if (activation.kind != HelpLinkKind::topic && activation.kind != HelpLinkKind::popup) return;
+    if (activation.kind != HelpLinkKind::topic && activation.kind != HelpLinkKind::popup) {
+        return;
+    }
     const std::string target = activation.target;
     const std::string fragment = activation.fragment;
     close_popup();
@@ -676,15 +776,21 @@ bool HelpBookSystem::enter_help_mode(Window& window) {
     cancel_help_mode();
     close_popup();
     const Control::Ptr root = window.root();
-    if (!root) return false;
-    if (!pick_presentation_.is_closed()) return false;
+    if (!root) {
+        return false;
+    }
+    if (!pick_presentation_.is_closed()) {
+        return false;
+    }
     std::shared_ptr<detail::HelpPickLayer> layer =
         make_control<detail::HelpPickLayer>(StableId(options_.stable_id + ".pick"), *this, window);
     const Size client = window.client_size();
     (*layer).set_requested_bounds({0.0, 0.0, client.width, client.height});
     PickShown opening{};
     opening.lease.overlay = window.open_overlay(root, layer);
-    if (!opening.lease.overlay.connected()) return false;
+    if (!opening.lease.overlay.connected()) {
+        return false;
+    }
     // The window may take the layer back itself (its root hidden, the
     // window closing): help mode then ends without touching the window
     // again (state hunt S6: the scope and the raw window pointer outlived
@@ -709,7 +815,9 @@ bool HelpBookSystem::enter_help_mode(Window& window) {
         throw;
     }
     if (!pick_presentation_.settle_open()) {
-        if (scope) static_cast<void>(window.end_focus_scope(scope));
+        if (scope) {
+            static_cast<void>(window.end_focus_scope(scope));
+        }
         return false;
     }
     (*pick_presentation_.open_state()).lease.scope = scope;
@@ -720,7 +828,9 @@ bool HelpBookSystem::enter_help_mode(Window& window) {
 // The pick layer stays alive (retired) past a cancel from inside its own
 // event. A cancel or entry asked meanwhile is refused.
 void HelpBookSystem::cancel_help_mode() noexcept {
-    if (!pick_presentation_.begin_closing()) return;
+    if (!pick_presentation_.begin_closing()) {
+        return;
+    }
     PickShown& closing = *pick_presentation_.closing_state();
     if (closing.window != nullptr && closing.lease.scope) {
         // Behind the fail-fast gate: ending the scope is a teardown step;
@@ -744,12 +854,16 @@ void HelpBookSystem::cancel_help_mode() noexcept {
 // The window took the pick layer back: its scope went with the overlay, and
 // the window is not touched again (it may be closing).
 void HelpBookSystem::on_pick_revoked() {
-    if (!pick_presentation_.begin_closing()) return;
+    if (!pick_presentation_.begin_closing()) {
+        return;
+    }
     PickShown& closing = *pick_presentation_.closing_state();
     closing.lease.scope = FocusScopeId{};
     closing.window = nullptr;
     closing.lease.overlay_closed.disconnect();
-    if (closing.layer) retire(nullptr, std::move(closing.layer), Control::Ptr{});
+    if (closing.layer) {
+        retire(nullptr, std::move(closing.layer), Control::Ptr{});
+    }
     pick_presentation_.finish_closing();
 }
 
@@ -758,11 +872,17 @@ bool HelpBookSystem::agrees_with_itself() const noexcept {
     // that window. The popup held: a layer and a book.
     const PickShown* const pick = pick_presentation_.held_state();
     if (pick != nullptr) {
-        if (!(*pick).layer || (*pick).window == nullptr) return false;
-        if (pick_presentation_.is_shown() && !(*pick).lease.overlay.connected()) return false;
+        if (!(*pick).layer || (*pick).window == nullptr) {
+            return false;
+        }
+        if (pick_presentation_.is_shown() && !(*pick).lease.overlay.connected()) {
+            return false;
+        }
     }
     const PopupShown* const popup = popup_presentation_.held_state();
-    if (popup != nullptr && !(*popup).layer) return false;
+    if (popup != nullptr && !(*popup).layer) {
+        return false;
+    }
     return true;
 }
 
@@ -774,7 +894,9 @@ bool HelpBookSystem::help_mode_active() const noexcept {
 void HelpBookSystem::on_pick(Window& window, Point position) {
     cancel_help_mode();
     const Control::Ptr picked = window.hit_test(position);
-    if (!picked) return;
+    if (!picked) {
+        return;
+    }
     show_card(picked);
 }
 
@@ -787,8 +909,12 @@ bool HelpBookSystem::on_help_key(Window& window) {
         return true;
     }
     Control::Ptr focused = window.focused_control();
-    if (!focused) focused = window.root();
-    if (!focused) return false;
+    if (!focused) {
+        focused = window.root();
+    }
+    if (!focused) {
+        return false;
+    }
     return show_help_for(*focused);
 }
 
@@ -798,11 +924,15 @@ bool HelpBookSystem::on_help_mode_key(Window& window) {
 }
 
 void HelpBookSystem::on_help_requested(HelpRequestEvent& request) {
-    if (request.handled) return;
+    if (request.handled) {
+        return;
+    }
     ++counters_.requests;
     for (const Attachment& attachment : attachments_) {
         const Control::Ptr target = (*attachment.window).find(request.target_stable_id);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         request.handled = show_help_for(*target);
         return;
     }
@@ -812,11 +942,17 @@ void HelpBookSystem::on_help_requested(HelpRequestEvent& request) {
 void HelpBookSystem::on_ribbon_help(const RibbonToolTipHelpRequest& request) {
     ++counters_.requests;
     // The tooltip's topic; else the item's record, then the target's.
-    if (!request.help_topic.empty() && show(request.help_topic)) return;
-    if (!request.item_id.empty() && show(request.item_id)) return;
+    if (!request.help_topic.empty() && show(request.help_topic)) {
+        return;
+    }
+    if (!request.item_id.empty() && show(request.item_id)) {
+        return;
+    }
     for (const Attachment& attachment : attachments_) {
         const Control::Ptr target = (*attachment.window).find(request.target_stable_id);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         show_help_for(*target);
         return;
     }
@@ -827,7 +963,9 @@ void HelpBookSystem::on_ribbon_button_help(const RibbonHelpRequest& request) {
     ++counters_.requests;
     for (const Attachment& attachment : attachments_) {
         const Control::Ptr ribbon = (*attachment.window).find(request.ribbon_id);
-        if (!ribbon) continue;
+        if (!ribbon) {
+            continue;
+        }
         static_cast<void>(show_card_for((*attachment.window).root(), ribbon));
         return;
     }
@@ -842,7 +980,9 @@ void HelpBookSystem::on_viewer_external(HelpLinkActivation& activation) {
 
 void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
     const std::shared_ptr<HelpBookViewer> viewer = active_viewer();
-    if (!viewer) return;
+    if (!viewer) {
+        return;
+    }
     activation.handled = show_popup(activation.target, (*viewer).book());
 }
 
@@ -860,9 +1000,13 @@ void HelpBookSystem::on_viewer_built_in_language() { use_built_in_language(true)
 
 void HelpBookSystem::set_bookmarks(std::vector<std::string> stable_ids) {
     bookmarks_ = std::move(stable_ids);
-    if (embedded_viewer_) (*embedded_viewer_).set_bookmarks(bookmarks_);
+    if (embedded_viewer_) {
+        (*embedded_viewer_).set_bookmarks(bookmarks_);
+    }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
-    if (window_viewer) (*window_viewer).set_bookmarks(bookmarks_);
+    if (window_viewer) {
+        (*window_viewer).set_bookmarks(bookmarks_);
+    }
 }
 
 HelpBookSystemSnapshot HelpBookSystem::snapshot() const noexcept {

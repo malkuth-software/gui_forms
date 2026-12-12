@@ -43,18 +43,24 @@ bool read_arguments(std::string_view json, JsonValue& object, std::string& error
 
 std::optional<std::string> text_member(const JsonValue& object, std::string_view name) {
     const JsonValue* const member = kind_member(object, name, JsonKind::string);
-    if (member == nullptr) return std::nullopt;
+    if (member == nullptr) {
+        return std::nullopt;
+    }
     std::optional<std::string> text(std::in_place, (*member).text);
     return text;
 }
 
 bool number_value(const JsonValue& value, double& number) {
-    if (value.kind != JsonKind::number) return false;
+    if (value.kind != JsonKind::number) {
+        return false;
+    }
     const char* const first = value.text.data();
     const char* const last = first + value.text.size();
     double parsed = 0.0;
     const std::from_chars_result result = std::from_chars(first, last, parsed);
-    if (result.ec != std::errc{} || result.ptr != last || !std::isfinite(parsed)) return false;
+    if (result.ec != std::errc{} || result.ptr != last || !std::isfinite(parsed)) {
+        return false;
+    }
     number = parsed;
     return true;
 }
@@ -63,15 +69,21 @@ bool point_value(const JsonValue& value, double& x, double& y) {
     if (value.kind == JsonKind::object) {
         const std::optional<double> given_x = number_member(value, "x");
         const std::optional<double> given_y = number_member(value, "y");
-        if (!given_x.has_value() || !given_y.has_value()) return false;
+        if (!given_x.has_value() || !given_y.has_value()) {
+            return false;
+        }
         x = *given_x;
         y = *given_y;
         return true;
     }
-    if (value.kind != JsonKind::array || value.items.size() != 2U) return false;
+    if (value.kind != JsonKind::array || value.items.size() != 2U) {
+        return false;
+    }
     double read_x = 0.0;
     double read_y = 0.0;
-    if (!number_value(value.items[0], read_x) || !number_value(value.items[1], read_y)) return false;
+    if (!number_value(value.items[0], read_x) || !number_value(value.items[1], read_y)) {
+        return false;
+    }
     x = read_x;
     y = read_y;
     return true;
@@ -82,7 +94,9 @@ std::string point_schema(std::string_view description) {
     // (STXlib's supported subset): properties and required check an object,
     // items and the counts an array, and the type list admits only those two.
     std::string schema = "{\"type\":[\"object\",\"array\"],";
-    if (!description.empty()) schema += "\"description\":\"" + std::string(description) + "\",";
+    if (!description.empty()) {
+        schema += "\"description\":\"" + std::string(description) + "\",";
+    }
     schema += "\"properties\":{\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},"
               "\"required\":[\"x\",\"y\"],\"additionalProperties\":false,"
               "\"items\":{\"type\":\"number\"},\"minItems\":2,\"maxItems\":2}";
@@ -91,46 +105,68 @@ std::string point_schema(std::string_view description) {
 
 std::optional<double> number_member(const JsonValue& object, std::string_view name) {
     const JsonValue* const member = kind_member(object, name, JsonKind::number);
-    if (member == nullptr) return std::nullopt;
+    if (member == nullptr) {
+        return std::nullopt;
+    }
     double number = 0.0;
-    if (!number_value(*member, number)) return std::nullopt;
+    if (!number_value(*member, number)) {
+        return std::nullopt;
+    }
     std::optional<double> result(number);
     return result;
 }
 
 std::optional<bool> boolean_member(const JsonValue& object, std::string_view name) {
     const JsonValue* const member = kind_member(object, name, JsonKind::boolean);
-    if (member == nullptr) return std::nullopt;
+    if (member == nullptr) {
+        return std::nullopt;
+    }
     std::optional<bool> result((*member).boolean);
     return result;
 }
 
 const JsonValue* kind_member(const JsonValue& object, std::string_view name, JsonKind kind) {
     const JsonValue* const member = object.find(name);
-    if (member == nullptr || (*member).kind != kind) return nullptr;
+    if (member == nullptr || (*member).kind != kind) {
+        return nullptr;
+    }
     return member;
 }
 
 std::string unknown_members(const JsonValue& arguments, std::string_view schema, std::string& known) {
     known.clear();
-    if (arguments.kind != JsonKind::object) return std::string{};
+    if (arguments.kind != JsonKind::object) {
+        return std::string{};
+    }
     gui_forms::detail::JsonReadResult read = gui_forms::detail::read_json(schema, argument_limits());
-    if (!read || read.root.kind != JsonKind::object) return std::string{};
+    if (!read || read.root.kind != JsonKind::object) {
+        return std::string{};
+    }
     // Only a schema that admits no other member is enforced.
     const JsonValue* const additional = kind_member(read.root, "additionalProperties", JsonKind::boolean);
-    if (additional == nullptr || (*additional).boolean) return std::string{};
+    if (additional == nullptr || (*additional).boolean) {
+        return std::string{};
+    }
     const JsonValue* const properties = kind_member(read.root, "properties", JsonKind::object);
     std::string unknown{};
     for (const std::string& name : arguments.names) {
         const bool named = properties != nullptr && (*properties).find(name) != nullptr;
-        if (named) continue;
-        if (!unknown.empty()) unknown += ", ";
+        if (named) {
+            continue;
+        }
+        if (!unknown.empty()) {
+            unknown += ", ";
+        }
         unknown += name;
     }
-    if (unknown.empty()) return unknown;
+    if (unknown.empty()) {
+        return unknown;
+    }
     if (properties != nullptr) {
         for (const std::string& name : (*properties).names) {
-            if (!known.empty()) known += ", ";
+            if (!known.empty()) {
+                known += ", ";
+            }
             known += name;
         }
     }
@@ -163,7 +199,9 @@ void append_json(const JsonValue& value, std::string& text) {
     case JsonKind::array:
         text += '[';
         for (std::size_t index = 0U; index < value.items.size(); ++index) {
-            if (index != 0U) text += ',';
+            if (index != 0U) {
+                text += ',';
+            }
             append_json(value.items[index], text);
         }
         text += ']';
@@ -171,7 +209,9 @@ void append_json(const JsonValue& value, std::string& text) {
     case JsonKind::object:
         text += '{';
         for (std::size_t index = 0U; index < value.items.size(); ++index) {
-            if (index != 0U) text += ',';
+            if (index != 0U) {
+                text += ',';
+            }
             append_json_string(value.names[index], text);
             text += ':';
             append_json(value.items[index], text);
@@ -188,8 +228,12 @@ void object_without(const JsonValue& object, std::string_view skip, std::string&
     text += '{';
     bool first = true;
     for (std::size_t index = 0U; index < object.items.size(); ++index) {
-        if (object.names[index] == skip) continue;
-        if (!first) text += ',';
+        if (object.names[index] == skip) {
+            continue;
+        }
+        if (!first) {
+            text += ',';
+        }
         first = false;
         append_json_string(object.names[index], text);
         text += ':';

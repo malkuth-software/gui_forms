@@ -92,9 +92,13 @@ constexpr std::array<Glyph, 49> glyphs{{
 
 const Glyph& glyph_of(char character) noexcept {
     char wanted = character;
-    if (wanted >= 'a' && wanted <= 'z') wanted = static_cast<char>(wanted - 'a' + 'A');
+    if (wanted >= 'a' && wanted <= 'z') {
+        wanted = static_cast<char>(wanted - 'a' + 'A');
+    }
     for (const Glyph& glyph : glyphs) {
-        if (glyph.character == wanted) return glyph;
+        if (glyph.character == wanted) {
+            return glyph;
+        }
     }
     return glyphs[glyphs.size() - 1U];
 }
@@ -105,8 +109,12 @@ const Glyph& glyph_of(char character) noexcept {
 // pixels, at least one.
 std::int32_t device_unit(double scale) noexcept {
     const double rounded = std::floor(scale + 0.5);
-    if (!std::isfinite(rounded) || rounded < 1.0) return 1;
-    if (rounded > 8.0) return 8;
+    if (!std::isfinite(rounded) || rounded < 1.0) {
+        return 1;
+    }
+    if (rounded > 8.0) {
+        return 8;
+    }
     return static_cast<std::int32_t>(rounded);
 }
 
@@ -125,8 +133,12 @@ DevicePixelRect intersect(DevicePixelRect first, DevicePixelRect second) noexcep
     result.top = std::max(first.top, second.top);
     result.right = std::min(first.right, second.right);
     result.bottom = std::min(first.bottom, second.bottom);
-    if (result.right < result.left) result.right = result.left;
-    if (result.bottom < result.top) result.bottom = result.top;
+    if (result.right < result.left) {
+        result.right = result.left;
+    }
+    if (result.bottom < result.top) {
+        result.bottom = result.top;
+    }
     return result;
 }
 
@@ -146,7 +158,9 @@ std::int32_t stroke_thickness(const InvalidationOutlineStyle& style, double scal
 
 // The label an outline shows: its source, else its cause's name.
 std::string_view label_of(const InvalidationOutline& outline) noexcept {
-    if (!outline.source.empty()) return outline.source;
+    if (!outline.source.empty()) {
+        return outline.source;
+    }
     return invalidation_cause_name(outline.cause);
 }
 
@@ -181,7 +195,9 @@ DevicePixelRect legend_box(std::uint32_t width, std::uint32_t height, std::int32
 // The counters card: one line a counter, at the client's top left.
 DevicePixelRect counters_box(std::span<const std::string> lines, std::int32_t unit) noexcept {
     std::size_t widest = 0U;
-    for (const std::string& line : lines) widest = std::max(widest, line.size());
+    for (const std::string& line : lines) {
+        widest = std::max(widest, line.size());
+    }
     const std::int32_t rows = static_cast<std::int32_t>(lines.size());
     DevicePixelRect box{};
     box.left = 4 * unit;
@@ -196,7 +212,9 @@ DevicePixelRect counters_box(std::span<const std::string> lines, std::int32_t un
 // Draws `colour` at `opacity` over one premultiplied BGRA pixel.
 void blend_pixel(std::byte* pixel, Color colour, double opacity) noexcept {
     const double alpha = static_cast<double>(colour.alpha) / 255.0 * opacity;
-    if (alpha <= 0.0) return;
+    if (alpha <= 0.0) {
+        return;
+    }
     const double keep = 1.0 - alpha;
     const std::array<double, 4> source{static_cast<double>(colour.blue) * alpha,
                                        static_cast<double>(colour.green) * alpha,
@@ -246,7 +264,9 @@ void fill_band(const Canvas& canvas, DevicePixelRect band, bool horizontal, std:
             piece.top = std::max(start, band.top);
             piece.bottom = std::min(start + dash, band.bottom);
         }
-        if (!empty_rect(piece)) fill(canvas, piece, style.colour, opacity);
+        if (!empty_rect(piece)) {
+            fill(canvas, piece, style.colour, opacity);
+        }
     }
 }
 
@@ -261,7 +281,9 @@ void stroke(const Canvas& canvas, DevicePixelRect outline, const InvalidationOut
         const std::int32_t inset = pass * 2 * line;
         DevicePixelRect inner{outline.left + inset, outline.top + inset, outline.right - inset,
                               outline.bottom - inset};
-        if (empty_rect(inner)) return;
+        if (empty_rect(inner)) {
+            return;
+        }
         const DevicePixelRect top{inner.left, inner.top, inner.right, std::min(inner.top + line, inner.bottom)};
         const DevicePixelRect bottom{inner.left, std::max(inner.bottom - line, inner.top), inner.right, inner.bottom};
         const DevicePixelRect left{inner.left, inner.top, std::min(inner.left + line, inner.right), inner.bottom};
@@ -283,7 +305,9 @@ void draw_text(const Canvas& canvas, std::int32_t x, std::int32_t y, std::string
         for (std::size_t row = 0U; row < glyph_rows; ++row) {
             for (std::int32_t column = 0; column < 5; ++column) {
                 const bool lit = (glyph.rows[row] & (0x10U >> static_cast<std::uint32_t>(column))) != 0U;
-                if (!lit) continue;
+                if (!lit) {
+                    continue;
+                }
                 const std::int32_t left = pen + column * unit;
                 const std::int32_t top = y + static_cast<std::int32_t>(row) * unit;
                 fill(canvas, DevicePixelRect{left, top, left + unit, top + unit}, colour, opacity);
@@ -400,7 +424,9 @@ bool invalidation_overlay_requested_by_environment() noexcept {
     return false;
 #else
     const char* const value = std::getenv("GUI_FORMS_DEBUG_INVALIDATION");
-    if (value == nullptr) return false;
+    if (value == nullptr) {
+        return false;
+    }
     const std::string_view text(value);
     const bool requested = !text.empty() && text != "0";
     return requested;
@@ -410,7 +436,9 @@ bool invalidation_overlay_requested_by_environment() noexcept {
 void set_invalidation_overlay_default(bool enabled) noexcept {
     const std::uint8_t wanted = enabled ? switch_on : switch_off;
     const std::uint8_t previous = process_switch.exchange(wanted, std::memory_order_acq_rel);
-    if (previous != wanted) process_switch_generation.fetch_add(1U, std::memory_order_acq_rel);
+    if (previous != wanted) {
+        process_switch_generation.fetch_add(1U, std::memory_order_acq_rel);
+    }
 }
 
 bool invalidation_overlay_default() noexcept {
@@ -434,8 +462,12 @@ std::uint64_t invalidation_overlay_default_generation() noexcept {
 
 void InvalidationOverlay::record(Rect bounds, InvalidationCause cause, std::string_view source,
                                  InvalidationClock::time_point at) {
-    if (bounds.empty() || !bounds.finite()) return;
-    if (outlines_.size() >= maximum_invalidation_outlines) outlines_.erase(outlines_.begin());
+    if (bounds.empty() || !bounds.finite()) {
+        return;
+    }
+    if (outlines_.size() >= maximum_invalidation_outlines) {
+        outlines_.erase(outlines_.begin());
+    }
     InvalidationOutline outline{};
     outline.bounds = bounds;
     outline.cause = cause;
@@ -447,9 +479,13 @@ void InvalidationOverlay::record(Rect bounds, InvalidationCause cause, std::stri
 
 void InvalidationOverlay::expire(InvalidationClock::time_point now) {
     std::size_t kept = 0U;
-    while (kept < outlines_.size() && now - outlines_[kept].at >= invalidation_outline_lifetime) ++kept;
+    while (kept < outlines_.size() && now - outlines_[kept].at >= invalidation_outline_lifetime) {
+        ++kept;
+    }
     // Outlines are recorded in time order, so the expired ones lead.
-    if (kept != 0U) outlines_.erase(outlines_.begin(), outlines_.begin() + static_cast<std::ptrdiff_t>(kept));
+    if (kept != 0U) {
+        outlines_.erase(outlines_.begin(), outlines_.begin() + static_cast<std::ptrdiff_t>(kept));
+    }
 }
 
 void InvalidationOverlay::clear() noexcept {
@@ -471,7 +507,9 @@ void InvalidationOverlay::set_overflow_outlines(stxlib::View<OverflowOutline> ou
     // Reserved once for the whole set, so the pushes fit; storage that
     // cannot grow leaves the outlines it holds.
     const stxlib::OperationStatus reserved = overflow_outlines_.reserve(count);
-    if (reserved.failed()) return;
+    if (reserved.failed()) {
+        return;
+    }
     for (stxlib::usize index = 0U; index < count; ++index) {
         const stxlib::OperationStatus pushed = overflow_outlines_.push_copy(outlines[index]);
         static_cast<void>(pushed);
@@ -500,7 +538,9 @@ void InvalidationOverlay::fill_regions(double scale, std::uint32_t width, std::u
         }};
         for (const DevicePixelRect& band : bands) {
             const DevicePixelRect clipped = intersect(band, client);
-            if (!empty_rect(clipped)) regions.push_back(clipped);
+            if (!empty_rect(clipped)) {
+                regions.push_back(clipped);
+            }
         }
     }
     for (const InvalidationOutline& outline : outlines_) {
@@ -515,16 +555,22 @@ void InvalidationOverlay::fill_regions(double scale, std::uint32_t width, std::u
         }};
         for (const DevicePixelRect& part : parts) {
             const DevicePixelRect clipped = intersect(part, client);
-            if (!empty_rect(clipped)) regions.push_back(clipped);
+            if (!empty_rect(clipped)) {
+                regions.push_back(clipped);
+            }
         }
     }
     if (!outlines_.empty()) {
         const DevicePixelRect legend = intersect(legend_box(width, height, unit), client);
-        if (!empty_rect(legend)) regions.push_back(legend);
+        if (!empty_rect(legend)) {
+            regions.push_back(legend);
+        }
     }
     if (counter_count_ != 0U) {
         const DevicePixelRect card = intersect(counters_box(counters(), unit), client);
-        if (!empty_rect(card)) regions.push_back(card);
+        if (!empty_rect(card)) {
+            regions.push_back(card);
+        }
     }
 }
 
@@ -536,12 +582,16 @@ void InvalidationOverlay::compose(const InvalidationOverlayTarget& target, doubl
     }
     const std::uint64_t needed = static_cast<std::uint64_t>(target.row_bytes) * (target.height - 1U) +
                                  static_cast<std::uint64_t>(target.width) * 4U;
-    if (target.row_bytes < static_cast<std::size_t>(target.width) * 4U || target.pixels.size() < needed) return;
+    if (target.row_bytes < static_cast<std::size_t>(target.width) * 4U || target.pixels.size() < needed) {
+        return;
+    }
     const DevicePixelRect bounds{0, 0, static_cast<std::int32_t>(target.width), static_cast<std::int32_t>(target.height)};
     Canvas canvas{};
     canvas.target = &target;
     canvas.clip = intersect(clip, bounds);
-    if (empty_rect(canvas.clip)) return;
+    if (empty_rect(canvas.clip)) {
+        return;
+    }
     const std::int32_t unit = device_unit(scale);
     // The overflow outlines first, steady, beneath the fading ones.
     for (stxlib::usize index = 0U; index < overflow_outlines_.count(); ++index) {
@@ -554,7 +604,9 @@ void InvalidationOverlay::compose(const InvalidationOverlayTarget& target, doubl
         const double age = static_cast<double>(
             std::chrono::duration_cast<std::chrono::microseconds>(now - outline.at).count());
         const double opacity = std::clamp(1.0 - age / lifetime, 0.0, 1.0);
-        if (opacity <= 0.0) continue;
+        if (opacity <= 0.0) {
+            continue;
+        }
         const InvalidationOutlineStyle style = invalidation_outline_style(outline.cause);
         const DevicePixelRect device = device_bounds(outline.bounds, scale);
         stroke(canvas, device, style, scale, opacity);
@@ -564,8 +616,12 @@ void InvalidationOverlay::compose(const InvalidationOverlayTarget& target, doubl
         fill(canvas, box, label_backing, opacity);
         draw_text(canvas, box.left + unit, box.top + unit, label, unit, style.colour, opacity);
     }
-    if (!outlines_.empty()) draw_legend(canvas, target.width, target.height, scale);
-    if (counter_count_ != 0U) draw_counters(canvas, counters(), scale);
+    if (!outlines_.empty()) {
+        draw_legend(canvas, target.width, target.height, scale);
+    }
+    if (counter_count_ != 0U) {
+        draw_counters(canvas, counters(), scale);
+    }
 }
 
 } // namespace gui_forms

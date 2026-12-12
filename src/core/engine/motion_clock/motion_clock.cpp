@@ -99,16 +99,22 @@ std::size_t MotionClock::ambient_place() {
 }
 
 bool MotionClock::enlist_control_ambient(Control& control, FrameInterval interval) {
-    if (ambient_suppressed()) return false;
+    if (ambient_suppressed()) {
+        return false;
+    }
     std::optional<std::size_t> parked{};
     for (std::size_t index = 0; index < ambient_.size(); ++index) {
         AmbientRecord& existing = ambient_[index];
-        if (existing.control_address != &control) continue;
+        if (existing.control_address != &control) {
+            continue;
+        }
         if (existing.live) {
             existing.interval = interval;
             return false;
         }
-        if (existing.parked) parked = index;
+        if (existing.parked) {
+            parked = index;
+        }
     }
     std::weak_ptr<Control> observed = control.weak_from_this();
     if (observed.expired()) {
@@ -116,7 +122,9 @@ bool MotionClock::enlist_control_ambient(Control& control, FrameInterval interva
     }
     // A parked record is reused in place; it is no longer parked.
     const std::size_t place = parked ? *parked : ambient_place();
-    if (parked && !request_.connected()) request_ = detail::SurfaceScheduleAccess::request_motion_frames(*window_, now() + motion_frame_interval);
+    if (parked && !request_.connected()) {
+        request_ = detail::SurfaceScheduleAccess::request_motion_frames(*window_, now() + motion_frame_interval);
+    }
     AmbientRecord& made = ambient_[place];
     made = AmbientRecord{};
     made.control = std::move(observed);
@@ -132,8 +140,12 @@ bool MotionClock::enlist_control_ambient(Control& control, FrameInterval interva
 
 void MotionClock::withdraw_control_ambient(const Control& control) noexcept {
     for (AmbientRecord& existing : ambient_) {
-        if (existing.control_address != &control) continue;
-        if (existing.live) ambient_live_ = ambient_live_ - 1U;
+        if (existing.control_address != &control) {
+            continue;
+        }
+        if (existing.live) {
+            ambient_live_ = ambient_live_ - 1U;
+        }
         existing = AmbientRecord{};
     }
     disarm_when_idle();
@@ -141,30 +153,40 @@ void MotionClock::withdraw_control_ambient(const Control& control) noexcept {
 
 bool MotionClock::control_ambient(const Control& control) const noexcept {
     for (const AmbientRecord& existing : ambient_) {
-        if (existing.live && existing.control_address == &control) return true;
+        if (existing.live && existing.control_address == &control) {
+            return true;
+        }
     }
     return false;
 }
 
 void MotionClock::repaint_parked() {
     for (AmbientRecord& existing : ambient_) {
-        if (!existing.parked) continue;
+        if (!existing.parked) {
+            continue;
+        }
         const std::shared_ptr<Control> control = existing.control.lock();
         existing = AmbientRecord{};
-        if (control && (*control).attached_surface_root() == window_) (*control).invalidate(Dirty::paint);
+        if (control && (*control).attached_surface_root() == window_) {
+            (*control).invalidate(Dirty::paint);
+        }
     }
 }
 
 bool MotionClock::control_ambient_frame(const std::weak_ptr<Control>& observed, FrameTime now, bool& shown) {
     shown = false;
     const std::shared_ptr<Control> control = observed.lock();
-    if (!control || !(*control).is_alive() || (*control).attached_surface_root() != window_) return true;
+    if (!control || !(*control).is_alive() || (*control).attached_surface_root() != window_) {
+        return true;
+    }
     // The window owns this clock: a frame that destroys it ends the pass.
     if (!detail::call_out_for(detail::SurfaceEngineAccess::call_out_caller(*window_), shown, &Control::on_ambient_frame,
                               *control, now)) {
         return false;
     }
-    if (shown) (*window_).metrics().record_effect_ambient_frame();
+    if (shown) {
+        (*window_).metrics().record_effect_ambient_frame();
+    }
     return true;
 }
 
@@ -182,16 +204,22 @@ void MotionClock::withdraw_ambient(std::uint32_t part_slot, std::uint32_t part_g
 
 void MotionClock::stop_ambient(bool repaint) {
     for (AmbientRecord& existing : ambient_) {
-        if (!existing.live) continue;
+        if (!existing.live) {
+            continue;
+        }
         existing.live = false;
         ambient_live_ = ambient_live_ - 1U;
         if (existing.control_address == nullptr) {
-            if (repaint) detail::SurfaceEngineAccess::repaint_part(*window_, existing.part_slot, existing.part_generation);
+            if (repaint) {
+                detail::SurfaceEngineAccess::repaint_part(*window_, existing.part_slot, existing.part_generation);
+            }
             continue;
         }
         existing.parked = true;
         const std::shared_ptr<Control> control = existing.control.lock();
-        if (repaint && control && (*control).attached_surface_root() == window_) (*control).invalidate(Dirty::paint);
+        if (repaint && control && (*control).attached_surface_root() == window_) {
+            (*control).invalidate(Dirty::paint);
+        }
     }
     disarm_when_idle();
 }
@@ -205,7 +233,9 @@ void MotionClock::advance_ambient(FrameTime now) {
     // effect. A record a frame withdrew was already counted down there.
     for (std::size_t index = 0; index < ambient_.size(); ++index) {
         const AmbientRecord& due = ambient_[index];
-        if (!due.live || due.next > now) continue;
+        if (!due.live || due.next > now) {
+            continue;
+        }
         const Control* const address = due.control_address;
         const std::uint32_t part_slot = due.part_slot;
         const std::uint32_t part_generation = due.part_generation;
@@ -213,15 +243,21 @@ void MotionClock::advance_ambient(FrameTime now) {
         std::uint64_t seen = due.seen;
         bool shown = false;
         if (address != nullptr) {
-            if (!control_ambient_frame(observed, now, shown)) return;
+            if (!control_ambient_frame(observed, now, shown)) {
+                return;
+            }
         } else {
             shown = detail::SurfaceEngineAccess::ambient_frame(*window_, part_slot, part_generation, seen);
         }
-        if (index >= ambient_.size()) continue;
+        if (index >= ambient_.size()) {
+            continue;
+        }
         AmbientRecord& effect = ambient_[index];
         const bool same = effect.live && effect.control_address == address && effect.part_slot == part_slot &&
                           effect.part_generation == part_generation;
-        if (!same) continue;
+        if (!same) {
+            continue;
+        }
         if (!shown) {
             effect = AmbientRecord{};
             ambient_live_ = ambient_live_ - 1U;
@@ -237,7 +273,9 @@ void MotionClock::advance_ambient(FrameTime now) {
 }
 
 void MotionClock::align_to_ambient() noexcept {
-    if (moving_ != 0U || ambient_live_ == 0U || !request_.connected()) return;
+    if (moving_ != 0U || ambient_live_ == 0U || !request_.connected()) {
+        return;
+    }
     // Nothing settles, so the request need not run at the motion cadence:
     // its next frame is the earliest effect's.
     std::optional<FrameTime> earliest{};
@@ -249,9 +287,13 @@ void MotionClock::align_to_ambient() noexcept {
 }
 
 MotionClock::Record* MotionClock::find(MotionRecordHandle handle) noexcept {
-    if (handle.slot >= slots_.size()) return nullptr;
+    if (handle.slot >= slots_.size()) {
+        return nullptr;
+    }
     Record& record = slots_[handle.slot];
-    if (!record.live || record.generation != handle.generation) return nullptr;
+    if (!record.live || record.generation != handle.generation) {
+        return nullptr;
+    }
     return &record;
 }
 
@@ -262,7 +304,9 @@ void MotionClock::enlist(MotionValue& value) {
     }
     // A value enlisted on another clock (its owner moved windows without
     // leaving through release_owner) leaves that clock first.
-    if (value.clock_ != nullptr) (*value.clock_).release(value);
+    if (value.clock_ != nullptr) {
+        (*value.clock_).release(value);
+    }
     std::weak_ptr<Control> owner = (*value.owner_).weak_from_this();
     if (owner.expired()) {
         throw std::logic_error("GUI.Forms motion value owner must be held by a shared pointer");
@@ -277,12 +321,16 @@ void MotionClock::enlist(MotionValue& value) {
     const std::size_t slot_count = reuse ? slots_.size() : slots_.size() + 1U;
     free_slots_.reserve(slot_count);
     handles_scratch_.reserve(moving_ + 1U);
-    if (!reuse) slots_.emplace_back();
+    if (!reuse) {
+        slots_.emplace_back();
+    }
     if (!request_.connected()) {
         try {
             request_ = detail::SurfaceScheduleAccess::request_motion_frames(*window_, now() + motion_frame_interval);
         } catch (...) {
-            if (!reuse) slots_.pop_back();
+            if (!reuse) {
+                slots_.pop_back();
+            }
             throw;
         }
     }
@@ -306,7 +354,9 @@ void MotionClock::enlist(MotionValue& value) {
 }
 
 void MotionClock::release(MotionValue& value) noexcept {
-    if (value.clock_ != this) return;
+    if (value.clock_ != this) {
+        return;
+    }
     const Record* const record = find(value.record_);
     if (record != nullptr && (*record).value == &value) {
         release_slot(value.record_.slot);
@@ -324,7 +374,9 @@ void MotionClock::release_slot(std::uint32_t slot) noexcept {
     record.owner_address = nullptr;
     record.live = false;
     record.generation = record.generation + 1U;
-    if (record.generation == 0U) record.generation = 1U;
+    if (record.generation == 0U) {
+        record.generation = 1U;
+    }
     // Never allocates: enlist reserved a place for every slot.
     push_within_capacity(free_slots_, slot, "motion_clock.release_slot");
     if (value != nullptr) {
@@ -340,14 +392,18 @@ void MotionClock::collect_handles() {
     handles_scratch_.clear();
     for (std::size_t index = 0; index < slots_.size(); ++index) {
         const Record& record = slots_[index];
-        if (!record.live) continue;
+        if (!record.live) {
+            continue;
+        }
         // Never allocates: enlist reserved a place for every moving value.
         handles_scratch_.push_back(MotionRecordHandle{static_cast<std::uint32_t>(index), record.generation});
     }
 }
 
 void MotionClock::disarm_when_idle() noexcept {
-    if (moving_ == 0U && ambient_live_ == 0U) request_.disconnect();
+    if (moving_ == 0U && ambient_live_ == 0U) {
+        request_.disconnect();
+    }
 }
 
 void MotionClock::publish_moving() noexcept {
@@ -359,7 +415,9 @@ void MotionClock::publish_moving() noexcept {
 bool MotionClock::notify(Control& owner, MotionValue& value, const MotionStep& step) {
     const Dirty invalidation = value.invalidation_;
     const MotionListener listener = value.listener_;
-    if (invalidation != Dirty::none) owner.invalidate(invalidation);
+    if (invalidation != Dirty::none) {
+        owner.invalidate(invalidation);
+    }
     // The window owns this clock: a listener that destroys it ends the pass.
     const bool survived = detail::call_out_to(detail::SurfaceEngineAccess::call_out_caller(*window_), listener, step);
     return survived;
@@ -374,7 +432,9 @@ void MotionClock::advance(FrameTime now) {
     for (std::size_t index = 0; index < count; ++index) {
         const MotionRecordHandle handle = handles_scratch_[index];
         Record* const record = find(handle);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         MotionValue& value = *(*record).value;
         const std::shared_ptr<Control> owner = (*record).owner.lock();
         if (!owner || !(*owner).is_alive() || (*owner).attached_surface_root() != window_) {
@@ -396,7 +456,9 @@ void MotionClock::advance(FrameTime now) {
         step.cause = MotionStepCause::advanced;
         // The owner is held for the call, so its members (the value among
         // them) stay alive through the listener.
-        if (!notify(*owner, value, step)) return;
+        if (!notify(*owner, value, step)) {
+            return;
+        }
     }
     advance_ambient(now);
 }
@@ -407,21 +469,27 @@ void MotionClock::finish_all(MotionStepCause cause) {
     for (std::size_t index = 0; index < count; ++index) {
         const MotionRecordHandle handle = handles_scratch_[index];
         Record* const record = find(handle);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         MotionValue& value = *(*record).value;
         const std::shared_ptr<Control> owner = (*record).owner.lock();
         const double previous = value.current_;
         release_slot(handle.slot);
         value.stop();
         (*window_).metrics().record_motion_finished();
-        if (!owner || !(*owner).is_alive() || (*owner).attached_surface_root() != window_) continue;
+        if (!owner || !(*owner).is_alive() || (*owner).attached_surface_root() != window_) {
+            continue;
+        }
         MotionStep step{};
         step.value = &value;
         step.previous = previous;
         step.current = value.current_;
         step.settled = true;
         step.cause = cause;
-        if (!notify(*owner, value, step)) return;
+        if (!notify(*owner, value, step)) {
+            return;
+        }
     }
     // Ambient effects stop too; each part repaints at its static pose.
     stop_ambient(true);
@@ -430,10 +498,14 @@ void MotionClock::finish_all(MotionStepCause cause) {
 
 void MotionClock::release_owner(const Control& owner) noexcept {
     withdraw_control_ambient(owner);
-    if (moving_ == 0U) return;
+    if (moving_ == 0U) {
+        return;
+    }
     for (std::size_t index = 0; index < slots_.size(); ++index) {
         Record& record = slots_[index];
-        if (!record.live || record.owner_address != &owner) continue;
+        if (!record.live || record.owner_address != &owner) {
+            continue;
+        }
         MotionValue* const value = record.value;
         release_slot(static_cast<std::uint32_t>(index));
         (*value).stop();
@@ -447,7 +519,9 @@ void MotionClock::cancel() noexcept {
     detail::call_failing_fast("motion_clock.cancel", &MotionClock::stop_ambient, *this, repaint);
     for (std::size_t index = 0; index < slots_.size(); ++index) {
         Record& record = slots_[index];
-        if (!record.live) continue;
+        if (!record.live) {
+            continue;
+        }
         MotionValue* const value = record.value;
         release_slot(static_cast<std::uint32_t>(index));
         (*value).stop();

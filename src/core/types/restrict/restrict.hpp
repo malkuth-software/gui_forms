@@ -71,7 +71,9 @@ inline constexpr std::string_view restrict_overlap_message =
 // none. std::less orders pointers into different objects.
 [[nodiscard]] inline bool bytes_disjoint(const void* first, std::size_t first_bytes, const void* second,
                                          std::size_t second_bytes) noexcept {
-    if (first_bytes == 0U || second_bytes == 0U) return true;
+    if (first_bytes == 0U || second_bytes == 0U) {
+        return true;
+    }
     const std::byte* const first_start = static_cast<const std::byte*>(first);
     const std::byte* const second_start = static_cast<const std::byte*>(second);
     const std::less<const std::byte*> before{};
@@ -91,7 +93,9 @@ template <class First, class Second>
 template <class First, class Second>
 void require_disjoint(std::span<First> first, std::span<Second> second) noexcept {
     if constexpr (kernel_overlap_checks) {
-        if (!spans_disjoint(first, second)) fail_fast("kernel.require_disjoint", restrict_overlap_message);
+        if (!spans_disjoint(first, second)) {
+            fail_fast("kernel.require_disjoint", restrict_overlap_message);
+        }
     }
 }
 

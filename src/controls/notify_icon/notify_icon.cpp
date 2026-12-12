@@ -45,15 +45,21 @@ HostServices* NotifyIcon::current_services() const noexcept {
 }
 
 void NotifyIcon::require_ui(std::string_view operation) const {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot use a disposed NotifyIcon");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot use a disposed NotifyIcon");
+    }
     Window* const window = bound_window();
-    if (window == nullptr) throw std::logic_error("GUI.Forms cannot use a NotifyIcon after Window shutdown");
+    if (window == nullptr) {
+        throw std::logic_error("GUI.Forms cannot use a NotifyIcon after Window shutdown");
+    }
     (*window).verify_access(operation);
 }
 
 bool NotifyIcon::supported() const noexcept {
     HostServices* const services = current_services();
-    if (services == nullptr) return false;
+    if (services == nullptr) {
+        return false;
+    }
     const bool result = (*services).supports(HostCapability::notification_area);
     return result;
 }
@@ -62,7 +68,9 @@ bool NotifyIcon::shown() const noexcept {
     // The icon is shown while the window still has the services that showed
     // it and they still hold its identity; a session that ended took the
     // icon with it.
-    if (services_ == nullptr || current_services() != services_ || !tray_events_.connected()) return false;
+    if (services_ == nullptr || current_services() != services_ || !tray_events_.connected()) {
+        return false;
+    }
     const bool result = (*services_).tray_icon_live(icon_id_);
     return result;
 }
@@ -140,19 +148,25 @@ void NotifyIcon::forget_icon() noexcept {
 
 HostServiceStatus NotifyIcon::synchronize(bool content_changed) {
     const bool live = shown();
-    if (!live && services_ != nullptr) forget_icon();
+    if (!live && services_ != nullptr) {
+        forget_icon();
+    }
     if (!visible_) {
         forget_icon();
         return {};
     }
     HostServices* const services = current_services();
-    if (services == nullptr) return {HostServiceError::unsupported};
+    if (services == nullptr) {
+        return {HostServiceError::unsupported};
+    }
     if (images_.empty()) {
         forget_icon();
         return {HostServiceError::invalid_argument};
     }
     if (live) {
-        if (!content_changed) return {};
+        if (!content_changed) {
+            return {};
+        }
         const HostServiceStatus updated = (*services).update_tray_icon(icon_id_, request());
         return updated;
     }
@@ -166,7 +180,9 @@ HostServiceStatus NotifyIcon::synchronize(bool content_changed) {
     SubscriptionToken events = (*services).tray_icon_events().subscribe(
         Delegate<const HostTrayIconEvent&>::bind<NotifyIcon, &NotifyIcon::on_tray_event>(*this));
     const HostTrayIconResult added = (*services).add_tray_icon(request());
-    if (!added.status.accepted()) return added.status;
+    if (!added.status.accepted()) {
+        return added.status;
+    }
     services_ = services;
     icon_id_ = added.icon_id;
     tray_events_ = std::move(events);
@@ -202,7 +218,9 @@ HostServiceStatus NotifyIcon::show_balloon_tip(std::string title, std::string me
 }
 
 void NotifyIcon::on_tray_event(const HostTrayIconEvent& event) {
-    if (!is_alive() || event.icon_id != icon_id_ || current_services() != services_) return;
+    if (!is_alive() || event.icon_id != icon_id_ || current_services() != services_) {
+        return;
+    }
     switch (event.action) {
     case HostTrayIconAction::click: {
         const NotifyIconClick clicked{PointerButton::primary};
@@ -215,10 +233,14 @@ void NotifyIcon::on_tray_event(const HostTrayIconEvent& event) {
     case HostTrayIconAction::context: {
         const NotifyIconClick clicked{PointerButton::secondary};
         const std::weak_ptr<Presence> presence = presence_;
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), click_, clicked)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), click_, clicked)) {
+            return;
+        }
         // A click handler may have destroyed the icon: nothing of it is
         // read unless it is still present.
-        if (!presence.expired() && is_alive()) show_menu();
+        if (!presence.expired() && is_alive()) {
+            show_menu();
+        }
         return;
     }
     case HostTrayIconAction::notification_clicked:
@@ -234,9 +256,13 @@ void NotifyIcon::on_tray_event(const HostTrayIconEvent& event) {
 
 // Shows the context menu's rows natively, then runs the chosen row's command.
 void NotifyIcon::show_menu() {
-    if (!context_menu.read() || !shown()) return;
+    if (!context_menu.read() || !shown()) {
+        return;
+    }
     HostServices& services = *services_;
-    if (!services.snapshot().capabilities.supports(HostCapability::notification_area_menus)) return;
+    if (!services.snapshot().capabilities.supports(HostCapability::notification_area_menus)) {
+        return;
+    }
     const std::vector<MenuItemSpec>& specs = (*context_menu.read()).items();
     HostTrayMenuRequest menu;
     menu.items.reserve(specs.size());
@@ -254,7 +280,9 @@ void NotifyIcon::show_menu() {
             item.checked = spec.kind != MenuItemKind::command && spec.checked;
         } else {
             const CommandState& state = (*spec.command).state();
-            if (!state.visible) continue;
+            if (!state.visible) {
+                continue;
+            }
             item.id = spec.stable_id;
             item.text = spec.text.empty() ? state.text : spec.text;
             item.enabled = state.enabled;
@@ -268,9 +296,13 @@ void NotifyIcon::show_menu() {
     // icon: it is touched afterwards only if still present.
     const std::weak_ptr<Presence> presence = presence_;
     const HostTrayMenuResult chosen = services.show_tray_menu(icon_id_, menu);
-    if (presence.expired()) return;
+    if (presence.expired()) {
+        return;
+    }
     status_ = chosen.status;
-    if (!chosen.status.accepted() || chosen.chosen_id.empty() || !is_alive() || !context_menu.read()) return;
+    if (!chosen.status.accepted() || chosen.chosen_id.empty() || !is_alive() || !context_menu.read()) {
+        return;
+    }
     // The command may replace or remove this icon's menu, or the menu's rows:
     // everything the invocation reports is copied before it runs.
     const std::shared_ptr<ContextMenu> menu_owner = context_menu.read();
@@ -278,13 +310,19 @@ void NotifyIcon::show_menu() {
     bool found = false;
     for (const MenuItemSpec& spec : (*menu_owner).items()) {
         if (spec.stable_id != chosen.chosen_id || spec.kind == MenuItemKind::separator ||
-            spec.kind == MenuItemKind::submenu) continue;
-        if (!spec.command && !spec.enabled) break;
+            spec.kind == MenuItemKind::submenu) {
+            continue;
+        }
+        if (!spec.command && !spec.enabled) {
+            break;
+        }
         command = spec.command;
         found = true;
         break;
     }
-    if (!found) return;
+    if (!found) {
+        return;
+    }
     const std::string command_id = command ? (*command).stable_id() : std::string{};
     const MenuItemInvocation invocation{(*menu_owner).stable_id(), chosen.chosen_id, command_id,
                                         std::string(notify_icon_source)};
@@ -301,12 +339,16 @@ void NotifyIcon::show_menu() {
     } else {
         executed = (*command).execute(notify_icon_source);
     }
-    if (!executed || presence.expired() || !is_alive()) return;
+    if (!executed || presence.expired() || !is_alive()) {
+        return;
+    }
     gui_forms::detail::call_out_last(menu_item_invoked_, invocation);
 }
 
 void NotifyIcon::verify_dispose_thread() {
-    if (Window* const window = bound_window()) (*window).verify_access("NotifyIcon disposal");
+    if (Window* const window = bound_window()) {
+        (*window).verify_access("NotifyIcon disposal");
+    }
 }
 
 void NotifyIcon::on_dispose() noexcept {

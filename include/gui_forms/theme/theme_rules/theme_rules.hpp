@@ -192,8 +192,12 @@ struct GUI_FORMS_API RuleSpecificity final {
         return left.ids == right.ids && left.classes == right.classes && left.types == right.types;
     }
     friend constexpr bool operator<(RuleSpecificity left, RuleSpecificity right) noexcept {
-        if (left.ids != right.ids) return left.ids < right.ids;
-        if (left.classes != right.classes) return left.classes < right.classes;
+        if (left.ids != right.ids) {
+            return left.ids < right.ids;
+        }
+        if (left.classes != right.classes) {
+            return left.classes < right.classes;
+        }
         return left.types < right.types;
     }
 };
@@ -406,9 +410,13 @@ struct GUI_FORMS_API BackdropDeclaration final {
     std::size_t length{};
 
     friend bool operator==(const BackdropDeclaration& left, const BackdropDeclaration& right) noexcept {
-        if (left.length != right.length) return false;
+        if (left.length != right.length) {
+            return false;
+        }
         for (std::size_t index = 0U; index < left.length && index < maximum_steps; ++index) {
-            if (!(left.steps[index] == right.steps[index])) return false;
+            if (!(left.steps[index] == right.steps[index])) {
+                return false;
+            }
         }
         return true;
     }
@@ -1426,9 +1434,13 @@ struct GUI_FORMS_API CanvasTextureLayers final {
     std::array<CanvasTextureLayer, maximum_canvas_texture_layers> items{};
     std::size_t count{};
     friend bool operator==(const CanvasTextureLayers& left, const CanvasTextureLayers& right) noexcept {
-        if (left.count != right.count) return false;
+        if (left.count != right.count) {
+            return false;
+        }
         for (std::size_t index = 0U; index < left.count && index < left.items.size(); ++index) {
-            if (!(left.items[index] == right.items[index])) return false;
+            if (!(left.items[index] == right.items[index])) {
+                return false;
+            }
         }
         return true;
     }

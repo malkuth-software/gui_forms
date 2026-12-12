@@ -23,7 +23,9 @@ constinit HelpTopic* declared_last = nullptr;
 
 [[nodiscard]] std::string_view last_segment(std::string_view stable_id) noexcept {
     const std::size_t dot = stable_id.rfind('.');
-    if (dot == std::string_view::npos) return stable_id;
+    if (dot == std::string_view::npos) {
+        return stable_id;
+    }
     return text_slice(stable_id, dot + 1U);
 }
 
@@ -47,7 +49,9 @@ struct SameRecordId final {
 
 [[nodiscard]] std::string skeleton_name(const Control& control) {
     const std::string& accessible = control.accessible_name.read();
-    if (!accessible.empty()) return accessible;
+    if (!accessible.empty()) {
+        return accessible;
+    }
     const SemanticDescriptor descriptor = control.semantic_descriptor();
     return descriptor.name;
 }
@@ -55,7 +59,9 @@ struct SameRecordId final {
 // The end of node `index`'s subtree: the first later node no deeper than it.
 [[nodiscard]] std::size_t subtree_end(const std::vector<HelpContentsNode>& nodes, std::size_t index) noexcept {
     std::size_t end = index + 1U;
-    while (end < nodes.size() && nodes[end].depth > nodes[index].depth) ++end;
+    while (end < nodes.size() && nodes[end].depth > nodes[index].depth) {
+        ++end;
+    }
     return end;
 }
 
@@ -64,7 +70,9 @@ struct SameRecordId final {
 void open_slot(HelpContentsTree& tree, std::size_t position, HelpContentsNode node) {
     const std::uint32_t slot = static_cast<std::uint32_t>(position);
     for (HelpContentsNode& existing : tree.nodes) {
-        if (existing.parent != help_no_parent && existing.parent >= slot) ++existing.parent;
+        if (existing.parent != help_no_parent && existing.parent >= slot) {
+            ++existing.parent;
+        }
     }
     for (HelpContentsLine& line : tree.lines) {
         if (line.page >= slot) ++line.page;
@@ -76,7 +84,9 @@ void open_slot(HelpContentsTree& tree, std::size_t position, HelpContentsNode no
 } // namespace
 
 HelpPlace HelpPlace::parse(std::string_view text) {
-    if (text == "top") return HelpPlace(HelpPlaceKind::top, {});
+    if (text == "top") {
+        return HelpPlace(HelpPlaceKind::top, {});
+    }
     HelpPlaceKind kind = HelpPlaceKind::top;
     std::string_view anchor{};
     if (text.substr(0U, 6U) == "after:") {
@@ -88,7 +98,9 @@ HelpPlace HelpPlace::parse(std::string_view text) {
     } else {
         throw std::invalid_argument("GUI.Forms help place must be top, after:<id> or under:<id>");
     }
-    if (!valid_stable_id(anchor)) throw std::invalid_argument("GUI.Forms help place anchor must be a stable ID");
+    if (!valid_stable_id(anchor)) {
+        throw std::invalid_argument("GUI.Forms help place anchor must be a stable ID");
+    }
     return HelpPlace(kind, anchor);
 }
 
@@ -143,8 +155,12 @@ void put_declared_topics(HelpRecordLayer& layer) {
         entry.stable_id = std::string((*topic).stable_id().value());
         entry.title.set((*topic).title());
         entry.help.set((*topic).body());
-        if (!(*topic).help_line().empty()) entry.help_line.set((*topic).help_line());
-        if (!(*topic).keywords().empty()) entry.keywords.set((*topic).keywords());
+        if (!(*topic).help_line().empty()) {
+            entry.help_line.set((*topic).help_line());
+        }
+        if (!(*topic).keywords().empty()) {
+            entry.keywords.set((*topic).keywords());
+        }
         layer.put(std::move(entry));
     }
 }
@@ -155,8 +171,12 @@ void put_declared_topics(LocaleLayer& layer) {
         record.stable_id = std::string((*topic).stable_id().value());
         locale_record_field(record, LocaleField::text).set((*topic).title());
         locale_record_field(record, LocaleField::help).set((*topic).body());
-        if (!(*topic).help_line().empty()) locale_record_field(record, LocaleField::help_line).set((*topic).help_line());
-        if (!(*topic).keywords().empty()) locale_record_field(record, LocaleField::keywords).set((*topic).keywords());
+        if (!(*topic).help_line().empty()) {
+            locale_record_field(record, LocaleField::help_line).set((*topic).help_line());
+        }
+        if (!(*topic).keywords().empty()) {
+            locale_record_field(record, LocaleField::keywords).set((*topic).keywords());
+        }
         layer.put(std::move(record));
     }
 }
@@ -177,8 +197,12 @@ void put_topic_records(std::span<const HelpTopicRecord> records, HelpRecordLayer
         entry.stable_id = std::string(record.stable_id.value());
         entry.title.set(std::string(record.title));
         entry.help.set(std::string(record.body));
-        if (!record.help_line.empty()) entry.help_line.set(std::string(record.help_line));
-        if (!record.keywords.empty()) entry.keywords.set(std::string(record.keywords));
+        if (!record.help_line.empty()) {
+            entry.help_line.set(std::string(record.help_line));
+        }
+        if (!record.keywords.empty()) {
+            entry.keywords.set(std::string(record.keywords));
+        }
         layer.put(std::move(entry));
     }
 }
@@ -213,9 +237,15 @@ void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer) {
         std::string line = control.help_line.read();
         std::string body = control.help.read();
         std::string keywords = control.keywords.read();
-        if (!line.empty()) locale_record_field(record, LocaleField::help_line).set(std::move(line));
-        if (!body.empty()) locale_record_field(record, LocaleField::help).set(std::move(body));
-        if (!keywords.empty()) locale_record_field(record, LocaleField::keywords).set(std::move(keywords));
+        if (!line.empty()) {
+            locale_record_field(record, LocaleField::help_line).set(std::move(line));
+        }
+        if (!body.empty()) {
+            locale_record_field(record, LocaleField::help).set(std::move(body));
+        }
+        if (!keywords.empty()) {
+            locale_record_field(record, LocaleField::keywords).set(std::move(keywords));
+        }
         if (!locale_record_empty(record)) {
             record.stable_id = std::string(control.stable_id().value());
             found.push_back(std::move(record));
@@ -239,7 +269,9 @@ void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer) {
 
 void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNode>& nodes) {
     const Control::Ptr root = window.root();
-    if (!root) return;
+    if (!root) {
+        return;
+    }
     // Depth first with an explicit stack, children pushed in reverse so they
     // come off in order; the tree's depth is bounded by the window's own
     // nesting limit, not by the call stack.
@@ -271,7 +303,9 @@ void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNod
 
 std::uint32_t HelpContentsTree::find(std::string_view stable_id) const noexcept {
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
-        if (nodes[index].stable_id == stable_id) return static_cast<std::uint32_t>(index);
+        if (nodes[index].stable_id == stable_id) {
+            return static_cast<std::uint32_t>(index);
+        }
     }
     return help_no_parent;
 }
@@ -288,8 +322,12 @@ void build_help_contents(std::span<const HelpSkeletonNode> skeleton, std::span<c
     // holding the skeleton node at depth d on the current path, or none.
     std::vector<std::uint32_t> page_at;
     for (const HelpSkeletonNode& node : skeleton) {
-        if (page_at.size() > node.depth) page_at.resize(node.depth);
-        while (page_at.size() < node.depth) page_at.push_back(help_no_parent);
+        if (page_at.size() > node.depth) {
+            page_at.resize(node.depth);
+        }
+        while (page_at.size() < node.depth) {
+            page_at.push_back(help_no_parent);
+        }
         std::uint32_t parent = help_no_parent;
         for (std::size_t depth = page_at.size(); depth > 0U; --depth) {
             if (page_at[depth - 1U] != help_no_parent) {
@@ -303,8 +341,12 @@ void build_help_contents(std::span<const HelpSkeletonNode> skeleton, std::span<c
         }
         const HelpResolvedRecord record = catalog.resolve(node.stable_id);
         std::string title = record.title.text;
-        if (title.empty()) title = node.name;
-        if (title.empty()) title = std::string(last_segment(node.stable_id));
+        if (title.empty()) {
+            title = node.name;
+        }
+        if (title.empty()) {
+            title = std::string(last_segment(node.stable_id));
+        }
         if (!record.help.text.empty()) {
             HelpContentsNode page{};
             page.stable_id = node.stable_id;
@@ -327,9 +369,13 @@ void build_help_contents(std::span<const HelpSkeletonNode> skeleton, std::span<c
     }
     std::size_t top_inserted = 0U;
     for (const HelpTopicPlacement& placement : topics) {
-        if (tree.find(placement.stable_id) != help_no_parent) continue;
+        if (tree.find(placement.stable_id) != help_no_parent) {
+            continue;
+        }
         const HelpResolvedRecord record = catalog.resolve(placement.stable_id);
-        if (record.help.text.empty()) continue;
+        if (record.help.text.empty()) {
+            continue;
+        }
         HelpContentsNode page{};
         page.stable_id = placement.stable_id;
         page.title = record.title.text.empty() ? std::string(last_segment(placement.stable_id)) : record.title.text;

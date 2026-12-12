@@ -40,7 +40,9 @@ namespace gf = gui_forms;
 namespace {
 
 void require(const bool condition, const char* const message) {
-    if (!condition) throw std::runtime_error(message);
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
 }
 
 // How to run the program: a new process each time it is started.
@@ -84,9 +86,15 @@ public:
 private:
     void status_changed(gf::ContentSurfaceStatus status) {
         std::string line = std::string("Program: ") + std::string(gf::content_surface_status_name(status));
-        if (status == gf::ContentSurfaceStatus::live) ++went_live;
-        if (status == gf::ContentSurfaceStatus::failed) ++went_failed;
-        if (status == gf::ContentSurfaceStatus::failed) line += " (" + surface_.failure() + ")";
+        if (status == gf::ContentSurfaceStatus::live) {
+            ++went_live;
+        }
+        if (status == gf::ContentSurfaceStatus::failed) {
+            ++went_failed;
+        }
+        if (status == gf::ContentSurfaceStatus::failed) {
+            line += " (" + surface_.failure() + ")";
+        }
         status_.text = line;
         restart_.enabled = status == gf::ContentSurfaceStatus::failed;
     }
@@ -127,7 +135,9 @@ bool run_until(gf::Window& window, gf::ContentSurface& surface, gf::Button& coun
         static_cast<void>(window.drain_posted_work());
         surface.check_watchdog(gf::FrameClock::now());
         static_cast<void>(count.perform_click());
-        if (done(shell)) return true;
+        if (done(shell)) {
+            return true;
+        }
         stxlib::sleep_for(stxlib::Duration::milliseconds(5));
     }
     report_surface(surface, shell);
@@ -135,7 +145,9 @@ bool run_until(gf::Window& window, gf::ContentSurface& surface, gf::Button& coun
 }
 
 std::filesystem::path program_path(int argument_count, char** arguments) {
-    if (argument_count > 1) return std::filesystem::path(arguments[1]);
+    if (argument_count > 1) {
+        return std::filesystem::path(arguments[1]);
+    }
 #if defined(GUI_FORMS_CRASHING_PROGRAM)
     return std::filesystem::path(GUI_FORMS_CRASHING_PROGRAM);
 #else

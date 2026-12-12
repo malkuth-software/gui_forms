@@ -48,7 +48,9 @@ void PictureBox::clear_image() {
 bool PictureBox::has_valid_image() const noexcept {
     // A stock icon (E10) is valid attached or not: it names no registry
     // entry.
-    if (is_stock_icon_image(image.read())) return true;
+    if (is_stock_icon_image(image.read())) {
+        return true;
+    }
     return window() != nullptr && image.read().value != 0U &&
            (*window()).image_resources().find(image.read()).present();
 }
@@ -130,7 +132,9 @@ void PictureBox::on_paint(Painter& painter, Rect) {
         return;
     }
     const Rect destination = image_bounds();
-    if (destination.empty()) return;
+    if (destination.empty()) {
+        return;
+    }
     if (is_stock_icon_image(image.read())) {
         // A stock icon in the theme's glyph colour for the box's role, so
         // dark schemes and high contrast follow.

@@ -191,7 +191,9 @@ void LiveSurfacesPage::build_producer() {
 }
 
 bool LiveSurfacesPage::ensure_timer() {
-    if (timer_) return true;
+    if (timer_) {
+        return true;
+    }
     Window* const window = (*view_).attached_window();
     if (window == nullptr) {
         (*status_).text = "Producer needs an attached Window";
@@ -205,7 +207,9 @@ bool LiveSurfacesPage::ensure_timer() {
 }
 
 void LiveSurfacesPage::on_start() {
-    if (!surface_ || !ensure_timer()) return;
+    if (!surface_ || !ensure_timer()) {
+        return;
+    }
     (*timer_).start();
     (*status_).text = "Producer running · " +
                         std::to_string((*timer_).interval().count()) +
@@ -213,17 +217,23 @@ void LiveSurfacesPage::on_start() {
 }
 
 void LiveSurfacesPage::on_stop() {
-    if (timer_) (*timer_).stop();
+    if (timer_) {
+        (*timer_).stop();
+    }
     (*status_).text = "Producer stopped · zero idle wakeups";
 }
 
 void LiveSurfacesPage::on_publish_once() {
-    if (!surface_) return;
+    if (!surface_) {
+        return;
+    }
     publish_frame();
 }
 
 void LiveSurfacesPage::on_reconfigure() {
-    if (!surface_) return;
+    if (!surface_) {
+        return;
+    }
     large_ = !large_;
     const bool reconfigured = (*surface_).reconfigure(description());
     if (!reconfigured) {
@@ -240,7 +250,9 @@ void LiveSurfacesPage::on_reconfigure() {
 }
 
 void LiveSurfacesPage::on_interval_changed(const double milliseconds) {
-    if (!timer_) return;
+    if (!timer_) {
+        return;
+    }
     (*timer_).set_interval(
         std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
 }

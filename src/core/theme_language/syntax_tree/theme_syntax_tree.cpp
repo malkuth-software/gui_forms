@@ -18,11 +18,15 @@ constexpr std::size_t maximum_node_depth = maximum_nesting_depth + 3U;
 // Returns false when the tokens do not lie within the text.
 [[nodiscard]] bool append_tokens(const std::vector<Token>& tokens, std::string_view text, std::uint32_t first,
                                  std::uint32_t end, std::string& output) {
-    if (first >= end) return true;
+    if (first >= end) {
+        return true;
+    }
     const Token& last = tokens[end - 1U];
     const std::size_t begin = tokens[first].offset.value;
     const std::size_t stop = static_cast<std::size_t>(last.offset.value) + last.length.value;
-    if (stop > text.size() || begin > stop) return false;
+    if (stop > text.size() || begin > stop) {
+        return false;
+    }
     output.append(text.substr(begin, stop - begin));
     return true;
 }
@@ -54,11 +58,15 @@ WriteOutcome write_theme_sheet(const ThemeSyntaxTree& tree, const ThemeTokenBuff
     output.clear();
     const std::vector<SyntaxNode>& nodes = tree.nodes;
     const std::uint32_t token_count = static_cast<std::uint32_t>(tokens.tokens.size());
-    if (nodes.empty()) return token_count == 0U ? WriteOutcome::written : WriteOutcome::tree_inconsistent;
+    if (nodes.empty()) {
+        return token_count == 0U ? WriteOutcome::written : WriteOutcome::tree_inconsistent;
+    }
     const SyntaxNode& root = nodes[0];
     const bool root_spans_sheet = root.kind == SyntaxNodeKind::sheet && root.tokens.first.value == 0U &&
                                   root.tokens.end.value == token_count && root.subtree_end.value == nodes.size();
-    if (!root_spans_sheet) return WriteOutcome::tree_inconsistent;
+    if (!root_spans_sheet) {
+        return WriteOutcome::tree_inconsistent;
+    }
     output.reserve(text.size());
 
     // The open ancestors of the node being visited, innermost last.

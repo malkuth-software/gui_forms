@@ -51,21 +51,27 @@ Control::Ptr Card::replace_section(Control::Ptr& slot,
     require_mutable();
     if (replacement &&
         (replacement == header_ || replacement == body_ || replacement == footer_)) {
-        if (replacement == slot) return {};
+        if (replacement == slot) {
+            return {};
+        }
         throw std::logic_error("one control cannot occupy two card sections");
     }
     if (replacement && (*replacement).parent()) {
         throw std::logic_error("card section control already has a parent");
     }
     Control::Ptr previous = slot;
-    if (replacement) add_child(replacement);
+    if (replacement) {
+        add_child(replacement);
+    }
     // A refused removal (a lifecycle hook that throws) takes the replacement
     // out again, so it is never a child that no section holds.
     if (slot) {
         try {
             previous = remove_child((*slot).runtime_id());
         } catch (...) {
-            if (replacement) static_cast<void>(remove_child((*replacement).runtime_id()));
+            if (replacement) {
+                static_cast<void>(remove_child((*replacement).runtime_id()));
+            }
             throw;
         }
     }
@@ -100,7 +106,9 @@ void Card::write_view(const decltype(card_layout)&, CardLayout incoming) {
     if (!valid_layout(incoming)) {
         throw std::invalid_argument("card layout values must be finite and bounded");
     }
-    if (!uses_theme_layout_ && layout_ == incoming) return;
+    if (!uses_theme_layout_ && layout_ == incoming) {
+        return;
+    }
     layout_ = incoming;
     uses_theme_layout_ = false;
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint |
@@ -109,7 +117,9 @@ void Card::write_view(const decltype(card_layout)&, CardLayout incoming) {
 
 void Card::reset_card_layout_to_theme() {
     require_mutable();
-    if (uses_theme_layout_) return;
+    if (uses_theme_layout_) {
+        return;
+    }
     uses_theme_layout_ = true;
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint |
                Dirty::hit_test | Dirty::semantics);
@@ -188,10 +198,16 @@ Size Card::measure(Size available) {
             ++sections;
         }
     }
-    if (sections > 1U) height += layout.section_gap * (sections - 1U);
+    if (sections > 1U) {
+        height += layout.section_gap * (sections - 1U);
+    }
     const Rect requested = requested_bounds();
-    if (requested.width > 0.0) width = requested.width - horizontal;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width - horizontal;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     return {std::min(available.width, std::max(0.0, width + horizontal)),
             std::min(available.height, std::max(0.0, height))};
 }
@@ -307,10 +323,14 @@ void Card::on_mouse_up(MouseEventArgs& arguments) {
 
 void Card::on_key_down(KeyEventArgs& arguments) {
     Panel::on_key_down(arguments);
-    if (arguments.handled || !interactive.read()) return;
+    if (arguments.handled || !interactive.read()) {
+        return;
+    }
     const bool activation = arguments.physical_key == PhysicalKey::space ||
                             arguments.physical_key == PhysicalKey::enter;
-    if (!activation || arguments.repeat || pressed_key_.present()) return;
+    if (!activation || arguments.repeat || pressed_key_.present()) {
+        return;
+    }
     pressed_key_.set(arguments.physical_key);
     invalidate_states();
     arguments.handled = true;
@@ -320,8 +340,12 @@ void Card::on_key_down(KeyEventArgs& arguments) {
 // release activates (the button's press and release do not touch it).
 void Card::on_key_up(KeyEventArgs& arguments) {
     Panel::on_key_up(arguments);
-    if (arguments.handled || arguments.released_by_deactivation || !interactive.read()) return;
-    if (pressed_key_ != stxlib::Optional<std::uint32_t>::of(arguments.physical_key)) return;
+    if (arguments.handled || arguments.released_by_deactivation || !interactive.read()) {
+        return;
+    }
+    if (pressed_key_ != stxlib::Optional<std::uint32_t>::of(arguments.physical_key)) {
+        return;
+    }
     pressed_key_.reset();
     invalidate_states();
     arguments.handled = true;
@@ -338,14 +362,18 @@ void Card::on_focus_changed(bool focused) {
 }
 
 void Card::on_activate() {
-    if (!interactive.read()) return;
+    if (!interactive.read()) {
+        return;
+    }
     if (selection_behavior.read() == CardSelectionBehavior::select_on_activation) {
         selected = true;
     } else if (selection_behavior.read() ==
                CardSelectionBehavior::toggle_on_activation) {
         selected = !selected.read();
     }
-    if (is_alive()) gui_forms::detail::call_out_last(activated_, *this);
+    if (is_alive()) {
+        gui_forms::detail::call_out_last(activated_, *this);
+    }
 }
 
 SemanticDescriptor Card::semantic_descriptor() const {
@@ -358,7 +386,9 @@ SemanticDescriptor Card::semantic_descriptor() const {
         descriptor.role = SemanticRole::list_item;
         descriptor.actions = {SemanticAction::focus, SemanticAction::press,
                               SemanticAction::select};
-        if (selected.read()) descriptor.states |= SemanticState::selected;
+        if (selected.read()) {
+            descriptor.states |= SemanticState::selected;
+        }
         if (visual_status() == ControlVisualStatus::pending) {
             descriptor.states |= SemanticState::busy;
         } else if (visual_status() == ControlVisualStatus::invalid) {
@@ -408,9 +438,15 @@ void Card::publish_part_geometry(std::span<PartGeometry> geometry) const {
     // ring inset 2.5 in those states, focus visible.
     const Rect client = client_rectangle();
     AnatomyStateSet drawn_states{};
-    if (hovered_) drawn_states.insert(AnatomyState::hot);
-    if (pressed_visual()) drawn_states.insert(AnatomyState::pressed);
-    if (selected.read()) drawn_states.insert(AnatomyState::selected);
+    if (hovered_) {
+        drawn_states.insert(AnatomyState::hot);
+    }
+    if (pressed_visual()) {
+        drawn_states.insert(AnatomyState::pressed);
+    }
+    if (selected.read()) {
+        drawn_states.insert(AnatomyState::selected);
+    }
     record.face.drawn_states.set(drawn_states);
     record.scrollable.focus.drawn.set(Rect{2.5, 2.5, client.width - 5.0, client.height - 5.0});
     AnatomyStateSet ring_states = drawn_states;

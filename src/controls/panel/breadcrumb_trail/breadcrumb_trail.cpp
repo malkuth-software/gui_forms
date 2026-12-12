@@ -33,7 +33,9 @@ double breadcrumb_occupied_width(const std::span<const std::size_t> indices,
         total += widths[index] - shared_edge;
         first = false;
     }
-    if (overflow) total += 42.0 - (first ? 0.0 : overlap);
+    if (overflow) {
+        total += 42.0 - (first ? 0.0 : overlap);
+    }
     return total;
 }
 } // namespace
@@ -43,7 +45,9 @@ BreadcrumbTrail::BreadcrumbTrail(StableId stable_id,
     : Panel(std::move(stable_id)),
       editor_stable_id_(std::move(editor_stable_id)) {
     const std::string prefix((*this).stable_id().value());
-    if (editor_stable_id_.empty()) editor_stable_id_ = prefix + ".editor";
+    if (editor_stable_id_.empty()) {
+        editor_stable_id_ = prefix + ".editor";
+    }
     overflow_stable_id_ = prefix + ".overflow";
     edit_stable_id_ = prefix + ".edit";
     set_paint_plane(PaintPlane::control);
@@ -57,7 +61,9 @@ BreadcrumbTrail::BreadcrumbTrail(StableId stable_id,
 }
 
 void BreadcrumbTrail::initialize_control_tree() {
-    if (editor_) return;
+    if (editor_) {
+        return;
+    }
     editor_ = make_control<TextBox>(StableId(editor_stable_id_));
     (*editor_).border_style = BorderStyle::none;
     (*editor_).placeholder_text = "Enter an exact path";
@@ -150,8 +156,12 @@ void BreadcrumbTrail::begin_edit(std::string text, bool select_all) {
     }
     (*editor_).text = std::move(text);
     editing = true;
-    if (select_all) (*editor_).select_all();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(editor_));
+    if (select_all) {
+        (*editor_).select_all();
+    }
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(editor_));
+    }
     publish_change(edit_started_, std::string((*editor_).text.read()));
 }
 
@@ -192,7 +202,9 @@ void BreadcrumbTrail::rebuild_layout(double width, double height) {
     hidden_segment_ids_.reserve(segment_count_bound);
     hovered_visible_.reset();
     pressed_visible_.reset();
-    if (width <= 0.0 || height <= 0.0) return;
+    if (width <= 0.0 || height <= 0.0) {
+        return;
+    }
 
     const double inner_y = 1.0;
     const double inner_height = std::max(0.0, height - 2.0);
@@ -221,7 +233,9 @@ void BreadcrumbTrail::rebuild_layout(double width, double height) {
             proposed = visible_segments;
             proposed.insert(proposed.begin() + 1,
                             candidate - 1U);
-            if (breadcrumb_occupied_width(proposed, natural_widths, true, edge_overlap_) > segment_extent) break;
+            if (breadcrumb_occupied_width(proposed, natural_widths, true, edge_overlap_) > segment_extent) {
+                break;
+            }
             // Both allocations retain their capacity for the next proposal.
             visible_segments.swap(proposed);
         }
@@ -267,7 +281,9 @@ void BreadcrumbTrail::rebuild_layout(double width, double height) {
     // left (laid out left to right above, mirrored once here).
     if (effective_layout_direction() == LayoutDirection::right_to_left) {
         const Rect frame{0.0, 0.0, width, height};
-        for (VisibleItem& item : visible_items_) item.bounds = horizontally_mirrored(item.bounds, frame);
+        for (VisibleItem& item : visible_items_) {
+            item.bounds = horizontally_mirrored(item.bounds, frame);
+        }
     }
 }
 
@@ -284,7 +300,9 @@ void BreadcrumbTrail::normalize_active() {
             break;
         }
     }
-    if (visible) return;
+    if (visible) {
+        return;
+    }
     active_id_ = edit_stable_id_;
     for (std::size_t remaining = visible_items_.size(); remaining > 0U; --remaining) {
         const VisibleItem& item = visible_items_[remaining - 1U];
@@ -312,14 +330,20 @@ void BreadcrumbTrail::arrange(Rect final_bounds) {
 
 std::string_view BreadcrumbTrail::visible_stable_id(
     const VisibleItem& item) const noexcept {
-    if (item.kind == VisibleKind::overflow) return overflow_stable_id_;
-    if (item.kind == VisibleKind::edit) return edit_stable_id_;
+    if (item.kind == VisibleKind::overflow) {
+        return overflow_stable_id_;
+    }
+    if (item.kind == VisibleKind::edit) {
+        return edit_stable_id_;
+    }
     return segments_[item.segment_index].stable_id;
 }
 
 void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
     Panel::on_paint(painter, damage);
-    if (editing.read()) return;
+    if (editing.read()) {
+        return;
+    }
     if (appearance.read() == BreadcrumbAppearance::raised) {
         paint_raised(painter);
         return;
@@ -368,7 +392,9 @@ void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
              item.segment_index + 1U == segments_.size())) {
             item_font.weight = 700;
         }
-        if (text.empty()) continue;
+        if (text.empty()) {
+            continue;
+        }
         PartPaint label;
         label.family = family;
         label.role = PartRole::label;
@@ -435,14 +461,18 @@ void BreadcrumbTrail::paint_raised(Painter& painter) {
         const ItemParts& declared = declared_items[index].parts;
         const std::string_view item_id = visible_stable_id(item);
         const Rect bounds = item.bounds;
-        if (bounds.width <= 0.0 || bounds.height <= 0.0) continue;
+        if (bounds.width <= 0.0 || bounds.height <= 0.0) {
+            continue;
+        }
         const bool current = item.kind == VisibleKind::segment &&
             item.segment_index + 1U == segments_.size();
         const bool active = focused_ && item_id == active_id_;
         const bool terminal = item.kind == VisibleKind::edit;
         const double tip = terminal ? 0.0 : raised_point(bounds);
         std::string_view text = terminal ? "./" : "…";
-        if (item.kind == VisibleKind::segment) text = segments_[item.segment_index].text;
+        if (item.kind == VisibleKind::segment) {
+            text = segments_[item.segment_index].text;
+        }
         const ControlVisualRole family = terminal ? ControlVisualRole::accent_button : ControlVisualRole::button;
         PartPaint face;
         face.family = family;
@@ -450,12 +480,16 @@ void BreadcrumbTrail::paint_raised(Painter& painter) {
         face.bounds = declared.segment.bounds;
         face.states = declared.segment.drawn_state_set();
         face.corner_radius.set(0.0);
-        if (tip > 0.0) face.point.set(tip);
+        if (tip > 0.0) {
+            face.point.set(tip);
+        }
         face.point_leading = mirrored;
         face.key.set(PartKey{"segment", item_id, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, face);
         FontSpec item_font = segment_font;
-        if (current || terminal) item_font.weight = 700;
+        if (current || terminal) {
+            item_font.weight = 700;
+        }
         PartPaint label;
         label.family = family;
         label.role = PartRole::label;
@@ -500,18 +534,26 @@ bool BreadcrumbTrail::raised_face_contains(Rect bounds, Point local) const noexc
 stxlib::Optional<std::size_t> BreadcrumbTrail::visible_index_at(
     Point absolute) const noexcept {
     const stxlib::Optional<Point> mapped = hit_point_from_window(absolute);
-    if (mapped.absent()) return stxlib::Optional<std::size_t>::none();
+    if (mapped.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const Point local = (*mapped.value());
     for (std::size_t index = visible_items_.size(); index > 0U; --index) {
         const VisibleItem& item = visible_items_[index - 1U];
-        if (!item.bounds.contains(local)) continue;
+        if (!item.bounds.contains(local)) {
+            continue;
+        }
         // A raised segment is hit in its pointed face (the shape it is
         // painted in), less the preceding segment's nose over it.
         if (appearance.read() == BreadcrumbAppearance::raised && item.kind != VisibleKind::edit) {
-            if (!raised_face_contains(item.bounds, local)) continue;
+            if (!raised_face_contains(item.bounds, local)) {
+                continue;
+            }
             if (index > 1U) {
                 const Rect previous = visible_items_[index - 2U].bounds;
-                if (raised_face_contains(previous, local)) continue;
+                if (raised_face_contains(previous, local)) {
+                    continue;
+                }
             }
         }
         const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of(index - 1U);
@@ -527,7 +569,9 @@ bool BreadcrumbTrail::holds(const stxlib::Optional<std::size_t>& held, std::size
 }
 
 void BreadcrumbTrail::activate_visible(std::size_t index) {
-    if (index >= visible_items_.size()) return;
+    if (index >= visible_items_.size()) {
+        return;
+    }
     const VisibleItem& item = visible_items_[index];
     active_id_ = std::string(visible_stable_id(item));
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
@@ -562,7 +606,9 @@ void BreadcrumbTrail::on_mouse_leave() {
 
 void BreadcrumbTrail::on_mouse_down(MouseEventArgs& arguments) {
     if (eligible_for_input() && !editing.read() && arguments.button == PointerButton::primary) {
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(shared_from_this()));
+        }
         pressed_visible_ = visible_index_at(arguments.window_position);
         arguments.handled = pressed_visible_.present();
     }
@@ -573,7 +619,9 @@ void BreadcrumbTrail::on_mouse_up(MouseEventArgs& arguments) {
     if (eligible_for_input() && !editing.read() && arguments.button == PointerButton::primary) {
         const stxlib::Optional<std::size_t> found = visible_index_at(arguments.window_position);
         const std::size_t* const released = found.value();
-        if (released != nullptr && found == pressed_visible_) activate_visible(*released);
+        if (released != nullptr && found == pressed_visible_) {
+            activate_visible(*released);
+        }
         arguments.handled = released != nullptr;
         pressed_visible_.reset();
     }
@@ -592,7 +640,9 @@ void BreadcrumbTrail::on_key_preview(KeyEvent& event) {
 
 void BreadcrumbTrail::on_key_down(KeyEventArgs& arguments) {
     Panel::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !enabled.read() || editing.read() || visible_items_.empty()) return;
+    if (arguments.handled || !focused_ || !enabled.read() || editing.read() || visible_items_.empty()) {
+        return;
+    }
     std::size_t active{};
     for (std::size_t index = 0U; index < visible_items_.size(); ++index) {
         const std::string_view identity = visible_stable_id(visible_items_[index]);
@@ -611,13 +661,18 @@ void BreadcrumbTrail::on_key_down(KeyEventArgs& arguments) {
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     const std::uint32_t back_key = mirrored ? PhysicalKey::right : PhysicalKey::left;
     const std::uint32_t onward_key = mirrored ? PhysicalKey::left : PhysicalKey::right;
-    if (arguments.physical_key == back_key && active > 0U) --active;
-    else if (arguments.physical_key == onward_key &&
-             active + 1U < visible_items_.size()) ++active;
-    else if (arguments.physical_key == PhysicalKey::home) active = 0U;
-    else if (arguments.physical_key == PhysicalKey::end) {
+    if (arguments.physical_key == back_key && active > 0U) {
+        --active;
+    } else if (arguments.physical_key == onward_key &&
+             active + 1U < visible_items_.size()) {
+        ++active;
+    } else if (arguments.physical_key == PhysicalKey::home) {
+        active = 0U;
+    } else if (arguments.physical_key == PhysicalKey::end) {
         active = visible_items_.size() - 1U;
-    } else return;
+    } else {
+        return;
+    }
     active_id_ = std::string(visible_stable_id(visible_items_[active]));
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
     arguments.handled = true;
@@ -643,7 +698,9 @@ SemanticDescriptor BreadcrumbTrail::semantic_descriptor() const {
 
 std::vector<SemanticNode> BreadcrumbTrail::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes{};
-    if (editing.read()) return nodes;
+    if (editing.read()) {
+        return nodes;
+    }
     nodes.reserve(visible_items_.size());
     const ScaleFrame trail_frame = window_frame();
     for (const VisibleItem& item : visible_items_) {
@@ -653,7 +710,9 @@ std::vector<SemanticNode> BreadcrumbTrail::semantic_virtual_children() const {
         node.role = SemanticRole::button;
         node.bounds = frame_to_outer(trail_frame, item.bounds);
         node.states = SemanticState::visible | SemanticState::focusable;
-        if (effectively_enabled()) node.states |= SemanticState::enabled;
+        if (effectively_enabled()) {
+            node.states |= SemanticState::enabled;
+        }
         if (focused_ && node.stable_id == active_id_) {
             node.states |= SemanticState::focused;
         }
@@ -682,17 +741,27 @@ std::vector<SemanticNode> BreadcrumbTrail::semantic_virtual_children() const {
 
 bool BreadcrumbTrail::on_semantic_child_action(
     std::string_view stable_id, SemanticAction action, std::string_view) {
-    if (editing.read()) return false;
+    if (editing.read()) {
+        return false;
+    }
     std::size_t index = 0U;
     while (index < visible_items_.size()) {
         const std::string_view identity = visible_stable_id(visible_items_[index]);
-        if (identity == stable_id) break;
+        if (identity == stable_id) {
+            break;
+        }
         ++index;
     }
-    if (index == visible_items_.size()) return false;
+    if (index == visible_items_.size()) {
+        return false;
+    }
     if (action != SemanticAction::focus && action != SemanticAction::press &&
-        action != SemanticAction::show_menu) return false;
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
+        action != SemanticAction::show_menu) {
+        return false;
+    }
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(shared_from_this()));
+    }
     active_id_ = std::string(stable_id);
     if (action == SemanticAction::press || action == SemanticAction::show_menu) {
         activate_visible(index);
@@ -777,7 +846,9 @@ BreadcrumbTrail::Parts BreadcrumbTrail::parts() const {
 }
 
 std::size_t BreadcrumbTrail::realized_item_count() const {
-    if (editing.read()) return 0U;
+    if (editing.read()) {
+        return 0U;
+    }
     return visible_items_.size();
 }
 
@@ -850,7 +921,9 @@ BreadcrumbTrail::ItemParts BreadcrumbTrail::item_parts(std::size_t item) const {
     AnatomyStateSet states = anatomy_states();
     states.erase(AnatomyState::hot);
     AnatomyStateSet item_states = states;
-    if (holds(hovered_visible_, item) || active) item_states.insert(AnatomyState::hot);
+    if (holds(hovered_visible_, item) || active) {
+        item_states.insert(AnatomyState::hot);
+    }
     if (visible.kind == VisibleKind::segment && !segments_[visible.segment_index].enabled) {
         item_states.insert(AnatomyState::disabled);
     }
@@ -858,8 +931,12 @@ BreadcrumbTrail::ItemParts BreadcrumbTrail::item_parts(std::size_t item) const {
         const bool current = visible.kind == VisibleKind::segment &&
             visible.segment_index + 1U == segments_.size();
         const bool terminal = visible.kind == VisibleKind::edit;
-        if (holds(pressed_visible_, item)) item_states.insert(AnatomyState::pressed);
-        if (current) item_states.insert(AnatomyState::selected);
+        if (holds(pressed_visible_, item)) {
+            item_states.insert(AnatomyState::pressed);
+        }
+        if (current) {
+            item_states.insert(AnatomyState::selected);
+        }
         const double tip = terminal ? 0.0 : raised_point(bounds);
         // The shoulder's distance from the reading start, as a left-to-right
         // segment's x would be.
@@ -965,12 +1042,16 @@ void BreadcrumbTrail::append_interactions(std::vector<InteractionDeclaration>& i
 
 void BreadcrumbTrail::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("BreadcrumbTrail font is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("BreadcrumbTrail font is invalid");
+    }
     set_font_from_code(true);
 }
 
 void BreadcrumbTrail::written(const decltype(font)&) {
-    if (editor_) (*editor_).font = font.read();
+    if (editor_) {
+        (*editor_).font = font.read();
+    }
     rebuild_layout(committed_arranged_bounds().width, committed_arranged_bounds().height);
     normalize_active();
     invalidate(Dirty::measure | Dirty::layout | Dirty::paint | Dirty::hit_test |
@@ -1001,7 +1082,9 @@ void BreadcrumbTrail::write_view(const decltype(active_id)&, std::string incomin
         incoming != edit_stable_id_ && segment_index(incoming).absent()) {
         throw std::out_of_range("BreadcrumbTrail active ID is not in its model");
     }
-    if (active_id_ == incoming) return;
+    if (active_id_ == incoming) {
+        return;
+    }
     active_id_ = std::move(incoming);
     normalize_active();
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
@@ -1013,8 +1096,12 @@ void BreadcrumbTrail::prepare_write(const decltype(editing)&, bool&) {
 
 // Ending an edit withdraws tab completion before the editor hides.
 void BreadcrumbTrail::written(const decltype(editing)&) {
-    if (!editing.read()) tab_completion_available = false;
-    if (editor_) (*editor_).visible = editing.read();
+    if (!editing.read()) {
+        tab_completion_available = false;
+    }
+    if (editor_) {
+        (*editor_).visible = editing.read();
+    }
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics |
                Dirty::accessibility);
 }

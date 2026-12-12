@@ -107,8 +107,12 @@ std::array<Rect, segments_per_cell> segment_bars(Rect cell, double thickness) no
 
 // The union of two rectangles, where an empty one adds nothing.
 Rect joined(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -148,7 +152,9 @@ std::uint8_t seven_segment_pattern(char32_t character) noexcept {
     const SegmentGlyph* const first = segment_glyphs.data();
     const SegmentGlyph* const last = first + segment_glyphs.size();
     const SegmentGlyph* const found = std::lower_bound(first, last, character, glyph_before);
-    if (found == last || (*found).character != character) return 0U;
+    if (found == last || (*found).character != character) {
+        return 0U;
+    }
     return (*found).segments;
 }
 
@@ -188,15 +194,21 @@ std::vector<SevenSegmentCell> SevenSegmentDisplay::reading_cells() const {
 std::vector<SevenSegmentCell> SevenSegmentDisplay::cells() const {
     std::vector<SevenSegmentCell> split = reading_cells();
     const std::size_t wanted = digit_count.read();
-    if (wanted == 0U) return split;
+    if (wanted == 0U) {
+        return split;
+    }
     std::size_t digits = 0U;
     for (const SevenSegmentCell& cell : split) {
-        if (!cell.colon) ++digits;
+        if (!cell.colon) {
+            ++digits;
+        }
     }
     // Too many digits: the first ones (and any colon among them) go.
     std::size_t first = 0U;
     while (digits > wanted && first < split.size()) {
-        if (!split[first].colon) --digits;
+        if (!split[first].colon) {
+            --digits;
+        }
         ++first;
     }
     std::vector<SevenSegmentCell> shown;
@@ -213,11 +225,15 @@ std::vector<SevenSegmentCell> SevenSegmentDisplay::cells() const {
 
 bool SevenSegmentDisplay::overflowed() const {
     const std::size_t wanted = digit_count.read();
-    if (wanted == 0U) return false;
+    if (wanted == 0U) {
+        return false;
+    }
     const std::vector<SevenSegmentCell> split = reading_cells();
     std::size_t digits = 0U;
     for (const SevenSegmentCell& cell : split) {
-        if (!cell.colon) ++digits;
+        if (!cell.colon) {
+            ++digits;
+        }
     }
     const bool over = digits > wanted;
     return over;
@@ -241,7 +257,9 @@ SevenSegmentDisplay::CellMetrics SevenSegmentDisplay::cell_metrics(Size size) co
     const double room = std::max(0.0, size.width - padding * 2.0);
     // Too wide: every dimension shrinks by the same factor, so the cells
     // keep their proportions.
-    if (wanted > room && wanted > 0.0) height *= room / wanted;
+    if (wanted > room && wanted > 0.0) {
+        height *= room / wanted;
+    }
     metrics.height = height;
     metrics.digit_width = height * digit_aspect;
     metrics.colon_width = height * colon_aspect;
@@ -273,7 +291,9 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
 
     const std::vector<SevenSegmentCell> shown = cells();
     const CellMetrics metrics = cell_metrics(Size{client.width, client.height});
-    if (!(metrics.height > 0.0)) return;
+    if (!(metrics.height > 0.0)) {
+        return;
+    }
     const bool ghosts = ghost_segments.read();
     // The bars and dots are pieces of the trace (lit) and the graticule
     // (ghosts), whose rectangles are the cells' frames: each piece is keyed
@@ -370,11 +390,15 @@ void SevenSegmentDisplay::publish_part_geometry(std::span<PartGeometry> geometry
         const double width = cell.colon ? metrics.colon_width : metrics.digit_width;
         const Rect frame{x, metrics.top, width + metrics.gap, metrics.height};
         all = joined(all, frame);
-        if (cell.segments != 0U || cell.point || cell.colon) lit = joined(lit, frame);
+        if (cell.segments != 0U || cell.point || cell.colon) {
+            lit = joined(lit, frame);
+        }
         x += width + metrics.gap;
     }
     record.trace = PartGeometry::from_bounds(lit);
-    if (ghost_segments.read()) record.graticule = PartGeometry::from_bounds(all);
+    if (ghost_segments.read()) {
+        record.graticule = PartGeometry::from_bounds(all);
+    }
     // Drawn in the readout's states, the lit bars also selected (the
     // ghosts' states are set also while the part is absent: ghosts are drawn
     // only while it is present).
@@ -463,7 +487,9 @@ std::span<const PropertyEntry> SevenSegmentDisplay::property_table() const noexc
 
 void SevenSegmentDisplay::prepare_write(const decltype(text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("SevenSegmentDisplay text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("SevenSegmentDisplay text must be valid UTF-8");
+    }
 }
 
 void SevenSegmentDisplay::written(const decltype(text)&) {
@@ -473,7 +499,9 @@ void SevenSegmentDisplay::written(const decltype(text)&) {
 
 void SevenSegmentDisplay::prepare_write(const decltype(digit_count)&, std::uint32_t& incoming) {
     require_mutable();
-    if (!ic::admits_digit_count(incoming)) throw std::invalid_argument("SevenSegmentDisplay digit count must be at most 64");
+    if (!ic::admits_digit_count(incoming)) {
+        throw std::invalid_argument("SevenSegmentDisplay digit count must be at most 64");
+    }
 }
 
 void SevenSegmentDisplay::written(const decltype(digit_count)&) {

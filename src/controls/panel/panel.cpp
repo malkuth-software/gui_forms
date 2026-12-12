@@ -43,7 +43,9 @@ void Panel::on_attached_to_window() {
     // The constructor chose the backplane; a subclass that moved itself to
     // the control plane keeps it.
     const bool chosen_by_subclass = !plane_derived_ && paint_plane() != PaintPlane::backplane;
-    if (chosen_by_subclass) return;
+    if (chosen_by_subclass) {
+        return;
+    }
     PaintPlane plane = PaintPlane::backplane;
     for (Control::Ptr ancestor = parent(); ancestor; ancestor = (*ancestor).parent()) {
         const bool root = !(*ancestor).parent();
@@ -57,17 +59,25 @@ void Panel::on_attached_to_window() {
 }
 
 stxlib::Optional<Color> Panel::face_colour() const noexcept {
-    if (background_override_.present()) return background_override_;
+    if (background_override_.present()) {
+        return background_override_;
+    }
     const stxlib::Optional<Color> own = back_color.read();
-    if (own.absent()) return own;
+    if (own.absent()) {
+        return own;
+    }
     const bool high_contrast = surface_presentation().high_contrast;
-    if (high_contrast) return stxlib::Optional<Color>::none();
+    if (high_contrast) {
+        return stxlib::Optional<Color>::none();
+    }
     return own;
 }
 
 void Panel::set_background(Color color) {
     require_mutable();
-    if (background_override_ == stxlib::Optional<Color>::of(color)) return;
+    if (background_override_ == stxlib::Optional<Color>::of(color)) {
+        return;
+    }
     background_override_.set(color);
     invalidate(Dirty::paint);
 }
@@ -77,7 +87,9 @@ namespace {
 // The one colour a material shows: a solid fill's colour, a gradient's first
 // stop, a procedural fill's ground, else the layer's colour.
 Color material_ground(const SurfaceMaterial& material) noexcept {
-    if (material.fills.empty()) return Color{};
+    if (material.fills.empty()) {
+        return Color{};
+    }
     const MaterialFillLayer& fill = material.fills.front();
     switch (fill.kind) {
     case MaterialFillKind::solid:
@@ -85,7 +97,9 @@ Color material_ground(const SurfaceMaterial& material) noexcept {
     case MaterialFillKind::linear_gradient:
     case MaterialFillKind::radial_gradient:
     case MaterialFillKind::conic_gradient:
-        if (fill.stops.empty()) return fill.color;
+        if (fill.stops.empty()) {
+            return fill.color;
+        }
         return fill.stops.front().color;
     case MaterialFillKind::image:
         // An image has no one colour: the layer's colour, as before any
@@ -105,9 +119,13 @@ Color material_ground(const SurfaceMaterial& material) noexcept {
 
 Color Panel::background() const {
     const stxlib::Optional<Color> face = face_colour();
-    if (face.present()) return *face.value();
+    if (face.present()) {
+        return *face.value();
+    }
     SurfaceMaterial assembled{};
-    if (rule_face_material(assembled)) return material_ground(assembled);
+    if (rule_face_material(assembled)) {
+        return material_ground(assembled);
+    }
     const ControlVisualRecipe& recipe = product::floor_recipe(*this, visual_role.read(), visual_context());
     return material_ground(recipe.material);
 }
@@ -137,8 +155,12 @@ bool Panel::face_selected_by_rule() const noexcept {
 bool Panel::rule_face_material(SurfaceMaterial& material) const {
     const PartPaint face = face_part(local_bounds());
     const ThemeEngine::PartPlan decided = product::part_plan(*this, face);
-    if (decided.drawing != ThemeEngine::PartDrawing::primitive) return false;
-    if (!decided.resolution.materials_authored) return false;
+    if (decided.drawing != ThemeEngine::PartDrawing::primitive) {
+        return false;
+    }
+    if (!decided.resolution.materials_authored) {
+        return false;
+    }
     const ControlVisualRecipe& floor = product::floor_recipe(*this, face.family, visual_context());
     assemble_material(floor.material, decided.resolution.materials, Size{face.bounds.width, face.bounds.height},
                       material);
@@ -147,14 +169,18 @@ bool Panel::rule_face_material(SurfaceMaterial& material) const {
 
 void Panel::clear_background() {
     require_mutable();
-    if (background_override_.absent()) return;
+    if (background_override_.absent()) {
+        return;
+    }
     background_override_.reset();
     invalidate(Dirty::paint);
 }
 
 void Panel::set_style(BasicControlStyle style) {
     require_mutable();
-    if (style_override_.present() && (*style_override_.value()) == style) return;
+    if (style_override_.present() && (*style_override_.value()) == style) {
+        return;
+    }
     style_override_.set(std::move(style));
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -165,7 +191,9 @@ const BasicControlStyle& Panel::style() const noexcept {
 
 void Panel::clear_style() {
     require_mutable();
-    if (style_override_.absent()) return;
+    if (style_override_.absent()) {
+        return;
+    }
     style_override_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -184,10 +212,16 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     // The panel's own colour (face_colour) or a style override supplies the
     // face's ground.
     const stxlib::Optional<Color> face_ground = face_colour();
-    if (face_ground.present()) face.authored_background = face_ground;
-    if (face_ground.absent() && style_override_.present()) face.authored_background.set(background());
+    if (face_ground.present()) {
+        face.authored_background = face_ground;
+    }
+    if (face_ground.absent() && style_override_.present()) {
+        face.authored_background.set(background());
+    }
     paint_part(painter, *this, face);
-    if (border_style.read() != BorderStyle::line) return;
+    if (border_style.read() != BorderStyle::line) {
+        return;
+    }
     PartPaint rule;
     rule.family = visual_role.read();
     rule.role = PartRole::keyline;
@@ -210,10 +244,16 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
 }
 
 bool Panel::paint_depends_on_size() const noexcept {
-    if (border_style.read() != BorderStyle::none || hscroll() || vscroll()) return true;
-    if (background_override_.present() || style_override_.present()) return false;
+    if (border_style.read() != BorderStyle::none || hscroll() || vscroll()) {
+        return true;
+    }
+    if (background_override_.present() || style_override_.present()) {
+        return false;
+    }
     // A rule's material may read the face's box (relative corners).
-    if (face_selected_by_rule()) return true;
+    if (face_selected_by_rule()) {
+        return true;
+    }
     const bool invariant = surface_material_size_invariant(
         product::floor_recipe(*this, visual_role.read(), visual_context()).material);
     return !invariant;
@@ -230,7 +270,9 @@ Insets Panel::visual_outsets() const noexcept {
     const Size box{arranged.width, arranged.height};
     try {
         SurfaceMaterial assembled{};
-        if (rule_face_material(assembled)) return surface_material_visual_outsets(assembled, box);
+        if (rule_face_material(assembled)) {
+            return surface_material_visual_outsets(assembled, box);
+        }
         return surface_material_visual_outsets(
             product::floor_recipe(*this, visual_role.read(), visual_context()).material, box);
     } catch (const std::exception& error) {
@@ -265,7 +307,9 @@ void Panel::on_paint(Painter& painter, Rect) {
     // transparent background and covers nothing; an overridden face is the
     // panel's own fill, reported (report_opaque_cover warns of it).
     const bool themed_clear = !overridden && declares_clarity();
-    if (opaque && !themed_clear) report_opaque_cover(painter, bounds);
+    if (opaque && !themed_clear) {
+        report_opaque_cover(painter, bounds);
+    }
 }
 
 SemanticDescriptor Panel::semantic_descriptor() const {
@@ -372,7 +416,9 @@ std::span<const PropertyEntry> Panel::property_table() const noexcept {
 
 void Panel::prepare_write(const decltype(border_style)&, BorderStyle& incoming) {
     require_mutable();
-    if (incoming != BorderStyle::none && incoming != BorderStyle::line && incoming != BorderStyle::sunken && incoming != BorderStyle::raised) throw std::invalid_argument("Panel border style is invalid");
+    if (incoming != BorderStyle::none && incoming != BorderStyle::line && incoming != BorderStyle::sunken && incoming != BorderStyle::raised) {
+        throw std::invalid_argument("Panel border style is invalid");
+    }
 }
 
 void Panel::written(const decltype(border_style)&) {
@@ -381,7 +427,9 @@ void Panel::written(const decltype(border_style)&) {
 
 void Panel::prepare_write(const decltype(visual_role)&, ControlVisualRole& incoming) {
     require_mutable();
-    if (incoming != ControlVisualRole::window && incoming != ControlVisualRole::panel && incoming != ControlVisualRole::card && incoming != ControlVisualRole::editor && incoming != ControlVisualRole::notice) throw std::invalid_argument("panel visual role must be window, panel, card, editor, or notice");
+    if (incoming != ControlVisualRole::window && incoming != ControlVisualRole::panel && incoming != ControlVisualRole::card && incoming != ControlVisualRole::editor && incoming != ControlVisualRole::notice) {
+        throw std::invalid_argument("panel visual role must be window, panel, card, editor, or notice");
+    }
 }
 
 void Panel::written(const decltype(visual_role)&) {

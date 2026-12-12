@@ -40,7 +40,9 @@ plots::ScaleKind scale_kind(PlotAxisScale scale) noexcept {
 }
 
 void require_finite(double value, const char* message) {
-    if (!std::isfinite(value)) throw std::invalid_argument(message);
+    if (!std::isfinite(value)) {
+        throw std::invalid_argument(message);
+    }
 }
 
 } // namespace
@@ -79,7 +81,9 @@ SemanticDescriptor PlotAxisItem::semantic_descriptor() const {
 void PlotAxisItem::notify_plot() {
     revision_ = revision_ + 1U;
     const Control::Ptr owner = parent();
-    if (owner) (*owner).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    if (owner) {
+        (*owner).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    }
 }
 
 // -- property hooks --------------------------------------------------------------

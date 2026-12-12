@@ -210,13 +210,19 @@ ScatterAlpha decode_scatter_alpha() noexcept {
     ScatterAlpha decoded{};
     try {
         const detail::BundledImage* const found = detail::find_bundled_image(scatter_image);
-        if (found == nullptr) return decoded;
+        if (found == nullptr) {
+            return decoded;
+        }
         const stxlib::Optional<ImageResourceView> view = detail::bundled_image_view((*found).image);
-        if (view.absent()) return decoded;
+        if (view.absent()) {
+            return decoded;
+        }
         const ImageResourceView& resource = *view.value();
         const std::uint32_t width = resource.metadata.width;
         const std::uint32_t height = resource.metadata.height;
-        if (width == 0U || height == 0U || width > 4096U || height > 4096U) return decoded;
+        if (width == 0U || height == 0U || width > 4096U || height > 4096U) {
+            return decoded;
+        }
         const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
         std::vector<std::byte> pixels(row_bytes * height);
         image::ResourcePixelDecoder decoder{};
@@ -259,7 +265,9 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
     planes.green.assign(pixels, 0.0F);
     planes.blue.assign(pixels, 0.0F);
     planes.lamp_field.assign(pixels, 0.0F);
-    if (pixels == 0U) return;
+    if (pixels == 0U) {
+        return;
+    }
     const double w = static_cast<double>(width);
     const double h = static_cast<double>(height);
     const double base_red = static_cast<double>(film.base.red) / 255.0;
@@ -641,13 +649,17 @@ DotBuffer::DotBuffer(std::uint32_t columns, std::uint32_t rows) {
 }
 
 bool DotBuffer::lit(std::uint32_t column, std::uint32_t row) const noexcept {
-    if (column >= columns_ || row >= rows_) return false;
+    if (column >= columns_ || row >= rows_) {
+        return false;
+    }
     const bool shown = cells_[static_cast<std::size_t>(row) * columns_ + column] != 0U;
     return shown;
 }
 
 void DotBuffer::set(std::uint32_t column, std::uint32_t row, bool lit) noexcept {
-    if (column >= columns_ || row >= rows_) return;
+    if (column >= columns_ || row >= rows_) {
+        return;
+    }
     cells_[static_cast<std::size_t>(row) * columns_ + column] = lit ? 1U : 0U;
 }
 
@@ -686,9 +698,13 @@ std::size_t DotBuffer::lit_count() const noexcept {
 
 void rasterise_lcd_coverage(std::span<const float> samples, std::uint32_t sample_columns, std::uint32_t sample_rows,
                             std::uint32_t samples_per_dot, double threshold, DotBuffer& dots) {
-    if (samples_per_dot == 0U) throw std::invalid_argument("rasterise_lcd_coverage needs a sample a dot");
+    if (samples_per_dot == 0U) {
+        throw std::invalid_argument("rasterise_lcd_coverage needs a sample a dot");
+    }
     const std::size_t needed = static_cast<std::size_t>(sample_columns) * sample_rows;
-    if (samples.size() < needed) throw std::invalid_argument("rasterise_lcd_coverage has fewer samples than its size");
+    if (samples.size() < needed) {
+        throw std::invalid_argument("rasterise_lcd_coverage has fewer samples than its size");
+    }
     const std::uint32_t columns = sample_columns / samples_per_dot;
     const std::uint32_t rows = sample_rows / samples_per_dot;
     DotBuffer grid(columns, rows);
@@ -710,7 +726,9 @@ void rasterise_lcd_coverage(std::span<const float> samples, std::uint32_t sample
 
 LcdGridShape lcd_grid_shape(double width, double height, const LcdInkSettings& ink) noexcept {
     LcdGridShape shape{};
-    if (!(ink.pitch > 0.0) || !std::isfinite(width) || !std::isfinite(height)) return shape;
+    if (!(ink.pitch > 0.0) || !std::isfinite(width) || !std::isfinite(height)) {
+        return shape;
+    }
     const double margin = std::max(0.0, ink.glass_margin);
     const double active_width = std::max(0.0, width - 2.0 * margin);
     const double active_height = std::max(0.0, height - 2.0 * margin);
@@ -747,7 +765,9 @@ double lcd_gauge_angle(const LcdGaugeGeometry& geometry, double ratio) noexcept 
 LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio,
                            DeviceExtent extent) noexcept {
     LcdPixelBox box{};
-    if (extent.width == 0U || extent.height == 0U || !(geometry.unit > 0.0)) return box;
+    if (extent.width == 0U || extent.height == 0U || !(geometry.unit > 0.0)) {
+        return box;
+    }
     const double u = geometry.unit;
     const double angle = lcd_gauge_angle(geometry, ratio);
     NeedleFrame frame{};
@@ -840,7 +860,9 @@ void bake_lcd_glass(const LcdGlassSettings& glass, DeviceExtent extent, double s
     const std::uint32_t height = extent.height;
     planes.shade.assign(pixels, 0.0F);
     planes.light.assign(pixels, 0.0F);
-    if (pixels == 0U) return;
+    if (pixels == 0U) {
+        return;
+    }
     // The bezel's shade along the top and left: the nearer edge's distance
     // over its reach, squared.
     const double reach = std::max(1e-6, glass.bezel * scale);
@@ -909,7 +931,9 @@ void bake_lcd_dots(const LcdInkSettings& ink, const DotBuffer& dots, double left
 void bake_lcd_ink(const LcdInkSettings& ink, std::span<const float> mask, DeviceExtent extent, double scale,
                   LcdInkPlanes& planes) {
     const std::size_t pixels = checked_pixels(extent, scale);
-    if (mask.size() < pixels) throw std::invalid_argument("bake_lcd_ink's mask is smaller than its extent");
+    if (mask.size() < pixels) {
+        throw std::invalid_argument("bake_lcd_ink's mask is smaller than its extent");
+    }
     planes.lattice.clear();
     planes.sharp.assign(mask.begin(), mask.begin() + static_cast<std::ptrdiff_t>(pixels));
     planes.soft = planes.sharp;
@@ -934,7 +958,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     planes.alpha.assign(pixels, 0.0F);
     planes.long_shadow.assign(pixels, 0.0F);
     planes.tight_shadow.assign(pixels, 0.0F);
-    if (pixels == 0U || !(geometry.unit > 0.0)) return;
+    if (pixels == 0U || !(geometry.unit > 0.0)) {
+        return;
+    }
     const double u = geometry.unit;
     const double angle = lcd_gauge_angle(geometry, ratio);
     NeedleFrame frame{};
@@ -991,7 +1017,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
                     inside += covered ? 1 : 0;
                 }
             }
-            if (inside == 0) continue; // The box is mostly empty; nothing to composite there.
+            if (inside == 0) {
+                continue; // The box is mostly empty; nothing to composite there.
+            }
             const double coverage = static_cast<double>(inside) * per_pixel;
             const NeedlePoint centre = to_needle(frame, static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5);
             const double half = std::clamp(blade_root_half * u - 4.2 * u * clamp_unit(centre.along / taper_length),
@@ -1117,7 +1145,9 @@ std::uint32_t LcdDotContent::kind() const noexcept {
 }
 
 bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_dot_content_kind) return false;
+    if (other.kind() != lcd_dot_content_kind) {
+        return false;
+    }
     const bool same = static_cast<const LcdDotContent&>(other).dots_ == dots_;
     return same;
 }
@@ -1125,7 +1155,9 @@ bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexce
 LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float> mask) : extent_(extent) {
     const std::size_t width = extent.width;
     const std::size_t height = extent.height;
-    if (mask.size() != width * height) throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
+    if (mask.size() != width * height) {
+        throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
+    }
     // The box: the first and last rows and columns with any coverage.
     std::size_t first_row = height;
     std::size_t last_row = 0U;
@@ -1135,7 +1167,9 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
         const float* const row = mask.data() + y * width;
         const float* const end = row + width;
         const float* const first = std::find_if(row, end, covers_a_byte);
-        if (first == end) continue; // A clear row widens nothing.
+        if (first == end) {
+            continue; // A clear row widens nothing.
+        }
         const std::reverse_iterator<const float*> reversed_end(row);
         const std::reverse_iterator<const float*> last = std::find_if(std::reverse_iterator<const float*>(end),
                                                                       reversed_end, covers_a_byte);
@@ -1144,7 +1178,9 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
         first_column = std::min(first_column, static_cast<std::size_t>(first - row));
         last_column = std::max(last_column, static_cast<std::size_t>(last.base() - row) - 1U);
     }
-    if (first_row == height) return;
+    if (first_row == height) {
+        return;
+    }
     box_.left = static_cast<std::uint32_t>(first_column);
     box_.top = static_cast<std::uint32_t>(first_row);
     box_.width = static_cast<std::uint32_t>(last_column - first_column + 1U);
@@ -1153,7 +1189,9 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
     for (std::size_t y = 0U; y < box_.height; ++y) {
         const float* const from = mask.data() + (y + box_.top) * width + box_.left;
         std::uint8_t* const to = coverage_.data() + y * box_.width;
-        for (std::size_t x = 0U; x < box_.width; ++x) to[x] = engine_primitives::to_byte(from[x]);
+        for (std::size_t x = 0U; x < box_.width; ++x) {
+            to[x] = engine_primitives::to_byte(from[x]);
+        }
     }
 }
 
@@ -1162,7 +1200,9 @@ std::uint32_t LcdInkMaskContent::kind() const noexcept {
 }
 
 bool LcdInkMaskContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_ink_mask_content_kind) return false;
+    if (other.kind() != lcd_ink_mask_content_kind) {
+        return false;
+    }
     const LcdInkMaskContent& theirs = static_cast<const LcdInkMaskContent&>(other);
     const bool same = theirs.extent_ == extent_ && theirs.box_ == box_ && theirs.coverage_ == coverage_;
     return same;
@@ -1174,7 +1214,9 @@ void LcdInkMaskContent::fill_mask(std::vector<float>& mask) const {
     for (std::size_t y = 0U; y < box_.height; ++y) {
         const std::uint8_t* const from = coverage_.data() + y * box_.width;
         float* const to = mask.data() + (y + box_.top) * width + box_.left;
-        for (std::size_t x = 0U; x < box_.width; ++x) to[x] = static_cast<float>(from[x]) * (1.0F / 255.0F);
+        for (std::size_t x = 0U; x < box_.width; ++x) {
+            to[x] = static_cast<float>(from[x]) * (1.0F / 255.0F);
+        }
     }
 }
 
@@ -1187,13 +1229,21 @@ std::uint32_t LcdStackContent::kind() const noexcept {
 }
 
 bool LcdStackContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_stack_content_kind) return false;
+    if (other.kind() != lcd_stack_content_kind) {
+        return false;
+    }
     const LcdStackContent& theirs = static_cast<const LcdStackContent&>(other);
-    if (!(theirs.ink_ == ink_) || !(theirs.glass_ == glass_)) return false;
+    if (!(theirs.ink_ == ink_) || !(theirs.glass_ == glass_)) {
+        return false;
+    }
     const PartGeneratorContent* const mine = ink_content_.get();
     const PartGeneratorContent* const their_ink = theirs.ink_content_.get();
-    if (mine == their_ink) return true;
-    if (mine == nullptr || their_ink == nullptr || (*mine).kind() != (*their_ink).kind()) return false;
+    if (mine == their_ink) {
+        return true;
+    }
+    if (mine == nullptr || their_ink == nullptr || (*mine).kind() != (*their_ink).kind()) {
+        return false;
+    }
     const bool same = (*mine).same_content(*their_ink);
     return same;
 }
@@ -1207,7 +1257,9 @@ std::uint32_t LcdNeedlePlacement::kind() const noexcept {
 }
 
 bool LcdNeedlePlacement::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_needle_placement_kind) return false;
+    if (other.kind() != lcd_needle_placement_kind) {
+        return false;
+    }
     const LcdNeedlePlacement& theirs = static_cast<const LcdNeedlePlacement&>(other);
     const bool same = theirs.face_ == face_ && theirs.left_ == left_ && theirs.top_ == top_ && theirs.glass_ == glass_;
     return same;

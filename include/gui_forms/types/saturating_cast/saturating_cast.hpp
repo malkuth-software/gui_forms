@@ -36,9 +36,15 @@ template <typename Integer, typename Real>
     // past it, so a value below that bound always fits.
     constexpr Real floor_bound = static_cast<Real>(smallest);
     constexpr Real ceiling_bound = static_cast<Real>(largest);
-    if (__builtin_isnan(value)) return Integer{};
-    if (value <= floor_bound) return smallest;
-    if (value >= ceiling_bound) return largest;
+    if (__builtin_isnan(value)) {
+        return Integer{};
+    }
+    if (value <= floor_bound) {
+        return smallest;
+    }
+    if (value >= ceiling_bound) {
+        return largest;
+    }
     const Integer converted = static_cast<Integer>(value);
     return converted;
 }

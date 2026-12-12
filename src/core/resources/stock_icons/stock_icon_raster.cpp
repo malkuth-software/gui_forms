@@ -63,7 +63,9 @@ void add_span(std::vector<double>& row, double left, double right) {
     const double side = static_cast<double>(row.size());
     left = std::clamp(left, 0.0, side);
     right = std::clamp(right, 0.0, side);
-    if (right <= left) return;
+    if (right <= left) {
+        return;
+    }
     const double weight = 1.0 / static_cast<double>(fill_sub_rows);
     const std::size_t first = static_cast<std::size_t>(left);
     const std::size_t last = std::min(static_cast<std::size_t>(right), row.size() - 1U);
@@ -100,7 +102,9 @@ void fill_polygons(std::span<const Point> points, std::span<const FlattenedConto
         for (std::size_t index = start; index < end; ++index) {
             const Point from = points[index];
             const Point to = points[index + 1U < end ? index + 1U : start];
-            if (from.y == to.y) continue;
+            if (from.y == to.y) {
+                continue;
+            }
             const bool down = to.y > from.y;
             const FillEdge edge = down ? FillEdge{from.x, from.y, to.x, to.y, 1} : FillEdge{to.x, to.y, from.x, from.y, -1};
             storage.edges.push_back(edge);
@@ -114,7 +118,9 @@ void fill_polygons(std::span<const Point> points, std::span<const FlattenedConto
                 static_cast<double>(y) + (static_cast<double>(sub) + 0.5) / static_cast<double>(fill_sub_rows);
             storage.crossings.clear();
             for (const FillEdge& edge : storage.edges) {
-                if (sample_y < edge.y0 || sample_y >= edge.y1) continue;
+                if (sample_y < edge.y0 || sample_y >= edge.y1) {
+                    continue;
+                }
                 const double x = edge.x0 + (sample_y - edge.y0) * (edge.x1 - edge.x0) / (edge.y1 - edge.y0);
                 storage.crossings.push_back(Crossing{x, edge.winding});
             }
@@ -205,9 +211,13 @@ bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, s
 std::shared_ptr<const PartRaster> detail::coloured_stock_icon(std::span<const std::uint8_t> coverage,
                                                               std::uint32_t side, DeviceScale scale, Color colour) {
     const std::size_t area = static_cast<std::size_t>(side) * side;
-    if (side == 0U || side > maximum_icon_side || coverage.size() < area) return nullptr;
+    if (side == 0U || side > maximum_icon_side || coverage.size() < area) {
+        return nullptr;
+    }
     std::shared_ptr<PartRaster> raster = PartRaster::create(DeviceExtent{side, side}, scale);
-    if (!raster) return nullptr;
+    if (!raster) {
+        return nullptr;
+    }
     const PartRasterView view = (*raster).view();
     for (std::size_t cell = 0U; cell < area; ++cell) {
         // Premultiplied BGRA: alpha is the colour's alpha times the coverage,

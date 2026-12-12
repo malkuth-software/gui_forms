@@ -35,8 +35,12 @@ bool hexadecimal_digit(const char character) noexcept {
 }
 
 std::uint32_t hexadecimal_value(const char character) noexcept {
-    if (character >= '0' && character <= '9') return static_cast<std::uint32_t>(character - '0');
-    if (character >= 'a' && character <= 'f') return static_cast<std::uint32_t>(character - 'a') + 10U;
+    if (character >= '0' && character <= '9') {
+        return static_cast<std::uint32_t>(character - '0');
+    }
+    if (character >= 'a' && character <= 'f') {
+        return static_cast<std::uint32_t>(character - 'a') + 10U;
+    }
     return static_cast<std::uint32_t>(character - 'A') + 10U;
 }
 
@@ -99,7 +103,9 @@ ScalarEscape read_scalar_escape(const std::string_view content, const std::size_
     }
     if (digits == 0U || digits > 6U || index >= content.size() || content[index] != '}') return escape;
     const bool admitted = value != 0U && (value < 0xD800U || value > 0xDFFFU) && value <= 0x10FFFFU;
-    if (!admitted) return escape;
+    if (!admitted) {
+        return escape;
+    }
     escape.end = index + 1U;
     escape.scalar = value;
     return escape;
@@ -110,14 +116,18 @@ ScalarEscape read_scalar_escape(const std::string_view content, const std::size_
 // of a malformed `\u{...}` when there is one.
 std::string refused_escape_text(const std::string_view content, const std::size_t backslash) {
     std::size_t end = backslash + 1U;
-    if (end >= content.size()) return std::string(content.substr(backslash));
+    if (end >= content.size()) {
+        return std::string(content.substr(backslash));
+    }
     if (content[end] == 'u') {
         const std::size_t close = content.find('}', end);
         end = close == std::string_view::npos ? end + 1U : close + 1U;
         return std::string(content.substr(backslash, end - backslash));
     }
     ++end;
-    while (end < content.size() && (static_cast<unsigned char>(content[end]) & 0xC0U) == 0x80U) ++end;
+    while (end < content.size() && (static_cast<unsigned char>(content[end]) & 0xC0U) == 0x80U) {
+        ++end;
+    }
     return std::string(content.substr(backslash, end - backslash));
 }
 
@@ -163,14 +173,18 @@ constexpr std::array<RenamedProperty, 1> renamed_properties{{
 // digits in runs joined by single '-', each '-' becoming '_'. None for any
 // other spelling.
 [[nodiscard]] std::optional<std::string> registered_from_kebab(std::string_view written) {
-    if (written.empty() || written.front() == '-' || written.back() == '-') return std::nullopt;
+    if (written.empty() || written.front() == '-' || written.back() == '-') {
+        return std::nullopt;
+    }
     std::string registered{};
     registered.reserve(written.size());
     char previous = '\0';
     for (const char character : written) {
         const bool alphanumeric = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9');
         if (character == '-') {
-            if (previous == '-') return std::nullopt;
+            if (previous == '-') {
+                return std::nullopt;
+            }
             registered.push_back('_');
         } else if (alphanumeric) {
             registered.push_back(character);
@@ -187,7 +201,9 @@ constexpr std::array<RenamedProperty, 1> renamed_properties{{
 [[nodiscard]] std::optional<std::size_t> descriptor_position(std::span<const PropertyDescriptor> descriptors,
                                                              std::string_view registered) {
     for (std::size_t candidate = 0U; candidate < descriptors.size(); ++candidate) {
-        if (descriptors[candidate].name == registered) return candidate;
+        if (descriptors[candidate].name == registered) {
+            return candidate;
+        }
     }
     return std::nullopt;
 }
@@ -195,21 +211,31 @@ constexpr std::array<RenamedProperty, 1> renamed_properties{{
 // Whether `name` is one C++ identifier: an ASCII letter or '_', then
 // letters, digits and '_'.
 [[nodiscard]] bool cpp_identifier(std::string_view name) noexcept {
-    if (name.empty()) return false;
+    if (name.empty()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < name.size(); ++index) {
         const char character = name[index];
         const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
                             character == '_';
         const bool digit = character >= '0' && character <= '9';
-        if (!letter && !(digit && index != 0U)) return false;
+        if (!letter && !(digit && index != 0U)) {
+            return false;
+        }
     }
     return true;
 }
 
 [[nodiscard]] std::optional<std::uint8_t> hex_digit(char character) noexcept {
-    if (character >= '0' && character <= '9') return static_cast<std::uint8_t>(character - '0');
-    if (character >= 'a' && character <= 'f') return static_cast<std::uint8_t>(character - 'a' + 10);
-    if (character >= 'A' && character <= 'F') return static_cast<std::uint8_t>(character - 'A' + 10);
+    if (character >= '0' && character <= '9') {
+        return static_cast<std::uint8_t>(character - '0');
+    }
+    if (character >= 'a' && character <= 'f') {
+        return static_cast<std::uint8_t>(character - 'a' + 10);
+    }
+    if (character >= 'A' && character <= 'F') {
+        return static_cast<std::uint8_t>(character - 'A' + 10);
+    }
     return std::nullopt;
 }
 
@@ -247,7 +273,9 @@ struct WrittenNames final {
 // may hold).
 [[nodiscard]] bool xml_space_only(std::string_view text) noexcept {
     for (const char byte : text) {
-        if (!xml_space(byte)) return false;
+        if (!xml_space(byte)) {
+            return false;
+        }
     }
     return true;
 }
@@ -256,7 +284,9 @@ struct WrittenNames final {
 [[nodiscard]] bool holds_bindings(const stxlib::xml::Document& document, const stxlib::xml::NodeRef element) noexcept {
     for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document, element); child.has_value();
          child = detail::xml_next_element(document, *child)) {
-        if (detail::xml_name(document, *child) == form_bind_type_name) return true;
+        if (detail::xml_name(document, *child) == form_bind_type_name) {
+            return true;
+        }
     }
     return false;
 }
@@ -423,8 +453,12 @@ struct ProvidedPropertyOrder final {
     bool operator()(const FormProperty& left, const FormProperty& right) const noexcept {
         const bool left_provided = left.provider == FormPropertyProvider::parent_type;
         const bool right_provided = right.provider == FormPropertyProvider::parent_type;
-        if (left_provided != right_provided) return right_provided;
-        if (!left_provided) return false;
+        if (left_provided != right_provided) {
+            return right_provided;
+        }
+        if (!left_provided) {
+            return false;
+        }
         return left.schema_property < right.schema_property;
     }
 };
@@ -436,7 +470,9 @@ void ModelBuilder::order_provided_properties(FormModel& scratch) const {
     std::size_t start = 0U;
     while (start < properties.size()) {
         std::size_t end = start + 1U;
-        while (end < properties.size() && properties[end].object == properties[start].object) ++end;
+        while (end < properties.size() && properties[end].object == properties[start].object) {
+            ++end;
+        }
         const std::vector<FormProperty>::iterator first = properties.begin() + static_cast<std::ptrdiff_t>(start);
         const std::vector<FormProperty>::iterator last = properties.begin() + static_cast<std::ptrdiff_t>(end);
         std::stable_sort(first, last, ProvidedPropertyOrder{});
@@ -454,18 +490,26 @@ void ModelBuilder::check_form_root(const FormModel& scratch) {
     std::size_t controls = 0U;
     for (const ObjectIndex child : root.children) {
         const std::size_t type = scratch.objects[child.value].schema_type;
-        if (type < schema_.types.size() && schema_.types[type].holds_children) ++controls;
+        if (type < schema_.types.size() && schema_.types[type].holds_children) {
+            ++controls;
+        }
     }
     if (controls != 1U) {
         report_at(DiagnosticCode::form_root_invalid, root.position, root.stable_id, {}, "a form holds one control");
     }
     const FormSchemaType& form = schema_.types[root.schema_type];
     for (const FormProperty& property : scratch.properties) {
-        if (property.object.value != 0U) continue;
+        if (property.object.value != 0U) {
+            continue;
+        }
         const std::string& name = form.properties[property.schema_property].name;
-        if (name != "accept_button" && name != "cancel_button") continue;
+        if (name != "accept_button" && name != "cancel_button") {
+            continue;
+        }
         const std::string& named = std::get<std::string>(property.value);
-        if (identities_.count(named) != 0U) continue;
+        if (identities_.count(named) != 0U) {
+            continue;
+        }
         report_at(DiagnosticCode::form_value_invalid, property.position, root.stable_id, name,
                   "names no object of the document");
     }
@@ -559,14 +603,20 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
     object.element = index;
     object.position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(start)});
     scratch.objects.push_back(std::move(object));
-    if (parent) scratch.objects[(*parent).value].children.push_back(self);
+    if (parent) {
+        scratch.objects[(*parent).value].children.push_back(self);
+    }
 
     WrittenNames written{};
     const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(element));
     for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
         const std::string_view name = detail::xml_attribute_name(document_, element, attribute);
-        if (name == form_identity_attribute) continue;
-        if (name == form_namespace_attribute && !parent) continue;
+        if (name == form_identity_attribute) {
+            continue;
+        }
+        if (name == form_namespace_attribute && !parent) {
+            continue;
+        }
         if (name == form_namespace_attribute || name.starts_with("xmlns:")) {
             report(DiagnosticCode::form_xml_invalid, attribute_offset(index, attribute), stable_id, name,
                    "only the root declares the namespace, and no prefix is declared");
@@ -593,7 +643,9 @@ void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& 
     const std::size_t owner_type = scratch.objects[owner.value].schema_type;
     const std::size_t start = element_offset(index);
     // An unknown owner type has been reported once.
-    if (owner_type >= schema_.types.size()) return;
+    if (owner_type >= schema_.types.size()) {
+        return;
+    }
     if (!schema_.types[owner_type].holds_spans) {
         report(DiagnosticCode::form_children_not_admitted, start, owner_id, form_span_type_name,
                schema_.types[owner_type].name + " holds no spans");
@@ -663,7 +715,9 @@ void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& 
         report(DiagnosticCode::form_value_invalid, start, owner_id, "anchor", "a span needs an anchor");
         valid = false;
     }
-    if (!valid) return;
+    if (!valid) {
+        return;
+    }
     FormSpan record{};
     record.owner = owner;
     record.span = std::move(span);
@@ -684,7 +738,9 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
         }
         for (std::size_t earlier = 0U; earlier < later; ++earlier) {
             const FormSpan& other = spans[earlier];
-            if (!(other.owner == span.owner) || !grid_span_extent_valid(other.span)) continue;
+            if (!(other.owner == span.owner) || !grid_span_extent_valid(other.span)) {
+                continue;
+            }
             if (!span.span.name.empty() && span.span.name == other.span.name) {
                 report_at(DiagnosticCode::form_member_repeated, span.position, owner_id, span.span.name,
                           "a span's name");
@@ -695,17 +751,25 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
         }
     }
     for (const FormProperty& property : scratch.properties) {
-        if (property.provider != FormPropertyProvider::parent_type) continue;
+        if (property.provider != FormPropertyProvider::parent_type) {
+            continue;
+        }
         const FormObject& object = scratch.objects[property.object.value];
         const ObjectIndex parent = *object.parent;
-        if (!schema_.types[scratch.objects[parent.value].schema_type].holds_spans) continue;
+        if (!schema_.types[scratch.objects[parent.value].schema_type].holds_spans) {
+            continue;
+        }
         const std::string& name = form_property_descriptor(schema_, scratch, property).name;
         if (name == "area") {
             const std::string& area = std::get<std::string>(property.value);
-            if (area.empty()) continue;
+            if (area.empty()) {
+                continue;
+            }
             bool named = false;
             for (const FormSpan& span : spans) {
-                if (span.owner == parent && span.span.name == area) named = true;
+                if (span.owner == parent && span.span.name == area) {
+                    named = true;
+                }
             }
             if (!named) {
                 report_at(DiagnosticCode::form_span_conflict, property.position, object.stable_id, name,
@@ -713,7 +777,9 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
             }
             continue;
         }
-        if (name != "cell") continue;
+        if (name != "cell") {
+            continue;
+        }
         const Point point = std::get<Point>(property.value);
         const bool whole = point.x >= 0.0 && point.y >= 0.0 && point.x < maximum_grid_span_extent &&
                            point.y < maximum_grid_span_extent && std::floor(point.x) == point.x &&
@@ -725,7 +791,9 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
         }
         const GridCell cell{static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y)};
         for (const FormSpan& span : spans) {
-            if (!(span.owner == parent) || !grid_span_extent_valid(span.span)) continue;
+            if (!(span.owner == parent) || !grid_span_extent_valid(span.span)) {
+                continue;
+            }
             if (grid_span_interior(span.span, cell)) {
                 report_at(DiagnosticCode::form_span_conflict, property.position, object.stable_id, name,
                           "it lies inside a span; place the child at the span's anchor");
@@ -746,7 +814,9 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     const std::string stable_id = object.stable_id;
     // An object of an unknown type has been reported once; its members
     // are not checked.
-    if (object.schema_type >= schema_.types.size()) return;
+    if (object.schema_type >= schema_.types.size()) {
+        return;
+    }
     const FormSchemaType& type = schema_.types[object.schema_type];
     // A name the object's type lacks may be one its parent provides to its
     // children (attached properties, study section 10). A root has no
@@ -754,7 +824,9 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     const FormSchemaType* parent_type = nullptr;
     if (object.parent) {
         const std::size_t parent_schema_type = scratch.objects[(*object.parent).value].schema_type;
-        if (parent_schema_type < schema_.types.size()) parent_type = &schema_.types[parent_schema_type];
+        if (parent_schema_type < schema_.types.size()) {
+            parent_type = &schema_.types[parent_schema_type];
+        }
     }
     const std::optional<std::string> registered = registered_from_kebab(written);
     std::optional<std::size_t> property{};
@@ -841,7 +913,9 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     } else if (descriptor.kind == BindingValueKind::collection) {
         reading = text_collection_value(text, descriptor, index, attribute);
     } else {
-        if (!load_value(index, attribute, text, stable_id, written)) return;
+        if (!load_value(index, attribute, text, stable_id, written)) {
+            return;
+        }
         reading = read_value(descriptor);
     }
     if (reading.not_expressible) {
@@ -878,7 +952,9 @@ bool ModelBuilder::load_value(std::uint32_t index, std::uint32_t attribute, std:
     value_source.text = text;
     static_cast<void>(theme_language::tokenize_theme_sheet(value_source, value_buffer_, value_lines_,
                                                            value_diagnostics_));
-    if (value_diagnostics_.error_count() == 0U) return true;
+    if (value_diagnostics_.error_count() == 0U) {
+        return true;
+    }
     const ThemeDiagnostic& first = value_diagnostics_.records()[0];
     std::string detail = std::string(theme_language::diagnostic_code_name(first.code));
     const std::size_t offset = value_as_written_ ? value_offset_ + first.position.offset.value : value_offset_;
@@ -889,7 +965,9 @@ bool ModelBuilder::load_value(std::uint32_t index, std::uint32_t attribute, std:
 ValueTokens ModelBuilder::value_tokens() const noexcept {
     ValueTokens value{};
     for (std::uint32_t index = 0U; index < tokens_.size(); ++index) {
-        if (is_trivia(tokens_[index].kind)) continue;
+        if (is_trivia(tokens_[index].kind)) {
+            continue;
+        }
         if (value.count == maximum_value_tokens) {
             value.overflowed = true;
             return value;
@@ -904,9 +982,13 @@ ValueReading ModelBuilder::read_value(const PropertyDescriptor& descriptor) cons
     ValueReading reading{};
     const ValueTokens value = value_tokens();
     reading.offending = value.count == 0U ? static_cast<std::uint32_t>(tokens_.size()) : value.indices[0];
-    if (value.count == 0U || value.overflowed) return reading;
+    if (value.count == 0U || value.overflowed) {
+        return reading;
+    }
     const std::optional<BindingValue> candidate = candidate_value(value, descriptor, reading);
-    if (!candidate) return reading;
+    if (!candidate) {
+        return reading;
+    }
     // The descriptor's own rules: ranges, standard values.
     reading.value = convert_property_value(*candidate, descriptor);
     return reading;
@@ -921,9 +1003,13 @@ std::optional<BindingValue> ModelBuilder::candidate_value(const ValueTokens& val
     case BindingValueKind::signed_integer:
     case BindingValueKind::unsigned_integer: return integer_value(value, descriptor.kind);
     case BindingValueKind::number: {
-        if (value.count != 1U) return std::nullopt;
+        if (value.count != 1U) {
+            return std::nullopt;
+        }
         const std::optional<double> number = number_at(first);
-        if (!number) return std::nullopt;
+        if (!number) {
+            return std::nullopt;
+        }
         return BindingValue{*number};
     }
     case BindingValueKind::point:
@@ -931,13 +1017,19 @@ std::optional<BindingValue> ModelBuilder::candidate_value(const ValueTokens& val
     case BindingValueKind::rectangle:
     case BindingValueKind::insets: return geometry_value(value, descriptor.kind, reading);
     case BindingValueKind::color: {
-        if (value.count != 1U) return std::nullopt;
+        if (value.count != 1U) {
+            return std::nullopt;
+        }
         const std::optional<Color> color = color_at(first);
-        if (!color) return std::nullopt;
+        if (!color) {
+            return std::nullopt;
+        }
         return BindingValue{*color};
     }
     case BindingValueKind::enumeration: {
-        if (!descriptor.enumeration) return std::nullopt;
+        if (!descriptor.enumeration) {
+            return std::nullopt;
+        }
         std::uint32_t offending = first;
         const std::optional<BindingValue> choice = enumeration_from(value, descriptor, offending);
         reading.offending = offending;
@@ -969,7 +1061,9 @@ ValueReading ModelBuilder::text_collection_value(std::string_view text, const Pr
     const bool as_written = where.value_end - where.value_offset == text.size();
     reading.offending = static_cast<std::uint32_t>(start);
     const PropertyCollectionValue* model = nullptr;
-    if (descriptor.default_value) model = std::get_if<PropertyCollectionValue>(&*descriptor.default_value);
+    if (descriptor.default_value) {
+        model = std::get_if<PropertyCollectionValue>(&*descriptor.default_value);
+    }
     if (model == nullptr || !*model || (*model).item_kind() != BindingValueKind::text) {
         reading.not_expressible = true;
         return reading;
@@ -984,7 +1078,9 @@ ValueReading ModelBuilder::text_collection_value(std::string_view text, const Pr
         const std::size_t item_start = position;
         const char quote = text[position];
         if (quote != '"' && quote != '\'') {
-            while (position < text.size() && !xml_space(text[position])) ++position;
+            while (position < text.size() && !xml_space(text[position])) {
+                ++position;
+            }
             items.emplace_back(std::string(text.substr(item_start, position - item_start)));
             continue;
         }
@@ -992,15 +1088,21 @@ ValueReading ModelBuilder::text_collection_value(std::string_view text, const Pr
         // byte after it; it must end the item.
         ++position;
         while (position < text.size() && text[position] != quote) {
-            if (text[position] == '\\') ++position;
+            if (text[position] == '\\') {
+                ++position;
+            }
             ++position;
         }
         const bool closed = position < text.size();
-        if (closed) ++position;
+        if (closed) {
+            ++position;
+        }
         const bool separated = position >= text.size() || xml_space(text[position]);
         const std::size_t offset = as_written ? start + item_start : start;
         reading.offending = static_cast<std::uint32_t>(offset);
-        if (!closed || !separated) return reading;
+        if (!closed || !separated) {
+            return reading;
+        }
         FormStringReading item = read_form_string(text.substr(item_start, position - item_start));
         if (!item.valid) {
             reading.refused_escape = std::move(item.escape);
@@ -1024,7 +1126,9 @@ std::size_t ModelBuilder::value_start(std::uint32_t index, std::uint32_t attribu
 }
 
 std::size_t ModelBuilder::token_offset(std::uint32_t token) const noexcept {
-    if (!value_as_written_) return value_offset_;
+    if (!value_as_written_) {
+        return value_offset_;
+    }
     const std::size_t inside = token < tokens_.size() ? tokens_[token].offset.value : text_.size();
     const std::size_t offset = value_offset_ + inside;
     return offset;
@@ -1039,7 +1143,9 @@ void ModelBuilder::read_handler(std::string_view written, std::string_view value
     handler.interaction = registered ? *registered : std::string(interaction_written);
     handler.handler = value.empty() ? std::string(written) : std::string(value);
     for (const std::string& declared : type.interactions) {
-        if (declared == handler.interaction) handler.raised = true;
+        if (declared == handler.interaction) {
+            handler.raised = true;
+        }
     }
     handler.position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(name_offset)});
     scratch.handlers.push_back(std::move(handler));
@@ -1077,7 +1183,9 @@ void ModelBuilder::report_at(DiagnosticCode code, theme_language::SourcePosition
 std::optional<std::uint32_t> ModelBuilder::span_number(const ValueTokens& value, std::size_t position,
                                                        std::uint32_t minimum) const {
     const std::uint32_t index = value.indices[position];
-    if (tokens_[index].kind != TokenKind::number) return std::nullopt;
+    if (tokens_[index].kind != TokenKind::number) {
+        return std::nullopt;
+    }
     const ThemeNumber& number = numbers_[tokens_[index].number];
     // A coordinate ends before the limit; an extent may reach it.
     const double maximum = static_cast<double>(maximum_grid_span_extent) - (minimum == 0U ? 1.0 : 0.0);
@@ -1096,7 +1204,9 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
     const std::size_t start = element_offset(index);
     // An object of an unknown type has been reported once; its bindings
     // are not checked.
-    if (object.schema_type >= schema_.types.size()) return;
+    if (object.schema_type >= schema_.types.size()) {
+        return;
+    }
     const FormSchemaType& type = schema_.types[object.schema_type];
     bool valid = true;
     if (detail::xml_has_element_children(document_, element) ||
@@ -1143,7 +1253,9 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
     const FormSchemaType* parent_type = nullptr;
     if (object.parent) {
         const std::size_t parent_schema_type = scratch.objects[(*object.parent).value].schema_type;
-        if (parent_schema_type < schema_.types.size()) parent_type = &schema_.types[parent_schema_type];
+        if (parent_schema_type < schema_.types.size()) {
+            parent_type = &schema_.types[parent_schema_type];
+        }
     }
     const std::optional<std::string> registered = registered_from_kebab(written);
     const std::optional<std::size_t> property =
@@ -1197,7 +1309,9 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
     }
     std::optional<FormBinding> binding =
         read_binding(index, attributes, type, descriptor, stable_id, written);
-    if (!binding || !valid) return;
+    if (!binding || !valid) {
+        return;
+    }
     (*binding).element = index;
     FormProperty record{};
     record.object = owner;
@@ -1301,31 +1415,41 @@ std::optional<FormBinding> ModelBuilder::read_binding(std::uint32_t index, const
 
 std::optional<double> ModelBuilder::number_at(std::uint32_t index) const noexcept {
     const Token& token = tokens_[index];
-    if (token.kind != TokenKind::number) return std::nullopt;
+    if (token.kind != TokenKind::number) {
+        return std::nullopt;
+    }
     const double value = numbers_[token.number].value;
     return value;
 }
 
 std::optional<Color> ModelBuilder::color_at(std::uint32_t index) const {
     const Token& token = tokens_[index];
-    if (token.kind != TokenKind::hash) return std::nullopt;
+    if (token.kind != TokenKind::hash) {
+        return std::nullopt;
+    }
     // The digits after '#'.
     const std::string_view digits = token_text(index).substr(1U);
     const std::size_t length = digits.size();
     const bool short_form = length == 3U || length == 4U;
     const bool long_form = length == 6U || length == 8U;
-    if (!short_form && !long_form) return std::nullopt;
+    if (!short_form && !long_form) {
+        return std::nullopt;
+    }
     std::array<std::uint8_t, 4> channels{0U, 0U, 0U, 255U};
     const std::size_t channel_count = short_form ? length : length / 2U;
     for (std::size_t channel = 0U; channel < channel_count; ++channel) {
         if (short_form) {
             const std::optional<std::uint8_t> digit = hex_digit(digits[channel]);
-            if (!digit) return std::nullopt;
+            if (!digit) {
+                return std::nullopt;
+            }
             channels[channel] = static_cast<std::uint8_t>(*digit * 17U);
         } else {
             const std::optional<std::uint8_t> high = hex_digit(digits[channel * 2U]);
             const std::optional<std::uint8_t> low = hex_digit(digits[channel * 2U + 1U]);
-            if (!high || !low) return std::nullopt;
+            if (!high || !low) {
+                return std::nullopt;
+            }
             channels[channel] = static_cast<std::uint8_t>(*high * 16U + *low);
         }
     }
@@ -1345,9 +1469,13 @@ std::optional<BindingValue> ModelBuilder::enumeration_from(const ValueTokens& va
     for (std::size_t position = 0U; position < value.count; ++position) {
         const std::uint32_t index = value.indices[position];
         offending = index;
-        if (tokens_[index].kind != TokenKind::ident) return std::nullopt;
+        if (tokens_[index].kind != TokenKind::ident) {
+            return std::nullopt;
+        }
         const std::optional<std::string> registered = registered_from_kebab(token_text(index));
-        if (!registered) return std::nullopt;
+        if (!registered) {
+            return std::nullopt;
+        }
         const PropertyEnumChoice* found = nullptr;
         for (const PropertyEnumChoice& choice : enumeration.choices) {
             if (choice.name == *registered) {
@@ -1355,7 +1483,9 @@ std::optional<BindingValue> ModelBuilder::enumeration_from(const ValueTokens& va
                 break;
             }
         }
-        if (found == nullptr) return std::nullopt;
+        if (found == nullptr) {
+            return std::nullopt;
+        }
         combined = value.count == 1U ? (*found).value : (combined | (*found).value);
     }
     const std::optional<BindingValue> converted = convert_property_value(BindingValue{combined}, descriptor);
@@ -1364,24 +1494,38 @@ std::optional<BindingValue> ModelBuilder::enumeration_from(const ValueTokens& va
 
 std::optional<BindingValue> ModelBuilder::boolean_value(const ValueTokens& value) const {
     const std::uint32_t first = value.indices[0];
-    if (value.count != 1U || tokens_[first].kind != TokenKind::ident) return std::nullopt;
+    if (value.count != 1U || tokens_[first].kind != TokenKind::ident) {
+        return std::nullopt;
+    }
     const std::string_view word = token_text(first);
-    if (word == "true") return BindingValue{true};
-    if (word == "false") return BindingValue{false};
+    if (word == "true") {
+        return BindingValue{true};
+    }
+    if (word == "false") {
+        return BindingValue{false};
+    }
     return std::nullopt;
 }
 
 std::optional<BindingValue> ModelBuilder::integer_value(const ValueTokens& value, BindingValueKind kind) const {
     const std::uint32_t first = value.indices[0];
-    if (value.count != 1U || tokens_[first].kind != TokenKind::number) return std::nullopt;
+    if (value.count != 1U || tokens_[first].kind != TokenKind::number) {
+        return std::nullopt;
+    }
     const ThemeNumber& number = numbers_[tokens_[first].number];
     // The tokenizer's significant-digit bound keeps an integer exact in a
     // double; this range keeps it within both integer types.
     const bool in_range = number.value >= -9.0e15 && number.value <= 9.0e15;
-    if (!number.integer || !in_range) return std::nullopt;
+    if (!number.integer || !in_range) {
+        return std::nullopt;
+    }
     const std::int64_t integer = static_cast<std::int64_t>(number.value);
-    if (kind == BindingValueKind::signed_integer) return BindingValue{integer};
-    if (integer < 0) return std::nullopt;
+    if (kind == BindingValueKind::signed_integer) {
+        return BindingValue{integer};
+    }
+    if (integer < 0) {
+        return std::nullopt;
+    }
     return BindingValue{static_cast<std::uint64_t>(integer)};
 }
 
@@ -1398,7 +1542,9 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
     FontSpec font{};
     const std::uint32_t role = value.indices[0];
     reading.offending = role;
-    if (tokens_[role].kind != TokenKind::ident) return std::nullopt;
+    if (tokens_[role].kind != TokenKind::ident) {
+        return std::nullopt;
+    }
     const std::string_view role_word = token_text(role);
     if (role_word == "control") {
         font.role = FontRole::control;
@@ -1411,19 +1557,27 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
     }
     reading.offending = value.indices[1];
     const std::optional<double> size = number_at(value.indices[1]);
-    if (!size || !(*size > 0.0) || *size > 4096.0) return std::nullopt;
+    if (!size || !(*size > 0.0) || *size > 4096.0) {
+        return std::nullopt;
+    }
     font.size = *size;
     reading.offending = value.indices[2];
     const Token& weight_token = tokens_[value.indices[2]];
-    if (weight_token.kind != TokenKind::number) return std::nullopt;
+    if (weight_token.kind != TokenKind::number) {
+        return std::nullopt;
+    }
     const ThemeNumber& weight = numbers_[weight_token.number];
-    if (!weight.integer || weight.value < 1.0 || weight.value > 1000.0) return std::nullopt;
+    if (!weight.integer || weight.value < 1.0 || weight.value > 1000.0) {
+        return std::nullopt;
+    }
     font.weight = static_cast<std::uint16_t>(weight.value);
     std::size_t next = 3U;
     if (next < value.count) {
         const std::uint32_t word = value.indices[next];
         reading.offending = word;
-        if (tokens_[word].kind != TokenKind::ident) return std::nullopt;
+        if (tokens_[word].kind != TokenKind::ident) {
+            return std::nullopt;
+        }
         if (token_text(word) == "italic") {
             font.italic = true;
             ++next;
@@ -1432,14 +1586,18 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
     if (next < value.count) {
         const std::uint32_t word = value.indices[next];
         reading.offending = word;
-        if (tokens_[word].kind != TokenKind::ident || token_text(word) != "spacing") return std::nullopt;
+        if (tokens_[word].kind != TokenKind::ident || token_text(word) != "spacing") {
+            return std::nullopt;
+        }
         if (next + 2U != value.count) {
             reading.offending = value.indices[value.count - 1U];
             return std::nullopt;
         }
         reading.offending = value.indices[next + 1U];
         const std::optional<double> spacing = number_at(value.indices[next + 1U]);
-        if (!spacing) return std::nullopt;
+        if (!spacing) {
+            return std::nullopt;
+        }
         font.letter_spacing = *spacing;
         next += 2U;
     }
@@ -1447,7 +1605,9 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
         reading.offending = value.indices[next];
         return std::nullopt;
     }
-    if (!valid_font_spec(font)) return std::nullopt;
+    if (!valid_font_spec(font)) {
+        return std::nullopt;
+    }
     return BindingValue{font};
 }
 
@@ -1462,8 +1622,12 @@ std::optional<BindingValue> ModelBuilder::geometry_value(const ValueTokens& valu
         }
         numbers[position] = *number;
     }
-    if (kind == BindingValueKind::point && value.count == 2U) return BindingValue{Point{numbers[0], numbers[1]}};
-    if (kind == BindingValueKind::size && value.count == 2U) return BindingValue{Size{numbers[0], numbers[1]}};
+    if (kind == BindingValueKind::point && value.count == 2U) {
+        return BindingValue{Point{numbers[0], numbers[1]}};
+    }
+    if (kind == BindingValueKind::size && value.count == 2U) {
+        return BindingValue{Size{numbers[0], numbers[1]}};
+    }
     if (kind == BindingValueKind::rectangle && value.count == 4U) {
         return BindingValue{Rect{numbers[0], numbers[1], numbers[2], numbers[3]}};
     }
@@ -1509,7 +1673,9 @@ FormSchemaType form_root_type() {
 
 void add_form_command_slot(FormSchemaType& type) {
     for (const PropertyDescriptor& existing : type.properties) {
-        if (existing.name == form_command_slot_name) return;
+        if (existing.name == form_command_slot_name) {
+            return;
+        }
     }
     PropertyDescriptor slot{std::string(form_command_slot_name), BindingValueKind::object, "Behavior",
                             "The Command the object runs and follows: bound only.", std::nullopt, Dirty::none};
@@ -1532,9 +1698,13 @@ FormSchemaType describe_form_type(std::string name, const Component& prototype) 
         type.property_entries.assign(type.properties.size(), nullptr);
         for (std::size_t index = 0U; index < type.properties.size(); ++index) {
             const std::string& name = type.properties[index].name;
-            if ((*control).registry_holds_property(name)) continue;
+            if ((*control).registry_holds_property(name)) {
+                continue;
+            }
             for (const PropertyEntry& entry : table) {
-                if (entry.name != name) continue;
+                if (entry.name != name) {
+                    continue;
+                }
                 type.property_entries[index] = &entry;
                 break;
             }
@@ -1552,7 +1722,9 @@ FormStringReading read_form_string(const std::string_view token) {
     FormStringReading reading{};
     const bool quoted = token.size() >= 2U && (token.front() == '"' || token.front() == '\'') &&
                         token.back() == token.front();
-    if (!quoted) return reading;
+    if (!quoted) {
+        return reading;
+    }
     const std::string_view content = token.substr(1U, token.size() - 2U);
     std::string text{};
     text.reserve(content.size());
@@ -1605,9 +1777,13 @@ std::string quote_form_string(const std::string_view text) {
         } else if (byte < 0x20U || byte == 0x7FU) {
             // A NUL has no escape and stays out of a document's string; the
             // other control bytes are one or two hexadecimal digits.
-            if (byte == 0U) continue;
+            if (byte == 0U) {
+                continue;
+            }
             quoted += "\\u{";
-            if (byte >= 0x10U) quoted.push_back(digits[byte >> 4U]);
+            if (byte >= 0x10U) {
+                quoted.push_back(digits[byte >> 4U]);
+            }
             quoted.push_back(digits[byte & 0x0FU]);
             quoted.push_back('}');
         } else {
@@ -1643,10 +1819,14 @@ FormModelOutcome build_form_model(const theme_language::ThemeSource& source, con
                                   theme_language::ThemeDiagnosticList& diagnostics) {
     // A syntax that holds no document (never read, refused or released)
     // builds nothing.
-    if (!syntax.read()) return FormModelOutcome::refused;
+    if (!syntax.read()) {
+        return FormModelOutcome::refused;
+    }
     FormModel scratch{};
     ModelBuilder builder(source, syntax, schema, options, diagnostics);
-    if (!builder.run(scratch)) return FormModelOutcome::refused;
+    if (!builder.run(scratch)) {
+        return FormModelOutcome::refused;
+    }
     model = std::move(scratch);
     return FormModelOutcome::model_built;
 }
@@ -1662,7 +1842,9 @@ FormModelOutcome read_form_model(const theme_language::ThemeSource& source, Form
 FormModelOutcome read_form_model(const theme_language::ThemeSource& source, FormSyntax& syntax,
                                  const FormSchema& schema, const FormModelOptions& options, FormModel& model,
                                  theme_language::ThemeDiagnosticList& diagnostics) {
-    if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) return FormModelOutcome::refused;
+    if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) {
+        return FormModelOutcome::refused;
+    }
     const FormModelOutcome outcome = build_form_model(source, syntax, schema, options, model, diagnostics);
     // The model holds what it needs; the document goes, so the next form
     // read finds the storage free (FormSyntax).

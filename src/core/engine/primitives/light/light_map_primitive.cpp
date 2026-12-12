@@ -251,7 +251,9 @@ std::uint32_t margin_pixels(double share, std::uint32_t side) noexcept {
 bool slice_key(DecodedKey& key, const std::array<double, 4>& shares) {
     const std::uint32_t width = key.up.width;
     const std::uint32_t height = key.up.height;
-    if (width < 3U || height < 3U) return false;
+    if (width < 3U || height < 3U) {
+        return false;
+    }
     std::uint32_t left = margin_pixels(shares[engine_light::light_slice_left], width);
     std::uint32_t right = margin_pixels(shares[engine_light::light_slice_right], width);
     std::uint32_t top = margin_pixels(shares[engine_light::light_slice_top], height);
@@ -317,10 +319,18 @@ DecodedKey decode_key(std::size_t index) noexcept {
              key.up.lamp_count != key.down.lamp_count)) {
             read = false;
         }
-        if (read && index == light_map_key) read = slice_key(key, engine_light::key_bake_slices);
-        if (read && index == light_map_bezel) read = slice_key(key, engine_light::bezel_bake_slices);
-        if (read && index == light_map_candy) read = slice_key(key, engine_light::candy_bake_slices);
-        if (read && index == light_map_slot) read = slice_key(key, engine_light::slot_bake_slices);
+        if (read && index == light_map_key) {
+            read = slice_key(key, engine_light::key_bake_slices);
+        }
+        if (read && index == light_map_bezel) {
+            read = slice_key(key, engine_light::bezel_bake_slices);
+        }
+        if (read && index == light_map_candy) {
+            read = slice_key(key, engine_light::candy_bake_slices);
+        }
+        if (read && index == light_map_slot) {
+            read = slice_key(key, engine_light::slot_bake_slices);
+        }
         key.read = read;
     } catch (const std::bad_alloc&) {
         key = DecodedKey{};
@@ -426,7 +436,9 @@ BakeEffort combined_effort(const SurfaceMaterial& material, const PrimitiveTarge
     const bool sliced =
         plan.across.outcome == SliceAxisOutcome::sliced || plan.down.outcome == SliceAxisOutcome::sliced;
     PrimitiveTarget baked = target;
-    if (sliced) baked.logical_size = plan.reference_size;
+    if (sliced) {
+        baked.logical_size = plan.reference_size;
+    }
     const BakeEffort face = material_bake_effort(material, baked);
     const engine_light::LightPlaneRect box = box_rect(target, extent);
     const std::uint64_t box_pixels = static_cast<std::uint64_t>(std::max<std::int64_t>(box.width, 0)) *
@@ -444,7 +456,9 @@ BakeEffort combined_effort(const SurfaceMaterial& material, const PrimitiveTarge
 // the ordered table, the ordered table to none.
 MaterialDither weaker_dither(MaterialDither dither) noexcept {
     MaterialDither weaker = MaterialDither::none;
-    if (dither == MaterialDither::blue_noise) weaker = MaterialDither::ordered;
+    if (dither == MaterialDither::blue_noise) {
+        weaker = MaterialDither::ordered;
+    }
     return weaker;
 }
 
@@ -559,7 +573,9 @@ void composite_bake(const PrimitiveParameterBlock& parameters, const DecodedKey&
         for (std::size_t column = 0U; column < 3U; ++column) {
             const engine_light::LightPlaneRect cell_rect{box.x + columns.start[column], box.y + rows.start[row],
                                                          columns.length[column], rows.length[row]};
-            if (cell_rect.width <= 0 || cell_rect.height <= 0) continue;
+            if (cell_rect.width <= 0 || cell_rect.height <= 0) {
+                continue;
+            }
             const std::size_t cell = row * 3U + column;
             const engine_light::LightPlanes& up = key.up_cells[cell];
             const engine_light::LightPlanes& down = key.presses ? key.down_cells[cell] : up;
@@ -717,7 +733,9 @@ struct CapOctave final {
 // own top stays.
 void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, const engine_light::LightPlaneRect& box,
              double device_scale, const PartRasterView* lamp_light, const PartRasterView& destination) noexcept {
-    if (!key.sliced) return;
+    if (!key.sliced) {
+        return;
+    }
     const double across = static_cast<double>(box.width) / static_cast<double>(key.width);
     const double down_scale = static_cast<double>(box.height) / static_cast<double>(key.height);
     const double scale = std::min(across, down_scale);
@@ -751,7 +769,9 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
     const double bottom = static_cast<double>(box.y + box.height) -
                           shares[engine_light::light_slice_bottom] * height * bottom_cell;
     const double radius = declared.radius * width * left_cell;
-    if (!(right - left > 2.0) || !(bottom - top > 2.0)) return;
+    if (!(right - left > 2.0) || !(bottom - top > 2.0)) {
+        return;
+    }
     const Color colour = parameters.values[light_map_cap_colour].colour;
     const double cloud = parameters.values[light_map_cap_cloud].number;
     // The pressed look's share (cap_press_shade): the bands' turning over,
@@ -776,7 +796,9 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
     const std::int64_t first_row = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::floor(top)));
     const std::int64_t last_row = std::min<std::int64_t>(static_cast<std::int64_t>(destination.extent.height),
                                                          static_cast<std::int64_t>(std::ceil(bottom)));
-    if (first_column >= last_column || first_row >= last_row) return;
+    if (first_column >= last_column || first_row >= last_row) {
+        return;
+    }
     try {
         // The lightness table.
         const OklchColour base = oklch_of(colour);
@@ -874,7 +896,9 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                 const std::int64_t column = first_column + static_cast<std::int64_t>(index);
                 const double x = static_cast<double>(column) + 0.5;
                 const double coverage = rounded_coverage(x, y, left, top, right, bottom, radius);
-                if (!(coverage > 0.0)) continue;
+                if (!(coverage > 0.0)) {
+                    continue;
+                }
                 const double offset = std::clamp(band + swing * noise_at[index], -cap_reach, cap_reach);
                 const std::size_t step = static_cast<std::size_t>(
                     std::floor((offset + cap_reach) / (2.0 * cap_reach) * static_cast<double>(cap_steps - 1U) + 0.5));
@@ -947,18 +971,24 @@ const PrimitiveDescriptor& LightMapPrimitive::descriptor() const noexcept {
 
 stxlib::Optional<ControlVisualRole> LightMapPrimitive::theme_material(const PrimitiveParameterBlock& parameters,
                                                                    ControlVisualRole family) const noexcept {
-    if (!over_material(parameters)) return stxlib::Optional<ControlVisualRole>::none();
+    if (!over_material(parameters)) {
+        return stxlib::Optional<ControlVisualRole>::none();
+    }
     const stxlib::Optional<ControlVisualRole> role = face_material.theme_material(face_parameters(), family);
     return role;
 }
 
 bool LightMapPrimitive::accepts(const PrimitiveParameterBlock& parameters,
                                 const PrimitiveTarget& target) const noexcept {
-    if (!over_material(parameters)) return true;
+    if (!over_material(parameters)) {
+        return true;
+    }
     // The material's own refusals: none lent, not valid, an image not in
     // the resources, a pattern past its bound, its own effort past the
     // budget.
-    if (!face_material.accepts(face_parameters(), target)) return false;
+    if (!face_material.accepts(face_parameters(), target)) {
+        return false;
+    }
     // The engine lends the material at the dither affordable_dither chose,
     // so its own dither is the one counted.
     const BakeEffort effort = combined_effort(*target.material, target, capped(parameters));
@@ -968,18 +998,26 @@ bool LightMapPrimitive::accepts(const PrimitiveParameterBlock& parameters,
 
 MaterialDither LightMapPrimitive::affordable_dither(const PrimitiveParameterBlock& parameters,
                                                     const PrimitiveTarget& target) const noexcept {
-    if (!over_material(parameters)) return EnginePrimitive::affordable_dither(parameters, target);
-    if (target.material == nullptr) return MaterialDither::none;
+    if (!over_material(parameters)) {
+        return EnginePrimitive::affordable_dither(parameters, target);
+    }
+    if (target.material == nullptr) {
+        return MaterialDither::none;
+    }
     // The material primitive's choice for the face alone, then weaker while
     // the bake over it would pass the budget.
     MaterialDither dither = face_material.affordable_dither(face_parameters(), target);
-    if (dither == MaterialDither::none) return dither;
+    if (dither == MaterialDither::none) {
+        return dither;
+    }
     try {
         SurfaceMaterial dithered = *target.material;
         while (dither != MaterialDither::none) {
             dithered.dither = dither;
             const BakeEffort effort = combined_effort(dithered, target, capped(parameters));
-            if (effort <= maximum_material_bake_effort) return dither;
+            if (effort <= maximum_material_bake_effort) {
+                return dither;
+            }
             dither = weaker_dither(dither);
         }
     } catch (const std::exception&) {
@@ -992,7 +1030,9 @@ MaterialDither LightMapPrimitive::affordable_dither(const PrimitiveParameterBloc
 std::size_t LightMapPrimitive::image_variants(const PrimitiveParameterBlock& parameters,
                                               const PrimitiveTarget& target,
                                               std::span<ImageVariantRequest> requests) const noexcept {
-    if (!over_material(parameters)) return 0U;
+    if (!over_material(parameters)) {
+        return 0U;
+    }
     const std::size_t count = face_material.image_variants(face_parameters(), target, requests);
     return count;
 }
@@ -1016,7 +1056,9 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
         }
     }
     const std::size_t chosen = static_cast<std::size_t>(parameters.values[light_map_bake].number);
-    if (chosen >= light_map_bake_names.size()) return;
+    if (chosen >= light_map_bake_names.size()) {
+        return;
+    }
     const DecodedKey& key = decoded_keys()[chosen];
     if (!key.read) {
         // A bake this program's build left out (theme_bakes.hpp): a debug
@@ -1024,11 +1066,15 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
         // draws the part without its bake. Reported here, where a part
         // draws it, not as decoded_keys reads every stem at once.
         const std::string_view stem = light_map_bake_names[chosen];
-        if (gui_forms::detail::theme_bake_left_out(stem)) gui_forms::detail::report_left_out_theme_bake(stem);
+        if (gui_forms::detail::theme_bake_left_out(stem)) {
+            gui_forms::detail::report_left_out_theme_bake(stem);
+        }
         return;
     }
     engine_light::LightPlaneRect box = box_rect(target, destination.extent);
-    if (box.width <= 0 || box.height <= 0) return;
+    if (box.width <= 0 || box.height <= 0) {
+        return;
+    }
     // `travel`: pressed, the key's top edge moves down by it (at most a third
     // of the box), its foot kept; the rows above stay clear.
     const double pressed_by = std::clamp(parameters.values[light_map_press].number, 0.0, 1.0);
@@ -1039,7 +1085,9 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     box.height -= sink;
     if (!over) {
         draw_bake(parameters, key, box, destination);
-        if (capped(parameters)) cap_with_lamps(parameters, key, box, target.scale.value, destination);
+        if (capped(parameters)) {
+            cap_with_lamps(parameters, key, box, target.scale.value, destination);
+        }
         return;
     }
     // Over the material: the bake into a clear raster of its own, laid over
@@ -1054,7 +1102,9 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
         } else {
             lay_over(layer, destination);
         }
-        if (capped(parameters)) cap_with_lamps(parameters, key, box, target.scale.value, destination);
+        if (capped(parameters)) {
+            cap_with_lamps(parameters, key, box, target.scale.value, destination);
+        }
     } catch (const std::exception&) {
         // std::bad_alloc or std::length_error: the face alone.
     }

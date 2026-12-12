@@ -102,16 +102,22 @@ struct CanvasColouring final {
                                   const CanvasColouring& colouring) noexcept {
     const Color* const written = set.value();
     if (written != nullptr) {
-        if (colouring.darken_rules) return dark_keeping_alpha(*written, kind);
+        if (colouring.darken_rules) {
+            return dark_keeping_alpha(*written, kind);
+        }
         return *written;
     }
-    if (colouring.darken_stock) return dark_keeping_alpha(stock, kind);
+    if (colouring.darken_stock) {
+        return dark_keeping_alpha(stock, kind);
+    }
     return stock;
 }
 
 [[nodiscard]] double canvas_length(const stxlib::Optional<double>& set, double stock) noexcept {
     const double* const written = set.value();
-    if (written != nullptr && std::isfinite(*written) && *written >= 0.0) return *written;
+    if (written != nullptr && std::isfinite(*written) && *written >= 0.0) {
+        return *written;
+    }
     return stock;
 }
 
@@ -149,8 +155,12 @@ struct CanvasResolver final {
 // dashes, corners, widths, grid spacing and flow are geometry and are kept.
 void apply_high_contrast_paint(const ControlVisualRecipe& recipe, ControlCanvasPaint& canvas) noexcept {
     const SurfaceMaterial& material = recipe.material;
-    if (!material.fills.empty()) canvas.fill.set(material.fills.front().color);
-    if (material.border.present()) canvas.stroke.set((*material.border.value()).color);
+    if (!material.fills.empty()) {
+        canvas.fill.set(material.fills.front().color);
+    }
+    if (material.border.present()) {
+        canvas.stroke.set((*material.border.value()).color);
+    }
     canvas.halo.set(recipe.focus_ring);
     canvas.texture.reset();
 }
@@ -164,7 +174,9 @@ void apply_high_contrast_paint(const ControlVisualRecipe& recipe, ControlCanvasP
     result.canvas = recipe.canvas;
     result.text = recipe.text;
     result.focus = recipe.focus_ring;
-    if (query.context.high_contrast) apply_high_contrast_paint(recipe, result.canvas);
+    if (query.context.high_contrast) {
+        apply_high_contrast_paint(recipe, result.canvas);
+    }
     return result;
 }
 
@@ -188,9 +200,15 @@ struct CanvasStateRequest final {
     query.context.focused = false;
     query.context.defaulted = false;
     const bool disabled = request.surface == ControlSurfaceState::disabled;
-    if (!disabled) query.states.insert(AnatomyState::enabled);
-    if (!request.part_state.has_value()) query.states.insert(AnatomyState::normal);
-    if (request.part_state.has_value()) query.states.insert(*request.part_state);
+    if (!disabled) {
+        query.states.insert(AnatomyState::enabled);
+    }
+    if (!request.part_state.has_value()) {
+        query.states.insert(AnatomyState::normal);
+    }
+    if (request.part_state.has_value()) {
+        query.states.insert(*request.part_state);
+    }
     return query;
 }
 
@@ -332,10 +350,18 @@ struct CanvasLineStock final {
     stock.stroke = basic.border;
     stock.stroke_width = 1.0;
     stock.corner_radius = 6.0;
-    if (state == CanvasNodeState::hot) stock.stroke = basic.dark_border;
-    if (state == CanvasNodeState::selected) stock.stroke = basic.accent;
-    if (state == CanvasNodeState::selected) stock.stroke_class = detail::DarkColourClass::cue;
-    if (state == CanvasNodeState::disabled) stock.fill = basic.face_light;
+    if (state == CanvasNodeState::hot) {
+        stock.stroke = basic.dark_border;
+    }
+    if (state == CanvasNodeState::selected) {
+        stock.stroke = basic.accent;
+    }
+    if (state == CanvasNodeState::selected) {
+        stock.stroke_class = detail::DarkColourClass::cue;
+    }
+    if (state == CanvasNodeState::disabled) {
+        stock.fill = basic.face_light;
+    }
     return stock;
 }
 
@@ -346,9 +372,15 @@ struct CanvasLineStock final {
     stock.stroke_width = 1.0;
     stock.corner_radius = 6.0;
     stock.fill_class = detail::DarkColourClass::chrome_surface;
-    if (state == CanvasNodeState::hot) stock.fill = basic.face_light;
-    if (state == CanvasNodeState::selected) stock.fill = basic.accent_light;
-    if (state == CanvasNodeState::disabled) stock.fill = basic.face_light;
+    if (state == CanvasNodeState::hot) {
+        stock.fill = basic.face_light;
+    }
+    if (state == CanvasNodeState::selected) {
+        stock.fill = basic.accent_light;
+    }
+    if (state == CanvasNodeState::disabled) {
+        stock.fill = basic.face_light;
+    }
     return stock;
 }
 
@@ -357,9 +389,15 @@ struct CanvasLineStock final {
     stock.fill = basic.paper;
     stock.stroke = basic.dark_border;
     stock.stroke_width = 1.5;
-    if (state == CanvasPortState::hot) stock.fill = basic.accent_light;
-    if (state == CanvasPortState::drop_accepted) stock.fill = stock_success;
-    if (state == CanvasPortState::drop_accepted) stock.fill_class = detail::DarkColourClass::signal;
+    if (state == CanvasPortState::hot) {
+        stock.fill = basic.accent_light;
+    }
+    if (state == CanvasPortState::drop_accepted) {
+        stock.fill = stock_success;
+    }
+    if (state == CanvasPortState::drop_accepted) {
+        stock.fill_class = detail::DarkColourClass::signal;
+    }
     if (state == CanvasPortState::drop_rejected) {
         stock.fill = stock_signal_red_pale;
         stock.stroke = stock_signal_red_deep;
@@ -374,8 +412,12 @@ struct CanvasLineStock final {
     CanvasLineStock stock{};
     stock.colour = basic.dark_border;
     stock.width = 2.0;
-    if (style == CanvasLinkStyle::dashed) stock.dash = 6.0;
-    if (style == CanvasLinkStyle::dashed) stock.gap = 4.0;
+    if (style == CanvasLinkStyle::dashed) {
+        stock.dash = 6.0;
+    }
+    if (style == CanvasLinkStyle::dashed) {
+        stock.gap = 4.0;
+    }
     if (state == CanvasLinkState::hot) {
         stock.colour = basic.accent;
         stock.width = 2.5;
@@ -404,11 +446,21 @@ struct CanvasLineStock final {
     // A lamp's colours are its state: they darken as signals, keeping
     // their hue (an unlit lamp's grey fill darkens as an unlit face).
     stock.fill_class = detail::DarkColourClass::signal;
-    if (state == CanvasLampState::on) stock.fill = stock_success_light;
-    if (state == CanvasLampState::on) stock.stroke = stock_success;
-    if (state == CanvasLampState::error) stock.fill = stock_lamp_error;
-    if (state == CanvasLampState::error) stock.stroke = stock_signal_red_deep;
-    if (state != CanvasLampState::off) stock.stroke_class = detail::DarkColourClass::signal;
+    if (state == CanvasLampState::on) {
+        stock.fill = stock_success_light;
+    }
+    if (state == CanvasLampState::on) {
+        stock.stroke = stock_success;
+    }
+    if (state == CanvasLampState::error) {
+        stock.fill = stock_lamp_error;
+    }
+    if (state == CanvasLampState::error) {
+        stock.stroke = stock_signal_red_deep;
+    }
+    if (state != CanvasLampState::off) {
+        stock.stroke_class = detail::DarkColourClass::signal;
+    }
     return stock;
 }
 
@@ -462,11 +514,15 @@ struct CanvasLineStock final {
 void apply_high_contrast_line(CanvasLine& line, CanvasLinkState state) noexcept {
     const bool selected = state == CanvasLinkState::selected;
     line.halo_width = selected ? 2.0 : 0.0;
-    if (!selected) line.halo = clear_colour;
+    if (!selected) {
+        line.halo = clear_colour;
+    }
 }
 
 [[nodiscard]] double finite_or_zero(double value) noexcept {
-    if (!std::isfinite(value)) return 0.0;
+    if (!std::isfinite(value)) {
+        return 0.0;
+    }
     return value;
 }
 
@@ -479,13 +535,21 @@ void apply_high_contrast_line(CanvasLine& line, CanvasLinkState state) noexcept 
 
 // A filled and outlined disc of `radius` at `centre`.
 void paint_canvas_disc(Painter& painter, const CanvasArea& area, Point centre, double radius) {
-    if (!std::isfinite(radius) || !(radius > 0.0)) return;
-    if (!std::isfinite(centre.x) || !std::isfinite(centre.y)) return;
+    if (!std::isfinite(radius) || !(radius > 0.0)) {
+        return;
+    }
+    if (!std::isfinite(centre.x) || !std::isfinite(centre.y)) {
+        return;
+    }
     const double diameter = 2.0 * radius;
     const Rect disc{centre.x - radius, centre.y - radius, diameter, diameter};
-    if (area.fill.alpha > 0U) painter.fill_rounded_rect(disc, radius, area.fill);
+    if (area.fill.alpha > 0U) {
+        painter.fill_rounded_rect(disc, radius, area.fill);
+    }
     const double width = std::min(area.stroke_width, radius);
-    if (area.stroke.alpha == 0U || !(width > 0.0)) return;
+    if (area.stroke.alpha == 0U || !(width > 0.0)) {
+        return;
+    }
     const double half = width / 2.0;
     const Rect ring = outset_rect(disc, -half);
     const double ring_radius = radius - half;
@@ -517,7 +581,9 @@ void paint_canvas_disc(Painter& painter, const CanvasArea& area, Point centre, d
 const ControlAnatomy& node_canvas_anatomy() noexcept { return canvas_anatomy; }
 
 double clamp_canvas_texture_contrast(double contrast) noexcept {
-    if (!std::isfinite(contrast)) return 0.0;
+    if (!std::isfinite(contrast)) {
+        return 0.0;
+    }
     return std::clamp(contrast, 0.0, maximum_canvas_texture_contrast);
 }
 
@@ -560,12 +626,16 @@ namespace {
         for (std::size_t index = 0U; index < authored_count; ++index) {
             CanvasTextureLayer layer = authored.items[index];
             layer.contrast = clamp_canvas_texture_contrast(layer.contrast);
-            if (!(layer.contrast > 0.0)) continue;
+            if (!(layer.contrast > 0.0)) {
+                continue;
+            }
             look.texture.items[look.texture.count] = layer;
             look.texture.count = look.texture.count + 1U;
         }
     }
-    if (dark) look.texture_blend = CanvasTextureBlend::screen;
+    if (dark) {
+        look.texture_blend = CanvasTextureBlend::screen;
+    }
 
     // The grid levels: the minor line's colour and width (both levels'),
     // the major line's colour.
@@ -578,7 +648,9 @@ namespace {
     look.grid.major =
         canvas_colour(major.canvas.stroke, with_alpha(basic.accent, 96), detail::DarkColourClass::line, colouring);
     look.grid.line_width = canvas_length(minor.canvas.stroke_width, 1.0);
-    if (!(look.grid.line_width > 0.0)) look.grid.line_width = 1.0;
+    if (!(look.grid.line_width > 0.0)) {
+        look.grid.line_width = 1.0;
+    }
     look.grid.minor_shown = !context.high_contrast;
 
     // Nodes and their headers, by node state.
@@ -606,7 +678,9 @@ namespace {
     selection_stock.corner_radius = 8.0;
     selection_stock.stroke_class = detail::DarkColourClass::cue;
     look.selection = canvas_area(selection.canvas, selection_stock, colouring);
-    if (context.high_contrast) look.selection.fill = clear_colour;
+    if (context.high_contrast) {
+        look.selection.fill = clear_colour;
+    }
 
     // Ports, by port state.
     for (std::size_t index = 0U; index < canvas_port_state_count; ++index) {
@@ -629,10 +703,18 @@ namespace {
         const CanvasPartPaint dashed = resolve_canvas_part(resolver, dashed_query);
         look.dashed_links[index] =
             canvas_line(dashed.canvas, link_stock(basic, state, CanvasLinkStyle::dashed), colouring);
-        if (context.high_contrast) apply_high_contrast_line(look.links[index], state);
-        if (context.high_contrast) apply_high_contrast_line(look.dashed_links[index], state);
-        if (state != CanvasLinkState::normal) continue;
-        if (link.canvas.flow.present()) look.flow.style = *link.canvas.flow.value();
+        if (context.high_contrast) {
+            apply_high_contrast_line(look.links[index], state);
+        }
+        if (context.high_contrast) {
+            apply_high_contrast_line(look.dashed_links[index], state);
+        }
+        if (state != CanvasLinkState::normal) {
+            continue;
+        }
+        if (link.canvas.flow.present()) {
+            look.flow.style = *link.canvas.flow.value();
+        }
         look.flow.speed = canvas_length(link.canvas.flow_speed, 48.0);
         look.flow.speed = std::min(look.flow.speed, maximum_canvas_flow_speed);
         look.flow.spacing = canvas_length(link.canvas.flow_spacing, 16.0);
@@ -659,7 +741,9 @@ namespace {
     marquee_stock.fill_class = detail::DarkColourClass::cue;
     marquee_stock.stroke_class = detail::DarkColourClass::cue;
     look.marquee = canvas_area(marquee.canvas, marquee_stock, colouring);
-    if (context.high_contrast) look.marquee.fill = clear_colour;
+    if (context.high_contrast) {
+        look.marquee.fill = clear_colour;
+    }
     look.marquee_outline.colour = look.marquee.stroke;
     look.marquee_outline.width = look.marquee.stroke_width;
     look.marquee_outline.dash = canvas_length(marquee.canvas.dash, 4.0);
@@ -697,7 +781,9 @@ namespace {
     knife_stock.gap = 3.0;
     knife_stock.colour_class = detail::DarkColourClass::signal;
     look.knife = canvas_line(knife.canvas, knife_stock, colouring);
-    if (context.high_contrast) look.knife.halo_width = 0.0;
+    if (context.high_contrast) {
+        look.knife.halo_width = 0.0;
+    }
 
     // The link being dragged, by preview state.
     for (std::size_t index = 0U; index < canvas_preview_state_count; ++index) {
@@ -706,7 +792,9 @@ namespace {
         const CanvasPartQuery preview_query = canvas_query("link_preview", ControlVisualRole::panel, context, request);
         const CanvasPartPaint preview = resolve_canvas_part(resolver, preview_query);
         look.link_previews[index] = canvas_line(preview.canvas, preview_stock(basic, state), colouring);
-        if (context.high_contrast) look.link_previews[index].halo_width = 0.0;
+        if (context.high_contrast) {
+            look.link_previews[index].halo_width = 0.0;
+        }
     }
     return look;
 }
@@ -748,8 +836,12 @@ ProceduralFill canvas_texture_fill(const CanvasTextureLayer& layer, CanvasTextur
 void detail::paint_canvas_background_of(Painter& painter, const detail::tracker::Record& record,
                                         const CanvasLook& look, Rect area, CanvasView view) {
     const Control& canvas = detail::ControlTreeAccess::control_of(record);
-    if (area.empty()) return;
-    if (look.background.fill.alpha > 0U) painter.fill_rect(area, look.background.fill);
+    if (area.empty()) {
+        return;
+    }
+    if (look.background.fill.alpha > 0U) {
+        painter.fill_rect(area, look.background.fill);
+    }
     const bool placed = std::isfinite(view.origin.x) && std::isfinite(view.origin.y) && std::isfinite(view.zoom) &&
                         view.zoom > 0.0;
     const std::size_t layer_count = std::min(look.texture.count, look.texture.items.size());
@@ -764,7 +856,9 @@ void detail::paint_canvas_background_of(Painter& painter, const detail::tracker:
         for (std::size_t index = 0U; index < layer_count; ++index) {
             const CanvasTextureLayer& layer = look.texture.items[index];
             const double contrast = clamp_canvas_texture_contrast(layer.contrast);
-            if (!(contrast > 0.0)) continue;
+            if (!(contrast > 0.0)) {
+                continue;
+            }
             PaintGroup group{};
             group.bounds = area;
             group.opacity = contrast;
@@ -799,31 +893,43 @@ void detail::paint_canvas_background_of(Painter& painter, const detail::tracker:
             painter.end_group();
         }
     }
-    if (!placed || !(look.grid.spacing > 0.0)) return;
+    if (!placed || !(look.grid.spacing > 0.0)) {
+        return;
+    }
     const GridLevel level = select_grid_level(look.grid.spacing, view.zoom, look.grid.band);
-    if (!(level.minor_spacing >= minimum_grid_spacing)) return;
+    if (!(level.minor_spacing >= minimum_grid_spacing)) {
+        return;
+    }
     GridPattern pattern = grid_pattern_at_level(level, view.origin, look.grid.minor, look.grid.major,
                                                 look.grid.line_width);
-    if (!look.grid.minor_shown) pattern.minor = clear_colour;
+    if (!look.grid.minor_shown) {
+        pattern.minor = clear_colour;
+    }
     painter.fill_grid_pattern(area, pattern);
 }
 
 void paint_canvas_node(Painter& painter, const CanvasLook& look, Rect body, double header_height,
                        CanvasNodeState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_node_state_count || body.empty()) return;
+    if (index >= canvas_node_state_count || body.empty()) {
+        return;
+    }
     const CanvasArea& node = look.nodes[index];
     const CanvasArea& header = look.headers[index];
     const double shortest = std::min(body.width, body.height);
     const double radius = std::min(node.corner_radius, shortest / 2.0);
-    if (node.fill.alpha > 0U) painter.fill_rounded_rect(body, radius, node.fill);
+    if (node.fill.alpha > 0U) {
+        painter.fill_rounded_rect(body, radius, node.fill);
+    }
     const double band = std::clamp(finite_or_zero(header_height), 0.0, body.height);
     if (band > 0.0) {
         const double header_radius = std::min(header.corner_radius, shortest / 2.0);
         const Rect header_band{body.x, body.y, body.width, band};
         painter.save();
         painter.clip_rect(header_band);
-        if (header.fill.alpha > 0U) painter.fill_rounded_rect(body, header_radius, header.fill);
+        if (header.fill.alpha > 0U) {
+            painter.fill_rounded_rect(body, header_radius, header.fill);
+        }
         painter.restore();
         const bool ruled = header.stroke.alpha > 0U && header.stroke_width > 0.0 && band < body.height;
         if (ruled) {
@@ -834,7 +940,9 @@ void paint_canvas_node(Painter& painter, const CanvasLook& look, Rect body, doub
         }
     }
     const double width = std::min(node.stroke_width, shortest / 2.0);
-    if (node.stroke.alpha == 0U || !(width > 0.0)) return;
+    if (node.stroke.alpha == 0U || !(width > 0.0)) {
+        return;
+    }
     const double half = width / 2.0;
     const Rect outline = outset_rect(body, -half);
     const double outline_radius = std::max(radius - half, 0.0);
@@ -843,7 +951,9 @@ void paint_canvas_node(Painter& painter, const CanvasLook& look, Rect body, doub
 
 void paint_canvas_node_selection(Painter& painter, const CanvasLook& look, Rect body) {
     const CanvasArea& ring = look.selection;
-    if (body.empty() || ring.stroke.alpha == 0U || !(ring.stroke_width > 0.0)) return;
+    if (body.empty() || ring.stroke.alpha == 0U || !(ring.stroke_width > 0.0)) {
+        return;
+    }
     const double reach = 2.0 + ring.stroke_width / 2.0;
     const Rect around = outset_rect(body, reach);
     painter.stroke_rounded_rect(around, ring.corner_radius, ring.stroke, ring.stroke_width);
@@ -851,14 +961,18 @@ void paint_canvas_node_selection(Painter& painter, const CanvasLook& look, Rect 
 
 void paint_canvas_port(Painter& painter, const CanvasLook& look, Point centre, double radius, CanvasPortState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_port_state_count) return;
+    if (index >= canvas_port_state_count) {
+        return;
+    }
     paint_canvas_disc(painter, look.ports[index], centre, radius);
 }
 
 void paint_canvas_link(Painter& painter, const CanvasLook& look, std::span<const Point> points, CanvasLinkState state,
                        CanvasLinkStyle style) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_link_state_count || points.size() < 2U) return;
+    if (index >= canvas_link_state_count || points.size() < 2U) {
+        return;
+    }
     const bool dashed = style == CanvasLinkStyle::dashed;
     const CanvasLine& line = dashed ? look.dashed_links[index] : look.links[index];
     const bool haloed = line.halo.alpha > 0U && line.halo_width > 0.0;
@@ -867,22 +981,32 @@ void paint_canvas_link(Painter& painter, const CanvasLook& look, std::span<const
         const StrokeStyle halo = canvas_stroke(line.halo, halo_width, 0.0, 0.0);
         painter.stroke_polyline(points, halo);
     }
-    if (line.colour.alpha == 0U || !(line.width > 0.0)) return;
+    if (line.colour.alpha == 0U || !(line.width > 0.0)) {
+        return;
+    }
     const StrokeStyle stroke = canvas_stroke(line.colour, line.width, line.dash, line.gap);
     painter.stroke_polyline(points, stroke);
 }
 
 void paint_canvas_lamp(Painter& painter, const CanvasLook& look, Point centre, double radius, CanvasLampState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_lamp_state_count) return;
+    if (index >= canvas_lamp_state_count) {
+        return;
+    }
     paint_canvas_disc(painter, look.lamps[index], centre, radius);
 }
 
 void paint_canvas_marquee(Painter& painter, const CanvasLook& look, Rect rect) {
-    if (rect.empty()) return;
-    if (look.marquee.fill.alpha > 0U) painter.fill_rect(rect, look.marquee.fill);
+    if (rect.empty()) {
+        return;
+    }
+    if (look.marquee.fill.alpha > 0U) {
+        painter.fill_rect(rect, look.marquee.fill);
+    }
     const CanvasLine& outline = look.marquee_outline;
-    if (outline.colour.alpha == 0U || !(outline.width > 0.0)) return;
+    if (outline.colour.alpha == 0U || !(outline.width > 0.0)) {
+        return;
+    }
     const double half = outline.width / 2.0;
     const Rect inner = outset_rect(rect, -half);
     const std::array<Point, 5> corners{Point{inner.x, inner.y}, Point{inner.right(), inner.y},
@@ -895,7 +1019,9 @@ void paint_canvas_marquee(Painter& painter, const CanvasLook& look, Rect rect) {
 
 void paint_canvas_focus(Painter& painter, const CanvasLook& look, Rect target, double target_radius) {
     const CanvasArea& ring = look.focus;
-    if (target.empty() || ring.stroke.alpha == 0U) return;
+    if (target.empty() || ring.stroke.alpha == 0U) {
+        return;
+    }
     const double width = std::max(finite_or_zero(ring.stroke_width), minimum_canvas_focus_width);
     const double reach = canvas_focus_gap + width / 2.0;
     const Rect around = outset_rect(target, reach);
@@ -908,18 +1034,26 @@ void paint_canvas_focus(Painter& painter, const CanvasLook& look, Rect target, d
 void paint_canvas_overview(Painter& painter, const CanvasLook& look, std::span<const Rect> bodies,
                            CanvasNodeState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_node_state_count || bodies.empty()) return;
+    if (index >= canvas_node_state_count || bodies.empty()) {
+        return;
+    }
     const Color fill = look.nodes[index].fill;
-    if (fill.alpha == 0U) return;
+    if (fill.alpha == 0U) {
+        return;
+    }
     painter.fill_rects(bodies, fill);
 }
 
 void paint_canvas_node_title(Painter& painter, const CanvasLook& look, Rect band, Point baseline,
                              std::string_view text, FontSpec font, CanvasNodeState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_node_state_count || text.empty() || band.empty()) return;
+    if (index >= canvas_node_state_count || text.empty() || band.empty()) {
+        return;
+    }
     const Color ink = look.titles[index];
-    if (ink.alpha == 0U) return;
+    if (ink.alpha == 0U) {
+        return;
+    }
     painter.save();
     painter.clip_rect(band);
     painter.draw_text_utf8(baseline, text, font, ink);
@@ -929,15 +1063,21 @@ void paint_canvas_node_title(Painter& painter, const CanvasLook& look, Rect band
 void paint_canvas_port_label(Painter& painter, const CanvasLook& look, Point baseline, std::string_view text,
                              FontSpec font, CanvasPortState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_port_state_count || text.empty()) return;
+    if (index >= canvas_port_state_count || text.empty()) {
+        return;
+    }
     const Color ink = look.port_labels[index];
-    if (ink.alpha == 0U) return;
+    if (ink.alpha == 0U) {
+        return;
+    }
     painter.draw_text_utf8(baseline, text, font, ink);
 }
 
 void paint_canvas_knife(Painter& painter, const CanvasLook& look, std::span<const Point> points) {
     const CanvasLine& line = look.knife;
-    if (points.size() < 2U || line.colour.alpha == 0U || !(line.width > 0.0)) return;
+    if (points.size() < 2U || line.colour.alpha == 0U || !(line.width > 0.0)) {
+        return;
+    }
     const StrokeStyle stroke = canvas_stroke(line.colour, line.width, line.dash, line.gap);
     painter.stroke_polyline(points, stroke);
 }
@@ -945,7 +1085,9 @@ void paint_canvas_knife(Painter& painter, const CanvasLook& look, std::span<cons
 void paint_canvas_link_preview(Painter& painter, const CanvasLook& look, std::span<const Point> points,
                                CanvasPreviewState state) {
     const std::size_t index = static_cast<std::size_t>(state);
-    if (index >= canvas_preview_state_count || points.size() < 2U) return;
+    if (index >= canvas_preview_state_count || points.size() < 2U) {
+        return;
+    }
     const CanvasLine& line = look.link_previews[index];
     const bool haloed = line.halo.alpha > 0U && line.halo_width > 0.0;
     if (haloed) {
@@ -953,7 +1095,9 @@ void paint_canvas_link_preview(Painter& painter, const CanvasLook& look, std::sp
         const StrokeStyle halo = canvas_stroke(line.halo, halo_width, 0.0, 0.0);
         painter.stroke_polyline(points, halo);
     }
-    if (line.colour.alpha == 0U || !(line.width > 0.0)) return;
+    if (line.colour.alpha == 0U || !(line.width > 0.0)) {
+        return;
+    }
     const StrokeStyle stroke = canvas_stroke(line.colour, line.width, line.dash, line.gap);
     painter.stroke_polyline(points, stroke);
 }

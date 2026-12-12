@@ -39,7 +39,9 @@ bool cancels(const KeyEvent& event) noexcept {
 }
 
 Point grab_of(Rect source, Point press) noexcept {
-    if (source.width <= 0.0 || source.height <= 0.0) return {0.5, 0.5};
+    if (source.width <= 0.0 || source.height <= 0.0) {
+        return {0.5, 0.5};
+    }
     const Point grab{std::clamp((press.x - source.x) / source.width, 0.0, 1.0),
                      std::clamp((press.y - source.y) / source.height, 0.0, 1.0)};
     return grab;

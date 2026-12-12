@@ -24,7 +24,9 @@ void MaterialPanel::on_attached_to_window() {
 
 void MaterialPanel::validate_window_images(
     const SurfaceMaterial& recipe) const {
-    if (window() == nullptr) return;
+    if (window() == nullptr) {
+        return;
+    }
     // The fills, then the mask's layers (E9.6).
     std::vector<const MaterialFillLayer*> layers{};
     layers.reserve(recipe.fills.size() + recipe.masks.size());
@@ -32,7 +34,9 @@ void MaterialPanel::validate_window_images(
     for (const MaterialMaskLayer& mask : recipe.masks) layers.push_back(&mask.source);
     for (const MaterialFillLayer* layer : layers) {
         const MaterialFillLayer& fill = *layer;
-        if (fill.kind != MaterialFillKind::image) continue;
+        if (fill.kind != MaterialFillKind::image) {
+            continue;
+        }
         const stxlib::Optional<ImageResourceView> resource = (*window()).image_resources().find(fill.image);
         if (resource.absent() ||
             static_cast<double>(((*resource.value())).metadata.width) !=
@@ -48,7 +52,9 @@ void MaterialPanel::validate_window_images(
 void MaterialPanel::on_paint(Painter& painter, Rect) {
     const Rect arranged = committed_arranged_bounds();
     const Rect bounds{0.0, 0.0, arranged.width, arranged.height};
-    if (bounds.empty()) return;
+    if (bounds.empty()) {
+        return;
+    }
 
     paint_surface_material(painter, bounds, material.read());
 }
@@ -102,7 +108,9 @@ void MaterialPanel::append_interactions(std::vector<InteractionDeclaration>& int
 
 void MaterialPanel::prepare_write(const decltype(material)&, SurfaceMaterial& incoming) {
     require_mutable();
-    if (!valid_surface_material(incoming)) throw std::invalid_argument("material recipe is invalid or unbounded");
+    if (!valid_surface_material(incoming)) {
+        throw std::invalid_argument("material recipe is invalid or unbounded");
+    }
     validate_window_images(incoming);
 }
 

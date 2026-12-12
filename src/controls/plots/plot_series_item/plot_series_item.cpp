@@ -32,15 +32,21 @@ std::shared_ptr<const PropertyEnumDescriptor> plot_series_kind_enum() {
 bool never_decreases(std::span<const double> xs) noexcept {
     double previous = -std::numeric_limits<double>::infinity();
     for (const double x : xs) {
-        if (std::isnan(x)) continue;
-        if (x < previous) return false;
+        if (std::isnan(x)) {
+            continue;
+        }
+        if (x < previous) {
+            return false;
+        }
         previous = x;
     }
     return true;
 }
 
 void require_equal_lengths(std::span<const double> xs, std::span<const double> ys) {
-    if (xs.size() != ys.size()) throw std::invalid_argument("PlotSeriesItem x and y counts differ");
+    if (xs.size() != ys.size()) {
+        throw std::invalid_argument("PlotSeriesItem x and y counts differ");
+    }
 }
 
 } // namespace
@@ -128,7 +134,9 @@ void PlotSeriesItem::make_ring(std::size_t capacity) {
 
 void PlotSeriesItem::use_ring(std::size_t capacity) {
     require_mutable();
-    if (capacity < 2U) throw std::invalid_argument("PlotSeriesItem ring capacity must be at least 2");
+    if (capacity < 2U) {
+        throw std::invalid_argument("PlotSeriesItem ring capacity must be at least 2");
+    }
     make_ring(capacity);
     notify_data_changed();
 }
@@ -224,11 +232,17 @@ void PlotSeriesItem::update_pyramid(std::size_t previous) {
 }
 
 bool PlotSeriesItem::run_signal_frame(const plots::SignalFrame& frame, plots::SignalSink& sink) {
-    if (signal_.absent()) return false;
-    if (xs_.mode() != plots::SeriesMode::ring) make_ring(signal_ring_capacity);
+    if (signal_.absent()) {
+        return false;
+    }
+    if (xs_.mode() != plots::SeriesMode::ring) {
+        make_ring(signal_ring_capacity);
+    }
     sink.clear();
     plots::run_signal((*signal_.value()), frame, sink);
-    if (sink.count == 0U) return false;
+    if (sink.count == 0U) {
+        return false;
+    }
     const std::span<const double> times(sink.times.data(), sink.count);
     const std::span<const double> values(sink.values.data(), sink.count);
     // Both columns take the block or neither does (A-gf-controls-10-F3): a
@@ -245,8 +259,12 @@ bool PlotSeriesItem::run_signal_frame(const plots::SignalFrame& frame, plots::Si
 }
 
 std::size_t PlotSeriesItem::consume_channel(std::span<double> scratch) {
-    if (!channel_) return 0U;
-    if (xs_.mode() != plots::SeriesMode::ring) make_ring((*channel_).capacity());
+    if (!channel_) {
+        return 0U;
+    }
+    if (xs_.mode() != plots::SeriesMode::ring) {
+        make_ring((*channel_).capacity());
+    }
     std::array<plots::SeriesColumn<double>*, 2> columns{&xs_, &ys_};
     const std::size_t taken = (*channel_).consume(columns, scratch);
     if (taken != 0U) {
@@ -276,7 +294,9 @@ SemanticDescriptor PlotSeriesItem::semantic_descriptor() const {
 void PlotSeriesItem::notify_plot() {
     revision_ = revision_ + 1U;
     const Control::Ptr owner = parent();
-    if (owner) (*owner).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    if (owner) {
+        (*owner).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    }
 }
 
 void PlotSeriesItem::notify_data_changed() {
@@ -306,7 +326,9 @@ void PlotSeriesItem::written(const decltype(label)&) {
 // refused whole.
 void PlotSeriesItem::prepare_write(const decltype(source)&, std::string& incoming) {
     require_mutable();
-    if (incoming.empty()) return;
+    if (incoming.empty()) {
+        return;
+    }
     plots::SignalProgram program{};
     const plots::SignalParseOutcome outcome = plots::parse_signal_source(incoming, program);
     if (outcome != plots::SignalParseOutcome::parsed) {

@@ -10,7 +10,9 @@
 namespace gui_forms::detail::mask_native {
 void resize_native_glyphs(NativeGlyphBuffer& glyphs, const std::size_t count) {
     constexpr std::size_t maximum_glyphs = 65536;
-    if (count > maximum_glyphs) throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+    if (count > maximum_glyphs) {
+        throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+    }
     if (count > glyphs.capacity()) {
         std::size_t capacity = count;
         if (glyphs.capacity() != 0) {
@@ -18,7 +20,9 @@ void resize_native_glyphs(NativeGlyphBuffer& glyphs, const std::size_t count) {
             capacity = std::max(count, grown);
         }
         glyphs.reserve(capacity);
-        if (glyphs.capacity() > maximum_glyphs) throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+        if (glyphs.capacity() > maximum_glyphs) {
+            throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+        }
     }
     glyphs.resize(count);
 }
@@ -32,8 +36,11 @@ std::size_t cluster_at(const std::span<const NativeCluster> clusters, const std:
     std::size_t last = clusters.size();
     while (first < last) {
         const std::size_t middle = first + (last - first) / 2U;
-        if (clusters[middle].end <= offset) first = middle + 1U;
-        else last = middle;
+        if (clusters[middle].end <= offset) {
+            first = middle + 1U;
+        } else {
+            last = middle;
+        }
     }
     return first;
 }
@@ -47,7 +54,9 @@ NativeParagraph::NativeParagraph(const std::shared_ptr<MaskLedger>& ledger, Nati
       run_characters_(MaskAllocator<std::uint32_t>(ledger, MaskResource::workspace)),
       run_clusters_(MaskAllocator<std::uint32_t>(ledger, MaskResource::workspace)), ledger_(ledger) {
     const GraphemeStorageRequirement requirement = grapheme_storage_requirement(text);
-    if (requirement.status != GraphemeStorageStatus::success) throw NativeFailure(TextMaskStatus::invalid_input);
+    if (requirement.status != GraphemeStorageStatus::success) {
+        throw NativeFailure(TextMaskStatus::invalid_input);
+    }
     {
         // Existing bounded grapheme code exposes its exact controlled peak.
         // Keep that peak reserved while its temporary arrays and returned owner
@@ -56,17 +65,25 @@ NativeParagraph::NativeParagraph(const std::shared_ptr<MaskLedger>& ledger, Nati
         grapheme_reservation.reserve(ledger, MaskResource::workspace, requirement.peak_bytes);
         GraphemeBoundaryBuffer boundaries{};
         const GraphemeStorageStatus status = bounded_grapheme_boundaries(text, requirement.peak_bytes, boundaries);
-        if (status == GraphemeStorageStatus::resource_failure) throw std::bad_alloc{};
-        if (status != GraphemeStorageStatus::success) throw MaskLimitFailure(TextMaskLimit::workspace);
+        if (status == GraphemeStorageStatus::resource_failure) {
+            throw std::bad_alloc{};
+        }
+        if (status != GraphemeStorageStatus::success) {
+            throw MaskLimitFailure(TextMaskLimit::workspace);
+        }
         const std::span<const std::size_t> source = boundaries.boundaries();
         edges_.resize(source.size());
         std::copy(source.begin(), source.end(), edges_.begin());
     }
-    if (text.empty()) return;
+    if (text.empty()) {
+        return;
+    }
     clusters_.resize(edges_.size() - 1U);
     const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(text.data(), text.size());
     const stxlib::TextView* const view = validated.value();
-    if (view == nullptr) throw NativeFailure(TextMaskStatus::invalid_input);
+    if (view == nullptr) {
+        throw NativeFailure(TextMaskStatus::invalid_input);
+    }
     try {
         // One analysis gives the levels and the script runs. The content
         // holds no line feed; another paragraph separator inside it ends
@@ -75,7 +92,9 @@ NativeParagraph::NativeParagraph(const std::shared_ptr<MaskLedger>& ledger, Nati
             *view, 0U, stxlib::textlayout::BaseDirection::automatic_left_to_right, paragraph_);
         charge_analysis();
         if (analysed.failed()) {
-            if ((*analysed.error()).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc{};
+            if ((*analysed.error()).kind() == stxlib::ErrorKind::out_of_memory) {
+                throw std::bad_alloc{};
+            }
             throw NativeFailure(TextMaskStatus::native_failure);
         }
         if (static_cast<std::size_t>(paragraph_.length()) != text.size()) {
@@ -117,7 +136,9 @@ void NativeParagraph::release() noexcept {
 void NativeParagraph::charge_analysis() {
     const std::size_t held =
         static_cast<std::size_t>(paragraph_.bytes_held()) + static_cast<std::size_t>(line_.bytes_held());
-    if (held == charged_bytes_) return;
+    if (held == charged_bytes_) {
+        return;
+    }
     analysis_charge_.reset();
     charged_bytes_ = 0;
     analysis_charge_.acquire(ledger_, MaskResource::workspace, held);
@@ -166,16 +187,22 @@ void NativeParagraph::append_run(const std::size_t line_begin, const std::size_t
     const stxlib::OperationStatus shaped = face.shaper.shape(run, run_glyphs_);
     if (shaped.failed()) {
         const stxlib::ErrorRecord* const record = shaped.error();
-        if (record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc{};
+        if (record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc{};
+        }
         throw NativeFailure(TextMaskStatus::native_failure);
     }
     const std::size_t count = run_glyphs_.count();
-    if (count > 65536U - shape.glyph_count) throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+    if (count > 65536U - shape.glyph_count) {
+        throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+    }
     resize_native_glyphs(output, shape.glyph_count + count);
     double pen = shape.advance;
     for (std::size_t index = 0; index < count; ++index) {
         const stxlib::glyphs::ShapedGlyph& info = run_glyphs_[index];
-        if (info.glyph == 0) throw NativeFailure(TextMaskStatus::missing_font_coverage);
+        if (info.glyph == 0) {
+            throw NativeFailure(TextMaskStatus::missing_font_coverage);
+        }
         if (info.glyph >= (*face.font).glyph_count ||
             info.cluster < run_begin - line_begin || info.cluster >= run_end - line_begin) {
             throw NativeFailure(TextMaskStatus::native_failure);
@@ -187,7 +214,9 @@ void NativeParagraph::append_run(const std::size_t line_begin, const std::size_t
         glyph.x = pen + static_cast<double>(info.x_offset) / 64.0;
         glyph.y = -static_cast<double>(info.y_offset) / 64.0;
         glyph.advance = static_cast<double>(info.x_advance) / 64.0;
-        if (info.y_advance != 0 || glyph.advance < 0.0) throw NativeFailure(TextMaskStatus::unsupported_profile);
+        if (info.y_advance != 0 || glyph.advance < 0.0) {
+            throw NativeFailure(TextMaskStatus::unsupported_profile);
+        }
         pen += glyph.advance;
         ++shape.glyph_count;
     }
@@ -198,18 +227,24 @@ void NativeParagraph::append_run(const std::size_t line_begin, const std::size_t
 
 NativeShape NativeParagraph::shape(const std::size_t begin, const std::size_t end,
     NativeGlyphBuffer& output) {
-    if (begin > end || end > text_.size()) throw NativeFailure(TextMaskStatus::invalid_input);
+    if (begin > end || end > text_.size()) {
+        throw NativeFailure(TextMaskStatus::invalid_input);
+    }
     NativeShape result{};
     output.clear();
     result.ascent = fonts_.faces[fonts_.primary].ascent;
     result.descent = fonts_.faces[fonts_.primary].descent;
-    if (begin == end) return result;
+    if (begin == end) {
+        return result;
+    }
     // The line's levels after L1 and its runs in visual order; the line
     // analysis is reused from trial to trial.
     const stxlib::OperationStatus lined = stxlib::textlayout::analyse_line(paragraph_, begin, end - begin, line_);
     charge_analysis();
     if (lined.failed()) {
-        if ((*lined.error()).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc{};
+        if ((*lined.error()).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc{};
+        }
         throw NativeFailure(TextMaskStatus::native_failure);
     }
     const stxlib::View<stxlib::textlayout::BidiRun> runs = line_.runs();
@@ -228,7 +263,9 @@ NativeShape NativeParagraph::shape(const std::size_t begin, const std::size_t en
             std::size_t first = cluster_at(clusters, run_offset);
             while (first < clusters.size() && clusters[first].begin < run_end) {
                 std::size_t last = first + 1U;
-                while (last < clusters.size() && clusters[last].begin < run_end && same_cluster_run(clusters[first], clusters[last])) ++last;
+                while (last < clusters.size() && clusters[last].begin < run_end && same_cluster_run(clusters[first], clusters[last])) {
+                    ++last;
+                }
                 const std::size_t segment_begin = std::max(run_offset, clusters[first].begin);
                 const std::size_t segment_end = std::min(run_end, clusters[last - 1U].end);
                 append_run(begin, end, segment_begin, segment_end, clusters[first], false, output, result);
@@ -238,7 +275,9 @@ NativeShape NativeParagraph::shape(const std::size_t begin, const std::size_t en
             std::size_t last = cluster_at(clusters, run_end - 1U) + 1U;
             while (last != 0 && clusters[last - 1U].end > run_offset) {
                 std::size_t first = last - 1U;
-                while (first != 0 && clusters[first - 1U].end > run_offset && same_cluster_run(clusters[last - 1U], clusters[first - 1U])) --first;
+                while (first != 0 && clusters[first - 1U].end > run_offset && same_cluster_run(clusters[last - 1U], clusters[first - 1U])) {
+                    --first;
+                }
                 const std::size_t segment_begin = std::max(run_offset, clusters[first].begin);
                 const std::size_t segment_end = std::min(run_end, clusters[last - 1U].end);
                 append_run(begin, end, segment_begin, segment_end, clusters[first], true, output, result);
@@ -246,7 +285,9 @@ NativeShape NativeParagraph::shape(const std::size_t begin, const std::size_t en
             }
         }
     }
-    if (!std::isfinite(result.advance)) throw NativeFailure(TextMaskStatus::native_failure);
+    if (!std::isfinite(result.advance)) {
+        throw NativeFailure(TextMaskStatus::native_failure);
+    }
     return result;
 }
 } // namespace gui_forms::detail::mask_native

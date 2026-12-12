@@ -27,15 +27,21 @@ DockLayout::DockLayout() {
 }
 
 bool DockLayout::register_panel(const DockPanelDescriptor& descriptor) {
-    if (descriptor.id.value.empty()) return false;
-    if (find_descriptor(descriptor.id) != nullptr) return false;
+    if (descriptor.id.value.empty()) {
+        return false;
+    }
+    if (find_descriptor(descriptor.id) != nullptr) {
+        return false;
+    }
     descriptors_.push_back(descriptor);
     return true;
 }
 
 bool DockLayout::update_panel(const DockPanelDescriptor& descriptor) {
     for (DockPanelDescriptor& existing : descriptors_) {
-        if (!(existing.id == descriptor.id)) continue;
+        if (!(existing.id == descriptor.id)) {
+            continue;
+        }
         existing = descriptor;
         return true;
     }
@@ -77,17 +83,25 @@ void DockLayout::set_application_version(std::uint32_t version) noexcept {
 // allow, where the current state had it elsewhere; none when there is none.
 stxlib::Optional<DockPanelId> DockLayout::side_refusal(const DockLayoutState& after) const {
     for (const DockNode& node : after.nodes) {
-        if (node.kind != DockNodeKind::tool_stack || node.panels.empty()) continue;
+        if (node.kind != DockNodeKind::tool_stack || node.panels.empty()) {
+            continue;
+        }
         const DockNodePlace place = detail::dock_place_of(after, node.id);
         const bool sided = place.region == DockRegion::main_tools || place.region == DockRegion::auto_hidden;
-        if (!sided || !place.side) continue;
+        if (!sided || !place.side) {
+            continue;
+        }
         for (const DockPanelId& panel : node.panels) {
             const DockPanelDescriptor* const descriptor = find_descriptor(panel);
-            if (descriptor == nullptr || (*descriptor).allowed.allows_side(*place.side)) continue;
+            if (descriptor == nullptr || (*descriptor).allowed.allows_side(*place.side)) {
+                continue;
+            }
             const DockPanelLocation before = detail::locate_dock_panel(state_, panel);
             if (!(before.stack == DockNodeId{})) {
                 const DockNodePlace was = detail::dock_place_of(state_, before.stack);
-                if (was.region == place.region && was.side == place.side) continue;
+                if (was.region == place.region && was.side == place.side) {
+                    continue;
+                }
             }
             return stxlib::Optional<DockPanelId>::of(panel);
         }
@@ -163,12 +177,16 @@ DockTransactionResult DockLayout::apply(const DockTransaction& transaction) {
     }
     DockLayoutState scratch = state_;
     DockTransactionResult result = run(transaction, scratch);
-    if (!result.applied) return result;
+    if (!result.applied) {
+        return result;
+    }
     // Unknown fields of elements the transaction removed go with them.
     detail::prune_unknown_fields(scratch, result.dropped_unknown_fields);
     bool frames_only = true;
     for (const DockEdit& edit : transaction.edits) {
-        if (edit.kind != DockEditKind::set_floating_frame) frames_only = false;
+        if (edit.kind != DockEditKind::set_floating_frame) {
+            frames_only = false;
+        }
     }
     commit(std::move(scratch), transaction.origin, transaction.edits.size(), false, frames_only);
     result.generation = generation_;
@@ -202,19 +220,25 @@ DockPanelLocation DockLayout::locate(const DockPanelId& panel) const {
 
 DockNodeId DockLayout::document_area() const noexcept {
     for (const DockNode& node : state_.nodes) {
-        if (node.kind == DockNodeKind::document_area) return node.id;
+        if (node.kind == DockNodeKind::document_area) {
+            return node.id;
+        }
     }
     return DockNodeId{};
 }
 
 stxlib::Optional<DockNodeId> DockLayout::pin_owner(const DockPanelId& panel) const {
     const DockPanelLocation location = locate(panel);
-    if (location.stack == DockNodeId{}) return stxlib::Optional<DockNodeId>::none();
+    if (location.stack == DockNodeId{}) {
+        return stxlib::Optional<DockNodeId>::none();
+    }
     const DockNodePlace place = detail::dock_place_of(state_, location.stack);
     const bool pinned_out = place.region == DockRegion::auto_hidden;
     const DockNode& stack = *find_node(location.stack);
     const bool docked_tool = place.region == DockRegion::main_tools && stack.kind == DockNodeKind::tool_stack;
-    if (!pinned_out && !docked_tool) return stxlib::Optional<DockNodeId>::none();
+    if (!pinned_out && !docked_tool) {
+        return stxlib::Optional<DockNodeId>::none();
+    }
     const stxlib::Optional<DockNodeId> owner = stxlib::Optional<DockNodeId>::of(location.stack);
     return owner;
 }
@@ -225,10 +249,14 @@ void DockLayout::collect_pinnable_items(std::vector<DockNodeId>& out) const {
     detail::collect_dock_subtree(state_, state_.main_root, order);
     for (const DockNodeId id : order) {
         const DockNode& node = *find_node(id);
-        if (node.kind != DockNodeKind::tool_stack) continue;
+        if (node.kind != DockNodeKind::tool_stack) {
+            continue;
+        }
         out.push_back(id);
     }
-    for (const DockAutoHideEntry& entry : state_.auto_hidden) out.push_back(entry.stack);
+    for (const DockAutoHideEntry& entry : state_.auto_hidden) {
+        out.push_back(entry.stack);
+    }
 }
 
 void DockLayout::collect_visible_panels(std::vector<DockVisiblePanel>& out) const {
@@ -247,7 +275,9 @@ void DockLayout::collect_visible_panels(std::vector<DockVisiblePanel>& out) cons
     }
     for (std::size_t position = 0; position < order.size(); ++position) {
         const DockNode& node = *find_node(order[position]);
-        if (!detail::is_dock_stack(node.kind)) continue;
+        if (!detail::is_dock_stack(node.kind)) {
+            continue;
+        }
         for (std::size_t index = 0; index < node.panels.size(); ++index) {
             DockVisiblePanel visible{};
             visible.panel = node.panels[index];
@@ -271,18 +301,24 @@ DockInvariantResult DockLayout::check_invariants() const {
 Size DockLayout::minimum_size(DockNodeId node_id, double seam) const {
     Size minimum{};
     const DockNode* node = find_node(node_id);
-    if (node == nullptr) return minimum;
+    if (node == nullptr) {
+        return minimum;
+    }
     if (detail::is_dock_stack((*node).kind)) {
         for (const DockPanelId& panel : (*node).panels) {
             const DockPanelDescriptor* descriptor = find_descriptor(panel);
-            if (descriptor == nullptr) continue;
+            if (descriptor == nullptr) {
+                continue;
+            }
             minimum.width = std::max(minimum.width, (*descriptor).minimum_size.width);
             minimum.height = std::max(minimum.height, (*descriptor).minimum_size.height);
         }
         return minimum;
     }
     if ((*node).kind == DockNodeKind::document_area) {
-        if ((*node).first == DockNodeId{}) return minimum;
+        if ((*node).first == DockNodeId{}) {
+            return minimum;
+        }
         const Size content = minimum_size((*node).first, seam);
         return content;
     }
@@ -311,7 +347,9 @@ void DockLayout::arrange(DockNodeId root, Rect bounds, double seam, std::vector<
         DockArrangedNode current = pending.back();
         pending.pop_back();
         const DockNode* node = find_node(current.node);
-        if (node == nullptr) continue;
+        if (node == nullptr) {
+            continue;
+        }
         if ((*node).kind == DockNodeKind::document_area) {
             out.push_back(current);
             if (!((*node).first == DockNodeId{})) {

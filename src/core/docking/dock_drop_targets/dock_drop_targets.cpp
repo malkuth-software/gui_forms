@@ -102,7 +102,9 @@ Rect dock_drop_highlight(Rect bounds, DockDropZone zone, bool edge) noexcept {
 }
 
 DockDropZone dock_zone_at(Rect pane, Point point) noexcept {
-    if (pane.width <= 0.0 || pane.height <= 0.0) return DockDropZone::center;
+    if (pane.width <= 0.0 || pane.height <= 0.0) {
+        return DockDropZone::center;
+    }
     const double across = (point.x - pane.x) / pane.width;
     const double down = (point.y - pane.y) / pane.height;
     // The nearest edge, as a fraction of the pane; ties go to the first in
@@ -121,14 +123,18 @@ DockDropZone dock_zone_at(Rect pane, Point point) noexcept {
         nearest = DockDropZone::bottom;
         distance = 1.0 - down;
     }
-    if (distance > DockDropMetrics::side_band) return DockDropZone::center;
+    if (distance > DockDropMetrics::side_band) {
+        return DockDropZone::center;
+    }
     return nearest;
 }
 
 DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> panes, double scale,
                           DockDropEdges edges) noexcept {
     DockDropHit hit{};
-    if (!site.contains(point)) return hit;
+    if (!site.contains(point)) {
+        return hit;
+    }
     hit.over_site = true;
     if (edges == DockDropEdges::global) {
         const std::array<Rect, dock_drop_zone_count> edge_tiles = dock_edge_tiles(site, scale);
@@ -142,10 +148,18 @@ DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> 
         // band.
         const double band = DockDropMetrics::edge_band * scale;
         std::optional<DockDropZone> banded{};
-        if (point.y >= site.y + site.height - band) banded = DockDropZone::bottom;
-        if (point.y < site.y + band) banded = DockDropZone::top;
-        if (point.x >= site.x + site.width - band) banded = DockDropZone::right;
-        if (point.x < site.x + band) banded = DockDropZone::left;
+        if (point.y >= site.y + site.height - band) {
+            banded = DockDropZone::bottom;
+        }
+        if (point.y < site.y + band) {
+            banded = DockDropZone::top;
+        }
+        if (point.x >= site.x + site.width - band) {
+            banded = DockDropZone::right;
+        }
+        if (point.x < site.x + band) {
+            banded = DockDropZone::left;
+        }
         if (banded) {
             hit.edge = true;
             hit.zone = *banded;
@@ -154,7 +168,9 @@ DockDropHit hit_dock_drop(Point point, Rect site, std::span<const DockDropPane> 
     }
     for (std::size_t index = 0; index < panes.size(); ++index) {
         const Rect bounds = panes[index].bounds;
-        if (!bounds.contains(point)) continue;
+        if (!bounds.contains(point)) {
+            continue;
+        }
         hit.pane.set(index);
         hit.zone = dock_zone_at(bounds, point);
         const std::array<Rect, dock_drop_zone_count> tiles = dock_cross_tiles(bounds, scale);
@@ -198,7 +214,9 @@ void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject
                 accepted = layout.check(trial).applied;
                 area = pane.area_bounds;
             }
-            if (!accepted) continue;
+            if (!accepted) {
+                continue;
+            }
             DockDropTarget target{};
             target.kind = DockDropTargetKind::pane;
             target.pane = pane.node;
@@ -211,7 +229,9 @@ void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject
     if (edges == DockDropEdges::none) return;
     for (const DockDropZone zone : edge_order) {
         trial.edits[0] = dock_drop_edit(subject, DockDropTargetKind::edge, DockNodeId{}, zone);
-        if (!layout.check(trial).applied) continue;
+        if (!layout.check(trial).applied) {
+            continue;
+        }
         DockDropTarget target{};
         target.kind = DockDropTargetKind::edge;
         target.zone = zone;
@@ -224,22 +244,32 @@ void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject
 stxlib::Optional<std::size_t> find_dock_drop_target(std::span<const DockDropTarget> targets,
                                                  std::span<const DockDropPane> panes,
                                                  const DockDropHit& hit) noexcept {
-    if (!hit.over_site) return stxlib::Optional<std::size_t>::none();
-    if (!hit.edge && hit.pane.absent()) return stxlib::Optional<std::size_t>::none();
+    if (!hit.over_site) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (!hit.edge && hit.pane.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     // An edge hit looks only for the zone's edge target; a pane hit only for
     // the zone's target on that pane.
     if (hit.edge) {
         for (std::size_t index = 0; index < targets.size(); ++index) {
             const DockDropTarget& target = targets[index];
-            if (target.zone == hit.zone && target.kind == DockDropTargetKind::edge) return stxlib::Optional<std::size_t>::of(index);
+            if (target.zone == hit.zone && target.kind == DockDropTargetKind::edge) {
+                return stxlib::Optional<std::size_t>::of(index);
+            }
         }
         return stxlib::Optional<std::size_t>::none();
     }
-    if ((*hit.pane.value()) >= panes.size()) return stxlib::Optional<std::size_t>::none();
+    if ((*hit.pane.value()) >= panes.size()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const DockNodeId pane = panes[(*hit.pane.value())].node;
     for (std::size_t index = 0; index < targets.size(); ++index) {
         const DockDropTarget& target = targets[index];
-        if (target.zone == hit.zone && target.kind == DockDropTargetKind::pane && target.pane == pane) return stxlib::Optional<std::size_t>::of(index);
+        if (target.zone == hit.zone && target.kind == DockDropTargetKind::pane && target.pane == pane) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }

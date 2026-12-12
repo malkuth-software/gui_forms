@@ -95,7 +95,9 @@ void Wizard::initialize_control_tree() {
 }
 
 Wizard::~Wizard() {
-    for (SubscriptionToken& token : tokens_) token.disconnect();
+    for (SubscriptionToken& token : tokens_) {
+        token.disconnect();
+    }
 }
 
 bool Wizard::internal_child(const Control& child) const noexcept {
@@ -110,14 +112,18 @@ std::vector<std::shared_ptr<WizardPage>> Wizard::pages() const {
     found.reserve(children.size());
     for (const Control::Ptr& child : children) {
         std::shared_ptr<WizardPage> page = std::dynamic_pointer_cast<WizardPage>(child);
-        if (page) found.push_back(std::move(page));
+        if (page) {
+            found.push_back(std::move(page));
+        }
     }
     return found;
 }
 
 std::shared_ptr<WizardPage> Wizard::page(std::size_t index) const {
     const std::vector<std::shared_ptr<WizardPage>> found = pages();
-    if (index >= found.size()) return {};
+    if (index >= found.size()) {
+        return {};
+    }
     return found[index];
 }
 
@@ -140,23 +146,33 @@ bool Wizard::go_to(std::uint32_t index) {
     require_mutable();
     const std::size_t count = page_count();
     const std::uint32_t from = current_page.read();
-    if (index >= count || index == from) return false;
+    if (index >= count || index == from) {
+        return false;
+    }
     WizardPageChangingEvent request{from, index, false};
     // A handler may drop the wizard's last other reference, or add and
     // remove pages: the wizard stays alive and the target is checked again
     // before it is written (A-gf-controls-14-F8).
     const Control::Ptr lifetime = weak_from_this().lock();
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     page_changing_, request)) return false;
-    if (request.cancel || !is_alive() || current_page.read() != from) return false;
-    if (index >= page_count()) return false;
+                                     page_changing_, request)) {
+        return false;
+    }
+    if (request.cancel || !is_alive() || current_page.read() != from) {
+        return false;
+    }
+    if (index >= page_count()) {
+        return false;
+    }
     current_page = index;
     return true;
 }
 
 bool Wizard::go_next() {
     require_mutable();
-    if (!can_go_next()) return false;
+    if (!can_go_next()) {
+        return false;
+    }
     const std::size_t count = page_count();
     if (static_cast<std::size_t>(current_page.read()) + 1U >= count) {
         gui_forms::detail::call_out_last(finished_);
@@ -168,7 +184,9 @@ bool Wizard::go_next() {
 
 bool Wizard::go_back() {
     require_mutable();
-    if (!can_go_back()) return false;
+    if (!can_go_back()) {
+        return false;
+    }
     const bool moved = go_to(current_page.read() - 1U);
     return moved;
 }
@@ -191,7 +209,9 @@ void Wizard::on_cancel(ButtonBase&) {
 }
 
 void Wizard::on_step_clicked(std::size_t step) {
-    if (step < current_page.read()) static_cast<void>(go_to(static_cast<std::uint32_t>(step)));
+    if (step < current_page.read()) {
+        static_cast<void>(go_to(static_cast<std::uint32_t>(step)));
+    }
 }
 
 void Wizard::on_page_updated(WizardPage&) {
@@ -209,20 +229,32 @@ void Wizard::sync() {
         names.push_back(shown.title.read());
         set_child_layout_collapsed(found[index], index != current);
     }
-    if (names != (*indicator_).steps()) (*indicator_).set_steps(std::move(names));
+    if (names != (*indicator_).steps()) {
+        (*indicator_).set_steps(std::move(names));
+    }
     if ((*indicator_).current_step.read() != current && current < std::max<std::size_t>(1U, found.size())) {
         (*indicator_).current_step = current;
     }
     set_child_layout_collapsed(indicator_, !show_step_indicator.read());
     const bool last = static_cast<std::size_t>(current) + 1U >= found.size();
     const std::string& advance_text = last ? finish_text.read() : next_text.read();
-    if ((*next_).text.read() != advance_text) (*next_).text = advance_text;
-    if ((*back_).text.read() != back_text.read()) (*back_).text = back_text.read();
-    if ((*cancel_).text.read() != cancel_text.read()) (*cancel_).text = cancel_text.read();
+    if ((*next_).text.read() != advance_text) {
+        (*next_).text = advance_text;
+    }
+    if ((*back_).text.read() != back_text.read()) {
+        (*back_).text = back_text.read();
+    }
+    if ((*cancel_).text.read() != cancel_text.read()) {
+        (*cancel_).text = cancel_text.read();
+    }
     const bool back_enabled = can_go_back();
-    if ((*back_).enabled.read() != back_enabled) (*back_).enabled = back_enabled;
+    if ((*back_).enabled.read() != back_enabled) {
+        (*back_).enabled = back_enabled;
+    }
     const bool next_enabled = can_go_next();
-    if ((*next_).enabled.read() != next_enabled) (*next_).enabled = next_enabled;
+    if ((*next_).enabled.read() != next_enabled) {
+        (*next_).enabled = next_enabled;
+    }
 }
 
 FontSpec Wizard::heading_font() const noexcept {
@@ -298,7 +330,9 @@ void Wizard::arrange(Rect final_bounds) {
     next_size_ = Size{std::max(minimum_button_width, std::ceil(next_wanted.width)), row_height};
     cancel_size_ = Size{std::max(minimum_button_width, std::ceil(cancel_wanted.width)), row_height};
     const Placement placed = placement(Size{final_bounds.width, final_bounds.height});
-    if (show_step_indicator.read()) set_child_layout(indicator_, placed.indicator);
+    if (show_step_indicator.read()) {
+        set_child_layout(indicator_, placed.indicator);
+    }
     set_child_layout(back_, placed.back);
     set_child_layout(next_, placed.next);
     set_child_layout(cancel_, placed.cancel);
@@ -347,7 +381,9 @@ void Wizard::on_paint(Painter& painter, Rect) {
 }
 
 void Wizard::on_key_bubble(KeyEvent& event) {
-    if (event.action != KeyAction::down || event.modifiers != Modifier::none) return;
+    if (event.action != KeyAction::down || event.modifiers != Modifier::none) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::enter) {
         event.handled = true;
         static_cast<void>(go_next());
@@ -362,9 +398,13 @@ SemanticDescriptor Wizard::semantic_descriptor() const {
     descriptor.role = SemanticRole::group;
     const std::shared_ptr<WizardPage> shown = page(current_page.read());
     descriptor.name = accessible_name.read();
-    if (descriptor.name.empty() && shown) descriptor.name = (*shown).title.read();
+    if (descriptor.name.empty() && shown) {
+        descriptor.name = (*shown).title.read();
+    }
     descriptor.description = accessible_description.read();
-    if (descriptor.description.empty() && shown) descriptor.description = (*shown).description.read();
+    if (descriptor.description.empty() && shown) {
+        descriptor.description = (*shown).description.read();
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -396,7 +436,9 @@ Wizard::Parts Wizard::parts() const {
 }
 
 void Wizard::on_dispose() noexcept {
-    for (SubscriptionToken& token : tokens_) token.disconnect();
+    for (SubscriptionToken& token : tokens_) {
+        token.disconnect();
+    }
     Control::on_dispose();
 }
 
@@ -426,7 +468,9 @@ void Wizard::written(const decltype(show_step_indicator)&) {
 
 void Wizard::prepare_write(const decltype(back_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Wizard back text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Wizard back text must be valid UTF-8");
+    }
 }
 
 void Wizard::written(const decltype(back_text)&) {
@@ -436,7 +480,9 @@ void Wizard::written(const decltype(back_text)&) {
 
 void Wizard::prepare_write(const decltype(next_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Wizard next text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Wizard next text must be valid UTF-8");
+    }
 }
 
 void Wizard::written(const decltype(next_text)&) {
@@ -446,7 +492,9 @@ void Wizard::written(const decltype(next_text)&) {
 
 void Wizard::prepare_write(const decltype(finish_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Wizard finish text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Wizard finish text must be valid UTF-8");
+    }
 }
 
 void Wizard::written(const decltype(finish_text)&) {
@@ -456,7 +504,9 @@ void Wizard::written(const decltype(finish_text)&) {
 
 void Wizard::prepare_write(const decltype(cancel_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Wizard cancel text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Wizard cancel text must be valid UTF-8");
+    }
 }
 
 void Wizard::written(const decltype(cancel_text)&) {

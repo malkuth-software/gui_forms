@@ -68,7 +68,9 @@ struct CheckBoxThreeStateCapability {
     static void assign(CheckBoxThreeStateCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.three_state), incoming);
-        if (!capability.three_state.replace(std::move(incoming))) return;
+        if (!capability.three_state.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.three_state));
     }
 };
@@ -81,7 +83,9 @@ struct CheckBoxAutoCheckCapability {
     static void assign(CheckBoxAutoCheckCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_check), incoming);
-        if (!capability.auto_check.replace(std::move(incoming))) return;
+        if (!capability.auto_check.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_check));
     }
 };
@@ -94,7 +98,9 @@ struct CheckBoxAppearanceStyleCapability {
     static void assign(CheckBoxAppearanceStyleCapability& capability, CheckBoxAppearance incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.appearance), incoming);
-        if (!capability.appearance.replace(std::move(incoming))) return;
+        if (!capability.appearance.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.appearance));
     }
 };
@@ -107,7 +113,9 @@ struct CheckBoxIndicatorStyleCapability {
     static void assign(CheckBoxIndicatorStyleCapability& capability, ChoiceIndicatorStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.indicator_style), incoming);
-        if (!capability.indicator_style.replace(std::move(incoming))) return;
+        if (!capability.indicator_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.indicator_style));
     }
 };

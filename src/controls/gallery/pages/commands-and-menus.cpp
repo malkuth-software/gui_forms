@@ -39,7 +39,9 @@ std::string style_id(std::string_view name) {
             pending_separator = true;
             continue;
         }
-        if (pending_separator && identity.back() != '.') identity.push_back('-');
+        if (pending_separator && identity.back() != '.') {
+            identity.push_back('-');
+        }
         pending_separator = false;
         identity.push_back(upper ? static_cast<char>(character - 'A' + 'a') : character);
     }
@@ -98,7 +100,9 @@ private:
         std::shared_ptr<Command> command =
             gui_forms::detail::make_library_shared<Command>(std::string(id), std::string(text));
         (*command).set_description(std::string(description));
-        if (!shortcut.empty()) (*command).set_shortcut(std::string(shortcut));
+        if (!shortcut.empty()) {
+            (*command).set_shortcut(std::string(shortcut));
+        }
         return command;
     }
 
@@ -657,7 +661,9 @@ private:
     }
 
     void on_context_open(const bool open) {
-        if (!open) (*status_).text = "Context menu closed · invoker focus restored";
+        if (!open) {
+            (*status_).text = "Context menu closed · invoker focus restored";
+        }
     }
 
     void on_context_requested(ButtonBase& source) {

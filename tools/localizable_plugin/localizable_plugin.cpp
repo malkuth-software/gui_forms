@@ -93,7 +93,9 @@ struct Record final {
 // The property a declaration's GUI_FORMS_LOCALIZABLE annotation names, or
 // empty when it has none.
 std::string annotated_property(const clang::Decl* declaration) {
-    if (declaration == nullptr) return {};
+    if (declaration == nullptr) {
+        return {};
+    }
     for (const clang::AnnotateAttr* attribute : (*declaration).specific_attrs<clang::AnnotateAttr>()) {
         const llvm::StringRef annotation = (*attribute).getAnnotation();
         if (annotation.starts_with(annotation_prefix)) {
@@ -108,22 +110,32 @@ std::string annotated_property(const clang::Decl* declaration) {
 // out-of-line definition keeps the annotation of the declaration in the
 // header.
 std::string parameter_property(const clang::FunctionDecl* function, unsigned index, unsigned depth = 0U) {
-    if (function == nullptr || depth > 16U) return {};
+    if (function == nullptr || depth > 16U) {
+        return {};
+    }
     for (const clang::FunctionDecl* declaration : (*function).redecls()) {
-        if (index >= (*declaration).getNumParams()) continue;
+        if (index >= (*declaration).getNumParams()) {
+            continue;
+        }
         std::string property = annotated_property((*declaration).getParamDecl(index));
-        if (!property.empty()) return property;
+        if (!property.empty()) {
+            return property;
+        }
     }
     if (const clang::FunctionDecl* pattern = (*function).getTemplateInstantiationPattern()) {
         if (pattern != function) {
             std::string property = parameter_property(pattern, index, depth + 1U);
-            if (!property.empty()) return property;
+            if (!property.empty()) {
+                return property;
+            }
         }
     }
     if (const clang::CXXMethodDecl* method = llvm::dyn_cast<clang::CXXMethodDecl>(function)) {
         for (const clang::CXXMethodDecl* overridden : (*method).overridden_methods()) {
             std::string property = parameter_property(overridden, index, depth + 1U);
-            if (!property.empty()) return property;
+            if (!property.empty()) {
+                return property;
+            }
         }
     }
     return {};
@@ -154,7 +166,9 @@ public:
     Finder(clang::ASTContext& context, const std::string& root) : context_(context), root_(normalized(root)) {
         if (!root_.empty()) {
             llvm::SmallString<256> real;
-            if (!llvm::sys::fs::real_path(root_, real)) real_root_ = real.str().str();
+            if (!llvm::sys::fs::real_path(root_, real)) {
+                real_root_ = real.str().str();
+            }
         }
     }
 
@@ -166,7 +180,9 @@ public:
 
     bool VisitCallExpr(clang::CallExpr* call) {
         const clang::FunctionDecl* callee = (*call).getDirectCallee();
-        if (callee == nullptr) return true;
+        if (callee == nullptr) {
+            return true;
+        }
         unsigned first_argument = 0U;
         // A member operator call passes the object as argument 0.
         if (llvm::isa<clang::CXXOperatorCallExpr>(call) && llvm::isa<clang::CXXMethodDecl>(callee)) {
@@ -175,7 +191,9 @@ public:
         }
         for (unsigned index = first_argument; index < (*call).getNumArgs(); ++index) {
             const std::string property = parameter_property(callee, index - first_argument);
-            if (!property.empty()) collect((*call).getArg(index), property, call, 0U);
+            if (!property.empty()) {
+                collect((*call).getArg(index), property, call, 0U);
+            }
         }
         member_cell_call(call);
         return true;
@@ -185,7 +203,9 @@ public:
         const clang::CXXConstructorDecl* constructor = (*construct).getConstructor();
         for (unsigned index = 0U; index < (*construct).getNumArgs(); ++index) {
             const std::string property = parameter_property(constructor, index);
-            if (!property.empty()) collect((*construct).getArg(index), property, construct, 0U);
+            if (!property.empty()) {
+                collect((*construct).getArg(index), property, construct, 0U);
+            }
         }
         return true;
     }
@@ -194,7 +214,9 @@ public:
     // which the traversal of the lambda expression does not reach.
     bool VisitLambdaExpr(clang::LambdaExpr* lambda) {
         if (clang::FunctionTemplateDecl* call = (*lambda).getDependentCallOperator()) {
-            for (clang::FunctionDecl* specialization : (*call).specializations()) TraverseDecl(specialization);
+            for (clang::FunctionDecl* specialization : (*call).specializations()) {
+                TraverseDecl(specialization);
+            }
         }
         return true;
     }
@@ -204,16 +226,24 @@ public:
     // semantic form has one initializer per field.
     bool VisitInitListExpr(clang::InitListExpr* written) {
         const clang::InitListExpr* list = (*written).isSemanticForm() ? written : (*written).getSemanticForm();
-        if (list == nullptr) return true;
+        if (list == nullptr) {
+            return true;
+        }
         const clang::RecordDecl* record = (*(*list).getType()).getAsRecordDecl();
-        if (record == nullptr || (*(*list).getType()).isArrayType()) return true;
+        if (record == nullptr || (*(*list).getType()).isArrayType()) {
+            return true;
+        }
         // A C++17 aggregate initialises its bases before its fields.
         const clang::CXXRecordDecl* class_record = llvm::dyn_cast<clang::CXXRecordDecl>(record);
         unsigned index = class_record != nullptr ? (*class_record).getNumBases() : 0U;
         for (const clang::FieldDecl* field : (*record).fields()) {
-            if (index >= (*list).getNumInits()) break;
+            if (index >= (*list).getNumInits()) {
+                break;
+            }
             const std::string property = annotated_property(field);
-            if (!property.empty()) collect((*list).getInit(index), property, list, 0U);
+            if (!property.empty()) {
+                collect((*list).getInit(index), property, list, 0U);
+            }
             ++index;
         }
         return true;
@@ -222,11 +252,17 @@ public:
     // A built-in assignment to an annotated field (a field of a type
     // without an assignment operator call, such as const char*).
     bool VisitBinaryOperator(clang::BinaryOperator* binary) {
-        if ((*binary).getOpcode() != clang::BO_Assign) return true;
+        if ((*binary).getOpcode() != clang::BO_Assign) {
+            return true;
+        }
         const clang::MemberExpr* member = llvm::dyn_cast<clang::MemberExpr>((*(*binary).getLHS()).IgnoreParenImpCasts());
-        if (member == nullptr) return true;
+        if (member == nullptr) {
+            return true;
+        }
         const std::string property = annotated_property((*member).getMemberDecl());
-        if (!property.empty()) collect((*binary).getRHS(), property, binary, 0U);
+        if (!property.empty()) {
+            collect((*binary).getRHS(), property, binary, 0U);
+        }
         return true;
     }
 
@@ -239,13 +275,21 @@ private:
     // property to every argument.
     void member_cell_call(clang::CallExpr* call) {
         const clang::CXXMemberCallExpr* member_call = llvm::dyn_cast<clang::CXXMemberCallExpr>(call);
-        if (member_call == nullptr) return;
+        if (member_call == nullptr) {
+            return;
+        }
         const clang::Expr* object = (*member_call).getImplicitObjectArgument();
-        if (object == nullptr) return;
+        if (object == nullptr) {
+            return;
+        }
         const clang::MemberExpr* member = llvm::dyn_cast<clang::MemberExpr>((*object).IgnoreParenImpCasts());
-        if (member == nullptr) return;
+        if (member == nullptr) {
+            return;
+        }
         const std::string property = annotated_property((*member).getMemberDecl());
-        if (property.empty()) return;
+        if (property.empty()) {
+            return;
+        }
         for (unsigned index = 0U; index < (*call).getNumArgs(); ++index) {
             collect((*call).getArg(index), property, call, 0U);
         }
@@ -254,11 +298,17 @@ private:
     // `spec.text = "Open"` for a std::string field: operator= on a member.
     void assignment(clang::CallExpr* call) {
         const clang::CXXOperatorCallExpr* operator_call = llvm::cast<clang::CXXOperatorCallExpr>(call);
-        if ((*operator_call).getOperator() != clang::OO_Equal || (*call).getNumArgs() != 2U) return;
+        if ((*operator_call).getOperator() != clang::OO_Equal || (*call).getNumArgs() != 2U) {
+            return;
+        }
         const clang::MemberExpr* member = llvm::dyn_cast<clang::MemberExpr>((*(*call).getArg(0)).IgnoreParenImpCasts());
-        if (member == nullptr) return;
+        if (member == nullptr) {
+            return;
+        }
         const std::string property = annotated_property((*member).getMemberDecl());
-        if (!property.empty()) collect((*call).getArg(1), property, call, 0U);
+        if (!property.empty()) {
+            collect((*call).getArg(1), property, call, 0U);
+        }
     }
 
     // Records every string literal that reaches `expression` without a
@@ -268,7 +318,9 @@ private:
     // parameter, or a string built at run time ends the search.
     void collect(const clang::Expr* expression, const std::string& property, const clang::Stmt* site,
                  unsigned depth) {
-        if (expression == nullptr || depth > maximum_constant_depth) return;
+        if (expression == nullptr || depth > maximum_constant_depth) {
+            return;
+        }
         expression = (*expression).IgnoreParenImpCasts();
         if (const clang::StringLiteral* literal = llvm::dyn_cast<clang::StringLiteral>(expression)) {
             add(literal, property, site);
@@ -306,7 +358,9 @@ private:
         if (const clang::CXXConstructExpr* construct = llvm::dyn_cast<clang::CXXConstructExpr>(expression)) {
             // std::string("…"), std::string_view{"…"}, a copy of a constant,
             // std::vector<std::string>{…}: the first argument carries the text.
-            if ((*construct).getNumArgs() > 0U) collect((*construct).getArg(0), property, site, depth);
+            if ((*construct).getNumArgs() > 0U) {
+                collect((*construct).getArg(0), property, site, depth);
+            }
             return;
         }
         if (const clang::CXXStdInitializerListExpr* initializer =
@@ -315,7 +369,9 @@ private:
             return;
         }
         if (const clang::InitListExpr* list = llvm::dyn_cast<clang::InitListExpr>(expression)) {
-            for (const clang::Expr* element : (*list).inits()) collect(element, property, site, depth);
+            for (const clang::Expr* element : (*list).inits()) {
+                collect(element, property, site, depth);
+            }
             return;
         }
         const clang::ValueDecl* referenced = nullptr;
@@ -336,15 +392,21 @@ private:
     }
 
     void add(const clang::StringLiteral* literal, const std::string& property, const clang::Stmt* site) {
-        if (!(*literal).isOrdinary() && !(*literal).isUTF8()) return;
+        if (!(*literal).isOrdinary() && !(*literal).isUTF8()) {
+            return;
+        }
         const clang::SourceManager& sources = context_.getSourceManager();
         const clang::SourceLocation location = sources.getExpansionLoc((*literal).getBeginLoc());
         const clang::PresumedLoc presumed = sources.getPresumedLoc(location);
-        if (presumed.isInvalid()) return;
+        if (presumed.isInvalid()) {
+            return;
+        }
         const llvm::StringRef bytes = (*literal).getBytes();
         std::string function = enclosing_function(site);
         const Key key{presumed.getFilename(), presumed.getLine(), presumed.getColumn(), property, function};
-        if (!seen_.insert(key).second) return;
+        if (!seen_.insert(key).second) {
+            return;
+        }
         Record record;
         record.property = property;
         record.name = variant_name(bytes);
@@ -360,7 +422,9 @@ private:
     // slashes; a relative path is taken from the compiler's working
     // directory.
     std::string normalized(llvm::StringRef file) const {
-        if (file.empty()) return {};
+        if (file.empty()) {
+            return {};
+        }
         llvm::SmallString<256> path(file);
         context_.getSourceManager().getFileManager().makeAbsolutePath(path);
         llvm::sys::path::remove_dots(path, true);
@@ -368,10 +432,16 @@ private:
     }
 
     static bool strip_prefix(const std::string& path, const std::string& root, std::string& rest) {
-        if (root.empty() || path.size() <= root.size() || path.compare(0U, root.size(), root) != 0) return false;
-        if (path[root.size()] != '/' && root.back() != '/') return false;
+        if (root.empty() || path.size() <= root.size() || path.compare(0U, root.size(), root) != 0) {
+            return false;
+        }
+        if (path[root.size()] != '/' && root.back() != '/') {
+            return false;
+        }
         rest = path.substr(root.size());
-        while (!rest.empty() && rest.front() == '/') rest.erase(0U, 1U);
+        while (!rest.empty() && rest.front() == '/') {
+            rest.erase(0U, 1U);
+        }
         return true;
     }
 
@@ -380,7 +450,9 @@ private:
     std::string relative(llvm::StringRef file) const {
         const std::string path = normalized(file);
         std::string rest;
-        if (strip_prefix(path, root_, rest)) return rest;
+        if (strip_prefix(path, root_, rest)) {
+            return rest;
+        }
         llvm::SmallString<256> real;
         if (!real_root_.empty() && !llvm::sys::fs::real_path(path, real) &&
             strip_prefix(llvm::sys::path::convert_to_slash(real), real_root_, rest)) {
@@ -405,7 +477,9 @@ private:
                 } else {
                     const clang::FunctionDecl* pattern = (*function).getTemplateInstantiationPattern();
                     std::string name = (*(pattern != nullptr ? pattern : function)).getQualifiedNameAsString();
-                    if (in_lambda) name += "::<lambda>";
+                    if (in_lambda) {
+                        name += "::<lambda>";
+                    }
                     return name;
                 }
             }
@@ -431,7 +505,9 @@ private:
 };
 
 void put_u32(std::string& out, std::uint32_t value) {
-    for (unsigned shift = 0U; shift < 32U; shift += 8U) out.push_back(static_cast<char>((value >> shift) & 0xffU));
+    for (unsigned shift = 0U; shift < 32U; shift += 8U) {
+        out.push_back(static_cast<char>((value >> shift) & 0xffU));
+    }
 }
 
 void put_text(std::string& out, const std::string& text) {
@@ -475,14 +551,20 @@ std::string note(std::uint32_t type, const std::string& description) {
     blob.append("GUIForms", 8U);
     blob.append(4U, '\0');
     blob.append(description);
-    while (blob.size() % 4U != 0U) blob.push_back('\0');
+    while (blob.size() % 4U != 0U) {
+        blob.push_back('\0');
+    }
     return blob;
 }
 
 std::string section_name(const clang::ASTContext& context) {
     const llvm::Triple& triple = context.getTargetInfo().getTriple();
-    if (triple.isOSBinFormatMachO()) return "__DATA,__gui_forms_loc";
-    if (triple.isOSBinFormatCOFF()) return ".gfloc$m";
+    if (triple.isOSBinFormatMachO()) {
+        return "__DATA,__gui_forms_loc";
+    }
+    if (triple.isOSBinFormatCOFF()) {
+        return ".gfloc$m";
+    }
     return ".note.gui_forms.loc";
 }
 
@@ -528,13 +610,19 @@ public:
         : instance_(instance), root_(std::move(root)), effects_(effects) {}
 
     void HandleTranslationUnit(clang::ASTContext& context) override {
-        if (instance_.getDiagnostics().hasErrorOccurred()) return;
+        if (instance_.getDiagnostics().hasErrorOccurred()) {
+            return;
+        }
         Finder finder(context, root_);
         finder.TraverseDecl(context.getTranslationUnitDecl());
         std::vector<gui_forms_plugin::EffectRecord> effects;
-        if (effects_) effects = gui_forms_plugin::verify_effects(context, instance_.getDiagnostics());
+        if (effects_) {
+            effects = gui_forms_plugin::verify_effects(context, instance_.getDiagnostics());
+        }
         // A rejected effect fails the compile; nothing is recorded.
-        if (instance_.getDiagnostics().hasErrorOccurred()) return;
+        if (instance_.getDiagnostics().hasErrorOccurred()) {
+            return;
+        }
         if (!finder.records().empty()) {
             emit_table(instance_, context, "__gui_forms_localizable_table",
                        note(localizable_note_type, encode(finder.records())));
@@ -561,7 +649,9 @@ protected:
         // No arguments: the plugin was loaded for its cast pass only
         // (CastAction below), and this action stays out of the compile.
         // Every compile that wants literals recorded passes root=.
-        if (arguments.empty()) return false;
+        if (arguments.empty()) {
+            return false;
+        }
         for (const std::string& argument : arguments) {
             const llvm::StringRef text(argument);
             if (text.starts_with("root=")) {
@@ -593,7 +683,9 @@ std::string real_directory(const std::string& root, const llvm::StringRef subdir
     llvm::SmallString<256> joined(root);
     llvm::sys::path::append(joined, subdirectory);
     llvm::SmallString<256> real;
-    if (llvm::sys::fs::real_path(joined, real)) return std::string();
+    if (llvm::sys::fs::real_path(joined, real)) {
+        return std::string();
+    }
     std::string directory = real.str().str();
     if (directory.empty() || !llvm::sys::path::is_separator(directory.back())) {
         directory.append(llvm::sys::path::get_separator().str());
@@ -610,7 +702,9 @@ public:
         : instance_(instance), directories_(std::move(directories)), skipped_(std::move(skipped)) {}
 
     void HandleTranslationUnit(clang::ASTContext& context) override {
-        if (instance_.getDiagnostics().hasErrorOccurred()) return;
+        if (instance_.getDiagnostics().hasErrorOccurred()) {
+            return;
+        }
         gui_forms_plugin::check_casts(context, instance_.getDiagnostics(), directories_, skipped_);
     }
 
@@ -629,7 +723,9 @@ protected:
 
     bool ParseArgs(const clang::CompilerInstance& instance, const std::vector<std::string>& arguments) override {
         // No arguments: loaded for the localizable pass only.
-        if (arguments.empty()) return false;
+        if (arguments.empty()) {
+            return false;
+        }
         std::string root;
         std::vector<llvm::StringRef> checked;
         std::vector<llvm::StringRef> exempt;
@@ -661,11 +757,15 @@ protected:
         }
         for (const llvm::StringRef subdirectory : checked) {
             std::string directory = real_directory(root, subdirectory);
-            if (!directory.empty()) directories_.push_back(std::move(directory));
+            if (!directory.empty()) {
+                directories_.push_back(std::move(directory));
+            }
         }
         for (const llvm::StringRef subdirectory : exempt) {
             std::string directory = real_directory(root, subdirectory);
-            if (!directory.empty()) skipped_.push_back(std::move(directory));
+            if (!directory.empty()) {
+                skipped_.push_back(std::move(directory));
+            }
         }
         return !directories_.empty();
     }

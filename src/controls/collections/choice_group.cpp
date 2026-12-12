@@ -39,7 +39,9 @@ void set_drawn_part(std::span<PartGeometry> geometry, const ControlAnatomy& anat
                     AnatomyStateSet states) {
     const stxlib::Optional<PartIndex> found = find_part(anatomy, name);
     const PartIndex* const index = found.value();
-    if (index == nullptr || (*index).value >= geometry.size()) return;
+    if (index == nullptr || (*index).value >= geometry.size()) {
+        return;
+    }
     PartGeometry& part = geometry[(*index).value];
     part.drawn.set(drawn);
     part.drawn_states.set(states);
@@ -59,12 +61,16 @@ public:
     SemanticDescriptor semantic_descriptor() const override {
         SemanticDescriptor descriptor = Button::semantic_descriptor();
         descriptor.role = SemanticRole::radio_button;
-        if (selected.read()) descriptor.states |= SemanticState::checked;
+        if (selected.read()) {
+            descriptor.states |= SemanticState::checked;
+        }
         return descriptor;
     }
     [[nodiscard]] bool segment() const noexcept { return segment_; }
     void set_segment(bool segment) {
-        if (segment_ == segment) return;
+        if (segment_ == segment) {
+            return;
+        }
         segment_ = segment;
         invalidate(Dirty::paint);
     }
@@ -106,7 +112,9 @@ protected:
     // declaration with these drawn facts.
     void publish_part_geometry(std::span<PartGeometry> geometry) const override {
         Button::publish_part_geometry(geometry);
-        if (!segment_) return;
+        if (!segment_) {
+            return;
+        }
         const Rect bounds = local_bounds();
         const AnatomyStateSet states = anatomy_states();
         AnatomyStateSet ring = states;
@@ -147,15 +155,21 @@ struct ChoiceGroup::ItemAvailability final {
 };
 
 void ChoiceGroup::refresh_tab_stop() {
-    if (!revision_ || replacing_) return;
+    if (!revision_ || replacing_) {
+        return;
+    }
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     const Control::Ptr focused = window() == nullptr ? Control::Ptr{} : (*window()).focused_control();
     std::int32_t selected = -1;
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         const std::shared_ptr<Button> button = (*(*revision).entries[index]).button;
-        if (!(*button).enabled.read() || !(*button).visible.read()) continue;
-        if (selected < 0 || (*button).tab_stop.read()) selected = static_cast<std::int32_t>(index);
+        if (!(*button).enabled.read() || !(*button).visible.read()) {
+            continue;
+        }
+        if (selected < 0 || (*button).tab_stop.read()) {
+            selected = static_cast<std::int32_t>(index);
+        }
         if (button == focused) { selected = static_cast<std::int32_t>(index); break; }
     }
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
@@ -172,7 +186,9 @@ ChoiceGroup::ChoiceGroup(StableId id) : Panel(std::move(id)) {
 ChoiceGroup::~ChoiceGroup() = default;
 
 BorrowedSpan<ChoiceItem> ChoiceGroup::items() const noexcept {
-    if (!revision_) return BorrowedSpan<ChoiceItem>();
+    if (!revision_) {
+        return BorrowedSpan<ChoiceItem>();
+    }
     const std::vector<ChoiceItem>& current = (*revision_).items;
     BorrowedSpan<ChoiceItem> view = detail::lend_view(current.data(), current.size(), (*revision_).lender);
     return view;
@@ -185,7 +201,9 @@ Button& ChoiceGroup::item(const std::int32_t index) const {
     return *entry.button;
 }
 Control* ChoiceGroup::part(const std::string_view name, const std::int32_t index) const {
-    if (name != "item") return nullptr;
+    if (name != "item") {
+        return nullptr;
+    }
     Control* const result = &item(index);
     return result;
 }
@@ -199,7 +217,9 @@ void ChoiceGroup::prepare_write(const decltype(selected_index)&, std::int32_t& i
 void ChoiceGroup::written(const decltype(selected_index)&) {
     const std::int32_t selected = selected_index.read();
     apply_selection(selected);
-    if (is_alive()) publish_change(selected_index_changed_, selected);
+    if (is_alive()) {
+        publish_change(selected_index_changed_, selected);
+    }
 }
 
 void ChoiceGroup::write_bound_selected_index(const std::int32_t index) {
@@ -213,7 +233,9 @@ void ChoiceGroup::validate_selection(const std::int32_t index) const {
 }
 void ChoiceGroup::validate_local_selection(const std::int32_t index) const {
     validate_selection(index);
-    if (binding_) (*binding_).validate_update(index);
+    if (binding_) {
+        (*binding_).validate_update(index);
+    }
 }
 bool ChoiceGroup::local_selection_accepted(const std::int32_t index) const {
     try {
@@ -238,7 +260,9 @@ void ChoiceGroup::unbind() noexcept { binding_.reset(); }
 void ChoiceGroup::apply_selection(const std::int32_t selected) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision) return;
+    if (!revision) {
+        return;
+    }
     if (selected < -1 || (selected >= 0 && static_cast<std::size_t>(selected) >= (*revision).entries.size())) {
         throw std::out_of_range("ChoiceGroup selection is outside its items");
     }
@@ -248,7 +272,9 @@ void ChoiceGroup::apply_selection(const std::int32_t selected) {
         Button& button = *(*(*revision).entries[index]).button;
         button.selected = static_cast<std::int32_t>(index) == selected;
         button.tab_stop = static_cast<std::int32_t>(index) == tab_stop;
-        if (!is_alive() || revision_ != revision) return;
+        if (!is_alive() || revision_ != revision) {
+            return;
+        }
     }
     refresh_tab_stop();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -256,16 +282,22 @@ void ChoiceGroup::apply_selection(const std::int32_t selected) {
 
 void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
     require_mutable();
-    if (replacing_) throw std::logic_error("ChoiceGroup cannot replace items recursively");
+    if (replacing_) {
+        throw std::logic_error("ChoiceGroup cannot replace items recursively");
+    }
     if (items.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("too many ChoiceGroup items");
     }
     for (std::size_t index = 0U; index < items.size(); ++index) {
         const ChoiceItem& value = items[index];
         if (!validate_utf8(value.label).valid() || !validate_utf8(value.glyph).valid() ||
-            !validate_utf8(value.accessible_name).valid()) throw std::invalid_argument("ChoiceGroup text must be UTF-8");
+            !validate_utf8(value.accessible_name).valid()) {
+            throw std::invalid_argument("ChoiceGroup text must be UTF-8");
+        }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (items[earlier].id == value.id) throw std::invalid_argument("duplicate ChoiceGroup item id");
+            if (items[earlier].id == value.id) {
+                throw std::invalid_argument("duplicate ChoiceGroup item id");
+            }
         }
     }
     const Control::Ptr retained = shared_from_this();
@@ -295,7 +327,9 @@ void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
         const std::shared_ptr<Revision> previous = std::exchange(revision_, next);
         // The items lent from the previous revision end here, even while a
         // callback still holds that revision.
-        if (previous) (*previous).lender.invalidate();
+        if (previous) {
+            (*previous).lender.invalidate();
+        }
         if (previous) {
             for (const std::shared_ptr<Entry>& entry : (*previous).entries) {
                 const std::vector<std::shared_ptr<Entry>>::const_iterator found =
@@ -318,15 +352,20 @@ void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
             button.image = value.image;
             button.accessible_name = value.accessible_name.empty() ? value.label : value.accessible_name;
             button.tab_index = static_cast<std::uint32_t>(index);
-            if (!button.parent()) add_child((*(*next).entries[index]).button);
+            if (!button.parent()) {
+                add_child((*(*next).entries[index]).button);
+            }
         }
         for (std::size_t index = 0U; index < (*next).entries.size(); ++index) {
             const Button& button = *(*(*next).entries[index]).button;
             static_cast<void>(set_child_index_from_top(button.runtime_id(), (*next).entries.size() - index - 1U));
         }
         const std::int32_t current = selected_index.read();
-        if (current >= static_cast<std::int32_t>((*next).items.size())) selected_index = -1;
-        else apply_selection(current);
+        if (current >= static_cast<std::int32_t>((*next).items.size())) {
+            selected_index = -1;
+        } else {
+            apply_selection(current);
+        }
         invalidate(Dirty::layout | Dirty::paint | Dirty::semantics);
         for (const std::shared_ptr<Entry>& entry : (*next).entries) {
             Button& button = *(*entry).button;
@@ -345,22 +384,32 @@ void ChoiceGroup::set_items(std::vector<ChoiceItem> items) {
 void ChoiceGroup::activate_item(const std::int32_t id) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision || replacing_) return;
+    if (!revision || replacing_) {
+        return;
+    }
     for (std::size_t index = 0U; index < (*revision).items.size(); ++index) {
-        if ((*revision).items[index].id != id) continue;
+        if ((*revision).items[index].id != id) {
+            continue;
+        }
         const std::int32_t selected = static_cast<std::int32_t>(index);
         // Activation comes from a click or an arrow key: a bound Value's
         // refusal means "no change" here rather than an exception out of
         // input handling (A-gf-controls-11-F8). The write validates again.
-        if (selected != selected_index.read() && !local_selection_accepted(selected)) return;
+        if (selected != selected_index.read() && !local_selection_accepted(selected)) {
+            return;
+        }
         selected_index = selected;
-        if (is_alive() && revision_ == revision) gui_forms::detail::call_out_last(activated_, selected);
+        if (is_alive() && revision_ == revision) {
+            gui_forms::detail::call_out_last(activated_, selected);
+        }
         return;
     }
 }
 
 Rect ChoiceGroup::segment_bounds(std::size_t index, std::size_t count, Size size) const noexcept {
-    if (count == 0U) return Rect{};
+    if (count == 0U) {
+        return Rect{};
+    }
     const double inner_width = std::max(0.0, size.width - 2.0 * segment_inset);
     const double inner_height = std::max(0.0, size.height - 2.0 * segment_inset);
     const double share = inner_width / static_cast<double>(count);
@@ -379,9 +428,13 @@ Rect ChoiceGroup::segment_bounds(std::size_t index, std::size_t count, Size size
 // Nothing while the group is not segmented or nothing is selected.
 Rect ChoiceGroup::selection_bounds() const {
     const std::int32_t selected = selected_index.read();
-    if (presentation.read() != ChoiceGroupPresentation::segmented || !revision_ || selected < 0) return Rect{};
+    if (presentation.read() != ChoiceGroupPresentation::segmented || !revision_ || selected < 0) {
+        return Rect{};
+    }
     const std::size_t count = (*revision_).entries.size();
-    if (static_cast<std::size_t>(selected) >= count) return Rect{};
+    if (static_cast<std::size_t>(selected) >= count) {
+        return Rect{};
+    }
     const Rect client = client_rectangle();
     const Rect indicator = segment_bounds(static_cast<std::size_t>(selected), count, Size{client.width, client.height});
     return indicator;
@@ -392,7 +445,9 @@ Rect ChoiceGroup::selection_bounds() const {
 void ChoiceGroup::arrange(const Rect bounds) {
     arrange_self(bounds);
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision || (*revision).entries.empty()) return;
+    if (!revision || (*revision).entries.empty()) {
+        return;
+    }
     const std::size_t count = (*revision).entries.size();
     const bool segmented = presentation.read() == ChoiceGroupPresentation::segmented;
     const Rect client = client_rectangle();
@@ -409,14 +464,18 @@ void ChoiceGroup::arrange(const Rect bounds) {
 // their labels over both.
 void ChoiceGroup::on_paint(Painter& painter, Rect local_damage) {
     Panel::on_paint(painter, local_damage);
-    if (presentation.read() != ChoiceGroupPresentation::segmented) return;
+    if (presentation.read() != ChoiceGroupPresentation::segmented) {
+        return;
+    }
     const ChoiceGroup::Parts declared = parts();
     PartPaint track{.role = PartRole::track, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
     const Rect indicator = declared.selection.bounds;
-    if (indicator.empty()) return;
+    if (indicator.empty()) {
+        return;
+    }
     PartPaint selection{.role = PartRole::selection, .bounds = indicator,
                         .states = declared.selection.drawn_state_set(), .family = ControlVisualRole::choice};
     // A keyed part, so that the engine may move the indicator between
@@ -426,19 +485,30 @@ void ChoiceGroup::on_paint(Painter& painter, Rect local_damage) {
 }
 void ChoiceGroup::on_key_bubble(KeyEvent& event) { handle_key(event); }
 void ChoiceGroup::handle_key(KeyEvent& event) {
-    if (event.handled || event.action != KeyAction::down || !enabled.read() || !revision_) return;
+    if (event.handled || event.action != KeyAction::down || !enabled.read() || !revision_) {
+        return;
+    }
     const bool backward = event.physical_key == PhysicalKey::left || event.physical_key == PhysicalKey::up;
     const bool forward = event.physical_key == PhysicalKey::right || event.physical_key == PhysicalKey::down;
-    if (!backward && !forward) return;
+    if (!backward && !forward) {
+        return;
+    }
     const std::int32_t count = static_cast<std::int32_t>((*revision_).items.size());
-    if (count == 0) return;
+    if (count == 0) {
+        return;
+    }
     std::int32_t next = std::max(0, selected_index.read());
     const std::shared_ptr<Revision> revision = revision_;
     for (std::int32_t attempt = 0; attempt < count; ++attempt) {
-        if (backward) next = next == 0 ? count - 1 : next - 1;
-        else next = next + 1 == count ? 0 : next + 1;
+        if (backward) {
+            next = next == 0 ? count - 1 : next - 1;
+        } else {
+            next = next + 1 == count ? 0 : next + 1;
+        }
         const std::shared_ptr<Button> button = (*(*revision).entries[static_cast<std::size_t>(next)]).button;
-        if (!(*button).enabled.read() || !(*button).visible.read()) continue;
+        if (!(*button).enabled.read() || !(*button).visible.read()) {
+            continue;
+        }
         const std::int32_t id = (*revision).items[static_cast<std::size_t>(next)].id;
         event.handled = true;
         const Control::Ptr retained = shared_from_this();
@@ -455,10 +525,14 @@ void ChoiceGroup::handle_key(KeyEvent& event) {
 // form.
 void ChoiceGroup::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 SemanticDescriptor ChoiceGroup::semantic_descriptor() const {
     SemanticDescriptor descriptor = Panel::semantic_descriptor();
@@ -504,7 +578,9 @@ const ControlAnatomy& ChoiceGroup::anatomy() const noexcept {
 
 AnatomyStateSet ChoiceGroup::anatomy_states() const {
     AnatomyStateSet states = Panel::anatomy_states();
-    if (presentation.read() == ChoiceGroupPresentation::segmented) states.insert(segmented_state);
+    if (presentation.read() == ChoiceGroupPresentation::segmented) {
+        states.insert(segmented_state);
+    }
     return states;
 }
 

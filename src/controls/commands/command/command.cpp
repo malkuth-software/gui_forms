@@ -42,7 +42,9 @@ void Command::set_text(std::string text) {
     if (!validate_utf8(text).valid()) {
         throw std::invalid_argument("Command text must be valid UTF-8");
     }
-    if (state_.text == text) return;
+    if (state_.text == text) {
+        return;
+    }
     state_.text = std::move(text);
     publish_state();
 }
@@ -60,60 +62,78 @@ void require_command_text(std::string_view value, const char* field) {
 
 void Command::set_description(std::string value) {
     require_command_text(value, "description");
-    if (state_.description == value) return;
+    if (state_.description == value) {
+        return;
+    }
     state_.description = std::move(value);
     publish_state();
 }
 
 void Command::set_icon_id(std::string value) {
     require_command_text(value, "icon ID");
-    if (state_.icon_id == value) return;
+    if (state_.icon_id == value) {
+        return;
+    }
     state_.icon_id = std::move(value);
     publish_state();
 }
 
 void Command::set_shortcut(std::string value) {
     require_command_text(value, "shortcut");
-    if (state_.shortcut == value) return;
+    if (state_.shortcut == value) {
+        return;
+    }
     state_.shortcut = std::move(value);
     publish_state();
 }
 
 void Command::set_mnemonic(std::string value) {
     require_command_text(value, "mnemonic");
-    if (state_.mnemonic == value) return;
+    if (state_.mnemonic == value) {
+        return;
+    }
     state_.mnemonic = std::move(value);
     publish_state();
 }
 
 void Command::set_availability_reason(std::string value) {
     require_command_text(value, "availability reason");
-    if (state_.availability_reason == value) return;
+    if (state_.availability_reason == value) {
+        return;
+    }
     state_.availability_reason = std::move(value);
     publish_state();
 }
 
 void Command::set_enabled(bool enabled) {
-    if (state_.enabled == enabled) return;
+    if (state_.enabled == enabled) {
+        return;
+    }
     state_.enabled = enabled;
     publish_state();
 }
 
 void Command::set_visible(bool visible) {
-    if (state_.visible == visible) return;
+    if (state_.visible == visible) {
+        return;
+    }
     state_.visible = visible;
     publish_state();
 }
 
 void Command::set_checked(bool checked) {
-    if (state_.checkable && state_.checked == checked) return;
+    if (state_.checkable && state_.checked == checked) {
+        return;
+    }
     state_.checkable = true;
     state_.checked = checked;
     publish_state();
 }
 
 void Command::clear_checked() {
-    if (!state_.checkable) return;
+    if (!state_.checkable) {
+        return;
+    }
     state_.checkable = false;
     state_.checked = false;
     publish_state();
@@ -140,13 +160,17 @@ AcceleratorToken Command::bind_shortcut(Window& window, KeyGesture gesture) {
 }
 
 void Command::set_default_action(bool is_default) {
-    if (state_.default_action == is_default) return;
+    if (state_.default_action == is_default) {
+        return;
+    }
     state_.default_action = is_default;
     publish_state();
 }
 
 void Command::set_destructive(bool destructive) {
-    if (state_.destructive == destructive) return;
+    if (state_.destructive == destructive) {
+        return;
+    }
     state_.destructive = destructive;
     publish_state();
 }
@@ -167,8 +191,12 @@ bool Command::execute_routed(SurfaceRoot& window, std::string_view source_id) {
     }
     const CommandInvocation invocation{stable_id_, std::string(source_id), next_sequence_++};
     const CommandRouteResult routed = window.route_command(invocation);
-    if (routed.outcome == CommandRouteOutcome::refused) return false;
-    if (routed.outcome == CommandRouteOutcome::handled) return true;
+    if (routed.outcome == CommandRouteOutcome::refused) {
+        return false;
+    }
+    if (routed.outcome == CommandRouteOutcome::handled) {
+        return true;
+    }
     gui_forms::detail::call_out_last(invoked_, invocation);
     return true;
 }

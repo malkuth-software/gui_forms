@@ -89,14 +89,18 @@ DecimalDigits digits_from_chars(std::string_view text) {
             if (parsed.ec != std::errc{}) {
                 throw std::logic_error("std::to_chars wrote an exponent that does not parse");
             }
-            if (exponent_negative) exponent = -exponent;
+            if (exponent_negative) {
+                exponent = -exponent;
+            }
             break;
         }
         if (character == '.') {
             after_point = true;
         } else {
             result.digits.push_back(character);
-            if (!after_point) ++integer_digits;
+            if (!after_point) {
+                ++integer_digits;
+            }
         }
         ++index;
     }
@@ -120,7 +124,9 @@ DecimalDigits digits_from_magnitude(bool negative, std::uint64_t magnitude) {
 // Keeps `count` significant digits (at least one), a dropped half rounding
 // away from zero; the rounding of an integer's exact digits.
 void round_away_from_zero(DecimalDigits& value, std::size_t count) {
-    if (value.digits.size() <= count) return;
+    if (value.digits.size() <= count) {
+        return;
+    }
     const bool up = value.digits[count] >= '5';
     value.digits.resize(count);
     if (up) {
@@ -159,7 +165,9 @@ void append_fixed(std::string& output, const DecimalDigits& value, std::uint32_t
         const char digit = index < size ? value.digits[static_cast<std::size_t>(index)] : '0';
         output.push_back(digit);
     }
-    if (fraction == 0U) return;
+    if (fraction == 0U) {
+        return;
+    }
     output.push_back('.');
     for (std::int64_t offset = 0; offset < static_cast<std::int64_t>(fraction); ++offset) {
         const std::int64_t index = value.point + offset;
@@ -216,13 +224,19 @@ void append_digits(std::string& output, const DecimalDigits& value, const Number
                    std::uint32_t fraction, std::uint32_t general_threshold) {
     const NumberFormatKind kind = format.kind;
     if (kind == NumberFormatKind::currency) {
-        if (value.negative) output.push_back('(');
+        if (value.negative) {
+            output.push_back('(');
+        }
         output.append(currency_sign);
         append_fixed(output, value, fraction, true);
-        if (value.negative) output.push_back(')');
+        if (value.negative) {
+            output.push_back(')');
+        }
         return;
     }
-    if (value.negative) output.push_back('-');
+    if (value.negative) {
+        output.push_back('-');
+    }
     if (kind == NumberFormatKind::fixed) {
         append_fixed(output, value, fraction, false);
     } else if (kind == NumberFormatKind::number) {
@@ -238,8 +252,12 @@ void append_digits(std::string& output, const DecimalDigits& value, const Number
 }
 
 std::uint32_t fraction_digits(const NumberFormat& format) noexcept {
-    if (format.precision.present()) return (*format.precision.value());
-    if (format.kind == NumberFormatKind::exponential) return default_exponential_digits;
+    if (format.precision.present()) {
+        return (*format.precision.value());
+    }
+    if (format.kind == NumberFormatKind::exponential) {
+        return default_exponential_digits;
+    }
     return default_fraction_digits;
 }
 
@@ -278,8 +296,12 @@ void append_integer(std::string& output, bool negative, std::uint64_t magnitude,
 
 // Removes ASCII spaces at both ends.
 std::string_view trimmed_spaces(std::string_view text) noexcept {
-    while (!text.empty() && text.front() == ' ') text.remove_prefix(1U);
-    while (!text.empty() && text.back() == ' ') text.remove_suffix(1U);
+    while (!text.empty() && text.front() == ' ') {
+        text.remove_prefix(1U);
+    }
+    while (!text.empty() && text.back() == ' ') {
+        text.remove_suffix(1U);
+    }
     return text;
 }
 
@@ -290,7 +312,9 @@ bool starts_with(std::string_view text, std::string_view prefix) noexcept {
 } // namespace
 
 stxlib::Optional<NumberFormat> parse_number_format(std::string_view text) noexcept {
-    if (text.empty() || text.size() > 3U) return stxlib::Optional<NumberFormat>::none();
+    if (text.empty() || text.size() > 3U) {
+        return stxlib::Optional<NumberFormat>::none();
+    }
     NumberFormat result{};
     const char letter = text.front();
     result.upper_case = letter >= 'A' && letter <= 'Z';
@@ -310,10 +334,14 @@ stxlib::Optional<NumberFormat> parse_number_format(std::string_view text) noexce
     } else {
         return stxlib::Optional<NumberFormat>::none();
     }
-    if (text.size() == 1U) return stxlib::Optional<NumberFormat>::of(result);
+    if (text.size() == 1U) {
+        return stxlib::Optional<NumberFormat>::of(result);
+    }
     std::uint32_t precision = 0U;
     for (std::size_t index = 1U; index < text.size(); ++index) {
-        if (!is_digit(text[index])) return stxlib::Optional<NumberFormat>::none();
+        if (!is_digit(text[index])) {
+            return stxlib::Optional<NumberFormat>::none();
+        }
         precision = precision * 10U + static_cast<std::uint32_t>(text[index] - '0');
     }
     // Two digits at most, so the precision is at most 99.
@@ -365,7 +393,9 @@ void append_formatted_number(std::string& output, double value, const NumberForm
         throw std::logic_error("the number formatter's buffer is shorter than its longest text");
     }
     DecimalDigits digits = digits_from_chars(std::string_view(first, static_cast<std::size_t>(written.ptr - first)));
-    if (!digits.digits.empty()) digits.point += point_shift;
+    if (!digits.digits.empty()) {
+        digits.point += point_shift;
+    }
     append_digits(output, digits, format, fraction, threshold);
 }
 
@@ -383,9 +413,15 @@ void append_formatted_number(std::string& output, std::uint64_t value, const Num
 
 stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, const NumberFormat& format) {
     std::string_view rest = trimmed_spaces(text);
-    if (rest == "NaN") return stxlib::Optional<gui_forms::String>::of(std::string("nan"));
-    if (rest == "Infinity") return stxlib::Optional<gui_forms::String>::of(std::string("inf"));
-    if (rest == "-Infinity") return stxlib::Optional<gui_forms::String>::of(std::string("-inf"));
+    if (rest == "NaN") {
+        return stxlib::Optional<gui_forms::String>::of(std::string("nan"));
+    }
+    if (rest == "Infinity") {
+        return stxlib::Optional<gui_forms::String>::of(std::string("inf"));
+    }
+    if (rest == "-Infinity") {
+        return stxlib::Optional<gui_forms::String>::of(std::string("-inf"));
+    }
     const NumberFormatKind kind = format.kind;
     bool negative = false;
     if (kind == NumberFormatKind::currency && rest.size() >= 2U && rest.front() == '(' && rest.back() == ')') {
@@ -393,7 +429,9 @@ stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, con
         rest = trimmed_spaces(rest.substr(1U, rest.size() - 2U));
     }
     if (!rest.empty() && rest.front() == '-') {
-        if (negative) return stxlib::Optional<gui_forms::String>::none();
+        if (negative) {
+            return stxlib::Optional<gui_forms::String>::none();
+        }
         negative = true;
         rest.remove_prefix(1U);
     }
@@ -404,10 +442,14 @@ stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, con
         rest.remove_suffix(1U);
         rest = trimmed_spaces(rest);
     }
-    if (rest.empty() || !(is_digit(rest.front()) || rest.front() == '.')) return stxlib::Optional<gui_forms::String>::none();
+    if (rest.empty() || !(is_digit(rest.front()) || rest.front() == '.')) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     std::string result{};
     result.reserve(rest.size() + 4U);
-    if (negative) result.push_back('-');
+    if (negative) {
+        result.push_back('-');
+    }
     bool in_integer_part = true;
     bool has_exponent = false;
     bool has_digit = false;
@@ -417,21 +459,31 @@ stxlib::Optional<gui_forms::String> plain_number_text(std::string_view text, con
             // A group separator stands between two integer digits.
             const bool between_digits = in_integer_part && index > 0U && index + 1U < rest.size() &&
                                         is_digit(rest[index - 1U]) && is_digit(rest[index + 1U]);
-            if (!between_digits) return stxlib::Optional<gui_forms::String>::none();
+            if (!between_digits) {
+                return stxlib::Optional<gui_forms::String>::none();
+            }
             continue;
         }
-        if (character == '.') in_integer_part = false;
+        if (character == '.') {
+            in_integer_part = false;
+        }
         if (character == 'e' || character == 'E') {
             in_integer_part = false;
             has_exponent = true;
         }
-        if (is_digit(character) && !has_exponent) has_digit = true;
+        if (is_digit(character) && !has_exponent) {
+            has_digit = true;
+        }
         result.push_back(character);
     }
-    if (!has_digit) return stxlib::Optional<gui_forms::String>::none();
+    if (!has_digit) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     if (kind == NumberFormatKind::percent) {
         // The text is the value times 100; a percent text has no exponent.
-        if (has_exponent) return stxlib::Optional<gui_forms::String>::none();
+        if (has_exponent) {
+            return stxlib::Optional<gui_forms::String>::none();
+        }
         result.append("e-2");
     }
     return stxlib::Optional<gui_forms::String>::of(result);

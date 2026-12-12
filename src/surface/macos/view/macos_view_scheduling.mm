@@ -41,7 +41,9 @@ void run_perform_due_first_show(GUIFormsView* view) {
 void perform_first_show_on_main(void* context) {
     const std::unique_ptr<FirstShowWork> work(static_cast<FirstShowWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view == nil) return;
+    if (view == nil) {
+        return;
+    }
     gui_forms::detail::call_failing_fast("macos.first_show", &run_perform_due_first_show, view);
 }
 
@@ -52,7 +54,9 @@ void run_perform_forced_first_paint(GUIFormsView* view) {
 void perform_forced_first_paint_on_main(void* context) {
     const std::unique_ptr<FirstShowWork> work(static_cast<FirstShowWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view == nil) return;
+    if (view == nil) {
+        return;
+    }
     gui_forms::detail::call_failing_fast("macos.forced_first_paint", &run_perform_forced_first_paint, view);
 }
 } // namespace
@@ -60,7 +64,9 @@ void perform_forced_first_paint_on_main(void* context) {
 @implementation GUIFormsDisplayTarget
 - (instancetype)initWithView:(GUIFormsView*)view {
     self = [super init];
-    if (self != nil) _view = view;
+    if (self != nil) {
+        _view = view;
+    }
     return self;
 }
 - (void)tick:(CADisplayLink*)sender {
@@ -97,7 +103,9 @@ void perform_forced_first_paint_on_main(void* context) {
 
 - (void)collectDamage {
     std::optional<MacCpuScope> cpuScope{};
-    if (_cpuAttribution.enabled) cpuScope.emplace(_cpuAttribution, 2U);
+    if (_cpuAttribution.enabled) {
+        cpuScope.emplace(_cpuAttribution, 2U);
+    }
     ++_damageCollectionCount;
     // Housekeeping: nothing is caught. The native entries that call it
     // (the wake, the display link, posted work, drawing) are the fail-fast
@@ -166,7 +174,9 @@ void perform_forced_first_paint_on_main(void* context) {
     // presented now. A present there leaves the show due; it is posted.
     if (_firstShow.waiting()) {
         [self displayAwaitingFirstShow];
-        if (_firstShowPhase == MacFirstShowPhase::due) [self postFirstShow];
+        if (_firstShowPhase == MacFirstShowPhase::due) {
+            [self postFirstShow];
+        }
     }
 }
 
@@ -176,9 +186,13 @@ void perform_forced_first_paint_on_main(void* context) {
 // schedule wake (CollectDamageWake), so a paused link is never left behind
 // by new motion.
 - (void)startDisplayLinkIfNeeded {
-    if (!_model || self.window == nil || _hostOccluded == YES) return;
+    if (!_model || self.window == nil || _hostOccluded == YES) {
+        return;
+    }
     const bool wanted = (*_model).has_live_surface_presentations() || (*_model).wants_display_frames();
-    if (!wanted) return;
+    if (!wanted) {
+        return;
+    }
     if (_displayLink == nil) {
         GUIFormsDisplayTarget* target = [[GUIFormsDisplayTarget alloc] initWithView:self];
         _displayLink = [self displayLinkWithTarget:target selector:@selector(tick:)];
@@ -190,7 +204,9 @@ void perform_forced_first_paint_on_main(void* context) {
 
 - (void)stopDisplayLink {
     _displayLink.paused = YES;
-    if (_model) (*_model).set_live_surface_idle_waiting(false);
+    if (_model) {
+        (*_model).set_live_surface_idle_waiting(false);
+    }
 }
 
 // The live-surface path is done with the link: it pauses unless the model
@@ -215,7 +231,9 @@ void perform_forced_first_paint_on_main(void* context) {
 - (void)reportDisplayTiming {
     const CFTimeInterval target = _displayLink.targetTimestamp;
     const CFTimeInterval period = target - _displayLink.timestamp;
-    if (!(target > 0.0) || !(period > 0.0)) return;
+    if (!(target > 0.0) || !(period > 0.0)) {
+        return;
+    }
     const CFTimeInterval ahead = target - CACurrentMediaTime();
     const gui_forms::FrameTime now = gui_forms::FrameClock::now();
     const gui_forms::FrameTime presentation =
@@ -231,11 +249,15 @@ void perform_forced_first_paint_on_main(void* context) {
 
 - (void)setDisplayTraceEnabled:(BOOL)enabled {
     _displayTrace.reset();
-    if (enabled) _displayTrace = std::make_unique<MacDisplayLinkTrace>();
+    if (enabled) {
+        _displayTrace = std::make_unique<MacDisplayLinkTrace>();
+    }
 }
 
 - (MacDisplayLinkTrace)displayTraceSnapshot {
-    if (_displayTrace) return *_displayTrace;
+    if (_displayTrace) {
+        return *_displayTrace;
+    }
     return MacDisplayLinkTrace{};
 }
 
@@ -249,7 +271,9 @@ void perform_forced_first_paint_on_main(void* context) {
                 std::chrono::duration_cast<std::chrono::nanoseconds>(time);
             trace.timestamps[trace.count] = static_cast<std::uint64_t>(nanoseconds.count());
             ++trace.count;
-        } else trace.overflow = true;
+        } else {
+            trace.overflow = true;
+        }
     }
     ++_displayTickCount;
     if (!_model || self.window == nil || _hostOccluded == YES) {
@@ -313,7 +337,9 @@ void perform_forced_first_paint_on_main(void* context) {
                 // A fragment the frame's change does not reach (a strip beside
                 // a control over the surface) keeps its pixels: no draw is
                 // asked for it, so nothing over it is drawn again per frame.
-                if (narrowed.empty()) continue;
+                if (narrowed.empty()) {
+                    continue;
+                }
                 request = narrowed;
             }
         }
@@ -345,7 +371,9 @@ void perform_forced_first_paint_on_main(void* context) {
 }
 
 - (void)answerDrainPostedWork {
-    if (!_model) return;
+    if (!_model) {
+        return;
+    }
     static_cast<void>((*_model).drain_posted_work());
     [self collectDamage];
 }
@@ -409,7 +437,9 @@ void perform_forced_first_paint_on_main(void* context) {
         [self performDueFirstShow];
         return;
     }
-    if (!_firstShow.waiting()) return;
+    if (!_firstShow.waiting()) {
+        return;
+    }
     // The window is about to be shown: the model paints although the
     // window is off screen (initializeHost reported it occluded, and an
     // occluded model declines to paint). The waiting phase unoccludes it
@@ -432,7 +462,9 @@ void perform_forced_first_paint_on_main(void* context) {
     if (_firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due) {
         _firstShowPhase = MacFirstShowPhase::none;
     }
-    if (!_firstShow.cancel()) return;
+    if (!_firstShow.cancel()) {
+        return;
+    }
     // The window stays off screen: the model's occlusion is AppKit's
     // again (occluded unless AppKit reports the window visible).
     [self refreshOcclusion];
@@ -442,18 +474,24 @@ void perform_forced_first_paint_on_main(void* context) {
 - (void)noteFramePresentedForFirstShow {
     const gui_forms::FirstFrameShowStep step =
         _firstShow.report_frame_presented(gui_forms::FrameClock::now());
-    if (!step.show) return;
+    if (!step.show) {
+        return;
+    }
     // A slow first frame (forced at the ceiling) is logged as a diagnostic.
     gui_forms::detail::log_first_frame_show("macos", step, _firstShow.snapshot());
     _firstShowPhase = MacFirstShowPhase::due;
     // Inside the view's own display of the hidden window, its caller
     // performs the show once the draw returns; inside AppKit's display
     // cycle the show is posted, so no window is ordered from inside a draw.
-    if (_firstShowDisplaying == NO) [self postFirstShow];
+    if (_firstShowDisplaying == NO) {
+        [self postFirstShow];
+    }
 }
 
 - (void)performDueFirstShow {
-    if (_firstShowPhase != MacFirstShowPhase::due) return;
+    if (_firstShowPhase != MacFirstShowPhase::due) {
+        return;
+    }
     NSWindow* const window = self.window;
     if (window == nil || _hostAttached == NO || [self acceptsWindowRequest] == NO) {
         // Not shown: the window stays off screen and the model's occlusion
@@ -486,7 +524,9 @@ void perform_forced_first_paint_on_main(void* context) {
 }
 
 - (void)displayAwaitingFirstShow {
-    if (_firstShowDisplaying == YES || self.window == nil) return;
+    if (_firstShowDisplaying == YES || self.window == nil) {
+        return;
+    }
     _firstShowDisplaying = YES;
     [self displayIfNeeded];
     _firstShowDisplaying = NO;
@@ -505,7 +545,9 @@ void perform_forced_first_paint_on_main(void* context) {
 
 - (void)performForcedFirstPaint {
     // A hide or close since the ceiling cancelled the wait.
-    if (!_firstShow.forcing() || self.window == nil) return;
+    if (!_firstShow.forcing() || self.window == nil) {
+        return;
+    }
     // The whole hidden window is drawn now; a presented frame releases the
     // show (noteFramePresentedForFirstShow marks it due inside the draw).
     [self setNeedsDisplay:YES];
@@ -513,7 +555,9 @@ void perform_forced_first_paint_on_main(void* context) {
     if (_firstShowPhase != MacFirstShowPhase::due) {
         const gui_forms::FirstFrameShowStep step =
             _firstShow.report_forced_paint_failed(gui_forms::FrameClock::now());
-        if (step.show) _firstShowPhase = MacFirstShowPhase::due;
+        if (step.show) {
+            _firstShowPhase = MacFirstShowPhase::due;
+        }
         gui_forms::detail::log_first_frame_show("macos", step, _firstShow.snapshot());
     }
     [self performDueFirstShow];

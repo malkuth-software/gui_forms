@@ -58,7 +58,9 @@ SurfaceRoot::CapturePaintLease::~CapturePaintLease() {
     root_.frame_.transient_recording_scale = 0.0;
     // Fills an image atlas deferred during the capture, then the input
     // deferred during it, as paint's end does (neither throws).
-    if (root_.resources_) (*root_.resources_).apply_deferred_image_fills();
+    if (root_.resources_) {
+        (*root_.resources_).apply_deferred_image_fills();
+    }
     root_.schedule_deferred_input_drain();
 }
 
@@ -78,7 +80,9 @@ void SurfaceRoot::gather_owned_overlays(const Control& subtree, std::vector<Cont
     for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr owner = (*overlay).owner();
         const Control::Ptr root = (*overlay).overlay();
-        if (!owner || !root) continue;
+        if (!owner || !root) {
+            continue;
+        }
         // The owner's ancestor chain, bounded by maximum_control_tree_depth
         // (the tree refuses deeper attachments).
         bool inside = false;
@@ -88,7 +92,9 @@ void SurfaceRoot::gather_owned_overlays(const Control& subtree, std::vector<Cont
                 break;
             }
         }
-        if (inside) roots.push_back(root);
+        if (inside) {
+            roots.push_back(root);
+        }
     }
 }
 
@@ -96,7 +102,9 @@ bool encode_window_capture_png(const WindowCapture& capture, std::vector<std::by
     png.clear();
     const std::uint64_t row = static_cast<std::uint64_t>(capture.pixel_width) * 4U;
     const std::uint64_t needed = row * capture.pixel_height;
-    if (capture.pixel_width == 0U || capture.pixel_height == 0U || capture.bgra.size() < needed) return false;
+    if (capture.pixel_width == 0U || capture.pixel_height == 0U || capture.bgra.size() < needed) {
+        return false;
+    }
     image::PngEncodeInput input;
     input.width = capture.pixel_width;
     input.height = capture.pixel_height;
@@ -136,7 +144,9 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     for (PaintControlCheckpointList::reverse_iterator checkpoint = frame_.paint_checkpoints.rbegin();
          checkpoint != frame_.paint_checkpoints.rend(); ++checkpoint) {
         const Control::Ptr& control = (*checkpoint).control;
-        if (!control || !(*control).is_alive()) continue;
+        if (!control || !(*control).is_alive()) {
+            continue;
+        }
         detail::ControlTreeAccess::root_display_chunk(*control) = (*checkpoint).chunk;
         note_frame_plan_picture(*control);
         // Only the control's own flag: refresh_ancestor_summaries below
@@ -164,7 +174,9 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     frame_.paint_phase = detail::PaintPhase::idle;
     ++frame_.paint_leases_abandoned;
     // Fills an image atlas deferred during the pass (never throws).
-    if (resources_) (*resources_).apply_deferred_image_fills();
+    if (resources_) {
+        (*resources_).apply_deferred_image_fills();
+    }
     update_display_cache_metrics();
     if (!root_ || !(*root_).is_alive()) {
         abandon_deferred_input();
@@ -181,7 +193,9 @@ namespace {
 // anti-aliased fill agree there, and no partly covered pixel blends the new
 // frame with the old one.
 Rect device_aligned(Rect rect, double scale) noexcept {
-    if (rect.empty() || !std::isfinite(scale) || scale <= 0.0) return rect;
+    if (rect.empty() || !std::isfinite(scale) || scale <= 0.0) {
+        return rect;
+    }
     const double left = std::floor(rect.x * scale) / scale;
     const double top = std::floor(rect.y * scale) / scale;
     const double right = std::ceil((rect.x + rect.width) * scale) / scale;
@@ -194,7 +208,9 @@ Rect device_aligned(Rect rect, double scale) noexcept {
 
 Rect SurfaceRoot::plane_paint_bounds(std::size_t index, Rect rectangle,
                                 bool explicit_request) const {
-    if (explicit_request) return rectangle;
+    if (explicit_request) {
+        return rectangle;
+    }
     // Plane damage grows to whole device pixels like the painted rectangle
     // it is clipped to, so no plane paints part of a pixel it covers.
     const Rect damage = device_aligned(plane_damage_[index].bounds(), scale_);
@@ -274,7 +290,9 @@ void SurfaceRoot::batch_paint_item(const std::shared_ptr<const detail::DisplayCh
 void SurfaceRoot::batch_window_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk) {
     // A chunk whose list the window wrote itself (drawing sub-plan 9) has
     // items and no commands.
-    if (!chunk || ((*chunk).commands().empty() && (*chunk).paint_list().empty())) return;
+    if (!chunk || ((*chunk).commands().empty() && (*chunk).paint_list().empty())) {
+        return;
+    }
     FrameBatchItem item{};
     item.kind = FrameBatchItemKind::window_chunk;
     item.chunk = chunk.get();
@@ -321,7 +339,9 @@ void SurfaceRoot::batch_group_end() {
 void SurfaceRoot::flush_frame_batch(Painter& painter) {
     const std::size_t begin = frame_.frame_flushed;
     const std::size_t end = frame_.frame_items.size();
-    if (begin >= end) return;
+    if (begin >= end) {
+        return;
+    }
     frame_.frame_stale.assign(end - begin, 0U);
     FrameBatch batch{};
     batch.items = std::span<const FrameBatchItem>(frame_.frame_items).subspan(begin, end - begin);
@@ -345,10 +365,16 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
         // A paint item's chunk is prepared whole, as a chunk item at the
         // same placement (an item drawn by its call replays that command).
         FrameBatchItem item = frame_.frame_items[index];
-        if (item.kind == FrameBatchItemKind::paint_item) item.kind = FrameBatchItemKind::chunk;
+        if (item.kind == FrameBatchItemKind::paint_item) {
+            item.kind = FrameBatchItemKind::chunk;
+        }
         const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
-        if (!chunk_item || item.chunk == nullptr) continue;
-        if ((*item.chunk).prepared_for(item.frame, batch.scale, frame_.preparing_epoch)) continue;
+        if (!chunk_item || item.chunk == nullptr) {
+            continue;
+        }
+        if ((*item.chunk).prepared_for(item.frame, batch.scale, frame_.preparing_epoch)) {
+            continue;
+        }
         if (painter.prepare_commands(item, batch.scale)) {
             (*item.chunk).note_prepared(item.frame, batch.scale, frame_.preparing_epoch);
             ++frame_.frame_chunks_prepared;
@@ -375,15 +401,21 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
             const bool opens = previous == nullptr || (*previous).kind != FrameBatchItemKind::paint_item ||
                                (*previous).chunk != item.chunk || (*previous).frame != item.frame ||
                                !((*previous).local_clip == item.local_clip);
-            if (opens) frame_.frame_state_calls += 4U;
+            if (opens) {
+                frame_.frame_state_calls += 4U;
+            }
         }
     }
     // A stale prepared text drew nothing: its control is owed a
     // description (after the call: the painter runs no control code).
     for (std::size_t offset = 0U; offset < frame_.frame_stale.size(); ++offset) {
-        if (frame_.frame_stale[offset] == 0U) continue;
+        if (frame_.frame_stale[offset] == 0U) {
+            continue;
+        }
         detail::tracker::Record* const record = segment_.record_at(frame_.frame_item_slots[begin + offset]);
-        if (record != nullptr) note_stale_prepared_text(detail::ControlTreeAccess::control_of(*record));
+        if (record != nullptr) {
+            note_stale_prepared_text(detail::ControlTreeAccess::control_of(*record));
+        }
     }
 }
 
@@ -424,7 +456,9 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
         detail::FrameState::BackplaneChunk kept{};
         kept.rectangle = rectangle;
         kept.chunk = std::move(written);
-        if (frame_.backplane_chunks.size() >= 8U) frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
+        if (frame_.backplane_chunks.size() >= 8U) {
+            frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
+        }
         frame_.backplane_chunks.push_back(kept);
         batch_window_chunk(kept.chunk);
         return;
@@ -435,14 +469,18 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     // baked over the same box at the same scale (inherit_caches): the
     // material spans the window, so every rectangle shares one raster.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{scale});
-    if (!frame_.backplane_chunks.empty()) recorder.inherit_caches(frame_.backplane_chunks.back().chunk);
+    if (!frame_.backplane_chunks.empty()) {
+        recorder.inherit_caches(frame_.backplane_chunks.back().chunk);
+    }
     paint_backplane_rectangle(recorder, rectangle, backplane, starts_clear);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     detail::FrameState::BackplaneChunk made{};
     made.rectangle = rectangle;
     made.chunk = recorder.finish(display_generation_, PaintPlane::backplane, window_bounds);
     // A few rectangles kept: a frame's damage seldom has more.
-    if (frame_.backplane_chunks.size() >= 8U) frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
+    if (frame_.backplane_chunks.size() >= 8U) {
+        frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
+    }
     frame_.backplane_chunks.push_back(made);
     batch_window_chunk(made.chunk);
 }
@@ -455,7 +493,9 @@ bool SurfaceRoot::emit_wash_begin(Painter* const direct, const Rect bounds) {
     }
     // begin_content_wash's group, as a batch item: unclipped, as it was.
     PaintGroup group{};
-    if (!content_wash_group(bounds, group)) return false;
+    if (!content_wash_group(bounds, group)) {
+        return false;
+    }
     batch_group_begin(bounds, group, false);
     return true;
 }
@@ -476,7 +516,9 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
         return;
     }
     // Recorded each frame it draws: its inputs (the rectangles) change.
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+        return;
+    }
     // Drawing sub-plan 9: written as items, with no recorder.
     std::shared_ptr<const detail::DisplayChunk> written = veil_items_chunk(painted);
     if (written) {
@@ -487,7 +529,9 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     // Recorded, materials baked by the recorder (LEGACY_INVENTORY R1), the
     // last recording's rasters taken again where they match.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    if (frame_.veil_recorded) recorder.inherit_caches(frame_.veil_recorded);
+    if (frame_.veil_recorded) {
+        recorder.inherit_caches(frame_.veil_recorded);
+    }
     paint_model_veil(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     frame_.veil_recorded = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
@@ -504,7 +548,9 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     // animation's phase) change. No band reserved: nothing recorded.
     const Insets& widths = band_.reserved;
     const bool reserved = widths.left > 0.0 || widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0;
-    if (!reserved) return;
+    if (!reserved) {
+        return;
+    }
     // Drawing sub-plan 9: written as items, with no recorder, unless the
     // band is textured (its material is painted through the recorder).
     std::shared_ptr<const detail::DisplayChunk> written = band_items_chunk(painted);
@@ -518,7 +564,9 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     // so the last recording's raster is taken again when the material, its
     // box and the scale match (inherit_caches): one bake, not one a frame.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    if (frame_.band_recorded) recorder.inherit_caches(frame_.band_recorded);
+    if (frame_.band_recorded) {
+        recorder.inherit_caches(frame_.band_recorded);
+    }
     paint_band(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     frame_.band_recorded = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
@@ -527,13 +575,17 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
 
 bool SurfaceRoot::has_plane_damage() const noexcept {
     for (const DamageRegion& damage : plane_damage_) {
-        if (!damage.empty()) return true;
+        if (!damage.empty()) {
+            return true;
+        }
     }
     return false;
 }
 
 bool SurfaceRoot::paint_pending() const noexcept {
-    if (frame_.dirty_after_render) return true;
+    if (frame_.dirty_after_render) {
+        return true;
+    }
     if (segment_.pending(detail::tracker::DirtyKind::paint) ||
         segment_.pending(detail::tracker::DirtyKind::states) || !pending_local_damage_.empty() ||
         !pending_content_gathers_.empty()) {
@@ -550,14 +602,18 @@ bool SurfaceRoot::paint_pending() const noexcept {
          segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next))) {
         return true;
     }
-    if (!frame_.next_frame_damage.empty()) return true;
+    if (!frame_.next_frame_damage.empty()) {
+        return true;
+    }
     const bool damaged = has_plane_damage();
     return damaged;
 }
 
 
 void SurfaceRoot::note_inline_with_theme(const Control& control) {
-    if (frame_.inline_with_theme_reported) return;
+    if (frame_.inline_with_theme_reported) {
+        return;
+    }
     frame_.inline_with_theme_reported = true;
     theme_language::ThemeDiagnostic warning{};
     warning.code = theme_language::DiagnosticCode::inline_with_theme;
@@ -572,7 +628,9 @@ stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& 
     // A keyed part noted during a specification run was painted at once
     // (past the bound, through a painter wrapping the specifying one): its
     // transitions cannot advance from the entries (stage B, 2.4).
-    if (specifying_parts_ != nullptr) note_specification_painted_at_once();
+    if (specifying_parts_ != nullptr) {
+        note_specification_painted_at_once();
+    }
     // By owner key and part identity (stage B, 2.4): the subject's slot, so
     // that a fixed part's lookup builds no text.
     const bool indexed = detail::ControlTreeAccess::indexed_by(control, segment_);
@@ -580,12 +638,20 @@ stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& 
     const PartOwnerKey owner{slot.index, slot.generation};
     const PartRecordAcquisition acquired = indexed ? engine_parts_.acquire(owner, control.stable_id().value(), key)
                                                    : engine_parts_.acquire(control.stable_id().value(), key);
-    if (acquired.created) metrics_.record_engine_part_created(key.index_fallback(), engine_parts_.record_count());
-    if (acquired.evicted > 0U) metrics_.record_engine_parts_evicted(acquired.evicted, engine_parts_.record_count());
+    if (acquired.created) {
+        metrics_.record_engine_part_created(key.index_fallback(), engine_parts_.record_count());
+    }
+    if (acquired.evicted > 0U) {
+        metrics_.record_engine_parts_evicted(acquired.evicted, engine_parts_.record_count());
+    }
     EnginePartRecord* const record = engine_parts_.record(acquired.handle);
-    if (record == nullptr) return stxlib::Optional<PartRecordHandle>::none();
+    if (record == nullptr) {
+        return stxlib::Optional<PartRecordHandle>::none();
+    }
     // time_in_state counts from the paint that first shows new states.
-    if (acquired.created || !((*record).states == states)) (*record).state_entered = motion_clock_.now();
+    if (acquired.created || !((*record).states == states)) {
+        (*record).state_entered = motion_clock_.now();
+    }
     (*record).states = states;
     // The paint in progress, counted as the paints completed before it.
     (*record).last_painted = frame_.paint_leases_completed;
@@ -596,28 +662,38 @@ stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& 
 PartRasterResult SurfaceRoot::engine_part_raster(PartRecordHandle handle, const PartRasterRequest& request) {
     const PartRasterResult result = engine_parts_.raster_for(handle, request, frame_.paint_leases_completed);
     // A procedural pattern it asked for is generated in an idle frame (E10).
-    if (engine_parts_.patterns_waiting()) arm_engine_idle();
+    if (engine_parts_.patterns_waiting()) {
+        arm_engine_idle();
+    }
     return result;
 }
 
 std::shared_ptr<const PartRaster> SurfaceRoot::engine_finish_tile(PartRecordHandle waiter, const FinishTileKey& key) {
     std::shared_ptr<const PartRaster> tile = engine_parts_.finish_tile(key, waiter, frame_.paint_leases_completed);
     // A tile not held is painted in an idle frame.
-    if (engine_parts_.finish_tiles_waiting()) arm_engine_idle();
+    if (engine_parts_.finish_tiles_waiting()) {
+        arm_engine_idle();
+    }
     return tile;
 }
 
 void SurfaceRoot::engine_queue_keyframe(const PartRasterRequest& request) {
     engine_parts_.queue_idle_keyframe(request);
-    if (engine_parts_.idle_keyframes_waiting()) arm_engine_idle();
+    if (engine_parts_.idle_keyframes_waiting()) {
+        arm_engine_idle();
+    }
 }
 
 void SurfaceRoot::arm_engine_idle() {
     for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& scheduled : frame_requests_) {
-        if ((*scheduled).connected() && (*scheduled).kind == detail::FrameRequestKind::engine_idle) return;
+        if ((*scheduled).connected() && (*scheduled).kind == detail::FrameRequestKind::engine_idle) {
+            return;
+        }
     }
     compact_frame_requests();
-    if (frame_requests_.size() >= maximum_scheduled_frame_requests) return;
+    if (frame_requests_.size() >= maximum_scheduled_frame_requests) {
+        return;
+    }
     const FrameTime first = motion_clock_.now() + motion_frame_interval;
     std::shared_ptr<gui_forms::detail::ScheduledFrameRequest> idle = gui_forms::detail::make_library_shared<detail::ScheduledFrameRequest>(
         detail::FrameRequestKind::engine_idle, Control::WeakPtr{}, first, motion_frame_interval);
@@ -632,8 +708,12 @@ PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& req
     const PartRasterResult result = engine_parts_.raster_without_record(request, frame_.paint_leases_completed);
     // Who drew a ground awaiting a pattern (invalidation study C7): the
     // control being recorded, repainted alone when the pattern is made.
-    if (engine_parts_.unrecorded_awaits() != awaits) note_pattern_drawer(recording_control_);
-    if (engine_parts_.patterns_waiting()) arm_engine_idle();
+    if (engine_parts_.unrecorded_awaits() != awaits) {
+        note_pattern_drawer(recording_control_);
+    }
+    if (engine_parts_.patterns_waiting()) {
+        arm_engine_idle();
+    }
     return result;
 }
 
@@ -659,18 +739,24 @@ void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect recta
 bool SurfaceRoot::bake_backplane(const Rect window_bounds, const SurfaceMaterial& backplane) {
     const bool bakes = !window_bounds.empty() && valid_surface_material(backplane) && backplane.finish == 0.0 &&
                        detail::material_painting(backplane) == detail::MaterialPainting::kernel;
-    if (!bakes) return false;
+    if (!bakes) {
+        return false;
+    }
     const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(backplane);
     const SurfaceMaterial& material = stripped ? *stripped : backplane;
     const Size size{window_bounds.width, window_bounds.height};
     const bool kept = backplane_baked_raster_ && *backplane_baked_material_ == material &&
                       backplane_baked_size_ == size && (*backplane_baked_raster_).scale() == DeviceScale{scale_};
-    if (kept) return true;
+    if (kept) {
+        return true;
+    }
     backplane_baked_raster_.reset();
     backplane_baked_material_.reset();
     const double outset = detail::material_raster_outset(material);
     std::shared_ptr<const PartRaster> raster = detail::bake_material_raster(material, size, DeviceScale{scale_}, outset);
-    if (!raster) return false;
+    if (!raster) {
+        return false;
+    }
     backplane_baked_raster_ = std::move(raster);
     backplane_baked_material_ = gui_forms::detail::make_library_shared<const SurfaceMaterial>(material);
     backplane_baked_size_ = size;
@@ -696,9 +782,13 @@ std::size_t SurfaceRoot::covering_plane(const Rect rectangle, const bool explici
         // damage holds it (plane_paint_bounds).
         const bool whole =
             explicit_request || device_aligned(plane_damage_[plane_index].bounds(), scale_).contains(rectangle);
-        if (!whole) continue;
+        if (!whole) {
+            continue;
+        }
         path.clear();
-        if (find_paint_cover(root_, parent_frame_of(*root_), rectangle, static_cast<PaintPlane>(plane_index), path)) return plane_index;
+        if (find_paint_cover(root_, parent_frame_of(*root_), rectangle, static_cast<PaintPlane>(plane_index), path)) {
+            return plane_index;
+        }
     }
     return paint_plane_count;
 }
@@ -709,7 +799,9 @@ void SurfaceRoot::paint_plane_rectangle(const std::size_t index, const Rect rect
                                    std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt,
                                    std::uint64_t& chunks_reused) {
     const Rect plane_bounds = plane_paint_bounds(index, rectangle, explicit_request);
-    if (plane_bounds.empty()) return;
+    if (plane_bounds.empty()) {
+        return;
+    }
     const PaintPlane plane = static_cast<PaintPlane>(index);
     // From the control that covers what the plane paints here, when one does.
     path.clear();
@@ -727,7 +819,9 @@ void SurfaceRoot::count_blend_frame(const detail::DisplayChunk& transaction, Pai
                                     const std::span<const Rect> painted, const Rect window_bounds) noexcept {
     BlendFrameCounters counted{};
     try {
-        if (!blend_planes_) blend_planes_ = std::make_unique<BlendStudyPlanes>();
+        if (!blend_planes_) {
+            blend_planes_ = std::make_unique<BlendStudyPlanes>();
+        }
         // The window's device extent, as its raster is sized: whole device
         // pixels, outward. Beyond the study's limit begin_frame refuses.
         const double device_width = std::ceil(client_extent_.width() * scale_);
@@ -739,7 +833,9 @@ void SurfaceRoot::count_blend_frame(const detail::DisplayChunk& transaction, Pai
         const std::uint32_t height =
             representable ? gui_forms::detail::saturating_cast<std::uint32_t>(device_height) : 0U;
         blend_painted_.clear();
-        for (const Rect rectangle : painted) blend_painted_.push_back(detail::device_outward(rectangle, scale_));
+        for (const Rect rectangle : painted) {
+            blend_painted_.push_back(detail::device_outward(rectangle, scale_));
+        }
         BlendStudyPlanes& planes = *blend_planes_;
         if (planes.begin_frame(width, height, blend_painted_)) {
             detail::count_display_blend(transaction, painter, window_bounds, scale_, planes);
@@ -759,7 +855,9 @@ void SurfaceRoot::count_blend_frame(const detail::DisplayChunk& transaction, Pai
 void SurfaceRoot::set_blend_study(const stxlib::Optional<BlendStudyMode> mode) {
     require_root_thread("blend study setting");
     blend_study_setting_ = mode;
-    if (blend_study_mode() == BlendStudyMode::off) blend_planes_.reset();
+    if (blend_study_mode() == BlendStudyMode::off) {
+        blend_planes_.reset();
+    }
 }
 
 BlendStudyMode SurfaceRoot::blend_study_mode() const noexcept {
@@ -786,7 +884,9 @@ void SurfaceRoot::reset_blend_study() noexcept {
 BlendHeatMapView SurfaceRoot::blend_heat_map() const& noexcept {
     const BlendStudyMode mode = blend_study_mode();
     const bool heat = mode == BlendStudyMode::overdraw_heat_map || mode == BlendStudyMode::blend_heat_map;
-    if (!heat || !blend_planes_) return BlendHeatMapView{};
+    if (!heat || !blend_planes_) {
+        return BlendHeatMapView{};
+    }
     const BlendStudyPlanes& planes = *blend_planes_;
     const BlendHeatMapView view = planes.heat_map(mode);
     return view;
@@ -797,7 +897,9 @@ void SurfaceRoot::recording_report_cover(const Control& control, const Painter& 
     // beneath it; one that reports a cover painted a full face of its own,
     // which is warned of once (the flag is the presenter's, in its slot).
     if (control.declares_clarity()) {
-        if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+        if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
+            return;
+        }
         detail::tracker::PresenterRecords* records = nullptr;
         try {
             records = &detail::tracker::ensure_presenter_records(segment_, control.surface_slot());
@@ -807,7 +909,9 @@ void SurfaceRoot::recording_report_cover(const Control& control, const Painter& 
             // advice; painting goes on.
             return;
         }
-        if (!(*records).take_clear_face_warning()) detail::ControlTreeAccess::write_clear_face_warning(control);
+        if (!(*records).take_clear_face_warning()) {
+            detail::ControlTreeAccess::write_clear_face_warning(control);
+        }
         return;
     }
     note_opaque_cover(control, painter, local);
@@ -819,7 +923,9 @@ double SurfaceRoot::recording_surface_scale() const noexcept {
 
 engine_light::LightPlaneRaster* SurfaceRoot::recording_light_raster(const Control& control,
                                                                      const std::string_view part) {
-    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return nullptr;
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
+        return nullptr;
+    }
     detail::tracker::PresenterRecords& records =
         detail::tracker::ensure_presenter_records(segment_, control.surface_slot());
     // The part's ordinal among the light-plane parts of `control` in this
@@ -837,15 +943,21 @@ engine_light::LightPlaneRaster* SurfaceRoot::recording_light_raster(const Contro
 
 void SurfaceRoot::note_opaque_cover(const Control& control, const Painter& painter, const Rect local) noexcept {
     const Painter* const recorder = recording_painter_;
-    if (recording_control_ != &control || recorder != &painter) return;
+    if (recording_control_ != &control || recorder != &painter) {
+        return;
+    }
     (*recording_painter_).mark_opaque_cover(local);
     // In a specification run the cover is also an entry at its place, so
     // that a recording from the entries reports it where the routine did.
-    if (specifying_parts_ != nullptr) note_specified_cover(local);
+    if (specifying_parts_ != nullptr) {
+        note_specified_cover(local);
+    }
 }
 
 void SurfaceRoot::open_frame() {
-    if (frame_.frame_open) return;
+    if (frame_.frame_open) {
+        return;
+    }
     advance_frame_bits();
     frame_.frame_generation_floor = display_generation_;
     frame_.frame_open = true;
@@ -863,8 +975,12 @@ void SurfaceRoot::settle_for_presenting() {
     // presenting off), record as the walk paints: no handover. In retained
     // presenting the engines described what is owed before the pass
     // (prepare_frame).
-    if (frame_.transient_recording_scale > 0.0 || !detail::retained_presenting()) return;
-    if (detail::published_checking()) check_presenting_validity();
+    if (frame_.transient_recording_scale > 0.0 || !detail::retained_presenting()) {
+        return;
+    }
+    if (detail::published_checking()) {
+        check_presenting_validity();
+    }
     frame_.paint_phase = detail::paint_phase_presented(frame_.paint_phase);
 }
 
@@ -922,7 +1038,9 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     // and is not newer; its live frames were presented all the same. Only a
     // receipt older than the presented one (a stale present) reports nothing.
     const bool repeats_presented = receipt.rendered_revision == frame_.presented_revision;
-    if (current_epoch && complete_revision && (monotonic || repeats_presented)) report_painted_live_frames(receipt);
+    if (current_epoch && complete_revision && (monotonic || repeats_presented)) {
+        report_painted_live_frames(receipt);
+    }
     if (!current_epoch || !complete_revision || !monotonic) {
         ++frame_.presentation_receipts_rejected;
         return false;
@@ -940,12 +1058,16 @@ void SurfaceRoot::report_painted_live_frames(PaintReceipt receipt) {
         std::vector<PaintedLiveFrame> shown;
         shown.swap(painted_live_frames_);
         for (const PaintedLiveFrame& frame : shown) {
-            if (!frame.surface) continue;
+            if (!frame.surface) {
+                continue;
+            }
             // Once per surface and present: a host that presented this
             // generation directly has reported it already (LiveSurface::
             // notify_presented also folds a second report of the same
             // generation in the same refresh into the first).
-            if ((*frame.surface).presentation_record().presented_generation >= frame.generation) continue;
+            if ((*frame.surface).presentation_record().presented_generation >= frame.generation) {
+                continue;
+            }
             (*frame.surface).notify_presented(frame.generation, timing);
         }
     }
@@ -990,7 +1112,9 @@ void SurfaceRoot::set_schedule_wake_handler(std::function<void()> wake) {
     require_root_thread("schedule wake-handler mutation");
     schedule_wake_handler_ = std::move(wake);
     schedule_wake_pending_ = false;
-    if (schedule_wake_handler_ && next_wake().present()) request_schedule_wake();
+    if (schedule_wake_handler_ && next_wake().present()) {
+        request_schedule_wake();
+    }
 }
 
 void SurfaceRoot::set_paint_wake_handler(std::function<void()> wake) {
@@ -1005,7 +1129,9 @@ void SurfaceRoot::set_paint_wake_handler(std::function<void()> wake) {
 
 
 void SurfaceRoot::apply_frame_end_fills() noexcept {
-    if (resources_) (*resources_).apply_deferred_image_fills();
+    if (resources_) {
+        (*resources_).apply_deferred_image_fills();
+    }
 }
 
 void SurfaceRoot::present_unchanged_revision() noexcept {
@@ -1022,9 +1148,15 @@ void SurfaceRoot::present_unchanged_revision() noexcept {
     // revision, or the paint's receipt is refused as old, the host keeps
     // its pending damage and repaints it whole in every later frame
     // (macos_damage_rectangles: presents=0, painted_area the whole view).
-    if (frame_.damage_awaiting_paint) return;
-    if (in_paint_pass() || frame_.content_revision == frame_.rendered_revision || frame_.rendered_revision != frame_.presented_revision) return;
-    if (paint_pending()) return;
+    if (frame_.damage_awaiting_paint) {
+        return;
+    }
+    if (in_paint_pass() || frame_.content_revision == frame_.rendered_revision || frame_.rendered_revision != frame_.presented_revision) {
+        return;
+    }
+    if (paint_pending()) {
+        return;
+    }
     frame_.rendered_revision = frame_.content_revision;
     frame_.presented_revision = frame_.content_revision;
 }

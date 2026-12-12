@@ -51,7 +51,9 @@ struct GridAreaCapability {
     static void assign(GridAreaCapability& capability, const Control& child, std::string value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(std::as_const(capability.area), child, value);
-        if (!container.replace_area(child, std::move(value))) return;
+        if (!container.replace_area(child, std::move(value))) {
+            return;
+        }
         container.written(child);
     }
 
@@ -69,7 +71,9 @@ struct GridCellCapability {
     static void assign(GridCellCapability& capability, const Control& child, GridCell value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(std::as_const(capability.cell), child, value);
-        if (!container.replace_cell(child, value)) return;
+        if (!container.replace_cell(child, value)) {
+            return;
+        }
         container.written(child);
     }
 

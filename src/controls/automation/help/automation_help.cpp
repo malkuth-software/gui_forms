@@ -66,16 +66,22 @@ constexpr SectionTopic section_topics[] = {
 
 std::string_view trimmed(std::string_view text) noexcept {
     std::size_t first = 0U;
-    while (first < text.size() && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r')) ++first;
+    while (first < text.size() && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r')) {
+        ++first;
+    }
     std::size_t last = text.size();
-    while (last > first && (text[last - 1U] == ' ' || text[last - 1U] == '\t' || text[last - 1U] == '\r')) --last;
+    while (last > first && (text[last - 1U] == ' ' || text[last - 1U] == '\t' || text[last - 1U] == '\r')) {
+        --last;
+    }
     return text_slice(text, first, last - first);
 }
 
 std::string lowered(std::string_view text) {
     std::string result(text);
     for (char& character : result) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
     }
     return result;
 }
@@ -87,11 +93,15 @@ std::string link_address(std::string_view target) {
     const std::string_view page = target.substr(0U, hash);
     const bool guide_page = page.size() > 3U && page.substr(page.size() - 3U) == ".md" &&
                             page.find('/') == std::string_view::npos;
-    if (!guide_page) return std::string(target);
+    if (!guide_page) {
+        return std::string(target);
+    }
     std::string address(published_guide);
     address += page.substr(0U, page.size() - 3U);
     address += ".html";
-    if (hash != std::string_view::npos) address += target.substr(hash);
+    if (hash != std::string_view::npos) {
+        address += target.substr(hash);
+    }
     return address;
 }
 
@@ -125,7 +135,9 @@ std::string plain_text(std::string_view markdown) {
     std::size_t start = 0U;
     while (start <= markdown.size()) {
         std::size_t end = markdown.find('\n', start);
-        if (end == std::string_view::npos) end = markdown.size();
+        if (end == std::string_view::npos) {
+            end = markdown.size();
+        }
         const std::string_view line = markdown.substr(start, end - start);
         if (line.substr(0U, 3U) == "```") {
             in_code = !in_code;
@@ -143,10 +155,14 @@ std::string plain_text(std::string_view markdown) {
             result += plain_line(line);
             result += '\n';
         }
-        if (end == markdown.size()) break;
+        if (end == markdown.size()) {
+            break;
+        }
         start = end + 1U;
     }
-    while (!result.empty() && result.back() == '\n') result.pop_back();
+    while (!result.empty() && result.back() == '\n') {
+        result.pop_back();
+    }
     return result;
 }
 
@@ -155,10 +171,14 @@ std::string plain_text(std::string_view markdown) {
 std::string_view section_of(std::string_view markdown, std::string_view heading) {
     const std::string wanted = "\n## " + std::string(heading) + "\n";
     const std::size_t found = markdown.find(wanted);
-    if (found == std::string_view::npos) return std::string_view{};
+    if (found == std::string_view::npos) {
+        return std::string_view{};
+    }
     const std::size_t begin = found + 1U;
     std::size_t next = markdown.find("\n## ", begin + 3U);
-    if (next == std::string_view::npos) next = markdown.size();
+    if (next == std::string_view::npos) {
+        next = markdown.size();
+    }
     return markdown.substr(begin, next - begin);
 }
 
@@ -170,7 +190,9 @@ std::string guide_pages() {
     std::size_t start = 0U;
     while (start <= index.size()) {
         std::size_t end = index.find('\n', start);
-        if (end == std::string_view::npos) end = index.size();
+        if (end == std::string_view::npos) {
+            end = index.size();
+        }
         const std::string_view line = trimmed(index.substr(start, end - start));
         if (line.substr(0U, 3U) == "```") {
             in_toc = line.find("toctree") != std::string_view::npos;
@@ -179,7 +201,9 @@ std::string guide_pages() {
         } else if (in_toc && !line.empty() && line[0] != ':') {
             result += "  " + std::string(line) + "  " + std::string(published_guide) + std::string(line) + ".html\n";
         }
-        if (end == index.size()) break;
+        if (end == index.size()) {
+            break;
+        }
         start = end + 1U;
     }
     result += "\nThis program's own use of GUI.Forms: `help mcp`.";
@@ -193,22 +217,32 @@ std::string type_name(const detail::JsonValue& property) {
     if (options != nullptr && (*options).kind == detail::JsonKind::array) {
         std::string names = "one of ";
         for (std::size_t index = 0U; index < (*options).items.size(); ++index) {
-            if (index != 0U) names += ", ";
+            if (index != 0U) {
+                names += ", ";
+            }
             names += (*options).items[index].text;
         }
         return names;
     }
     const detail::JsonValue* const type = property.find("type");
-    if (type == nullptr) return std::string("any");
+    if (type == nullptr) {
+        return std::string("any");
+    }
     if ((*type).kind == detail::JsonKind::string) {
-        if ((*type).text != "array") return (*type).text;
+        if ((*type).text != "array") {
+            return (*type).text;
+        }
         const detail::JsonValue* const items = property.find("items");
-        if (items == nullptr) return std::string("array");
+        if (items == nullptr) {
+            return std::string("array");
+        }
         return "array of " + type_name(*items);
     }
     std::string names{};
     for (std::size_t index = 0U; index < (*type).items.size(); ++index) {
-        if (index != 0U) names += " or ";
+        if (index != 0U) {
+            names += " or ";
+        }
         names += (*type).items[index].text;
     }
     return names;
@@ -218,9 +252,15 @@ std::string type_name(const detail::JsonValue& property) {
 std::string range_of(const detail::JsonValue& property) {
     const detail::JsonValue* const low = property.find("minimum");
     const detail::JsonValue* const high = property.find("maximum");
-    if (low != nullptr && high != nullptr) return (*low).text + " to " + (*high).text;
-    if (low != nullptr) return "at least " + (*low).text;
-    if (high != nullptr) return "at most " + (*high).text;
+    if (low != nullptr && high != nullptr) {
+        return (*low).text + " to " + (*high).text;
+    }
+    if (low != nullptr) {
+        return "at least " + (*low).text;
+    }
+    if (high != nullptr) {
+        return "at most " + (*high).text;
+    }
     return std::string{};
 }
 
@@ -263,7 +303,9 @@ void append_json_value(const detail::JsonValue& value, std::string& text) {
     case detail::JsonKind::array:
         text += '[';
         for (std::size_t index = 0U; index < value.items.size(); ++index) {
-            if (index != 0U) text += ',';
+            if (index != 0U) {
+                text += ',';
+            }
             append_json_value(value.items[index], text);
         }
         text += ']';
@@ -271,7 +313,9 @@ void append_json_value(const detail::JsonValue& value, std::string& text) {
     case detail::JsonKind::object:
         text += '{';
         for (std::size_t index = 0U; index < value.items.size(); ++index) {
-            if (index != 0U) text += ',';
+            if (index != 0U) {
+                text += ',';
+            }
             detail::JsonValue name{};
             name.kind = detail::JsonKind::string;
             name.text = value.names[index];
@@ -304,9 +348,13 @@ std::string next_point(SampleState& state) {
 }
 
 bool is_required(const detail::JsonValue* required, std::string_view name) {
-    if (required == nullptr) return false;
+    if (required == nullptr) {
+        return false;
+    }
     for (const detail::JsonValue& item : (*required).items) {
-        if (item.text == name) return true;
+        if (item.text == name) {
+            return true;
+        }
     }
     return false;
 }
@@ -323,8 +371,12 @@ std::string sample_object(const detail::JsonValue& property, SampleState& state)
         bool first = true;
         for (std::size_t index = 0U; index < (*members).items.size(); ++index) {
             const std::string& member = (*members).names[index];
-            if (!is_required(required, member)) continue;
-            if (!first) text += ',';
+            if (!is_required(required, member)) {
+                continue;
+            }
+            if (!first) {
+                text += ',';
+            }
             first = false;
             text += "\"" + member + "\":" + sample_value((*members).items[index], member, state);
         }
@@ -359,39 +411,57 @@ std::string sample_value(const detail::JsonValue& property, std::string_view nam
     }
     const detail::JsonValue* const type = property.find("type");
     std::string kind = "string";
-    if (type != nullptr && (*type).kind == detail::JsonKind::string) kind = (*type).text;
+    if (type != nullptr && (*type).kind == detail::JsonKind::string) {
+        kind = (*type).text;
+    }
     if (type != nullptr && (*type).kind == detail::JsonKind::array && !(*type).items.empty()) {
         kind = (*type).items.front().text;
     }
     if (kind == "integer" || kind == "number") {
         const detail::JsonValue* const low = property.find("minimum");
         const detail::JsonValue* const high = property.find("maximum");
-        if (state.last_item && high != nullptr) return (*high).text;
+        if (state.last_item && high != nullptr) {
+            return (*high).text;
+        }
         return low != nullptr ? (*low).text : std::string("0");
     }
-    if (kind == "boolean") return std::string("true");
-    if (kind == "object") return has_point_members(property) ? next_point(state) : sample_object(property, state);
+    if (kind == "boolean") {
+        return std::string("true");
+    }
+    if (kind == "object") {
+        return has_point_members(property) ? next_point(state) : sample_object(property, state);
+    }
     if (kind == "array") {
         const detail::JsonValue* const items = property.find("items");
-        if (items == nullptr) return std::string("[]");
+        if (items == nullptr) {
+            return std::string("[]");
+        }
         const detail::JsonValue* const fewest = property.find("minItems");
         // As many items as the schema needs, and at least one.
         std::size_t count = 1U;
         if (fewest != nullptr) {
             std::size_t needed = 0U;
             for (const char digit : (*fewest).text) {
-                if (digit < '0' || digit > '9' || needed > 64U) break;
+                if (digit < '0' || digit > '9' || needed > 64U) {
+                    break;
+                }
                 needed = needed * 10U + static_cast<std::size_t>(digit - '0');
             }
-            if (needed > count) count = needed;
+            if (needed > count) {
+                count = needed;
+            }
         }
         // Points make a real shape, never one point twice: a triangle, or a
         // line where two points do.
         const detail::JsonValue* const most = property.find("maxItems");
-        if (has_point_members(*items) && count == 2U && (most == nullptr || (*most).text != "2")) count = 3U;
+        if (has_point_members(*items) && count == 2U && (most == nullptr || (*most).text != "2")) {
+            count = 3U;
+        }
         std::string text = "[";
         for (std::size_t index = 0U; index < count; ++index) {
-            if (index != 0U) text += ',';
+            if (index != 0U) {
+                text += ',';
+            }
             SampleState item = state;
             item.last_item = count > 1U && index + 1U == count;
             text += sample_value(*items, name, item);
@@ -400,24 +470,34 @@ std::string sample_value(const detail::JsonValue& property, std::string_view nam
         text += "]";
         return text;
     }
-    if (kind == "null") return std::string("null");
-    if (name == "colour" || name == "color" || name == "fill" || name == "hex") return std::string("\"#3366CC\"");
+    if (kind == "null") {
+        return std::string("null");
+    }
+    if (name == "colour" || name == "color" || name == "fill" || name == "hex") {
+        return std::string("\"#3366CC\"");
+    }
     return std::string("\"text\"");
 }
 
 // A value as a key=value pair writes it: bare when the console reads the
 // bare text back as the same string or JSON value, else as JSON.
 std::string pair_value(const std::string& json) {
-    if (json.size() < 2U || json.front() != '"' || json.back() != '"') return json;
+    if (json.size() < 2U || json.front() != '"' || json.back() != '"') {
+        return json;
+    }
     const std::string inner = json.substr(1U, json.size() - 2U);
-    if (inner.empty() || inner == "true" || inner == "false" || inner == "null") return json;
+    if (inner.empty() || inner == "true" || inner == "false" || inner == "null") {
+        return json;
+    }
     const char first = inner.front();
     if ((first >= '0' && first <= '9') || first == '-' || first == '{' || first == '[') return json;
     for (const char letter : inner) {
         const bool plain = (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') ||
                            (letter >= '0' && letter <= '9') || letter == '_' || letter == '-' || letter == '.' ||
                            letter == '#';
-        if (!plain) return json;
+        if (!plain) {
+            return json;
+        }
     }
     return inner;
 }
@@ -426,14 +506,20 @@ std::string pair_value(const std::string& json) {
 std::vector<std::pair<std::string, std::string>> example_arguments(const ToolSpec& spec) {
     std::vector<std::pair<std::string, std::string>> arguments{};
     const detail::JsonReadResult read = detail::read_json(spec.input_schema.empty() ? "{}" : spec.input_schema);
-    if (!read) return arguments;
+    if (!read) {
+        return arguments;
+    }
     const detail::JsonValue* const properties = read.root.find("properties");
     const detail::JsonValue* const required = read.root.find("required");
-    if (properties == nullptr) return arguments;
+    if (properties == nullptr) {
+        return arguments;
+    }
     SampleState state{};
     for (std::size_t index = 0U; index < (*properties).items.size(); ++index) {
         const std::string& name = (*properties).names[index];
-        if (!is_required(required, name)) continue;
+        if (!is_required(required, name)) {
+            continue;
+        }
         arguments.emplace_back(name, sample_value((*properties).items[index], name, state));
     }
     return arguments;
@@ -442,7 +528,9 @@ std::vector<std::pair<std::string, std::string>> example_arguments(const ToolSpe
 // `help <tool>`: the description, the arguments and an example call.
 std::string tool_help(const ToolSpec& spec, std::string_view path) {
     std::string text = spec.name;
-    if (!spec.title.empty()) text += " (" + spec.title + ")";
+    if (!spec.title.empty()) {
+        text += " (" + spec.title + ")";
+    }
     text += "\n";
     if (spec.description.empty()) {
         text += "This tool is not documented: its program declared no description.\n";
@@ -450,7 +538,9 @@ std::string tool_help(const ToolSpec& spec, std::string_view path) {
         text += spec.description + "\n";
     }
     text += spec.access == ToolAccess::acting ? "An act: it needs control.\n" : "A read: it needs no control.\n";
-    if (spec.destructive) text += "Destructive: the first such act of a launch asks the user.\n";
+    if (spec.destructive) {
+        text += "Destructive: the first such act of a launch asks the user.\n";
+    }
     const detail::JsonReadResult read = detail::read_json(spec.input_schema.empty() ? "{}" : spec.input_schema);
     const detail::JsonValue* const properties = read ? read.root.find("properties") : nullptr;
     const detail::JsonValue* const required = read ? read.root.find("required") : nullptr;
@@ -463,14 +553,20 @@ std::string tool_help(const ToolSpec& spec, std::string_view path) {
             const detail::JsonValue& property = (*properties).items[index];
             bool needed = false;
             if (required != nullptr) {
-                for (const detail::JsonValue& item : (*required).items) needed = needed || item.text == name;
+                for (const detail::JsonValue& item : (*required).items) {
+                    needed = needed || item.text == name;
+                }
             }
             text += "  " + name + "  " + type_name(property);
             const std::string range = range_of(property);
-            if (!range.empty()) text += ", " + range;
+            if (!range.empty()) {
+                text += ", " + range;
+            }
             text += needed ? ", required" : ", optional";
             const detail::JsonValue* const description = property.find("description");
-            if (description != nullptr && !(*description).text.empty()) text += ": " + (*description).text;
+            if (description != nullptr && !(*description).text.empty()) {
+                text += ": " + (*description).text;
+            }
             text += "\n";
         }
     }
@@ -481,17 +577,27 @@ std::string tool_help(const ToolSpec& spec, std::string_view path) {
 // The first sentence of a description, for a one-line list.
 std::string first_sentence(std::string_view text) {
     std::size_t end = text.find(". ");
-    if (end == std::string_view::npos) end = text.find('\n');
-    if (end == std::string_view::npos) return std::string(text);
+    if (end == std::string_view::npos) {
+        end = text.find('\n');
+    }
+    if (end == std::string_view::npos) {
+        return std::string(text);
+    }
     std::string sentence(text.substr(0U, end));
-    if (sentence.empty()) return std::string(text);
-    if (sentence.back() != '.') sentence += '.';
+    if (sentence.empty()) {
+        return std::string(text);
+    }
+    if (sentence.back() != '.') {
+        sentence += '.';
+    }
     return sentence;
 }
 
 std::string tool_list(const std::vector<ToolSpec>& tools) {
     std::size_t width = 0U;
-    for (const ToolSpec& spec : tools) width = std::max(width, spec.name.size());
+    for (const ToolSpec& spec : tools) {
+        width = std::max(width, spec.name.size());
+    }
     std::string text{};
     for (const ToolSpec& spec : tools) {
         text += spec.name + std::string(width - spec.name.size() + 2U, ' ');
@@ -515,24 +621,34 @@ std::string tool_group(std::string_view name, const std::vector<ToolSpec>& tools
                 ++sharing;
             }
         }
-        if (sharing >= 2U) break;
+        if (sharing >= 2U) {
+            break;
+        }
         cut = name.find('_', cut + 1U);
     }
-    if (cut == std::string_view::npos) return std::string{};
+    if (cut == std::string_view::npos) {
+        return std::string{};
+    }
     // Extended while every tool of the group shares the next segment
     // (plan_ becomes plan_paint_).
     for (;;) {
         const std::size_t next = name.find('_', cut + 1U);
-        if (next == std::string_view::npos) break;
+        if (next == std::string_view::npos) {
+            break;
+        }
         const std::string_view longer = name.substr(0U, next + 1U);
         const std::string_view shorter = name.substr(0U, cut + 1U);
         bool all = true;
         for (const ToolSpec& spec : tools) {
             const std::string_view other(spec.name);
-            if (other.size() <= shorter.size() || other.substr(0U, shorter.size()) != shorter) continue;
+            if (other.size() <= shorter.size() || other.substr(0U, shorter.size()) != shorter) {
+                continue;
+            }
             all = all && other.size() > longer.size() && other.substr(0U, longer.size()) == longer;
         }
-        if (!all) break;
+        if (!all) {
+            break;
+        }
         cut = next;
     }
     return std::string(name.substr(0U, cut));
@@ -541,7 +657,9 @@ std::string tool_group(std::string_view name, const std::vector<ToolSpec>& tools
 // A tool's dotted path: group.leaf, or the name alone.
 std::string tool_path(const ToolSpec& spec, const std::vector<ToolSpec>& tools) {
     const std::string group = tool_group(spec.name, tools);
-    if (group.empty()) return spec.name;
+    if (group.empty()) {
+        return spec.name;
+    }
     return group + "." + spec.name.substr(group.size() + 1U);
 }
 
@@ -550,7 +668,9 @@ std::vector<std::string> tool_groups(const std::vector<ToolSpec>& tools) {
     std::vector<std::string> groups{};
     for (const ToolSpec& spec : tools) {
         const std::string group = tool_group(spec.name, tools);
-        if (group.empty() || std::find(groups.begin(), groups.end(), group) != groups.end()) continue;
+        if (group.empty() || std::find(groups.begin(), groups.end(), group) != groups.end()) {
+            continue;
+        }
         groups.push_back(group);
     }
     return groups;
@@ -578,7 +698,9 @@ std::string group_list(std::string_view group, const std::vector<ToolSpec>& tool
 
 std::string overview(const std::vector<ToolSpec>& tools, const HelpContext& context) {
     std::string text{};
-    if (!context.access.empty()) text += context.access + "\n";
+    if (!context.access.empty()) {
+        text += context.access + "\n";
+    }
     text += "Modes: --mcp-shared (permission-led: the user keeps control until the first act, which shows a 10 s "
             "countdown) or --mcp-fcfs (first come, first served: the first act takes control at once; the user asks "
             "to get it back). Without either the program has no MCP at all.\n";
@@ -603,28 +725,38 @@ std::string overview(const std::vector<ToolSpec>& tools, const HelpContext& cont
         text += "Groups:\n";
         for (const std::string& group : groups) {
             std::size_t count = 0U;
-            for (const ToolSpec& spec : tools) count += tool_group(spec.name, tools) == group ? 1U : 0U;
+            for (const ToolSpec& spec : tools) {
+                count += tool_group(spec.name, tools) == group ? 1U : 0U;
+            }
             text += "  " + group + "  (" + std::to_string(count) + " tools: `help " + group + "`)\n";
         }
     }
     std::size_t width = 0U;
     for (const ToolSpec& spec : tools) {
-        if (tool_group(spec.name, tools).empty()) width = std::max(width, spec.name.size());
+        if (tool_group(spec.name, tools).empty()) {
+            width = std::max(width, spec.name.size());
+        }
     }
     text += "Tools:\n";
     for (const ToolSpec& spec : tools) {
-        if (!tool_group(spec.name, tools).empty()) continue;
+        if (!tool_group(spec.name, tools).empty()) {
+            continue;
+        }
         text += "  " + spec.name + std::string(width - spec.name.size() + 2U, ' ');
         text += spec.description.empty() ? std::string("(not documented)") : first_sentence(spec.description);
         text += "\n";
     }
     text += "Topics: `help mcp`";
     for (const SectionTopic& entry : section_topics) {
-        if (!section_of(talk_text(), entry.heading).empty()) text += ", `help mcp." + std::string(entry.topic) + "`";
+        if (!section_of(talk_text(), entry.heading).empty()) {
+            text += ", `help mcp." + std::string(entry.topic) + "`";
+        }
     }
     text += ", `help gui.forms`; `help tools` lists every tool.\n";
     text += std::to_string(tools.size()) + " tools serve this program.";
-    if (!context.note.empty()) text += "\n\nHow this program works (its own note, also gui://app/note):\n" + context.note;
+    if (!context.note.empty()) {
+        text += "\n\nHow this program works (its own note, also gui://app/note):\n" + context.note;
+    }
     return text;
 }
 
@@ -640,7 +772,9 @@ std::string tool_example(const ToolSpec& spec, std::string_view path) {
 
 std::string session_instructions(std::string_view base, const HelpContext& context) {
     std::string text(base);
-    if (!context.access.empty()) text += "\n" + context.access;
+    if (!context.access.empty()) {
+        text += "\n" + context.access;
+    }
     text += "\n" + std::string(mcp_help_pointer);
     if (!context.note.empty()) {
         text += "\n\nHow this program works (its own note, also the resource gui://app/note):\n" + context.note;
@@ -664,9 +798,15 @@ std::string help_example_path(const std::vector<ToolSpec>& tools) {
     std::string fallback{};
     for (const ToolSpec& spec : tools) {
         const std::string group = tool_group(spec.name, tools);
-        if (group.empty()) continue;
-        if (group != "command") return tool_path(spec, tools);
-        if (fallback.empty()) fallback = tool_path(spec, tools);
+        if (group.empty()) {
+            continue;
+        }
+        if (group != "command") {
+            return tool_path(spec, tools);
+        }
+        if (fallback.empty()) {
+            fallback = tool_path(spec, tools);
+        }
     }
     return fallback;
 }
@@ -674,15 +814,25 @@ std::string help_example_path(const std::vector<ToolSpec>& tools) {
 std::string tool_command_summary(const std::vector<ToolSpec>& tools) {
     std::string text{};
     for (const ToolSpec& spec : tools) {
-        if (!tool_group(spec.name, tools).empty()) continue;
-        if (!text.empty()) text += ", ";
+        if (!tool_group(spec.name, tools).empty()) {
+            continue;
+        }
+        if (!text.empty()) {
+            text += ", ";
+        }
         text += spec.name;
-        if (spec.name == "release_control") text += " (or release)";
+        if (spec.name == "release_control") {
+            text += " (or release)";
+        }
     }
     for (const std::string& group : tool_groups(tools)) {
         std::size_t count = 0U;
-        for (const ToolSpec& spec : tools) count += tool_group(spec.name, tools) == group ? 1U : 0U;
-        if (!text.empty()) text += ", ";
+        for (const ToolSpec& spec : tools) {
+            count += tool_group(spec.name, tools) == group ? 1U : 0U;
+        }
+        if (!text.empty()) {
+            text += ", ";
+        }
         text += group + ".<name> (" + std::to_string(count) + " tools: help " + group + ")";
     }
     return text;
@@ -690,13 +840,19 @@ std::string tool_command_summary(const std::vector<ToolSpec>& tools) {
 
 std::string tool_for_path(std::string_view path, const std::vector<ToolSpec>& tools) {
     const std::string wanted = lowered(trimmed(path));
-    if (wanted.empty()) return std::string{};
+    if (wanted.empty()) {
+        return std::string{};
+    }
     for (const ToolSpec& spec : tools) {
-        if (lowered(spec.name) == wanted || lowered(tool_path(spec, tools)) == wanted) return spec.name;
+        if (lowered(spec.name) == wanted || lowered(tool_path(spec, tools)) == wanted) {
+            return spec.name;
+        }
     }
     if (wanted == "release") {
         for (const ToolSpec& spec : tools) {
-            if (spec.name == "release_control") return spec.name;
+            if (spec.name == "release_control") {
+                return spec.name;
+            }
         }
     }
     return std::string{};
@@ -705,7 +861,9 @@ std::string tool_for_path(std::string_view path, const std::vector<ToolSpec>& to
 std::vector<std::string> help_topics() {
     std::vector<std::string> topics{"mcp"};
     for (const SectionTopic& entry : section_topics) {
-        if (!section_of(talk_text(), entry.heading).empty()) topics.emplace_back(entry.topic);
+        if (!section_of(talk_text(), entry.heading).empty()) {
+            topics.emplace_back(entry.topic);
+        }
     }
     return topics;
 }
@@ -713,7 +871,9 @@ std::vector<std::string> help_topics() {
 std::vector<std::string> undocumented_tools(const std::vector<ToolSpec>& tools) {
     std::vector<std::string> names{};
     for (const ToolSpec& spec : tools) {
-        if (spec.description.empty()) names.push_back(spec.name);
+        if (spec.description.empty()) {
+            names.push_back(spec.name);
+        }
     }
     return names;
 }
@@ -736,24 +896,40 @@ std::size_t help_distance(std::string_view left, std::string_view right) {
 
 std::string help_text(std::string_view topic, const std::vector<ToolSpec>& tools, const HelpContext& context) {
     const std::string wanted = lowered(trimmed(topic));
-    if (wanted.empty()) return overview(tools, context);
-    if (wanted == "tools") return tool_list(tools);
-    if (wanted == "mcp") return plain_text(talk_text());
-    if (wanted == "gui.forms" || wanted == "guiforms" || wanted == "docs") return guide_pages();
+    if (wanted.empty()) {
+        return overview(tools, context);
+    }
+    if (wanted == "tools") {
+        return tool_list(tools);
+    }
+    if (wanted == "mcp") {
+        return plain_text(talk_text());
+    }
+    if (wanted == "gui.forms" || wanted == "guiforms" || wanted == "docs") {
+        return guide_pages();
+    }
     const std::string section_name = wanted.rfind("mcp.", 0U) == 0U ? wanted.substr(4U) : wanted;
     for (const SectionTopic& entry : section_topics) {
-        if (section_name != entry.topic) continue;
+        if (section_name != entry.topic) {
+            continue;
+        }
         const std::string_view section = section_of(talk_text(), entry.heading);
-        if (!section.empty()) return plain_text(section);
+        if (!section.empty()) {
+            return plain_text(section);
+        }
     }
     for (const std::string& group : tool_groups(tools)) {
-        if (lowered(group) == wanted) return group_list(group, tools);
+        if (lowered(group) == wanted) {
+            return group_list(group, tools);
+        }
     }
     for (const ToolSpec& spec : tools) {
         if (lowered(spec.name) == wanted || lowered(tool_path(spec, tools)) == wanted) {
             const std::string path = tool_path(spec, tools);
             std::string text = tool_help(spec, path);
-            if (path != spec.name) text = path + " = " + text;
+            if (path != spec.name) {
+                text = path + " = " + text;
+            }
             return text;
         }
     }
@@ -776,7 +952,9 @@ std::string help_text(std::string_view topic, const std::vector<ToolSpec>& tools
         }
     }
     std::string text = "no help on \"" + std::string(trimmed(topic)) + "\"";
-    if (!nearest.empty()) text += "; the nearest is `help " + nearest + "`";
+    if (!nearest.empty()) {
+        text += "; the nearest is `help " + nearest + "`";
+    }
     text += ". `help` lists the tree, `help tools` every tool.";
     return text;
 }

@@ -23,13 +23,17 @@ Timer::Timer(Window& window, std::chrono::milliseconds interval)
 Timer::~Timer() {
     request_.disconnect();
     enabled_ = false;
-    if (callback_state_) (*callback_state_).owner = nullptr;
+    if (callback_state_) {
+        (*callback_state_).owner = nullptr;
+    }
 }
 
 void Timer::ScheduledTickCallback::operator()(FrameTime) const {
     const std::shared_ptr<CallbackState> callback_state = state.lock();
     Timer* timer = callback_state ? (*callback_state).owner : nullptr;
-    if ((timer == nullptr) || !(*timer).is_alive() || !(*timer).enabled_) return;
+    if ((timer == nullptr) || !(*timer).is_alive() || !(*timer).enabled_) {
+        return;
+    }
     gui_forms::detail::call_out_last((*timer).tick_);
 }
 
@@ -54,7 +58,9 @@ void Timer::set_interval(std::chrono::milliseconds interval) {
     if (interval < minimum_ui_timer_interval) {
         throw std::invalid_argument("GUI.Forms Timer interval must be at least 1 ms");
     }
-    if (interval_ == interval) return;
+    if (interval_ == interval) {
+        return;
+    }
     interval_ = interval;
     if (enabled_) {
         request_.disconnect();
@@ -68,7 +74,9 @@ bool Timer::enabled() const noexcept {
 
 void Timer::start() {
     require_mutable_timer("Timer start");
-    if (enabled()) return;
+    if (enabled()) {
+        return;
+    }
     schedule(FrameClock::now() + interval_);
 }
 
@@ -104,7 +112,9 @@ void Timer::verify_dispose_thread() {
 void Timer::on_dispose() noexcept {
     enabled_ = false;
     request_.disconnect();
-    if (callback_state_) (*callback_state_).owner = nullptr;
+    if (callback_state_) {
+        (*callback_state_).owner = nullptr;
+    }
     window_lifetime_.reset();
 }
 

@@ -80,7 +80,9 @@ gf_status read_column(const gf_list_view_column& record, SlotIdentity slot, List
     std::string_view stable_id;
     std::string_view text;
     gf_status read = read_text(record.stable_id, slot, stable_id);
-    if (read == GF_STATUS_OK) read = read_text(record.text, slot, text);
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.text, slot, text);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -109,9 +111,15 @@ gf_status read_item(const gf_list_view_item& record, SlotIdentity slot, ListView
     std::string_view image_key;
     std::string_view group;
     gf_status read = read_text(record.stable_id, slot, stable_id);
-    if (read == GF_STATUS_OK) read = read_text(record.text, slot, text);
-    if (read == GF_STATUS_OK) read = read_text(record.image_key, slot, image_key);
-    if (read == GF_STATUS_OK) read = read_text(record.group, slot, group);
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.text, slot, text);
+    }
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.image_key, slot, image_key);
+    }
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.group, slot, group);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -141,7 +149,9 @@ gf_status read_group(const gf_list_view_group& record, SlotIdentity slot, ListVi
     std::string_view stable_id;
     std::string_view header;
     gf_status read = read_text(record.stable_id, slot, stable_id);
-    if (read == GF_STATUS_OK) read = read_text(record.header, slot, header);
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.header, slot, header);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -205,7 +215,9 @@ gf_status check_output(const Record* record, std::uint32_t minimum, const char* 
 gf_status copy_texts(const std::string_view* texts, gf_utf8_view* views, std::size_t count, char* text_buffer,
                      std::uint64_t text_capacity, std::uint64_t* text_required, SlotIdentity slot) {
     std::uint64_t total = 0U;
-    for (std::size_t text = 0U; text < count; ++text) total += texts[text].size();
+    for (std::size_t text = 0U; text < count; ++text) {
+        total += texts[text].size();
+    }
     *text_required = total;
     if (text_capacity < total) {
         return fail(GF_STATUS_BUFFER_TOO_SMALL, slot, "the text buffer is smaller than the record's text");
@@ -390,7 +402,9 @@ gf_status list_view_item_at_body(gf_object view, std::uint64_t index, gf_list_vi
         return entered;
     }
     gf_status checked = require_ordinary(*typed, item_at_slot);
-    if (checked == GF_STATUS_OK) checked = require_item(*typed, index, item_at_slot);
+    if (checked == GF_STATUS_OK) {
+        checked = require_item(*typed, index, item_at_slot);
+    }
     if (checked != GF_STATUS_OK) {
         return checked;
     }
@@ -431,7 +445,9 @@ gf_status list_view_item_sub_item_body(gf_object view, std::uint64_t index, std:
         return entered;
     }
     gf_status checked = require_ordinary(*typed, item_sub_item_slot);
-    if (checked == GF_STATUS_OK) checked = require_item(*typed, index, item_sub_item_slot);
+    if (checked == GF_STATUS_OK) {
+        checked = require_item(*typed, index, item_sub_item_slot);
+    }
     if (checked != GF_STATUS_OK) {
         return checked;
     }
@@ -509,7 +525,9 @@ gf_status list_view_set_item_checked_body(gf_object view, std::uint64_t index, s
         return entered;
     }
     gf_status usable = require_ordinary(*typed, set_item_checked_slot);
-    if (usable == GF_STATUS_OK) usable = require_item(*typed, index, set_item_checked_slot);
+    if (usable == GF_STATUS_OK) {
+        usable = require_item(*typed, index, set_item_checked_slot);
+    }
     if (usable != GF_STATUS_OK) {
         return usable;
     }
@@ -622,7 +640,9 @@ gf_status list_view_selected_items_body(gf_object view, std::uint64_t* indices, 
         return fail(GF_STATUS_BUFFER_TOO_SMALL, selected_items_slot,
                     "the array is smaller than the number of selected items");
     }
-    for (std::size_t position = 0U; position < held.size(); ++position) indices[position] = held[position];
+    for (std::size_t position = 0U; position < held.size(); ++position) {
+        indices[position] = held[position];
+    }
     return GF_STATUS_OK;
 }
 
@@ -787,7 +807,9 @@ gf_status list_view_sort_items_body(gf_object view, std::uint64_t column, gf_lis
         return entered;
     }
     gf_status usable = require_ordinary(*typed, sort_items_slot);
-    if (usable == GF_STATUS_OK) usable = require_column(*typed, column, sort_items_slot);
+    if (usable == GF_STATUS_OK) {
+        usable = require_column(*typed, column, sort_items_slot);
+    }
     if (usable != GF_STATUS_OK) {
         return usable;
     }

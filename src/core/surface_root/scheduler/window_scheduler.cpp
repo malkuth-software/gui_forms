@@ -133,8 +133,12 @@ FrameInterval SurfaceRoot::motion_frame_period() const noexcept {
 
 FrameInterval SurfaceRoot::display_paced_interval(FrameInterval requested) const noexcept {
     const FrameInterval display = display_timing_.refresh_period;
-    if (requested <= FrameInterval::zero()) return display;
-    if (!display_timing_.paced() && requested < display) return requested;
+    if (requested <= FrameInterval::zero()) {
+        return display;
+    }
+    if (!display_timing_.paced() && requested < display) {
+        return requested;
+    }
     const FrameInterval half = display / 2;
     const FrameInterval::rep frames = std::max<FrameInterval::rep>((requested + half) / display, 1);
     const FrameInterval period = display * frames;
@@ -142,7 +146,9 @@ FrameInterval SurfaceRoot::display_paced_interval(FrameInterval requested) const
 }
 
 FrameTime SurfaceRoot::presentation_time_for(FrameTime now) const noexcept {
-    if (!display_timing_.paced()) return now;
+    if (!display_timing_.paced()) {
+        return now;
+    }
     const FrameTime shown = next_presentation(display_timing_, now);
     const FrameTime result = std::max(shown, last_presentation_time_);
     return result;
@@ -166,7 +172,9 @@ FrameRequestToken SurfaceRoot::schedule_animation_frames(Component& owner, Frame
 
 bool SurfaceRoot::set_display_timing(const DisplayTiming& timing) {
     require_root_thread("display timing");
-    if (!timing.valid()) return false;
+    if (!timing.valid()) {
+        return false;
+    }
     DisplayTiming accepted = timing.paced() ? timing : DisplayTiming::assumed();
     // A display link measures each refresh afresh, a few nanoseconds apart:
     // a period within a thousandth of the held one keeps the held one, so
@@ -175,12 +183,16 @@ bool SurfaceRoot::set_display_timing(const DisplayTiming& timing) {
         const FrameInterval held = display_timing_.refresh_period;
         const FrameInterval change =
             accepted.refresh_period > held ? accepted.refresh_period - held : held - accepted.refresh_period;
-        if (change * 1000 <= held) accepted.refresh_period = held;
+        if (change * 1000 <= held) {
+            accepted.refresh_period = held;
+        }
     }
     display_timing_ = accepted;
     bool moved = false;
     for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
-        if (!(*request).connected() || !(*request).paced_to_display) continue;
+        if (!(*request).connected() || !(*request).paced_to_display) {
+            continue;
+        }
         const FrameInterval interval = (*request).kind == detail::FrameRequestKind::motion_clock
             ? motion_frame_period()
             : display_paced_interval((*request).requested_interval);
@@ -191,23 +203,33 @@ bool SurfaceRoot::set_display_timing(const DisplayTiming& timing) {
         const FrameInterval shift = nearest > (*request).deadline ? nearest - (*request).deadline
                                                                    : (*request).deadline - nearest;
         const bool within_jitter = shift <= interval / 8;
-        if (interval == (*request).interval && within_jitter) continue;
+        if (interval == (*request).interval && within_jitter) {
+            continue;
+        }
         (*request).interval = interval;
-        if (!within_jitter) (*request).deadline = nearest;
+        if (!within_jitter) {
+            (*request).deadline = nearest;
+        }
         moved = true;
     }
-    if (moved) request_schedule_wake();
+    if (moved) {
+        request_schedule_wake();
+    }
     return true;
 }
 
 bool SurfaceRoot::note_presentation_completed(FrameTime completed) {
     require_root_thread("presentation completion");
     const stxlib::Optional<DisplayTiming> measured = presentation_estimator_.take(completed);
-    if (measured.absent()) return false;
+    if (measured.absent()) {
+        return false;
+    }
     const DisplayTimingSource held = display_timing_.source;
     const bool replaceable = held == DisplayTimingSource::assumed || held == DisplayTimingSource::nominal ||
         held == DisplayTimingSource::measured;
-    if (!replaceable) return false;
+    if (!replaceable) {
+        return false;
+    }
     const bool result = set_display_timing(*measured.value());
     return result;
 }
@@ -215,9 +237,13 @@ bool SurfaceRoot::note_presentation_completed(FrameTime completed) {
 void SurfaceRoot::reset_presentation_estimate() noexcept { presentation_estimator_.reset(); }
 
 bool SurfaceRoot::wants_display_frames() const noexcept {
-    if (occluded_) return false;
+    if (occluded_) {
+        return false;
+    }
     for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
-        if ((*request).connected() && (*request).paced_to_display) return true;
+        if ((*request).connected() && (*request).paced_to_display) {
+            return true;
+        }
     }
     return false;
 }
@@ -285,7 +311,9 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
         FrameRequestList* requests;
         std::unordered_set<std::uint64_t>* invalidated;
         ~Reset() {
-            if (requests == nullptr) return;
+            if (requests == nullptr) {
+                return;
+            }
             (*requests).clear();
             (*invalidated).clear();
         }
@@ -296,12 +324,16 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     // The time this poll's frames are shown: motion and display-paced
     // timers are evaluated at it (poll time while the timing is assumed).
     const FrameTime presented = presentation_time_for(now);
-    if (display_timing_.paced()) last_presentation_time_ = presented;
+    if (display_timing_.paced()) {
+        last_presentation_time_ = presented;
+    }
     result.presentation_time = presented;
     // The latest a due timer or motion frame was polled after its deadline.
     FrameInterval worst_lateness = FrameInterval::zero();
     result.suppressed_by_occlusion = occluded_;
-    if (occluded_) metrics_.record_occluded_frame_poll();
+    if (occluded_) {
+        metrics_.record_occluded_frame_poll();
+    }
     frame_poll_invalidated_.clear();
     frame_poll_requests_.assign(frame_requests_.begin(), frame_requests_.end());
     // A timer tick, a motion listener or an invalidation's handler may close
@@ -332,21 +364,29 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // back only while the request stays connected and empty.
             std::function<void(FrameTime)> callback = std::move((*request).callback);
             (*request).callback = {};
-            if (lateness > worst_lateness) worst_lateness = lateness;
+            if (lateness > worst_lateness) {
+                worst_lateness = lateness;
+            }
             // The timer's callback is application code: an exception from
             // it ends the process at the fail-fast boundary.
             const FrameTime tick_time = (*request).paced_to_display ? presented : now;
             // What an ambient wake invalidates does not hold settling
             // (needs_settling_frame).
             const bool ambient = (*request).ambient;
-            if (ambient) ++ambient_wake_depth_;
+            if (ambient) {
+                ++ambient_wake_depth_;
+            }
             if (callback && !detail::call_out_gated(caller, "scheduler.ui_timer", callback, tick_time)) {
                 polling.abandon();
                 reset.requests = nullptr;
                 return result;
             }
-            if (ambient) --ambient_wake_depth_;
-            if ((*request).connected() && !(*request).callback) (*request).callback = std::move(callback);
+            if (ambient) {
+                --ambient_wake_depth_;
+            }
+            if ((*request).connected() && !(*request).callback) {
+                (*request).callback = std::move(callback);
+            }
             continue;
         }
         if (occluded_) {
@@ -364,7 +404,9 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             const FrameInterval::rep skipped = lateness / (*request).interval;
             result.coalesced_requests += static_cast<std::uint64_t>(skipped);
             (*request).deadline += (*request).interval * (skipped + 1);
-            if (lateness > worst_lateness) worst_lateness = lateness;
+            if (lateness > worst_lateness) {
+                worst_lateness = lateness;
+            }
             metrics_.record_callback_emitted();
             motion_clock_.advance(presented);
             if (!caller.survived()) {
@@ -381,7 +423,9 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // (cp31), else one keyframe, per idle frame, so that none
             // stalls a frame; patterns and tiles first, since parts show
             // their fills' ground, or no finish, until theirs are made.
-            if (motion_clock_.armed() || paint_pending()) continue;
+            if (motion_clock_.armed() || paint_pending()) {
+                continue;
+            }
             if (engine_parts_.patterns_waiting()) {
                 const PatternGeneration generation = engine_parts_.generate_pattern(frame_.paint_leases_completed);
                 damage_pattern_waiters(generation);
@@ -389,11 +433,15 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             }
             if (engine_parts_.finish_tiles_waiting()) {
                 const bool drained = engine_parts_.generate_finish_tiles(frame_.paint_leases_completed);
-                if (drained) damage_finish_tile_waiters();
+                if (drained) {
+                    damage_finish_tile_waiters();
+                }
                 continue;
             }
             const bool waiting = engine_parts_.bake_idle_keyframe(&image_resources(), frame_.paint_leases_completed);
-            if (!waiting) (*request).disconnect();
+            if (!waiting) {
+                (*request).disconnect();
+            }
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
@@ -402,7 +450,9 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             continue;
         }
         // A deadline for a hidden control waits until it is shown.
-        if (!(*target).effectively_visible()) continue;
+        if (!(*target).effectively_visible()) {
+            continue;
+        }
         ++result.deadlines_fired;
         (*request).disconnect();
         const bool already_requested = has_dirty(detail::ControlTreeAccess::root_dirty(*target), Dirty::paint) ||
@@ -471,7 +521,9 @@ void SurfaceRoot::apply_occlusion() {
     metrics_.record_occlusion_transition(occluded);
     // An occluded or minimized window shows no motion (GIVEN D4-1): every
     // value jumps to its end now, and none is scheduled while it stays so.
-    if (occluded) motion_clock_.finish_all(MotionStepCause::occluded);
+    if (occluded) {
+        motion_clock_.finish_all(MotionStepCause::occluded);
+    }
     if (!occluded) {
         // A resting UI timer (the caret blink) restarts its cadence: a
         // deadline that passed while hidden moves to one interval from now,
@@ -479,12 +531,16 @@ void SurfaceRoot::apply_occlusion() {
         const FrameTime shown = FrameClock::now();
         for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_requests_) {
             const bool resting = (*request).connected() && (*request).rests_while_occluded;
-            if (resting && (*request).deadline < shown) (*request).deadline = shown + (*request).interval;
+            if (resting && (*request).deadline < shown) {
+                (*request).deadline = shown + (*request).interval;
+            }
         }
         // Ambient effects stopped while hidden resume with their parts'
         // next paint (E7).
         resume_engine_ambient();
-        if (paint_pending()) request_paint_wake();
+        if (paint_pending()) {
+            request_paint_wake();
+        }
     }
     // A flashing band rests lit while hidden and flashes again after.
     refresh_band();

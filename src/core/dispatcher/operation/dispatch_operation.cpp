@@ -32,20 +32,28 @@ bool DispatchOperation::pending() const noexcept {
 }
 
 bool DispatchOperation::cancel() noexcept {
-    if (!work_) return false;
+    if (!work_) {
+        return false;
+    }
     DispatchOperationState expected = DispatchOperationState::pending;
     const bool cancelled = (*work_).state.compare_exchange(
         expected, DispatchOperationState::cancelled,
         stxlib::MemoryOrder::acquire_release, stxlib::MemoryOrder::acquire);
-    if (cancelled) (*work_).state.notify_all();
+    if (cancelled) {
+        (*work_).state.notify_all();
+    }
     return cancelled;
 }
 
 std::exception_ptr DispatchOperation::exception() const noexcept {
-    if (!work_) return {};
+    if (!work_) {
+        return {};
+    }
     // The faulted state publishes the fault (DispatchWork::fault).
     const DispatchOperationState observed = (*work_).state.load(stxlib::MemoryOrder::acquire);
-    if (observed != DispatchOperationState::faulted) return {};
+    if (observed != DispatchOperationState::faulted) {
+        return {};
+    }
     return (*work_).fault;
 }
 
@@ -67,10 +75,14 @@ DispatchOperationState DispatchOperation::wait_terminal() const {
 
 void DispatchOperation::wait_and_rethrow() const {
     const DispatchOperationState final_state = wait_terminal();
-    if (final_state == DispatchOperationState::completed) return;
+    if (final_state == DispatchOperationState::completed) {
+        return;
+    }
     if (final_state == DispatchOperationState::faulted) {
         const std::exception_ptr fault = exception();
-        if (fault) std::rethrow_exception(fault);
+        if (fault) {
+            std::rethrow_exception(fault);
+        }
         throw std::runtime_error(
             "GUI.Forms synchronous Invoke faulted without an exception");
     }

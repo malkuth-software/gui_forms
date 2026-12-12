@@ -55,8 +55,12 @@ void fill_ancestor_facts(const Control& control, std::vector<AncestorFacts>& cha
         facts.classes = above.classes.read();
         chain.push_back(facts);
         bloom.add({}, facts.control_type);
-        if (!facts.stable_id.empty()) bloom.add("#", facts.stable_id);
-        for (const std::string& name : facts.classes) bloom.add(".", name);
+        if (!facts.stable_id.empty()) {
+            bloom.add("#", facts.stable_id);
+        }
+        for (const std::string& name : facts.classes) {
+            bloom.add(".", name);
+        }
         parent = above.parent();
     }
 }
@@ -66,7 +70,9 @@ void attach_ancestor_facts(const Control& control, const CompiledThemeRules& rul
     const bool user = facts.user_rules != nullptr && (*facts.user_rules).uses_ancestors();
     const bool owned = facts.inline_rules != nullptr && (*facts.inline_rules).uses_ancestors();
     const bool look = facts.look_rules != nullptr && (*facts.look_rules).uses_ancestors();
-    if (!rules.uses_ancestors() && !user && !owned && !look) return;
+    if (!rules.uses_ancestors() && !user && !owned && !look) {
+        return;
+    }
     fill_ancestor_facts(control, chain, facts.ancestor_bloom);
     facts.ancestors = chain;
 }
@@ -124,8 +130,12 @@ Color inherited_text(const Control& control, Color fallback) {
         facts.look_rules = above.look_rules();
         facts.states = detail::ControlTreeAccess::published_states(above);
         const SurfaceRoot* const window = above.attached_surface_root();
-        if (window != nullptr) facts.media = window_media_facts(*window);
-        if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+        if (window != nullptr) {
+            facts.media = window_media_facts(*window);
+        }
+        if (window != nullptr) {
+            facts.user_rules = (*window).user_theme_rules();
+        }
         std::vector<AncestorFacts> ancestors{};
         CompiledThemeRules::RecipeResolution fresh{};
         const CompiledThemeRules& rules = above.effective_theme().engine().rules();
@@ -134,8 +144,12 @@ Color inherited_text(const Control& control, Color fallback) {
         const CompiledThemeRules::RecipeResolution& fields =
             detail::StylePlaceAccess::recipe(above, rules, facts, ancestors, fresh);
         const RecipeDeclaration* const text = fields.fields[static_cast<std::size_t>(RecipeField::text)];
-        if (text == nullptr || (*text).initial) return fallback;
-        if (!(*text).inherit) return (*text).colour;
+        if (text == nullptr || (*text).initial) {
+            return fallback;
+        }
+        if (!(*text).inherit) {
+            return (*text).colour;
+        }
         parent = above.parent();
     }
     return fallback;
@@ -163,14 +177,20 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
     facts.forced_high_contrast = forced;
     facts.family = control_visual_role_name(role);
     const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     std::vector<AncestorFacts> ancestors{};
     detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
     engine_.rules().resolve_provenance(facts, result);
     result.parameters = {};
     result.parameter_count = 0U;
-    if (!forced) return;
+    if (!forced) {
+        return;
+    }
     // The pass draws every field no important inline declaration sets, and
     // its colours stand over every declaration's (resolve() above).
     CompiledThemeRules::FieldProvenance pass{};
@@ -184,10 +204,14 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
                                                    RecipeField::halo_colour, RecipeField::texture_layers};
     for (const RecipeField field : pass_colours) result.recipe_fields[static_cast<std::size_t>(field)] = pass;
     for (CompiledThemeRules::FieldProvenance& field : result.recipe_fields) {
-        if (!field.authored) field = pass;
+        if (!field.authored) {
+            field = pass;
+        }
     }
     for (CompiledThemeRules::FieldProvenance& field : result.materials) {
-        if (!field.authored) field = pass;
+        if (!field.authored) {
+            field = pass;
+        }
     }
 }
 
@@ -205,8 +229,12 @@ void Theme::part_provenance(const Control& control, const PartQuery& query,
     facts.states = query.states;
     facts.family = control_visual_role_name(query.family);
     const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     std::vector<AncestorFacts> ancestors{};
     detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
     resolution = engine_.rules().resolve(facts);
@@ -222,10 +250,14 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own) const noe
     // (kept_resolutions.hpp).
     const bool effective = this == &control.effective_theme();
     ResolvedFont kept{};
-    if (effective && detail::StylePlaceAccess::kept_font(control, own, kept)) return kept;
+    if (effective && detail::StylePlaceAccess::kept_font(control, own, kept)) {
+        return kept;
+    }
     const AnatomyStateSet states = detail::visual_context_states(ControlVisualContext{});
     const ResolvedFont result = resolve_font(control, own, {}, states);
-    if (!effective) return result;
+    if (!effective) {
+        return result;
+    }
     if (detail::resolution_writing(control)) {
         detail::StylePlaceAccess::keep_font(control, own, result);
     } else {
@@ -248,8 +280,12 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::stri
     facts.part = part;
     facts.states = states;
     const Window* const window = control.attached_window();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     // The control's kept row (style_place.hpp), which attaches the
     // ancestors only where the cascade reads them. Nothing else asks the
     // root while the row is read.
@@ -257,13 +293,17 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::stri
     CompiledThemeRules::RecipeResolution fresh{};
     const CompiledThemeRules::RecipeResolution& fields =
         detail::kept_recipe_failing_fast(control, engine_.rules(), facts, ancestors, fresh, "theme.resolve_font");
-    if (!fields.authored) return result;
+    if (!fields.authored) {
+        return result;
+    }
     ResolvedFont themed = result;
     const std::size_t first = static_cast<std::size_t>(RecipeField::font_family);
     for (std::size_t index = 0U; index < font_field_count; ++index) {
         const RecipeField field = static_cast<RecipeField>(first + index);
         const RecipeDeclaration* const declaration = detail::set_recipe_field(fields, field);
-        if (declaration == nullptr) continue;
+        if (declaration == nullptr) {
+            continue;
+        }
         themed.themed[index] = true;
         themed.levels[index] = fields.levels[first + index];
     }
@@ -277,22 +317,32 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::stri
     const RecipeDeclaration* const size = detail::set_recipe_field(fields, RecipeField::font_size);
     if (size != nullptr) {
         double resolved = (*size).number;
-        if (!(*size).em_lengths.empty()) resolved += (*size).em_lengths[0] * own.size;
+        if (!(*size).em_lengths.empty()) {
+            resolved += (*size).em_lengths[0] * own.size;
+        }
         themed.font.size = resolved;
     }
     const RecipeDeclaration* const weight = detail::set_recipe_field(fields, RecipeField::font_weight);
-    if (weight != nullptr) themed.font.weight = static_cast<std::uint16_t>((*weight).number);
+    if (weight != nullptr) {
+        themed.font.weight = static_cast<std::uint16_t>((*weight).number);
+    }
     const RecipeDeclaration* const style = detail::set_recipe_field(fields, RecipeField::font_style);
-    if (style != nullptr) themed.font.italic = (*style).italic;
+    if (style != nullptr) {
+        themed.font.italic = (*style).italic;
+    }
     const RecipeDeclaration* const spacing = detail::set_recipe_field(fields, RecipeField::letter_spacing);
     if (spacing != nullptr) {
         double resolved = (*spacing).number;
-        if (!(*spacing).em_lengths.empty()) resolved += (*spacing).em_lengths[0] * themed.font.size;
+        if (!(*spacing).em_lengths.empty()) {
+            resolved += (*spacing).em_lengths[0] * themed.font.size;
+        }
         themed.font.letter_spacing = resolved;
     }
     const bool sized =
         themed.font.size >= minimum_rule_font_size && themed.font.size <= maximum_rule_font_size;
-    if (!sized || !valid_font_spec(themed.font)) return result;
+    if (!sized || !valid_font_spec(themed.font)) {
+        return result;
+    }
     return themed;
 }
 
@@ -305,7 +355,9 @@ stxlib::Optional<BackdropChain> Theme::window_backdrop_chain(const Window& windo
     facts.media = window_media_facts(window);
     facts.user_rules = window.user_theme_rules();
     const BackdropDeclaration* const declared = engine_.rules().resolve_backdrop(facts);
-    if (declared == nullptr || (*declared).length == 0U) return stxlib::Optional<BackdropChain>::none();
+    if (declared == nullptr || (*declared).length == 0U) {
+        return stxlib::Optional<BackdropChain>::none();
+    }
     // The compiler and add_backdrop admitted the declaration, and the two
     // chains share their capacity and ranges, so every operation appends.
     static_assert(BackdropDeclaration::maximum_steps == BackdropChain::maximum_operations);
@@ -313,11 +365,17 @@ stxlib::Optional<BackdropChain> Theme::window_backdrop_chain(const Window& windo
     for (std::size_t index = 0U; index < (*declared).length; ++index) {
         const BackdropStep& step = (*declared).steps[index];
         BackdropOperation operation = BackdropOperation::tint(step.colour);
-        if (step.kind == BackdropStepKind::blur) operation = BackdropOperation::blur(step.amount);
-        if (step.kind == BackdropStepKind::saturate) operation = BackdropOperation::saturate(step.amount);
+        if (step.kind == BackdropStepKind::blur) {
+            operation = BackdropOperation::blur(step.amount);
+        }
+        if (step.kind == BackdropStepKind::saturate) {
+            operation = BackdropOperation::saturate(step.amount);
+        }
         static_cast<void>(chain.append(operation));
     }
-    if (!backdrop_chain_valid(chain)) return stxlib::Optional<BackdropChain>::none();
+    if (!backdrop_chain_valid(chain)) {
+        return stxlib::Optional<BackdropChain>::none();
+    }
     const stxlib::Optional<BackdropChain> result = stxlib::Optional<BackdropChain>::of(chain);
     return result;
 }
@@ -346,7 +404,9 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
                           (user != nullptr && (*user).has_content_effects()) ||
                           (owned != nullptr && (*owned).has_content_effects()) ||
                           (look != nullptr && (*look).has_content_effects());
-    if (!declares) return nullptr;
+    if (!declares) {
+        return nullptr;
+    }
     CompiledThemeRules::PartFacts facts{};
     facts.control_type = control.anatomy().control_id;
     facts.stable_id = control.stable_id().value();
@@ -354,7 +414,9 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
     facts.inline_rules = owned;
     facts.look_rules = look;
     facts.states = detail::ControlTreeAccess::published_states(control);
-    if (root != nullptr) facts.media = window_media_facts(*root);
+    if (root != nullptr) {
+        facts.media = window_media_facts(*root);
+    }
     facts.user_rules = user;
     const CompiledThemeRules& rules = engine_.rules();
     std::vector<AncestorFacts> ancestors{};
@@ -377,7 +439,9 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
     effect.blur = material.filter_blur;
     effect.masks = material.masks;
     const bool empty = !effect.colour_filter && !(effect.blur > 0.0) && effect.masks.empty();
-    if (empty || !valid_paint_group_effect(effect)) return nullptr;
+    if (empty || !valid_paint_group_effect(effect)) {
+        return nullptr;
+    }
     const std::shared_ptr<const PaintGroupEffect> shared = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(effect));
     return shared;
 }
@@ -395,8 +459,12 @@ bool clarity_declared(const Control& control, const CompiledThemeRules& rules) n
     facts.look_rules = control.look_rules();
     facts.states = detail::visual_context_states(ControlVisualContext{});
     const Window* const window = control.attached_window();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     // The control's kept row (style_place.hpp), which attaches the
     // ancestors only where the cascade reads them. Nothing else asks the
     // root while the row is read.
@@ -404,16 +472,24 @@ bool clarity_declared(const Control& control, const CompiledThemeRules& rules) n
     CompiledThemeRules::Resolution fresh{};
     const CompiledThemeRules::Resolution& resolution = detail::kept_part_failing_fast(
         control, rules, facts, ancestors, fresh, "theme.declares_clarity");
-    if (!resolution.materials_authored) return false;
+    if (!resolution.materials_authored) {
+        return false;
+    }
     const MaterialDeclaration* const colour =
         resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
     const MaterialDeclaration* const layers = resolution.materials[static_cast<std::size_t>(MaterialField::fills)];
-    if (colour == nullptr || layers == nullptr || (*colour).initial || (*layers).initial) return false;
-    if ((*colour).colour.alpha != 0U) return false;
+    if (colour == nullptr || layers == nullptr || (*colour).initial || (*layers).initial) {
+        return false;
+    }
+    if ((*colour).colour.alpha != 0U) {
+        return false;
+    }
     // Every declared layer must show nothing: a solid layer of alpha 0.
     for (const MaterialFillLayer& layer : (*layers).fills) {
         const bool invisible = layer.kind == MaterialFillKind::solid && layer.color.alpha == 0U;
-        if (!invisible) return false;
+        if (!invisible) {
+            return false;
+        }
     }
     return true;
 }
@@ -428,9 +504,13 @@ bool Theme::declares_clarity(const Control& control) const noexcept {
     // it that finds none resolves fresh and is counted.
     const bool effective = this == &control.effective_theme();
     bool kept = false;
-    if (effective && detail::StylePlaceAccess::kept_clarity(control, kept)) return kept;
+    if (effective && detail::StylePlaceAccess::kept_clarity(control, kept)) {
+        return kept;
+    }
     const bool clear = clarity_declared(control, engine_.rules());
-    if (!effective) return clear;
+    if (!effective) {
+        return clear;
+    }
     if (detail::resolution_writing(control)) {
         detail::StylePlaceAccess::keep_clarity(control, clear);
     } else {
@@ -469,7 +549,9 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
         const bool same = entry.resolver == this && entry.placement == placement && entry.role == role &&
                           entry.context == context && entry.states == states && entry.part == part &&
                           entry.control_type == control_type;
-        if (!same) continue;
+        if (!same) {
+            continue;
+        }
         // What the ancestors pass down: no style change in the root since,
         // and their states as they were.
         if (entry.reads_ancestor_states && (!detail::same_style_generation(entry.placement, placement) ||
@@ -492,7 +574,9 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
         return resolved;
     }
     detail::KeptResolutions& kept = detail::kept_storage_of(control);
-    if (kept.recipes.size() >= detail::maximum_kept_recipes) detail::clear_full_entries(kept, kept.recipes);
+    if (kept.recipes.size() >= detail::maximum_kept_recipes) {
+        detail::clear_full_entries(kept, kept.recipes);
+    }
     detail::KeptRecipe entry{this,
                              placement,
                              role,
@@ -503,7 +587,9 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
                              reads_ancestor_states,
                              {},
                              resolved};
-    if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
+    if (reads_ancestor_states) {
+        detail::fill_ancestor_states(control, entry.ancestor_states);
+    }
     // Whether the window's activity enters this recipe (kept_resolutions.hpp):
     // resolved once more under the other activity, in a resting state only.
     if (detail::activity_shows(states) &&
@@ -545,7 +631,9 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     // recipe's high-contrast records draw the part, under the non-colour
     // fields of an important inline style alone.
     const bool forced = context.high_contrast;
-    if (forced && control.inline_style_rules() == nullptr) return ResolvedControlRecipe(floor);
+    if (forced && control.inline_style_rules() == nullptr) {
+        return ResolvedControlRecipe(floor);
+    }
     CompiledThemeRules::PartFacts facts{};
     facts.control_type = control_type.empty() ? control.anatomy().control_id : control_type;
     facts.stable_id = control.stable_id().value();
@@ -559,8 +647,12 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     facts.item_id = item.id;
     facts.item_classes = item.classes;
     const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     // The control's kept rows (style_place.hpp), which attach the
     // ancestors only where a cascade reads them.
     std::vector<AncestorFacts> ancestors{};
@@ -595,16 +687,24 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
         fields.fields[static_cast<std::size_t>(RecipeField::halo_colour)] = nullptr;
         fields.fields[static_cast<std::size_t>(RecipeField::texture_layers)] = nullptr;
         bool any = false;
-        for (const RecipeDeclaration* field : fields.fields) any = any || field != nullptr;
+        for (const RecipeDeclaration* field : fields.fields) {
+            any = any || field != nullptr;
+        }
         fields.authored = any;
     }
-    if (!fields.authored) return ResolvedControlRecipe(floor);
+    if (!fields.authored) {
+        return ResolvedControlRecipe(floor);
+    }
     // The text colour first (T3 P8c): an inherited one is the parent
     // control's, and currentcolor names the result.
     Color text = floor.text;
     const RecipeDeclaration* const written = detail::set_recipe_field(fields, RecipeField::text);
-    if (written != nullptr && (*written).inherit) reads_ancestor_states = true;
-    if (written != nullptr) text = (*written).inherit ? inherited_text(control, floor.text) : (*written).colour;
+    if (written != nullptr && (*written).inherit) {
+        reads_ancestor_states = true;
+    }
+    if (written != nullptr) {
+        text = (*written).inherit ? inherited_text(control, floor.text) : (*written).colour;
+    }
     // The fields relative to the control, copied: an inherited text colour,
     // currentcolor, and lengths in em at the control's em.
     // At most two copies per field (darkened, then made relative), and one
@@ -621,7 +721,9 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     // the resolved text already.
     if (context.dark && definition().dark_variant == ThemeDarkVariant::derived) {
         for (const RecipeDeclaration*& field : fields.fields) {
-            if (field == nullptr || (*field).initial || (*field).inherit || (*field).current_colour) continue;
+            if (field == nullptr || (*field).initial || (*field).inherit || (*field).current_colour) {
+                continue;
+            }
             // A part's shape colours (the folder edge's keyline, its shadow
             // and the lip) lie beside the face and darken with it: the
             // keyline as a dark outer edge, the shadow as a shade and the
@@ -633,7 +735,9 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
             if (shape_colour) {
                 const Color light = (*field).colour;
                 detail::DarkColourClass shape_class = detail::DarkColourClass::shade;
-                if (shape_field == RecipeField::taper_colour) shape_class = detail::DarkColourClass::deep_line;
+                if (shape_field == RecipeField::taper_colour) {
+                    shape_class = detail::DarkColourClass::deep_line;
+                }
                 Color dark = detail::dark_colour(light, shape_class);
                 if (shape_field == RecipeField::flare_colour) {
                     dark = detail::dark_parameter_colour(light, (*field).origin, role);
@@ -644,35 +748,51 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
                 field = &darkened;
                 continue;
             }
-            if (recipe_field_colour_position((*field).field) != ColourPosition::text) continue;
+            if (recipe_field_colour_position((*field).field) != ColourPosition::text) {
+                continue;
+            }
             const Color light = (*field).colour;
             const Color dark = detail::dark_parameter_colour(light, (*field).origin, role);
-            if (!(detail::relative_luminance(dark) > detail::relative_luminance(light))) continue;
+            if (!(detail::relative_luminance(dark) > detail::relative_luminance(light))) {
+                continue;
+            }
             scaled.push_back(*field);
             RecipeDeclaration& darkened = scaled.back();
             darkened.colour = dark;
             field = &darkened;
         }
         const RecipeDeclaration* const ink = detail::set_recipe_field(fields, RecipeField::text);
-        if (ink != nullptr && !(*ink).inherit && !(*ink).current_colour) text = (*ink).colour;
+        if (ink != nullptr && !(*ink).inherit && !(*ink).current_colour) {
+            text = (*ink).colour;
+        }
     }
     bool reads_em = false;
     for (const RecipeDeclaration*& field : fields.fields) {
-        if (field == nullptr || (*field).initial) continue;
+        if (field == nullptr || (*field).initial) {
+            continue;
+        }
         const bool relative = (*field).inherit || (*field).current_colour || !(*field).em_lengths.empty();
-        if (!relative) continue;
+        if (!relative) {
+            continue;
+        }
         scaled.push_back(*field);
         RecipeDeclaration& copy = scaled.back();
-        if (copy.inherit || copy.current_colour) copy.colour = text;
+        if (copy.inherit || copy.current_colour) {
+            copy.colour = text;
+        }
         copy.inherit = false;
         copy.current_colour = false;
-        if (!copy.em_lengths.empty()) reads_em = true;
+        if (!copy.em_lengths.empty()) {
+            reads_em = true;
+        }
         field = &copy;
     }
     // A part rule's winner (a canvas part's stroke width) in em, copied
     // likewise; the copy is a number and darkens with nothing.
     for (const RecipeDeclaration*& field : fields.named_part_fields) {
-        if (field == nullptr || (*field).initial || (*field).em_lengths.empty()) continue;
+        if (field == nullptr || (*field).initial || (*field).em_lengths.empty()) {
+            continue;
+        }
         scaled.push_back(*field);
         field = &scaled.back();
         reads_em = true;
@@ -681,13 +801,19 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
         CompiledThemeRules::Resolution fresh_part{};
         const FontDeclaration font =
             detail::StylePlaceAccess::part(control, engine_.rules(), facts, ancestors, fresh_part).font;
-        if (font.inherit) reads_ancestor_states = true;
+        if (font.inherit) {
+            reads_ancestor_states = true;
+        }
         const double em = text_role_em(control, resolved_text_role(control, font));
-        for (RecipeDeclaration& field : scaled) add_recipe_em(field, em);
+        for (RecipeDeclaration& field : scaled) {
+            add_recipe_em(field, em);
+        }
     }
     ControlVisualRecipe authored = floor;
     detail::apply_recipe_fields(fields, authored);
-    if (!valid_control_visual_recipe(authored)) return ResolvedControlRecipe(floor);
+    if (!valid_control_visual_recipe(authored)) {
+        return ResolvedControlRecipe(floor);
+    }
     const std::size_t text_position = static_cast<std::size_t>(RecipeField::text);
     const bool important_text = fields.fields[text_position] != nullptr &&
                                 fields.levels[text_position] >= CascadeLevel::important_user_theme;

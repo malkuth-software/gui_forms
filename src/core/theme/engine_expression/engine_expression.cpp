@@ -284,8 +284,12 @@ ExpressionCompilation EngineExpression::compile(std::span<const ExpressionInstru
         return result;
     }
     // Checked; now commit.
-    for (std::size_t index = 0; index < program.size(); ++index) instructions_[index] = program[index];
-    for (std::size_t index = program.size(); index < instructions_.size(); ++index) instructions_[index] = {};
+    for (std::size_t index = 0; index < program.size(); ++index) {
+        instructions_[index] = program[index];
+    }
+    for (std::size_t index = program.size(); index < instructions_.size(); ++index) {
+        instructions_[index] = {};
+    }
     count_ = program.size();
     fallback_ = fallback;
     limits_ = limits;
@@ -326,8 +330,12 @@ ExpressionResult EngineExpression::evaluate(const ExpressionEnvironment& environ
             depth = depth - operands;
             Operands taken{};
             taken.a = stack[depth];
-            if (operands > 1U) taken.b = stack[depth + 1U];
-            if (operands > 2U) taken.c = stack[depth + 2U];
+            if (operands > 1U) {
+                taken.b = stack[depth + 1U];
+            }
+            if (operands > 2U) {
+                taken.c = stack[depth + 2U];
+            }
             const Applied applied = apply_operation(operation, taken);
             if (applied.division_by_zero) {
                 result.fallback = ExpressionFallback::division_by_zero;
@@ -353,13 +361,19 @@ std::span<const ExpressionInstruction> EngineExpression::instructions() const no
 }
 
 bool operator==(const EngineExpression& left, const EngineExpression& right) noexcept {
-    if (left.count_ != right.count_ || left.fallback_ != right.fallback_) return false;
+    if (left.count_ != right.count_ || left.fallback_ != right.fallback_) {
+        return false;
+    }
     if (left.limits_.inputs != right.limits_.inputs || left.limits_.parameters != right.limits_.parameters) {
         return false;
     }
-    if (!(left.dependencies_ == right.dependencies_)) return false;
+    if (!(left.dependencies_ == right.dependencies_)) {
+        return false;
+    }
     for (std::size_t index = 0; index < left.count_; ++index) {
-        if (!(left.instructions_[index] == right.instructions_[index])) return false;
+        if (!(left.instructions_[index] == right.instructions_[index])) {
+            return false;
+        }
     }
     return true;
 }

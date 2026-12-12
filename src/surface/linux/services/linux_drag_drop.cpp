@@ -14,20 +14,24 @@
 namespace gui_forms::host::linux_detail {
 namespace {
 int digit(char c) {
-  if (c >= '0' && c <= '9')
-    return c - '0';
-  if (c >= 'a' && c <= 'f')
-    return c - 'a' + 10;
-  if (c >= 'A' && c <= 'F')
-    return c - 'A' + 10;
-  return -1;
+  if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+        return c - 'a' + 10;
+    }
+    if (c >= 'A' && c <= 'F') {
+        return c - 'A' + 10;
+    }
+    return -1;
 }
 } // namespace
 DragFileListData local_files(const std::vector<std::byte> &data) {
   DragFileListData files;
-  if (data.size() > DragLimits::maximum_total_bytes)
-    return files;
-  const std::string_view text(reinterpret_cast<const char *>(data.data()),
+  if (data.size() > DragLimits::maximum_total_bytes) {
+        return files;
+    }
+    const std::string_view text(reinterpret_cast<const char *>(data.data()),
                               data.size());
   std::size_t start = 0;
   while (start < text.size() &&
@@ -36,13 +40,14 @@ DragFileListData local_files(const std::vector<std::byte> &data) {
     std::string_view uri =
         text.substr(start, end == std::string_view::npos ? text.size() - start
                                                          : end - start);
-    if (uri.starts_with("file://localhost/"))
-      uri.remove_prefix(16);
-    else if (uri.starts_with("file:///"))
-      uri.remove_prefix(7);
-    else
-      uri = {};
-    std::string path;
+    if (uri.starts_with("file://localhost/")) {
+            uri.remove_prefix(16);
+        } else if (uri.starts_with("file:///")) {
+            uri.remove_prefix(7);
+        } else {
+            uri = {};
+        }
+        std::string path;
     bool valid = !uri.empty() && uri.front() == '/';
     for (std::size_t i = 0; valid && i < uri.size(); ++i) {
       char c = uri[i];
@@ -61,11 +66,13 @@ DragFileListData local_files(const std::vector<std::byte> &data) {
       }
       path += c;
     }
-    if (valid)
-      files.paths_utf8.push_back(std::move(path));
-    if (end == std::string_view::npos)
-      break;
-    start = end + 1;
+    if (valid) {
+            files.paths_utf8.push_back(std::move(path));
+        }
+        if (end == std::string_view::npos) {
+            break;
+        }
+        start = end + 1;
   }
   return files;
 }
@@ -100,9 +107,10 @@ bool NativeWindow::drag_message(const XClientMessageEvent &message) {
     drag_type = None;
     const unsigned version =
         static_cast<unsigned long>(message.data.l[1]) >> 24U;
-    if (version > 5)
-      return true;
-    const Atom uri = runtime.atom("text/uri-list");
+    if (version > 5) {
+            return true;
+        }
+        const Atom uri = runtime.atom("text/uri-list");
     if ((message.data.l[1] & 1) != 0) {
       const ForeignWindowScope guard(runtime.display, drag_source);
       Atom type{};
@@ -116,26 +124,33 @@ bool NativeWindow::drag_message(const XClientMessageEvent &message) {
                              &data) == Success &&
           type == XA_ATOM && format == 32 && remaining == 0) {
         const Atom *atoms = reinterpret_cast<const Atom *>(data);
-        for (unsigned long i = 0; i < count; ++i)
-          if (atoms[i] == uri)
-            drag_type = uri;
-      }
-      if (data != nullptr)
-        XFree(data);
-    } else {
-      for (unsigned i = 2; i < 5; ++i)
-        if (static_cast<Atom>(message.data.l[i]) == uri)
-          drag_type = uri;
-    }
+        for (unsigned long i = 0; i < count; ++i) {
+                    if (atoms[i] == uri) {
+                        drag_type = uri;
+                    }
+                }
+            }
+      if (data != nullptr) {
+                XFree(data);
+            }
+        } else {
+      for (unsigned i = 2; i < 5; ++i) {
+                if (static_cast<Atom>(message.data.l[i]) == uri) {
+                    drag_type = uri;
+                }
+            }
+        }
     return true;
   }
   if (kind != runtime.atom("XdndPosition") &&
-      kind != runtime.atom("XdndLeave") && kind != runtime.atom("XdndDrop"))
-    return false;
-  if (static_cast<::Window>(message.data.l[0]) != drag_source ||
-      drag_source == 0)
-    return true;
-  if (kind == runtime.atom("XdndLeave")) {
+      kind != runtime.atom("XdndLeave") && kind != runtime.atom("XdndDrop")) {
+        return false;
+    }
+    if (static_cast<::Window>(message.data.l[0]) != drag_source ||
+      drag_source == 0) {
+        return true;
+    }
+    if (kind == runtime.atom("XdndLeave")) {
     if (drag.session_id != 0) {
       drag.action = DragAction::leave;
       drag.accepted_effect = DragEffect::none;
@@ -223,9 +238,10 @@ bool unreserved_uri_byte(unsigned char byte) noexcept {
 
 // The key-button mask bit of X button `button` (1 to 5), or 0.
 unsigned button_mask(unsigned button) noexcept {
-  if (button < 1U || button > 5U)
-    return 0U;
-  const unsigned mask = Button1Mask << (button - 1U);
+  if (button < 1U || button > 5U) {
+        return 0U;
+    }
+    const unsigned mask = Button1Mask << (button - 1U);
   return mask;
 }
 
@@ -247,11 +263,13 @@ std::optional<unsigned long> first_property_value(Runtime &runtime, ::Window win
   unsigned char *data = nullptr;
   const int status = XGetWindowProperty(runtime.display, window, property, 0, 1, False, type, &actual, &format,
                                         &count, &remaining, &data);
-  if (status == Success && actual == type && format == 32 && count >= 1U && data != nullptr)
-    value = reinterpret_cast<const unsigned long *>(data)[0];
-  if (data != nullptr)
-    XFree(data);
-  return value;
+  if (status == Success && actual == type && format == 32 && count >= 1U && data != nullptr) {
+        value = reinterpret_cast<const unsigned long *>(data)[0];
+    }
+    if (data != nullptr) {
+        XFree(data);
+    }
+    return value;
 }
 
 // `window` as a target when it (or the proxy it names, which names itself)
@@ -264,14 +282,16 @@ std::optional<XdndTarget> xdnd_target(Runtime &runtime, ::Window window) {
   if (proxy.has_value() && *proxy != 0U) {
     const std::optional<unsigned long> confirmed =
         first_property_value(runtime, static_cast<::Window>(*proxy), runtime.atom("XdndProxy"), XA_WINDOW);
-    if (confirmed.has_value() && *confirmed == *proxy)
-      destination = static_cast<::Window>(*proxy);
-  }
+    if (confirmed.has_value() && *confirmed == *proxy) {
+            destination = static_cast<::Window>(*proxy);
+        }
+    }
   const std::optional<unsigned long> version =
       first_property_value(runtime, destination, runtime.atom("XdndAware"), XA_ATOM);
-  if (!version.has_value() || *version < 3U)
-    return target;
-  target = XdndTarget{window, destination, std::min(static_cast<unsigned>(*version), xdnd_version)};
+  if (!version.has_value() || *version < 3U) {
+        return target;
+    }
+    target = XdndTarget{window, destination, std::min(static_cast<unsigned>(*version), xdnd_version)};
   return target;
 }
 
@@ -288,32 +308,39 @@ std::optional<XdndTarget> target_at(Runtime &runtime, int root_x, int root_y) {
     int y{};
     ::Window child{};
     if (XTranslateCoordinates(runtime.display, root, current, root_x, root_y, &x, &y, &child) == False ||
-        child == None)
-      break;
-    const std::optional<XdndTarget> target = xdnd_target(runtime, child);
-    if (target.has_value())
-      return target;
-    current = child;
+        child == None) {
+            break;
+        }
+        const std::optional<XdndTarget> target = xdnd_target(runtime, child);
+    if (target.has_value()) {
+            return target;
+        }
+        current = child;
   }
   return std::nullopt;
 }
 
 Atom action_atom(Runtime &runtime, DragEffect effect) {
-  if (effect == DragEffect::move)
-    return runtime.atom("XdndActionMove");
-  if (effect == DragEffect::link)
-    return runtime.atom("XdndActionLink");
-  return runtime.atom("XdndActionCopy");
+  if (effect == DragEffect::move) {
+        return runtime.atom("XdndActionMove");
+    }
+    if (effect == DragEffect::link) {
+        return runtime.atom("XdndActionLink");
+    }
+    return runtime.atom("XdndActionCopy");
 }
 
 DragEffect action_effect(Runtime &runtime, Atom action) {
-  if (action == runtime.atom("XdndActionCopy"))
-    return DragEffect::copy;
-  if (action == runtime.atom("XdndActionMove"))
-    return DragEffect::move;
-  if (action == runtime.atom("XdndActionLink"))
-    return DragEffect::link;
-  return DragEffect::none;
+  if (action == runtime.atom("XdndActionCopy")) {
+        return DragEffect::copy;
+    }
+    if (action == runtime.atom("XdndActionMove")) {
+        return DragEffect::move;
+    }
+    if (action == runtime.atom("XdndActionLink")) {
+        return DragEffect::link;
+    }
+    return DragEffect::none;
 }
 
 // The drag's targets and bytes: a file list as text/uri-list, text as
@@ -340,11 +367,13 @@ std::vector<Runtime::DragOfferTarget> drag_offer(Runtime &runtime, const HostDra
     }
     for (Runtime::DragOfferTarget &target : made) {
       bool offered = false;
-      for (const Runtime::DragOfferTarget &existing : offer)
-        offered = offered || existing.target == target.target;
-      if (!offered)
-        offer.push_back(std::move(target));
-    }
+      for (const Runtime::DragOfferTarget &existing : offer) {
+                offered = offered || existing.target == target.target;
+            }
+            if (!offered) {
+                offer.push_back(std::move(target));
+            }
+        }
   }
   return offer;
 }
@@ -356,18 +385,21 @@ class XdndSourceScope final {
 public:
   XdndSourceScope(Runtime &runtime, ::Window window) noexcept : runtime_(runtime), window_(window) {}
   ~XdndSourceScope() {
-    if (keyboard_grabbed)
-      XUngrabKeyboard(runtime_.display, CurrentTime);
-    if (pointer_grabbed)
-      XUngrabPointer(runtime_.display, CurrentTime);
-    if (runtime_.drag_offer_owner == window_) {
+    if (keyboard_grabbed) {
+            XUngrabKeyboard(runtime_.display, CurrentTime);
+        }
+        if (pointer_grabbed) {
+            XUngrabPointer(runtime_.display, CurrentTime);
+        }
+        if (runtime_.drag_offer_owner == window_) {
       runtime_.drag_offer_owner = 0;
       runtime_.drag_offer.clear();
     }
     const Atom selection = runtime_.atom("XdndSelection");
-    if (XGetSelectionOwner(runtime_.display, selection) == window_)
-      XSetSelectionOwner(runtime_.display, selection, None, CurrentTime);
-    XDeleteProperty(runtime_.display, window_, runtime_.atom("XdndTypeList"));
+    if (XGetSelectionOwner(runtime_.display, selection) == window_) {
+            XSetSelectionOwner(runtime_.display, selection, None, CurrentTime);
+        }
+        XDeleteProperty(runtime_.display, window_, runtime_.atom("XdndTypeList"));
     XFlush(runtime_.display);
   }
   XdndSourceScope(const XdndSourceScope &) = delete;
@@ -408,9 +440,10 @@ public:
         const bool was_dragging = phase_ == XdndPhase::dragging;
         handle(event);
         source_closed();
-        if (was_dragging && phase_ == XdndPhase::dropping)
-          deadline = std::chrono::steady_clock::now() + finish_wait;
-      }
+        if (was_dragging && phase_ == XdndPhase::dropping) {
+                    deadline = std::chrono::steady_clock::now() + finish_wait;
+                }
+            }
       if (phase_ == XdndPhase::dropping && std::chrono::steady_clock::now() >= deadline) {
         // No XdndFinished: a version 3 or 4 target (which sends none
         // before version 5's fields) took the effect its status accepted.
@@ -419,9 +452,10 @@ public:
                                         : DragEffect::none;
         phase_ = XdndPhase::ended;
       }
-      if (phase_ == XdndPhase::ended)
-        break;
-      // The program keeps running under the drag, as under Windows'
+      if (phase_ == XdndPhase::ended) {
+                break;
+            }
+            // The program keeps running under the drag, as under Windows'
       // DoDragDrop: queued actions, timers, frames and paint each turn, then
       // the run loop's wait, bounded by the wait for XdndFinished.
       int limit = -1;
@@ -435,11 +469,13 @@ public:
       const int wait = xdnd_drag_turn(runtime_, limit);
       // A timer or action of this turn may have closed the source window.
       source_closed();
-      if (phase_ == XdndPhase::ended)
-        break;
-      if (XPending(runtime_.display) > 0 || wait == 0)
-        continue;
-      runtime_.wait_for_work(wait);
+      if (phase_ == XdndPhase::ended) {
+                break;
+            }
+            if (XPending(runtime_.display) > 0 || wait == 0) {
+                continue;
+            }
+            runtime_.wait_for_work(wait);
     }
     return std::move(outcome_);
   }
@@ -447,9 +483,10 @@ public:
 private:
   void handle(XEvent &event) {
     if (event.type == MotionNotify) {
-      if (phase_ == XdndPhase::dragging)
-        moved(event.xmotion.x_root, event.xmotion.y_root, event.xmotion.state, event.xmotion.time);
-      return;
+      if (phase_ == XdndPhase::dragging) {
+                moved(event.xmotion.x_root, event.xmotion.y_root, event.xmotion.state, event.xmotion.time);
+            }
+            return;
     }
     if (event.type == ButtonRelease) {
       const unsigned held = (event.xbutton.state & all_buttons) & ~button_mask(event.xbutton.button);
@@ -460,13 +497,15 @@ private:
       }
       return;
     }
-    if (event.type == ButtonPress || event.type == KeyRelease)
-      return;
-    if (event.type == KeyPress) {
+    if (event.type == ButtonPress || event.type == KeyRelease) {
+            return;
+        }
+        if (event.type == KeyPress) {
       const KeySym key = XLookupKeysym(&event.xkey, 0);
-      if (key == XK_Escape && phase_ == XdndPhase::dragging)
-        cancelled();
-      return;
+      if (key == XK_Escape && phase_ == XdndPhase::dragging) {
+                cancelled();
+            }
+            return;
     }
     if (event.type == ClientMessage && event.xclient.window == window_.xid) {
       const Atom kind = event.xclient.message_type;
@@ -494,19 +533,22 @@ private:
     const bool changed = under.has_value() != target_.has_value() ||
                          (under.has_value() && (*under).window != (*target_).window);
     if (changed) {
-      if (target_.has_value())
-        send(*target_, "XdndLeave", 0, 0, 0, 0);
-      target_ = under;
+      if (target_.has_value()) {
+                send(*target_, "XdndLeave", 0, 0, 0, 0);
+            }
+            target_ = under;
       waiting_status_ = false;
       position_pending_ = false;
       accepted_ = false;
       accepted_action_ = None;
-      if (target_.has_value())
-        entered(*target_);
-    }
-    if (!target_.has_value())
-      return;
-    if (waiting_status_) {
+      if (target_.has_value()) {
+                entered(*target_);
+            }
+        }
+    if (!target_.has_value()) {
+            return;
+        }
+        if (waiting_status_) {
       // One position at a time: the newest is sent when the status comes.
       position_pending_ = true;
       return;
@@ -518,9 +560,10 @@ private:
     const long more = types_.size() > 3U ? 1L : 0L;
     const long version = static_cast<long>(static_cast<unsigned long>(target.version) << 24U);
     long listed[3]{0, 0, 0};
-    for (std::size_t i = 0; i < types_.size() && i < 3U; ++i)
-      listed[i] = static_cast<long>(types_[i]);
-    send(target, "XdndEnter", version | more, listed[0], listed[1], listed[2]);
+    for (std::size_t i = 0; i < types_.size() && i < 3U; ++i) {
+            listed[i] = static_cast<long>(types_[i]);
+        }
+        send(target, "XdndEnter", version | more, listed[0], listed[1], listed[2]);
   }
 
   void send_position() {
@@ -535,23 +578,26 @@ private:
   }
 
   void status(const XClientMessageEvent &message) {
-    if (!target_.has_value() || static_cast<::Window>(message.data.l[0]) != (*target_).window)
-      return;
-    accepted_ = (message.data.l[1] & 1L) != 0;
+    if (!target_.has_value() || static_cast<::Window>(message.data.l[0]) != (*target_).window) {
+            return;
+        }
+        accepted_ = (message.data.l[1] & 1L) != 0;
     // Version 2 and later name the accepted action; earlier, copy.
     accepted_action_ = accepted_ ? static_cast<Atom>(message.data.l[4]) : None;
-    if (accepted_ && accepted_action_ == None)
-      accepted_action_ = runtime_.atom("XdndActionCopy");
-    // An action outside the allowed effects is not accepted.
+    if (accepted_ && accepted_action_ == None) {
+            accepted_action_ = runtime_.atom("XdndActionCopy");
+        }
+        // An action outside the allowed effects is not accepted.
     const DragEffect effect = action_effect(runtime_, accepted_action_);
     if (accepted_ && (effect == DragEffect::none || !has_drag_effect(allowed_, effect))) {
       accepted_ = false;
       accepted_action_ = None;
     }
     waiting_status_ = false;
-    if (position_pending_ && phase_ == XdndPhase::dragging)
-      send_position();
-  }
+    if (position_pending_ && phase_ == XdndPhase::dragging) {
+            send_position();
+        }
+    }
 
   void dropped(Time time) {
     if (!target_.has_value() || !accepted_) {
@@ -568,9 +614,10 @@ private:
   // After XdndDrop no XdndLeave is sent: giving up XdndSelection fails the
   // target's transfer instead.
   void source_closed() {
-    if (!window_.closed)
-      return;
-    if (phase_ == XdndPhase::dragging) {
+    if (!window_.closed) {
+            return;
+        }
+        if (phase_ == XdndPhase::dragging) {
       cancelled();
     } else if (phase_ == XdndPhase::dropping) {
       outcome_.performed_effect = DragEffect::none;
@@ -579,17 +626,19 @@ private:
   }
 
   void cancelled() {
-    if (target_.has_value())
-      send(*target_, "XdndLeave", 0, 0, 0, 0);
-    outcome_.performed_effect = DragEffect::none;
+    if (target_.has_value()) {
+            send(*target_, "XdndLeave", 0, 0, 0, 0);
+        }
+        outcome_.performed_effect = DragEffect::none;
     phase_ = XdndPhase::ended;
   }
 
   void finished(const XClientMessageEvent &message) {
     if (phase_ != XdndPhase::dropping || !target_.has_value() ||
-        static_cast<::Window>(message.data.l[0]) != (*target_).window)
-      return;
-    DragEffect performed = action_effect(runtime_, accepted_action_);
+        static_cast<::Window>(message.data.l[0]) != (*target_).window) {
+            return;
+        }
+        DragEffect performed = action_effect(runtime_, accepted_action_);
     if ((*target_).version >= 5U) {
       const bool succeeded = (message.data.l[1] & 1L) != 0;
       performed = succeeded ? action_effect(runtime_, static_cast<Atom>(message.data.l[2])) : DragEffect::none;
@@ -662,30 +711,36 @@ std::vector<std::byte> xdnd_uri_list(const DragFileListData &files) {
     list += "\r\n";
   }
   std::vector<std::byte> bytes(list.size());
-  if (!bytes.empty())
-    std::memcpy(bytes.data(), list.data(), bytes.size());
-  return bytes;
+  if (!bytes.empty()) {
+        std::memcpy(bytes.data(), list.data(), bytes.size());
+    }
+    return bytes;
 }
 
 DragEffect xdnd_requested_effect(unsigned state, DragEffect allowed) noexcept {
   const bool shift = (state & ShiftMask) != 0U;
   const bool control = (state & ControlMask) != 0U;
   DragEffect asked = DragEffect::none;
-  if (shift && control)
-    asked = DragEffect::link;
-  else if (shift)
-    asked = DragEffect::move;
-  else if (control)
-    asked = DragEffect::copy;
-  if (asked != DragEffect::none && has_drag_effect(allowed, asked))
-    return asked;
-  if (has_drag_effect(allowed, DragEffect::copy))
-    return DragEffect::copy;
-  if (has_drag_effect(allowed, DragEffect::move))
-    return DragEffect::move;
-  if (has_drag_effect(allowed, DragEffect::link))
-    return DragEffect::link;
-  return DragEffect::none;
+  if (shift && control) {
+        asked = DragEffect::link;
+    } else if (shift) {
+        asked = DragEffect::move;
+    } else if (control) {
+        asked = DragEffect::copy;
+    }
+    if (asked != DragEffect::none && has_drag_effect(allowed, asked)) {
+        return asked;
+    }
+    if (has_drag_effect(allowed, DragEffect::copy)) {
+        return DragEffect::copy;
+    }
+    if (has_drag_effect(allowed, DragEffect::move)) {
+        return DragEffect::move;
+    }
+    if (has_drag_effect(allowed, DragEffect::link)) {
+        return DragEffect::link;
+    }
+    return DragEffect::none;
 }
 
 int xdnd_drag_turn(Runtime &runtime, int maximum_wait) {
@@ -702,12 +757,14 @@ XdndDragOutcome run_xdnd_drag(NativeWindow &window, const HostDragSourceRequest 
   int x{};
   int y{};
   if (XQueryPointer(window.runtime.display, window.xid, &root, &child, &start.root_x, &start.root_y, &x, &y,
-                    &start.state) == False)
-    return refused;
-  start.buttons = start.state & all_buttons;
-  if (start.buttons == 0U)
-    return refused;
-  XdndDragOutcome outcome = run_xdnd_drag_from(window, request, start);
+                    &start.state) == False) {
+        return refused;
+    }
+    start.buttons = start.state & all_buttons;
+  if (start.buttons == 0U) {
+        return refused;
+    }
+    XdndDragOutcome outcome = run_xdnd_drag_from(window, request, start);
   return outcome;
 }
 XdndDragOutcome run_xdnd_drag_from(NativeWindow &window, const HostDragSourceRequest &request,
@@ -715,36 +772,42 @@ XdndDragOutcome run_xdnd_drag_from(NativeWindow &window, const HostDragSourceReq
   XdndDragOutcome refused;
   refused.status = {HostServiceError::backend_failure};
   Runtime &runtime = window.runtime;
-  if (window.closed || start.buttons == 0U)
-    return refused;
-  // Held past the drag: Services::start_drag_impl, which runs it, lives in
+  if (window.closed || start.buttons == 0U) {
+        return refused;
+    }
+    // Held past the drag: Services::start_drag_impl, which runs it, lives in
   // the window.
   runtime.drag_held_windows.push_back(window.shared_from_this());
   std::vector<Runtime::DragOfferTarget> offer = drag_offer(runtime, request);
-  if (offer.empty())
-    return refused;
-  std::vector<Atom> types;
+  if (offer.empty()) {
+        return refused;
+    }
+    std::vector<Atom> types;
   types.reserve(offer.size());
-  for (const Runtime::DragOfferTarget &offered : offer)
-    types.push_back(offered.target);
+  for (const Runtime::DragOfferTarget &offered : offer) {
+        types.push_back(offered.target);
+    }
 
-  XdndSourceScope scope(runtime, window.xid);
+    XdndSourceScope scope(runtime, window.xid);
   const unsigned int pointer_events = ButtonPressMask | ButtonReleaseMask | PointerMotionMask;
   scope.pointer_grabbed = XGrabPointer(runtime.display, window.xid, False, pointer_events, GrabModeAsync,
                                        GrabModeAsync, None, None, CurrentTime) == GrabSuccess;
-  if (!scope.pointer_grabbed)
-    return refused;
-  // Escape cancels when the keyboard is ours; a drag without it still runs.
+  if (!scope.pointer_grabbed) {
+        return refused;
+    }
+    // Escape cancels when the keyboard is ours; a drag without it still runs.
   scope.keyboard_grabbed =
       XGrabKeyboard(runtime.display, window.xid, False, GrabModeAsync, GrabModeAsync, CurrentTime) == GrabSuccess;
   const Atom selection = runtime.atom("XdndSelection");
   XSetSelectionOwner(runtime.display, selection, window.xid, CurrentTime);
-  if (XGetSelectionOwner(runtime.display, selection) != window.xid)
-    return refused;
-  // XChangeProperty counts elements in an int; an offer names a few types.
-  if (types.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
-    return refused;
-  runtime.drag_offer_owner = window.xid;
+  if (XGetSelectionOwner(runtime.display, selection) != window.xid) {
+        return refused;
+    }
+    // XChangeProperty counts elements in an int; an offer names a few types.
+  if (types.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return refused;
+    }
+    runtime.drag_offer_owner = window.xid;
   runtime.drag_offer = std::move(offer);
   XChangeProperty(runtime.display, window.xid, runtime.atom("XdndTypeList"), XA_ATOM, 32, PropModeReplace,
                   reinterpret_cast<const unsigned char *>(types.data()), static_cast<int>(types.size()));

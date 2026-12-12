@@ -57,7 +57,9 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     // Each arrow's mark takes its button's states.
     const double mark_side = std::round(8.0 * s);
     AnatomyStateSet previous_states{};
-    if (!can_change_month(-1)) previous_states.insert(AnatomyState::unavailable);
+    if (!can_change_month(-1)) {
+        previous_states.insert(AnatomyState::unavailable);
+    }
     PartPaint previous_button;
     previous_button.family = ControlVisualRole::menu_item;
     previous_button.role = PartRole::actuator;
@@ -72,7 +74,9 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     previous_mark.bounds = mark_square({20.0 * s, 20.0 * s}, mark_side);
     paint_part(painter, *this, previous_mark);
     AnatomyStateSet next_states{};
-    if (!can_change_month(1)) next_states.insert(AnatomyState::unavailable);
+    if (!can_change_month(1)) {
+        next_states.insert(AnatomyState::unavailable);
+    }
     PartPaint next_button;
     next_button.family = ControlVisualRole::menu_item;
     next_button.role = PartRole::actuator;
@@ -115,9 +119,15 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
         const Rect cell_bounds = calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, cell, s);
         PartItemScope scope(painter, *this, PartItemIdentity{cell, 0U}, cell_bounds);
         AnatomyStateSet day_states{};
-        if (selected) day_states.insert(AnatomyState::selected);
-        if (!selected && in_range && hovered_cell_ == cell) day_states.insert(AnatomyState::hot);
-        if (!in_range) day_states.insert(AnatomyState::disabled);
+        if (selected) {
+            day_states.insert(AnatomyState::selected);
+        }
+        if (!selected && in_range && hovered_cell_ == cell) {
+            day_states.insert(AnatomyState::hot);
+        }
+        if (!in_range) {
+            day_states.insert(AnatomyState::disabled);
+        }
         PartPaint face;
         face.family = ControlVisualRole::menu_item;
         face.role = PartRole::face;

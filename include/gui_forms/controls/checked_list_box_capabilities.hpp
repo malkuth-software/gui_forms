@@ -31,7 +31,9 @@ struct CheckedListBoxCheckOnClickCapability {
     static void assign(CheckedListBoxCheckOnClickCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.check_on_click), incoming);
-        if (!capability.check_on_click.replace(std::move(incoming))) return;
+        if (!capability.check_on_click.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.check_on_click));
     }
 };
@@ -44,7 +46,9 @@ struct CheckedListBoxIndicatorSizeCapability {
     static void assign(CheckedListBoxIndicatorSizeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.indicator_size), incoming);
-        if (!capability.indicator_size.replace(std::move(incoming))) return;
+        if (!capability.indicator_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.indicator_size));
     }
 };

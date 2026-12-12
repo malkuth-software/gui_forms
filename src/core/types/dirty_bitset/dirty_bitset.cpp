@@ -22,7 +22,9 @@ constexpr std::size_t word_bits = 64U;
 
 void DirtyBitset::reserve(std::size_t capacity) {
     const std::size_t words = words_for(capacity);
-    if (words <= words_.size()) return;
+    if (words <= words_.size()) {
+        return;
+    }
     words_.resize(words, 0U);
     summary_.resize(words_for(words), 0U);
 }
@@ -36,19 +38,25 @@ void DirtyBitset::set(std::uint32_t index) noexcept {
 void DirtyBitset::reset(std::uint32_t index) noexcept {
     const std::size_t word = index / word_bits;
     words_[word] &= ~(std::uint64_t{1} << (index % word_bits));
-    if (words_[word] == 0U) summary_[word / word_bits] &= ~(std::uint64_t{1} << (word % word_bits));
+    if (words_[word] == 0U) {
+        summary_[word / word_bits] &= ~(std::uint64_t{1} << (word % word_bits));
+    }
 }
 
 bool DirtyBitset::test(std::uint32_t index) const noexcept {
     const std::size_t word = index / word_bits;
-    if (word >= words_.size()) return false;
+    if (word >= words_.size()) {
+        return false;
+    }
     const bool set_bit = (words_[word] >> (index % word_bits) & 1U) != 0U;
     return set_bit;
 }
 
 bool DirtyBitset::any() const noexcept {
     for (const std::uint64_t summary : summary_) {
-        if (summary != 0U) return true;
+        if (summary != 0U) {
+            return true;
+        }
     }
     return false;
 }
@@ -91,8 +99,12 @@ std::size_t DirtyBitset::take(stxlib::detail::BatchList<std::uint32_t>& indices)
     // Room for all first, so that the pushes cannot be refused and no bit
     // is cleared without its index listed.
     const std::size_t set_indices = count();
-    if (set_indices == 0U) return 0U;
-    if (indices.reserve_incoming(indices.pending_count() + set_indices).failed()) throw std::bad_alloc();
+    if (set_indices == 0U) {
+        return 0U;
+    }
+    if (indices.reserve_incoming(indices.pending_count() + set_indices).failed()) {
+        throw std::bad_alloc();
+    }
     std::size_t appended = 0U;
     for (std::size_t group = 0U; group < summary_.size(); ++group) {
         std::uint64_t summary = summary_[group];

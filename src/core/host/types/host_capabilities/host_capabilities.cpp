@@ -30,8 +30,12 @@ std::string json_escape(const std::string& text) {
 // One chord as {"key":<HID usage>,"modifiers":<Modifier bits>}; nothing for
 // an empty chord. `first` says whether no chord precedes it in the list.
 void append_chord(std::ostringstream& output, KeyChord chord, bool first) {
-    if (chord.empty()) return;
-    if (!first) output << ',';
+    if (chord.empty()) {
+        return;
+    }
+    if (!first) {
+        output << ',';
+    }
     output << "{\"key\":" << chord.physical_key
            << ",\"modifiers\":" << static_cast<std::uint32_t>(chord.modifiers) << '}';
 }
@@ -101,7 +105,9 @@ std::string HostCapabilities::to_json() const {
     for (const std::pair<HostCapability, const char*>& named_capability : names) {
         const HostCapability capability = named_capability.first;
         const char* const name = named_capability.second;
-        if (!supports(capability)) continue;
+        if (!supports(capability)) {
+            continue;
+        }
         output << (first ? "\"" : ",\"") << name << '"';
         first = false;
     }

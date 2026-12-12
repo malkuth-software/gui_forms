@@ -33,7 +33,9 @@ bool number_in_range(const PrimitiveParameterDeclaration& declaration, double va
 
 // Whether `value` is the position of one of the declaration's choices.
 bool choice_in_range(const PrimitiveParameterDeclaration& declaration, double value) noexcept {
-    if (!std::isfinite(value) || value < 0.0 || std::floor(value) != value) return false;
+    if (!std::isfinite(value) || value < 0.0 || std::floor(value) != value) {
+        return false;
+    }
     const bool inside = value < static_cast<double>(declaration.choices.size());
     return inside;
 }
@@ -46,28 +48,44 @@ PrimitiveParameterValue default_value(const PrimitiveParameterDeclaration& decla
 bool target_in_range(const PrimitiveTarget& target) noexcept {
     const Size size = target.logical_size;
     const double scale = target.scale.value;
-    if (!std::isfinite(size.width) || !std::isfinite(size.height) || !std::isfinite(scale)) return false;
-    if (size.width <= 0.0 || size.height <= 0.0) return false;
+    if (!std::isfinite(size.width) || !std::isfinite(size.height) || !std::isfinite(scale)) {
+        return false;
+    }
+    if (size.width <= 0.0 || size.height <= 0.0) {
+        return false;
+    }
     // A part's box is bounded like its raster, so no kernel loop runs away.
     const double largest = static_cast<double>(maximum_part_raster_side);
-    if (size.width > largest || size.height > largest) return false;
+    if (size.width > largest || size.height > largest) {
+        return false;
+    }
     const bool scale_in_range = scale >= minimum_device_scale && scale <= maximum_device_scale;
     return scale_in_range;
 }
 
 RegistrationOutcome check_parameters(const PrimitiveDescriptor& descriptor) noexcept {
     const std::span<const PrimitiveParameterDeclaration> parameters = descriptor.parameters;
-    if (parameters.size() > maximum_primitive_parameters) return RegistrationOutcome::too_many_parameters;
+    if (parameters.size() > maximum_primitive_parameters) {
+        return RegistrationOutcome::too_many_parameters;
+    }
     for (std::size_t index = 0U; index < parameters.size(); ++index) {
         const PrimitiveParameterDeclaration& declaration = parameters[index];
-        if (!is_registered_name(declaration.name)) return RegistrationOutcome::parameter_name_not_snake_case;
+        if (!is_registered_name(declaration.name)) {
+            return RegistrationOutcome::parameter_name_not_snake_case;
+        }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (parameters[earlier].name == declaration.name) return RegistrationOutcome::duplicate_parameter_name;
+            if (parameters[earlier].name == declaration.name) {
+                return RegistrationOutcome::duplicate_parameter_name;
+            }
         }
         if (declaration.kind == PrimitiveParameterKind::choice) {
-            if (declaration.choices.empty()) return RegistrationOutcome::choices_invalid;
+            if (declaration.choices.empty()) {
+                return RegistrationOutcome::choices_invalid;
+            }
             for (std::size_t choice = 0U; choice < declaration.choices.size(); ++choice) {
-                if (!is_registered_name(declaration.choices[choice])) return RegistrationOutcome::choices_invalid;
+                if (!is_registered_name(declaration.choices[choice])) {
+                    return RegistrationOutcome::choices_invalid;
+                }
                 for (std::size_t earlier = 0U; earlier < choice; ++earlier) {
                     if (declaration.choices[earlier] == declaration.choices[choice]) {
                         return RegistrationOutcome::choices_invalid;
@@ -79,20 +97,32 @@ RegistrationOutcome check_parameters(const PrimitiveDescriptor& descriptor) noex
         }
         if (declaration.kind != PrimitiveParameterKind::number) continue;
         const bool finite = std::isfinite(declaration.minimum) && std::isfinite(declaration.maximum);
-        if (!finite || declaration.minimum > declaration.maximum) return RegistrationOutcome::parameter_range_invalid;
-        if (!number_in_range(declaration, declaration.default_number)) return RegistrationOutcome::default_out_of_range;
+        if (!finite || declaration.minimum > declaration.maximum) {
+            return RegistrationOutcome::parameter_range_invalid;
+        }
+        if (!number_in_range(declaration, declaration.default_number)) {
+            return RegistrationOutcome::default_out_of_range;
+        }
     }
     return RegistrationOutcome::registered;
 }
 
 RegistrationOutcome check_descriptor(const PrimitiveDescriptor& descriptor) noexcept {
-    if (!is_registered_name(descriptor.name)) return RegistrationOutcome::name_not_snake_case;
-    if (descriptor.roles.empty()) return RegistrationOutcome::no_roles;
+    if (!is_registered_name(descriptor.name)) {
+        return RegistrationOutcome::name_not_snake_case;
+    }
+    if (descriptor.roles.empty()) {
+        return RegistrationOutcome::no_roles;
+    }
     for (const PartRole role : descriptor.roles) {
-        if (static_cast<std::size_t>(role) >= part_role_count) return RegistrationOutcome::role_out_of_range;
+        if (static_cast<std::size_t>(role) >= part_role_count) {
+            return RegistrationOutcome::role_out_of_range;
+        }
     }
     for (const AnatomyState state : descriptor.states_read) {
-        if (static_cast<std::size_t>(state) >= anatomy_state_count) return RegistrationOutcome::state_out_of_range;
+        if (static_cast<std::size_t>(state) >= anatomy_state_count) {
+            return RegistrationOutcome::state_out_of_range;
+        }
     }
     for (const EngineInput input : descriptor.inputs_read) {
         if (static_cast<std::size_t>(input) >= engine_input_count) return RegistrationOutcome::input_out_of_range;
@@ -148,7 +178,9 @@ PrimitiveRegistry make_builtin_registry() {
 AnatomyStateSet read_states_of(const PrimitiveDescriptor& descriptor, const PrimitiveTarget& target) noexcept {
     AnatomyStateSet read{};
     for (const AnatomyState state : descriptor.states_read) {
-        if (target.states.contains(state)) read.insert(state);
+        if (target.states.contains(state)) {
+            read.insert(state);
+        }
     }
     return read;
 }
@@ -159,15 +191,31 @@ AnatomyStateSet read_states_of(const PrimitiveDescriptor& descriptor, const Prim
 bool preparation_matches(const EnginePrimitive& primitive, const PrimitiveParameterBlock& parameters,
                          const PrimitiveTarget& target, const PrimitivePreparation& preparation) noexcept {
     const PrimitiveDescriptor& descriptor = primitive.descriptor();
-    if (preparation.primitive != &primitive) return false;
-    if (preparation.count != descriptor.prepared_values) return false;
-    if (!(preparation.logical_size == target.logical_size)) return false;
-    if (!(preparation.scale == target.scale)) return false;
-    if (!(preparation.states_read == read_states_of(descriptor, target))) return false;
-    if (preparation.parameters.count != parameters.count) return false;
+    if (preparation.primitive != &primitive) {
+        return false;
+    }
+    if (preparation.count != descriptor.prepared_values) {
+        return false;
+    }
+    if (!(preparation.logical_size == target.logical_size)) {
+        return false;
+    }
+    if (!(preparation.scale == target.scale)) {
+        return false;
+    }
+    if (!(preparation.states_read == read_states_of(descriptor, target))) {
+        return false;
+    }
+    if (preparation.parameters.count != parameters.count) {
+        return false;
+    }
     for (std::size_t index = 0U; index < parameters.count; ++index) {
-        if (descriptor.parameters[index].animated) continue;
-        if (!(preparation.parameters.values[index] == parameters.values[index])) return false;
+        if (descriptor.parameters[index].animated) {
+            continue;
+        }
+        if (!(preparation.parameters.values[index] == parameters.values[index])) {
+            return false;
+        }
     }
     return true;
 }
@@ -192,23 +240,33 @@ ParameterValidation validate_parameters(const PrimitiveDescriptor& descriptor,
     for (std::size_t index = 0U; index < block.count; ++index) {
         const PrimitiveParameterDeclaration& declaration = descriptor.parameters[index];
         const PrimitiveParameterValue& value = block.values[index];
-        if (value.kind != declaration.kind) return ParameterValidation{ParameterDefect::wrong_kind, index};
+        if (value.kind != declaration.kind) {
+            return ParameterValidation{ParameterDefect::wrong_kind, index};
+        }
         if (declaration.kind == PrimitiveParameterKind::choice) {
             if (!choice_in_range(declaration, value.number)) {
                 return ParameterValidation{ParameterDefect::out_of_range, index};
             }
             continue;
         }
-        if (declaration.kind != PrimitiveParameterKind::number) continue;
-        if (!std::isfinite(value.number)) return ParameterValidation{ParameterDefect::not_finite, index};
-        if (!number_in_range(declaration, value.number)) return ParameterValidation{ParameterDefect::out_of_range, index};
+        if (declaration.kind != PrimitiveParameterKind::number) {
+            continue;
+        }
+        if (!std::isfinite(value.number)) {
+            return ParameterValidation{ParameterDefect::not_finite, index};
+        }
+        if (!number_in_range(declaration, value.number)) {
+            return ParameterValidation{ParameterDefect::out_of_range, index};
+        }
     }
     return ParameterValidation{};
 }
 
 stxlib::Optional<std::size_t> find_parameter(const PrimitiveDescriptor& descriptor, std::string_view name) noexcept {
     for (std::size_t index = 0U; index < descriptor.parameters.size(); ++index) {
-        if (descriptor.parameters[index].name == name) return stxlib::Optional<std::size_t>::of(index);
+        if (descriptor.parameters[index].name == name) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -216,11 +274,19 @@ stxlib::Optional<std::size_t> find_parameter(const PrimitiveDescriptor& descript
 ParameterAssignment set_number_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor,
                                          std::string_view name, double value) noexcept {
     const stxlib::Optional<std::size_t> index = find_parameter(descriptor, name);
-    if (index.absent() || (*index.value()) >= block.count) return ParameterAssignment::unknown_name;
+    if (index.absent() || (*index.value()) >= block.count) {
+        return ParameterAssignment::unknown_name;
+    }
     const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value())];
-    if (declaration.kind != PrimitiveParameterKind::number) return ParameterAssignment::wrong_kind;
-    if (!std::isfinite(value)) return ParameterAssignment::not_finite;
-    if (!number_in_range(declaration, value)) return ParameterAssignment::out_of_range;
+    if (declaration.kind != PrimitiveParameterKind::number) {
+        return ParameterAssignment::wrong_kind;
+    }
+    if (!std::isfinite(value)) {
+        return ParameterAssignment::not_finite;
+    }
+    if (!number_in_range(declaration, value)) {
+        return ParameterAssignment::out_of_range;
+    }
     block.values[(*index.value())].number = value;
     return ParameterAssignment::assigned;
 }
@@ -228,9 +294,13 @@ ParameterAssignment set_number_parameter(PrimitiveParameterBlock& block, const P
 ParameterAssignment set_colour_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor,
                                          std::string_view name, Color value) noexcept {
     const stxlib::Optional<std::size_t> index = find_parameter(descriptor, name);
-    if (index.absent() || (*index.value()) >= block.count) return ParameterAssignment::unknown_name;
+    if (index.absent() || (*index.value()) >= block.count) {
+        return ParameterAssignment::unknown_name;
+    }
     const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value())];
-    if (declaration.kind != PrimitiveParameterKind::colour) return ParameterAssignment::wrong_kind;
+    if (declaration.kind != PrimitiveParameterKind::colour) {
+        return ParameterAssignment::wrong_kind;
+    }
     block.values[(*index.value())].colour = value;
     return ParameterAssignment::assigned;
 }
@@ -238,7 +308,9 @@ ParameterAssignment set_colour_parameter(PrimitiveParameterBlock& block, const P
 stxlib::Optional<std::size_t> find_choice(const PrimitiveParameterDeclaration& declaration,
                                        std::string_view choice) noexcept {
     for (std::size_t index = 0U; index < declaration.choices.size(); ++index) {
-        if (declaration.choices[index] == choice) return stxlib::Optional<std::size_t>::of(index);
+        if (declaration.choices[index] == choice) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -246,11 +318,17 @@ stxlib::Optional<std::size_t> find_choice(const PrimitiveParameterDeclaration& d
 ParameterAssignment set_choice_parameter(PrimitiveParameterBlock& block, const PrimitiveDescriptor& descriptor,
                                          std::string_view name, std::string_view choice) noexcept {
     const stxlib::Optional<std::size_t> index = find_parameter(descriptor, name);
-    if (index.absent() || (*index.value()) >= block.count) return ParameterAssignment::unknown_name;
+    if (index.absent() || (*index.value()) >= block.count) {
+        return ParameterAssignment::unknown_name;
+    }
     const PrimitiveParameterDeclaration& declaration = descriptor.parameters[(*index.value())];
-    if (declaration.kind != PrimitiveParameterKind::choice) return ParameterAssignment::wrong_kind;
+    if (declaration.kind != PrimitiveParameterKind::choice) {
+        return ParameterAssignment::wrong_kind;
+    }
     const stxlib::Optional<std::size_t> position = find_choice(declaration, choice);
-    if (position.absent()) return ParameterAssignment::out_of_range;
+    if (position.absent()) {
+        return ParameterAssignment::out_of_range;
+    }
     block.values[(*index.value())].number = static_cast<double>((*position.value()));
     return ParameterAssignment::assigned;
 }
@@ -297,8 +375,12 @@ bool EnginePrimitive::accepts(const PrimitiveParameterBlock&, const PrimitiveTar
 }
 
 bool EnginePrimitive::admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept {
-    if (!target_in_range(target)) return false;
-    if (!accepts(parameters, target)) return false;
+    if (!target_in_range(target)) {
+        return false;
+    }
+    if (!accepts(parameters, target)) {
+        return false;
+    }
     // The box that is baked: a part assembled from slices bakes only its
     // reference (EnginePartTable::draw), whose own rasterize asks admits
     // of the reference again; any other part is baked whole.
@@ -317,7 +399,9 @@ bool EnginePrimitive::admits(const PrimitiveParameterBlock& parameters, const Pr
     if (sliced) {
         PrimitiveTarget reference = target;
         reference.logical_size = plan.reference_size;
-        if (!target_in_range(reference)) return false;
+        if (!target_in_range(reference)) {
+            return false;
+        }
         baked = plan.reference_size;
     }
     // In range, each side is at most maximum_part_raster_side units at a
@@ -333,7 +417,9 @@ bool EnginePrimitive::admits(const PrimitiveParameterBlock& parameters, const Pr
 
 MaterialDither EnginePrimitive::affordable_dither(const PrimitiveParameterBlock&,
                                                   const PrimitiveTarget& target) const noexcept {
-    if (target.material == nullptr) return MaterialDither::none;
+    if (target.material == nullptr) {
+        return MaterialDither::none;
+    }
     return (*target.material).dither;
 }
 
@@ -346,9 +432,13 @@ PrimitiveSlicePlan EnginePrimitive::slice_plan(const PrimitiveParameterBlock&, c
 PreparationOutcome EnginePrimitive::prepare(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                                             PrimitivePreparation& preparation) const noexcept {
     const PrimitiveDescriptor& described = descriptor();
-    if (!target_in_range(target)) return PreparationOutcome::invalid_target;
+    if (!target_in_range(target)) {
+        return PreparationOutcome::invalid_target;
+    }
     const ParameterValidation validation = validate_parameters(described, parameters);
-    if (validation.defect != ParameterDefect::none) return PreparationOutcome::invalid_parameters;
+    if (validation.defect != ParameterDefect::none) {
+        return PreparationOutcome::invalid_parameters;
+    }
     // Derive into a local record and publish it whole, so that the caller's
     // preparation is never seen half written.
     PrimitivePreparation prepared{};
@@ -367,13 +457,25 @@ PreparationOutcome EnginePrimitive::prepare(const PrimitiveParameterBlock& param
 RasterOutcome EnginePrimitive::rasterize(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target,
                                          const PrimitivePreparation& preparation,
                                          const PartRasterView& destination) const noexcept {
-    if (validate_raster_view(destination) != RasterViewDefect::none) return RasterOutcome::invalid_view;
-    if (!target_in_range(target)) return RasterOutcome::invalid_target;
+    if (validate_raster_view(destination) != RasterViewDefect::none) {
+        return RasterOutcome::invalid_view;
+    }
+    if (!target_in_range(target)) {
+        return RasterOutcome::invalid_target;
+    }
     const ParameterValidation validation = validate_parameters(descriptor(), parameters);
-    if (validation.defect != ParameterDefect::none) return RasterOutcome::invalid_parameters;
-    if (!preparation_matches(*this, parameters, target, preparation)) return RasterOutcome::stale_preparation;
-    if (!admits(parameters, target)) return RasterOutcome::invalid_target;
-    if (destination.extent.width == 0U || destination.extent.height == 0U) return RasterOutcome::empty;
+    if (validation.defect != ParameterDefect::none) {
+        return RasterOutcome::invalid_parameters;
+    }
+    if (!preparation_matches(*this, parameters, target, preparation)) {
+        return RasterOutcome::stale_preparation;
+    }
+    if (!admits(parameters, target)) {
+        return RasterOutcome::invalid_target;
+    }
+    if (destination.extent.width == 0U || destination.extent.height == 0U) {
+        return RasterOutcome::empty;
+    }
     const std::span<const double> prepared(preparation.values.data(), preparation.count);
     fill(parameters, target, prepared, destination);
     return RasterOutcome::painted;
@@ -404,9 +506,15 @@ const char* registration_outcome_name(RegistrationOutcome outcome) noexcept {
 RegistrationOutcome PrimitiveRegistry::register_primitive(const EnginePrimitive& primitive) noexcept {
     const PrimitiveDescriptor& descriptor = primitive.descriptor();
     const RegistrationOutcome checked = check_descriptor(descriptor);
-    if (checked != RegistrationOutcome::registered) return checked;
-    if (find(descriptor.name) != nullptr) return RegistrationOutcome::duplicate_name;
-    if (count_ == maximum_registered_primitives) return RegistrationOutcome::registry_full;
+    if (checked != RegistrationOutcome::registered) {
+        return checked;
+    }
+    if (find(descriptor.name) != nullptr) {
+        return RegistrationOutcome::duplicate_name;
+    }
+    if (count_ == maximum_registered_primitives) {
+        return RegistrationOutcome::registry_full;
+    }
     entries_[count_] = &primitive;
     count_ = count_ + 1U;
     return RegistrationOutcome::registered;
@@ -415,7 +523,9 @@ RegistrationOutcome PrimitiveRegistry::register_primitive(const EnginePrimitive&
 const EnginePrimitive* PrimitiveRegistry::find(std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < count_; ++index) {
         const EnginePrimitive* const entry = entries_[index];
-        if ((*entry).descriptor().name == name) return entry;
+        if ((*entry).descriptor().name == name) {
+            return entry;
+        }
     }
     return nullptr;
 }
@@ -438,9 +548,13 @@ namespace {
 bool holds_builtins(const PrimitiveRegistry& registry) {
     const std::span<const EnginePrimitive* const> builtin = builtin_primitive_registry().primitives();
     const std::span<const EnginePrimitive* const> held = registry.primitives();
-    if (held.size() < builtin.size()) return false;
+    if (held.size() < builtin.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < builtin.size(); ++index) {
-        if (held[index] != builtin[index]) return false;
+        if (held[index] != builtin[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -475,7 +589,9 @@ const PrimitiveRegistry* installed_primitive_registry() noexcept {
 namespace detail {
 
 const PrimitiveRegistry& chosen_primitive_registry(const PrimitiveRegistry* const given) {
-    if (given == nullptr) return builtin_primitive_registry();
+    if (given == nullptr) {
+        return builtin_primitive_registry();
+    }
     if (!holds_builtin_primitives(*given)) {
         fail_fast("theme.primitives", "a program's primitive registry must start from the built-in ones");
     }
@@ -484,7 +600,9 @@ const PrimitiveRegistry& chosen_primitive_registry(const PrimitiveRegistry* cons
 
 const PrimitiveRegistry& sheet_primitive_registry(const PrimitiveRegistry& theme_registry) {
     const PrimitiveRegistry& builtin = builtin_primitive_registry();
-    if (&theme_registry != &builtin) return theme_registry;
+    if (&theme_registry != &builtin) {
+        return theme_registry;
+    }
     const PrimitiveRegistry& chosen = chosen_primitive_registry(installed_primitive_registry());
     return chosen;
 }

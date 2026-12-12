@@ -30,8 +30,12 @@ namespace {
 // it is empty or does not fit (as the sub-surface host sizes its region).
 [[nodiscard]] std::uint32_t content_device_extent(double logical, double scale) noexcept {
     const double extent = std::ceil(logical * scale);
-    if (!std::isfinite(extent) || extent < 1.0) return 0U;
-    if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) return 0U;
+    if (!std::isfinite(extent) || extent < 1.0) {
+        return 0U;
+    }
+    if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
+        return 0U;
+    }
     return gui_forms::detail::saturating_cast<std::uint32_t>(extent);
 }
 
@@ -106,7 +110,9 @@ public:
     explicit WatchdogTick(std::weak_ptr<ContentSurface> surface) noexcept : surface_(std::move(surface)) {}
     void operator()(FrameTime now) const {
         const std::shared_ptr<ContentSurface> live = surface_.lock();
-        if (live) (*live).watchdog_tick(now);
+        if (live) {
+            (*live).watchdog_tick(now);
+        }
     }
 
 private:
@@ -127,7 +133,9 @@ ContentSurface::~ContentSurface() {
     // A bounded wait, then abandonment: destruction never joins a hung
     // program.
     stop_worker(false);
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
 }
 
 void ContentSurface::append_interactions(std::vector<InteractionDeclaration>& interactions) const {
@@ -141,14 +149,18 @@ ContentFrameSink ContentSurface::open_content(bool opaque) {
     // the old program running on its channel (A-gf-controls-02-F9).
     const ContentRequest current = request();
     std::shared_ptr<detail::ContentChannel> fresh = detail::make_content_channel(current.size, opaque);
-    if (!fresh) throw std::bad_alloc();
+    if (!fresh) {
+        throw std::bad_alloc();
+    }
     // A running program is stopped (bounded) before its channel goes.
     stop_worker(false);
     failure_.clear();
     // New content ends any forwarding; start_hosted_content restores it.
     hosted_input_ = HostedInput{};
     forwarding_ = false;
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
     channel_ = std::move(fresh);
     surface_ = (*channel_).surface;
     opaque_ = opaque;
@@ -175,7 +187,9 @@ void ContentSurface::close_content() {
     forwarding_ = false;
     watchdog_timer_.disconnect();
     watchdog_.stop();
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
     channel_.reset();
     surface_.reset();
     register_presentation();
@@ -185,7 +199,9 @@ void ContentSurface::close_content() {
 
 void ContentSurface::start_program(std::unique_ptr<ContentProgram> program, bool opaque) {
     require_mutable();
-    if (!program) throw std::invalid_argument("ContentSurface::start_program needs a program");
+    if (!program) {
+        throw std::invalid_argument("ContentSurface::start_program needs a program");
+    }
     ContentFrameSink sink = open_content(opaque);
     try {
         worker_ = std::make_unique<ContentWorker>(std::move(program), std::move(sink));
@@ -213,14 +229,18 @@ HostedInput ContentSurface::start_hosted_content(HostedContentOptions options, b
 }
 
 void ContentSurface::forward_key(KeyEventArgs& arguments, KeyAction action) {
-    if (!forwarding_ || arguments.handled || !is_alive()) return;
+    if (!forwarding_ || arguments.handled || !is_alive()) {
+        return;
+    }
     const KeyEvent event = key_event_of(arguments, action);
     static_cast<void>(hosted_input_.send_key(event));
     arguments.handled = true;
 }
 
 void ContentSurface::forward_pointer(MouseEventArgs& arguments) {
-    if (!forwarding_ || arguments.handled || !is_alive()) return;
+    if (!forwarding_ || arguments.handled || !is_alive()) {
+        return;
+    }
     const double scale = surface_scale();
     const PointerEvent event = pointer_event_of(arguments);
     const Point device_position{arguments.location.x * scale, arguments.location.y * scale};
@@ -240,7 +260,9 @@ void ContentSurface::on_key_up(KeyEventArgs& arguments) {
 
 void ContentSurface::on_text_input(TextInputEvent& event) {
     Control::on_text_input(event);
-    if (!forwarding_ || event.handled || !is_alive()) return;
+    if (!forwarding_ || event.handled || !is_alive()) {
+        return;
+    }
     static_cast<void>(hosted_input_.send_text(event.text_utf8, event.composing));
     event.handled = true;
 }
@@ -267,17 +289,23 @@ void ContentSurface::on_mouse_wheel(MouseEventArgs& arguments) {
 
 void ContentSurface::on_got_focus() {
     Control::on_got_focus();
-    if (forwarding_ && is_alive()) static_cast<void>(hosted_input_.send_focus(true));
+    if (forwarding_ && is_alive()) {
+        static_cast<void>(hosted_input_.send_focus(true));
+    }
 }
 
 void ContentSurface::on_lost_focus() {
     Control::on_lost_focus();
-    if (forwarding_) static_cast<void>(hosted_input_.send_focus(false));
+    if (forwarding_) {
+        static_cast<void>(hosted_input_.send_focus(false));
+    }
 }
 
 void ContentSurface::terminate() {
     require_mutable();
-    if (!channel_) return;
+    if (!channel_) {
+        return;
+    }
     if (status_ == ContentSurfaceStatus::ended || status_ == ContentSurfaceStatus::abandoned ||
         status_ == ContentSurfaceStatus::failed || status_ == ContentSurfaceStatus::terminating) {
         return;
@@ -306,7 +334,9 @@ void ContentSurface::set_termination_grace(std::chrono::milliseconds grace) {
 }
 
 void ContentSurface::check_worker(FrameTime now) {
-    if (!worker_) return;
+    if (!worker_) {
+        return;
+    }
     if ((*worker_).done()) {
         reap_worker(true);
         return;
@@ -322,19 +352,29 @@ void ContentSurface::check_worker(FrameTime now) {
 }
 
 void ContentSurface::reap_worker(bool publish) {
-    if (!worker_) return;
+    if (!worker_) {
+        return;
+    }
     static_cast<void>((*worker_).join_if_done());
     const ContentWorkerState outcome = (*worker_).state();
-    if (outcome == ContentWorkerState::failed) failure_ = (*worker_).failure();
+    if (outcome == ContentWorkerState::failed) {
+        failure_ = (*worker_).failure();
+    }
     worker_.reset();
     watchdog_timer_.disconnect();
     watchdog_.stop();
     // The program is done: its channel refuses everything from now on, and
     // its last frame stays on screen.
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
     ContentSurfaceStatus next = ContentSurfaceStatus::ended;
-    if (outcome == ContentWorkerState::failed) next = ContentSurfaceStatus::failed;
-    if (outcome == ContentWorkerState::abandoned) next = ContentSurfaceStatus::abandoned;
+    if (outcome == ContentWorkerState::failed) {
+        next = ContentSurfaceStatus::failed;
+    }
+    if (outcome == ContentWorkerState::abandoned) {
+        next = ContentSurfaceStatus::abandoned;
+    }
     if (publish) {
         set_status(next);
     } else {
@@ -343,7 +383,9 @@ void ContentSurface::reap_worker(bool publish) {
 }
 
 void ContentSurface::stop_worker(bool publish) noexcept {
-    if (!worker_) return;
+    if (!worker_) {
+        return;
+    }
     const ContentWorkerState outcome = (*worker_).stop(termination_grace_);
     if (outcome == ContentWorkerState::failed) {
         try {
@@ -355,10 +397,16 @@ void ContentSurface::stop_worker(bool publish) noexcept {
     worker_.reset();
     watchdog_timer_.disconnect();
     watchdog_.stop();
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
     ContentSurfaceStatus next = ContentSurfaceStatus::ended;
-    if (outcome == ContentWorkerState::failed) next = ContentSurfaceStatus::failed;
-    if (outcome == ContentWorkerState::abandoned) next = ContentSurfaceStatus::abandoned;
+    if (outcome == ContentWorkerState::failed) {
+        next = ContentSurfaceStatus::failed;
+    }
+    if (outcome == ContentWorkerState::abandoned) {
+        next = ContentSurfaceStatus::abandoned;
+    }
     // A surface leaving its window or being destroyed raises nothing: its
     // status is recorded for whoever reads it next.
     if (publish) {
@@ -392,7 +440,9 @@ void ContentSurface::check_watchdog(FrameTime now) {
     // A program that finished is reaped, and one whose termination's grace
     // passed is abandoned, before the watchdog looks.
     check_worker(now);
-    if (!channel_) return;
+    if (!channel_) {
+        return;
+    }
     detail::ContentChannel& channel = *channel_;
     // Only a connected, unterminated channel is watched.
     if (status_ != ContentSurfaceStatus::waiting && status_ != ContentSurfaceStatus::live &&
@@ -412,7 +462,9 @@ void ContentSurface::check_watchdog(FrameTime now) {
         set_status(framed ? ContentSurfaceStatus::live : ContentSurfaceStatus::waiting);
         return;
     }
-    if (status_ == ContentSurfaceStatus::waiting && framed) set_status(ContentSurfaceStatus::live);
+    if (status_ == ContentSurfaceStatus::waiting && framed) {
+        set_status(ContentSurfaceStatus::live);
+    }
 }
 
 void ContentSurface::watchdog_tick(FrameTime now) {
@@ -436,26 +488,36 @@ void ContentSurface::watchdog_tick(FrameTime now) {
 void ContentSurface::set_status_caption(ContentSurfaceStatus status, std::string caption) {
     require_mutable();
     const std::size_t index = status_index(status);
-    if (index >= captions_.size()) throw std::invalid_argument("ContentSurface caption for an unknown status");
+    if (index >= captions_.size()) {
+        throw std::invalid_argument("ContentSurface caption for an unknown status");
+    }
     captions_[index] = std::move(caption);
-    if (status == status_) invalidate(Dirty::paint);
+    if (status == status_) {
+        invalidate(Dirty::paint);
+    }
 }
 
 const std::string& ContentSurface::status_caption(ContentSurfaceStatus status) const noexcept {
     const std::size_t index = status_index(status);
     // An unknown status reads the disconnected caption, which is empty.
-    if (index >= captions_.size()) return captions_[0];
+    if (index >= captions_.size()) {
+        return captions_[0];
+    }
     return captions_[index];
 }
 
 ContentSurfaceStatistics ContentSurface::statistics() const noexcept {
-    if (!channel_) return ContentSurfaceStatistics{};
+    if (!channel_) {
+        return ContentSurfaceStatistics{};
+    }
     const ContentSurfaceStatistics result = detail::content_channel_statistics(*channel_);
     return result;
 }
 
 ContentRequest ContentSurface::request() const noexcept {
-    if (!channel_) return ContentRequest{};
+    if (!channel_) {
+        return ContentRequest{};
+    }
     const stxlib::ScopedLock lock((*channel_).request_mutex);
     const ContentRequest result = (*channel_).request;
     return result;
@@ -467,13 +529,17 @@ void ContentSurface::set_content_semantics(ContentSemantics semantics) {
     if (validity != ContentSemanticsResult::published) {
         throw std::invalid_argument("ContentSurface semantic text must be valid UTF-8 within the limit");
     }
-    if (semantics == semantics_) return;
+    if (semantics == semantics_) {
+        return;
+    }
     semantics_ = std::move(semantics);
     invalidate(Dirty::semantics);
 }
 
 void ContentSurface::take_notices() {
-    if (!channel_) return;
+    if (!channel_) {
+        return;
+    }
     // Held to the end: status_changed's handlers run below (directly and
     // through check_worker), and one may remove the surface and drop its
     // last pointer when the program ended; the notice holds only the
@@ -486,14 +552,18 @@ void ContentSurface::take_notices() {
         invalidate(Dirty::semantics);
     }
     const bool framed = (*channel_).frames_published.load(std::memory_order_relaxed) != 0U;
-    if (status_ == ContentSurfaceStatus::waiting && framed) set_status(ContentSurfaceStatus::live);
+    if (status_ == ContentSurfaceStatus::waiting && framed) {
+        set_status(ContentSurfaceStatus::live);
+    }
     // A program's end posts a notice too.
     check_worker(FrameClock::now());
     invalidate(Dirty::paint);
 }
 
 void ContentSurface::set_status(ContentSurfaceStatus status) {
-    if (status == status_) return;
+    if (status == status_) {
+        return;
+    }
     status_ = status;
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(status_changed_, status_);
@@ -502,11 +572,15 @@ void ContentSurface::set_status(ContentSurfaceStatus status) {
 void ContentSurface::schedule_watchdog() {
     watchdog_timer_.disconnect();
     Window* const window = attached_window();
-    if (window == nullptr || !channel_) return;
+    if (window == nullptr || !channel_) {
+        return;
+    }
     // A running program is checked (reaped, or abandoned after its grace)
     // even when the watchdog is off.
     const bool watching = watchdog_.enabled() && watchdog_.watching();
-    if (!watching && !worker_) return;
+    if (!watching && !worker_) {
+        return;
+    }
     const FrameInterval period = watching ? watchdog_.check_period() : content_worker_check_period;
     const FrameTime now = FrameClock::now();
     const std::shared_ptr<ContentSurface> self = std::static_pointer_cast<ContentSurface>(shared_from_this());
@@ -516,8 +590,12 @@ void ContentSurface::schedule_watchdog() {
 }
 
 void ContentSurface::update_request() {
-    if (!channel_) return;
-    if (attached_window() == nullptr) return;
+    if (!channel_) {
+        return;
+    }
+    if (attached_window() == nullptr) {
+        return;
+    }
     const Rect bounds = committed_arranged_bounds();
     const double scale = surface_scale();
     const ContentPixelSize size{content_device_extent(bounds.width, scale), content_device_extent(bounds.height, scale)};
@@ -526,7 +604,9 @@ void ContentSurface::update_request() {
 
 void ContentSurface::register_presentation() {
     Window* const window = attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     std::shared_ptr<LiveSurface> shown = surface_;
     if (!shown) {
         // The window keeps a control's registration until the control
@@ -540,7 +620,9 @@ void ContentSurface::register_presentation() {
         }
         shown = placeholder_;
     }
-    if (!shown) return;
+    if (!shown) {
+        return;
+    }
     const Control::Ptr self = shared_from_this();
     // The window's host samples the newest frame of a registered surface
     // itself; a publication posts nothing to the UI thread.
@@ -573,7 +655,9 @@ void ContentSurface::on_paint(Painter& painter, Rect) {
         frame.live_surface = surface_;
         paint_part(painter, *this, frame);
     }
-    if (!veiled()) return;
+    if (!veiled()) {
+        return;
+    }
     PartPaint veil{};
     veil.role = PartRole::scrim;
     veil.key.set(PartKey{"veil", {}, {}});
@@ -582,7 +666,9 @@ void ContentSurface::on_paint(Painter& painter, Rect) {
     veil.states = declared.veil.drawn_state_set();
     paint_part(painter, *this, veil);
     const std::string& caption = status_caption(status_);
-    if (caption.empty()) return;
+    if (caption.empty()) {
+        return;
+    }
     PartPaint label{};
     label.role = PartRole::caption;
     label.key.set(PartKey{"caption", {}, {}});
@@ -605,7 +691,9 @@ Rect ContentSurface::caption_bounds(const FontSpec& font) const noexcept {
 
 AnatomyStateSet ContentSurface::anatomy_states() const {
     AnatomyStateSet states = Control::anatomy_states();
-    if (veiled()) states.insert(AnatomyState::interrupted);
+    if (veiled()) {
+        states.insert(AnatomyState::interrupted);
+    }
     return states;
 }
 
@@ -637,8 +725,12 @@ void ContentSurface::publish_part_geometry(std::span<PartGeometry> geometry) con
     const Rect bounds = client_rectangle();
     Parts record;
     record.region = PartGeometry::from_bounds(bounds);
-    if (surface_) record.content = PartGeometry::from_bounds(bounds);
-    if (veiled()) record.veil = PartGeometry::from_bounds(bounds);
+    if (surface_) {
+        record.content = PartGeometry::from_bounds(bounds);
+    }
+    if (veiled()) {
+        record.veil = PartGeometry::from_bounds(bounds);
+    }
     if (veiled() && !status_caption(status_).empty()) {
         record.caption = PartGeometry::from_bounds(caption_bounds(effective_font(FontSpec{})));
     }
@@ -671,7 +763,9 @@ void ContentSurface::on_attached_to_window() {
         // A frame or text that arrived while detached posted nothing.
         take_notices();
     }
-    if (window != nullptr && surface_) register_presentation();
+    if (window != nullptr && surface_) {
+        register_presentation();
+    }
     update_request();
     schedule_watchdog();
 }
@@ -681,7 +775,9 @@ void ContentSurface::on_detaching_from_window(SurfaceRoot& former_window) noexce
     // Window close and application shutdown detach the surface: a running
     // program gets the bounded wait, then is abandoned.
     stop_worker(false);
-    if (channel_) detail::set_content_listener(*channel_, WindowDispatcher{}, std::weak_ptr<detail::ContentChannelListener>{});
+    if (channel_) {
+        detail::set_content_listener(*channel_, WindowDispatcher{}, std::weak_ptr<detail::ContentChannelListener>{});
+    }
     Control::on_detaching_from_window(former_window);
 }
 

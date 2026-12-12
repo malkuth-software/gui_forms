@@ -245,10 +245,14 @@ Utf8ScalarDecode decode_utf8_scalar(std::string_view text, Utf8Offset offset) no
   const std::size_t start = offset.value();
   const std::uint8_t first = static_cast<std::uint8_t>(text[start]);
   std::size_t length = 1U;
-  if (first >= 0xc2U && first < 0xe0U) length = 2U;
-  else if (first >= 0xe0U && first < 0xf0U) length = 3U;
-  else if (first >= 0xf0U && first < 0xf5U) length = 4U;
-  const std::size_t available = text.size() - start;
+  if (first >= 0xc2U && first < 0xe0U) {
+        length = 2U;
+    } else if (first >= 0xe0U && first < 0xf0U) {
+        length = 3U;
+    } else if (first >= 0xf0U && first < 0xf5U) {
+        length = 4U;
+    }
+    const std::size_t available = text.size() - start;
   const std::string_view sequence = text_slice(text, start, std::min(length, available));
   const Utf8ValidationResult checked = validate_utf8(sequence);
   Utf8ScalarDecode result{};

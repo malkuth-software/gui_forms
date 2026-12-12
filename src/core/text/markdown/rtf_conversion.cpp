@@ -17,20 +17,26 @@ namespace rtf2md = stx_rtf2md;
 
 std::uint32_t MarkdownLossReport::count(MarkdownLoss kind) const noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= counts_.size()) return 0U;
+    if (index >= counts_.size()) {
+        return 0U;
+    }
     return counts_[index];
 }
 
 bool MarkdownLossReport::empty() const noexcept {
     for (const std::uint32_t count : counts_) {
-        if (count != 0U) return false;
+        if (count != 0U) {
+            return false;
+        }
     }
     return true;
 }
 
 void MarkdownLossReport::add(MarkdownLoss kind, std::uint32_t count) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= counts_.size()) return;
+    if (index >= counts_.size()) {
+        return;
+    }
     const std::uint32_t room = std::numeric_limits<std::uint32_t>::max() - counts_[index];
     counts_[index] += count > room ? room : count;
 }
@@ -66,27 +72,37 @@ bool RtfConversionResult::succeeded() const noexcept {
 
 stxlib::Optional<MarkdownLossReport> RtfConversionResult::losses() const noexcept {
     const Imported* imported_state = std::get_if<Imported>(&state_);
-    if (imported_state != nullptr) return stxlib::Optional<MarkdownLossReport>::of((*imported_state).losses);
+    if (imported_state != nullptr) {
+        return stxlib::Optional<MarkdownLossReport>::of((*imported_state).losses);
+    }
     const Exported* exported_state = std::get_if<Exported>(&state_);
-    if (exported_state != nullptr) return stxlib::Optional<MarkdownLossReport>::of((*exported_state).losses);
+    if (exported_state != nullptr) {
+        return stxlib::Optional<MarkdownLossReport>::of((*exported_state).losses);
+    }
     return stxlib::Optional<MarkdownLossReport>::none();
 }
 
 stxlib::Optional<RtfBodySize> RtfConversionResult::body() const noexcept {
     const Imported* imported_state = std::get_if<Imported>(&state_);
-    if (imported_state == nullptr) return stxlib::Optional<RtfBodySize>::none();
+    if (imported_state == nullptr) {
+        return stxlib::Optional<RtfBodySize>::none();
+    }
     return stxlib::Optional<RtfBodySize>::of((*imported_state).body);
 }
 
 stxlib::Optional<RtfConversionError> RtfConversionResult::error() const noexcept {
     const Failed* failure = std::get_if<Failed>(&state_);
-    if (failure == nullptr) return stxlib::Optional<RtfConversionError>::none();
+    if (failure == nullptr) {
+        return stxlib::Optional<RtfConversionError>::none();
+    }
     return stxlib::Optional<RtfConversionError>::of((*failure).error);
 }
 
 std::uint64_t RtfConversionResult::offset() const noexcept {
     const Failed* failure = std::get_if<Failed>(&state_);
-    if (failure == nullptr) return 0U;
+    if (failure == nullptr) {
+        return 0U;
+    }
     return (*failure).offset;
 }
 
@@ -217,9 +233,13 @@ std::string describe_loss(MarkdownLoss kind, std::uint32_t count) {
 
 bool looks_like_rtf(std::span<const std::byte> bytes) noexcept {
     constexpr std::string_view signature = "{\\rtf";
-    if (bytes.size() < signature.size()) return false;
+    if (bytes.size() < signature.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < signature.size(); ++index) {
-        if (static_cast<char>(bytes[index]) != signature[index]) return false;
+        if (static_cast<char>(bytes[index]) != signature[index]) {
+            return false;
+        }
     }
     return true;
 }

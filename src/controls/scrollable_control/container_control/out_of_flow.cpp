@@ -30,12 +30,16 @@ double resolve_length(const LengthPercentage& value, double basis) noexcept {
 }
 
 double resolve_minimum(const SizeValue& value, double basis) noexcept {
-    if (value.kind != SizeKind::length_percentage) return 0.0;
+    if (value.kind != SizeKind::length_percentage) {
+        return 0.0;
+    }
     return std::max(0.0, resolve_length(value.value, basis));
 }
 
 double resolve_maximum(const SizeValue& value, double basis) noexcept {
-    if (value.kind != SizeKind::length_percentage) return unbounded;
+    if (value.kind != SizeKind::length_percentage) {
+        return unbounded;
+    }
     return std::max(0.0, resolve_length(value.value, basis));
 }
 
@@ -46,14 +50,18 @@ double control_maximum(double maximum) noexcept {
 
 Point scroll_of(const Control& control) noexcept {
     const ScrollableControl* const scrollable = dynamic_cast<const ScrollableControl*>(&control);
-    if (scrollable == nullptr) return {};
+    if (scrollable == nullptr) {
+        return {};
+    }
     return (*scrollable).scroll_position();
 }
 
 } // namespace
 
 bool admitted_positioning(const ItemPositioning& positioning) noexcept {
-    if (positioning.position > PositionKind::absolute) return false;
+    if (positioning.position > PositionKind::absolute) {
+        return false;
+    }
     const BoxSides<AutoLengthPercentage>& inset = positioning.inset;
     return admitted_inset(inset.top) && admitted_inset(inset.right) && admitted_inset(inset.bottom) &&
            admitted_inset(inset.left);
@@ -62,7 +70,9 @@ bool admitted_positioning(const ItemPositioning& positioning) noexcept {
 PositionKind position_in_parent(const Control& control) noexcept {
     const Control::Ptr parent = control.parent();
     const Control* const owner = parent.get();
-    if (owner == nullptr) return PositionKind::static_position;
+    if (owner == nullptr) {
+        return PositionKind::static_position;
+    }
     if (const FlexPanel* const flex = dynamic_cast<const FlexPanel*>(owner)) {
         return (*flex).item_positioning(control).position;
     }
@@ -82,7 +92,9 @@ ContainingBlock resolve_containing_block(const Control& container) {
     Point origin{};
     while (position_in_parent(*current) == PositionKind::static_position) {
         Control::Ptr parent = (*current).parent();
-        if (!parent) break;
+        if (!parent) {
+            break;
+        }
         const Rect placed = (*current).committed_arranged_bounds();
         origin.x += placed.x;
         origin.y += placed.y;
@@ -100,10 +112,14 @@ ContainingBlock resolve_containing_block(const Control& container) {
 
 void fill_dependency_path(const Control& container, const ContainingBlock& block, std::vector<RuntimeId>& ids) {
     ids.clear();
-    if (block.ancestor.get() == &container) return;
+    if (block.ancestor.get() == &container) {
+        return;
+    }
     for (Control::Ptr current = container.parent(); current; current = (*current).parent()) {
         ids.push_back((*current).runtime_id());
-        if (current.get() == block.ancestor.get()) break;
+        if (current.get() == block.ancestor.get()) {
+            break;
+        }
     }
 }
 

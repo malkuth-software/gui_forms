@@ -41,7 +41,9 @@ struct RecordIdBefore final {
 DockNode* find_dock_node(DockLayoutState& state, DockNodeId id) noexcept {
     std::vector<DockNode>::iterator found =
         std::lower_bound(state.nodes.begin(), state.nodes.end(), id, NodeIdBefore{});
-    if (found == state.nodes.end() || !((*found).id == id)) return nullptr;
+    if (found == state.nodes.end() || !((*found).id == id)) {
+        return nullptr;
+    }
     DockNode* node = &*found;
     return node;
 }
@@ -49,7 +51,9 @@ DockNode* find_dock_node(DockLayoutState& state, DockNodeId id) noexcept {
 const DockNode* find_dock_node(const DockLayoutState& state, DockNodeId id) noexcept {
     std::vector<DockNode>::const_iterator found =
         std::lower_bound(state.nodes.begin(), state.nodes.end(), id, NodeIdBefore{});
-    if (found == state.nodes.end() || !((*found).id == id)) return nullptr;
+    if (found == state.nodes.end() || !((*found).id == id)) {
+        return nullptr;
+    }
     const DockNode* node = &*found;
     return node;
 }
@@ -57,7 +61,9 @@ const DockNode* find_dock_node(const DockLayoutState& state, DockNodeId id) noex
 DockPanelRecord* find_dock_record(DockLayoutState& state, const DockPanelId& id) noexcept {
     std::vector<DockPanelRecord>::iterator found =
         std::lower_bound(state.panels.begin(), state.panels.end(), id, RecordIdBefore{});
-    if (found == state.panels.end() || !((*found).id == id)) return nullptr;
+    if (found == state.panels.end() || !((*found).id == id)) {
+        return nullptr;
+    }
     DockPanelRecord* record = &*found;
     return record;
 }
@@ -66,21 +72,27 @@ const DockPanelRecord* find_dock_record(const DockLayoutState& state,
                                         const DockPanelId& id) noexcept {
     std::vector<DockPanelRecord>::const_iterator found =
         std::lower_bound(state.panels.begin(), state.panels.end(), id, RecordIdBefore{});
-    if (found == state.panels.end() || !((*found).id == id)) return nullptr;
+    if (found == state.panels.end() || !((*found).id == id)) {
+        return nullptr;
+    }
     const DockPanelRecord* record = &*found;
     return record;
 }
 
 DockFloatingSite* find_dock_site(DockLayoutState& state, DockSiteId id) noexcept {
     for (DockFloatingSite& site : state.floating_sites) {
-        if (site.id == id) return &site;
+        if (site.id == id) {
+            return &site;
+        }
     }
     return nullptr;
 }
 
 const DockFloatingSite* find_dock_site(const DockLayoutState& state, DockSiteId id) noexcept {
     for (const DockFloatingSite& site : state.floating_sites) {
-        if (site.id == id) return &site;
+        if (site.id == id) {
+            return &site;
+        }
     }
     return nullptr;
 }
@@ -88,7 +100,9 @@ const DockFloatingSite* find_dock_site(const DockLayoutState& state, DockSiteId 
 const DockAutoHideEntry* find_dock_auto_hidden(const DockLayoutState& state,
                                                DockNodeId stack) noexcept {
     for (const DockAutoHideEntry& entry : state.auto_hidden) {
-        if (entry.stack == stack) return &entry;
+        if (entry.stack == stack) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -96,7 +110,9 @@ const DockAutoHideEntry* find_dock_auto_hidden(const DockLayoutState& state,
 const DockPanelDescriptor* find_dock_descriptor(const std::vector<DockPanelDescriptor>& descriptors,
                                                 const DockPanelId& id) noexcept {
     for (const DockPanelDescriptor& descriptor : descriptors) {
-        if (descriptor.id == id) return &descriptor;
+        if (descriptor.id == id) {
+            return &descriptor;
+        }
     }
     return nullptr;
 }
@@ -109,7 +125,9 @@ bool is_dock_stack(DockNodeKind kind) noexcept {
 DockNodePlace dock_place_of(const DockLayoutState& state, DockNodeId node) noexcept {
     DockNodePlace place{};
     const DockNode* current = find_dock_node(state, node);
-    if (current == nullptr) return place;
+    if (current == nullptr) {
+        return place;
+    }
     bool inside_document_area = false;
     // The first split on the way up whose other branch holds the document
     // area gives the side the node stands on.
@@ -119,8 +137,12 @@ DockNodePlace dock_place_of(const DockLayoutState& state, DockNodeId node) noexc
     std::size_t steps = 0;
     while (!((*current).parent == DockNodeId{})) {
         const DockNode* parent = find_dock_node(state, (*current).parent);
-        if (parent == nullptr || steps > state.nodes.size()) return place;
-        if ((*parent).kind == DockNodeKind::document_area) inside_document_area = true;
+        if (parent == nullptr || steps > state.nodes.size()) {
+            return place;
+        }
+        if ((*parent).kind == DockNodeKind::document_area) {
+            inside_document_area = true;
+        }
         if (!side && !inside_document_area && (*parent).kind == DockNodeKind::split) {
             const bool on_first = (*parent).first == (*current).id;
             const DockNodeId other = on_first ? (*parent).second : (*parent).first;
@@ -138,7 +160,9 @@ DockNodePlace dock_place_of(const DockLayoutState& state, DockNodeId node) noexc
     const DockNodeId root = (*current).id;
     if (root == state.main_root) {
         place.region = inside_document_area ? DockRegion::document_area : DockRegion::main_tools;
-        if (!inside_document_area) place.side = side;
+        if (!inside_document_area) {
+            place.side = side;
+        }
         return place;
     }
     for (const DockFloatingSite& site : state.floating_sites) {
@@ -168,12 +192,20 @@ bool dock_subtree_holds_document_area(const DockLayoutState& state, DockNodeId n
         --count;
         const DockNode* const current = find_dock_node(state, pending[count]);
         ++visited;
-        if (current == nullptr) continue;
-        if ((*current).kind == DockNodeKind::document_area) return true;
-        if ((*current).kind != DockNodeKind::split) continue;
+        if (current == nullptr) {
+            continue;
+        }
+        if ((*current).kind == DockNodeKind::document_area) {
+            return true;
+        }
+        if ((*current).kind != DockNodeKind::split) {
+            continue;
+        }
         // A tree deeper than the stack is read as not holding it: the side
         // is then unknown and no side restriction applies.
-        if (count + 2U > pending.size()) return false;
+        if (count + 2U > pending.size()) {
+            return false;
+        }
         pending[count] = (*current).first;
         ++count;
         pending[count] = (*current).second;
@@ -185,9 +217,13 @@ bool dock_subtree_holds_document_area(const DockLayoutState& state, DockNodeId n
 DockPanelLocation locate_dock_panel(const DockLayoutState& state, const DockPanelId& panel) noexcept {
     DockPanelLocation location{};
     for (const DockNode& node : state.nodes) {
-        if (!is_dock_stack(node.kind)) continue;
+        if (!is_dock_stack(node.kind)) {
+            continue;
+        }
         for (std::size_t index = 0; index < node.panels.size(); ++index) {
-            if (!(node.panels[index] == panel)) continue;
+            if (!(node.panels[index] == panel)) {
+                continue;
+            }
             const DockNodePlace place = dock_place_of(state, node.id);
             location.stack = node.id;
             location.index = static_cast<std::uint32_t>(index);
@@ -202,7 +238,9 @@ DockPanelLocation locate_dock_panel(const DockLayoutState& state, const DockPane
             return location;
         }
     }
-    if (find_dock_record(state, panel) != nullptr) location.placement = DockPlacementKind::hidden;
+    if (find_dock_record(state, panel) != nullptr) {
+        location.placement = DockPlacementKind::hidden;
+    }
     return location;
 }
 
@@ -219,7 +257,9 @@ void collect_dock_subtree(const DockLayoutState& state, DockNodeId root,
         const DockNodeId id = pending.back();
         pending.pop_back();
         const DockNode* node = find_dock_node(state, id);
-        if (node == nullptr) continue;
+        if (node == nullptr) {
+            continue;
+        }
         ++visits;
         out.push_back(id);
         const DockNodeId first = (*node).first;
@@ -244,7 +284,9 @@ void insert_dock_record(DockLayoutState& state, DockPanelRecord&& record) {
 void erase_dock_record(DockLayoutState& state, const DockPanelId& id) {
     std::vector<DockPanelRecord>::iterator at =
         std::lower_bound(state.panels.begin(), state.panels.end(), id, RecordIdBefore{});
-    if (at != state.panels.end() && (*at).id == id) state.panels.erase(at);
+    if (at != state.panels.end() && (*at).id == id) {
+        state.panels.erase(at);
+    }
 }
 
 namespace {
@@ -255,12 +297,20 @@ public:
     explicit InvariantCheck(const DockLayoutState& state) : state_(state) {}
 
     DockInvariantResult run() {
-        if (!check_tables()) return result_;
+        if (!check_tables()) {
+            return result_;
+        }
         visited_.assign(state_.nodes.size(), false);
-        if (!check_tree(state_.main_root, DockNodeId{}, DockRegion::main_tools)) return result_;
-        if (document_areas_ != 1U) return broken("the main site does not hold exactly one document area");
+        if (!check_tree(state_.main_root, DockNodeId{}, DockRegion::main_tools)) {
+            return result_;
+        }
+        if (document_areas_ != 1U) {
+            return broken("the main site does not hold exactly one document area");
+        }
         for (const DockFloatingSite& site : state_.floating_sites) {
-            if (!check_tree(site.root, DockNodeId{}, DockRegion::floating)) return result_;
+            if (!check_tree(site.root, DockNodeId{}, DockRegion::floating)) {
+                return result_;
+            }
         }
         for (const DockAutoHideEntry& entry : state_.auto_hidden) {
             const DockNode* stack = find_dock_node(state_, entry.stack);
@@ -270,10 +320,14 @@ public:
             if (!(std::isfinite(entry.extent) && entry.extent > 0.0)) {
                 return broken("an auto-hidden extent is not positive");
             }
-            if (!check_tree(entry.stack, DockNodeId{}, DockRegion::auto_hidden)) return result_;
+            if (!check_tree(entry.stack, DockNodeId{}, DockRegion::auto_hidden)) {
+                return result_;
+            }
         }
         for (std::size_t index = 0; index < visited_.size(); ++index) {
-            if (!visited_[index]) return broken(node_text(state_.nodes[index].id) + " is in no site");
+            if (!visited_[index]) {
+                return broken(node_text(state_.nodes[index].id) + " is in no site");
+            }
         }
         return result_;
     }
@@ -298,29 +352,39 @@ private:
         }
         for (std::size_t index = 0; index < state_.nodes.size(); ++index) {
             const DockNodeId id = state_.nodes[index].id;
-            if (id.value == 0U || id.value >= state_.next_id) return fail(node_text(id) + " has an invalid ID");
+            if (id.value == 0U || id.value >= state_.next_id) {
+                return fail(node_text(id) + " has an invalid ID");
+            }
             if (index > 0U && !(state_.nodes[index - 1U].id < id)) {
                 return fail("nodes are not sorted by unique ID");
             }
         }
         for (std::size_t index = 0; index < state_.panels.size(); ++index) {
-            if (state_.panels[index].id.value.empty()) return fail("a panel record has an empty ID");
+            if (state_.panels[index].id.value.empty()) {
+                return fail("a panel record has an empty ID");
+            }
             if (index > 0U && !(state_.panels[index - 1U].id < state_.panels[index].id)) {
                 return fail("panel records are not sorted by unique ID");
             }
             const DockFrameMemory* const frame = state_.panels[index].frame.value();
-            if (frame == nullptr) continue;
+            if (frame == nullptr) {
+                continue;
+            }
             if (!(*frame).bounds.finite() || (*frame).bounds.empty()) {
                 return fail("the frame of " + state_.panels[index].id.value + " is not valid");
             }
             const bool known_state = (*frame).state == DockFrameState::normal ||
                                      (*frame).state == DockFrameState::minimized ||
                                      (*frame).state == DockFrameState::maximized;
-            if (!known_state) return fail("the frame of " + state_.panels[index].id.value + " has no known state");
+            if (!known_state) {
+                return fail("the frame of " + state_.panels[index].id.value + " has no known state");
+            }
         }
         const bool known_presentation = state_.document_presentation == DockDocumentPresentation::tabs ||
                                         state_.document_presentation == DockDocumentPresentation::frames;
-        if (!known_presentation) return fail("the document presentation is not known");
+        if (!known_presentation) {
+            return fail("the document presentation is not known");
+        }
         if (state_.floating_sites.size() > dock_maximum_floating_sites) {
             return fail("more floating sites than the limit");
         }
@@ -341,7 +405,9 @@ private:
         std::set<std::uint32_t> hidden_stacks{};
         for (const DockAutoHideEntry& entry : state_.auto_hidden) {
             const bool repeated = !hidden_stacks.insert(entry.stack.value).second;
-            if (repeated) return fail("a stack is auto-hidden twice");
+            if (repeated) {
+                return fail("a stack is auto-hidden twice");
+            }
         }
         return true;
     }
@@ -351,27 +417,39 @@ private:
     // (A-gf-core-04-F1).
     bool mark(DockNodeId id) {
         const DockNode* const node = find_dock_node(state_, id);
-        if (node == nullptr) return fail(node_text(id) + " does not exist");
+        if (node == nullptr) {
+            return fail(node_text(id) + " does not exist");
+        }
         const std::size_t index = static_cast<std::size_t>(node - state_.nodes.data());
-        if (visited_[index]) return fail(node_text(id) + " is reached twice");
+        if (visited_[index]) {
+            return fail(node_text(id) + " is reached twice");
+        }
         visited_[index] = true;
         return true;
     }
 
     bool check_panels(const DockNode& node) {
-        if (node.panels.empty()) return fail(node_text(node.id) + " is an empty stack");
-        if (node.selected >= node.panels.size()) return fail(node_text(node.id) + " selects past its end");
+        if (node.panels.empty()) {
+            return fail(node_text(node.id) + " is an empty stack");
+        }
+        if (node.selected >= node.panels.size()) {
+            return fail(node_text(node.id) + " selects past its end");
+        }
         if (!(node.first == DockNodeId{}) || !(node.second == DockNodeId{})) {
             return fail(node_text(node.id) + " is a stack with children");
         }
         for (const DockPanelId& panel : node.panels) {
             const DockPanelRecord* record = find_dock_record(state_, panel);
-            if (record == nullptr) return fail("panel " + panel.value + " has no record");
+            if (record == nullptr) {
+                return fail("panel " + panel.value + " has no record");
+            }
             if (node.kind == DockNodeKind::tool_stack && (*record).kind != DockPanelKind::tool) {
                 return fail("document " + panel.value + " is in a tool stack");
             }
             const bool placed = !seen_panels_.insert(panel).second;
-            if (placed) return fail("panel " + panel.value + " is placed twice");
+            if (placed) {
+                return fail("panel " + panel.value + " is placed twice");
+            }
         }
         return true;
     }
@@ -400,7 +478,9 @@ private:
                 return fail(node_text(step.id) + " nests deeper than " + std::to_string(dock_maximum_depth) +
                             " levels");
             }
-            if (!check_node(step, pending)) return false;
+            if (!check_node(step, pending)) {
+                return false;
+            }
         }
         return true;
     }
@@ -408,9 +488,13 @@ private:
     // One node's rules; queues its children, the first to be checked next.
     bool check_node(const TreeStep& step, std::vector<TreeStep>& pending) {
         const DockNodeId id = step.id;
-        if (!mark(id)) return false;
+        if (!mark(id)) {
+            return false;
+        }
         const DockNode& node = *find_dock_node(state_, id);
-        if (!(node.parent == step.parent)) return fail(node_text(id) + " has a wrong parent link");
+        if (!(node.parent == step.parent)) {
+            return fail(node_text(id) + " has a wrong parent link");
+        }
         if (node.kind == DockNodeKind::split) {
             if (node.first == DockNodeId{} || node.second == DockNodeId{}) {
                 return fail(node_text(id) + " is a split without two children");
@@ -456,7 +540,9 @@ private:
 
 const DockUnknownFields* find_unknown_fields(const DockLayoutState& state, const DockUnknownOwner& owner) noexcept {
     for (const DockUnknownFields& fields : state.unknown_fields) {
-        if (fields.owner == owner) return &fields;
+        if (fields.owner == owner) {
+            return &fields;
+        }
     }
     return nullptr;
 }
@@ -503,7 +589,9 @@ void prune_unknown_fields(DockLayoutState& state, std::vector<DockUnknownOwner>&
             dropped.push_back(state.unknown_fields[index].owner);
             continue;
         }
-        if (kept != index) state.unknown_fields[kept] = std::move(state.unknown_fields[index]);
+        if (kept != index) {
+            state.unknown_fields[kept] = std::move(state.unknown_fields[index]);
+        }
         ++kept;
     }
     state.unknown_fields.resize(kept);

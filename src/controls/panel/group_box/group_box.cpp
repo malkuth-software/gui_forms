@@ -81,7 +81,9 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     PartPaint rule;
     rule.family = ControlVisualRole::panel;
     rule.role = PartRole::keyline;
-    if (etched) rule.authored_foreground.set((*edges.top.value()).color);
+    if (etched) {
+        rule.authored_foreground.set((*edges.top.value()).color);
+    }
     // The rules are the edge part's pieces, keyed by their index (the
     // checked comparison compares no indexed key; the edge is published as
     // the whole frame).
@@ -117,7 +119,9 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     label.font = caption_font;
     // Four units into the caption's gap, on the caption's baseline: the line
     // box the declaration gives.
-    if (caption.empty()) return;
+    if (caption.empty()) {
+        return;
+    }
     label.bounds = declared.caption.drawn_bounds();
     label.alignment = PartTextAlignment::start;
     label.orientation = TextOrientation::horizontal;
@@ -129,7 +133,9 @@ bool GroupBox::mnemonic_matches(char32_t character) const noexcept {
 }
 
 bool GroupBox::process_mnemonic_self(char32_t character) {
-    if (!mnemonic_matches(character)) return false;
+    if (!mnemonic_matches(character)) {
+        return false;
+    }
     static_cast<void>(focus_next_after_self());
     return true;
 }
@@ -141,7 +147,9 @@ SemanticDescriptor GroupBox::semantic_descriptor() const {
         ? (use_mnemonic.read() ? parse_mnemonic_text(text.read()).display_text : text.read())
         : accessible_name.read();
     descriptor.description = accessible_description.read();
-    if (use_mnemonic.read()) descriptor.access_key = mnemonic_access_key(text.read());
+    if (use_mnemonic.read()) {
+        descriptor.access_key = mnemonic_access_key(text.read());
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -311,7 +319,9 @@ void GroupBox::on_text_changed() {
 
 void GroupBox::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("GroupBox font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("GroupBox font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

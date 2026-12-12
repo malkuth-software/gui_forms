@@ -321,7 +321,9 @@ void BindingSource::set_provider(std::shared_ptr<BindingProvider> provider) {
     // published so a bound control reads a row that exists.
     position_ = count() > 0U ? 0 : -1;
     current_identity_ = current_stable_id();
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) {
+        return;
+    }
     publish_model_change({BindingListChangeKind::reset, -1, {}, {}, true});
     ++resets_;
     if (position_ != old_position || current_identity_ != old_current) {
@@ -685,7 +687,9 @@ bool BindingSource::set_position(std::ptrdiff_t value_position) {
     if (value_position < -1 || value_position >= static_cast<std::ptrdiff_t>(count())) {
         throw std::out_of_range("GUI.Forms BindingSource position is out of range");
     }
-    if (position_ == value_position) return false;
+    if (position_ == value_position) {
+        return false;
+    }
     end_edit();
     const std::ptrdiff_t old = position_;
     position_ = value_position;
@@ -709,7 +713,9 @@ bool BindingSource::move_next() {
 }
 
 bool BindingSource::move_previous() {
-    if (position_ <= 0) return false;
+    if (position_ <= 0) {
+        return false;
+    }
     return set_position(position_ - 1);
 }
 
@@ -742,7 +748,9 @@ bool BindingSource::begin_edit() {
 
 void BindingSource::cancel_edit() {
     require_access("BindingSource edit cancellation");
-    if (edit_.absent()) return;
+    if (edit_.absent()) {
+        return;
+    }
     const EditRecord closed = edit_.take();
     const std::vector<BindingValue>& saved = closed.values;
     const std::string& identity = closed.stable_id;
@@ -790,7 +798,9 @@ stxlib::Optional<std::size_t> BindingSource::add(BindingRow row) {
 
 stxlib::Optional<std::size_t> BindingSource::insert(std::size_t index, BindingRow row) {
     require_access("BindingSource insertion");
-    if (!allow_new_) throw std::logic_error("GUI.Forms BindingSource additions are disabled");
+    if (!allow_new_) {
+        throw std::logic_error("GUI.Forms BindingSource additions are disabled");
+    }
     if (index > count()) {
         throw std::out_of_range("GUI.Forms BindingSource insertion index is out of range");
     }
@@ -828,7 +838,9 @@ stxlib::Optional<std::size_t> BindingSource::insert(std::size_t index, BindingRo
 
 void BindingSource::add_rows(std::vector<BindingRow> rows) {
     require_access("BindingSource insertion");
-    if (!allow_new_) throw std::logic_error("GUI.Forms BindingSource additions are disabled");
+    if (!allow_new_) {
+        throw std::logic_error("GUI.Forms BindingSource additions are disabled");
+    }
     if (!capabilities_.inserts) {
         throw std::logic_error("GUI.Forms BindingSource provider does not insert rows");
     }
@@ -889,7 +901,9 @@ bool BindingSource::remove_at(std::size_t index) {
     if (!allow_remove_) {
         throw std::logic_error("GUI.Forms BindingSource removals are disabled");
     }
-    if (index >= count()) return false;
+    if (index >= count()) {
+        return false;
+    }
     if (!capabilities_.removes) {
         throw std::logic_error("GUI.Forms BindingSource provider does not remove rows");
     }
@@ -923,7 +937,9 @@ bool BindingSource::remove_current() {
 
 void BindingSource::clear() {
     require_access("BindingSource clear");
-    if (provider_count_ == 0U) return;
+    if (provider_count_ == 0U) {
+        return;
+    }
     if (!allow_remove_) {
         throw std::logic_error("GUI.Forms BindingSource removals are disabled");
     }
@@ -1438,8 +1454,12 @@ void BindingSource::announce_position(std::ptrdiff_t old_position, const std::st
     if (moved) {
         ++position_changes_;
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         position_changed_, position_)) return;
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) return;
+                                         position_changed_, position_)) {
+            return;
+        }
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) {
+            return;
+        }
         gui_forms::detail::call_out_last(current_item_changed_);
     }
 }
@@ -1454,22 +1474,30 @@ void BindingSource::settle_position(std::size_t anchor, std::ptrdiff_t old_posit
 
 void BindingSource::set_allow_edit(bool allow) {
     require_access("BindingSource edit policy mutation");
-    if (allow_edit_ == allow) return;
-    if (!allow) end_edit();
+    if (allow_edit_ == allow) {
+        return;
+    }
+    if (!allow) {
+        end_edit();
+    }
     allow_edit_ = allow;
     reset_bindings(true);
 }
 
 void BindingSource::set_allow_new(bool allow) {
     require_access("BindingSource addition policy mutation");
-    if (allow_new_ == allow) return;
+    if (allow_new_ == allow) {
+        return;
+    }
     allow_new_ = allow;
     reset_bindings(true);
 }
 
 void BindingSource::set_allow_remove(bool allow) {
     require_access("BindingSource removal policy mutation");
-    if (allow_remove_ == allow) return;
+    if (allow_remove_ == allow) {
+        return;
+    }
     allow_remove_ = allow;
     reset_bindings(true);
 }
@@ -1481,14 +1509,20 @@ void BindingSource::suspend_binding() {
 
 void BindingSource::resume_binding() {
     require_access("BindingSource resume");
-    if (!suspended_) return;
+    if (!suspended_) {
+        return;
+    }
     suspended_ = false;
     if (pending_reset_) {
         pending_reset_ = false;
         BindingListChange reset{BindingListChangeKind::reset, -1, {}, {}, false};
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), model_changed_, reset)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), model_changed_, reset)) {
+            return;
+        }
         if (raise_list_changed_events_ && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                                       list_changed_, reset)) return;
+                                                                       list_changed_, reset)) {
+            return;
+        }
         ++resets_;
     }
 }
@@ -1503,13 +1537,17 @@ void BindingSource::reset_bindings(bool metadata_changed) {
 }
 
 void BindingSource::reset_current_item() {
-    if (position_ >= 0) static_cast<void>(reset_item(
+    if (position_ >= 0) {
+        static_cast<void>(reset_item(
         static_cast<std::size_t>(position_)));
+    }
 }
 
 bool BindingSource::reset_item(std::size_t index) {
     require_access("BindingSource item reset");
-    if (index >= count()) return false;
+    if (index >= count()) {
+        return false;
+    }
     bump_generation();
     publish_model_change({BindingListChangeKind::item_changed,
                           static_cast<std::ptrdiff_t>(index),
@@ -1522,10 +1560,14 @@ bool BindingSource::reset_item(std::size_t index) {
 
 void BindingSource::set_data_member(std::string member) {
     require_access("BindingSource data-member mutation");
-    if (data_member_ == member) return;
+    if (data_member_ == member) {
+        return;
+    }
     data_member_ = std::move(member);
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     data_member_changed_, data_member_)) return;
+                                     data_member_changed_, data_member_)) {
+        return;
+    }
     reset_bindings(true);
 }
 
@@ -1567,13 +1609,19 @@ void BindingSource::publish_current_transition(std::ptrdiff_t old_position) {
     publish_model_change({BindingListChangeKind::position_changed, position_,
                           current_identity_, {}, false});
     static_cast<void>(old_position);
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), position_changed_, position_)) return;
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), position_changed_, position_)) {
+        return;
+    }
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) {
+        return;
+    }
     gui_forms::detail::call_out_last(current_item_changed_);
 }
 
 void BindingSource::verify_dispose_thread() {
-    if (Window* owner = bound_window()) (*owner).verify_access("BindingSource disposal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("BindingSource disposal");
+    }
 }
 
 bool BindingSource::call_out_disposed() {
@@ -1629,7 +1677,9 @@ void BindingSource::register_binding(const std::shared_ptr<Binding>& binding) {
     compact_expired_bindings();
     for (const std::weak_ptr<Binding>& item : bindings_) {
         const std::shared_ptr<Binding> existing = item.lock();
-        if (existing && existing.get() == binding.get()) return;
+        if (existing && existing.get() == binding.get()) {
+            return;
+        }
     }
     bindings_.push_back(binding);
 }

@@ -36,7 +36,9 @@ Component::~Component() {
     revoke_owned_work();
     state_ = ComponentState::disposed;
     // A call-out running now learns its caller did not survive.
-    if (lifetime_cell_ != nullptr) (*lifetime_cell_).component = nullptr;
+    if (lifetime_cell_ != nullptr) {
+        (*lifetime_cell_).component = nullptr;
+    }
 #if !defined(NDEBUG)
     // Poisoned: a later use that reads the state fails fast
     // (fail_lifecycle_code names it). The members that could still reach
@@ -182,7 +184,9 @@ void Component::revoke_owned_work() noexcept {
         } else {
             const std::shared_ptr<detail::Revocable> work = observed.back().work.lock();
             observed.pop_back();
-            if (work) (*work).disconnect();
+            if (work) {
+                (*work).disconnect();
+            }
         }
     }
 }

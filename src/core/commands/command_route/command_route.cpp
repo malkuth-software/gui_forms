@@ -15,7 +15,9 @@ void CommandTarget::set_handler(std::string command_id, Delegate<const CommandIn
         throw std::invalid_argument("a command handler needs a command identity and a bound delegate");
     }
     for (Handler& existing : handlers_) {
-        if (existing.command_id != command_id) continue;
+        if (existing.command_id != command_id) {
+            continue;
+        }
         existing.run = handler;
         return;
     }
@@ -25,7 +27,9 @@ void CommandTarget::set_handler(std::string command_id, Delegate<const CommandIn
 
 bool CommandTarget::remove_handler(std::string_view command_id) {
     for (std::size_t index = 0; index < handlers_.size(); ++index) {
-        if (handlers_[index].command_id != command_id) continue;
+        if (handlers_[index].command_id != command_id) {
+            continue;
+        }
         const std::vector<Handler>::difference_type offset =
             static_cast<std::vector<Handler>::difference_type>(index);
         handlers_.erase(handlers_.begin() + offset);
@@ -36,7 +40,9 @@ bool CommandTarget::remove_handler(std::string_view command_id) {
 
 bool CommandTarget::handles(std::string_view command_id) const noexcept {
     for (const Handler& handler : handlers_) {
-        if (handler.command_id == command_id) return true;
+        if (handler.command_id == command_id) {
+            return true;
+        }
     }
     return false;
 }
@@ -44,11 +50,15 @@ bool CommandTarget::handles(std::string_view command_id) const noexcept {
 bool CommandTarget::invoke(const CommandInvocation& invocation) const {
     Delegate<const CommandInvocation&> run{};
     for (const Handler& handler : handlers_) {
-        if (handler.command_id != invocation.command_id) continue;
+        if (handler.command_id != invocation.command_id) {
+            continue;
+        }
         run = handler.run;
         break;
     }
-    if (!run) return false;
+    if (!run) {
+        return false;
+    }
     detail::call_out_last_to(run, invocation);
     return true;
 }

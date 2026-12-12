@@ -35,7 +35,9 @@ void AnchoredOverlayLayer::validate_anchor(const Control::Ptr& anchor) const {
 void AnchoredOverlayLayer::set_anchor(Control::Ptr anchor) {
     require_mutable();
     validate_anchor(anchor);
-    if (anchor_.lock() == anchor) return;
+    if (anchor_.lock() == anchor) {
+        return;
+    }
     anchor_ = std::move(anchor);
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test |
                Dirty::semantics);
@@ -43,7 +45,9 @@ void AnchoredOverlayLayer::set_anchor(Control::Ptr anchor) {
 
 void AnchoredOverlayLayer::set_content(Control::Ptr content) {
     require_mutable();
-    if (content == content_) return;
+    if (content == content_) {
+        return;
+    }
     if (!content || !(*content).is_alive() || (*content).parent() ||
         (*content).attached()) {
         throw std::invalid_argument(
@@ -60,7 +64,9 @@ void AnchoredOverlayLayer::set_content(Control::Ptr content) {
 
 void AnchoredOverlayLayer::clear_content() {
     require_mutable();
-    if (!content_) return;
+    if (!content_) {
+        return;
+    }
     const Control::Ptr released = std::move(content_);
     content_.reset();
     static_cast<void>(remove_child((*released).runtime_id()));
@@ -88,7 +94,9 @@ void AnchoredOverlayLayer::arrange(Rect final_bounds) {
     const Control::Ptr anchor = anchor_.lock();
     if (!content_ || !anchor || !(*anchor).attached() ||
         !(*anchor).effectively_visible()) {
-        if (content_) set_child_layout(content_, {});
+        if (content_) {
+            set_child_layout(content_, {});
+        }
         resolved_ = {};
         return;
     }
@@ -122,7 +130,9 @@ bool AnchoredOverlayLayer::hit_test_local(Point local_point) const {
 void AnchoredOverlayLayer::on_mouse_down(MouseEventArgs& arguments) {
     if (dismiss_on_click_away.read() && arguments.button == PointerButton::primary) {
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         dismiss_requested_, OverlayDismissReason::click_away)) return;
+                                         dismiss_requested_, OverlayDismissReason::click_away)) {
+            return;
+        }
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -132,7 +142,9 @@ void AnchoredOverlayLayer::on_key_preview(KeyEvent& event) {
     if (dismiss_on_escape.read() && event.action == KeyAction::down &&
         event.physical_key == PhysicalKey::escape) {
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         dismiss_requested_, OverlayDismissReason::escape_key)) return;
+                                         dismiss_requested_, OverlayDismissReason::escape_key)) {
+            return;
+        }
         event.handled = true;
     }
 }

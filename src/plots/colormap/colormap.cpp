@@ -139,7 +139,9 @@ double srgb_to_linear(std::uint8_t encoded) noexcept {
 
 std::uint8_t linear_to_srgb(double linear) noexcept {
     const SrgbTable& table = srgb_table();
-    if (!(linear > 0.0)) return 0U;
+    if (!(linear > 0.0)) {
+        return 0U;
+    }
     const std::array<double, 255>::const_iterator position =
         std::upper_bound(table.thresholds.begin(), table.thresholds.end(), linear);
     const std::ptrdiff_t index = position - table.thresholds.begin();
@@ -147,19 +149,31 @@ std::uint8_t linear_to_srgb(double linear) noexcept {
 }
 
 bool valid_colormap(const Colormap& map) noexcept {
-    if (map.stop_count == 0U || map.stop_count > maximum_colormap_stops) return false;
-    if (map.kind == ColormapKind::qualitative) return true;
-    if (map.stop_count < 2U) return false;
-    if (map.stops[0].offset != 0.0 || map.stops[map.stop_count - 1U].offset != 1.0) return false;
+    if (map.stop_count == 0U || map.stop_count > maximum_colormap_stops) {
+        return false;
+    }
+    if (map.kind == ColormapKind::qualitative) {
+        return true;
+    }
+    if (map.stop_count < 2U) {
+        return false;
+    }
+    if (map.stops[0].offset != 0.0 || map.stops[map.stop_count - 1U].offset != 1.0) {
+        return false;
+    }
     for (std::size_t index = 1U; index < map.stop_count; ++index) {
         const double offset = map.stops[index].offset;
-        if (!std::isfinite(offset) || offset < map.stops[index - 1U].offset) return false;
+        if (!std::isfinite(offset) || offset < map.stops[index - 1U].offset) {
+            return false;
+        }
     }
     return true;
 }
 
 Color sample_colormap(const Colormap& map, double position) noexcept {
-    if (std::isnan(position) || !valid_colormap(map)) return map.gap_color;
+    if (std::isnan(position) || !valid_colormap(map)) {
+        return map.gap_color;
+    }
     if (map.kind == ColormapKind::qualitative) {
         const double index = std::floor(position);
         const double wrapped = std::fmod(index, static_cast<double>(map.stop_count));
@@ -168,7 +182,9 @@ Color sample_colormap(const Colormap& map, double position) noexcept {
     }
     const double clamped = std::clamp(position, 0.0, 1.0);
     std::size_t upper = 1U;
-    while (upper + 1U < map.stop_count && map.stops[upper].offset < clamped) upper = upper + 1U;
+    while (upper + 1U < map.stop_count && map.stops[upper].offset < clamped) {
+        upper = upper + 1U;
+    }
     const ColormapStop& low = map.stops[upper - 1U];
     const ColormapStop& high = map.stops[upper];
     const double width = high.offset - low.offset;
@@ -183,12 +199,16 @@ Color sample_colormap(const Colormap& map, double position) noexcept {
 
 bool sample_colormap_span(const Colormap& map, const Scale& scale, std::span<const double> values,
                           std::span<Color> out) noexcept {
-    if (out.size() < values.size() || !valid_colormap(map)) return false;
+    if (out.size() < values.size() || !valid_colormap(map)) {
+        return false;
+    }
     Scale unit = scale;
     unit.device_start = 0.0;
     unit.device_end = 1.0;
     const ScaleMappingResult mapping = ScaleMapping::make(unit);
-    if (mapping.check != ScaleCheck::valid) return false;
+    if (mapping.check != ScaleCheck::valid) {
+        return false;
+    }
     for (std::size_t index = 0U; index < values.size(); ++index) {
         const double position = mapping.mapping.forward(values[index]);
         out[index] = sample_colormap(map, position);
@@ -206,14 +226,18 @@ std::uint64_t category_key(std::string_view name) noexcept {
 }
 
 std::size_t category_position(std::uint64_t key, std::size_t count) noexcept {
-    if (count == 0U) return 0U;
+    if (count == 0U) {
+        return 0U;
+    }
     const std::uint64_t mixed = mix_key(key);
     const std::size_t result = static_cast<std::size_t>(mixed % static_cast<std::uint64_t>(count));
     return result;
 }
 
 Color categorical_color(std::uint64_t key, const Colormap& map) noexcept {
-    if (!valid_colormap(map)) return map.gap_color;
+    if (!valid_colormap(map)) {
+        return map.gap_color;
+    }
     if (map.kind == ColormapKind::qualitative) {
         const std::size_t stop = category_position(key, map.stop_count);
         return map.stops[stop].color;
@@ -234,11 +258,21 @@ const Colormap& built_in_colormap(BuiltInColormap which) noexcept {
 }
 
 const Colormap* find_built_in_colormap(std::string_view name) noexcept {
-    if (name == "viridis") return &built_in_colormap(BuiltInColormap::viridis);
-    if (name == "magma") return &built_in_colormap(BuiltInColormap::magma);
-    if (name == "inferno") return &built_in_colormap(BuiltInColormap::inferno);
-    if (name == "plasma") return &built_in_colormap(BuiltInColormap::plasma);
-    if (name == "default") return &built_in_colormap(BuiltInColormap::gui_forms_default);
+    if (name == "viridis") {
+        return &built_in_colormap(BuiltInColormap::viridis);
+    }
+    if (name == "magma") {
+        return &built_in_colormap(BuiltInColormap::magma);
+    }
+    if (name == "inferno") {
+        return &built_in_colormap(BuiltInColormap::inferno);
+    }
+    if (name == "plasma") {
+        return &built_in_colormap(BuiltInColormap::plasma);
+    }
+    if (name == "default") {
+        return &built_in_colormap(BuiltInColormap::gui_forms_default);
+    }
     return nullptr;
 }
 

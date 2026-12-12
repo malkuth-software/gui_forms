@@ -33,7 +33,9 @@ namespace {
 
 // Throws for a source the box does not take.
 void require_source(std::string_view source) {
-    if (!validate_utf8(source).valid()) throw std::invalid_argument("RichTextBox markdown is not valid UTF-8");
+    if (!validate_utf8(source).valid()) {
+        throw std::invalid_argument("RichTextBox markdown is not valid UTF-8");
+    }
     if (source.size() > RichTextBox::maximum_bytes) {
         throw std::length_error("RichTextBox markdown exceeds maximum_bytes");
     }
@@ -51,13 +53,17 @@ void require_source(std::string_view source) {
 // break cannot end a paragraph.
 [[nodiscard]] std::string escaped_markdown(std::string_view text) {
     std::string_view rest = text;
-    while (!rest.empty() && (rest.back() == '\n' || rest.back() == '\r')) rest.remove_suffix(1U);
+    while (!rest.empty() && (rest.back() == '\n' || rest.back() == '\r')) {
+        rest.remove_suffix(1U);
+    }
     std::string result{};
     result.reserve(rest.size() + rest.size() / 8U);
     bool line_start = true;
     for (std::size_t index = 0U; index < rest.size(); ++index) {
         const char character = rest[index];
-        if (character == '\r') continue;
+        if (character == '\r') {
+            continue;
+        }
         if (character == '\n') {
             result.append("\\\n");
             line_start = true;
@@ -72,7 +78,9 @@ void require_source(std::string_view source) {
             continue;
         }
         line_start = false;
-        if (ascii_punctuation(character)) result.push_back('\\');
+        if (ascii_punctuation(character)) {
+            result.push_back('\\');
+        }
         result.push_back(character);
     }
     return result;
@@ -102,7 +110,9 @@ public:
     void editing_user_edit(TextEditKind, bool) override {}
     [[nodiscard]] HostServices* editing_host_services() const override {
         Window* owner = box_.window();
-        if (owner == nullptr) return nullptr;
+        if (owner == nullptr) {
+            return nullptr;
+        }
         HostServices* services = (*owner).host_services();
         return services;
     }
@@ -138,7 +148,9 @@ RichTextBox::RichTextBox(StableId stable_id, std::string_view markdown)
 }
 
 RichTextBox::~RichTextBox() {
-    if (heading_menu_) (*heading_menu_).close();
+    if (heading_menu_) {
+        (*heading_menu_).close();
+    }
 }
 
 void RichTextBox::on_dispose() noexcept {
@@ -162,7 +174,9 @@ void RichTextBox::reparse() {
     const MarkdownParseResult parsed = parse_markdown((*editing_).text(), document_);
     // A source within the box's bounds always parses; a failure leaves the
     // document empty, and the source is shown as markup.
-    if (!parsed.succeeded()) document_.clear();
+    if (!parsed.succeeded()) {
+        document_.clear();
+    }
     markdown_plain_text(document_, plain_text_);
 }
 
@@ -173,7 +187,9 @@ void RichTextBox::source_changed() {
     reset_caret_blink();
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
     publish_change(content_changed_);
-    if (previous != plain_text_) on_text_changed();
+    if (previous != plain_text_) {
+        on_text_changed();
+    }
     publish_change(selection_changed_, (*editing_).selection());
 }
 
@@ -199,7 +215,9 @@ std::string RichTextBox::read_view(const decltype(text)&) const {
 // Writes the text as markdown that reads back as it, then adopts that source.
 void RichTextBox::write_view(const decltype(text)&, std::string incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("RichTextBox text is not valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("RichTextBox text is not valid UTF-8");
+    }
     const std::string source = escaped_markdown(incoming);
     require_source(source);
     adopt(source);
@@ -209,7 +227,9 @@ RtfConversionResult RichTextBox::set_rtf(std::span<const std::byte> rtf) {
     require_mutable();
     std::string source{};
     const RtfConversionResult result = import_rtf(rtf, source);
-    if (!result.succeeded()) return result;
+    if (!result.succeeded()) {
+        return result;
+    }
     if (source.size() > maximum_bytes) {
         const RtfConversionResult refused = RtfConversionResult::failed(RtfConversionError::limit_exceeded, 0U);
         return refused;
@@ -237,7 +257,9 @@ bool RichTextBox::read_view(const decltype(read_only)&) const {
 
 void RichTextBox::write_view(const decltype(read_only)&, bool incoming) {
     require_mutable();
-    if ((*editing_).read_only() == incoming) return;
+    if ((*editing_).read_only() == incoming) {
+        return;
+    }
     (*editing_).set_read_only(incoming);
     invalidate(Dirty::paint | Dirty::semantics);
     on_read_only_changed();
@@ -261,7 +283,9 @@ void RichTextBox::prepare_write(const decltype(control_bar_visible)&, bool&) {
 void RichTextBox::written(const decltype(control_bar_visible)&) {
     hot_button_.reset();
     pressed_button_.reset();
-    if (heading_menu_) (*heading_menu_).close();
+    if (heading_menu_) {
+        (*heading_menu_).close();
+    }
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
@@ -269,7 +293,9 @@ void RichTextBox::written(const decltype(control_bar_visible)&) {
 // even when it equals the current font.
 void RichTextBox::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("RichTextBox font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("RichTextBox font specification is invalid");
+    }
     set_font_from_code(true);
 }
 
@@ -281,7 +307,9 @@ void RichTextBox::written(const decltype(font)&) {
 void RichTextBox::on_auto_scroll_changed(const Point previous_position) {
     Panel::on_auto_scroll_changed(previous_position);
     layout_client_ = {-1.0, -1.0};
-    if (auto_scroll.read()) return;
+    if (auto_scroll.read()) {
+        return;
+    }
     adjust_scrollbars(false);
     horizontal_offset_ = previous_position.x;
     vertical_offset_ = previous_position.y;
@@ -295,7 +323,9 @@ void RichTextBox::arrange(Rect final_bounds) {
 }
 
 void RichTextBox::on_scroll_position_changed() {
-    if (!auto_scroll.read()) return;
+    if (!auto_scroll.read()) {
+        return;
+    }
     // Explicit scrolling must not snap back to an offscreen caret at the
     // next arrange.
     reveal_pending_ = false;
@@ -315,16 +345,24 @@ void RichTextBox::apply_selection(TextSelection selection) {
 void RichTextBox::set_selection(TextSelection selection, bool reveal) {
     const bool upstream = std::exchange(next_upstream_, false);
     if ((*editing_).selection() == selection) {
-        if (reveal) reset_caret_blink();
+        if (reveal) {
+            reset_caret_blink();
+        }
         caret_upstream_ = upstream;
-        if (reveal) reveal_after_caret_move();
+        if (reveal) {
+            reveal_after_caret_move();
+        }
         invalidate(Dirty::paint);
         return;
     }
     (*editing_).set_selection_value(selection);
-    if (reveal) reset_caret_blink();
+    if (reveal) {
+        reset_caret_blink();
+    }
     caret_upstream_ = upstream;
-    if (reveal) reveal_after_caret_move();
+    if (reveal) {
+        reveal_after_caret_move();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(selection_changed_, (*editing_).selection());
 }
@@ -358,7 +396,9 @@ bool RichTextBox::vertical_key(const KeyEvent& event, bool extend, bool command)
     const bool home_end = key == PhysicalKey::home || key == PhysicalKey::end;
     const bool up = key == PhysicalKey::up || key == PhysicalKey::page_up;
     const bool page = key == PhysicalKey::page_up || key == PhysicalKey::page_down;
-    if (!home_end && !up && !page && key != PhysicalKey::down) return false;
+    if (!home_end && !up && !page && key != PhysicalKey::down) {
+        return false;
+    }
     ensure_layout();
     const TextSelection selection = (*editing_).selection();
     const std::size_t row = caret_row();
@@ -373,7 +413,9 @@ bool RichTextBox::vertical_key(const KeyEvent& event, bool extend, bool command)
         }
         next_upstream_ = !command && !first;
     } else {
-        if (goal < 0.0) goal = boundary_x(rows_[row], selection.caret);
+        if (goal < 0.0) {
+            goal = boundary_x(rows_[row], selection.caret);
+        }
         std::size_t target = row;
         if (page) {
             const double step = std::max(1.0, text_rectangle().height);
@@ -391,16 +433,22 @@ bool RichTextBox::vertical_key(const KeyEvent& event, bool extend, bool command)
     glide_next_reveal_ = page;
     set_selection(extend ? TextSelection{selection.anchor, next} : TextSelection{next, next});
     glide_next_reveal_ = false;
-    if (!home_end) preferred_x_ = goal;
+    if (!home_end) {
+        preferred_x_ = goal;
+    }
     return true;
 }
 
 void RichTextBox::handle_key(KeyEvent& event) {
-    if (!focused_ || !enabled.read() || event.action != KeyAction::down) return;
+    if (!focused_ || !enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
     const bool extend = includes(event.modifiers, Modifier::shift);
     const bool command = command_modifier(event.modifiers);
     if (accepts_tab.read() && event.physical_key == PhysicalKey::tab && !command) {
-        if (!read_only.read()) static_cast<void>(replace_selection("\t"));
+        if (!read_only.read()) {
+            static_cast<void>(replace_selection("\t"));
+        }
         event.handled = true;
         return;
     }
@@ -409,7 +457,9 @@ void RichTextBox::handle_key(KeyEvent& event) {
         // list or a quote; Shift+Enter is a plain line feed.
         if (!(*editing_).composing() && !read_only.read()) {
             const bool continued = !extend && continue_list();
-            if (!continued) static_cast<void>(replace_selection("\n"));
+            if (!continued) {
+                static_cast<void>(replace_selection("\n"));
+            }
         }
         event.handled = true;
         return;
@@ -453,21 +503,29 @@ void RichTextBox::handle_key(KeyEvent& event) {
 // form.
 void RichTextBox::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void RichTextBox::on_text_input(TextInputEvent& event) {
-    if (!focused_ || !enabled.read()) return;
+    if (!focused_ || !enabled.read()) {
+        return;
+    }
     (*editing_).handle_text_input(event);
 }
 
 // -- pointer --------------------------------------------------------------------
 
 void RichTextBox::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const Point local = point_from_window(event.position);
     const double local_x = local.x;
     const double local_y = local.y;
@@ -477,8 +535,12 @@ void RichTextBox::handle_pointer(PointerEvent& event) {
     if (auto_scroll.read() && (!selecting_ || event.action == PointerAction::wheel)) {
         ensure_layout();
         scroll_pointer(event);
-        if (event.handled || event.action == PointerAction::wheel) return;
-        if (!viewport_rectangle().contains(local)) return;
+        if (event.handled || event.action == PointerAction::wheel) {
+            return;
+        }
+        if (!viewport_rectangle().contains(local)) {
+            return;
+        }
     }
     if (event.action == PointerAction::wheel) {
         ensure_layout();
@@ -494,11 +556,15 @@ void RichTextBox::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down && event.button == PointerButton::primary) {
         const Control::Ptr lifetime = shared_from_this();
         event.handled = true;
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(lifetime));
+        }
         // The focus handlers may detach or dispose the box: nothing below
         // runs on a box that left its window (`lifetime` keeps it until the
         // press is done).
-        if (!is_alive() || window() == nullptr) return;
+        if (!is_alive() || window() == nullptr) {
+            return;
+        }
         if (command) {
             // Ctrl or Cmd with a click opens a link; the caret stays.
             const stxlib::Optional<gui_forms::String> target = link_at(local_x, local_y);
@@ -515,9 +581,13 @@ void RichTextBox::handle_pointer(PointerEvent& event) {
         // The selection drag starts with the capture and only if it was
         // taken: a refused capture, or handlers that drop the box, leave no
         // drag waiting for a release that may never come.
-        if (!is_alive() || window() == nullptr) return;
+        if (!is_alive() || window() == nullptr) {
+            return;
+        }
         set_pointer_capture(true);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         selecting_ = has_pointer_capture();
         return;
     }
@@ -532,7 +602,9 @@ void RichTextBox::handle_pointer(PointerEvent& event) {
         // elsewhere.
         const bool over_link = command && link_at(local_x, local_y).present();
         const CursorKind wanted = over_link ? CursorKind::hand : CursorKind::text;
-        if (cursor.read() != stxlib::Optional<CursorKind>::of(wanted)) cursor = stxlib::Optional<CursorKind>::of(wanted);
+        if (cursor.read() != stxlib::Optional<CursorKind>::of(wanted)) {
+            cursor = stxlib::Optional<CursorKind>::of(wanted);
+        }
         return;
     }
     if (event.action == PointerAction::up && event.button == PointerButton::primary && selecting_) {
@@ -550,7 +622,9 @@ void RichTextBox::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -558,7 +632,9 @@ void RichTextBox::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -566,7 +642,9 @@ void RichTextBox::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -574,7 +652,9 @@ void RichTextBox::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -621,7 +701,9 @@ void RichTextBox::schedule_caret_blink() {
 void RichTextBox::CaretTick::operator()(FrameTime now) const {
     static_cast<void>(now);
     const std::shared_ptr<RichTextBox> live = box.lock();
-    if (live) (*live).toggle_caret();
+    if (live) {
+        (*live).toggle_caret();
+    }
 }
 
 void RichTextBox::on_focus_changed(bool focused) {
@@ -639,7 +721,9 @@ void RichTextBox::on_focus_changed(bool focused) {
 }
 
 void RichTextBox::toggle_caret() {
-    if (!focused_) return;
+    if (!focused_) {
+        return;
+    }
     if (!caret_painted_) {
         caret_frame_.disconnect();
         caret_waiting_for_paint_ = true;
@@ -649,7 +733,9 @@ void RichTextBox::toggle_caret() {
     const bool never = window() != nullptr && !detail::caret_blink_phase(*window());
     if (never) {
         caret_frame_.disconnect();
-        if (caret_visible_) return;
+        if (caret_visible_) {
+            return;
+        }
     }
     caret_painted_ = false;
     caret_visible_ = !caret_visible_;
@@ -663,7 +749,9 @@ void RichTextBox::on_detached_from_window() noexcept {
     hot_button_.reset();
     pressed_button_.reset();
     (*editing_).end_composition();
-    if (heading_menu_) (*heading_menu_).close();
+    if (heading_menu_) {
+        (*heading_menu_).close();
+    }
 }
 
 void RichTextBox::on_paint(Painter& painter, Rect damage) {
@@ -689,7 +777,9 @@ void RichTextBox::on_paint(Painter& painter, Rect damage) {
     }
     paint_bar(painter);
     static_cast<void>(paint_rows(painter));
-    if (!focused_) return;
+    if (!focused_) {
+        return;
+    }
     PartPaint ring;
     ring.family = ControlVisualRole::editor;
     ring.role = PartRole::focus;
@@ -710,11 +800,15 @@ SemanticDescriptor RichTextBox::semantic_descriptor() const {
     // are offsets into it.
     descriptor.value = std::string((*editing_).text());
     descriptor.description = accessible_description.read();
-    if (read_only.read()) descriptor.states |= SemanticState::read_only;
+    if (read_only.read()) {
+        descriptor.states |= SemanticState::read_only;
+    }
     descriptor.text_selection.set(SemanticTextSelection{.anchor = selection.anchor, .caret = selection.caret});
     descriptor.multiline = true;
     descriptor.actions = {SemanticAction::focus};
-    if (!read_only.read()) descriptor.actions.push_back(SemanticAction::set_value);
+    if (!read_only.read()) {
+        descriptor.actions.push_back(SemanticAction::set_value);
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -897,12 +991,16 @@ void RichTextBox::publish_part_geometry(std::span<PartGeometry> geometry) const 
             bool any = false;
             for (const Row& row : rows_) {
                 const stxlib::Optional<Rect> band = selection_band(row);
-                if (band.absent()) continue;
+                if (band.absent()) {
+                    continue;
+                }
                 const Rect placed{origin.x + ((*band.value())).x, origin.y + ((*band.value())).y, ((*band.value())).width, ((*band.value())).height};
                 united = any ? Rect::united(united, placed) : placed;
                 any = true;
             }
-            if (any) record.selection = PartGeometry::from_bounds(Rect::intersection(united, viewport));
+            if (any) {
+                record.selection = PartGeometry::from_bounds(Rect::intersection(united, viewport));
+            }
         }
     }
     // Where and in which states on_paint draws them: the field in the
@@ -958,7 +1056,9 @@ std::vector<RichTextBox::Item> RichTextBox::realized_items() const {
 
 AnatomyStateSet RichTextBox::anatomy_states() const {
     AnatomyStateSet states = ScrollableControl::anatomy_states();
-    if (read_only.read()) states.insert(AnatomyState::read_only);
+    if (read_only.read()) {
+        states.insert(AnatomyState::read_only);
+    }
     if (visual_status() == ControlVisualStatus::invalid) {
         states.insert(AnatomyState::invalid);
     } else if (visual_status() == ControlVisualStatus::pending) {

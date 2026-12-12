@@ -33,7 +33,9 @@ struct PictureBoxImageCapability {
     static void assign(PictureBoxImageCapability& capability, ImageId incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image), incoming);
-        if (!capability.image.replace(std::move(incoming))) return;
+        if (!capability.image.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image));
     }
 };
@@ -46,7 +48,9 @@ struct PictureBoxSizeModePropertyCapability {
     static void assign(PictureBoxSizeModePropertyCapability& capability, PictureBoxSizeMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.size_mode), incoming);
-        if (!capability.size_mode.replace(std::move(incoming))) return;
+        if (!capability.size_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.size_mode));
     }
 };
@@ -59,7 +63,9 @@ struct PictureBoxImageOpacityCapability {
     static void assign(PictureBoxImageOpacityCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_opacity), incoming);
-        if (!capability.image_opacity.replace(std::move(incoming))) return;
+        if (!capability.image_opacity.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_opacity));
     }
 };

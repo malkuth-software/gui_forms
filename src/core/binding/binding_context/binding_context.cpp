@@ -88,13 +88,17 @@ bool BindingContext::contains(const BindingSource& source) const noexcept {
 }
 
 bool BindingContext::remove(const BindingSource& source) {
-    if (Window* owner = bound_window()) (*owner).verify_access("BindingContext removal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("BindingContext removal");
+    }
     return remove_entry(const_cast<BindingSource*>(&source), true);
 }
 
 bool BindingContext::remove_entry(BindingSource* source, bool publish) {
     const SourceMap::iterator found = sources_.find(source);
-    if (found == sources_.end()) return false;
+    if (found == sources_.end()) {
+        return false;
+    }
     SourceEntry removed = std::move((*found).second);
     sources_.erase(found);
     removed.disposed.disconnect();
@@ -119,12 +123,16 @@ void BindingContext::clear() {
     for (BindingSource* source : removed) {
         BindingContextChange change{source, false};
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         collection_changed_, change)) return;
+                                         collection_changed_, change)) {
+            return;
+        }
     }
 }
 
 void BindingContext::verify_dispose_thread() {
-    if (Window* owner = bound_window()) (*owner).verify_access("BindingContext disposal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("BindingContext disposal");
+    }
 }
 
 void BindingContext::on_dispose() noexcept {

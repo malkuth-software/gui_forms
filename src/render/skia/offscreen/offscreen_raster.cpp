@@ -20,14 +20,18 @@ OffscreenRasterCreateResult& OffscreenRasterCreateResult::operator=(OffscreenRas
 OffscreenRasterCreateResult::~OffscreenRasterCreateResult() = default;
 
 OffscreenRasterCreateResult OffscreenRasterCreateResult::created(std::unique_ptr<OffscreenRaster> raster) {
-    if (!raster) throw std::invalid_argument("an offscreen raster result needs a raster");
+    if (!raster) {
+        throw std::invalid_argument("an offscreen raster result needs a raster");
+    }
     std::variant<std::unique_ptr<OffscreenRaster>, Refusal> state(std::move(raster));
     OffscreenRasterCreateResult result(std::move(state));
     return result;
 }
 
 OffscreenRasterCreateResult OffscreenRasterCreateResult::refused(OffscreenRasterError error, std::string detail) {
-    if (error == OffscreenRasterError::none) throw std::invalid_argument("a refusal needs its error");
+    if (error == OffscreenRasterError::none) {
+        throw std::invalid_argument("a refusal needs its error");
+    }
     Refusal refusal{};
     refusal.error = error;
     refusal.detail = std::move(detail);
@@ -44,20 +48,26 @@ bool OffscreenRasterCreateResult::succeeded() const noexcept {
 std::unique_ptr<OffscreenRaster> OffscreenRasterCreateResult::take_raster() noexcept {
     std::unique_ptr<OffscreenRaster>* const held = std::get_if<std::unique_ptr<OffscreenRaster>>(&state_);
     std::unique_ptr<OffscreenRaster> taken{};
-    if (held != nullptr) taken = std::move(*held);
+    if (held != nullptr) {
+        taken = std::move(*held);
+    }
     return taken;
 }
 
 OffscreenRasterError OffscreenRasterCreateResult::error() const noexcept {
     const Refusal* const refusal = std::get_if<Refusal>(&state_);
-    if (refusal == nullptr) return OffscreenRasterError::none;
+    if (refusal == nullptr) {
+        return OffscreenRasterError::none;
+    }
     return (*refusal).error;
 }
 
 std::string OffscreenRasterCreateResult::detail() const {
     const Refusal* const refusal = std::get_if<Refusal>(&state_);
     std::string text{};
-    if (refusal != nullptr) text = (*refusal).detail;
+    if (refusal != nullptr) {
+        text = (*refusal).detail;
+    }
     return text;
 }
 
@@ -117,14 +127,24 @@ public:
     CaptureSettingsScope(Window& window, const OffscreenCaptureOptions& options)
         : window_(window), scale_(window.scale()) {
         const PresentationOverrides* const current = window.presentation_overrides();
-        if (current != nullptr) overrides_ = *current;
+        if (current != nullptr) {
+            overrides_ = *current;
+        }
         PresentationOverrides applied = overrides_;
-        if (options.colour_scheme.present()) applied.colour_scheme = options.colour_scheme;
-        if (options.high_contrast.present()) applied.high_contrast = options.high_contrast;
+        if (options.colour_scheme.present()) {
+            applied.colour_scheme = options.colour_scheme;
+        }
+        if (options.high_contrast.present()) {
+            applied.high_contrast = options.high_contrast;
+        }
         changed_overrides_ = !(applied == overrides_);
-        if (changed_overrides_) window.set_presentation_overrides(applied);
+        if (changed_overrides_) {
+            window.set_presentation_overrides(applied);
+        }
         changed_scale_ = options.scale != scale_;
-        if (changed_scale_) window.set_scale(options.scale);
+        if (changed_scale_) {
+            window.set_scale(options.scale);
+        }
     }
     // Restoring the window's settings cannot fail on its own thread with
     // the settings it had: a throw here is a defect, stopped at the gate.
@@ -133,8 +153,12 @@ public:
     }
 
     void restore() {
-        if (changed_scale_) window_.set_scale(scale_);
-        if (changed_overrides_) window_.set_presentation_overrides(overrides_);
+        if (changed_scale_) {
+            window_.set_scale(scale_);
+        }
+        if (changed_overrides_) {
+            window_.set_presentation_overrides(overrides_);
+        }
     }
     CaptureSettingsScope(const CaptureSettingsScope&) = delete;
     CaptureSettingsScope& operator=(const CaptureSettingsScope&) = delete;
@@ -175,7 +199,9 @@ OffscreenAttachment::~OffscreenAttachment() {
 }
 
 std::optional<WindowCapture> OffscreenAttachment::capture_window(const OffscreenCaptureOptions& options) {
-    if (!accepted_scale(options.scale)) return std::nullopt;
+    if (!accepted_scale(options.scale)) {
+        return std::nullopt;
+    }
     const CaptureSettingsScope settings(window_, options);
     window_.perform_layout();
     WindowCaptureOptions request{};
@@ -187,7 +213,9 @@ std::optional<WindowCapture> OffscreenAttachment::capture_window(const Offscreen
 
 std::optional<WindowCapture> OffscreenAttachment::capture_control(const Control::Ptr& control,
                                                                   const OffscreenCaptureOptions& options) {
-    if (!accepted_scale(options.scale)) return std::nullopt;
+    if (!accepted_scale(options.scale)) {
+        return std::nullopt;
+    }
     const CaptureSettingsScope settings(window_, options);
     window_.perform_layout();
     ControlCaptureOptions request{};

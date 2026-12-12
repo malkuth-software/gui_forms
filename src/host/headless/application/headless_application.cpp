@@ -83,7 +83,9 @@ struct HeadlessApplicationAccess final {
     }
     static void restore_focus(HeadlessApplication& application, HostWindowId window) {
         HeadlessApplication::WindowEntry* const found = application.entry(window);
-        if (found == nullptr || !(*found).model) return;
+        if (found == nullptr || !(*found).model) {
+            return;
+        }
         static_cast<void>((*(*found).model).restore_focus());
     }
 };
@@ -116,7 +118,9 @@ HeadlessWindowing::HeadlessWindowing(HeadlessApplication& application,
 }
 
 void HeadlessWindowing::set_monitors(std::vector<HostMonitor> monitors) {
-    if (monitors.empty()) return;
+    if (monitors.empty()) {
+        return;
+    }
     monitors_ = std::move(monitors);
 }
 
@@ -131,21 +135,27 @@ void HeadlessWindowing::note(std::string_view line) {
 
 HeadlessWindowing::NativeWindow* HeadlessWindowing::native(HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < natives_.size(); ++index) {
-        if (natives_[index].id == window) return &natives_[index];
+        if (natives_[index].id == window) {
+            return &natives_[index];
+        }
     }
     return nullptr;
 }
 
 const HeadlessWindowing::NativeWindow* HeadlessWindowing::native(HostWindowId window) const noexcept {
     for (std::size_t index = 0U; index < natives_.size(); ++index) {
-        if (natives_[index].id == window) return &natives_[index];
+        if (natives_[index].id == window) {
+            return &natives_[index];
+        }
     }
     return nullptr;
 }
 
 std::optional<Rect> HeadlessWindowing::native_content(HostWindowId window) const {
     const NativeWindow* entry = native(window);
-    if (entry == nullptr) return std::nullopt;
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
     return (*entry).content;
 }
 
@@ -163,7 +173,9 @@ std::vector<HostWindowId> HeadlessWindowing::z_order() const {
 HostWindowFrame HeadlessWindowing::native_frame(HostWindowId window) const {
     HostWindowFrame frame;
     const NativeWindow* entry = native(window);
-    if (entry == nullptr) return frame;
+    if (entry == nullptr) {
+        return frame;
+    }
     frame.content = (*entry).content;
     frame.outer_measured = true;
     if (!(*entry).decorated) {
@@ -197,7 +209,9 @@ bool HeadlessWindowing::supports_modal_windows() const noexcept {
 
 bool HeadlessWindowing::input_blocked(HostWindowId window) const noexcept {
     for (std::size_t index = 0U; index < blocked_.size(); ++index) {
-        if (blocked_[index] == window) return true;
+        if (blocked_[index] == window) {
+            return true;
+        }
     }
     return false;
 }
@@ -209,7 +223,9 @@ HostServiceStatus HeadlessWindowing::run_modal_impl(HostWindowId window) {
     for (std::size_t index = 0U; index < natives_.size(); ++index) {
         const HostWindowId candidate = natives_[index].id;
         // A window outside application modality is never blocked.
-        if (natives_[index].outside_modality) continue;
+        if (natives_[index].outside_modality) {
+            continue;
+        }
         bool owned_by_modal = false;
         HostWindowId current = candidate;
         for (std::size_t depth = 0U; depth <= maximum_windows && current.valid(); ++depth) {
@@ -218,10 +234,14 @@ HostServiceStatus HeadlessWindowing::run_modal_impl(HostWindowId window) {
                 break;
             }
             const stxlib::Optional<HostWindowId> next = owner(current);
-            if (next.absent()) break;
+            if (next.absent()) {
+                break;
+            }
             current = *next.value();
         }
-        if (!owned_by_modal) blocked_.push_back(candidate);
+        if (!owned_by_modal) {
+            blocked_.push_back(candidate);
+        }
     }
     note("run_modal " + std::to_string(window.value));
     // The target is copied: a turn may replace it.
@@ -255,12 +275,16 @@ void HeadlessWindowing::create_native(HostWindowId window, std::string_view stab
 
 void HeadlessWindowing::remove_native(HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < natives_.size(); ++index) {
-        if (natives_[index].id != window) continue;
+        if (natives_[index].id != window) {
+            continue;
+        }
         natives_.erase(natives_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
     for (std::size_t index = 0U; index < order_.size(); ++index) {
-        if (order_[index] != window) continue;
+        if (order_[index] != window) {
+            continue;
+        }
         order_.erase(order_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -275,9 +299,13 @@ void HeadlessWindowing::remove_native(HostWindowId window) noexcept {
 
 void HeadlessWindowing::set_native_visible(HostWindowId window, bool visible) {
     NativeWindow* entry = native(window);
-    if (entry == nullptr || (*entry).visible == visible) return;
+    if (entry == nullptr || (*entry).visible == visible) {
+        return;
+    }
     (*entry).visible = visible;
-    if (!tracing_) return;
+    if (!tracing_) {
+        return;
+    }
     std::ostringstream line;
     line << (visible ? "show" : "hide") << " id=" << window.value;
     note(line.str());
@@ -285,7 +313,9 @@ void HeadlessWindowing::set_native_visible(HostWindowId window, bool visible) {
 
 void HeadlessWindowing::move_native(HostWindowId window, Rect content) {
     NativeWindow* entry = native(window);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     const Rect old_content = (*entry).content;
     if (native_follow_ && window == primary()) {
         // The platform carries the floating windows first and reports them
@@ -298,8 +328,12 @@ void HeadlessWindowing::move_native(HostWindowId window, Rect content) {
             const HostWindowId candidate = natives_[index].id;
             const stxlib::Optional<HostWindowKind> candidate_kind = kind(candidate);
             const stxlib::Optional<HostWindowId> candidate_owner = owner(candidate);
-            if (candidate_kind.absent() || candidate_owner.absent()) continue;
-            if (*candidate_owner.value() != window || !host_window_kind_traits(*candidate_kind.value()).floating) continue;
+            if (candidate_kind.absent() || candidate_owner.absent()) {
+                continue;
+            }
+            if (*candidate_owner.value() != window || !host_window_kind_traits(*candidate_kind.value()).floating) {
+                continue;
+            }
             carried.push_back(candidate);
         }
         // The primary window's native rectangle moves with them, as the
@@ -307,7 +341,9 @@ void HeadlessWindowing::move_native(HostWindowId window, Rect content) {
         (*entry).content = content;
         for (std::size_t index = 0U; index < carried.size(); ++index) {
             NativeWindow* child = native(carried[index]);
-            if (child == nullptr) continue;
+            if (child == nullptr) {
+                continue;
+            }
             const Rect child_old = (*child).content;
             (*child).content.x += dx;
             (*child).content.y += dy;
@@ -318,7 +354,9 @@ void HeadlessWindowing::move_native(HostWindowId window, Rect content) {
             (*application_).native_frame_changed(carried[index], child_old, (*child).content);
         }
         entry = native(window);
-        if (entry == nullptr) return;
+        if (entry == nullptr) {
+            return;
+        }
     }
     (*entry).content = content;
     std::ostringstream line;
@@ -330,7 +368,9 @@ void HeadlessWindowing::move_native(HostWindowId window, Rect content) {
 
 void HeadlessWindowing::raise_native(HostWindowId window) {
     for (std::size_t index = 0U; index < order_.size(); ++index) {
-        if (order_[index] != window) continue;
+        if (order_[index] != window) {
+            continue;
+        }
         order_.erase(order_.begin() + static_cast<std::ptrdiff_t>(index));
         order_.insert(order_.begin(), window);
         return;
@@ -349,7 +389,9 @@ HostWindowFrameResult HeadlessWindowing::frame_impl(HostWindowId window) {
 
 HostServiceStatus HeadlessWindowing::request_frame_impl(HostWindowId window, Rect content) {
     NativeWindow* entry = native(window);
-    if (entry == nullptr) return {HostServiceError::invalid_argument};
+    if (entry == nullptr) {
+        return {HostServiceError::invalid_argument};
+    }
     if (content.width < (*entry).minimum_size.width ||
         content.height < (*entry).minimum_size.height) {
         return {HostServiceError::invalid_argument};
@@ -377,7 +419,9 @@ void HeadlessWindowing::flush_frame_reports() {
     for (std::size_t index = 0U; index < deferred_.size(); ++index) {
         const DeferredReport report = deferred_[index];
         const NativeWindow* entry = native(report.window);
-        if (entry == nullptr) continue;
+        if (entry == nullptr) {
+            continue;
+        }
         const Rect content = (*entry).content;
         (*application_).native_frame_changed(report.window, report.old_content, content);
     }
@@ -395,13 +439,19 @@ HostWindowAtResult HeadlessWindowing::window_at_impl(DesktopLogicalPoint point) 
     // The simulated desktop's rectangles are logical, as the point is.
     const Point desktop{point.x, point.y};
     for (std::size_t index = 0U; index < foreign_windows_.size(); ++index) {
-        if (foreign_windows_[index].contains(desktop)) return result;
+        if (foreign_windows_[index].contains(desktop)) {
+            return result;
+        }
     }
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const NativeWindow* entry = native(order_[index]);
-        if (entry == nullptr || !(*entry).visible) continue;
+        if (entry == nullptr || !(*entry).visible) {
+            continue;
+        }
         const HostWindowFrame frame = native_frame(order_[index]);
-        if (!frame.outer.contains(desktop)) continue;
+        if (!frame.outer.contains(desktop)) {
+            continue;
+        }
         result.window = order_[index];
         return result;
     }
@@ -409,7 +459,9 @@ HostWindowAtResult HeadlessWindowing::window_at_impl(DesktopLogicalPoint point) 
 }
 
 HostServiceStatus HeadlessWindowing::bring_to_front_impl(HostWindowId window) {
-    if (native(window) == nullptr) return {HostServiceError::invalid_argument};
+    if (native(window) == nullptr) {
+        return {HostServiceError::invalid_argument};
+    }
     if (tracing_) {
         std::ostringstream line;
         line << "raise id=" << window.value;
@@ -453,13 +505,17 @@ void HeadlessWindowing::query_monitors_into_impl(HostMonitorResult& result) {
 }
 
 HostServiceStatus HeadlessWindowing::show_impl(HostWindowId window) {
-    if (native(window) == nullptr) return {HostServiceError::invalid_argument};
+    if (native(window) == nullptr) {
+        return {HostServiceError::invalid_argument};
+    }
     set_native_visible(window, true);
     return {};
 }
 
 HostServiceStatus HeadlessWindowing::hide_impl(HostWindowId window) {
-    if (native(window) == nullptr) return {HostServiceError::invalid_argument};
+    if (native(window) == nullptr) {
+        return {HostServiceError::invalid_argument};
+    }
     set_native_visible(window, false);
     return {};
 }
@@ -486,10 +542,14 @@ HeadlessApplication::HeadlessApplication(std::vector<ApplicationWindow> windows,
         std::size_t remaining = windows.size();
         while (remaining > 0U) {
             for (std::size_t index = 0U; index < windows.size(); ++index) {
-                if (opened[index]) continue;
+                if (opened[index]) {
+                    continue;
+                }
                 const bool owner_open = windows[index].owner_id.empty() ||
                     windowing_.find(windows[index].owner_id).present();
-                if (!owner_open) continue;
+                if (!owner_open) {
+                    continue;
+                }
                 const ApplicationWindowOpenResult result = open(std::move(windows[index]), false);
                 if (!result.status.accepted()) {
                     throw std::invalid_argument("HeadlessApplication: a window was refused");
@@ -539,7 +599,9 @@ ApplicationWindows HeadlessApplication::windows() const {
 ApplicationWindowHandle HeadlessApplication::handle(std::string_view stable_id) const {
     for (std::size_t index = 0U; index < entries_.size(); ++index) {
         const WindowEntry& candidate = *entries_[index];
-        if (candidate.closed || candidate.stable_id != stable_id) continue;
+        if (candidate.closed || candidate.stable_id != stable_id) {
+            continue;
+        }
         const ApplicationWindowHandle result = detail::ApplicationHandleAccess::make(candidate.state);
         return result;
     }
@@ -549,27 +611,35 @@ ApplicationWindowHandle HeadlessApplication::handle(std::string_view stable_id) 
 HostWindowId HeadlessApplication::id(std::string_view stable_id) const {
     const stxlib::Optional<HostWindowId> found = windowing_.find(stable_id);
     const HostWindowId* const result = found.value();
-    if (result == nullptr) return {};
+    if (result == nullptr) {
+        return {};
+    }
     return *result;
 }
 
 HeadlessApplication::WindowEntry* HeadlessApplication::entry(HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < entries_.size(); ++index) {
         WindowEntry& candidate = *entries_[index];
-        if (!candidate.closed && candidate.id == window) return &candidate;
+        if (!candidate.closed && candidate.id == window) {
+            return &candidate;
+        }
     }
     return nullptr;
 }
 
 HeadlessHost* HeadlessApplication::host(HostWindowId window) noexcept {
     WindowEntry* found = entry(window);
-    if (found == nullptr) return nullptr;
+    if (found == nullptr) {
+        return nullptr;
+    }
     return (*found).host.get();
 }
 
 Window* HeadlessApplication::model(HostWindowId window) noexcept {
     WindowEntry* found = entry(window);
-    if (found == nullptr) return nullptr;
+    if (found == nullptr) {
+        return nullptr;
+    }
     return (*found).model.get();
 }
 
@@ -624,7 +694,9 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
     description.stable_id = source.stable_id;
     description.owner = owner;
     description.kind = kind;
-    if (popup.present()) description.transient = ((*popup.value())).kind;
+    if (popup.present()) {
+        description.transient = ((*popup.value())).kind;
+    }
     const HostWindowAdmission admission = windowing_.admit(description);
     if (!admission.status.accepted()) {
         result.status = admission.status;
@@ -644,14 +716,20 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         const HeadlessOpenFault fault = open_fault_;
         open_fault_ = HeadlessOpenFault::none;
         windowing_.retire(window.id);
-        if (fault == HeadlessOpenFault::refuse_and_keep) refused_models_.push_back(std::move(window.model));
+        if (fault == HeadlessOpenFault::refuse_and_keep) {
+            refused_models_.push_back(std::move(window.model));
+        }
         result.status.error = HostServiceError::backend_failure;
         return result;
     }
     // Before the session is bound (stage T5).
-    if (window.options.non_opaque) static_cast<void>((*window.model).declare_non_opaque());
+    if (window.options.non_opaque) {
+        static_cast<void>((*window.model).declare_non_opaque());
+    }
     window.host = std::make_unique<HeadlessHost>(*window.model);
-    if (refuse_popup_alpha_ && popup.present()) (*window.host).headless_services().refuse_backdrops();
+    if (refuse_popup_alpha_ && popup.present()) {
+        (*window.host).headless_services().refuse_backdrops();
+    }
     const HostDispatchResult attached = (*window.host).dispatch(
         HostAttachEvent{window.options.initial_size, 1.0}, next_timestamp());
     if (!attached.accepted()) {
@@ -672,7 +750,9 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         content = Rect{((*popup.value())).origin.x, ((*popup.value())).origin.y, window.options.initial_size.width,
                        window.options.initial_size.height};
     }
-    if (!owner.valid() && kind != HostWindowKind::primary) ++placements_;
+    if (!owner.valid() && kind != HostWindowKind::primary) {
+        ++placements_;
+    }
     windowing_.create_native(window.id, window.stable_id, content, window.options.minimum_size,
                              popup.absent(), source.outside_modality);
     {
@@ -733,20 +813,26 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
         // A floating window was created hidden: window_created shows it when
         // the policy lets it be on screen. Any other window is shown here.
         windowing_.window_created(admission.window, initially_visible);
-        if (!floating && initially_visible) show(admission.window, true);
+        if (!floating && initially_visible) {
+            show(admission.window, true);
+        }
     }
     result.window = handle;
     return result;
 }
 
 void HeadlessApplication::show(HostWindowId window, bool visible) {
-    if (entry(window) == nullptr) return;
+    if (entry(window) == nullptr) {
+        return;
+    }
     windowing_.set_native_visible(window, visible);
 }
 
 HostServiceStatus HeadlessApplication::resize(HostWindowId window, Size client_size) {
     const std::optional<Rect> content = windowing_.native_content(window);
-    if (!content.has_value()) return {HostServiceError::after_shutdown};
+    if (!content.has_value()) {
+        return {HostServiceError::after_shutdown};
+    }
     const Rect requested{(*content).x, (*content).y, client_size.width, client_size.height};
     const HostServiceStatus status = windowing_.request_frame(window, requested);
     return status;
@@ -755,7 +841,9 @@ HostServiceStatus HeadlessApplication::resize(HostWindowId window, Size client_s
 void HeadlessApplication::native_frame_changed(HostWindowId window, Rect old_content,
                                                Rect content) {
     WindowEntry* found = entry(window);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     if (old_content.width != content.width || old_content.height != content.height) {
         static_cast<void>((*(*found).host).dispatch(
             HostResizeEvent{{content.width, content.height}}, next_timestamp()));
@@ -780,19 +868,31 @@ void HeadlessApplication::simulate_user_close(HostWindowId window) {
 // reason, and an allowed close reports it as the closed event's.
 void HeadlessApplication::close_requested(HostWindowId window, HostCloseReason reason) {
     WindowEntry* found = entry(window);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     // A window under a modal one refuses the user's close, as a disabled
     // native window does.
-    if (windowing_.input_blocked(window)) return;
+    if (windowing_.input_blocked(window)) {
+        return;
+    }
     HostCloseRequest request{reason, false, (*found).options.hide_on_close};
-    if ((*found).options.closing) gui_forms::detail::call_out_held_relaying("headless.closing", (*found).options.closing, request);
+    if ((*found).options.closing) {
+        gui_forms::detail::call_out_held_relaying("headless.closing", (*found).options.closing, request);
+    }
     found = entry(window);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     request.hide_on_accept = (*found).options.hide_on_close;
     const HostDispatchResult result = (*(*found).host).dispatch(request, next_timestamp());
-    if (!result.accepted() || !result.close_allowed) return;
+    if (!result.accepted() || !result.close_allowed) {
+        return;
+    }
     found = entry(window);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     if ((*found).options.hide_on_close) {
         show(window, false);
         windowing_.report_hidden_on_close(window);
@@ -806,10 +906,14 @@ void HeadlessApplication::close_requested(HostWindowId window, HostCloseReason r
     // first, owned windows before their owners (reverse opening order).
     for (std::size_t index = entries_.size(); index > 0U; --index) {
         WindowEntry& other = *entries_[index - 1U];
-        if (!other.closed && other.id != window) close(other, HostCloseReason::application);
+        if (!other.closed && other.id != window) {
+            close(other, HostCloseReason::application);
+        }
     }
     WindowEntry* primary = entry(window);
-    if (primary != nullptr) close(*primary, reason);
+    if (primary != nullptr) {
+        close(*primary, reason);
+    }
 }
 
 bool HeadlessApplication::simulate_session_end() {
@@ -819,15 +923,23 @@ bool HeadlessApplication::simulate_session_end() {
     open.reserve(entries_.size());
     for (std::size_t index = entries_.size(); index > 0U; --index) {
         const WindowEntry& candidate = *entries_[index - 1U];
-        if (!candidate.closed) open.push_back(candidate.id);
+        if (!candidate.closed) {
+            open.push_back(candidate.id);
+        }
     }
     for (std::size_t index = 0U; index < open.size(); ++index) {
         WindowEntry* found = entry(open[index]);
-        if (found == nullptr) continue;
+        if (found == nullptr) {
+            continue;
+        }
         HostCloseRequest request{HostCloseReason::session_end, false, false};
-        if ((*found).options.closing) gui_forms::detail::call_out_held_relaying("headless.closing", (*found).options.closing, request);
+        if ((*found).options.closing) {
+            gui_forms::detail::call_out_held_relaying("headless.closing", (*found).options.closing, request);
+        }
         found = entry(open[index]);
-        if (found == nullptr) continue;
+        if (found == nullptr) {
+            continue;
+        }
         request.hide_on_accept = false;
         const HostDispatchResult result = (*(*found).host).dispatch(request, next_timestamp());
         if (result.accepted() && !result.close_allowed) {
@@ -837,7 +949,9 @@ bool HeadlessApplication::simulate_session_end() {
     }
     for (std::size_t index = 0U; index < open.size(); ++index) {
         WindowEntry* found = entry(open[index]);
-        if (found != nullptr) close(*found, HostCloseReason::session_end);
+        if (found != nullptr) {
+            close(*found, HostCloseReason::session_end);
+        }
     }
     return true;
 }
@@ -860,13 +974,17 @@ void HeadlessApplication::simulate_compositor_state(CompositorState state) {
     // count is read on every turn and closed windows are skipped.
     for (std::size_t index = 0; index < entries_.size(); ++index) {
         WindowEntry& window = *entries_[index];
-        if (window.closed || !window.host) continue;
+        if (window.closed || !window.host) {
+            continue;
+        }
         static_cast<void>((*window.host).dispatch(HostCompositorEvent{compositor_state_}, next_timestamp()));
     }
 }
 
 void HeadlessApplication::simulate_minimized(HostWindowId window, bool minimized) {
-    if (entry(window) == nullptr) return;
+    if (entry(window) == nullptr) {
+        return;
+    }
     std::ostringstream line;
     line << (minimized ? "minimize" : "restore") << " id=" << window.value;
     windowing_.note(line.str());
@@ -875,13 +993,17 @@ void HeadlessApplication::simulate_minimized(HostWindowId window, bool minimized
 
 HostServiceStatus HeadlessApplication::destroy(HostWindowId window) {
     WindowEntry* found = entry(window);
-    if (found == nullptr) return {HostServiceError::invalid_argument};
+    if (found == nullptr) {
+        return {HostServiceError::invalid_argument};
+    }
     close(*found, HostCloseReason::application);
     return {};
 }
 
 void HeadlessApplication::close(WindowEntry& window, HostCloseReason reason) {
-    if (window.closed) return;
+    if (window.closed) {
+        return;
+    }
     window.closed = true;
     static_cast<void>((*window.host).dispatch(HostClosedEvent{reason}, next_timestamp()));
     detail::ApplicationWindowState& state = *window.state;
@@ -892,12 +1014,16 @@ void HeadlessApplication::close(WindowEntry& window, HostCloseReason reason) {
     // The closed callback runs last, with the window gone from the table,
     // so it may open a replacement under the same stable id.
     const std::function<void()> closed = window.options.closed;
-    if (closed) gui_forms::detail::call_out_last_relaying("headless.closed", closed);
+    if (closed) {
+        gui_forms::detail::call_out_last_relaying("headless.closed", closed);
+    }
 }
 
 void HeadlessApplication::reclaim() {
     for (std::size_t index = entries_.size(); index > 0U; --index) {
-        if (!(*entries_[index - 1U]).closed) continue;
+        if (!(*entries_[index - 1U]).closed) {
+            continue;
+        }
         entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
     }
 }

@@ -144,7 +144,9 @@ private:
     void on_closing(DockDocumentClosing& closing) {
         std::string text = "Asked about ";
         for (std::size_t index = 0U; index < closing.documents.size(); ++index) {
-            if (index != 0U) text += ", ";
+            if (index != 0U) {
+                text += ", ";
+            }
             text += (*workspace_).panel_title(closing.documents[index]);
         }
         closing.cancel = (*document_.gallery_docking_keep).checked.read();
@@ -166,31 +168,43 @@ private:
 
     void on_save() {
         const DockLayoutWriteResult written = (*workspace_).save_layout();
-        if (!written) return;
+        if (!written) {
+            return;
+        }
         saved_ = written.text;
         (*document_.gallery_docking_restore).enabled = true;
         (*document_.gallery_docking_closing).text = "Layout saved";
     }
 
     void on_restore() {
-        if (saved_.empty()) return;
+        if (saved_.empty()) {
+            return;
+        }
         const DockRestoreResult result = (*workspace_).load_layout(saved_);
         report_restore(result);
     }
 
     void on_save_named() {
         const std::string name((*document_.gallery_docking_name).text.read());
-        if (name.empty()) return;
-        if (!(*workspace_).save_named_layout(name)) return;
+        if (name.empty()) {
+            return;
+        }
+        if (!(*workspace_).save_named_layout(name)) {
+            return;
+        }
         std::vector<std::string> names{};
-        for (const DockNamedLayout& layout : (*workspace_).named_layouts()) names.push_back(layout.name);
+        for (const DockNamedLayout& layout : (*workspace_).named_layouts()) {
+            names.push_back(layout.name);
+        }
         (*document_.gallery_docking_named).items = std::move(names);
     }
 
     void on_apply_named() {
         const stxlib::Optional<std::size_t> selected = (*document_.gallery_docking_named).selected_index();
         const std::span<const DockNamedLayout> layouts = (*workspace_).named_layouts();
-        if (selected.absent() || *selected.value() >= layouts.size()) return;
+        if (selected.absent() || *selected.value() >= layouts.size()) {
+            return;
+        }
         // The name is copied: the restore may not touch the list, but the
         // borrow would end with any change to it.
         const std::string name = layouts[*selected.value()].name;

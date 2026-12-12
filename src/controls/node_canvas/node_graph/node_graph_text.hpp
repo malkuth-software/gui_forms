@@ -19,9 +19,13 @@ namespace gui_forms::node_graph_text {
 }
 
 [[nodiscard]] inline bool valid_key(std::string_view key) noexcept {
-    if (key.empty() || key.size() > maximum_graph_key_bytes) return false;
+    if (key.empty() || key.size() > maximum_graph_key_bytes) {
+        return false;
+    }
     for (const char byte : key) {
-        if (!key_byte(byte)) return false;
+        if (!key_byte(byte)) {
+            return false;
+        }
     }
     return true;
 }
@@ -30,7 +34,9 @@ namespace gui_forms::node_graph_text {
 inline constexpr std::array<std::string_view, 4> field_words{"kind", "title", "bounds", "port"};
 
 [[nodiscard]] inline bool valid_property_name(std::string_view name) noexcept {
-    if (!valid_key(name)) return false;
+    if (!valid_key(name)) {
+        return false;
+    }
     const char first = name.front();
     const bool letter = (first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z');
     if (!letter) return false;

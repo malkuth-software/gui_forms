@@ -33,7 +33,9 @@ struct TrackBarTickFrequencyCapability {
     static void assign(TrackBarTickFrequencyCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.tick_frequency), incoming);
-        if (!capability.tick_frequency.replace(std::move(incoming))) return;
+        if (!capability.tick_frequency.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.tick_frequency));
     }
 };
@@ -46,7 +48,9 @@ struct TrackBarShowTicksCapability {
     static void assign(TrackBarShowTicksCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_ticks), incoming);
-        if (!capability.show_ticks.replace(std::move(incoming))) return;
+        if (!capability.show_ticks.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_ticks));
     }
 };
@@ -59,7 +63,9 @@ struct TrackBarVisualStyleChoiceCapability {
     static void assign(TrackBarVisualStyleChoiceCapability& capability, TrackBarVisualStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.visual_style), incoming);
-        if (!capability.visual_style.replace(std::move(incoming))) return;
+        if (!capability.visual_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.visual_style));
     }
 };
@@ -72,7 +78,9 @@ struct TrackBarThumbExtentCapability {
     static void assign(TrackBarThumbExtentCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.thumb_extent), incoming);
-        if (!capability.thumb_extent.replace(std::move(incoming))) return;
+        if (!capability.thumb_extent.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.thumb_extent));
     }
 };

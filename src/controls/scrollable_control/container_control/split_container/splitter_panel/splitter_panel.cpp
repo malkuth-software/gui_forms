@@ -23,7 +23,9 @@ SplitterPanel::SplitterPanel(StableId stable_id)
 }
 
 void SplitterPanel::on_paint(Painter& painter, Rect) {
-    if (background.read().alpha == 0U) return;
+    if (background.read().alpha == 0U) {
+        return;
+    }
     // The authored background is a flat ground on a fill (T4-1): the face
     // part.
     PartPaint ground;

@@ -52,7 +52,9 @@ public:
     explicit WakeIdleLiveSurface(const std::shared_ptr<LiveSurfaceIdleWake>& state) : state_(state) {}
     void operator()() const noexcept {
         const std::shared_ptr<LiveSurfaceIdleWake> state = state_.lock();
-        if (!state || !(*state).waiting.exchange(false, std::memory_order_acq_rel)) return;
+        if (!state || !(*state).waiting.exchange(false, std::memory_order_acq_rel)) {
+            return;
+        }
         // The handler re-arms the host's drain. It is the host's callback (set
         // only when non-empty), so its exception is a defect, reported and
         // stopped at the fail-fast gate (STXC A5, class (b)).
@@ -71,7 +73,9 @@ public:
         : listener_(std::move(listener)), content_tag_(content_tag) {}
     void operator()() const {
         const std::shared_ptr<LiveSurfacePairingListener> listener = listener_.lock();
-        if (!listener) return;
+        if (!listener) {
+            return;
+        }
         (*listener).live_surface_pairing_missed(content_tag_);
     }
 
@@ -89,7 +93,9 @@ public:
         : listener_(std::move(listener)) {}
     void operator()() const {
         const std::shared_ptr<LiveSurfacePairingListener> listener = listener_.lock();
-        if (!listener) return;
+        if (!listener) {
+            return;
+        }
         (*listener).live_surface_framebuffer_available();
     }
 
@@ -109,8 +115,12 @@ Rect live_change_in_window(const Rect damage,
                            const std::uint32_t surface_height,
                            const bool sampled_this_epoch,
                            const Rect destination) {
-    if (!sampled_this_epoch || surface_width == 0U || surface_height == 0U) return destination;
-    if (damage.empty()) return {};
+    if (!sampled_this_epoch || surface_width == 0U || surface_height == 0U) {
+        return destination;
+    }
+    if (damage.empty()) {
+        return {};
+    }
     const double width = static_cast<double>(surface_width);
     const double height = static_cast<double>(surface_height);
     const Rect widened = Rect::intersection(
@@ -128,7 +138,9 @@ Rect live_change_in_window(const Rect damage,
 void Window::notice_framebuffer_available() {
     for (const LiveSurfaceRegistrationMap::value_type& entry : live_surface_registrations_) {
         const LiveSurfaceRegistration& registration = entry.second;
-        if (registration.pairing_listener.expired()) continue;
+        if (registration.pairing_listener.expired()) {
+            continue;
+        }
         // Posted: the listener runs after the host's call, never inside it
         // (a closed dispatcher refuses the post).
         static_cast<void>(dispatcher().begin_invoke(detail::NoticeFramebufferAvailable(registration.pairing_listener)));
@@ -170,7 +182,9 @@ void Window::report_live_surface_shown(LiveSurface& surface, const std::uint64_t
 
 void Window::note_live_surface_presented(const LiveSurfacePresentation& presentation, const Rect presented) {
     InvalidationOverlay* const overlay = invalidation_overlay();
-    if (overlay == nullptr && !SurfaceRoot::invalidation_traced()) return;
+    if (overlay == nullptr && !SurfaceRoot::invalidation_traced()) {
+        return;
+    }
     InvalidationCause cause = InvalidationCause::live_surface;
     if (presentation.surface &&
         (*presentation.surface).snapshot().description.origin == LiveSurfaceOrigin::compatibility_paint) {
@@ -179,10 +193,16 @@ void Window::note_live_surface_presented(const LiveSurfacePresentation& presenta
     std::string_view source{};
     Control::Ptr control{};
     const LiveSurfaceRegistrationMap::const_iterator entry = live_surface_registrations_.find(presentation.control.value);
-    if (entry != live_surface_registrations_.end()) control = (*entry).second.control.lock();
-    if (control) source = (*control).stable_id().value();
+    if (entry != live_surface_registrations_.end()) {
+        control = (*entry).second.control.lock();
+    }
+    if (control) {
+        source = (*control).stable_id().value();
+    }
     trace_invalidation(cause, source, presented, "note_live_surface_presented");
-    if (overlay != nullptr) (*overlay).record(presented, cause, source, InvalidationClock::now());
+    if (overlay != nullptr) {
+        (*overlay).record(presented, cause, source, InvalidationClock::now());
+    }
 }
 
 bool Window::queue_live_surface_presentation(
@@ -219,10 +239,14 @@ bool Window::queue_live_surface_presentation(
 
 bool Window::withdraw_live_surface_presentation(const Control::Ptr& control,
                                                 const std::shared_ptr<LiveSurface>& surface) noexcept {
-    if (!check_access() || !control || !surface) return false;
+    if (!check_access() || !control || !surface) {
+        return false;
+    }
     const LiveSurfaceRegistrationMap::iterator entry =
         live_surface_registrations_.find((*control).runtime_id().value);
-    if (entry == live_surface_registrations_.end() || (*entry).second.surface != surface) return false;
+    if (entry == live_surface_registrations_.end() || (*entry).second.surface != surface) {
+        return false;
+    }
     // Erasing disconnects the registration's idle wake with it.
     live_surface_registrations_.erase(entry);
     return true;
@@ -231,10 +255,14 @@ bool Window::withdraw_live_surface_presentation(const Control::Ptr& control,
 bool Window::require_live_surface_content(const Control::Ptr& control,
                                           const std::uint64_t content_tag) {
     require_root_thread("live-surface content pairing");
-    if (!control) return false;
+    if (!control) {
+        return false;
+    }
     const LiveSurfaceRegistrationMap::iterator entry =
         live_surface_registrations_.find((*control).runtime_id().value);
-    if (entry == live_surface_registrations_.end()) return false;
+    if (entry == live_surface_registrations_.end()) {
+        return false;
+    }
     LiveSurfaceRegistration& registration = (*entry).second;
     if (content_tag > registration.required_content_tag) {
         registration.required_content_tag = content_tag;
@@ -245,10 +273,14 @@ bool Window::require_live_surface_content(const Control::Ptr& control,
 bool Window::set_live_surface_pairing_listener(const Control::Ptr& control,
                                                std::weak_ptr<LiveSurfacePairingListener> listener) {
     require_root_thread("live-surface pairing listener");
-    if (!control) return false;
+    if (!control) {
+        return false;
+    }
     const LiveSurfaceRegistrationMap::iterator entry =
         live_surface_registrations_.find((*control).runtime_id().value);
-    if (entry == live_surface_registrations_.end()) return false;
+    if (entry == live_surface_registrations_.end()) {
+        return false;
+    }
     // The previous listener is released after the swap.
     std::weak_ptr<LiveSurfacePairingListener> previous = std::move(listener);
     std::swap((*entry).second.pairing_listener, previous);
@@ -258,9 +290,12 @@ bool Window::set_live_surface_pairing_listener(const Control::Ptr& control,
 void Window::set_live_surface_idle_wake_handler(std::function<void()> wake) {
     require_root_thread("live-surface idle handler");
     std::shared_ptr<detail::LiveSurfaceIdleWake> replacement{};
-    if (wake) replacement = gui_forms::detail::make_library_shared<detail::LiveSurfaceIdleWake>(std::move(wake));
-    if (live_surface_idle_wake_)
+    if (wake) {
+        replacement = gui_forms::detail::make_library_shared<detail::LiveSurfaceIdleWake>(std::move(wake));
+    }
+    if (live_surface_idle_wake_) {
         (*live_surface_idle_wake_).waiting.store(false, std::memory_order_release);
+    }
     live_surface_idle_wake_ = std::move(replacement);
     for (LiveSurfaceRegistrationMap::value_type& entry : live_surface_registrations_) {
         LiveSurfaceRegistration& registration = entry.second;
@@ -274,9 +309,13 @@ void Window::set_live_surface_idle_wake_handler(std::function<void()> wake) {
 
 void Window::set_live_surface_idle_waiting(const bool waiting) {
     require_root_thread("live-surface idle handshake");
-    if (!live_surface_idle_wake_) return;
+    if (!live_surface_idle_wake_) {
+        return;
+    }
     (*live_surface_idle_wake_).waiting.store(waiting, std::memory_order_release);
-    if (!waiting) return;
+    if (!waiting) {
+        return;
+    }
     for (const LiveSurfaceRegistrationMap::value_type& entry : live_surface_registrations_) {
         const LiveSurfaceRegistration& registration = entry.second;
         const LiveSurfaceSnapshot snapshot = (*registration.surface).snapshot();
@@ -302,7 +341,9 @@ void Window::collect_visible_overlay_rectangles(
         const Rect bounds = Rect::intersection(
             absolute_bounds_of(*control),
             {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
-        if (!bounds.empty()) rectangles.push_back(bounds);
+        if (!bounds.empty()) {
+            rectangles.push_back(bounds);
+        }
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
         collect_visible_overlay_rectangles(child, rectangles);
@@ -346,12 +387,16 @@ void Window::collect_painted_above(const Control& live, std::vector<Rect>& recta
     for (Control::Ptr parent = live.parent(); parent; parent = (*parent).parent()) {
         bool after = false;
         for (const Control::Ptr& sibling : detail::ControlTreeAccess::children_(*parent)) {
-            if (!sibling) continue;
+            if (!sibling) {
+                continue;
+            }
             if (sibling.get() == branch) {
                 after = true;
                 continue;
             }
-            if (after) collect_painted_subtree(sibling, Rect{}, rectangles, controls);
+            if (after) {
+                collect_painted_subtree(sibling, Rect{}, rectangles, controls);
+            }
         }
         branch = parent.get();
     }
@@ -363,10 +408,14 @@ void Window::collect_painted_above(const Control& live, std::vector<Rect>& recta
 void Window::collect_overlay_attachment_cover(const Control& control, const Rect root_cover,
                                               std::vector<Rect>& rectangles) const {
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) || !(*child).visible.read()) continue;
+        if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) || !(*child).visible.read()) {
+            continue;
+        }
         const Rect cover = Rect::intersection(paint_damage_bounds_of(*child),
                                               {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
-        if (!cover.empty() && !root_cover.contains(cover)) rectangles.push_back(cover);
+        if (!cover.empty() && !root_cover.contains(cover)) {
+            rectangles.push_back(cover);
+        }
         collect_overlay_attachment_cover(*child, root_cover, rectangles);
     }
 }
@@ -402,7 +451,9 @@ std::vector<Rect> Window::subtract_rectangle(Rect source, Rect cover) {
          overlap.height},
     };
     for (const Rect& candidate : candidates) {
-        if (!candidate.empty()) fragments.push_back(candidate);
+        if (!candidate.empty()) {
+            fragments.push_back(candidate);
+        }
     }
     return fragments;
 }
@@ -411,7 +462,9 @@ std::vector<LiveSurfacePresentation>
 Window::take_live_surface_presentations(const bool include_unchanged,
                                         bool* const publication_changed) {
     require_root_thread("live-surface presentation drain");
-    if (publication_changed != nullptr) *publication_changed = false;
+    if (publication_changed != nullptr) {
+        *publication_changed = false;
+    }
     std::vector<LiveSurfacePresentation> result;
     result.reserve(live_surface_registrations_.size());
 
@@ -434,7 +487,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         overlay_cover_rectangles_.clear();
         collect_visible_overlay_rectangles(owned_root(), overlay_cover_rectangles_);
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : owned_overlays()) {
-            if (!overlay) continue;
+            if (!overlay) {
+                continue;
+            }
             const Control::Ptr overlay_root = (*overlay).overlay();
             if (!overlay_root || !(*overlay_root).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay_root, segment()) ||
                 !(*overlay_root).visible.read()) {
@@ -442,7 +497,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             }
             const Rect root_cover = Rect::intersection(paint_damage_bounds_of(*overlay_root),
                                                        {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
-            if (!root_cover.empty()) overlay_cover_rectangles_.push_back(root_cover);
+            if (!root_cover.empty()) {
+                overlay_cover_rectangles_.push_back(root_cover);
+            }
             collect_overlay_attachment_cover(*overlay_root, root_cover, overlay_cover_rectangles_);
             collect_visible_overlay_rectangles(overlay_root, overlay_cover_rectangles_);
         }
@@ -519,7 +576,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                 break;
             }
             clip = Rect::intersection(clip, absolute_child_viewport_of(*ancestor));
-            if ((*ancestor).shown_content_effect()) grouped = true;
+            if ((*ancestor).shown_content_effect()) {
+                grouped = true;
+            }
         }
         if (!valid || clip.empty()) {
             registration.placed = false;
@@ -568,7 +627,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             // Under a content effect the clip is covered whole, as by an
             // overlay: a new generation damages what it changed, and the
             // group draws it with the effect applied.
-            if (grouped) overlays.push_back(clip);
+            if (grouped) {
+                overlays.push_back(clip);
+            }
             std::vector<Rect> clips{clip};
             for (const Rect& overlay : overlays) {
                 std::vector<Rect> remaining;
@@ -579,7 +640,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                                      fragments.end());
                 }
                 clips = std::move(remaining);
-                if (clips.empty()) break;
+                if (clips.empty()) {
+                    break;
+                }
             }
             // live_drain_kept_up: the frames the producer published since
             // this drain last sampled the surface, beyond the one it takes
@@ -614,7 +677,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                 bool damaged = false;
                 for (std::size_t index = 0U; index < overlays.size() && !changed.empty(); ++index) {
                     const Rect beneath = Rect::intersection(overlays[index], changed);
-                    if (beneath.empty()) continue;
+                    if (beneath.empty()) {
+                        continue;
+                    }
                     std::optional<Rect> opaque{};
                     // Only the covers drawn above have a control: the clip a
                     // content effect appends after them (grouped) has none.
@@ -655,13 +720,17 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     if (covers_moved && !include_unchanged) {
                         for (const Rect& left : registration.placed_overlays) {
                             const Rect piece = Rect::intersection(left, visible_clip);
-                            if (piece.empty()) continue;
+                            if (piece.empty()) {
+                                continue;
+                            }
                             uncovered = uncovered.empty() ? piece : Rect::united(uncovered, piece);
                         }
                     }
                     // An unchanged frame whose covers moved is offered only
                     // where a cover left.
-                    if (same_generation && covers_moved && !include_unchanged && uncovered.empty()) continue;
+                    if (same_generation && covers_moved && !include_unchanged && uncovered.empty()) {
+                        continue;
+                    }
                     result.push_back(LiveSurfacePresentation{
                         (*control).runtime_id(), registration.surface,
                         destination, visible_clip, damage_limited, !content_behind, uncovered});

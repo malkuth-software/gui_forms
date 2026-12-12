@@ -104,7 +104,9 @@ std::uint32_t key_code_from_physical_key(std::uint32_t physical_key) noexcept {
 }
 
 std::uint32_t single_key_char(const std::string& text) noexcept {
-    if (text.empty() || text.size() > 4U) return 0U;
+    if (text.empty() || text.size() > 4U) {
+        return 0U;
+    }
     const unsigned char lead = static_cast<unsigned char>(text[0]);
     std::size_t length = 0U;
     std::uint32_t scalar = 0U;
@@ -123,15 +125,21 @@ std::uint32_t single_key_char(const std::string& text) noexcept {
     } else {
         return 0U;
     }
-    if (text.size() != length) return 0U;
+    if (text.size() != length) {
+        return 0U;
+    }
     for (std::size_t index = 1U; index < length; ++index) {
         const unsigned char continuation = static_cast<unsigned char>(text[index]);
-        if ((continuation & 0xC0U) != 0x80U) return 0U;
+        if ((continuation & 0xC0U) != 0x80U) {
+            return 0U;
+        }
         scalar = (scalar << 6U) | (continuation & 0x3FU);
     }
     // Overlong forms, surrogates and values past Unicode are not scalars.
     const std::array<std::uint32_t, 5> least{{0U, 0U, 0x80U, 0x800U, 0x10000U}};
-    if (scalar < least[length] || scalar > 0x10FFFFU || (scalar >= 0xD800U && scalar <= 0xDFFFU)) return 0U;
+    if (scalar < least[length] || scalar > 0x10FFFFU || (scalar >= 0xD800U && scalar <= 0xDFFFU)) {
+        return 0U;
+    }
     return scalar;
 }
 

@@ -50,7 +50,9 @@ enum class WordClass : std::uint8_t {
 }
 
 [[nodiscard]] inline WordClass word_class(char32_t value) noexcept {
-    if (unicode_spacing(value)) return WordClass::spacing;
+    if (unicode_spacing(value)) {
+        return WordClass::spacing;
+    }
     return unicode_punctuation_or_symbol(value)
         ? WordClass::punctuation : WordClass::word;
 }

@@ -26,7 +26,9 @@ struct FlowBreakCapability {
     static void assign(FlowBreakCapability& capability, const Control& child, bool value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(std::as_const(capability.flow_break), child, value);
-        if (!container.replace_flow_break(child, value)) return;
+        if (!container.replace_flow_break(child, value)) {
+            return;
+        }
         container.written(std::as_const(capability.flow_break), child);
     }
 

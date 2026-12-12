@@ -76,10 +76,14 @@ std::string environment(std::string_view name) {
     return std::string{};
 #else
     const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(name);
-    if (checked.failed()) return std::string{};
+    if (checked.failed()) {
+        return std::string{};
+    }
     const stxlib::OperationResult<stxlib::Utf8String> value =
         stxlib::read_variable(*checked.value(), stxlib::maximum_environment_bytes);
-    if (value.failed()) return std::string{};
+    if (value.failed()) {
+        return std::string{};
+    }
     std::string made = platform::standard_text_copy((*value.value()).view());
     return made;
 #endif
@@ -99,7 +103,9 @@ FileOutcome list_folder(std::string_view folder, bool recursive, std::size_t max
         return FileOutcome::missing;
     }
     stxlib::OperationResult<stxlib::Path> root_path = platform::stxlib_path(root);
-    if (root_path.failed()) return FileOutcome::failed;
+    if (root_path.failed()) {
+        return FileOutcome::failed;
+    }
     // One folder at a time (STXlib lists one level); the order does not
     // matter, since the entries are sorted at the end.
     std::vector<PendingFolder> pending;
@@ -124,18 +130,26 @@ FileOutcome list_folder(std::string_view folder, bool recursive, std::size_t max
         for (stxlib::usize index = 0; index < listing.count(); ++index) {
             const stxlib::PathText name = listing.name(index);
             const stxlib::OperationResult<stxlib::Path> name_path = stxlib::Path::parse_wtf8(name.data(), name.count());
-            if (name_path.failed()) return FileOutcome::failed;
+            if (name_path.failed()) {
+                return FileOutcome::failed;
+            }
             stxlib::OperationResult<stxlib::Path> entry_path = current.path.join(*name_path.value());
-            if (entry_path.failed()) return FileOutcome::failed;
+            if (entry_path.failed()) {
+                return FileOutcome::failed;
+            }
             FolderEntry entry{};
             entry.path = current.relative;
-            if (!entry.path.empty()) entry.path.push_back('/');
+            if (!entry.path.empty()) {
+                entry.path.push_back('/');
+            }
             entry.path.append(name.data(), static_cast<std::size_t>(name.count()));
             entry.kind = kind_of(listing.kind(index));
             if (entry.kind == EntryKind::file) {
                 const stxlib::OperationResult<stxlib::FileInformation> information =
                     stxlib::inspect(*entry_path.value(), stxlib::LinkMode::no_follow);
-                if (information.failed()) return FileOutcome::failed;
+                if (information.failed()) {
+                    return FileOutcome::failed;
+                }
                 entry.bytes = static_cast<std::uint64_t>((*information.value()).size);
             }
             if (recursive && entry.kind == EntryKind::folder) {
@@ -156,11 +170,17 @@ FileOutcome read_file(std::string_view path, std::size_t maximum_bytes, std::str
     // The name itself, not what a link names.
     const std::optional<stxlib::FileInformation> information =
         platform::file_information(file, stxlib::LinkMode::no_follow);
-    if (!information.has_value() || (*information).kind != stxlib::FileKind::regular) return FileOutcome::missing;
+    if (!information.has_value() || (*information).kind != stxlib::FileKind::regular) {
+        return FileOutcome::missing;
+    }
     const std::uint64_t size = (*information).size;
-    if (size > maximum_bytes) return FileOutcome::over_limit;
+    if (size > maximum_bytes) {
+        return FileOutcome::over_limit;
+    }
     stxlib::OperationResult<stxlib::File> opened = platform::open_file(file, stxlib::FileMode::read);
-    if (opened.failed()) return FileOutcome::failed;
+    if (opened.failed()) {
+        return FileOutcome::failed;
+    }
     stxlib::File& stream = *opened.value();
     bytes.resize(static_cast<std::size_t>(size));
     // A file that changed size while read is refused rather than cut.
@@ -181,10 +201,16 @@ FileOutcome read_named_file(std::string_view path, std::size_t maximum_bytes, st
     // Through links: a link to a regular file is read.
     const std::optional<stxlib::FileInformation> information =
         platform::file_information(file, stxlib::LinkMode::follow);
-    if (!information.has_value()) return FileOutcome::missing;
-    if ((*information).kind != stxlib::FileKind::regular) return FileOutcome::failed;
+    if (!information.has_value()) {
+        return FileOutcome::missing;
+    }
+    if ((*information).kind != stxlib::FileKind::regular) {
+        return FileOutcome::failed;
+    }
     stxlib::OperationResult<stxlib::File> opened = platform::open_file(file, stxlib::FileMode::read);
-    if (opened.failed()) return FileOutcome::failed;
+    if (opened.failed()) {
+        return FileOutcome::failed;
+    }
     stxlib::File& stream = *opened.value();
     while (true) {
         const std::size_t held = bytes.size();
@@ -204,11 +230,15 @@ FileOutcome read_named_file(std::string_view path, std::size_t maximum_bytes, st
                 bytes.clear();
                 return FileOutcome::failed;
             }
-            if (*got.value() == 0U) break;
+            if (*got.value() == 0U) {
+                break;
+            }
             read += static_cast<std::size_t>(*got.value());
         }
         bytes.resize(held + read);
-        if (read < block_bytes) break;
+        if (read < block_bytes) {
+            break;
+        }
     }
     if (bytes.size() > maximum_bytes) {
         bytes.clear();
@@ -219,7 +249,9 @@ FileOutcome read_named_file(std::string_view path, std::size_t maximum_bytes, st
 
 FileOutcome write_new_file(std::string_view path, std::string_view bytes) {
     const std::filesystem::path file = path_of(path);
-    if (!platform::create_directories(file.parent_path())) return FileOutcome::failed;
+    if (!platform::create_directories(file.parent_path())) {
+        return FileOutcome::failed;
+    }
     // Created only where nothing has the name, atomically, on every host
     // (FileMode::create_new: O_EXCL; CREATE_NEW).
     stxlib::OperationResult<stxlib::File> opened = platform::open_file(file, stxlib::FileMode::create_new);
@@ -232,13 +264,17 @@ FileOutcome write_new_file(std::string_view path, std::string_view bytes) {
                                              static_cast<stxlib::usize>(bytes.size()));
     const stxlib::OperationStatus written = stream.write_all(content);
     const stxlib::OperationStatus closed = stream.close();
-    if (written.failed() || closed.failed()) return FileOutcome::failed;
+    if (written.failed() || closed.failed()) {
+        return FileOutcome::failed;
+    }
     return FileOutcome::done;
 }
 
 std::string join_path(std::string_view folder, std::string_view relative) {
     std::string joined(folder);
-    if (!joined.empty() && joined.back() != '/') joined.push_back('/');
+    if (!joined.empty() && joined.back() != '/') {
+        joined.push_back('/');
+    }
     joined.append(relative);
     return joined;
 }
@@ -246,16 +282,22 @@ std::string join_path(std::string_view folder, std::string_view relative) {
 std::string program_configuration_folder(std::string_view program) {
 #if defined(__APPLE__)
     const std::string home = environment("HOME");
-    if (home.empty()) return std::string{};
+    if (home.empty()) {
+        return std::string{};
+    }
     std::string base = join_path(home, "Library/Application Support");
 #elif defined(_WIN32)
     std::string base = environment("APPDATA");
-    if (base.empty()) return std::string{};
+    if (base.empty()) {
+        return std::string{};
+    }
 #else
     std::string base = environment("XDG_CONFIG_HOME");
     if (base.empty()) {
         const std::string home = environment("HOME");
-        if (home.empty()) return std::string{};
+        if (home.empty()) {
+            return std::string{};
+        }
         base = join_path(home, ".config");
     }
 #endif
@@ -273,9 +315,13 @@ std::string environment_value(std::string_view name) {
 // when the host cannot say or the name is not Unicode text.
 std::string executable_path() {
     const stxlib::OperationResult<stxlib::Path> found = stxlib::current_executable();
-    if (found.failed()) return std::string{};
+    if (found.failed()) {
+        return std::string{};
+    }
     const stxlib::PathText text = (*found.value()).text();
-    if (!text.is_unicode()) return std::string{};
+    if (!text.is_unicode()) {
+        return std::string{};
+    }
     std::string path = platform::standard_text_copy(text.unicode());
     return path;
 }
@@ -287,7 +333,9 @@ std::string executable_path() {
 std::vector<std::string> process_arguments() {
     std::vector<std::string> arguments{};
     const stxlib::OperationResult<stxlib::ProcessArguments> read = stxlib::process_arguments();
-    if (read.failed()) return arguments;
+    if (read.failed()) {
+        return arguments;
+    }
     const stxlib::ProcessArguments& host = *read.value();
     // The program's own name (index 0) is not an argument.
     for (stxlib::usize index = 1; index < host.count(); ++index) {

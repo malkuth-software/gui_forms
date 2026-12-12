@@ -56,8 +56,12 @@ constexpr ControlAnatomy linear_gauge_anatomy{
 };
 
 Rect joined(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -99,7 +103,9 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
         placed.plot = Rect{0.0, top, length, thickness};
         const double filled = std::round(length * ratio_of(value.read()));
         placed.trace = Rect{0.0, top, filled, thickness};
-        if (band > 0.0) placed.ticks = Rect{0.0, top + thickness + tick_gap, length, tick_depth};
+        if (band > 0.0) {
+            placed.ticks = Rect{0.0, top + thickness + tick_gap, length, tick_depth};
+        }
         if (text.width > 0.0) {
             placed.caption = Rect{length + caption_gap, std::floor((size.height - text.height) * 0.5), text.width,
                                   text.height};
@@ -113,7 +119,9 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
     placed.plot = Rect{left, 0.0, thickness, length};
     const double filled = std::round(length * ratio_of(value.read()));
     placed.trace = Rect{left, length - filled, thickness, filled};
-    if (band > 0.0) placed.ticks = Rect{left + thickness + tick_gap, 0.0, tick_depth, length};
+    if (band > 0.0) {
+        placed.ticks = Rect{left + thickness + tick_gap, 0.0, tick_depth, length};
+    }
     if (text.height > 0.0) {
         placed.caption = Rect{std::floor((size.width - text.width) * 0.5), length + caption_gap, text.width,
                               text.height};
@@ -122,7 +130,9 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
 }
 
 Rect LinearGauge::placed_rect(const Placement& placed, Rect laid) noexcept {
-    if (!placed.mirrored) return laid;
+    if (!placed.mirrored) {
+        return laid;
+    }
     const Rect mirrored = horizontally_mirrored(laid, placed.frame);
     return mirrored;
 }
@@ -237,8 +247,12 @@ void LinearGauge::publish_part_geometry(std::span<PartGeometry> geometry) const 
     Rect alarms{};
     const double* low = low_alarm.read().value();
     const double* high = high_alarm.read().value();
-    if (low != nullptr && ratio_of(*low) > 0.0) alarms = joined(alarms, zone_between(placed, 0.0, ratio_of(*low)));
-    if (high != nullptr && ratio_of(*high) < 1.0) alarms = joined(alarms, zone_between(placed, ratio_of(*high), 1.0));
+    if (low != nullptr && ratio_of(*low) > 0.0) {
+        alarms = joined(alarms, zone_between(placed, 0.0, ratio_of(*low)));
+    }
+    if (high != nullptr && ratio_of(*high) < 1.0) {
+        alarms = joined(alarms, zone_between(placed, ratio_of(*high), 1.0));
+    }
     record.alarm_zone = PartGeometry::from_bounds(alarms);
     record.caption = PartGeometry::from_bounds(placed_rect(placed, placed.caption));
     // Drawn in the gauge's states; the alarm zone also invalid, the trace

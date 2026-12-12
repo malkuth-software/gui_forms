@@ -28,7 +28,9 @@ namespace gui_forms::detail {
                                                          const char* const what) {
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(entry, context);
     if (started.failed()) {
-        if ((*started.error()).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+        if ((*started.error()).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc();
+        }
         throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again), what);
     }
     stxlib::Thread thread = static_cast<stxlib::OperationResult<stxlib::Thread>&&>(started).take_value();
@@ -40,7 +42,9 @@ namespace gui_forms::detail {
 // was): it fails fast at "thread.join" (STXC-CPP-6), so the destructors that
 // join their worker stay noexcept (STXC A5, class (b)).
 inline void join_library_thread(stxlib::Thread& thread) noexcept {
-    if (!thread.identity().present()) return;
+    if (!thread.identity().present()) {
+        return;
+    }
     const stxlib::JoinResult joined = thread.join();
     if (joined == stxlib::JoinResult::self_join) {
         detail::fail_fast("thread.join", "a library thread cannot join itself");

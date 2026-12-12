@@ -55,7 +55,9 @@ void sample_gradient_ramp(const std::span<const GradientStop> stops, GradientRam
     namespace gradient = stx_skia::gradient;
     ramp.offsets.clear();
     ramp.samples.clear();
-    if (!valid_gradient_stops(stops)) return;
+    if (!valid_gradient_stops(stops)) {
+        return;
+    }
     ramp.offsets.resize(stops.size());
     ramp.samples.resize(gradient::ramp_sample_count(stops.size()));
     for (std::size_t index = 0U; index < stops.size(); ++index) {

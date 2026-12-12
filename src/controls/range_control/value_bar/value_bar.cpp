@@ -77,7 +77,9 @@ public:
 // change. A disabled or editing bar has nothing to scrub.
 bool ValueBarScrub::begin_scrub(ScrubRange& range) {
     ValueBar& bar = *bar_;
-    if (!bar.enabled.read() || bar.editing_) return false;
+    if (!bar.enabled.read() || bar.editing_) {
+        return false;
+    }
     start_ = bar.value.read();
     range.start = start_;
     range.minimum = bar.effective_soft_minimum();
@@ -103,9 +105,13 @@ void ValueBarScrub::end_scrub(ScrubEnd end, double value) {
     ValueBar& bar = *bar_;
     static_cast<void>(bar.set_value_from_input(value, RangeAction::thumb_position));
     bar.invalidate(Dirty::paint | Dirty::semantics);
-    if (end != ScrubEnd::committed) return;
+    if (end != ScrubEnd::committed) {
+        return;
+    }
     const double committed = bar.value.read();
-    if (committed != start_) gui_forms::detail::call_out_last(bar.value_committed_, committed);
+    if (committed != start_) {
+        gui_forms::detail::call_out_last(bar.value_committed_, committed);
+    }
 }
 
 // The value as the bar shows it, written without allocating.
@@ -142,8 +148,12 @@ void ValueBar::initialize_control_tree() {
 // the edit, since the focus has already gone.
 void ValueBar::EditorValidatingCallback::operator()(ControlValidationEvent&) const {
     const std::shared_ptr<ValueBar> bar = target.lock();
-    if (!bar || !(*bar).editing_ || (*bar).closing_) return;
-    if ((*bar).commit_editor_text(false)) return;
+    if (!bar || !(*bar).editing_ || (*bar).closing_) {
+        return;
+    }
+    if ((*bar).commit_editor_text(false)) {
+        return;
+    }
     (*bar).edit_defect_ = ValueTextDefect::none;
     (*bar).close_editor(false);
 }
@@ -177,7 +187,9 @@ double ValueBar::soft_proportion() const noexcept {
     const double high = effective_soft_maximum();
     const double current = value.read();
     const double span = high - low;
-    if (span <= 0.0) return current >= high ? 1.0 : 0.0;
+    if (span <= 0.0) {
+        return current >= high ? 1.0 : 0.0;
+    }
     const double proportion = std::clamp((current - low) / span, 0.0, 1.0);
     return proportion;
 }
@@ -199,28 +211,40 @@ std::string ValueBar::formatted_value() const {
 // unit.
 double ValueBar::scrub_rate_in_force() const noexcept {
     const double* authored = scrub_rate.read().value();
-    if (authored != nullptr) return *authored;
+    if (authored != nullptr) {
+        return *authored;
+    }
     const double span = effective_soft_maximum() - effective_soft_minimum();
-    if (span <= 0.0) return small_change.read() * scrub_fine_factor;
+    if (span <= 0.0) {
+        return small_change.read() * scrub_fine_factor;
+    }
     const double width = std::max(1.0, content_bounds().width);
     const double rate = span / width;
     return rate;
 }
 
 double ValueBar::key_step(Modifier modifiers) const noexcept {
-    if (has_modifier(modifiers, Modifier::control)) return large_change.read();
-    if (has_modifier(modifiers, Modifier::shift)) return small_change.read() * scrub_fine_factor;
+    if (has_modifier(modifiers, Modifier::control)) {
+        return large_change.read();
+    }
+    if (has_modifier(modifiers, Modifier::shift)) {
+        return small_change.read() * scrub_fine_factor;
+    }
     return small_change.read();
 }
 
 // -- user edits ---------------------------------------------------------------
 
 bool ValueBar::commit_value(double requested, RangeAction action) {
-    if (!std::isfinite(requested)) return false;
+    if (!std::isfinite(requested)) {
+        return false;
+    }
     const double before = value.read();
     static_cast<void>(set_value_from_input(requested, action));
     const double after = value.read();
-    if (after == before) return false;
+    if (after == before) {
+        return false;
+    }
     gui_forms::detail::call_out_last(value_committed_, after);
     return true;
 }
@@ -243,7 +267,9 @@ bool ValueBar::negate() {
 
 ValueTextDefect ValueBar::apply_text(std::string_view text) {
     const value_text::ValueTextResult parsed = value_text::parse_value_text(text, unit.read());
-    if (parsed.defect != ValueTextDefect::none) return parsed.defect;
+    if (parsed.defect != ValueTextDefect::none) {
+        return parsed.defect;
+    }
     static_cast<void>(commit_value(parsed.value, RangeAction::thumb_position));
     return ValueTextDefect::none;
 }
@@ -251,7 +277,9 @@ ValueTextDefect ValueBar::apply_text(std::string_view text) {
 bool ValueBar::copy_value() {
     Window* const host = window();
     HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
-    if (services == nullptr) return false;
+    if (services == nullptr) {
+        return false;
+    }
     const std::string text = formatted_value();
     const HostServiceStatus status = (*services).write_clipboard_text(text);
     return status.accepted();
@@ -260,9 +288,13 @@ bool ValueBar::copy_value() {
 bool ValueBar::paste_value() {
     Window* const host = window();
     HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
-    if (services == nullptr) return false;
+    if (services == nullptr) {
+        return false;
+    }
     const HostClipboardTextResult result = (*services).read_clipboard_text();
-    if (!result.status.accepted() || !result.has_text) return false;
+    if (!result.status.accepted() || !result.has_text) {
+        return false;
+    }
     const bool applied = apply_text(result.text_utf8) == ValueTextDefect::none;
     return applied;
 }
@@ -275,8 +307,12 @@ bool ValueBar::scrubbing() const noexcept {
 // -- the inline editor --------------------------------------------------------
 
 bool ValueBar::begin_edit() {
-    if (editing_) return true;
-    if (!enabled.read() || !editor_ || scrubbing()) return false;
+    if (editing_) {
+        return true;
+    }
+    if (!enabled.read() || !editor_ || scrubbing()) {
+        return false;
+    }
     editing_ = true;
     edit_defect_ = ValueTextDefect::none;
     opened_text_ = formatted_value();
@@ -288,7 +324,9 @@ bool ValueBar::begin_edit() {
         // breaker's O2r): nothing more is done to it then.
         const Control::Ptr lifetime = shared_from_this();
         static_cast<void>((*window()).request_focus(editor_));
-        if (!is_alive() || !editing_) return false;
+        if (!is_alive() || !editing_) {
+            return false;
+        }
     }
     (*editor_).select_all();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -301,7 +339,9 @@ bool ValueBar::commit_edit() {
 }
 
 bool ValueBar::commit_editor_text(bool restore_focus) {
-    if (!editing_ || !editor_) return false;
+    if (!editing_ || !editor_) {
+        return false;
+    }
     const std::string text = (*editor_).text.read();
     if (text == opened_text_) {
         edit_defect_ = ValueTextDefect::none;
@@ -322,7 +362,9 @@ bool ValueBar::commit_editor_text(bool restore_focus) {
 }
 
 void ValueBar::cancel_edit() {
-    if (!editing_) return;
+    if (!editing_) {
+        return;
+    }
     edit_defect_ = ValueTextDefect::none;
     close_editor(true);
 }
@@ -343,7 +385,9 @@ void ValueBar::close_editor(bool restore_focus) {
             return;
         }
     }
-    if (editor_) (*editor_).visible = false;
+    if (editor_) {
+        (*editor_).visible = false;
+    }
     closing_ = false;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -366,12 +410,16 @@ Size ValueBar::measure(Size available) {
 // commits or closes the edit and may drop the bar.
 void ValueBar::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     if ((*editor_).visible.read() != editing_) {
         const Control::Ptr lifetime = shared_from_this();
         const std::shared_ptr<TextBox> editor = editor_;
         (*editor).visible = editing_;
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     set_child_layout(editor_, content_bounds());
 }
@@ -382,11 +430,15 @@ Rect ValueBar::track_bounds() const noexcept {
 }
 
 Rect ValueBar::fill_bounds() const noexcept {
-    if (presentation.read() == ValueBarStyle::field) return {};
+    if (presentation.read() == ValueBarStyle::field) {
+        return {};
+    }
     Rect filled = track_bounds();
     const double width = filled.width * soft_proportion();
     // From the right edge under RightToLeft, as a progress bar fills.
-    if (effective_layout_direction() == LayoutDirection::right_to_left) filled.x += filled.width - width;
+    if (effective_layout_direction() == LayoutDirection::right_to_left) {
+        filled.x += filled.width - width;
+    }
     filled.width = width;
     return filled;
 }
@@ -400,7 +452,9 @@ Rect ValueBar::content_bounds() const noexcept {
 }
 
 Rect ValueBar::decrement_bounds() const noexcept {
-    if (presentation.read() != ValueBarStyle::field) return {};
+    if (presentation.read() != ValueBarStyle::field) {
+        return {};
+    }
     const Rect track = track_bounds();
     const Rect arrow{track.x, track.y, std::min(value_bar_arrow_width, track.width * 0.5), track.height};
     // The decrement arrow is at the minimum's end: the right under RightToLeft.
@@ -408,7 +462,9 @@ Rect ValueBar::decrement_bounds() const noexcept {
 }
 
 Rect ValueBar::increment_bounds() const noexcept {
-    if (presentation.read() != ValueBarStyle::field) return {};
+    if (presentation.read() != ValueBarStyle::field) {
+        return {};
+    }
     const Rect track = track_bounds();
     const double width = std::min(value_bar_arrow_width, track.width * 0.5);
     const Rect arrow{track.right() - width, track.y, width, track.height};
@@ -416,7 +472,9 @@ Rect ValueBar::increment_bounds() const noexcept {
 }
 
 Rect ValueBar::overrange_bounds() const noexcept {
-    if (presentation.read() != ValueBarStyle::fill || !overrange()) return {};
+    if (presentation.read() != ValueBarStyle::fill || !overrange()) {
+        return {};
+    }
     const Rect track = track_bounds();
     const double width = std::min(value_bar_overrange_width, track.width);
     const bool above = value.read() > effective_soft_maximum();
@@ -507,14 +565,18 @@ void ValueBar::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.region = PartGeometry::from_bounds(local_bounds());
     record.track = PartGeometry::from_bounds(track);
     record.fill = PartGeometry::from_bounds(fill_bounds());
-    if (!label.read().empty()) record.label = PartGeometry::from_bounds(content);
+    if (!label.read().empty()) {
+        record.label = PartGeometry::from_bounds(content);
+    }
     record.value = PartGeometry::from_bounds(content);
     record.decrement_arrow = PartGeometry::from_bounds(decrement_bounds());
     record.increment_arrow = PartGeometry::from_bounds(increment_bounds());
     record.decrement_glyph = PartGeometry::from_bounds(decrement_bounds());
     record.increment_glyph = PartGeometry::from_bounds(increment_bounds());
     record.overrange = PartGeometry::from_bounds(overrange_bounds());
-    if (edit_defect_ != ValueTextDefect::none) record.validation = PartGeometry::from_bounds(track);
+    if (edit_defect_ != ValueTextDefect::none) {
+        record.validation = PartGeometry::from_bounds(track);
+    }
     record.focus = PartGeometry::from_bounds(track);
     // Every part is drawn in the control's states, the fill selected and
     // the focus ring focus visible.
@@ -544,7 +606,9 @@ AnatomyStateSet ValueBar::anatomy_states() const {
         states.insert(AnatomyState::pressed);
         states.insert(AnatomyState::captured);
     }
-    if (edit_defect_ != ValueTextDefect::none) states.insert(AnatomyState::invalid);
+    if (edit_defect_ != ValueTextDefect::none) {
+        states.insert(AnatomyState::invalid);
+    }
     return states;
 }
 
@@ -567,7 +631,9 @@ Color ValueBar::over_fill_text_colour(AnatomyStateSet states) const {
     const ControlVisualContext context = part_visual_context(*this, states);
     const ResolvedControlRecipe label_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "label");
     const stxlib::Optional<Color> authored = label_recipe.recipe().fill_text;
-    if (authored.present()) return *authored.value();
+    if (authored.present()) {
+        return *authored.value();
+    }
     AnatomyStateSet fill_states = states;
     fill_states.insert(AnatomyState::selected);
     const ControlVisualContext fill_context = part_visual_context(*this, fill_states);
@@ -758,9 +824,13 @@ void ValueBar::on_mouse_wheel(MouseEventArgs& arguments) {
 // (a release without a drag is a click that begins editing). The scrub
 // gesture ignores a leave.
 void ValueBar::handle_mouse(MouseEventArgs& arguments) {
-    if (!enabled.read() || editing_ || !scrub_) return;
+    if (!enabled.read() || editing_ || !scrub_) {
+        return;
+    }
     if (arguments.action == PointerAction::wheel) {
-        if (!has_modifier(arguments.modifiers, Modifier::control) || arguments.wheel_delta.y == 0.0) return;
+        if (!has_modifier(arguments.modifiers, Modifier::control) || arguments.wheel_delta.y == 0.0) {
+            return;
+        }
         const double delta = arguments.wheel_delta.y > 0.0 ? small_change.read() : -small_change.read();
         static_cast<void>(step_by(delta));
         arguments.handled = true;
@@ -779,19 +849,27 @@ void ValueBar::handle_mouse(MouseEventArgs& arguments) {
             arguments.handled = true;
             return;
         }
-        if ((*scrub_).gesture.press(event, ScrubPointerLock::clamped)) arguments.handled = true;
+        if ((*scrub_).gesture.press(event, ScrubPointerLock::clamped)) {
+            arguments.handled = true;
+        }
         return;
     }
     const ScrubPointerResult result = (*scrub_).gesture.pointer(event);
-    if (result == ScrubPointerResult::ignored) return;
+    if (result == ScrubPointerResult::ignored) {
+        return;
+    }
     arguments.handled = true;
-    if (result == ScrubPointerResult::clicked) static_cast<void>(begin_edit());
+    if (result == ScrubPointerResult::clicked) {
+        static_cast<void>(begin_edit());
+    }
 }
 
 // The open editor's keys, seen before the editor: Enter and Tab commit,
 // Escape cancels.
 void ValueBar::on_key_preview(KeyEvent& event) {
-    if (!editing_ || event.action != KeyAction::down) return;
+    if (!editing_ || event.action != KeyAction::down) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::enter || event.physical_key == PhysicalKey::tab) {
         static_cast<void>(commit_edit());
         event.handled = true;
@@ -803,7 +881,9 @@ void ValueBar::on_key_preview(KeyEvent& event) {
 
 void ValueBar::on_key_down(KeyEventArgs& arguments) {
     RangeControl::on_key_down(arguments);
-    if (arguments.handled || !enabled.read() || editing_ || !scrub_) return;
+    if (arguments.handled || !enabled.read() || editing_ || !scrub_) {
+        return;
+    }
     // A keyboard scrub takes its keys first.
     if ((*scrub_).gesture.key(key_event_of(arguments, KeyAction::down))) {
         arguments.handled = true;
@@ -816,8 +896,11 @@ void ValueBar::on_key_down(KeyEventArgs& arguments) {
     // steps up.
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     std::uint32_t key = arguments.physical_key;
-    if (mirrored && key == PhysicalKey::left) key = PhysicalKey::right;
-    else if (mirrored && key == PhysicalKey::right) key = PhysicalKey::left;
+    if (mirrored && key == PhysicalKey::left) {
+        key = PhysicalKey::right;
+    } else if (mirrored && key == PhysicalKey::right) {
+        key = PhysicalKey::left;
+    }
     switch (key) {
     case PhysicalKey::enter:
     case PhysicalKey::f2:
@@ -849,21 +932,29 @@ void ValueBar::on_key_down(KeyEventArgs& arguments) {
     case PhysicalKey::minus:
     case PhysicalKey::keypad_minus:
         recognized = !control;
-        if (recognized) static_cast<void>(negate());
+        if (recognized) {
+            static_cast<void>(negate());
+        }
         break;
     case PhysicalKey::c:
         recognized = control;
-        if (recognized) static_cast<void>(copy_value());
+        if (recognized) {
+            static_cast<void>(copy_value());
+        }
         break;
     case PhysicalKey::v:
         recognized = control;
-        if (recognized) static_cast<void>(paste_value());
+        if (recognized) {
+            static_cast<void>(paste_value());
+        }
         break;
     default:
         recognized = false;
         break;
     }
-    if (recognized) arguments.handled = true;
+    if (recognized) {
+        arguments.handled = true;
+    }
 }
 
 void ValueBar::on_focus_changed(bool focused) {
@@ -872,7 +963,9 @@ void ValueBar::on_focus_changed(bool focused) {
 }
 
 bool ValueBar::begin_keyboard_drag() {
-    if (!enabled.read() || editing_ || !scrub_) return false;
+    if (!enabled.read() || editing_ || !scrub_) {
+        return false;
+    }
     const bool started = (*scrub_).gesture.begin_keyboard();
     return started;
 }
@@ -1117,7 +1210,9 @@ std::span<const PropertyEntry> ValueBar::property_table() const noexcept {
 void ValueBar::prepare_write(const decltype(soft_minimum)&, stxlib::Optional<double>& incoming) {
     require_mutable();
     const double* incoming_value = incoming.value();
-    if (incoming_value != nullptr) require_finite(*incoming_value, "soft minimum must be finite");
+    if (incoming_value != nullptr) {
+        require_finite(*incoming_value, "soft minimum must be finite");
+    }
 }
 
 void ValueBar::written(const decltype(soft_minimum)&) {
@@ -1127,7 +1222,9 @@ void ValueBar::written(const decltype(soft_minimum)&) {
 void ValueBar::prepare_write(const decltype(soft_maximum)&, stxlib::Optional<double>& incoming) {
     require_mutable();
     const double* incoming_value = incoming.value();
-    if (incoming_value != nullptr) require_finite(*incoming_value, "soft maximum must be finite");
+    if (incoming_value != nullptr) {
+        require_finite(*incoming_value, "soft maximum must be finite");
+    }
 }
 
 void ValueBar::written(const decltype(soft_maximum)&) {
@@ -1139,7 +1236,9 @@ void ValueBar::prepare_write(const decltype(snap_step)&, stxlib::Optional<double
     const double* incoming_value = incoming.value();
     if (incoming_value != nullptr) {
         require_finite(*incoming_value, "snap step must be finite");
-        if (*incoming_value <= 0.0) throw std::invalid_argument("snap step must be positive");
+        if (*incoming_value <= 0.0) {
+            throw std::invalid_argument("snap step must be positive");
+        }
     }
 }
 
@@ -1196,7 +1295,9 @@ void ValueBar::prepare_write(const decltype(scrub_rate)&, stxlib::Optional<doubl
     const double* incoming_value = incoming.value();
     if (incoming_value != nullptr) {
         require_finite(*incoming_value, "scrub rate must be finite");
-        if (*incoming_value <= 0.0) throw std::invalid_argument("scrub rate must be positive");
+        if (*incoming_value <= 0.0) {
+            throw std::invalid_argument("scrub rate must be positive");
+        }
     }
 }
 

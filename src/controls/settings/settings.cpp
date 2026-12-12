@@ -119,10 +119,14 @@ constexpr std::string_view conflict_action = "Use mine";
 
 // 1 to 40 bytes of a-z, 0-9, '_' and '-'.
 [[nodiscard]] bool valid_name(const std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_name_bytes) return false;
+    if (name.empty() || name.size() > maximum_name_bytes) {
+        return false;
+    }
     for (const char c : name) {
         const bool accepted = lower_letter(c) || digit(c) || c == '_' || c == '-';
-        if (!accepted) return false;
+        if (!accepted) {
+            return false;
+        }
     }
     return true;
 }
@@ -130,21 +134,29 @@ constexpr std::string_view conflict_action = "Use mine";
 // stxlib::settings' identity rule: 3 to 128 bytes of a-z, 0-9, '-' and '.',
 // in at least three non-empty parts.
 [[nodiscard]] bool valid_identity(const std::string_view identity) noexcept {
-    if (identity.size() < 3U || identity.size() > stxlib::settings::maximum_identity_bytes) return false;
+    if (identity.size() < 3U || identity.size() > stxlib::settings::maximum_identity_bytes) {
+        return false;
+    }
     std::size_t parts = 0;
     std::size_t part_bytes = 0;
     for (const char c : identity) {
         if (c == '.') {
-            if (part_bytes == 0U) return false;
+            if (part_bytes == 0U) {
+                return false;
+            }
             ++parts;
             part_bytes = 0;
             continue;
         }
         const bool accepted = lower_letter(c) || digit(c) || c == '-';
-        if (!accepted) return false;
+        if (!accepted) {
+            return false;
+        }
         ++part_bytes;
     }
-    if (part_bytes == 0U) return false;
+    if (part_bytes == 0U) {
+        return false;
+    }
     ++parts;
     const bool result = parts >= 3U;
     return result;
@@ -192,7 +204,9 @@ stxlib::TextView checked_view(const std::string&& text) = delete;
 [[nodiscard]] stxlib::OperationStatus set_checked_text(stxlib::settings::Store& store, const stxlib::TextView key,
                                                        const std::string_view text) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(text);
-    if (checked.failed()) return stxlib::OperationStatus::failure(*checked.error());
+    if (checked.failed()) {
+        return stxlib::OperationStatus::failure(*checked.error());
+    }
     const stxlib::OperationStatus result = store.set_text(key, *checked.value());
     return result;
 }
@@ -204,18 +218,26 @@ stxlib::TextView checked_view(const std::string&& text) = delete;
 }
 
 [[nodiscard]] bool parse_real(const std::string_view text, double& value) noexcept {
-    if (text.empty()) return false;
+    if (text.empty()) {
+        return false;
+    }
     const stxlib::text::Parsed<double> parsed = stxlib::text::parse_double(slice_view(text));
-    if (!parsed.succeeded()) return false;
+    if (!parsed.succeeded()) {
+        return false;
+    }
     value = *parsed.value();
     const bool result = std::isfinite(value);
     return result;
 }
 
 [[nodiscard]] bool parse_count(const std::string_view text, std::size_t& value) noexcept {
-    if (text.empty()) return false;
+    if (text.empty()) {
+        return false;
+    }
     const stxlib::text::Parsed<stxlib::u64> parsed = stxlib::text::parse_unsigned(slice_view(text));
-    if (!parsed.succeeded()) return false;
+    if (!parsed.succeeded()) {
+        return false;
+    }
     value = static_cast<std::size_t>(*parsed.value());
     return true;
 }
@@ -234,7 +256,9 @@ stxlib::TextView checked_view(const std::string&& text) = delete;
 
 // The next field up to a single space, advancing past it; false at the end.
 [[nodiscard]] bool next_field(std::string_view& rest, std::string_view& field) noexcept {
-    if (rest.empty()) return false;
+    if (rest.empty()) {
+        return false;
+    }
     const std::size_t space = rest.find(' ');
     if (space == std::string_view::npos) {
         field = rest;
@@ -303,10 +327,18 @@ struct DisplayOrder final {
     std::string_view display{};
     std::string_view visible{};
     std::string_view width{};
-    if (!next_field(rest, display) || !next_field(rest, visible) || !next_field(rest, width)) return false;
-    if (rest.empty() || !parse_count(display, entry.display) || !parse_real(width, entry.width)) return false;
-    if (visible != "0" && visible != "1") return false;
-    if (entry.width < 0.0) return false;
+    if (!next_field(rest, display) || !next_field(rest, visible) || !next_field(rest, width)) {
+        return false;
+    }
+    if (rest.empty() || !parse_count(display, entry.display) || !parse_real(width, entry.width)) {
+        return false;
+    }
+    if (visible != "0" && visible != "1") {
+        return false;
+    }
+    if (entry.width < 0.0) {
+        return false;
+    }
     entry.visible = visible == "1";
     entry.name = rest;
     return true;
@@ -319,7 +351,9 @@ struct DisplayOrder final {
     }
     std::string_view rest = value;
     std::string_view direction{};
-    if (!next_field(rest, direction) || rest.empty()) return false;
+    if (!next_field(rest, direction) || rest.empty()) {
+        return false;
+    }
     if (direction == "ascending") {
         entries.sort = DataGridViewSortDirection::ascending;
     } else if (direction == "descending") {
@@ -339,21 +373,31 @@ struct DisplayOrder final {
         const std::string_view line = end == std::string_view::npos ? rest : rest.substr(0, end);
         rest = end == std::string_view::npos ? std::string_view() : rest.substr(end + 1U);
         if (header) {
-            if (line != grid_header) return false;
+            if (line != grid_header) {
+                return false;
+            }
             header = false;
             continue;
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         const std::size_t equals = line.find('=');
-        if (equals == std::string_view::npos) return false;
+        if (equals == std::string_view::npos) {
+            return false;
+        }
         const std::string_view key = line.substr(0, equals);
         const std::string_view value = line.substr(equals + 1U);
         if (key == "column") {
             GridColumnEntry entry{};
-            if (!parse_column_line(value, entry)) return false;
+            if (!parse_column_line(value, entry)) {
+                return false;
+            }
             entries.columns.push_back(entry);
         } else if (key == "sort") {
-            if (!parse_sort_line(value, entries)) return false;
+            if (!parse_sort_line(value, entries)) {
+                return false;
+            }
         }
         // Other keys are a later version's: skipped.
     }
@@ -387,12 +431,18 @@ struct DisplayOrder final {
         const std::size_t slash = rest.find('/');
         const std::string_view segment = slash == std::string_view::npos ? rest : rest.substr(0, slash);
         rest = slash == std::string_view::npos ? std::string_view() : rest.substr(slash + 1U);
-        if (segment.empty() || segment == ".") continue;
-        if (!first) result.push_back('/');
+        if (segment.empty() || segment == ".") {
+            continue;
+        }
+        if (!first) {
+            result.push_back('/');
+        }
         result.append(segment);
         first = false;
     }
-    if (drive) std::transform(result.begin(), result.end(), result.begin(), ascii_lower);
+    if (drive) {
+        std::transform(result.begin(), result.end(), result.begin(), ascii_lower);
+    }
     return result;
 }
 
@@ -435,7 +485,9 @@ using detail::SettingsState;
                                         const std::string_view name) noexcept {
     for (stxlib::usize index = 0; index < plan.kept.count(); ++index) {
         const KeptName& kept = plan.kept[index];
-        if (kept.kind == kind && platform::standard_text(kept.name.view()) == name) return &kept;
+        if (kept.kind == kind && platform::standard_text(kept.name.view()) == name) {
+            return &kept;
+        }
     }
     return nullptr;
 }
@@ -465,7 +517,9 @@ using detail::SettingsState;
 
 // A list index past the count is the program's defect (settings.hpp).
 void require_index(const std::size_t index, const std::size_t count, const stxlib::Operation site) noexcept {
-    if (index >= count) gui_forms::fail_fast(site, "gui_forms::Settings: a list index past the list's count");
+    if (index >= count) {
+        gui_forms::fail_fast(site, "gui_forms::Settings: a list index past the list's count");
+    }
 }
 
 [[nodiscard]] stxlib::settings::Store& store_of(SettingsState& state, const Kind kind) noexcept {
@@ -490,9 +544,13 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
     case Kind::recent: added = schema.add_text_list(key_view(key), recent_path_bytes, maximum); break;
     case Kind::bookmarks: added = schema.add_text_list(key_view(key), bookmark_bytes, maximum); break;
     }
-    if (added.failed()) return added;
+    if (added.failed()) {
+        return added;
+    }
     stxlib::OperationResult<stxlib::Utf8String> copied = platform::stxlib_text_copy(name);
-    if (copied.failed()) return stxlib::OperationStatus::failure(*copied.error());
+    if (copied.failed()) {
+        return stxlib::OperationStatus::failure(*copied.error());
+    }
     KeptName kept{};
     kept.kind = kind;
     kept.name = std::move(copied).take_value();
@@ -504,9 +562,13 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
 [[nodiscard]] stxlib::OperationStatus save_state(SettingsState& state) noexcept {
     stxlib::OperationStatus result = stxlib::OperationStatus::success();
     for (stxlib::settings::Store& store : state.stores) {
-        if (!store.changed()) continue;
+        if (!store.changed()) {
+            continue;
+        }
         const stxlib::OperationResult<stxlib::settings::SaveOutcome> saved = store.save();
-        if (saved.failed() && result.succeeded()) result = stxlib::OperationStatus::failure(*saved.error());
+        if (saved.failed() && result.succeeded()) {
+            result = stxlib::OperationStatus::failure(*saved.error());
+        }
     }
     return result;
 }
@@ -518,7 +580,9 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
         state.stores[0].reload_if_changed(), state.stores[1].reload_if_changed(), state.stores[2].reload_if_changed()};
     for (const stxlib::OperationResult<bool>& result : results) {
         if (result.failed()) {
-            if (first == nullptr) first = result.error();
+            if (first == nullptr) {
+                first = result.error();
+            }
             continue;
         }
         if (*result.value()) adopted = true;
@@ -529,7 +593,9 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
 
 [[nodiscard]] std::size_t conflicts_of(const SettingsState& state) noexcept {
     std::size_t result = 0;
-    for (const stxlib::settings::Store& store : state.stores) result += store.conflict_count();
+    for (const stxlib::settings::Store& store : state.stores) {
+        result += store.conflict_count();
+    }
     return result;
 }
 
@@ -538,9 +604,13 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
     const std::size_t count = store.conflict_count();
     for (std::size_t round = 0; round < count && store.conflict_count() > 0U; ++round) {
         stxlib::OperationResult<stxlib::Utf8String> key = stxlib::Utf8String::copy_of(store.conflict_key(0));
-        if (key.failed()) return stxlib::OperationStatus::failure(*key.error());
+        if (key.failed()) {
+            return stxlib::OperationStatus::failure(*key.error());
+        }
         const stxlib::OperationStatus resolved = store.resolve((*key.value()).view(), resolution);
-        if (resolved.failed()) return resolved;
+        if (resolved.failed()) {
+            return resolved;
+        }
     }
     return stxlib::OperationStatus::success();
 }
@@ -567,7 +637,9 @@ public:
     explicit SettingsFollower(SettingsState* state) noexcept : state_(state) {}
 
     void on_active_changed(const bool active) {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         const stxlib::OperationResult<bool> reloaded = reload_state(*state_);
         static_cast<void>(reloaded);
     }
@@ -643,7 +715,9 @@ WindowPlacement fit_window_placement(const WindowPlacement& placement, const std
 }
 
 WindowPlacementState placement_state_of(const FormWindowState state, const bool full_screen) noexcept {
-    if (full_screen) return WindowPlacementState::full_screen;
+    if (full_screen) {
+        return WindowPlacementState::full_screen;
+    }
     const WindowPlacementState result =
         state == FormWindowState::maximized ? WindowPlacementState::maximized : WindowPlacementState::normal;
     return result;
@@ -657,7 +731,9 @@ std::string grid_layout_text(const DataGridView& grid) {
     const std::span<const DataGridViewColumn> columns = grid.columns();
     for (std::size_t index = 0; index < columns.size(); ++index) {
         const DataGridViewColumn& column = columns[index];
-        if (column.name.empty() || !line_free(column.name)) continue;
+        if (column.name.empty() || !line_free(column.name)) {
+            continue;
+        }
         text.append("column=");
         text.append(count_text(grid.column_display_index(index).value));
         text.append(column.visible ? " 1 " : " 0 ");
@@ -682,12 +758,16 @@ std::string grid_layout_text(const DataGridView& grid) {
 
 bool apply_grid_layout(DataGridView& grid, const std::string_view text) {
     GridLayoutEntries entries{};
-    if (!parse_grid_layout(text, entries)) return false;
+    if (!parse_grid_layout(text, entries)) {
+        return false;
+    }
     const std::size_t column_count = grid.columns().size();
     std::stable_sort(entries.columns.begin(), entries.columns.end(), DisplayOrder{});
     for (const GridColumnEntry& entry : entries.columns) {
         const stxlib::Optional<std::size_t> found = grid.column_index(entry.name);
-        if (!found.present()) continue;
+        if (!found.present()) {
+            continue;
+        }
         const std::size_t column = *found.value();
         const double minimum = grid.columns()[column].minimum_width;
         grid.set_column_width(column, std::max(entry.width, minimum));
@@ -695,7 +775,9 @@ bool apply_grid_layout(DataGridView& grid, const std::string_view text) {
     }
     for (const GridColumnEntry& entry : entries.columns) {
         const stxlib::Optional<std::size_t> found = grid.column_index(entry.name);
-        if (!found.present() || column_count == 0U) continue;
+        if (!found.present() || column_count == 0U) {
+            continue;
+        }
         const std::size_t target = std::min(entry.display, column_count - 1U);
         grid.set_column_display_index(*found.value(), DataGridViewDisplayIndex{target});
     }
@@ -720,19 +802,29 @@ stxlib::OperationResult<SettingsPlan> SettingsPlan::create(const std::string_vie
         return stxlib::OperationResult<SettingsPlan>::failure(plan_refusal(stxlib::HostCode::invalid_value));
     }
     stxlib::OperationResult<stxlib::Unique<SettingsPlanState>> made = stxlib::Unique<SettingsPlanState>::make();
-    if (made.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*made.error());
+    if (made.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*made.error());
+    }
     stxlib::Unique<SettingsPlanState> state = std::move(made).take_value();
     SettingsPlanState& plan = *state;
     stxlib::OperationResult<stxlib::Utf8String> named = platform::stxlib_text_copy(identity);
-    if (named.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*named.error());
+    if (named.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*named.error());
+    }
     plan.identity = std::move(named).take_value();
     stxlib::OperationResult<stxlib::settings::Schema> preferences =
         stxlib::settings::Schema::create("preferences", preferences_version);
     stxlib::OperationResult<stxlib::settings::Schema> layout = stxlib::settings::Schema::create("layout", 1);
     stxlib::OperationResult<stxlib::settings::Schema> recent = stxlib::settings::Schema::create("recent", 1);
-    if (preferences.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*preferences.error());
-    if (layout.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*layout.error());
-    if (recent.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*recent.error());
+    if (preferences.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*preferences.error());
+    }
+    if (layout.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*layout.error());
+    }
+    if (recent.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*recent.error());
+    }
     plan.schemas[preferences_part] = std::move(preferences).take_value();
     plan.schemas[layout_part] = std::move(layout).take_value();
     plan.schemas[recent_part] = std::move(recent).take_value();
@@ -740,8 +832,12 @@ stxlib::OperationResult<SettingsPlan> SettingsPlan::create(const std::string_vie
     const stxlib::OperationStatus layout_limit =
         plan.schemas[layout_part].set_file_limit(stxlib::settings::largest_file_limit);
     const stxlib::OperationStatus recent_limit = plan.schemas[recent_part].set_file_limit(recent_file_limit);
-    if (layout_limit.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*layout_limit.error());
-    if (recent_limit.failed()) return stxlib::OperationResult<SettingsPlan>::failure(*recent_limit.error());
+    if (layout_limit.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*layout_limit.error());
+    }
+    if (recent_limit.failed()) {
+        return stxlib::OperationResult<SettingsPlan>::failure(*recent_limit.error());
+    }
     SettingsPlan result{};
     result.state_ = std::move(state);
     return stxlib::OperationResult<SettingsPlan>::success(std::move(result));
@@ -810,9 +906,13 @@ Settings& Settings::operator=(Settings&&) noexcept = default;
 Settings::~Settings() = default;
 
 stxlib::OperationResult<Settings> Settings::open(SettingsPlan&& plan) noexcept {
-    if (!plan.state_.present()) return refused_open();
+    if (!plan.state_.present()) {
+        return refused_open();
+    }
     stxlib::OperationResult<stxlib::Unique<SettingsState>> made = stxlib::Unique<SettingsState>::make();
-    if (made.failed()) return stxlib::OperationResult<Settings>::failure(*made.error());
+    if (made.failed()) {
+        return stxlib::OperationResult<Settings>::failure(*made.error());
+    }
     stxlib::Unique<SettingsState> state = std::move(made).take_value();
     (*state).plan = std::move(plan.state_);
     const SettingsPlanState& kept = *(*state).plan;
@@ -822,7 +922,9 @@ stxlib::OperationResult<Settings> Settings::open(SettingsPlan&& plan) noexcept {
     for (std::size_t part = 0; part < part_count; ++part) {
         stxlib::OperationResult<stxlib::settings::Store> opened =
             stxlib::settings::Store::open(kept.identity.view(), placements[part], kept.schemas[part]);
-        if (opened.failed()) return stxlib::OperationResult<Settings>::failure(*opened.error());
+        if (opened.failed()) {
+            return stxlib::OperationResult<Settings>::failure(*opened.error());
+        }
         (*state).stores[part] = std::move(opened).take_value();
     }
     Settings result{};
@@ -832,13 +934,21 @@ stxlib::OperationResult<Settings> Settings::open(SettingsPlan&& plan) noexcept {
 
 stxlib::OperationResult<Settings> Settings::open_in(SettingsPlan&& plan, const stxlib::Path& roaming,
                                                     const stxlib::Path& local) noexcept {
-    if (!plan.state_.present()) return refused_open();
+    if (!plan.state_.present()) {
+        return refused_open();
+    }
     stxlib::OperationResult<stxlib::Unique<SettingsState>> made = stxlib::Unique<SettingsState>::make();
-    if (made.failed()) return stxlib::OperationResult<Settings>::failure(*made.error());
+    if (made.failed()) {
+        return stxlib::OperationResult<Settings>::failure(*made.error());
+    }
     const stxlib::OperationStatus roaming_made = stxlib::create_directories(roaming);
-    if (roaming_made.failed()) return stxlib::OperationResult<Settings>::failure(*roaming_made.error());
+    if (roaming_made.failed()) {
+        return stxlib::OperationResult<Settings>::failure(*roaming_made.error());
+    }
     const stxlib::OperationStatus local_made = stxlib::create_directories(local);
-    if (local_made.failed()) return stxlib::OperationResult<Settings>::failure(*local_made.error());
+    if (local_made.failed()) {
+        return stxlib::OperationResult<Settings>::failure(*local_made.error());
+    }
     stxlib::Unique<SettingsState> state = std::move(made).take_value();
     (*state).plan = std::move(plan.state_);
     const SettingsPlanState& kept = *(*state).plan;
@@ -846,7 +956,9 @@ stxlib::OperationResult<Settings> Settings::open_in(SettingsPlan&& plan, const s
     for (std::size_t part = 0; part < part_count; ++part) {
         stxlib::OperationResult<stxlib::settings::Store> opened =
             stxlib::settings::Store::open_in(*directories[part], kept.schemas[part]);
-        if (opened.failed()) return stxlib::OperationResult<Settings>::failure(*opened.error());
+        if (opened.failed()) {
+            return stxlib::OperationResult<Settings>::failure(*opened.error());
+        }
         (*state).stores[part] = std::move(opened).take_value();
     }
     Settings result{};
@@ -862,7 +974,9 @@ stxlib::settings::Store& Settings::preferences() & noexcept {
 stxlib::Optional<WindowPlacement> Settings::window_placement(const std::string_view name) const {
     const KeyText key = declared_key(*state_, Kind::window, name);
     const stxlib::TextView text = store_of(*state_, Kind::window).text(key_view(key));
-    if (text.empty()) return stxlib::Optional<WindowPlacement>::none();
+    if (text.empty()) {
+        return stxlib::Optional<WindowPlacement>::none();
+    }
     stxlib::Optional<WindowPlacement> result = parse_window_placement(platform::standard_text(text));
     return result;
 }
@@ -888,7 +1002,9 @@ stxlib::OperationStatus Settings::keep_grid_layout(const std::string_view name, 
 bool Settings::restore_grid_layout(const std::string_view name, DataGridView& grid) const {
     const KeyText key = declared_key(*state_, Kind::grid, name);
     const stxlib::TextView text = store_of(*state_, Kind::grid).text(key_view(key));
-    if (text.empty()) return false;
+    if (text.empty()) {
+        return false;
+    }
     const bool result = apply_grid_layout(grid, platform::standard_text(text));
     return result;
 }
@@ -907,7 +1023,9 @@ DockRestoreResult Settings::restore_dock_layout(const std::string_view name, Doc
                                                 const DockRestoreOptions& options) const {
     const KeyText key = declared_key(*state_, Kind::dock, name);
     const stxlib::TextView text = store_of(*state_, Kind::dock).text(key_view(key));
-    if (text.empty()) return DockRestoreResult{};
+    if (text.empty()) {
+        return DockRestoreResult{};
+    }
     DockRestoreResult result = workspace.load_layout(platform::standard_text(text), options);
     return result;
 }
@@ -925,7 +1043,9 @@ stxlib::OperationStatus Settings::keep_ribbon_state(const std::string_view name,
 RibbonStateParseResult Settings::ribbon_state(const std::string_view name) const {
     const KeyText key = declared_key(*state_, Kind::ribbon, name);
     const stxlib::TextView text = store_of(*state_, Kind::ribbon).text(key_view(key));
-    if (text.empty()) return RibbonStateParseResult{};
+    if (text.empty()) {
+        return RibbonStateParseResult{};
+    }
     RibbonStateParseResult result = parse_ribbon_state(platform::standard_text(text));
     return result;
 }
@@ -952,7 +1072,9 @@ namespace {
                                                   const std::vector<std::string>& paths) {
     std::vector<stxlib::TextView> views{};
     views.reserve(paths.size());
-    for (const std::string& path : paths) views.push_back(checked_view(path));
+    for (const std::string& path : paths) {
+        views.push_back(checked_view(path));
+    }
     const stxlib::OperationStatus result =
         store.set_items(key, platform::stxlib_view(std::span<const stxlib::TextView>(views)));
     return result;
@@ -964,7 +1086,9 @@ namespace {
     const std::size_t count = store.item_count(key);
     for (std::size_t index = 0; index < count; ++index) {
         const std::string_view item = platform::standard_text(store.item(key, index));
-        if (comparison_form(item) == comparison) continue;
+        if (comparison_form(item) == comparison) {
+            continue;
+        }
         result.emplace_back(item);
     }
     return result;
@@ -980,7 +1104,9 @@ namespace {
 stxlib::OperationStatus Settings::add_recent_file(const std::string_view name, const std::string_view path) {
     const KeyText key = declared_key(*state_, Kind::recent, name);
     const std::size_t maximum = declared_maximum(*state_, Kind::recent, name);
-    if (!acceptable_path(path)) return stxlib::OperationStatus::failure(value_refusal(stxlib::HostCode::invalid_value));
+    if (!acceptable_path(path)) {
+        return stxlib::OperationStatus::failure(value_refusal(stxlib::HostCode::invalid_value));
+    }
     stxlib::settings::Store& store = store_of(*state_, Kind::recent);
     const std::string_view added = path;
     std::vector<std::string> others = paths_except(store, key_view(key), comparison_form(added));
@@ -988,7 +1114,9 @@ stxlib::OperationStatus Settings::add_recent_file(const std::string_view name, c
     paths.reserve(others.size() + 1U);
     paths.emplace_back(added);
     for (std::string& other : others) {
-        if (paths.size() >= maximum) break;
+        if (paths.size() >= maximum) {
+            break;
+        }
         paths.push_back(std::move(other));
     }
     const stxlib::OperationStatus result = store_paths(store, key_view(key), paths);
@@ -999,7 +1127,9 @@ stxlib::OperationStatus Settings::remove_recent_file(const std::string_view name
     const KeyText key = declared_key(*state_, Kind::recent, name);
     stxlib::settings::Store& store = store_of(*state_, Kind::recent);
     const std::vector<std::string> paths = paths_except(store, key_view(key), comparison_form(path));
-    if (paths.size() == store.item_count(key_view(key))) return stxlib::OperationStatus::success();
+    if (paths.size() == store.item_count(key_view(key))) {
+        return stxlib::OperationStatus::success();
+    }
     const stxlib::OperationStatus result = store_paths(store, key_view(key), paths);
     return result;
 }
@@ -1031,7 +1161,9 @@ stxlib::OperationStatus Settings::set_bookmarks(const std::string_view name, con
     views.reserve(ids.size());
     for (const std::string_view id : ids) {
         const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(id);
-        if (checked.failed()) return stxlib::OperationStatus::failure(*checked.error());
+        if (checked.failed()) {
+            return stxlib::OperationStatus::failure(*checked.error());
+        }
         views.push_back(*checked.value());
     }
     const stxlib::OperationStatus result = store_of(*state_, Kind::bookmarks)
@@ -1052,9 +1184,13 @@ stxlib::OperationResult<bool> Settings::reload_if_changed() noexcept {
 stxlib::OperationStatus Settings::finish() noexcept {
     stxlib::OperationStatus result = stxlib::OperationStatus::success();
     for (stxlib::settings::Store& store : (*state_).stores) {
-        if (store.read_only()) continue;
+        if (store.read_only()) {
+            continue;
+        }
         const stxlib::OperationStatus finished = store.finish();
-        if (finished.failed() && result.succeeded()) result = finished;
+        if (finished.failed() && result.succeeded()) {
+            result = finished;
+        }
     }
     return result;
 }
@@ -1080,7 +1216,9 @@ stxlib::OperationStatus Settings::resolve_conflicts(const stxlib::settings::Reso
 }
 
 std::uint64_t Settings::show_conflict_notice(Window& window, const Control::Ptr& owner) {
-    if (conflicts_of(*state_) == 0U) return 0;
+    if (conflicts_of(*state_) == 0U) {
+        return 0;
+    }
     // A notice shown before no longer acts once its follower is replaced.
     (*state_).notice.reset();
     std::unique_ptr<detail::SettingsFollower> follower = std::make_unique<detail::SettingsFollower>(state_.get());
@@ -1099,7 +1237,9 @@ std::uint64_t Settings::show_conflict_notice(Window& window, const Control::Ptr&
 
 std::size_t Settings::conflict_copy_count() const noexcept {
     std::size_t result = 0;
-    for (const stxlib::settings::Store& store : (*state_).stores) result += store.conflict_copy_count();
+    for (const stxlib::settings::Store& store : (*state_).stores) {
+        result += store.conflict_copy_count();
+    }
     return result;
 }
 
@@ -1108,7 +1248,9 @@ stxlib::OperationStatus Settings::adopt_conflict_copies() noexcept {
         const std::size_t count = store.conflict_copy_count();
         for (std::size_t round = 0; round < count && store.conflict_copy_count() > 0U; ++round) {
             const stxlib::OperationStatus adopted = store.adopt_conflict_copy(store.conflict_copy_number(0));
-            if (adopted.failed()) return adopted;
+            if (adopted.failed()) {
+                return adopted;
+            }
         }
     }
     return stxlib::OperationStatus::success();
@@ -1119,7 +1261,9 @@ stxlib::OperationStatus Settings::discard_conflict_copies() noexcept {
         const std::size_t count = store.conflict_copy_count();
         for (std::size_t round = 0; round < count && store.conflict_copy_count() > 0U; ++round) {
             const stxlib::OperationStatus discarded = store.discard_conflict_copy(store.conflict_copy_number(0));
-            if (discarded.failed()) return discarded;
+            if (discarded.failed()) {
+                return discarded;
+            }
         }
     }
     return stxlib::OperationStatus::success();
@@ -1127,7 +1271,9 @@ stxlib::OperationStatus Settings::discard_conflict_copies() noexcept {
 
 std::size_t Settings::diagnostic_count() const noexcept {
     std::size_t result = 0;
-    for (const stxlib::settings::Store& store : (*state_).stores) result += store.diagnostics().count();
+    for (const stxlib::settings::Store& store : (*state_).stores) {
+        result += store.diagnostics().count();
+    }
     return result;
 }
 
@@ -1135,7 +1281,9 @@ const stxlib::settings::Diagnostic& Settings::diagnostic(const std::size_t index
     std::size_t remaining = index;
     for (const stxlib::settings::Store& store : (*state_).stores) {
         const stxlib::View<stxlib::settings::Diagnostic> diagnostics = store.diagnostics();
-        if (remaining < diagnostics.count()) return diagnostics[remaining];
+        if (remaining < diagnostics.count()) {
+            return diagnostics[remaining];
+        }
         remaining -= diagnostics.count();
     }
     return (*state_).no_diagnostic;

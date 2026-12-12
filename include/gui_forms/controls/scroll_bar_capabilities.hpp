@@ -33,7 +33,9 @@ struct ScrollBarButtonExtentCapability {
     static void assign(ScrollBarButtonExtentCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.button_extent), incoming);
-        if (!capability.button_extent.replace(std::move(incoming))) return;
+        if (!capability.button_extent.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.button_extent));
     }
 };
@@ -46,7 +48,9 @@ struct ScrollBarMinimumThumbExtentCapability {
     static void assign(ScrollBarMinimumThumbExtentCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.minimum_thumb_extent), incoming);
-        if (!capability.minimum_thumb_extent.replace(std::move(incoming))) return;
+        if (!capability.minimum_thumb_extent.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.minimum_thumb_extent));
     }
 };
@@ -59,7 +63,9 @@ struct ScrollBarInitialRepeatDelayCapability {
     static void assign(ScrollBarInitialRepeatDelayCapability& capability, FrameInterval incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.initial_repeat_delay), incoming);
-        if (!capability.initial_repeat_delay.replace(std::move(incoming))) return;
+        if (!capability.initial_repeat_delay.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.initial_repeat_delay));
     }
 };
@@ -72,7 +78,9 @@ struct ScrollBarRepeatIntervalCapability {
     static void assign(ScrollBarRepeatIntervalCapability& capability, FrameInterval incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.repeat_interval), incoming);
-        if (!capability.repeat_interval.replace(std::move(incoming))) return;
+        if (!capability.repeat_interval.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.repeat_interval));
     }
 };

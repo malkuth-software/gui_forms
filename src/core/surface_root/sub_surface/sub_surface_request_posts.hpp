@@ -19,7 +19,9 @@ public:
         : target_(std::move(target)), request_(std::move(request)) {}
     void operator()() const {
         const std::shared_ptr<SubSurfaceRequestTarget> target = target_.lock();
-        if (!target) return;
+        if (!target) {
+            return;
+        }
         (*target).receive_request(request_);
     }
 
@@ -35,7 +37,9 @@ public:
         : target_(std::move(target)), id_(id) {}
     void operator()() const {
         const std::shared_ptr<SubSurfaceRequestTarget> target = target_.lock();
-        if (!target) return;
+        if (!target) {
+            return;
+        }
         (*target).receive_revoke(id_);
     }
 

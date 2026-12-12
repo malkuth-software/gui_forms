@@ -53,7 +53,9 @@ struct LinePrefix final {
 
 [[nodiscard]] std::size_t skip_spaces(std::string_view line, std::size_t position, std::size_t limit) noexcept {
     std::size_t cursor = position;
-    while (cursor < line.size() && cursor - position < limit && line[cursor] == ' ') ++cursor;
+    while (cursor < line.size() && cursor - position < limit && line[cursor] == ' ') {
+        ++cursor;
+    }
     return cursor;
 }
 
@@ -62,13 +64,19 @@ struct LinePrefix final {
     std::size_t cursor = 0U;
     while (true) {
         const std::size_t indented = skip_spaces(line, cursor, 3U);
-        if (indented == line.size() || line[indented] != '>') break;
+        if (indented == line.size() || line[indented] != '>') {
+            break;
+        }
         cursor = indented + 1U;
-        if (cursor < line.size() && is_blank(line[cursor])) ++cursor;
+        if (cursor < line.size() && is_blank(line[cursor])) {
+            ++cursor;
+        }
         prefix.quote_end = cursor;
     }
     cursor = prefix.quote_end;
-    while (cursor < line.size() && line[cursor] == ' ') ++cursor;
+    while (cursor < line.size() && line[cursor] == ' ') {
+        ++cursor;
+    }
     prefix.marker_start = cursor;
     prefix.marker_end = cursor;
     const bool bullet_char = cursor < line.size() &&
@@ -95,13 +103,17 @@ struct LinePrefix final {
     }
     cursor = prefix.marker_end;
     std::size_t hashes = cursor;
-    while (hashes < line.size() && line[hashes] == '#' && hashes - cursor < 7U) ++hashes;
+    while (hashes < line.size() && line[hashes] == '#' && hashes - cursor < 7U) {
+        ++hashes;
+    }
     const std::size_t level = hashes - cursor;
     prefix.body = prefix.marker_end;
     if (level >= 1U && level <= 6U && marker_ends(line, hashes)) {
         prefix.heading_level = level;
         std::size_t body = hashes;
-        while (body < line.size() && is_blank(line[body])) ++body;
+        while (body < line.size() && is_blank(line[body])) {
+            ++body;
+        }
         prefix.body = body;
     }
     return prefix;
@@ -126,7 +138,9 @@ struct LinePrefix final {
 // The run of `character` ending at end, no further back than limit.
 [[nodiscard]] std::size_t run_before(std::string_view text, std::size_t end, std::size_t limit, char character) noexcept {
     std::size_t cursor = end;
-    while (cursor > limit && text[cursor - 1U] == character) --cursor;
+    while (cursor > limit && text[cursor - 1U] == character) {
+        --cursor;
+    }
     const std::size_t run = end - cursor;
     return run;
 }
@@ -134,7 +148,9 @@ struct LinePrefix final {
 // The run of `character` starting at start, no further than limit.
 [[nodiscard]] std::size_t run_after(std::string_view text, std::size_t start, std::size_t limit, char character) noexcept {
     std::size_t cursor = start;
-    while (cursor < limit && text[cursor] == character) ++cursor;
+    while (cursor < limit && text[cursor] == character) {
+        ++cursor;
+    }
     const std::size_t run = cursor - start;
     return run;
 }
@@ -163,8 +179,12 @@ struct WrappedRange final {
     while (index > 0U) {
         --index;
         const MarkdownSpan& span = spans[index];
-        if (span.source.start == span.source.end) continue;
-        if (span.source.end.value() <= offset || span.kind != MarkdownSpanKind::text) return nullptr;
+        if (span.source.start == span.source.end) {
+            continue;
+        }
+        if (span.source.end.value() <= offset || span.kind != MarkdownSpanKind::text) {
+            return nullptr;
+        }
         const MarkdownSpan* found = &span;
         return found;
     }
@@ -189,7 +209,9 @@ struct FormatTally final {
         }
     }
     [[nodiscard]] RichTextFormatState state() const noexcept {
-        if (with && without) return RichTextFormatState::mixed;
+        if (with && without) {
+            return RichTextFormatState::mixed;
+        }
         const RichTextFormatState result = with ? RichTextFormatState::on : RichTextFormatState::off;
         return result;
     }
@@ -219,7 +241,9 @@ RichTextBox::LineSpan RichTextBox::touched_lines() const {
     const TextStore& store = (*editing_).store();
     LineSpan span{.first = line_of(selection.start()), .last = line_of(selection.end())};
     // A selection ending at the start of a line does not touch that line.
-    if (span.last > span.first && store.line_start(LineIndex(span.last)) == selection.end()) --span.last;
+    if (span.last > span.first && store.line_start(LineIndex(span.last)) == selection.end()) {
+        --span.last;
+    }
     return span;
 }
 
@@ -249,7 +273,9 @@ RichTextFormat RichTextBox::selection_format() const {
         const std::size_t end = selection.end().value();
         for (const MarkdownSpan& span : document_.spans) {
             const std::size_t start = span.source.start.value();
-            if (start >= end) break;
+            if (start >= end) {
+                break;
+            }
             if (span.kind != MarkdownSpanKind::text || start == span.source.end.value() ||
                 span.source.end.value() <= selection.start().value()) {
                 continue;
@@ -276,11 +302,15 @@ RichTextFormat RichTextBox::selection_format() const {
         const LinePrefix prefix = parse_prefix(content);
         const bool blank = prefix.body == content.size() && prefix.kind == ListMarkerKind::none &&
                            prefix.heading_level == 0U;
-        if (blank && lines.first != lines.last) continue;
+        if (blank && lines.first != lines.last) {
+            continue;
+        }
         bulleted.add(prefix.kind == ListMarkerKind::bullet);
         numbered.add(prefix.kind == ListMarkerKind::ordered);
         heading.add(prefix.heading_level > 0U);
-        if (!level) level = prefix.heading_level;
+        if (!level) {
+            level = prefix.heading_level;
+        }
         same_level = same_level && *level == prefix.heading_level;
     }
     format.bulleted = bulleted.state();
@@ -307,7 +337,9 @@ struct OffsetCarrier final {
                                          static_cast<std::ptrdiff_t>(change.end - change.start);
             const bool insertion = change.start == change.end;
             if (insertion && offset == change.start) {
-                if (after) delta += grown;
+                if (after) {
+                    delta += grown;
+                }
                 break;
             }
             if (offset >= change.end) {
@@ -330,7 +362,9 @@ struct OffsetCarrier final {
 
 bool RichTextBox::apply_changes(const std::vector<SourceChange>& changes, stxlib::Optional<TextSelection> selection) {
     require_mutable();
-    if (changes.empty() || read_only.read()) return false;
+    if (changes.empty() || read_only.read()) {
+        return false;
+    }
     const BorrowedText source = (*editing_).text();
     const std::size_t region_start = changes.front().start;
     const std::size_t region_end = changes.back().end;
@@ -342,7 +376,9 @@ bool RichTextBox::apply_changes(const std::vector<SourceChange>& changes, stxlib
         cursor = change.end;
     }
     replacement.append(source.substr(cursor, region_end - cursor));
-    if (replacement == source.substr(region_start, region_end - region_start)) return false;
+    if (replacement == source.substr(region_start, region_end - region_start)) {
+        return false;
+    }
     TextSelection next{};
     if (selection.present()) {
         next = (*selection.value());
@@ -362,11 +398,15 @@ bool RichTextBox::apply_changes(const std::vector<SourceChange>& changes, stxlib
     }
     const bool replaced = (*editing_).replace(Utf8Offset(region_start), Utf8Offset(region_end), replacement,
                                               TextEditKind::typing);
-    if (!replaced) return false;
+    if (!replaced) {
+        return false;
+    }
     const TextStore& store = (*editing_).store();
     const bool valid = next.anchor <= store.utf8_size() && next.caret <= store.utf8_size() &&
                        store.is_grapheme_boundary(next.anchor) && store.is_grapheme_boundary(next.caret);
-    if (valid) set_selection(next);
+    if (valid) {
+        set_selection(next);
+    }
     return true;
 }
 
@@ -374,7 +414,9 @@ bool RichTextBox::apply_changes(const std::vector<SourceChange>& changes, stxlib
 
 bool RichTextBox::toggle_wrap(std::span<const std::string_view> delimiters) {
     require_mutable();
-    if (read_only.read()) return false;
+    if (read_only.read()) {
+        return false;
+    }
     const TextSelection selection = (*editing_).selection();
     const TextStore& store = (*editing_).store();
     const BorrowedText source = store.utf8();
@@ -412,9 +454,15 @@ bool RichTextBox::toggle_wrap(std::span<const std::string_view> delimiters) {
         const LinePrefix prefix = parse_prefix(source.substr(line_start, line_end - line_start));
         std::size_t start = std::max(selection.start().value(), line_start + prefix.body);
         std::size_t end = std::min(selection.end().value(), line_end);
-        while (start < end && is_blank(source[start])) ++start;
-        while (end > start && is_blank(source[end - 1U])) --end;
-        if (start >= end) continue;
+        while (start < end && is_blank(source[start])) {
+            ++start;
+        }
+        while (end > start && is_blank(source[end - 1U])) {
+            --end;
+        }
+        if (start >= end) {
+            continue;
+        }
         WrappedRange wrapped{.start = start, .end = end};
         for (std::size_t index = 0U; index < delimiters.size(); ++index) {
             const std::string_view delimiter = delimiters[index];
@@ -479,7 +527,9 @@ bool RichTextBox::toggle_code() {
 
 bool RichTextBox::insert_link() {
     require_mutable();
-    if (read_only.read()) return false;
+    if (read_only.read()) {
+        return false;
+    }
     const TextSelection selection = (*editing_).selection();
     std::vector<SourceChange> changes{};
     if (selection.empty()) {
@@ -503,8 +553,12 @@ bool RichTextBox::insert_link() {
 
 bool RichTextBox::set_heading_level(std::size_t level) {
     require_mutable();
-    if (level > 6U) throw std::invalid_argument("RichTextBox heading level must be 0 to 6");
-    if (read_only.read()) return false;
+    if (level > 6U) {
+        throw std::invalid_argument("RichTextBox heading level must be 0 to 6");
+    }
+    if (read_only.read()) {
+        return false;
+    }
     const TextStore& store = (*editing_).store();
     const BorrowedText source = store.utf8();
     const LineSpan lines = touched_lines();
@@ -520,7 +574,9 @@ bool RichTextBox::set_heading_level(std::size_t level) {
         const std::string_view content = source.substr(line_start, range.end.value() - line_start);
         const LinePrefix prefix = parse_prefix(content);
         const bool blank = prefix.body == content.size();
-        if (blank && lines.first != lines.last) continue;
+        if (blank && lines.first != lines.last) {
+            continue;
+        }
         changes.push_back({.start = line_start + prefix.marker_end, .end = line_start + prefix.body,
                            .text = marker});
     }
@@ -530,7 +586,9 @@ bool RichTextBox::set_heading_level(std::size_t level) {
 
 bool RichTextBox::toggle_list(bool numbered) {
     require_mutable();
-    if (read_only.read()) return false;
+    if (read_only.read()) {
+        return false;
+    }
     const TextStore& store = (*editing_).store();
     const BorrowedText text = store.utf8();
     const LineSpan lines = touched_lines();
@@ -547,7 +605,9 @@ bool RichTextBox::toggle_list(bool numbered) {
         const std::string_view content = text.substr(line_start, range.end.value() - line_start);
         const LinePrefix prefix = parse_prefix(content);
         const bool blank = prefix.body == content.size() && prefix.kind == ListMarkerKind::none;
-        if (blank && lines.first != lines.last) continue;
+        if (blank && lines.first != lines.last) {
+            continue;
+        }
         all_marked = all_marked && prefix.kind == wanted;
         touched.push_back({.start = line_start, .prefix = prefix});
     }
@@ -580,7 +640,9 @@ bool RichTextBox::toggle_numbered_list() {
 
 bool RichTextBox::continue_list() {
     const TextSelection selection = (*editing_).selection();
-    if (!selection.empty() || read_only.read()) return false;
+    if (!selection.empty() || read_only.read()) {
+        return false;
+    }
     const TextStore& store = (*editing_).store();
     const BorrowedText text = store.utf8();
     const std::size_t line = line_of(selection.caret);
@@ -588,10 +650,14 @@ bool RichTextBox::continue_list() {
     const std::size_t line_start = range.start.value();
     const std::string_view content = text.substr(line_start, range.end.value() - line_start);
     const LinePrefix prefix = parse_prefix(content);
-    if (prefix.kind == ListMarkerKind::none && prefix.quote_end == 0U) return false;
+    if (prefix.kind == ListMarkerKind::none && prefix.quote_end == 0U) {
+        return false;
+    }
     const std::size_t caret = selection.caret.value();
     const std::size_t body = prefix.kind == ListMarkerKind::none ? prefix.quote_end : prefix.marker_end;
-    if (caret < line_start + body) return false;
+    if (caret < line_start + body) {
+        return false;
+    }
     std::vector<SourceChange> changes{};
     const bool empty_item = body == content.size();
     if (empty_item) {

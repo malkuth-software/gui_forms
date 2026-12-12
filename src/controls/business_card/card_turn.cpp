@@ -27,7 +27,9 @@ double dot(Vector3 left, Vector3 right) noexcept {
 
 Vector3 normalized(Vector3 value) noexcept {
     const double length = std::sqrt(dot(value, value));
-    if (!(length > 0.0)) return Vector3{0.0, 0.0, 1.0};
+    if (!(length > 0.0)) {
+        return Vector3{0.0, 0.0, 1.0};
+    }
     const Vector3 unit{value.x / length, value.y / length, value.z / length};
     return unit;
 }
@@ -70,17 +72,23 @@ CardTurnHit meet(const CardAxes& axes, const CardTurnPose& pose, double x, doubl
     const double centre_y = pose.card.y + pose.card.height * 0.5;
     const Vector3 ray{x - centre_x, y - centre_y, -pose.eye};
     const double facing = dot(axes.normal, ray);
-    if (std::abs(facing) < 1e-12) return hit;
+    if (std::abs(facing) < 1e-12) {
+        return hit;
+    }
     // t along the ray from the eye; the eye's offset from the centre is
     // (0, 0, eye).
     const double t = -(axes.normal.z * pose.eye) / facing;
-    if (!(t > 0.0)) return hit;
+    if (!(t > 0.0)) {
+        return hit;
+    }
     const Vector3 offset{t * ray.x, t * ray.y, pose.eye * (1.0 - t)};
     const double along = dot(axes.across, offset);
     const double downward = dot(axes.down, offset);
     const double u = along / pose.card.width + 0.5;
     const double v = downward / pose.card.height + 0.5;
-    if (!(u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0)) return hit;
+    if (!(u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0)) {
+        return hit;
+    }
     hit.hit = true;
     hit.front = axes.normal.z > 0.0;
     // `u` runs along the card's across axis, from the front's left edge.
@@ -94,9 +102,13 @@ CardTurnHit meet(const CardAxes& axes, const CardTurnPose& pose, double x, doubl
 }
 
 bool face_fits(const CardFaceView& face) noexcept {
-    if (face.width == 0U || face.height == 0U) return false;
+    if (face.width == 0U || face.height == 0U) {
+        return false;
+    }
     const std::size_t row = static_cast<std::size_t>(face.width) * 4U;
-    if (face.row_bytes < row) return false;
+    if (face.row_bytes < row) {
+        return false;
+    }
     const std::size_t needed = face.row_bytes * (static_cast<std::size_t>(face.height) - 1U) + row;
     const bool fits = face.pixels.size() >= needed;
     return fits;
@@ -147,16 +159,24 @@ bool card_front_faces_eye(double yaw, double pitch) noexcept {
 }
 
 bool valid_card_turn_pose(const CardTurnPose& pose) noexcept {
-    if (!std::isfinite(pose.yaw) || !std::isfinite(pose.pitch)) return false;
-    if (!(std::abs(pose.pitch) < half_pi)) return false;
-    if (!pose.card.finite() || !(pose.card.width > 0.0) || !(pose.card.height > 0.0)) return false;
+    if (!std::isfinite(pose.yaw) || !std::isfinite(pose.pitch)) {
+        return false;
+    }
+    if (!(std::abs(pose.pitch) < half_pi)) {
+        return false;
+    }
+    if (!pose.card.finite() || !(pose.card.width > 0.0) || !(pose.card.height > 0.0)) {
+        return false;
+    }
     const double half_diagonal = 0.5 * stxlib::math::hypot(pose.card.width, pose.card.height);
     const bool far = std::isfinite(pose.eye) && pose.eye > half_diagonal;
     return far;
 }
 
 Rect turned_card_bounds(const CardTurnPose& pose) noexcept {
-    if (!valid_card_turn_pose(pose)) return Rect{};
+    if (!valid_card_turn_pose(pose)) {
+        return Rect{};
+    }
     const CardAxes axes = axes_of(pose.yaw, pose.pitch);
     const double centre_x = pose.card.x + pose.card.width * 0.5;
     const double centre_y = pose.card.y + pose.card.height * 0.5;
@@ -189,7 +209,9 @@ Rect turned_card_bounds(const CardTurnPose& pose) noexcept {
 }
 
 CardTurnHit turned_card_hit(const CardTurnPose& pose, Point point) noexcept {
-    if (!valid_card_turn_pose(pose) || !std::isfinite(point.x) || !std::isfinite(point.y)) return CardTurnHit{};
+    if (!valid_card_turn_pose(pose) || !std::isfinite(point.x) || !std::isfinite(point.y)) {
+        return CardTurnHit{};
+    }
     const CardAxes axes = axes_of(pose.yaw, pose.pitch);
     const CardTurnHit hit = meet(axes, pose, point.x, point.y);
     return hit;
@@ -197,14 +219,22 @@ CardTurnHit turned_card_hit(const CardTurnPose& pose, Point point) noexcept {
 
 bool draw_turned_card(const CardFaceView& front, const CardFaceView& back, const CardTurnPose& pose,
                       const CardTurnLight& light, double scale, const PartRasterView& destination) noexcept {
-    if (validate_raster_view(destination) != RasterViewDefect::none) return false;
+    if (validate_raster_view(destination) != RasterViewDefect::none) {
+        return false;
+    }
     const std::size_t row = static_cast<std::size_t>(destination.extent.width) * 4U;
     for (std::uint32_t y = 0U; y < destination.extent.height; ++y) {
         std::memset(destination.pixels.data() + static_cast<std::size_t>(y) * destination.row_bytes, 0, row);
     }
-    if (!valid_card_turn_pose(pose) || !std::isfinite(scale) || !(scale > 0.0)) return false;
-    if (!face_fits(front) || !face_fits(back)) return false;
-    if (!std::isfinite(light.diffuse) || !std::isfinite(light.sheen) || !std::isfinite(light.shininess)) return false;
+    if (!valid_card_turn_pose(pose) || !std::isfinite(scale) || !(scale > 0.0)) {
+        return false;
+    }
+    if (!face_fits(front) || !face_fits(back)) {
+        return false;
+    }
+    if (!std::isfinite(light.diffuse) || !std::isfinite(light.sheen) || !std::isfinite(light.shininess)) {
+        return false;
+    }
 
     // Chosen once for the frame: the axes, the face shown, and its light.
     const CardAxes axes = axes_of(pose.yaw, pose.pitch);
@@ -251,12 +281,18 @@ bool draw_turned_card(const CardFaceView& front, const CardFaceView& back, const
                     const double logical_x = (static_cast<double>(x) + sub_x) / scale;
                     const double logical_y = (static_cast<double>(y) + sub_y) / scale;
                     const CardTurnHit hit = meet(axes, pose, logical_x, logical_y);
-                    if (!hit.hit) continue;
-                    if (inside == 0U) sampled = hit;
+                    if (!hit.hit) {
+                        continue;
+                    }
+                    if (inside == 0U) {
+                        sampled = hit;
+                    }
                     ++inside;
                 }
             }
-            if (inside == 0U) continue;
+            if (inside == 0U) {
+                continue;
+            }
             const std::array<double, 4> colour = sample_face(face, sampled.u, sampled.v);
             const double coverage = static_cast<double>(inside) / 4.0;
             double highlight = 0.0;

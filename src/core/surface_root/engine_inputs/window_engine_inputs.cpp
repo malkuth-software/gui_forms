@@ -44,7 +44,9 @@ constexpr std::uint64_t published_input_bits = every_published_bit();
 
 bool SurfaceRoot::publish_value(std::string_view name, double value) {
     require_root_thread("published value");
-    if (!valid_style_class_name(name) || !std::isfinite(value)) return false;
+    if (!valid_style_class_name(name) || !std::isfinite(value)) {
+        return false;
+    }
     PublishedValue* found = nullptr;
     for (PublishedValue& published : published_values_) {
         if (published.name == name) found = &published;
@@ -66,7 +68,9 @@ bool SurfaceRoot::publish_value(std::string_view name, double value) {
 void SurfaceRoot::withdraw_value(std::string_view name) {
     require_root_thread("published value");
     for (std::size_t index = 0; index < published_values_.size(); ++index) {
-        if (published_values_[index].name != name) continue;
+        if (published_values_[index].name != name) {
+            continue;
+        }
         published_values_.erase(published_values_.begin() + static_cast<std::ptrdiff_t>(index));
         metrics_.record_engine_input_change();
         damage_published_readers(name);
@@ -76,7 +80,9 @@ void SurfaceRoot::withdraw_value(std::string_view name) {
 
 stxlib::Optional<double> SurfaceRoot::published_value(std::string_view name) const {
     for (const PublishedValue& published : published_values_) {
-        if (published.name == name) return stxlib::Optional<double>::of(published.value);
+        if (published.name == name) {
+            return stxlib::Optional<double>::of(published.value);
+        }
     }
     return stxlib::Optional<double>::none();
 }
@@ -84,7 +90,9 @@ stxlib::Optional<double> SurfaceRoot::published_value(std::string_view name) con
 SurfaceRoot::EnginePaintPlace SurfaceRoot::engine_paint_place(const Control& control, const Painter& painter) const {
     // Asked during a specification run, the engine is painting at once (an
     // effect instance, a part past the bound): noted (stage B, 2.4).
-    if (specifying_parts_ != nullptr) note_specification_painted_at_once();
+    if (specifying_parts_ != nullptr) {
+        note_specification_painted_at_once();
+    }
     EnginePaintPlace place{};
     const Painter* const recorder = recording_painter_;
     if (recording_control_ != nullptr && recorder == &painter) {
@@ -113,8 +121,12 @@ void SurfaceRoot::note_engine_pointer(const PointerEvent& event) {
         engine_pointer_.reset();
         return;
     }
-    if (event.action == PointerAction::wheel) return;
-    if (engine_pointer_ == stxlib::Optional<Point>::of(event.position)) return;
+    if (event.action == PointerAction::wheel) {
+        return;
+    }
+    if (engine_pointer_ == stxlib::Optional<Point>::of(event.position)) {
+        return;
+    }
     engine_pointer_.set(event.position);
     metrics_.record_engine_input_change();
     damage_engine_readers(pointer_input_bits, true);
@@ -127,13 +139,19 @@ bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamag
     if (record.painted_by_owner_known) {
         const detail::tracker::Slot slot{record.painted_by_owner.index, record.painted_by_owner.generation};
         detail::tracker::Record* const held = segment_.record_at(slot);
-        if (held != nullptr) recorded_by = detail::ControlTreeAccess::control_of(*held).shared_from_this();
+        if (held != nullptr) {
+            recorded_by = detail::ControlTreeAccess::control_of(*held).shared_from_this();
+        }
     } else {
         recorded_by = find(record.painted_by);
     }
-    if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment()) || !(*recorded_by).is_alive()) return false;
+    if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment()) || !(*recorded_by).is_alive()) {
+        return false;
+    }
     const Rect extent = Rect::intersection(record.extent, (*recorded_by).client_rectangle());
-    if (extent.empty()) return false;
+    if (extent.empty()) {
+        return false;
+    }
     // A presenting mark (stage B, 2.4): the recording control is recorded
     // again from its specification, its routines not run; with retained
     // presenting off, or nothing to present from, today's invalidate(extent).
@@ -144,16 +162,24 @@ bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamag
 }
 
 void SurfaceRoot::damage_engine_readers(std::uint64_t inputs, bool hot_only) {
-    if (!engine_parts_.reads_any(inputs)) return;
+    if (!engine_parts_.reads_any(inputs)) {
+        return;
+    }
     EngineDamage damage{};
     // By slot. An invalidation never makes or releases records.
     for (std::size_t slot = 0; slot < engine_parts_.slot_count(); ++slot) {
         const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
-        if (record == nullptr || ((*record).inputs_read & inputs) == 0U) continue;
-        if (hot_only && !(*record).states.contains(AnatomyState::hot)) continue;
+        if (record == nullptr || ((*record).inputs_read & inputs) == 0U) {
+            continue;
+        }
+        if (hot_only && !(*record).states.contains(AnatomyState::hot)) {
+            continue;
+        }
         static_cast<void>(damage_engine_part(*record, damage));
     }
-    if (damage.parts > 0U) metrics_.record_engine_input_damage(damage.parts, damage.area);
+    if (damage.parts > 0U) {
+        metrics_.record_engine_input_damage(damage.parts, damage.area);
+    }
 }
 
 void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
@@ -179,12 +205,18 @@ void SurfaceRoot::queue_backplane_readers(const Rect* damage) {
     // every slot. Damage never makes or releases records.
     for (const std::uint32_t slot : engine_parts_.backplane_reader_slots()) {
         const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
-        if (record == nullptr || !(*record).reads_backplane) continue;
+        if (record == nullptr || !(*record).reads_backplane) {
+            continue;
+        }
         if (damage != nullptr) {
             const Control::Ptr recorded_by = find((*record).painted_by);
-            if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment())) continue;
+            if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment())) {
+                continue;
+            }
             const Rect extent = frame_to_outer(local_frame_of(*recorded_by), (*record).extent);
-            if (Rect::intersection(extent, *damage).empty()) continue;
+            if (Rect::intersection(extent, *damage).empty()) {
+                continue;
+            }
         }
         // While the engines describe, or the settle makes the image
         // (make_window_backplane): presented after the image, in this
@@ -199,7 +231,9 @@ void SurfaceRoot::queue_backplane_readers(const Rect* damage) {
         }
         static_cast<void>(damage_engine_part(*record, damaged));
     }
-    if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+    if (damaged.parts > 0U) {
+        metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+    }
 }
 
 
@@ -212,11 +246,17 @@ void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {
         EngineDamage damaged{};
         for (std::size_t slot = 0; slot < engine_parts_.slot_count(); ++slot) {
             const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
-            if (record == nullptr || !(*record).cached) continue;
-            if (!engine_parts_.awaits_pattern(*(*record).cached)) continue;
+            if (record == nullptr || !(*record).cached) {
+                continue;
+            }
+            if (!engine_parts_.awaits_pattern(*(*record).cached)) {
+                continue;
+            }
             static_cast<void>(damage_engine_part(*record, damaged));
         }
-        if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+        if (damaged.parts > 0U) {
+            metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+        }
         return;
     }
     case PatternGeneration::made_unrecorded: {
@@ -261,7 +301,9 @@ void SurfaceRoot::note_pattern_drawer(const Control* drawer) {
     }
     const std::string_view stable_id = detail::ControlTreeAccess::stable_id_(*drawer).value();
     for (const std::string& noted : pattern_drawers_) {
-        if (noted == stable_id) return;
+        if (noted == stable_id) {
+            return;
+        }
     }
     try {
         pattern_drawers_.emplace_back(stable_id);
@@ -278,10 +320,14 @@ void SurfaceRoot::damage_finish_tile_waiters() {
         // A part released since it asked has a stale handle: nothing to
         // repaint.
         const EnginePartRecord* const record = engine_parts_.record(waiter);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         static_cast<void>(damage_engine_part(*record, damaged));
     }
-    if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+    if (damaged.parts > 0U) {
+        metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+    }
 }
 
 void SurfaceRoot::note_engine_backplane_reader(PartRecordHandle handle, bool reads) noexcept {
@@ -289,22 +335,32 @@ void SurfaceRoot::note_engine_backplane_reader(PartRecordHandle handle, bool rea
 }
 
 void SurfaceRoot::damage_published_readers(std::string_view name) {
-    if (!engine_parts_.reads_any(published_input_bits)) return;
+    if (!engine_parts_.reads_any(published_input_bits)) {
+        return;
+    }
     EngineDamage damage{};
     for (std::size_t slot = 0; slot < engine_parts_.slot_count(); ++slot) {
         const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
-        if (record == nullptr || ((*record).inputs_read & published_input_bits) == 0U) continue;
+        if (record == nullptr || ((*record).inputs_read & published_input_bits) == 0U) {
+            continue;
+        }
         // Where the value sits is the reading part's theme's business: a
         // control may show another theme than its window.
         const Control::Ptr owner = find((*record).control);
-        if (!owner) continue;
+        if (!owner) {
+            continue;
+        }
         const CompiledThemeRules& rules = (*owner).effective_theme().engine().rules();
         const stxlib::Optional<ExpressionInputIndex> input = rules.published_value_input(name);
         const ExpressionInputIndex* const index = input.value();
-        if (index == nullptr || ((*record).inputs_read & expression_input_bit(*index)) == 0U) continue;
+        if (index == nullptr || ((*record).inputs_read & expression_input_bit(*index)) == 0U) {
+            continue;
+        }
         static_cast<void>(damage_engine_part(*record, damage));
     }
-    if (damage.parts > 0U) metrics_.record_engine_input_damage(damage.parts, damage.area);
+    if (damage.parts > 0U) {
+        metrics_.record_engine_input_damage(damage.parts, damage.area);
+    }
 }
 
 } // namespace gui_forms

@@ -158,7 +158,9 @@ void add_clear_layer(ThemeRuleSheet& sheet, std::string_view control_type, std::
 // plate where the study draws the dent (owner, 2026-11-22).
 void add_ribbon_button(ThemeRuleSheet& sheet, std::string_view part, bool checkable) {
     add_dithered_rise(sheet, "ribbon", part);
-    if (checkable) add_selected_gold(sheet, "ribbon", part, AnatomyState::checked);
+    if (checkable) {
+        add_selected_gold(sheet, "ribbon", part, AnatomyState::checked);
+    }
 }
 
 // A menu item (the menu strip anatomy's `menu_item` part, which the menu

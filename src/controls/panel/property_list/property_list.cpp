@@ -62,9 +62,13 @@ struct PropertyList::Impl final {
         Impl* implementation{};
         std::string row_id;
         void operator()(const std::string& value) const {
-            if ((*implementation).synchronizing) return;
+            if ((*implementation).synchronizing) {
+                return;
+            }
             RowState* row = (*implementation).find_row(row_id);
-            if (row == nullptr) return;
+            if (row == nullptr) {
+                return;
+            }
             PropertyRowSpec& model = (*implementation).spec(*row);
             const std::string previous = model.value;
             model.value = value;
@@ -79,7 +83,9 @@ struct PropertyList::Impl final {
         std::string row_id;
         void operator()(const std::string& value) const {
             RowState* row = (*implementation).find_row(row_id);
-            if (row == nullptr) return;
+            if (row == nullptr) {
+                return;
+            }
             PropertyRowSpec& model = (*implementation).spec(*row);
             const std::string previous = (*row).committed_value;
             (*row).committed_value = value;
@@ -103,11 +109,15 @@ struct PropertyList::Impl final {
         std::string row_id;
         void operator()() const {
             RowState* row = (*implementation).find_row(row_id);
-            if (row == nullptr) return;
+            if (row == nullptr) {
+                return;
+            }
             (*implementation).synchronizing = true;
             const std::shared_ptr<TextBox> editor =
                 std::dynamic_pointer_cast<TextBox>((*row).editor);
-            if (editor) (*editor).text = (*row).committed_value;
+            if (editor) {
+                (*editor).text = (*row).committed_value;
+            }
             (*implementation).spec(*row).value = (*row).committed_value;
             (*implementation).synchronizing = false;
             (*implementation).owner.invalidate(
@@ -120,10 +130,14 @@ struct PropertyList::Impl final {
         std::string row_id;
         std::weak_ptr<ComboBox> choice;
         void operator()(stxlib::Optional<std::size_t>) const {
-            if ((*implementation).synchronizing) return;
+            if ((*implementation).synchronizing) {
+                return;
+            }
             RowState* row = (*implementation).find_row(row_id);
             const std::shared_ptr<ComboBox> editor = choice.lock();
-            if (row == nullptr || !editor) return;
+            if (row == nullptr || !editor) {
+                return;
+            }
             PropertyRowSpec& model = (*implementation).spec(*row);
             const std::string previous = (*row).committed_value;
             model.value = std::string((*editor).selected_text());
@@ -141,10 +155,14 @@ struct PropertyList::Impl final {
         std::string row_id;
         std::weak_ptr<CheckBox> check;
         void operator()(bool checked) const {
-            if ((*implementation).synchronizing) return;
+            if ((*implementation).synchronizing) {
+                return;
+            }
             RowState* row = (*implementation).find_row(row_id);
             const std::shared_ptr<CheckBox> editor = check.lock();
-            if (row == nullptr || !editor) return;
+            if (row == nullptr || !editor) {
+                return;
+            }
             PropertyRowSpec& model = (*implementation).spec(*row);
             const std::string previous = (*row).committed_value;
             model.value = checked ? "True" : "False";
@@ -162,7 +180,9 @@ struct PropertyList::Impl final {
         Impl* implementation{};
         std::string row_id;
         void operator()(bool focused) const {
-            if (focused) (*implementation).ensure_visible(row_id);
+            if (focused) {
+                (*implementation).ensure_visible(row_id);
+            }
         }
     };
 
@@ -205,7 +225,9 @@ struct PropertyList::Impl final {
         const double authored = label_width * s;
         double widest = 0.0;
         for (const RowState& state : rows) {
-            if (!groups[state.group_index].expanded || !row_visible(state)) continue;
+            if (!groups[state.group_index].expanded || !row_visible(state)) {
+                continue;
+            }
             const PropertyRowSpec& row = spec(state);
             const double indent = static_cast<double>(row.depth) * 15.0 * s + (row.expandable ? 14.0 * s : 0.0);
             widest = std::max(widest, indent + name_extent(row) + property_gap * s);
@@ -219,14 +241,18 @@ struct PropertyList::Impl final {
     }
 
     void apply_editor_font(const Control::Ptr& editor) const {
-        if (!font_overridden || !editor) return;
+        if (!font_overridden || !editor) {
+            return;
+        }
         if (const std::shared_ptr<TextBox> text =
                 std::dynamic_pointer_cast<TextBox>(editor)) {
             (*text).font = font;
         } else if (const std::shared_ptr<NumericUpDown> numeric =
                        std::dynamic_pointer_cast<NumericUpDown>(editor)) {
             const std::shared_ptr<TextBox> text = (*numeric).editor();
-            if (text) (*text).font = font;
+            if (text) {
+                (*text).font = font;
+            }
         } else if (const std::shared_ptr<ComboBox> choice =
                        std::dynamic_pointer_cast<ComboBox>(editor)) {
             (*choice).font = font;
@@ -245,13 +271,17 @@ struct PropertyList::Impl final {
 
     RowState* find_row(std::string_view id) noexcept {
         for (RowState& row : rows) {
-            if (spec(row).stable_id == id) return &row;
+            if (spec(row).stable_id == id) {
+                return &row;
+            }
         }
         return nullptr;
     }
     const RowState* find_row(std::string_view id) const noexcept {
         for (const RowState& row : rows) {
-            if (spec(row).stable_id == id) return &row;
+            if (spec(row).stable_id == id) {
+                return &row;
+            }
         }
         return nullptr;
     }
@@ -286,12 +316,16 @@ struct PropertyList::Impl final {
         for (RowState& row : leaving) {
             if (row.editor && (*row.editor).parent().get() == &owner) {
                 Control::Ptr removed = owner.remove_child((*row.editor).runtime_id());
-                if (removed && (*removed).is_alive()) (*removed).dispose();
+                if (removed && (*removed).is_alive()) {
+                    (*removed).dispose();
+                }
             }
             if (row.reset_button && (*row.reset_button).parent().get() == &owner) {
                 Control::Ptr removed = owner.remove_child(
                     (*row.reset_button).runtime_id());
-                if (removed && (*removed).is_alive()) (*removed).dispose();
+                if (removed && (*removed).is_alive()) {
+                    (*removed).dispose();
+                }
             }
         }
     }
@@ -431,9 +465,13 @@ struct PropertyList::Impl final {
         double y{header_height};
         for (std::size_t group_index = 0; group_index < groups.size(); ++group_index) {
             y += group_extent();
-            if (!groups[group_index].expanded) continue;
+            if (!groups[group_index].expanded) {
+                continue;
+            }
             for (RowState& state : rows) {
-                if (state.group_index != group_index) continue;
+                if (state.group_index != group_index) {
+                    continue;
+                }
                 const PropertyRowSpec& row = spec(state);
                 if (!row_visible(state)) {
                     state.row_bounds = {};
@@ -447,8 +485,12 @@ struct PropertyList::Impl final {
                 const bool interactive = editable || row.resettable;
                 double height = ((interactive ? property_editor_height
                                               : property_row_height) + row_extra) * s;
-                if (stacked) height += ((interactive ? 21.0 : 13.0) + stacked_extra) * s;
-                if (!row.validation_message.empty()) height += validation_height;
+                if (stacked) {
+                    height += ((interactive ? 21.0 : 13.0) + stacked_extra) * s;
+                }
+                if (!row.validation_message.empty()) {
+                    height += validation_height;
+                }
                 state.row_bounds = {0.0, y, width, height};
                 const double indent = static_cast<double>(row.depth) * 15.0 * s +
                     (row.expandable ? 14.0 * s : 0.0);
@@ -545,7 +587,9 @@ struct PropertyList::Impl final {
 
     void ensure_visible(std::string_view row_id) {
         RowState* row = find_row(row_id);
-        if (row == nullptr) return;
+        if (row == nullptr) {
+            return;
+        }
         const double viewport = owner.committed_arranged_bounds().height;
         if ((*row).row_bounds.y < scroll_offset) {
             scroll_offset = (*row).row_bounds.y;
@@ -561,7 +605,9 @@ struct PropertyList::Impl final {
 
     std::optional<std::size_t> group_at(Point absolute) const {
         const Rect bounds = owner.absolute_bounds();
-        if (!bounds.contains(absolute)) return {};
+        if (!bounds.contains(absolute)) {
+            return {};
+        }
         const double y_target = owner.point_from_window(absolute).y + scroll_offset;
         const double group_height = group_extent();
         double y{header_height};
@@ -570,9 +616,13 @@ struct PropertyList::Impl final {
                 return group_index;
             }
             y += group_height;
-            if (!groups[group_index].expanded) continue;
+            if (!groups[group_index].expanded) {
+                continue;
+            }
             for (const RowState& state : rows) {
-                if (state.group_index == group_index) y += state.row_bounds.height;
+                if (state.group_index == group_index) {
+                    y += state.row_bounds.height;
+                }
             }
         }
         return {};
@@ -580,9 +630,13 @@ struct PropertyList::Impl final {
 
     RowState* disclosure_at(Point absolute) noexcept {
         const stxlib::Optional<Rect> bounds = owner.hit_absolute_bounds();
-        if (bounds.absent() || !(*bounds.value()).contains(absolute)) return nullptr;
+        if (bounds.absent() || !(*bounds.value()).contains(absolute)) {
+            return nullptr;
+        }
         const stxlib::Optional<Point> mapped = owner.hit_point_from_window(absolute);
-        if (mapped.absent()) return nullptr;
+        if (mapped.absent()) {
+            return nullptr;
+        }
         const Point pointer = (*mapped.value());
         const Point local{pointer.x, pointer.y + scroll_offset};
         for (RowState& state : rows) {
@@ -732,7 +786,9 @@ bool PropertyList::set_value(std::string_view row_id, std::string value) {
     require_mutable();
     require_property_text(value, "row value");
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (row == nullptr) return false;
+    if (row == nullptr) {
+        return false;
+    }
     PropertyRowSpec& model = (*impl_).spec(*row);
     if (model.editor == PropertyEditorKind::choice && !value.empty() &&
         std::find(model.choices.begin(), model.choices.end(), value) ==
@@ -745,7 +801,9 @@ bool PropertyList::set_value(std::string_view row_id, std::string value) {
         throw std::invalid_argument(
             "PropertyList Boolean value must be True, False, 1, or 0");
     }
-    if (model.value == value && (*row).committed_value == value) return true;
+    if (model.value == value && (*row).committed_value == value) {
+        return true;
+    }
     (*impl_).synchronizing = true;
     model.value = value;
     (*row).committed_value = value;
@@ -774,14 +832,20 @@ bool PropertyList::set_description(std::string_view row_id,
     require_mutable();
     require_property_text(description, "row description");
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (row == nullptr) return false;
+    if (row == nullptr) {
+        return false;
+    }
     PropertyRowSpec& model = (*impl_).spec(*row);
-    if (model.description == description) return true;
+    if (model.description == description) {
+        return true;
+    }
     model.description = std::move(description);
     if ((*row).editor) {
         std::string accessible = model.description;
         if (!model.validation_message.empty()) {
-            if (!accessible.empty()) accessible += " · ";
+            if (!accessible.empty()) {
+                accessible += " · ";
+            }
             accessible += "Error: " + model.validation_message;
         }
         (*(*row).editor).accessible_description = std::move(accessible);
@@ -794,14 +858,20 @@ bool PropertyList::set_validation(std::string_view row_id, std::string message) 
     require_mutable();
     require_property_text(message, "validation message");
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if (row == nullptr) return false;
+    if (row == nullptr) {
+        return false;
+    }
     PropertyRowSpec& model = (*impl_).spec(*row);
-    if (model.validation_message == message) return true;
+    if (model.validation_message == message) {
+        return true;
+    }
     model.validation_message = std::move(message);
     if ((*row).editor) {
         std::string description = model.description;
         if (!model.validation_message.empty()) {
-            if (!description.empty()) description += " · ";
+            if (!description.empty()) {
+                description += " · ";
+            }
             description += "Error: " + model.validation_message;
         }
         (*(*row).editor).accessible_description = std::move(description);
@@ -816,9 +886,13 @@ bool PropertyList::set_validation(std::string_view row_id, std::string message) 
 bool PropertyList::set_reset_enabled(std::string_view row_id, bool enabled) {
     require_mutable();
     Impl::RowState* row = (*impl_).find_row(row_id);
-    if ((row == nullptr) || !(*impl_).spec(*row).resettable || !(*row).reset_button) return false;
+    if ((row == nullptr) || !(*impl_).spec(*row).resettable || !(*row).reset_button) {
+        return false;
+    }
     PropertyRowSpec& model = (*impl_).spec(*row);
-    if (model.reset_enabled == enabled) return true;
+    if (model.reset_enabled == enabled) {
+        return true;
+    }
     model.reset_enabled = enabled;
     (*(*row).reset_button).enabled = model.enabled && enabled;
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
@@ -831,8 +905,12 @@ bool PropertyList::set_group_expanded(std::string_view id, bool expanded) {
     while (found != (*impl_).groups.end() && (*found).stable_id != id) {
         ++found;
     }
-    if (found == (*impl_).groups.end()) return false;
-    if ((*found).expanded == expanded) return true;
+    if (found == (*impl_).groups.end()) {
+        return false;
+    }
+    if ((*found).expanded == expanded) {
+        return true;
+    }
     (*found).expanded = expanded;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -846,9 +924,13 @@ bool PropertyList::set_group_expanded(std::string_view id, bool expanded) {
 bool PropertyList::set_row_expanded(std::string_view id, bool expanded) {
     require_mutable();
     Impl::RowState* row = (*impl_).find_row(id);
-    if ((row == nullptr) || !(*impl_).spec(*row).expandable) return false;
+    if ((row == nullptr) || !(*impl_).spec(*row).expandable) {
+        return false;
+    }
     PropertyRowSpec& model = (*impl_).spec(*row);
-    if (model.expanded == expanded) return true;
+    if (model.expanded == expanded) {
+        return true;
+    }
     model.expanded = expanded;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -880,14 +962,18 @@ Control::Ptr PropertyList::editor(std::string_view id) const {
 bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
     require_mutable();
     Impl::RowState* row = (*impl_).find_row(id);
-    if (row == nullptr) return false;
+    if (row == nullptr) {
+        return false;
+    }
     if (!editor || !(*editor).is_alive() || (*editor).parent() ||
         ((*editor).attached_window() != nullptr)) {
         throw std::invalid_argument(
             "PropertyList replacement editor must be an unattached live control");
     }
     PropertyRowSpec& model = (*impl_).spec(*row);
-    if (!model.enabled) (*editor).enabled = false;
+    if (!model.enabled) {
+        (*editor).enabled = false;
+    }
     if ((*editor).accessible_name.read().empty()) {
         (*editor).accessible_name = model.name;
     }
@@ -910,7 +996,9 @@ bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
         *this, Impl::EnsureVisible{impl_.get(), std::string(id)});
     if (previous && (*previous).parent().get() == this) {
         Control::Ptr removed = remove_child((*previous).runtime_id());
-        if (removed && (*removed).is_alive()) (*removed).dispose();
+        if (removed && (*removed).is_alive()) {
+            (*removed).dispose();
+        }
     }
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -931,7 +1019,9 @@ void PropertyList::set_header_content(Control::Ptr content, double height) {
         throw std::invalid_argument(
             "PropertyList header requires content and a 0 through 4096 height");
     }
-    if ((*impl_).header == content && (*impl_).header_height == height) return;
+    if ((*impl_).header == content && (*impl_).header_height == height) {
+        return;
+    }
     // The same header at another height keeps its control; only the height
     // changes (A-gf-controls-09-F7).
     if ((*impl_).header == content) {
@@ -945,10 +1035,14 @@ void PropertyList::set_header_content(Control::Ptr content, double height) {
     // The new header joins first (state hunt N6): a refused add changes
     // nothing, where before the list named a header that was not its
     // child and every later layout threw. Then the old one goes.
-    if (content) add_child(content);
+    if (content) {
+        add_child(content);
+    }
     if ((*impl_).header && (*(*impl_).header).parent().get() == this) {
         Control::Ptr previous = remove_child((*(*impl_).header).runtime_id());
-        if (previous && (*previous).is_alive()) (*previous).dispose();
+        if (previous && (*previous).is_alive()) {
+            (*previous).dispose();
+        }
     }
     (*impl_).header = std::move(content);
     (*impl_).header_height = height;
@@ -962,15 +1056,25 @@ bool PropertyList::agrees_with_itself() const noexcept {
     // Each row stands for one row of the groups, in order, and its editor
     // and reset button are this list's children; the header is a child.
     std::size_t expected = 0U;
-    for (const PropertyGroupSpec& group : (*impl_).groups) expected += group.rows.size();
-    if ((*impl_).rows.size() != expected) return false;
+    for (const PropertyGroupSpec& group : (*impl_).groups) {
+        expected += group.rows.size();
+    }
+    if ((*impl_).rows.size() != expected) {
+        return false;
+    }
     std::size_t position = 0U;
     for (std::size_t group_index = 0; group_index < (*impl_).groups.size(); ++group_index) {
         for (std::size_t row_index = 0; row_index < (*impl_).groups[group_index].rows.size(); ++row_index) {
             const Impl::RowState& state = (*impl_).rows[position];
-            if (state.group_index != group_index || state.row_index != row_index) return false;
-            if (state.editor && (*state.editor).parent().get() != this) return false;
-            if (state.reset_button && (*state.reset_button).parent().get() != this) return false;
+            if (state.group_index != group_index || state.row_index != row_index) {
+                return false;
+            }
+            if (state.editor && (*state.editor).parent().get() != this) {
+                return false;
+            }
+            if (state.reset_button && (*state.reset_button).parent().get() != this) {
+                return false;
+            }
             ++position;
         }
     }
@@ -989,7 +1093,9 @@ void PropertyList::write_view(const decltype(header_height)&, double incoming) {
         (!(*impl_).header && incoming != 0.0)) {
         throw std::invalid_argument("PropertyList header height must be 0 through 4096");
     }
-    if (same_value((*impl_).header_height, incoming)) return;
+    if (same_value((*impl_).header_height, incoming)) {
+        return;
+    }
     (*impl_).header_height = incoming;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -1007,7 +1113,9 @@ void PropertyList::write_view(const decltype(font)&, FontSpec incoming) {
         throw std::invalid_argument("PropertyList font specification is invalid");
     }
     set_font_from_code(true);
-    if ((*impl_).font_overridden && same_value((*impl_).font, incoming)) return;
+    if ((*impl_).font_overridden && same_value((*impl_).font, incoming)) {
+        return;
+    }
     (*impl_).font = incoming;
     (*impl_).font_overridden = true;
     for (const Impl::RowState& row : (*impl_).rows) {
@@ -1028,7 +1136,9 @@ void PropertyList::write_view(const decltype(row_height)&, double incoming) {
     if (!std::isfinite(incoming) || incoming <= 0.0 || incoming > 4096.0) {
         throw std::invalid_argument("PropertyList row height must be positive and at most 4096");
     }
-    if (same_value((*impl_).row_height, incoming)) return;
+    if (same_value((*impl_).row_height, incoming)) {
+        return;
+    }
     (*impl_).row_height = incoming;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -1041,7 +1151,9 @@ void PropertyList::write_view(const decltype(label_width)&, double incoming) {
     if (!std::isfinite(incoming) || incoming < 40.0 || incoming > 320.0) {
         throw std::invalid_argument("PropertyList label width must be 40 through 320");
     }
-    if (same_value((*impl_).label_width, incoming)) return;
+    if (same_value((*impl_).label_width, incoming)) {
+        return;
+    }
     (*impl_).label_width = incoming;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -1059,7 +1171,9 @@ void PropertyList::write_view(const decltype(scroll_offset)&, double incoming) {
     const double maximum = std::max(0.0, (*impl_).content_height -
                                           committed_arranged_bounds().height);
     const double next = std::clamp(incoming, 0.0, maximum);
-    if (next == (*impl_).scroll_offset) return;
+    if (next == (*impl_).scroll_offset) {
+        return;
+    }
     (*impl_).scroll_offset = next;
     (*impl_).arrange_editors();
     // Rows keep no hover or press of their own: a scroll moves them and
@@ -1111,7 +1225,9 @@ void PropertyList::on_paint(Painter& painter, Rect) {
     face.role = PartRole::face;
     face.bounds = declared.face.bounds;
     face.states = declared.face.drawn_state_set();
-    if (has_background_override()) face.authored_background.set(background());
+    if (has_background_override()) {
+        face.authored_background.set(background());
+    }
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     // The walk the item declaration makes (item_entries): each group header,
@@ -1170,7 +1286,9 @@ void PropertyList::on_paint(Painter& painter, Rect) {
         const Rect row_band{0.0, row_state.row_bounds.y - (*impl_).scroll_offset, bounds.width,
                             row_state.row_bounds.height};
         PartItemScope scope(painter, *this, PartItemIdentity{entry.row_index, 0U}, row_band);
-        if (scope.keep()) continue;
+        if (scope.keep()) {
+            continue;
+        }
         const PropertyRowSpec& row = (*impl_).spec(row_state);
         const std::string_view row_id = row.stable_id;
         if (row.expandable) {
@@ -1285,7 +1403,9 @@ void PropertyList::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -1293,7 +1413,9 @@ void PropertyList::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -1301,7 +1423,9 @@ void PropertyList::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -1309,20 +1433,28 @@ void PropertyList::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
 void PropertyList::handle_key(KeyEvent& event) {
-    if (event.action != KeyAction::down) return;
+    if (event.action != KeyAction::down) {
+        return;
+    }
     double next = (*impl_).scroll_offset;
-    if (event.physical_key == PhysicalKey::home) next = 0.0;
-    else if (event.physical_key == PhysicalKey::end) next = (*impl_).content_height;
-    else if (event.physical_key == PhysicalKey::page_up) {
+    if (event.physical_key == PhysicalKey::home) {
+        next = 0.0;
+    } else if (event.physical_key == PhysicalKey::end) {
+        next = (*impl_).content_height;
+    } else if (event.physical_key == PhysicalKey::page_up) {
         next -= committed_arranged_bounds().height;
     } else if (event.physical_key == PhysicalKey::page_down) {
         next += committed_arranged_bounds().height;
-    } else return;
+    } else {
+        return;
+    }
     scroll_offset = next;
     event.handled = true;
 }
@@ -1332,10 +1464,14 @@ void PropertyList::handle_key(KeyEvent& event) {
 // form.
 void PropertyList::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 bool PropertyList::content_scrolls() const noexcept { return true; }
@@ -1368,16 +1504,24 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
         header.bounds = frame_to_outer(local_frame, Rect{0.0, y, width, group_height});
         header.states = SemanticState::visible | SemanticState::focusable |
                         SemanticState::enabled;
-        if (group.expanded) header.states |= SemanticState::expanded;
+        if (group.expanded) {
+            header.states |= SemanticState::expanded;
+        }
         header.actions = {SemanticAction::focus,
             group.expanded ? SemanticAction::collapse : SemanticAction::expand};
         nodes.push_back(std::move(header));
         y += group_height;
-        if (!group.expanded) continue;
+        if (!group.expanded) {
+            continue;
+        }
         for (const Impl::RowState& row_state : (*impl_).rows) {
-            if (row_state.group_index != group_index) continue;
+            if (row_state.group_index != group_index) {
+                continue;
+            }
             const PropertyRowSpec& row = (*impl_).spec(row_state);
-            if (!(*impl_).row_visible(row_state)) continue;
+            if (!(*impl_).row_visible(row_state)) {
+                continue;
+            }
             if (row.editor == PropertyEditorKind::read_only) {
                 SemanticNode node;
                 node.stable_id = row.stable_id;
@@ -1391,9 +1535,13 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
                 node.bounds = frame_to_outer(local_frame,
                     Rect{0.0, row_state.row_bounds.y - (*impl_).scroll_offset, width, row_state.row_bounds.height});
                 node.states = SemanticState::visible;
-                if (row.enabled) node.states |= SemanticState::enabled;
+                if (row.enabled) {
+                    node.states |= SemanticState::enabled;
+                }
                 if (row.expandable) {
-                    if (row.expanded) node.states |= SemanticState::expanded;
+                    if (row.expanded) {
+                        node.states |= SemanticState::expanded;
+                    }
                     node.actions.push_back(row.expanded
                         ? SemanticAction::collapse : SemanticAction::expand);
                 }
@@ -1409,11 +1557,17 @@ std::vector<SemanticNode> PropertyList::tool_tip_items() const {
     std::vector<SemanticNode> nodes;
     const ScaleFrame local_frame = window_frame();
     for (std::size_t group_index = 0; group_index < (*impl_).groups.size(); ++group_index) {
-        if (!(*impl_).groups[group_index].expanded) continue;
+        if (!(*impl_).groups[group_index].expanded) {
+            continue;
+        }
         for (const Impl::RowState& row_state : (*impl_).rows) {
-            if (row_state.group_index != group_index || !(*impl_).row_visible(row_state)) continue;
+            if (row_state.group_index != group_index || !(*impl_).row_visible(row_state)) {
+                continue;
+            }
             const PropertyRowSpec& row = (*impl_).spec(row_state);
-            if ((*impl_).name_extent(row) <= row_state.name_bounds.width) continue;
+            if ((*impl_).name_extent(row) <= row_state.name_bounds.width) {
+                continue;
+            }
             SemanticNode node;
             node.stable_id = row.stable_id + ".name";
             node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
@@ -1424,7 +1578,9 @@ std::vector<SemanticNode> PropertyList::tool_tip_items() const {
                                                            row_state.name_bounds.y - (*impl_).scroll_offset,
                                                            row_state.name_bounds.width, row_state.name_bounds.height});
             node.states = SemanticState::visible;
-            if (row.enabled) node.states |= SemanticState::enabled;
+            if (row.enabled) {
+                node.states |= SemanticState::enabled;
+            }
             nodes.push_back(std::move(node));
         }
     }
@@ -1566,7 +1722,9 @@ std::size_t PropertyList::realized_item_count() const {
 // the realized ones is refused with std::out_of_range (A-gf-controls-09-F9).
 std::string PropertyList::realized_item_stable_id(std::size_t item) const {
     const ItemEntry entry = item_entries().at(item);
-    if (entry.group) return (*impl_).groups[entry.group_index].stable_id;
+    if (entry.group) {
+        return (*impl_).groups[entry.group_index].stable_id;
+    }
     return (*impl_).spec((*impl_).rows[entry.row_index]).stable_id;
 }
 
@@ -1609,7 +1767,9 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
         record.group_expander.drawn.set(Rect{6.0 * s, entry.group_y + (group_height - expander_side) * 0.5,
                                              expander_side, expander_side});
         AnatomyStateSet expander_states = states;
-        if (group.expanded) expander_states.insert(AnatomyState::open);
+        if (group.expanded) {
+            expander_states.insert(AnatomyState::open);
+        }
         record.group_expander.drawn_states.set(expander_states);
         FontSpec group_font = effective_font((*impl_).font_overridden
             ? (*impl_).font : FontSpec{FontRole::control, 8.5, 700, false, 0.24});
@@ -1652,7 +1812,9 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
         record.row_divider = PartGeometry::from_bounds(Rect::intersection(divider, bounds));
 
         AnatomyStateSet row_states = states;
-        if (!row.enabled) row_states.insert(AnatomyState::disabled);
+        if (!row.enabled) {
+            row_states.insert(AnatomyState::disabled);
+        }
         const FontSpec name_font = (*impl_).name_font();
         const double name_baseline = name.y + std::max(15.0 * s, name_font.size);
         if (row.expandable) {
@@ -1660,7 +1822,9 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
                                                name_baseline - name_font.size * 0.35 - expander_side * 0.5,
                                                expander_side, expander_side});
             AnatomyStateSet expander_states = row_states;
-            if (row.expanded) expander_states.insert(AnatomyState::open);
+            if (row.expanded) {
+                expander_states.insert(AnatomyState::open);
+            }
             record.row_expander.drawn_states.set(expander_states);
         }
         // The name as the paint shortens it to its column.
@@ -1718,9 +1882,15 @@ AnatomyStateSet PropertyList::realized_item_anatomy_states(std::size_t item) con
         if (row.expandable) {
             states.insert(row.expanded ? AnatomyState::open : AnatomyState::closed);
         }
-        if (!row.validation_message.empty()) states.insert(AnatomyState::invalid);
-        if (row.editor == PropertyEditorKind::read_only) states.insert(AnatomyState::read_only);
-        if (!row.enabled) states.insert(AnatomyState::disabled);
+        if (!row.validation_message.empty()) {
+            states.insert(AnatomyState::invalid);
+        }
+        if (row.editor == PropertyEditorKind::read_only) {
+            states.insert(AnatomyState::read_only);
+        }
+        if (!row.enabled) {
+            states.insert(AnatomyState::disabled);
+        }
     }
     return states;
 }
@@ -1755,10 +1925,14 @@ std::vector<PropertyList::ItemEntry> PropertyList::item_entries() const {
         header.group_y = y;
         entries.push_back(header);
         y += (*impl_).group_extent();
-        if (!(*impl_).groups[group_index].expanded) continue;
+        if (!(*impl_).groups[group_index].expanded) {
+            continue;
+        }
         for (std::size_t row_index = 0; row_index < (*impl_).rows.size(); ++row_index) {
             const Impl::RowState& state = (*impl_).rows[row_index];
-            if (state.group_index != group_index || !(*impl_).row_visible(state)) continue;
+            if (state.group_index != group_index || !(*impl_).row_visible(state)) {
+                continue;
+            }
             ItemEntry row;
             row.group_index = group_index;
             row.row_index = row_index;

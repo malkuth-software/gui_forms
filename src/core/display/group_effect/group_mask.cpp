@@ -74,7 +74,9 @@ PaintTransform composed(const PaintTransform& second, const PaintTransform& firs
 
 bool inverted(const PaintTransform& map, PaintTransform& inverse) noexcept {
     const double determinant = map.xx * map.yy - map.xy * map.yx;
-    if (!(std::fabs(determinant) > 1e-12)) return false;
+    if (!(std::fabs(determinant) > 1e-12)) {
+        return false;
+    }
     inverse.xx = map.yy / determinant;
     inverse.yx = -map.yx / determinant;
     inverse.xy = -map.xy / determinant;
@@ -109,12 +111,22 @@ double spread_t(const double t, const GradientSpreadMode spread) noexcept {
 Premultiplied ramp_colour(const PreparedGradientRamp& ramp, const double t) noexcept {
     const std::span<const float> offsets = ramp.offsets;
     const std::span<const std::uint32_t> samples = ramp.samples;
-    if (samples.empty()) return Premultiplied{};
-    if (offsets.size() < 2U || samples.size() == 1U) return unpack(samples[0]);
-    if (t <= static_cast<double>(offsets[0])) return unpack(samples[0]);
-    if (t >= static_cast<double>(offsets[offsets.size() - 1U])) return unpack(samples[samples.size() - 1U]);
+    if (samples.empty()) {
+        return Premultiplied{};
+    }
+    if (offsets.size() < 2U || samples.size() == 1U) {
+        return unpack(samples[0]);
+    }
+    if (t <= static_cast<double>(offsets[0])) {
+        return unpack(samples[0]);
+    }
+    if (t >= static_cast<double>(offsets[offsets.size() - 1U])) {
+        return unpack(samples[samples.size() - 1U]);
+    }
     std::size_t span = 0U;
-    while (span + 2U < offsets.size() && t > static_cast<double>(offsets[span + 1U])) ++span;
+    while (span + 2U < offsets.size() && t > static_cast<double>(offsets[span + 1U])) {
+        ++span;
+    }
     const double low = static_cast<double>(offsets[span]);
     const double high = static_cast<double>(offsets[span + 1U]);
     const double local = high > low ? (t - low) / (high - low) : 1.0;
@@ -123,7 +135,9 @@ Premultiplied ramp_colour(const PreparedGradientRamp& ramp, const double t) noex
         std::min(static_cast<std::size_t>(place), static_cast<std::size_t>(gradient_ramp_steps) - 1U);
     const double weight = place - static_cast<double>(index);
     const std::size_t base = span * (static_cast<std::size_t>(gradient_ramp_steps) + 1U) + index;
-    if (base + 1U >= samples.size()) return unpack(samples[samples.size() - 1U]);
+    if (base + 1U >= samples.size()) {
+        return unpack(samples[samples.size() - 1U]);
+    }
     const Premultiplied from = unpack(samples[base]);
     const Premultiplied to = unpack(samples[base + 1U]);
     const Premultiplied result{from.red + (to.red - from.red) * weight, from.green + (to.green - from.green) * weight,
@@ -165,14 +179,20 @@ bool gradient_position(const PaintGroupMaskGradient& gradient, const Point p, do
     const double b = pdx * cdx + pdy * cdy + fr * dr;
     const double c = pdx * pdx + pdy * pdy - fr * fr;
     if (std::fabs(a) < 1e-12) {
-        if (std::fabs(b) < 1e-12) return false;
+        if (std::fabs(b) < 1e-12) {
+            return false;
+        }
         t = c / (2.0 * b);
     } else {
         const double discriminant = b * b - a * c;
-        if (discriminant < 0.0) return false;
+        if (discriminant < 0.0) {
+            return false;
+        }
         const double root = std::sqrt(discriminant);
         t = (b + root) / a;
-        if (fr + t * dr < 0.0) t = (b - root) / a;
+        if (fr + t * dr < 0.0) {
+            t = (b - root) / a;
+        }
     }
     return fr + t * dr >= 0.0;
 }
@@ -209,7 +229,9 @@ private:
 
 PixelBox MaskRaster::bounds_of(const std::span<const Point> points) const noexcept {
     PixelBox box{};
-    if (points.empty()) return box;
+    if (points.empty()) {
+        return box;
+    }
     double left = points[0].x;
     double right = points[0].x;
     double top = points[0].y;
@@ -246,7 +268,9 @@ PixelBox MaskRaster::polygon_coverage(const std::span<const Point> points,
         for (std::size_t index = start; index < end; ++index) {
             const Point from = points[index];
             const Point to = points[index + 1U < end ? index + 1U : start];
-            if (from.y == to.y) continue;
+            if (from.y == to.y) {
+                continue;
+            }
             const bool down = to.y > from.y;
             const FillEdge edge = down ? FillEdge{from.x, from.y, to.x, to.y, 1} : FillEdge{to.x, to.y, from.x, from.y, -1};
             edges_.push_back(edge);
@@ -268,7 +292,9 @@ PixelBox MaskRaster::polygon_coverage(const std::span<const Point> points,
             const double sample_y = row_top + (static_cast<double>(sub) + 0.5) / static_cast<double>(fill_sub_rows);
             crossings_.clear();
             for (const FillEdge& edge : row_edges_) {
-                if (sample_y < edge.y0 || sample_y >= edge.y1) continue;
+                if (sample_y < edge.y0 || sample_y >= edge.y1) {
+                    continue;
+                }
                 const double x = edge.x0 + (sample_y - edge.y0) * (edge.x1 - edge.x0) / (edge.y1 - edge.y0);
                 crossings_.push_back(Crossing{x, edge.winding});
             }
@@ -277,10 +303,14 @@ PixelBox MaskRaster::polygon_coverage(const std::span<const Point> points,
             for (std::size_t index = 0U; index + 1U < crossings_.size(); ++index) {
                 winding += crossings_[index].winding;
                 const bool inside = rule == PolygonFillRule::even_odd ? (winding & 1) != 0 : winding != 0;
-                if (!inside) continue;
+                if (!inside) {
+                    continue;
+                }
                 const double left = std::clamp(crossings_[index].x, 0.0, side);
                 const double right = std::clamp(crossings_[index + 1U].x, 0.0, side);
-                if (right <= left) continue;
+                if (right <= left) {
+                    continue;
+                }
                 const std::size_t first = static_cast<std::size_t>(left);
                 const std::size_t last = std::min(static_cast<std::size_t>(right), row.size() - 1U);
                 if (first == last) {
@@ -288,12 +318,16 @@ PixelBox MaskRaster::polygon_coverage(const std::span<const Point> points,
                     continue;
                 }
                 row[first] += static_cast<float>((static_cast<double>(first) + 1.0 - left) * weight);
-                for (std::size_t pixel = first + 1U; pixel < last; ++pixel) row[pixel] += static_cast<float>(weight);
+                for (std::size_t pixel = first + 1U; pixel < last; ++pixel) {
+                    row[pixel] += static_cast<float>(weight);
+                }
                 row[last] += static_cast<float>((right - static_cast<double>(last)) * weight);
             }
         }
         const std::size_t base = y * width_;
-        for (std::size_t x = box.left; x < box.right; ++x) coverage[base + x] = std::min(1.0F, row[x]);
+        for (std::size_t x = box.left; x < box.right; ++x) {
+            coverage[base + x] = std::min(1.0F, row[x]);
+        }
     }
     return box;
 }
@@ -303,10 +337,16 @@ PixelBox MaskRaster::shape_coverage(const PaintGroupMaskShape& shape, const Pain
     const double tolerance = flattening_pixels / std::max(max_stretch(to_device), 1e-9);
     FlattenedPath flattened{};
     for (std::size_t capacity = first_point_capacity; capacity <= maximum_flattened_points; capacity *= 4U) {
-        if (work_.points.size() < capacity) work_.points.resize(capacity);
-        if (work_.contours.size() < capacity / 8U) work_.contours.resize(capacity / 8U);
+        if (work_.points.size() < capacity) {
+            work_.points.resize(capacity);
+        }
+        if (work_.contours.size() < capacity / 8U) {
+            work_.contours.resize(capacity / 8U);
+        }
         flattened = flatten_paint_path(shape.path.path, tolerance, work_.points, work_.contours);
-        if (!flattened.truncated) break;
+        if (!flattened.truncated) {
+            break;
+        }
     }
     for (std::size_t index = 0U; index < flattened.point_count; ++index) {
         work_.points[index] = transform_paint_point(to_device, work_.points[index]);
@@ -322,7 +362,9 @@ void MaskRaster::paint_shape(const PaintGroupMaskShape& shape, const PaintTransf
     const PaintGroupMaskGradient& gradient = shape.gradient;
     const bool graded = static_cast<bool>(gradient.ramp.owner);
     PaintTransform to_gradient{};
-    if (graded && !inverted(composed(composed(map, shape.map), gradient.map), to_gradient)) return;
+    if (graded && !inverted(composed(composed(map, shape.map), gradient.map), to_gradient)) {
+        return;
+    }
     const double alpha = static_cast<double>(shape.colour.alpha) / 255.0 * opacity;
     const Premultiplied solid{static_cast<double>(shape.colour.red) / 255.0 * alpha,
                               static_cast<double>(shape.colour.green) / 255.0 * alpha,
@@ -331,19 +373,25 @@ void MaskRaster::paint_shape(const PaintGroupMaskShape& shape, const PaintTransf
         for (std::size_t x = box.left; x < box.right; ++x) {
             const std::size_t cell = y * width_ + x;
             const double covered = static_cast<double>(work_.coverage[cell]);
-            if (covered <= 0.0) continue;
+            if (covered <= 0.0) {
+                continue;
+            }
             Premultiplied colour = solid;
             if (graded) {
                 const Point at = transform_paint_point(
                     to_gradient, Point{static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5});
                 double t = 0.0;
-                if (!gradient_position(gradient, at, t)) continue;
+                if (!gradient_position(gradient, at, t)) {
+                    continue;
+                }
                 const Premultiplied sampled = ramp_colour(gradient.ramp, spread_t(t, gradient.spread));
                 colour = Premultiplied{sampled.red * opacity, sampled.green * opacity, sampled.blue * opacity,
                                        sampled.alpha * opacity};
             }
             const double source_alpha = colour.alpha * covered;
-            if (source_alpha <= 0.0) continue;
+            if (source_alpha <= 0.0) {
+                continue;
+            }
             float* const pixel = work_.layer.data() + cell * 4U;
             const double keep = 1.0 - source_alpha;
             pixel[0] = static_cast<float>(colour.red * covered + static_cast<double>(pixel[0]) * keep);
@@ -367,7 +415,9 @@ void MaskRaster::weigh_clip(const PaintGroupMaskClip& clip, const PaintTransform
             }
         }
     }
-    for (std::size_t cell = 0U; cell < area; ++cell) weight_[cell] *= united[cell];
+    for (std::size_t cell = 0U; cell < area; ++cell) {
+        weight_[cell] *= united[cell];
+    }
 }
 
 void MaskRaster::weigh_region(const PaintGroupMask& mask) {
@@ -411,9 +461,15 @@ void MaskRaster::draw(const PaintGroupMask& mask) {
             weight_[cell] = static_cast<float>(std::clamp(read, 0.0, 1.0));
         }
     }
-    if (!mask.clips.empty()) work_.clip.assign(area, 0.0F);
-    for (const PaintGroupMaskClip& clip : mask.clips) weigh_clip(clip, map);
-    if (mask.has_region) weigh_region(mask);
+    if (!mask.clips.empty()) {
+        work_.clip.assign(area, 0.0F);
+    }
+    for (const PaintGroupMaskClip& clip : mask.clips) {
+        weigh_clip(clip, map);
+    }
+    if (mask.has_region) {
+        weigh_region(mask);
+    }
     work_.weights.resize(area);
     for (std::size_t cell = 0U; cell < area; ++cell) {
         work_.weights[cell] = static_cast<std::uint8_t>(std::lround(std::clamp(weight_[cell], 0.0F, 1.0F) * 255.0F));
@@ -426,7 +482,9 @@ bool draw_group_mask(const std::shared_ptr<const PaintGroupMask>& mask, const st
                      const std::uint32_t height, const GroupMaskFrame frame, GroupMaskWork& work) {
     const bool reusable = work.mask && work.mask == mask && work.width == width && work.height == height &&
                           work.frame == frame && !work.weights.empty();
-    if (reusable) return true;
+    if (reusable) {
+        return true;
+    }
     work.mask.reset();
     work.weights.clear();
     const std::size_t area = static_cast<std::size_t>(width) * height;

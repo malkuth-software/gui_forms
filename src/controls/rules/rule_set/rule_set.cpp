@@ -52,10 +52,14 @@ public:
     explicit RuleAnchor(std::weak_ptr<RuleEntry> entry) noexcept : entry_(std::move(entry)) {}
 
     void disconnect() noexcept override {
-        if (!connected_) return;
+        if (!connected_) {
+            return;
+        }
         connected_ = false;
         const std::shared_ptr<RuleEntry> entry = entry_.lock();
-        if (!entry || (*entry).state != RuleTokenState::armed) return;
+        if (!entry || (*entry).state != RuleTokenState::armed) {
+            return;
+        }
         RuleSet& rules = *(*entry).rules;
         rules.disarm(*entry, RuleTokenState::stale);
     }
@@ -83,20 +87,26 @@ public:
     // Whether this tap carries `kind` on `control`, for the window's mouse
     // route (RuleSet::offer_mouse).
     [[nodiscard]] bool serves_raised(RuleTriggerKind kind, const Control& control) const noexcept {
-        if (kind != kind_ || source_ || command_ != nullptr) return false;
+        if (kind != kind_ || source_ || command_ != nullptr) {
+            return false;
+        }
         const Control::Ptr held = control_.lock();
         const bool same = held.get() == &control;
         return same;
     }
 
     [[nodiscard]] bool serves(const RuleTrigger& trigger) const noexcept {
-        if (trigger.kind != kind_) return false;
+        if (trigger.kind != kind_) {
+            return false;
+        }
         if (source_ || trigger.source) {
             const bool same_source = source_ && trigger.source && (*source_).identity() == (*trigger.source).identity() &&
                                      (*source_).name() == (*trigger.source).name();
             return same_source;
         }
-        if (command_ != nullptr || trigger.command != nullptr) return command_ == trigger.command;
+        if (command_ != nullptr || trigger.command != nullptr) {
+            return command_ == trigger.command;
+        }
         const bool same_control = !control_.owner_before(trigger.control) && !trigger.control.owner_before(control_);
         return same_control;
     }
@@ -113,7 +123,9 @@ public:
             return;
         }
         const Control::Ptr control = control_.lock();
-        if (!control) return;
+        if (!control) {
+            return;
+        }
         Control& target = *control;
         connect_control_event(target);
     }
@@ -129,11 +141,15 @@ public:
         firing.context_request = &request;
         const bool consumed = offer(firing);
         // A consuming rule keeps the request from the control's ancestors.
-        if (consumed) request.handled = true;
+        if (consumed) {
+            request.handled = true;
+        }
     }
     void fire_focus(bool focused) {
         const bool gained_kind = kind_ == RuleTriggerKind::focus_gained;
-        if (focused != gained_kind) return;
+        if (focused != gained_kind) {
+            return;
+        }
         RuleFiring firing{};
         offer(firing);
     }
@@ -266,9 +282,15 @@ namespace {
     if (left.kind != right.kind || left.physical_key != right.physical_key || left.command != right.command) {
         return false;
     }
-    if (!same_control(left.control, right.control)) return false;
-    if (static_cast<bool>(left.source) != static_cast<bool>(right.source)) return false;
-    if (!left.source) return true;
+    if (!same_control(left.control, right.control)) {
+        return false;
+    }
+    if (static_cast<bool>(left.source) != static_cast<bool>(right.source)) {
+        return false;
+    }
+    if (!left.source) {
+        return true;
+    }
     const bool same = (*left.source).identity() == (*right.source).identity() &&
                       (*left.source).name() == (*right.source).name();
     return same;
@@ -278,17 +300,23 @@ namespace {
 // sets have the same size; a condition repeated counts once per copy).
 [[nodiscard]] bool same_condition_set(const std::vector<RuleCondition>& left,
                                       const std::vector<RuleCondition>& right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     std::array<bool, maximum_rule_conditions> matched{};
     for (const RuleCondition& wanted : left) {
         bool found = false;
         for (std::size_t index = 0U; index < right.size(); ++index) {
-            if (matched[index] || !same_condition(wanted, right[index])) continue;
+            if (matched[index] || !same_condition(wanted, right[index])) {
+                continue;
+            }
             matched[index] = true;
             found = true;
             break;
         }
-        if (!found) return false;
+        if (!found) {
+            return false;
+        }
     }
     return true;
 }
@@ -302,16 +330,22 @@ namespace {
         return trigger.physical_key == 0U ? RuleRefusal::malformed_trigger : RuleRefusal::none;
     }
     if (is_control_trigger(trigger.kind)) {
-        if (trigger.control.expired() && trigger.anchor == nullptr) return RuleRefusal::malformed_trigger;
+        if (trigger.control.expired() && trigger.anchor == nullptr) {
+            return RuleRefusal::malformed_trigger;
+        }
         return live_control(trigger.control) ? RuleRefusal::none : RuleRefusal::disposed_reference;
     }
     if (trigger.kind == RuleTriggerKind::command_executed) {
-        if (trigger.command == nullptr) return RuleRefusal::malformed_trigger;
+        if (trigger.command == nullptr) {
+            return RuleRefusal::malformed_trigger;
+        }
         return live_component(trigger.command) ? RuleRefusal::none : RuleRefusal::disposed_reference;
     }
     // interaction, value_changed: a source, and the component it belongs to
     // (an interaction's control in C++; any component through the C ABI).
-    if (!trigger.source || trigger.anchor == nullptr) return RuleRefusal::malformed_trigger;
+    if (!trigger.source || trigger.anchor == nullptr) {
+        return RuleRefusal::malformed_trigger;
+    }
     return live_component(trigger.anchor) ? RuleRefusal::none : RuleRefusal::disposed_reference;
 }
 
@@ -332,10 +366,14 @@ namespace {
     case RuleConditionKind::drop_candidate:
         return live_control(condition.control) ? RuleRefusal::none : RuleRefusal::disposed_reference;
     case RuleConditionKind::is_true:
-        if (condition.flag == nullptr || condition.anchor == nullptr) return RuleRefusal::malformed_condition;
+        if (condition.flag == nullptr || condition.anchor == nullptr) {
+            return RuleRefusal::malformed_condition;
+        }
         return live_component(condition.anchor) ? RuleRefusal::none : RuleRefusal::disposed_reference;
     case RuleConditionKind::equals:
-        if (condition.number == nullptr || condition.anchor == nullptr) return RuleRefusal::malformed_condition;
+        if (condition.number == nullptr || condition.anchor == nullptr) {
+            return RuleRefusal::malformed_condition;
+        }
         return live_component(condition.anchor) ? RuleRefusal::none : RuleRefusal::disposed_reference;
     case RuleConditionKind::none:
     default:
@@ -350,10 +388,14 @@ namespace {
         if (action.context == nullptr || action.function == nullptr || action.call == nullptr) {
             return RuleRefusal::malformed_action;
         }
-        if (action.anchor != nullptr && !(*action.anchor).is_alive()) return RuleRefusal::disposed_reference;
+        if (action.anchor != nullptr && !(*action.anchor).is_alive()) {
+            return RuleRefusal::disposed_reference;
+        }
         return RuleRefusal::none;
     case RuleActionKind::invoke:
-        if (action.command == nullptr) return RuleRefusal::malformed_action;
+        if (action.command == nullptr) {
+            return RuleRefusal::malformed_action;
+        }
         return live_component(action.command) ? RuleRefusal::none : RuleRefusal::disposed_reference;
     case RuleActionKind::set:
     case RuleActionKind::toggle:
@@ -373,14 +415,18 @@ namespace {
 
 // Registers `anchor` with `component` (a disposal disarms the rule).
 void anchor_to(Component* component, const std::shared_ptr<detail::RuleAnchor>& anchor) {
-    if (component == nullptr) return;
+    if (component == nullptr) {
+        return;
+    }
     const std::weak_ptr<detail::Revocable> observed = anchor;
     (*component).own_revocable(observed);
 }
 
 void anchor_to(const Control::WeakPtr& control, const std::shared_ptr<detail::RuleAnchor>& anchor) {
     const Control::Ptr held = control.lock();
-    if (!held) return;
+    if (!held) {
+        return;
+    }
     Component& component = *held;
     anchor_to(&component, anchor);
 }
@@ -410,7 +456,9 @@ std::string_view rule_refusal_name(RuleRefusal refusal) noexcept {
 
 void RuleToken::revoke() noexcept {
     const std::shared_ptr<detail::RuleEntry> entry = entry_.lock();
-    if (!entry || (*entry).state != RuleTokenState::armed) return;
+    if (!entry || (*entry).state != RuleTokenState::armed) {
+        return;
+    }
     RuleSet& rules = *(*entry).rules;
     revoked_ = true;
     rules.disarm(*entry, RuleTokenState::revoked);
@@ -422,10 +470,16 @@ RuleTokenState RuleToken::state() const noexcept {
     // gone with its window (stale).
     const std::weak_ptr<detail::RuleEntry> none{};
     const bool from_rule = entry_.owner_before(none) || none.owner_before(entry_);
-    if (!from_rule) return RuleTokenState::empty;
-    if (revoked_) return RuleTokenState::revoked;
+    if (!from_rule) {
+        return RuleTokenState::empty;
+    }
+    if (revoked_) {
+        return RuleTokenState::revoked;
+    }
     const std::shared_ptr<detail::RuleEntry> entry = entry_.lock();
-    if (!entry) return RuleTokenState::stale;
+    if (!entry) {
+        return RuleTokenState::stale;
+    }
     return (*entry).state;
 }
 
@@ -452,7 +506,9 @@ RuleSet::~RuleSet() {
     }
     taps_.clear();
     for (const std::shared_ptr<detail::RuleEntry>& entry : entries_) {
-        if ((*entry).anchor) (*(*entry).anchor).retire();
+        if ((*entry).anchor) {
+            (*(*entry).anchor).retire();
+        }
     }
     entries_.clear();
 }
@@ -461,8 +517,12 @@ std::size_t RuleSet::armed_count() const noexcept { return armed_; }
 
 RuleRefusal RuleSet::validate(const Rule& rule) const {
     const RuleRefusal trigger = validate_trigger(rule.trigger);
-    if (trigger != RuleRefusal::none) return trigger;
-    if (rule.conditions.size() > maximum_rule_conditions) return RuleRefusal::too_many_conditions;
+    if (trigger != RuleRefusal::none) {
+        return trigger;
+    }
+    if (rule.conditions.size() > maximum_rule_conditions) {
+        return RuleRefusal::too_many_conditions;
+    }
     for (const RuleCondition& condition : rule.conditions) {
         const RuleRefusal refused = validate_condition(condition);
         if (refused != RuleRefusal::none) return refused;
@@ -481,7 +541,9 @@ RuleRefusal RuleSet::validate(const Rule& rule) const {
 bool RuleSet::duplicates(const Rule& rule) const noexcept {
     for (const std::shared_ptr<detail::RuleEntry>& entry : entries_) {
         const detail::RuleEntry& existing = *entry;
-        if (existing.state != RuleTokenState::armed) continue;
+        if (existing.state != RuleTokenState::armed) {
+            continue;
+        }
         if (same_trigger(existing.rule.trigger, rule.trigger) &&
             same_condition_set(existing.rule.conditions, rule.conditions)) {
             return true;
@@ -499,7 +561,9 @@ RuleAddResult RuleSet::add(const Rule& rule) {
         result.refusal = refused;
         return result;
     }
-    if (evaluation_depth_ == 0U) compact();
+    if (evaluation_depth_ == 0U) {
+        compact();
+    }
     // Everything that can throw comes before the entry is published: the
     // slot is reserved, the record copied, the anchor registered (a weak
     // registration left behind by a throw observes a dead anchor) and the
@@ -529,14 +593,18 @@ RuleAddResult RuleSet::add(const Rule& rule) {
     entries_.push_back(entry);
     ++next_order_;
     ++armed_;
-    if (key) ++key_rules_;
+    if (key) {
+        ++key_rules_;
+    }
     result.token = RuleToken(entry);
     return result;
 }
 
 detail::RuleTap* RuleSet::acquire_tap(const RuleTrigger& trigger) {
     for (const std::unique_ptr<detail::RuleTap>& tap : taps_) {
-        if ((*tap).users == 0U || !(*tap).serves(trigger)) continue;
+        if ((*tap).users == 0U || !(*tap).serves(trigger)) {
+            continue;
+        }
         ++(*tap).users;
         return tap.get();
     }
@@ -550,44 +618,66 @@ detail::RuleTap* RuleSet::acquire_tap(const RuleTrigger& trigger) {
 }
 
 void RuleSet::release_tap(detail::RuleTap& tap) noexcept {
-    if (tap.users == 0U) return;
+    if (tap.users == 0U) {
+        return;
+    }
     --tap.users;
-    if (tap.users == 0U) tap.disconnect();
+    if (tap.users == 0U) {
+        tap.disconnect();
+    }
 }
 
 void RuleSet::disarm(detail::RuleEntry& entry, RuleTokenState reason) noexcept {
-    if (entry.state != RuleTokenState::armed) return;
+    if (entry.state != RuleTokenState::armed) {
+        return;
+    }
     entry.state = reason;
-    if (entry.anchor) (*entry.anchor).retire();
+    if (entry.anchor) {
+        (*entry.anchor).retire();
+    }
     --armed_;
     if (entry.tap != nullptr) {
         release_tap(*entry.tap);
     } else if (is_key_trigger(entry.rule.trigger.kind)) {
         --key_rules_;
     }
-    if (evaluation_depth_ == 0U) compact();
+    if (evaluation_depth_ == 0U) {
+        compact();
+    }
 }
 
 void RuleSet::compact() noexcept {
-    if (evaluation_depth_ != 0U) return;
+    if (evaluation_depth_ != 0U) {
+        return;
+    }
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < entries_.size(); ++index) {
-        if ((*entries_[index]).state != RuleTokenState::armed) continue;
-        if (kept != index) entries_[kept] = std::move(entries_[index]);
+        if ((*entries_[index]).state != RuleTokenState::armed) {
+            continue;
+        }
+        if (kept != index) {
+            entries_[kept] = std::move(entries_[index]);
+        }
         ++kept;
     }
     shrink_to(entries_, kept, "rule_set.compact");
     std::size_t kept_taps = 0U;
     for (std::size_t index = 0U; index < taps_.size(); ++index) {
-        if ((*taps_[index]).users == 0U) continue;
-        if (kept_taps != index) taps_[kept_taps] = std::move(taps_[index]);
+        if ((*taps_[index]).users == 0U) {
+            continue;
+        }
+        if (kept_taps != index) {
+            taps_[kept_taps] = std::move(taps_[index]);
+        }
         ++kept_taps;
     }
     shrink_to(taps_, kept_taps, "rule_set.compact");
 }
 
 bool RuleSet::offer_key(KeyEvent& event) {
-    if (key_rules_ == 0U) return false;
+    if (key_rules_ == 0U) {
+        return false;
+    }
     RuleFiring firing{};
     if (event.action == KeyAction::up) {
         firing.trigger = RuleTriggerKind::key_released;
@@ -598,19 +688,27 @@ bool RuleSet::offer_key(KeyEvent& event) {
     }
     firing.key = &event;
     const bool consumed = offer(nullptr, firing);
-    if (consumed) event.handled = true;
+    if (consumed) {
+        event.handled = true;
+    }
     return consumed;
 }
 
 bool RuleSet::offer_mouse(RuleTriggerKind kind, Control& control, const MouseEventArgs* arguments) {
-    if (armed_ == 0U) return false;
+    if (armed_ == 0U) {
+        return false;
+    }
     detail::RuleTap* found = nullptr;
     for (const std::unique_ptr<detail::RuleTap>& tap : taps_) {
-        if ((*tap).users == 0U || !(*tap).serves_raised(kind, control)) continue;
+        if ((*tap).users == 0U || !(*tap).serves_raised(kind, control)) {
+            continue;
+        }
         found = tap.get();
         break;
     }
-    if (found == nullptr) return false;
+    if (found == nullptr) {
+        return false;
+    }
     RuleFiring firing{};
     firing.mouse = arguments;
     // The tap stays put for the firing: taps are held by address and dropped
@@ -621,15 +719,21 @@ bool RuleSet::offer_mouse(RuleTriggerKind kind, Control& control, const MouseEve
 
 bool RuleSet::matches(const detail::RuleEntry& entry, const detail::RuleTap* tap,
                       const RuleFiring& firing) const noexcept {
-    if (entry.state != RuleTokenState::armed) return false;
-    if (tap != nullptr) return entry.tap == tap;
+    if (entry.state != RuleTokenState::armed) {
+        return false;
+    }
+    if (tap != nullptr) {
+        return entry.tap == tap;
+    }
     const bool key = entry.rule.trigger.kind == firing.trigger && firing.key != nullptr &&
                      entry.rule.trigger.physical_key == (*firing.key).physical_key;
     return key;
 }
 
 const InteractionSnapshot& RuleSet::snapshot(OccurrenceState& state) {
-    if (state.snapshot.absent()) state.snapshot.set((*window_).interaction_snapshot());
+    if (state.snapshot.absent()) {
+        state.snapshot.set((*window_).interaction_snapshot());
+    }
     return (*state.snapshot.value());
 }
 
@@ -640,7 +744,9 @@ bool RuleSet::holds(const RuleCondition& condition, OccurrenceState& state) {
     case RuleConditionKind::key_down: {
         const InteractionSnapshot& input = snapshot(state);
         for (const HeldKey& held : input.held_keys) {
-            if (held.physical_key == condition.physical_key) level = true;
+            if (held.physical_key == condition.physical_key) {
+                level = true;
+            }
         }
         break;
     }
@@ -717,12 +823,16 @@ void RuleSet::run(const RuleAction& action, const RuleFiring& firing) {
         return;
     case RuleActionKind::focus: {
         const Control::Ptr control = action.control.lock();
-        if (control) static_cast<void>((*window_).request_focus(control));
+        if (control) {
+            static_cast<void>((*window_).request_focus(control));
+        }
         return;
     }
     case RuleActionKind::begin_keyboard_drag: {
         const Control::Ptr control = action.control.lock();
-        if (control) static_cast<void>((*control).begin_keyboard_drag());
+        if (control) {
+            static_cast<void>((*control).begin_keyboard_drag());
+        }
         return;
     }
     case RuleActionKind::none:
@@ -733,7 +843,9 @@ void RuleSet::run(const RuleAction& action, const RuleFiring& firing) {
 }
 
 bool RuleSet::offer(const detail::RuleTap* tap, RuleFiring& firing) {
-    if (armed_ == 0U) return false;
+    if (armed_ == 0U) {
+        return false;
+    }
     const EvaluationScope evaluation(*this);
     firing.window = window_;
     OccurrenceState state{};
@@ -744,7 +856,9 @@ bool RuleSet::offer(const detail::RuleTap* tap, RuleFiring& firing) {
     for (std::size_t index = 0U; index < boundary; ++index) {
         // Held for the firing: an action may end this rule or add others.
         const std::shared_ptr<detail::RuleEntry> entry = entries_[index];
-        if (!matches(*entry, tap, firing)) continue;
+        if (!matches(*entry, tap, firing)) {
+            continue;
+        }
         offered = true;
         ++statistics_.evaluated;
         bool all_hold = true;
@@ -754,12 +868,16 @@ bool RuleSet::offer(const detail::RuleTap* tap, RuleFiring& firing) {
                 break;
             }
         }
-        if (!all_hold) continue;
+        if (!all_hold) {
+            continue;
+        }
         firing.state = &snapshot(state);
         ++statistics_.fired;
         for (const RuleAction& action : (*entry).rule.actions) {
             // An action may have disarmed the rule (its context disposed).
-            if ((*entry).state != RuleTokenState::armed) break;
+            if ((*entry).state != RuleTokenState::armed) {
+                break;
+            }
             run(action, firing);
         }
         if ((*entry).rule.consume) {
@@ -770,8 +888,12 @@ bool RuleSet::offer(const detail::RuleTap* tap, RuleFiring& firing) {
     // The snapshot lives in this call's state: the caller's firing must not
     // keep it (STXC F6, a pointer to this frame escaping into the caller).
     firing.state = nullptr;
-    if (offered) ++statistics_.occurrences;
-    if (consumed) ++statistics_.consumed;
+    if (offered) {
+        ++statistics_.occurrences;
+    }
+    if (consumed) {
+        ++statistics_.consumed;
+    }
     return consumed;
 }
 

@@ -47,7 +47,9 @@ struct ButtonTextBox::State final {
 
 stxlib::Unique<ButtonTextBox::State> ButtonTextBox::make_state() {
     stxlib::OperationResult<stxlib::Unique<State>> made = stxlib::Unique<State>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<State> state = std::move(made).take_value();
     return state;
 }
@@ -151,7 +153,9 @@ std::string_view kind_name(EditButtonKind kind) noexcept {
 // Mirrors a rectangle about the middle of a width (a right-to-left field);
 // an empty one stays empty.
 void mirror_across(Rect& rect, double width) noexcept {
-    if (!rect.empty()) rect.x = width - rect.x - rect.width;
+    if (!rect.empty()) {
+        rect.x = width - rect.x - rect.width;
+    }
 }
 
 void validate_buttons(const std::vector<EditButton>& buttons) {
@@ -160,8 +164,12 @@ void validate_buttons(const std::vector<EditButton>& buttons) {
     }
     std::unordered_set<std::string_view> seen;
     for (const EditButton& button : buttons) {
-        if (!valid_stable_id(button.stable_id)) throw std::invalid_argument("ButtonTextBox button ID is not valid");
-        if (!seen.insert(button.stable_id).second) throw std::invalid_argument("ButtonTextBox button ID repeats");
+        if (!valid_stable_id(button.stable_id)) {
+            throw std::invalid_argument("ButtonTextBox button ID is not valid");
+        }
+        if (!seen.insert(button.stable_id).second) {
+            throw std::invalid_argument("ButtonTextBox button ID repeats");
+        }
         if (!validate_utf8(button.caption).valid() || !validate_utf8(button.description).valid()) {
             throw std::invalid_argument("ButtonTextBox button text is not valid UTF-8");
         }
@@ -193,7 +201,9 @@ ButtonTextBox::~ButtonTextBox() {
 // The editor draws no border of its own (the field's well is the ground).
 void ButtonTextBox::initialize_control_tree() {
     State& state = *state_;
-    if (state.editor_) return;
+    if (state.editor_) {
+        return;
+    }
     std::string id(stable_id().value());
     id += ".editor";
     state.editor_ = make_control<TextBox>(StableId(id));
@@ -224,9 +234,13 @@ void ButtonTextBox::set_buttons(std::vector<EditButton> buttons) {
 void ButtonTextBox::set_button_enabled(std::string_view button_id, bool enabled) {
     require_mutable();
     const stxlib::Optional<std::size_t> button = index_of(button_id);
-    if (button.absent()) throw std::out_of_range("ButtonTextBox has no button with this ID");
+    if (button.absent()) {
+        throw std::out_of_range("ButtonTextBox has no button with this ID");
+    }
     EditButton& record = buttons_[*button.value()];
-    if (record.enabled == enabled) return;
+    if (record.enabled == enabled) {
+        return;
+    }
     record.enabled = enabled;
     if (!enabled && pressed_button_ == button) {
         pressed_button_.reset();
@@ -238,11 +252,17 @@ void ButtonTextBox::set_button_enabled(std::string_view button_id, bool enabled)
 void ButtonTextBox::set_button_visible(std::string_view button_id, bool visible) {
     require_mutable();
     const stxlib::Optional<std::size_t> button = index_of(button_id);
-    if (button.absent()) throw std::out_of_range("ButtonTextBox has no button with this ID");
+    if (button.absent()) {
+        throw std::out_of_range("ButtonTextBox has no button with this ID");
+    }
     EditButton& record = buttons_[*button.value()];
-    if (record.visible == visible) return;
+    if (record.visible == visible) {
+        return;
+    }
     record.visible = visible;
-    if (!visible && hot_button_ == button) hot_button_.reset();
+    if (!visible && hot_button_ == button) {
+        hot_button_.reset();
+    }
     if (!visible && pressed_button_ == button) {
         pressed_button_.reset();
         set_pointer_capture(false);
@@ -252,7 +272,9 @@ void ButtonTextBox::set_button_visible(std::string_view button_id, bool visible)
 
 stxlib::Optional<std::size_t> ButtonTextBox::index_of(std::string_view button_id) const {
     for (std::size_t button = 0; button < buttons_.size(); ++button) {
-        if (buttons_[button].stable_id == button_id) return stxlib::Optional<std::size_t>::of(button);
+        if (buttons_[button].stable_id == button_id) {
+            return stxlib::Optional<std::size_t>::of(button);
+        }
     }
     return {};
 }
@@ -271,8 +293,12 @@ stxlib::Optional<std::size_t> ButtonTextBox::button_at(Point local) const {
 bool ButtonTextBox::perform_button_click(std::string_view button_id) {
     require_mutable();
     const stxlib::Optional<std::size_t> button = index_of(button_id);
-    if (button.absent()) throw std::out_of_range("ButtonTextBox has no button with this ID");
-    if (!button_acts(*button.value())) return false;
+    if (button.absent()) {
+        throw std::out_of_range("ButtonTextBox has no button with this ID");
+    }
+    if (!button_acts(*button.value())) {
+        return false;
+    }
     raise_click(*button.value());
     return true;
 }
@@ -290,7 +316,9 @@ stxlib::Optional<std::size_t> ButtonTextBox::default_button() const {
         }
     }
     for (std::size_t button = 0; button < buttons_.size(); ++button) {
-        if (button_acts(button)) return stxlib::Optional<std::size_t>::of(button);
+        if (button_acts(button)) {
+            return stxlib::Optional<std::size_t>::of(button);
+        }
     }
     return {};
 }
@@ -305,7 +333,9 @@ std::vector<std::size_t> ButtonTextBox::State::visible_order(const ButtonTextBox
     order.reserve(self.buttons_.size());
     for (const EditButtonPlacement end : {EditButtonPlacement::leading, EditButtonPlacement::trailing}) {
         for (std::size_t button = 0; button < self.buttons_.size(); ++button) {
-            if (self.buttons_[button].visible && self.buttons_[button].placement == end) order.push_back(button);
+            if (self.buttons_[button].visible && self.buttons_[button].placement == end) {
+                order.push_back(button);
+            }
         }
     }
     return order;
@@ -314,7 +344,9 @@ std::vector<std::size_t> ButtonTextBox::State::visible_order(const ButtonTextBox
 namespace {
 
 std::string_view button_name(const EditButton& button) noexcept {
-    if (!button.caption.empty()) return button.caption;
+    if (!button.caption.empty()) {
+        return button.caption;
+    }
     return kind_name(button.kind);
 }
 
@@ -351,7 +383,9 @@ bool ButtonTextBox::focus_visible() const noexcept {
 double ButtonTextBox::face_width(const EditButton& button) const {
     const Rect client = client_rectangle();
     const double side = std::max(0.0, client.height - (well_frame + face_inset) * 2.0);
-    if (button.kind != EditButtonKind::caption) return side;
+    if (button.kind != EditButtonKind::caption) {
+        return side;
+    }
     const FontSpec font = (*state_).editor_ ? text_font((*(*state_).editor_).font.read()) : effective_font(FontSpec{});
     const ResolvedTextLayout metrics = resolve_text_layout_utf8(button.caption, font);
     const double width = std::max(side, std::ceil(metrics.logical_size.width) + caption_padding * 2.0);
@@ -372,7 +406,9 @@ ButtonTextBox::Placement ButtonTextBox::placement(Size size) const {
     bool leading_any = false;
     for (std::size_t button = 0; button < buttons_.size(); ++button) {
         const EditButton& record = buttons_[button];
-        if (!record.visible || record.placement != EditButtonPlacement::leading) continue;
+        if (!record.visible || record.placement != EditButtonPlacement::leading) {
+            continue;
+        }
         const double width = face_width(record);
         placed.faces[button] = Rect{start + face_inset, face_y, width, face_height};
         start += face_inset + width;
@@ -381,7 +417,9 @@ ButtonTextBox::Placement ButtonTextBox::placement(Size size) const {
     double trailing_width = 0.0;
     bool trailing_any = false;
     for (const EditButton& record : buttons_) {
-        if (!record.visible || record.placement != EditButtonPlacement::trailing) continue;
+        if (!record.visible || record.placement != EditButtonPlacement::trailing) {
+            continue;
+        }
         trailing_width += face_inset + face_width(record);
         trailing_any = true;
     }
@@ -389,7 +427,9 @@ ButtonTextBox::Placement ButtonTextBox::placement(Size size) const {
     double cursor_x = end;
     for (std::size_t button = 0; button < buttons_.size(); ++button) {
         const EditButton& record = buttons_[button];
-        if (!record.visible || record.placement != EditButtonPlacement::trailing) continue;
+        if (!record.visible || record.placement != EditButtonPlacement::trailing) {
+            continue;
+        }
         const double width = face_width(record);
         placed.faces[button] = Rect{cursor_x, face_y, width, face_height};
         cursor_x += width + face_inset;
@@ -402,7 +442,9 @@ ButtonTextBox::Placement ButtonTextBox::placement(Size size) const {
     placed.content = Rect{content_x, content_y, std::max(0.0, content_end - content_x), content_height};
     if (effective_layout_direction() == LayoutDirection::right_to_left) {
         mirror_across(placed.content, size.width);
-        for (Rect& face : placed.faces) mirror_across(face, size.width);
+        for (Rect& face : placed.faces) {
+            mirror_across(face, size.width);
+        }
     }
     return placed;
 }
@@ -423,8 +465,12 @@ Size ButtonTextBox::measure(Size available) {
     double width = natural_width;
     double height = std::max(minimum_height, std::ceil(editor_height) + 6.0);
     const Rect requested = requested_bounds();
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -434,7 +480,9 @@ Size ButtonTextBox::measure(Size available) {
 void ButtonTextBox::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr retained = (*state_).editor_;
-    if (!retained || !is_current_layout_child(retained)) return;
+    if (!retained || !is_current_layout_child(retained)) {
+        return;
+    }
     const Rect client = client_rectangle();
     Size desired{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
@@ -461,8 +509,12 @@ ButtonTextBox::ButtonParts ButtonTextBox::button_parts(const Placement& placed, 
     }
     const AnatomyStateSet states = button_states(button);
     parts.button.states = states;
-    if (parts.button_glyph.present) parts.button_glyph.states = states;
-    if (parts.button_label.present) parts.button_label.states = states;
+    if (parts.button_glyph.present) {
+        parts.button_glyph.states = states;
+    }
+    if (parts.button_label.present) {
+        parts.button_label.states = states;
+    }
     return parts;
 }
 
@@ -472,8 +524,12 @@ AnatomyStateSet ButtonTextBox::button_states(std::size_t button) const {
         states.insert(AnatomyState::disabled);
         return states;
     }
-    if (hot_button_ == stxlib::Optional<std::size_t>::of(button)) states.insert(AnatomyState::hot);
-    if (pressed_button_ == stxlib::Optional<std::size_t>::of(button)) states.insert(AnatomyState::pressed);
+    if (hot_button_ == stxlib::Optional<std::size_t>::of(button)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_button_ == stxlib::Optional<std::size_t>::of(button)) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -536,7 +592,9 @@ stxlib::Optional<std::size_t> ButtonTextBox::button_at_window(Point window_posit
 }
 
 void ButtonTextBox::set_hot_button(stxlib::Optional<std::size_t> button) {
-    if (button == hot_button_) return;
+    if (button == hot_button_) {
+        return;
+    }
     hot_button_ = button;
     invalidate(Dirty::paint);
 }
@@ -547,7 +605,9 @@ void ButtonTextBox::on_mouse_leave() {
 }
 
 void ButtonTextBox::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input()) set_hot_button(button_at_window(arguments.window_position));
+    if (eligible_for_input()) {
+        set_hot_button(button_at_window(arguments.window_position));
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -557,8 +617,12 @@ void ButtonTextBox::on_mouse_down(MouseEventArgs& arguments) {
     if (eligible_for_input() && arguments.button == PointerButton::primary) {
         const stxlib::Optional<std::size_t> over = button_at_window(arguments.window_position);
         Window* const host = window();
-        if (host != nullptr && (*state_).editor_) static_cast<void>((*host).request_focus((*state_).editor_));
-        if (!is_alive()) return;
+        if (host != nullptr && (*state_).editor_) {
+            static_cast<void>((*host).request_focus((*state_).editor_));
+        }
+        if (!is_alive()) {
+            return;
+        }
         arguments.handled = true;
         if (over.present() && button_acts(*over.value())) {
             pressed_button_ = over;
@@ -577,8 +641,12 @@ void ButtonTextBox::on_mouse_up(MouseEventArgs& arguments) {
         invalidate(Dirty::paint);
         arguments.handled = true;
         const stxlib::Optional<std::size_t> over = button_at_window(arguments.window_position);
-        if (over == stxlib::Optional<std::size_t>::of(pressed) && button_acts(pressed)) raise_click(pressed);
-        if (!is_alive()) return;
+        if (over == stxlib::Optional<std::size_t>::of(pressed) && button_acts(pressed)) {
+            raise_click(pressed);
+        }
+        if (!is_alive()) {
+            return;
+        }
     }
     Control::on_mouse_up(arguments);
 }
@@ -587,19 +655,27 @@ void ButtonTextBox::on_mouse_up(MouseEventArgs& arguments) {
 // press has already ended; any other loss forgets it.
 void ButtonTextBox::on_mouse_capture_changed() {
     Control::on_mouse_capture_changed();
-    if (pressed_button_.absent()) return;
+    if (pressed_button_.absent()) {
+        return;
+    }
     pressed_button_.reset();
     invalidate(Dirty::paint);
 }
 
 void ButtonTextBox::on_key_bubble(KeyEvent& event) {
     Control::on_key_bubble(event);
-    if (event.handled || event.action != KeyAction::down) return;
+    if (event.handled || event.action != KeyAction::down) {
+        return;
+    }
     const bool f4 = event.physical_key == PhysicalKey::f4 && event.modifiers == Modifier::none;
     const bool alt_down = event.physical_key == PhysicalKey::down && event.modifiers == Modifier::alt;
-    if (!f4 && !alt_down) return;
+    if (!f4 && !alt_down) {
+        return;
+    }
     const stxlib::Optional<std::size_t> button = default_button();
-    if (button.absent()) return;
+    if (button.absent()) {
+        return;
+    }
     event.handled = true;
     raise_click(*button.value());
 }
@@ -613,8 +689,12 @@ SemanticDescriptor ButtonTextBox::semantic_descriptor() const {
     descriptor.description =
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
     descriptor.value = text.read();
-    if ((*state_).editor_) descriptor.text_selection = (*(*state_).editor_).semantic_descriptor().text_selection;
-    if (read_only.read()) descriptor.states |= SemanticState::read_only;
+    if ((*state_).editor_) {
+        descriptor.text_selection = (*(*state_).editor_).semantic_descriptor().text_selection;
+    }
+    if (read_only.read()) {
+        descriptor.states |= SemanticState::read_only;
+    }
     descriptor.actions = {SemanticAction::focus, SemanticAction::set_value};
     descriptor.exposed = true;
     // One node for the field (the editor is its implementation, as
@@ -643,7 +723,9 @@ std::vector<SemanticNode> ButtonTextBox::semantic_virtual_children() const {
         node.has_popup = record.kind == EditButtonKind::drop_down || record.kind == EditButtonKind::ellipsis;
         node.bounds = {absolute.x + face.x, absolute.y + face.y, face.width, face.height};
         node.states = SemanticState::visible;
-        if (button_acts(button)) node.states |= SemanticState::enabled;
+        if (button_acts(button)) {
+            node.states |= SemanticState::enabled;
+        }
         node.actions = {SemanticAction::press};
         children.push_back(std::move(node));
     }
@@ -651,9 +733,13 @@ std::vector<SemanticNode> ButtonTextBox::semantic_virtual_children() const {
 }
 
 bool ButtonTextBox::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
-    if (action != SemanticAction::press) return false;
+    if (action != SemanticAction::press) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> button = index_of(id);
-    if (button.absent() || !button_acts(*button.value())) return false;
+    if (button.absent() || !button_acts(*button.value())) {
+        return false;
+    }
     raise_click(*button.value());
     return true;
 }
@@ -661,12 +747,16 @@ bool ButtonTextBox::on_semantic_child_action(std::string_view id, SemanticAction
 // The text requests of the field's node reach the editor, whose text is
 // the published value.
 SemanticTextResult ButtonTextBox::on_semantic_text_layout(SemanticTextLayout& layout) {
-    if (!(*state_).editor_) return SemanticTextResult::no_text;
+    if (!(*state_).editor_) {
+        return SemanticTextResult::no_text;
+    }
     return detail::call_out_last_to(&Control::on_semantic_text_layout, *(*state_).editor_, layout);
 }
 
 SemanticTextResult ButtonTextBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
-    if (!(*state_).editor_) return SemanticTextResult::no_text;
+    if (!(*state_).editor_) {
+        return SemanticTextResult::no_text;
+    }
     return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *(*state_).editor_, selection);
 }
 
@@ -680,7 +770,9 @@ bool ButtonTextBox::on_semantic_action(SemanticAction action, std::string_view v
         return focused;
     }
     if (action == SemanticAction::set_value && state.editor_ && eligible_for_input() && !read_only.read()) {
-        if (!validate_utf8(value).valid()) return false;
+        if (!validate_utf8(value).valid()) {
+            return false;
+        }
         text = std::string(value);
         return true;
     }
@@ -696,8 +788,12 @@ const ControlAnatomy& ButtonTextBox::anatomy() const noexcept {
 
 AnatomyStateSet ButtonTextBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (editor_focused_) states.insert(AnatomyState::focused);
-    if (focus_visible()) states.insert(AnatomyState::focus_visible);
+    if (editor_focused_) {
+        states.insert(AnatomyState::focused);
+    }
+    if (focus_visible()) {
+        states.insert(AnatomyState::focus_visible);
+    }
     return states;
 }
 
@@ -728,13 +824,17 @@ std::size_t ButtonTextBox::realized_item_count() const {
 
 std::string ButtonTextBox::realized_item_stable_id(std::size_t item) const {
     const std::vector<std::size_t> order = State::visible_order(*this);
-    if (item >= order.size()) throw std::out_of_range("ButtonTextBox realized item is past the visible buttons");
+    if (item >= order.size()) {
+        throw std::out_of_range("ButtonTextBox realized item is past the visible buttons");
+    }
     return buttons_[order[item]].stable_id;
 }
 
 AnatomyStateSet ButtonTextBox::realized_item_anatomy_states(std::size_t item) const {
     const std::vector<std::size_t> order = State::visible_order(*this);
-    if (item >= order.size()) throw std::out_of_range("ButtonTextBox realized item is past the visible buttons");
+    if (item >= order.size()) {
+        throw std::out_of_range("ButtonTextBox realized item is past the visible buttons");
+    }
     return button_states(order[item]);
 }
 
@@ -747,7 +847,9 @@ ItemSystemIndex ButtonTextBox::publish_realized_item_system(std::size_t item) co
 
 void ButtonTextBox::publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const {
     const std::vector<std::size_t> order = State::visible_order(*this);
-    if (item >= order.size()) throw std::out_of_range("ButtonTextBox realized item is past the visible buttons");
+    if (item >= order.size()) {
+        throw std::out_of_range("ButtonTextBox realized item is past the visible buttons");
+    }
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
     const ButtonParts record = button_parts(placed, order[item]);
@@ -784,38 +886,50 @@ void ButtonTextBox::append_interactions(std::vector<InteractionDeclaration>& int
 // empty and a write is refused.
 void ButtonTextBox::write_view(const decltype(text)&, std::string incoming) {
     require_mutable();
-    if (!(*state_).editor_) throw std::logic_error("ButtonTextBox has no editor yet");
+    if (!(*state_).editor_) {
+        throw std::logic_error("ButtonTextBox has no editor yet");
+    }
     (*(*state_).editor_).text = std::move(incoming);
 }
 
 std::string ButtonTextBox::read_view(const decltype(text)&) const {
-    if (!(*state_).editor_) return std::string{};
+    if (!(*state_).editor_) {
+        return std::string{};
+    }
     std::string value = (*(*state_).editor_).text.read();
     return value;
 }
 
 void ButtonTextBox::write_view(const decltype(placeholder_text)&, std::string incoming) {
     require_mutable();
-    if (!(*state_).editor_) throw std::logic_error("ButtonTextBox has no editor yet");
+    if (!(*state_).editor_) {
+        throw std::logic_error("ButtonTextBox has no editor yet");
+    }
     (*(*state_).editor_).placeholder_text = std::move(incoming);
     invalidate(Dirty::semantics);
 }
 
 std::string ButtonTextBox::read_view(const decltype(placeholder_text)&) const {
-    if (!(*state_).editor_) return std::string{};
+    if (!(*state_).editor_) {
+        return std::string{};
+    }
     std::string value = (*(*state_).editor_).placeholder_text.read();
     return value;
 }
 
 void ButtonTextBox::write_view(const decltype(read_only)&, bool incoming) {
     require_mutable();
-    if (!(*state_).editor_) throw std::logic_error("ButtonTextBox has no editor yet");
+    if (!(*state_).editor_) {
+        throw std::logic_error("ButtonTextBox has no editor yet");
+    }
     (*(*state_).editor_).read_only = incoming;
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 bool ButtonTextBox::read_view(const decltype(read_only)&) const {
-    if (!(*state_).editor_) return false;
+    if (!(*state_).editor_) {
+        return false;
+    }
     const bool value = (*(*state_).editor_).read_only.read();
     return value;
 }

@@ -59,10 +59,16 @@ Point stripe_point(ProgressFillDirection direction, double start, const Rect& cl
 
 void ProgressStripes::run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
     const ProgressStripeView& stripes = parent.stripes;
-    if (!frame.still) phase_ = advanced_phase(phase_, frame.ticks, stripes.period_seconds);
+    if (!frame.still) {
+        phase_ = advanced_phase(phase_, frame.ticks, stripes.period_seconds);
+    }
     const Rect clip = stripes.clip;
-    if (clip.empty() || !(stripes.pitch > 0.0) || !(stripes.band > 0.0)) return;
-    if (frame.still && stripes.hidden) return;
+    if (clip.empty() || !(stripes.pitch > 0.0) || !(stripes.band > 0.0)) {
+        return;
+    }
+    if (frame.still && stripes.hidden) {
+        return;
+    }
 
     // The track's start edge and the clip's extent along the fill
     // direction, in bar space.
@@ -110,14 +116,20 @@ void ProgressStripes::run(const EffectView<ProgressBar>& parent, const EffectFra
     // fails the test and draws none).
     const double bands = span / stripes.pitch;
     std::size_t count = 0U;
-    if (span > 0.0) count = maximum_stripes;
+    if (span > 0.0) {
+        count = maximum_stripes;
+    }
     const bool fits = bands >= 0.0 && bands < static_cast<double>(maximum_stripes);
-    if (span > 0.0 && fits) count = static_cast<std::size_t>(bands) + 1U;
+    if (span > 0.0 && fits) {
+        count = static_cast<std::size_t>(bands) + 1U;
+    }
 
     canvas.save();
     canvas.clip_rounded_rect(clip, stripes.clip_radius);
     const bool grounded = stripes.ground.alpha != 0U;
-    if (grounded) canvas.fill_rect(clip, stripes.ground);
+    if (grounded) {
+        canvas.fill_rect(clip, stripes.ground);
+    }
     for (const std::size_t index : bounded_range<maximum_stripes>(count)) {
         const double along = begin + static_cast<double>(index) * stripes.pitch;
         EffectPoints quad{};
@@ -143,9 +155,13 @@ void ProgressStripes::run(const EffectView<ProgressBar>& parent, const EffectFra
 }
 
 void ProgressPulse::run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
-    if (!frame.still) phase_ = advanced_phase(phase_, frame.ticks, parent.period_seconds);
+    if (!frame.still) {
+        phase_ = advanced_phase(phase_, frame.ticks, parent.period_seconds);
+    }
     const Rect fill = parent.fill;
-    if (fill.empty()) return;
+    if (fill.empty()) {
+        return;
+    }
     const double phase = frame.still ? parent.still_phase : phase_;
     const double extent = fill.width * parent.appearance.pulse_extent;
     const double band = extent > 8.0 ? extent : 8.0;
@@ -171,9 +187,13 @@ void ProgressPulse::run(const EffectView<ProgressBar>& parent, const EffectFrame
 }
 
 void ProgressLaser::run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
-    if (!frame.still) phase_ = advanced_phase(phase_, frame.ticks, parent.period_seconds);
+    if (!frame.still) {
+        phase_ = advanced_phase(phase_, frame.ticks, parent.period_seconds);
+    }
     const Rect fill = parent.fill;
-    if (fill.empty()) return;
+    if (fill.empty()) {
+        return;
+    }
     const ProgressBarAnimationAppearance& appearance = parent.appearance;
     const bool reduced = frame.still;
     const double phase = frame.still ? parent.still_phase : phase_;
@@ -197,7 +217,9 @@ void ProgressLaser::run(const EffectView<ProgressBar>& parent, const EffectFrame
     // The glowing edge behind the front.
     const double length = parent.vertical ? fill.height : fill.width;
     const double edge_extent = appearance.laser_edge_extent < length ? appearance.laser_edge_extent : length;
-    if (!(edge_extent > 0.0)) return;
+    if (!(edge_extent > 0.0)) {
+        return;
+    }
     const Color edge = appearance.laser_edge_color;
     const Color spark = appearance.laser_spark_color;
     EffectGradient edge_stops{};
@@ -344,7 +366,9 @@ void ProgressWovenStripes::setup(const EffectView<ProgressBar>& parent, const Ef
             const WovenStripe& stripe = stripes_.items[index];
             const std::uint32_t under_or_over = index % 2U == 1U ? 0U : 2U;
             const std::uint32_t stripe_layer = stripe.weft == 0U ? 1U : under_or_over;
-            if (stripe_layer != layer) continue;
+            if (stripe_layer != layer) {
+                continue;
+            }
             layered[placed] = stripe;
             placed = placed + 1U;
         }
@@ -354,8 +378,12 @@ void ProgressWovenStripes::setup(const EffectView<ProgressBar>& parent, const Ef
 
 void ProgressWovenStripes::run(const EffectView<ProgressBar>& parent, const EffectFrame& frame,
                                EffectCanvas& canvas) {
-    if (!frame.still) shimmer_ = advanced_phase(shimmer_, frame.ticks, parent.period_seconds * 2.0);
-    if (parent.fill.empty()) return;
+    if (!frame.still) {
+        shimmer_ = advanced_phase(shimmer_, frame.ticks, parent.period_seconds * 2.0);
+    }
+    if (parent.fill.empty()) {
+        return;
+    }
     const Rect fill = parent.fill;
     const std::array<Color, 3> shades{parent.appearance.stripe_color, parent.appearance.luminance_color,
                                       parent.appearance.laser_phase_color};
@@ -367,7 +395,9 @@ void ProgressWovenStripes::run(const EffectView<ProgressBar>& parent, const Effe
         const WovenStripe& stripe = stripes_.items[index];
         // Woven in over the 5 % of progress before its threshold.
         const double woven = effect_smoothstep(stripe.threshold - 0.05, stripe.threshold, parent.fraction);
-        if (!(woven > 0.0)) continue;
+        if (!(woven > 0.0)) {
+            continue;
+        }
         const double glint = 0.85 + 0.15 * effect_sine(tau * (shimmer_ + stripe.offset));
         const Color color = effect_faded(shades[stripe.shade % 3U], woven * glint);
         // Warp runs along the bar, weft across it.
@@ -389,7 +419,9 @@ void ProgressBubbles::run(const EffectView<ProgressBar>& parent, const EffectFra
     for (const std::size_t index : bounded_range<maximum_effect_input_events>(frame.input_count)) {
         const EffectInputEvent& event = frame.input[index];
         const bool pressed = event.kind == EffectInputEventKind::pointer_pressed;
-        if (!pressed || !fill.contains(event.position) || bubbles_.count == maximum_bubbles) continue;
+        if (!pressed || !fill.contains(event.position) || bubbles_.count == maximum_bubbles) {
+            continue;
+        }
         RisingBody& released = bubbles_.items[bubbles_.count];
         released.radius = 1.6;
         released.position = event.position;
@@ -432,7 +464,9 @@ void ProgressBubbles::run(const EffectView<ProgressBar>& parent, const EffectFra
                 puff.life = random.next_between(0.8, 1.4);
                 puffs_.count = puffs_.count + 1U;
             }
-            if (broke || outside) continue;
+            if (broke || outside) {
+                continue;
+            }
             bubbles_.items[kept] = bubble;
             kept = kept + 1U;
         }
@@ -443,7 +477,9 @@ void ProgressBubbles::run(const EffectView<ProgressBar>& parent, const EffectFra
             RisingBody puff = puffs_.items[index];
             puff.age = puff.age + tick_seconds;
             puff.position = Point{puff.position.x, puff.position.y - puff.speed * tick_seconds};
-            if (puff.age >= puff.life) continue;
+            if (puff.age >= puff.life) {
+                continue;
+            }
             puffs_.items[kept_puffs] = puff;
             kept_puffs = kept_puffs + 1U;
         }

@@ -51,7 +51,9 @@ std::size_t row_count(const RibbonGroupSpec& group, const RibbonGroupLayout& lay
         const bool large = !hosted(command.kind) && ribbon_detail::layout_command_size(layout, command, index) ==
                                                         RibbonCommandSize::large;
         const bool in_row = !gallery && !large;
-        if (in_row && !(command.beside_previous && previous_in_row)) ++rows;
+        if (in_row && !(command.beside_previous && previous_in_row)) {
+            ++rows;
+        }
         previous_in_row = in_row;
     }
     return rows;
@@ -71,7 +73,9 @@ std::size_t row_count(const RibbonGroupSpec& group, const RibbonGroupLayout& lay
 // label or a command.
 void append_compaction(const RibbonGroupSpec& group, std::vector<RibbonGroupLayout>& layouts) {
     const std::size_t count = group.commands.size();
-    if (count <= 1U || layouts.empty()) return;
+    if (count <= 1U || layouts.empty()) {
+        return;
+    }
     const RibbonGroupLayout& last = layouts.back();
     std::vector<RibbonCommandSize> sizes;
     sizes.reserve(count);
@@ -82,8 +86,12 @@ void append_compaction(const RibbonGroupSpec& group, std::vector<RibbonGroupLayo
     const std::size_t authored_rows = last.rows;
     for (;;) {
         std::size_t end = count;
-        while (end > 0U && !convertible(group.commands[end - 1U], sizes[end - 1U])) --end;
-        if (end == 0U) break;
+        while (end > 0U && !convertible(group.commands[end - 1U], sizes[end - 1U])) {
+            --end;
+        }
+        if (end == 0U) {
+            break;
+        }
         std::size_t converted = 0U;
         std::size_t index = end;
         while (index > 0U && converted < rows_per_column && convertible(group.commands[index - 1U], sizes[index - 1U])) {
@@ -97,7 +105,9 @@ void append_compaction(const RibbonGroupSpec& group, std::vector<RibbonGroupLayo
     std::size_t rows = authored_rows;
     while (rows < rows_per_column) {
         RibbonGroupLayout packed{RibbonGroupSize::compact, sizes, rows};
-        if (row_count(group, packed) <= rows) break;
+        if (row_count(group, packed) <= rows) {
+            break;
+        }
         packed.rows = rows + 1U;
         layouts.push_back(std::move(packed));
         rows += 1U;
@@ -121,8 +131,12 @@ namespace ribbon_detail {
 RibbonCommandSize layout_command_size(const RibbonGroupLayout& layout, const RibbonCommandSpec& command,
                                       std::size_t index) noexcept {
     // A label is text in a row at every size.
-    if (text_only(command.kind)) return RibbonCommandSize::compact;
-    if (index < layout.command_sizes.size()) return layout.command_sizes[index];
+    if (text_only(command.kind)) {
+        return RibbonCommandSize::compact;
+    }
+    if (index < layout.command_sizes.size()) {
+        return layout.command_sizes[index];
+    }
     return command.size;
 }
 
@@ -169,7 +183,9 @@ std::vector<RibbonGroupLayout> prepare_group_layouts(const RibbonGroupSpec& grou
         // that end in the collapsed button are the author's whole ladder.
         std::vector<RibbonGroupLayout> authored = group.layouts;
         const bool ends_collapsed = authored.back().size == RibbonGroupSize::collapsed;
-        if (!ends_collapsed) append_compaction(group, authored);
+        if (!ends_collapsed) {
+            append_compaction(group, authored);
+        }
         return authored;
     }
     // Generated: the commands' own sizes first, then automatic compaction
@@ -205,7 +221,9 @@ void validate_reduction_order(const RibbonTabSpec& tab, const std::vector<std::v
         }
         const stxlib::Optional<std::size_t> gallery_found = gallery_of(tab.groups[group]);
         const std::size_t* const gallery = gallery_found.value();
-        if (gallery == nullptr) throw std::invalid_argument("Ribbon gallery step names a group without a gallery");
+        if (gallery == nullptr) {
+            throw std::invalid_argument("Ribbon gallery step names a group without a gallery");
+        }
         if (group_layouts[layout_steps[group]].size == RibbonGroupSize::collapsed) {
             throw std::invalid_argument("Ribbon gallery step follows its group's collapse");
         }
@@ -229,7 +247,9 @@ std::span<const RibbonGroupLayout> Ribbon::group_layouts(std::size_t tab, std::s
 }
 
 std::vector<RibbonLadderEntry> Ribbon::reduction_ladder(std::size_t tab) const {
-    if (tab >= tabs_.size()) throw std::out_of_range("Ribbon tab index is past the end");
+    if (tab >= tabs_.size()) {
+        throw std::out_of_range("Ribbon tab index is past the end");
+    }
     const TabScaling& scaling = tab_scaling(tab);
     std::vector<RibbonLadderEntry> ladder = scaling.ladder;
     return ladder;
@@ -249,7 +269,9 @@ bool Ribbon::scrolling() const {
 // -- caches --------------------------------------------------------------------
 
 double Ribbon::text_width(std::string_view text) const {
-    if (text.empty()) return 0.0;
+    if (text.empty()) {
+        return 0.0;
+    }
     ++counters_.text_measurements;
     const ResolvedTextLayout metrics = resolve_text_layout_utf8(text, text_font(font.read()));
     return metrics.logical_size.width;
@@ -277,10 +299,14 @@ Ribbon::ScalingKey Ribbon::current_scaling_key() const {
 // kept for the rebuild.
 void Ribbon::refresh_scaling_key() const {
     const ScalingKey key = current_scaling_key();
-    if (key == scaling_key_) return;
+    if (key == scaling_key_) {
+        return;
+    }
     scaling_key_ = key;
     row_metrics_.built = false;
-    for (TabScaling& scaling : scaling_) scaling.built = false;
+    for (TabScaling& scaling : scaling_) {
+        scaling.built = false;
+    }
 }
 
 // The tab row's metrics: the theme's where its rules set them (look
@@ -291,7 +317,9 @@ void Ribbon::refresh_scaling_key() const {
 // minimum width.
 const Ribbon::RowMetrics& Ribbon::row_metrics() const {
     refresh_scaling_key();
-    if (row_metrics_.built) return row_metrics_;
+    if (row_metrics_.built) {
+        return row_metrics_;
+    }
     const double scale = effective_text_scale();
     AnatomyStateSet selected;
     selected.insert(AnatomyState::selected);
@@ -354,14 +382,20 @@ const Ribbon::TabScaling& Ribbon::tab_scaling(std::size_t tab) const {
         const std::vector<RibbonGroupSpec>& groups = tabs_[tab].groups;
         for (std::size_t group = 0; group < groups.size() && scaling.built; ++group) {
             const std::size_t* const command = scaling.galleries[group].value();
-            if (command == nullptr) continue;
+            if (command == nullptr) {
+                continue;
+            }
             const RibbonGallery& gallery = *groups[group].commands[*command].gallery;
             const GalleryMetrics now{gallery.minimum_columns(), gallery.maximum_columns(),
                                      gallery.width_for_columns(gallery.maximum_columns())};
-            if (!(now == scaling.gallery_metrics[group])) scaling.built = false;
+            if (!(now == scaling.gallery_metrics[group])) {
+                scaling.built = false;
+            }
         }
     }
-    if (scaling.built) return scaling;
+    if (scaling.built) {
+        return scaling;
+    }
     measure_tab(tab, scaling);
     build_ladder(tab, scaling);
     scaling.built = true;
@@ -371,13 +405,17 @@ const Ribbon::TabScaling& Ribbon::tab_scaling(std::size_t tab) const {
 Ribbon::CommandMetrics Ribbon::measure_command(const RibbonCommandSpec& command, const CheckBox* box) const {
     const double scale = effective_text_scale();
     CommandMetrics metrics;
-    if (command.kind == RibbonCommandKind::gallery) return metrics;
+    if (command.kind == RibbonCommandKind::gallery) {
+        return metrics;
+    }
     // The application's row controls measure themselves, without text.
     if (command.kind == RibbonCommandKind::font_control || command.kind == RibbonCommandKind::color_picker) {
         const Size natural = command.kind == RibbonCommandKind::font_control ? (*command.font_control).natural_size()
                                                                             : (*command.color_picker).natural_size();
         double width = natural.width;
-        if (command.width > 0.0) width = command.width * scale;
+        if (command.width > 0.0) {
+            width = command.width * scale;
+        }
         metrics.large_width = width;
         metrics.small_width = width;
         return metrics;
@@ -415,10 +453,18 @@ Ribbon::CommandMetrics Ribbon::measure_command(const RibbonCommandSpec& command,
     const double label = command.show_label ? text_width(command_text(command)) : 0.0;
     metrics.large_width = std::max(large_minimum_width * scale, label + large_label_padding * scale);
     double small = icon_gap * scale;
-    if (command.image.value != 0U) small += (small_icon + icon_gap) * scale;
-    if (command.show_label) small += label + small_label_padding * scale;
-    if (command.image.value == 0U) small += icon_gap * scale;
-    if (has_menu(command.kind)) small += arrow_zone * scale;
+    if (command.image.value != 0U) {
+        small += (small_icon + icon_gap) * scale;
+    }
+    if (command.show_label) {
+        small += label + small_label_padding * scale;
+    }
+    if (command.image.value == 0U) {
+        small += icon_gap * scale;
+    }
+    if (has_menu(command.kind)) {
+        small += arrow_zone * scale;
+    }
     metrics.small_width = small;
     return metrics;
 }
@@ -433,10 +479,16 @@ bool Ribbon::labels_next_field(const RibbonGroupSpec& group, const RibbonGroupLa
                                std::size_t command) const {
     const RibbonCommandSpec& item = group.commands[command];
     const bool text_label = !hosted(item.kind) && item.show_label && item.image.value == 0U && !command_text(item).empty();
-    if (!text_label || layout_command_size(group_layout, item, command) != RibbonCommandSize::compact) return false;
+    if (!text_label || layout_command_size(group_layout, item, command) != RibbonCommandSize::compact) {
+        return false;
+    }
     std::size_t next = command + 1U;
-    while (next < group.commands.size() && !command_visible(group.commands[next])) ++next;
-    if (next == group.commands.size()) return false;
+    while (next < group.commands.size() && !command_visible(group.commands[next])) {
+        ++next;
+    }
+    if (next == group.commands.size()) {
+        return false;
+    }
     const RibbonCommandSpec& field = group.commands[next];
     const bool result = hosted(field.kind) && field.kind != RibbonCommandKind::check_box &&
                         field.kind != RibbonCommandKind::gallery && !field.beside_previous;
@@ -448,11 +500,19 @@ bool Ribbon::labels_next_field(const RibbonGroupSpec& group, const RibbonGroupLa
 double Ribbon::hosted_field_width(const RibbonCommandSpec& command) const {
     const double scale = effective_text_scale();
     double width = command.width;
-    if (width <= 0.0 && command.kind == RibbonCommandKind::combo_box) width = default_combo_box_width;
-    if (width <= 0.0 && command.kind == RibbonCommandKind::numeric_up_down) width = default_numeric_width;
-    if (width <= 0.0 && command.kind == RibbonCommandKind::text_box) width = default_text_box_width;
+    if (width <= 0.0 && command.kind == RibbonCommandKind::combo_box) {
+        width = default_combo_box_width;
+    }
+    if (width <= 0.0 && command.kind == RibbonCommandKind::numeric_up_down) {
+        width = default_numeric_width;
+    }
+    if (width <= 0.0 && command.kind == RibbonCommandKind::text_box) {
+        width = default_text_box_width;
+    }
     double measured = width * scale;
-    if (width <= 0.0) measured = check_box_mark_width * scale + text_width(command_text(command));
+    if (width <= 0.0) {
+        measured = check_box_mark_width * scale + text_width(command_text(command));
+    }
     return measured;
 }
 
@@ -464,7 +524,9 @@ double Ribbon::hosted_field_width(const RibbonCommandSpec& command) const {
 Ribbon::FieldSplit Ribbon::split_field(const RibbonCommandSpec& command, Rect bounds) const {
     FieldSplit split;
     split.field = bounds;
-    if (bounds.empty() || !field_labelled(command)) return split;
+    if (bounds.empty() || !field_labelled(command)) {
+        return split;
+    }
     const double scale = effective_text_scale();
     const double row_height = row_extent * scale;
     const double field = std::min(hosted_field_width(command), bounds.width);
@@ -501,7 +563,9 @@ void Ribbon::measure_tab(std::size_t tab, TabScaling& scaling) const {
         }
         const double caption = text_width(spec.caption);
         double row = caption + caption_padding * scale;
-        if (spec.dialog_launcher) row += (launcher_size + launcher_gap) * scale;
+        if (spec.dialog_launcher) {
+            row += (launcher_size + launcher_gap) * scale;
+        }
         scaling.captions[group] = row;
         scaling.collapsed[group] = std::max(large_minimum_width * scale, caption + large_label_padding * scale);
         scaling.galleries[group] = gallery_of(spec);
@@ -543,7 +607,9 @@ void Ribbon::build_ladder(std::size_t tab, TabScaling& scaling) const {
     for (std::size_t group = 0; group < groups; ++group) {
         state[group].layout = 0U;
         state[group].size = layouts[group][0].size;
-        if (scaling.galleries[group].present()) state[group].gallery_columns = scaling.gallery_metrics[group].maximum;
+        if (scaling.galleries[group].present()) {
+            state[group].gallery_columns = scaling.gallery_metrics[group].maximum;
+        }
     }
     scaling.ladder.clear();
     scaling.ladder.push_back(RibbonLadderEntry{state, state_width(scaling, tab, state)});
@@ -578,7 +644,9 @@ void Ribbon::build_ladder(std::size_t tab, TabScaling& scaling) const {
         for (std::size_t tries = 0; !stepped && tries < groups; ++tries) {
             const std::size_t group = cursor;
             cursor = cursor == 0U ? groups - 1U : cursor - 1U;
-            if (!group_shown(tab, group)) continue;
+            if (!group_shown(tab, group)) {
+                continue;
+            }
             RibbonLadderGroupState& current = state[group];
             const bool collapsed = current.size == RibbonGroupSize::collapsed;
             if (scaling.galleries[group].present() && !collapsed &&
@@ -591,7 +659,9 @@ void Ribbon::build_ladder(std::size_t tab, TabScaling& scaling) const {
                 stepped = true;
             }
         }
-        if (!stepped) break;
+        if (!stepped) {
+            break;
+        }
         const double width = state_width(scaling, tab, state);
         if (width < scaling.ladder.back().width) {
             scaling.ladder.push_back(RibbonLadderEntry{state, width});
@@ -628,7 +698,9 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
     const RibbonGroupSpec& spec = tabs_[tab].groups[group];
     commands.assign(spec.commands.size(), Rect{});
     // A group outside the application modes takes no room.
-    if (!group_shown(tab, group)) return 0.0;
+    if (!group_shown(tab, group)) {
+        return 0.0;
+    }
     const double padding = group_padding * scale;
     const double gap = column_gap * scale;
     if (group_layout.size == RibbonGroupSize::collapsed) {
@@ -646,7 +718,9 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
     std::optional<double> row_end{};
     for (std::size_t command = 0; command < spec.commands.size(); ++command) {
         const RibbonCommandSpec& item = spec.commands[command];
-        if (!command_visible(item)) continue;
+        if (!command_visible(item)) {
+            continue;
+        }
         const bool gallery = item.kind == RibbonCommandKind::gallery;
         const bool large =
             !hosted(item.kind) && layout_command_size(group_layout, item, command) == RibbonCommandSize::large;
@@ -669,7 +743,9 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
         }
         if (gallery || large) {
             double width = scaling.commands[group][command].large_width;
-            if (gallery) width = (*item.gallery).width_for_columns(columns);
+            if (gallery) {
+                width = (*item.gallery).width_for_columns(columns);
+            }
             commands[command] = {column_x, top, width, rows_height};
             column_x += width + gap;
             row_end.reset();
@@ -692,7 +768,9 @@ double Ribbon::place_group(const TabScaling& scaling, std::size_t tab, std::size
         column_width = std::max(column_width, width);
         ++column_rows;
     }
-    if (column_rows != 0U) column_x += column_width + gap;
+    if (column_rows != 0U) {
+        column_x += column_width + gap;
+    }
     const double content = column_x - gap - (x + padding);
     const double inner = std::max(std::max(0.0, content), scaling.captions[group]);
     const double width = inner + padding * 2.0 + row_metrics().divider;
@@ -743,7 +821,9 @@ void Ribbon::place_plane(Layout& placed) const {
         placed.group_sizes[group] = entry.groups[group].size;
         placed.gallery_columns[group] = entry.groups[group].gallery_columns;
     }
-    if (groups == 0U) return;
+    if (groups == 0U) {
+        return;
+    }
     const double top = plane.y + plane_top_padding * scale;
     const double button = scroll_button_width * scale;
     const std::size_t first = placed.scrolling ? std::min(first_group_, groups - 1U) : 0U;
@@ -770,9 +850,13 @@ void Ribbon::place_plane(Layout& placed) const {
         placed.scroll_right = {limit, plane.y, plane_right - limit, plane.height};
         for (std::size_t group = first + 1U; group < groups; ++group) {
             const Rect bounds = placed.groups[group];
-            if (bounds.x + bounds.width <= limit) continue;
+            if (bounds.x + bounds.width <= limit) {
+                continue;
+            }
             placed.groups[group] = {};
-            for (Rect& command : placed.commands[group]) command = {};
+            for (Rect& command : placed.commands[group]) {
+                command = {};
+            }
         }
     }
     placed.groups_area = {start, plane.y, std::max(0.0, limit - start), plane.height};
@@ -781,7 +865,9 @@ void Ribbon::place_plane(Layout& placed) const {
 const Ribbon::Layout& Ribbon::layout() const {
     const LayoutKey key = layout_key();
     const std::uint64_t model = content_generation_;
-    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) return kept_layout_;
+    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) {
+        return kept_layout_;
+    }
     // The key is taken before the layout is made: a layout that
     // writes what it reads is made again at the next call.
     kept_layout_ = layout_for(key.client);
@@ -853,9 +939,13 @@ Ribbon::Layout Ribbon::layout_for(Rect client) const {
         const double top = client.y + row + (plane_shown ? plane_height() : 0.0);
         placed.quick_access = {client.x, top, client.width, row};
     }
-    if (selected_tab_.absent()) return placed;
+    if (selected_tab_.absent()) {
+        return placed;
+    }
     reset_layout_groups(placed);
-    if (minimized.read() || plane_hidden_) return placed;
+    if (minimized.read() || plane_hidden_) {
+        return placed;
+    }
     placed.plane = {client.x, client.y + row, client.width, plane_height()};
     place_plane(placed);
     return placed;
@@ -866,7 +956,9 @@ Ribbon::Layout Ribbon::layout_for(Rect client) const {
 Ribbon::Layout Ribbon::overlay_layout(Rect panel) const {
     Layout placed;
     placed.overlay = true;
-    if (selected_tab_.absent() || overlay_group_index().absent()) return placed;
+    if (selected_tab_.absent() || overlay_group_index().absent()) {
+        return placed;
+    }
     reset_layout_groups(placed);
     const std::size_t tab = *selected_tab_.value();
     const std::size_t group = overlay_group_position();
@@ -885,7 +977,9 @@ Ribbon::Layout Ribbon::overlay_layout(Rect panel) const {
 }
 
 Size Ribbon::overlay_panel_size() const {
-    if (selected_tab_.absent() || overlay_group_index().absent()) return {};
+    if (selected_tab_.absent() || overlay_group_index().absent()) {
+        return {};
+    }
     const std::size_t tab = *selected_tab_.value();
     const std::size_t group = overlay_group_position();
     const TabScaling& scaling = tab_scaling(tab);
@@ -898,7 +992,9 @@ Size Ribbon::overlay_panel_size() const {
 
 void Ribbon::scroll_groups(bool forward) {
     const Layout placed = layout();
-    if (!placed.scrolling) return;
+    if (!placed.scrolling) {
+        return;
+    }
     if (forward && !placed.scroll_right.empty()) {
         ++first_group_;
     } else if (!forward && first_group_ > 0U) {
@@ -928,9 +1024,13 @@ bool Ribbon::group_collapsed(const Layout& placed, std::size_t group) const noex
 // The collapsed button's icon: the group's own, or its first command image
 // (UX7: the most prominent command's).
 ImageId Ribbon::group_image(const RibbonGroupSpec& group) const noexcept {
-    if (group.image.value != 0U) return group.image;
+    if (group.image.value != 0U) {
+        return group.image;
+    }
     for (const RibbonCommandSpec& command : group.commands) {
-        if (command.image.value != 0U) return command.image;
+        if (command.image.value != 0U) {
+            return command.image;
+        }
     }
     return ImageId{};
 }

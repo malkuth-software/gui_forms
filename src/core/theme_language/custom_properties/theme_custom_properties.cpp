@@ -90,20 +90,32 @@ struct VariableReference final {
                                               std::uint32_t function, std::uint32_t end) noexcept {
     VariableReference reference{};
     std::uint32_t index = function + 1U;
-    while (index < end && is_trivia(tokens[index].kind)) ++index;
-    if (index >= end || tokens[index].kind != TokenKind::ident) return reference;
-    if (!is_custom_property_name(token_text(source, tokens[index]))) return reference;
+    while (index < end && is_trivia(tokens[index].kind)) {
+        ++index;
+    }
+    if (index >= end || tokens[index].kind != TokenKind::ident) {
+        return reference;
+    }
+    if (!is_custom_property_name(token_text(source, tokens[index]))) {
+        return reference;
+    }
     reference.name = index;
     ++index;
-    while (index < end && is_trivia(tokens[index].kind)) ++index;
-    if (index >= end) return reference;
+    while (index < end && is_trivia(tokens[index].kind)) {
+        ++index;
+    }
+    if (index >= end) {
+        return reference;
+    }
     const TokenKind after_name = tokens[index].kind;
     if (after_name == TokenKind::right_paren) {
         reference.valid = true;
         reference.after = index + 1U;
         return reference;
     }
-    if (after_name != TokenKind::comma) return reference;
+    if (after_name != TokenKind::comma) {
+        return reference;
+    }
     // The fallback runs to the ')' that closes the var(); the parser
     // balanced every group.
     const std::uint32_t fallback_first = index + 1U;
@@ -113,12 +125,20 @@ struct VariableReference final {
         const TokenKind kind = tokens[index].kind;
         const bool opens = kind == TokenKind::function || kind == TokenKind::left_paren || kind == TokenKind::left_square;
         const bool closes = kind == TokenKind::right_paren || kind == TokenKind::right_square;
-        if (opens) ++open;
-        if (closes) --open;
-        if (open == 0U) break;
+        if (opens) {
+            ++open;
+        }
+        if (closes) {
+            --open;
+        }
+        if (open == 0U) {
+            break;
+        }
         ++index;
     }
-    if (index >= end) return reference;
+    if (index >= end) {
+        return reference;
+    }
     reference.valid = true;
     reference.has_fallback = true;
     reference.fallback.first = TokenIndex{fallback_first};
@@ -137,10 +157,14 @@ ReservedInput find_reserved_input(std::string_view name, const ReservedInputs& r
         found.index = static_cast<std::uint32_t>(input);
         return found;
     }
-    if (!is_custom_property_name(name)) return found;
+    if (!is_custom_property_name(name)) {
+        return found;
+    }
     const std::string_view published = text_slice(name, 2U);
     for (std::size_t value = 0U; value < reserved.published_values.size(); ++value) {
-        if (published != reserved.published_values[value]) continue;
+        if (published != reserved.published_values[value]) {
+            continue;
+        }
         found.kind = ReservedInputKind::published_value;
         found.index = static_cast<std::uint32_t>(value);
         return found;
@@ -174,10 +198,14 @@ bool CustomPropertyTable::collect(const ThemeSource& source, const ThemeTokenBuf
             rule_end = node.subtree_end.value;
             continue;
         }
-        if (node.kind != SyntaxNodeKind::declaration || index >= rule_end || !in_style_rule) continue;
+        if (node.kind != SyntaxNodeKind::declaration || index >= rule_end || !in_style_rule) {
+            continue;
+        }
         const Token& property = tokens.tokens[node.tokens.first.value];
         const std::string_view name = token_text(source, property);
-        if (!is_custom_property_name(name)) continue;
+        if (!is_custom_property_name(name)) {
+            continue;
+        }
         if (find_reserved_input(name, reserved).kind != ReservedInputKind::none) {
             report(source, property, cursor, DiagnosticCode::reserved_input_set, clipped_theme_detail(name),
                    diagnostics);
@@ -197,10 +225,14 @@ bool CustomPropertyTable::collect(const ThemeSource& source, const ThemeTokenBuf
     std::size_t names = 0U;
     for (std::size_t index = 0U; index < definitions_.size(); ++index) {
         const bool first_of_name = index == 0U || definitions_[index].name != definitions_[index - 1U].name;
-        if (first_of_name) ++names;
+        if (first_of_name) {
+            ++names;
+        }
         // At most maximum_custom_properties + 1, checked below.
         definitions_[index].name_index = static_cast<std::uint32_t>(names - 1U);
-        if (!first_of_name) continue;
+        if (!first_of_name) {
+            continue;
+        }
         if (names > maximum_custom_properties) {
             const SyntaxNode& node = nodes[definitions_[index].declaration.value];
             report(source, tokens.tokens[node.tokens.first.value], cursor, DiagnosticCode::too_many_custom_properties,
@@ -246,12 +278,18 @@ void append_variable_names(const ThemeSource& source, const std::vector<Token>& 
     // A fallback's var()s are inside the range, so one scan finds them.
     for (std::uint32_t index = range.first.value; index < range.end.value; ++index) {
         const Token& token = tokens[index];
-        if (token.kind != TokenKind::function || !equals_ascii_folded(token_text(source, token), "var(")) continue;
+        if (token.kind != TokenKind::function || !equals_ascii_folded(token_text(source, token), "var(")) {
+            continue;
+        }
         const VariableReference reference = read_variable(source, tokens, index, range.end.value);
-        if (!reference.valid) continue;
+        if (!reference.valid) {
+            continue;
+        }
         const std::span<const CustomPropertyDefinition> found =
             table.definitions_of(token_text(source, tokens[reference.name]));
-        if (!found.empty()) names.push_back(found[0].name_index);
+        if (!found.empty()) {
+            names.push_back(found[0].name_index);
+        }
     }
 }
 
@@ -274,7 +312,9 @@ SubstitutionOutcome VariableSubstitution::substitute(const SubstitutionInput& in
     while (!frames_.empty()) {
         Frame& frame = frames_.back();
         if (frame.cursor >= frame.end) {
-            if (frame.defines) active_[frame.name_index] = 0U;
+            if (frame.defines) {
+                active_[frame.name_index] = 0U;
+            }
             frames_.pop_back();
             continue;
         }
@@ -330,7 +370,9 @@ SubstitutionOutcome VariableSubstitution::substitute(const SubstitutionInput& in
         // theme's definition holds, so neither the fallback nor E409 does.
         const bool theme_named = !input.theme_names.empty() &&
                                  std::binary_search(input.theme_names.begin(), input.theme_names.end(), name);
-        if (theme_named) theme_read_ = true;
+        if (theme_named) {
+            theme_read_ = true;
+        }
         const bool deferred = theme_named && definitions.empty();
         const bool reads_fallback =
             reserved.kind == ReservedInputKind::none && choice == variable_undefined && !deferred;
@@ -364,7 +406,9 @@ SubstitutionOutcome VariableSubstitution::substitute(const SubstitutionInput& in
             // A name some rule defines, though none holds here: the
             // declaration is not declared, as CSS's invalid at computed
             // value time.
-            if (!definitions.empty()) return SubstitutionOutcome::undefined;
+            if (!definitions.empty()) {
+                return SubstitutionOutcome::undefined;
+            }
             report(input.source, tokens[reference.name], input.cursor, DiagnosticCode::variable_undefined,
                    clipped_theme_detail(name), diagnostics);
             return SubstitutionOutcome::refused;
@@ -397,7 +441,9 @@ SubstitutionOutcome VariableSubstitution::substitute(const SubstitutionInput& in
 bool VariableSubstitution::visit(const SubstitutionInput& input, std::size_t added, std::uint32_t token,
                                  ThemeDiagnosticList& diagnostics) {
     visited_ += added;
-    if (visited_ <= maximum_substituted_tokens) return true;
+    if (visited_ <= maximum_substituted_tokens) {
+        return true;
+    }
     report(input.source, input.tokens.tokens[token], input.cursor, DiagnosticCode::substitution_too_long,
            std::to_string(maximum_substituted_tokens), diagnostics);
     return false;

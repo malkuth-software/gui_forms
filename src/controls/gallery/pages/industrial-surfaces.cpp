@@ -178,7 +178,9 @@ void IndustrialSurfacesPage::dress_keys(const bool lamps_on) {
     const InlineStyleResult ok =
         (*document_.gallery_industrial_key_ok).set_inline_style(lamps_on ? ok_key_lit_style : ok_key_out_style);
     const InlineStyleResult* const refused = !cancel.succeeded() ? &cancel : (!ok.succeeded() ? &ok : nullptr);
-    if (refused == nullptr) return;
+    if (refused == nullptr) {
+        return;
+    }
     std::string text = "A dialog key's own look was refused";
     if (!(*refused).diagnostics().empty()) {
         const ThemeCompileDiagnostic& first = (*refused).diagnostics().front();
@@ -188,7 +190,9 @@ void IndustrialSurfacesPage::dress_keys(const bool lamps_on) {
 }
 
 std::shared_ptr<const Theme> IndustrialSurfacesPage::build_industrial_theme(Window& window) {
-    if (industrial_) return industrial_;
+    if (industrial_) {
+        return industrial_;
+    }
     ThemeLibrary library{};
     const std::vector<ThemeCompileDiagnostic> installed = library.install(gost_paints_theme_package());
     if (!installed.empty()) {
@@ -223,9 +227,13 @@ void IndustrialSurfacesPage::on_theme_changed(bool on) {
         return;
     }
     Window* const window = preview.attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     std::shared_ptr<const Theme> theme = build_industrial_theme(*window);
-    if (!theme) return;
+    if (!theme) {
+        return;
+    }
     preview.set_theme_override(std::move(theme));
     (*document_.gallery_industrial_preview_state).text =
         "Pale mint keys in orange peel over gray-green, blue-green hammertone wells: GOST 319, 365 and 397.";

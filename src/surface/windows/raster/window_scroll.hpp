@@ -44,11 +44,15 @@ inline constexpr std::size_t window_scroll_region_rects = 16U;
 // the area, as it moves the pixels that region marks stale. One execution
 // context: the window's thread.
 [[nodiscard]] inline bool scroll_window_pixels(HWND window, const presentation::PresentScrollPlan& plan) noexcept {
-    if (window == nullptr || !plan.moves()) return false;
+    if (window == nullptr || !plan.moves()) {
+        return false;
+    }
     const presentation::PresentOffset offset = presentation::present_scroll_offset(plan);
     const RECT area{plan.area.left, plan.area.top, plan.area.right, plan.area.bottom};
     HRGN uncovered = CreateRectRgn(0, 0, 0, 0);
-    if (uncovered == nullptr) return false;
+    if (uncovered == nullptr) {
+        return false;
+    }
     const int kind = ScrollWindowEx(window, offset.dx, offset.dy, &area, &area, uncovered, nullptr, 0U);
     bool whole = false;
     if (kind == SIMPLEREGION || kind == COMPLEXREGION) {

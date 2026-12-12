@@ -42,7 +42,9 @@ struct NameCapability {
     static void assign(NameCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.name), incoming);
-        if (!capability.name.replace(std::move(incoming))) return;
+        if (!capability.name.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.name));
     }
 };
@@ -55,7 +57,9 @@ struct VisibleCapability {
     static void assign(VisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.visible), incoming);
-        if (!capability.visible.replace(std::move(incoming))) return;
+        if (!capability.visible.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.visible));
     }
 };
@@ -68,7 +72,9 @@ struct EnabledCapability {
     static void assign(EnabledCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.enabled), incoming);
-        if (!capability.enabled.replace(std::move(incoming))) return;
+        if (!capability.enabled.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.enabled));
     }
 };
@@ -81,7 +87,9 @@ struct AutoSizeCapability {
     static void assign(AutoSizeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.auto_size), incoming);
-        if (!capability.auto_size.replace(std::move(incoming))) return;
+        if (!capability.auto_size.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.auto_size));
     }
 };
@@ -94,7 +102,9 @@ struct CausesValidationCapability {
     static void assign(CausesValidationCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.causes_validation), incoming);
-        if (!capability.causes_validation.replace(std::move(incoming))) return;
+        if (!capability.causes_validation.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.causes_validation));
     }
 };
@@ -107,7 +117,9 @@ struct ToolTipTextCapability {
     static void assign(ToolTipTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.tool_tip_text), incoming);
-        if (!capability.tool_tip_text.replace(std::move(incoming))) return;
+        if (!capability.tool_tip_text.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.tool_tip_text));
     }
 };
@@ -120,7 +132,9 @@ struct CursorCapability {
     static void assign(CursorCapability& capability, stxlib::Optional<CursorKind> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.cursor), incoming);
-        if (!capability.cursor.replace(std::move(incoming))) return;
+        if (!capability.cursor.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.cursor));
     }
 };
@@ -133,7 +147,9 @@ struct BackColorCapability {
     static void assign(BackColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.back_color), incoming);
-        if (!capability.back_color.replace(std::move(incoming))) return;
+        if (!capability.back_color.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.back_color));
     }
 };
@@ -146,7 +162,9 @@ struct ForeColorCapability {
     static void assign(ForeColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.fore_color), incoming);
-        if (!capability.fore_color.replace(std::move(incoming))) return;
+        if (!capability.fore_color.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.fore_color));
     }
 };
@@ -159,7 +177,9 @@ struct MinimumSizeCapability {
     static void assign(MinimumSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.minimum_size), incoming);
-        if (!capability.minimum_size.replace(std::move(incoming))) return;
+        if (!capability.minimum_size.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.minimum_size));
     }
 };
@@ -172,7 +192,9 @@ struct MaximumSizeCapability {
     static void assign(MaximumSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.maximum_size), incoming);
-        if (!capability.maximum_size.replace(std::move(incoming))) return;
+        if (!capability.maximum_size.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.maximum_size));
     }
 };
@@ -185,7 +207,9 @@ struct ViewportFitCapability {
     static void assign(ViewportFitCapability& capability, ViewportFit incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.viewport_fit), incoming);
-        if (!capability.viewport_fit.replace(std::move(incoming))) return;
+        if (!capability.viewport_fit.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.viewport_fit));
     }
 };
@@ -198,7 +222,9 @@ struct DesignSizeCapability {
     static void assign(DesignSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.design_size), incoming);
-        if (!capability.design_size.replace(std::move(incoming))) return;
+        if (!capability.design_size.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.design_size));
     }
 };
@@ -211,7 +237,9 @@ struct MarginCapability {
     static void assign(MarginCapability& capability, Insets incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.margin), incoming);
-        if (!capability.margin.replace(std::move(incoming))) return;
+        if (!capability.margin.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.margin));
     }
 };
@@ -224,7 +252,9 @@ struct PaddingCapability {
     static void assign(PaddingCapability& capability, Insets incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.padding), incoming);
-        if (!capability.padding.replace(std::move(incoming))) return;
+        if (!capability.padding.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.padding));
     }
 };
@@ -237,7 +267,9 @@ struct DockCapability {
     static void assign(DockCapability& capability, DockStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.dock), incoming);
-        if (!capability.dock.replace(std::move(incoming))) return;
+        if (!capability.dock.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.dock));
     }
 };
@@ -250,7 +282,9 @@ struct AnchorCapability {
     static void assign(AnchorCapability& capability, AnchorStyles incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.anchor), incoming);
-        if (!capability.anchor.replace(std::move(incoming))) return;
+        if (!capability.anchor.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.anchor));
     }
 };
@@ -263,7 +297,9 @@ struct JustifySelfCapability {
     static void assign(JustifySelfCapability& capability, SelfAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.justify_self), incoming);
-        if (!capability.justify_self.replace(std::move(incoming))) return;
+        if (!capability.justify_self.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.justify_self));
     }
 };
@@ -276,7 +312,9 @@ struct AlignSelfCapability {
     static void assign(AlignSelfCapability& capability, SelfAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.align_self), incoming);
-        if (!capability.align_self.replace(std::move(incoming))) return;
+        if (!capability.align_self.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.align_self));
     }
 };
@@ -289,7 +327,9 @@ struct AutoSizeModeCapability {
     static void assign(AutoSizeModeCapability& capability, AutoSizeMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.auto_size_mode), incoming);
-        if (!capability.auto_size_mode.replace(std::move(incoming))) return;
+        if (!capability.auto_size_mode.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.auto_size_mode));
     }
 };
@@ -302,7 +342,9 @@ struct LayoutDirectionCapability {
     static void assign(LayoutDirectionCapability& capability, LayoutDirection incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.layout_direction), incoming);
-        if (!capability.layout_direction.replace(std::move(incoming))) return;
+        if (!capability.layout_direction.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.layout_direction));
     }
 };
@@ -315,7 +357,9 @@ struct TabIndexCapability {
     static void assign(TabIndexCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.tab_index), incoming);
-        if (!capability.tab_index.replace(std::move(incoming))) return;
+        if (!capability.tab_index.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.tab_index));
     }
 };
@@ -328,7 +372,9 @@ struct TabStopCapability {
     static void assign(TabStopCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.tab_stop), incoming);
-        if (!capability.tab_stop.replace(std::move(incoming))) return;
+        if (!capability.tab_stop.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.tab_stop));
     }
 };
@@ -341,7 +387,9 @@ struct AllowDropCapability {
     static void assign(AllowDropCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.allow_drop), incoming);
-        if (!capability.allow_drop.replace(std::move(incoming))) return;
+        if (!capability.allow_drop.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.allow_drop));
     }
 };
@@ -354,7 +402,9 @@ struct HitTestTransparentCapability {
     static void assign(HitTestTransparentCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.hit_test_transparent), incoming);
-        if (!capability.hit_test_transparent.replace(std::move(incoming))) return;
+        if (!capability.hit_test_transparent.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.hit_test_transparent));
     }
 };
@@ -367,7 +417,9 @@ struct AccessibleNameCapability {
     static void assign(AccessibleNameCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.accessible_name), incoming);
-        if (!capability.accessible_name.replace(std::move(incoming))) return;
+        if (!capability.accessible_name.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.accessible_name));
     }
 };
@@ -380,7 +432,9 @@ struct AccessibleDescriptionCapability {
     static void assign(AccessibleDescriptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.accessible_description), incoming);
-        if (!capability.accessible_description.replace(std::move(incoming))) return;
+        if (!capability.accessible_description.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.accessible_description));
     }
 };
@@ -444,7 +498,9 @@ struct CeremonialCapability {
     static void assign(CeremonialCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.ceremonial), incoming);
-        if (!capability.ceremonial.replace(std::move(incoming))) return;
+        if (!capability.ceremonial.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.ceremonial));
     }
 };
@@ -474,7 +530,9 @@ struct FocusableCapability {
     static void assign(FocusableCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.focusable), incoming);
-        if (!capability.focusable.replace(std::move(incoming))) return;
+        if (!capability.focusable.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.focusable));
     }
 };
@@ -504,7 +562,9 @@ struct ClassesCapability {
     static void assign(ClassesCapability& capability, std::vector<std::string> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         detail::ControlStorageAccess::prepare_write(control, std::as_const(capability.classes), incoming);
-        if (!capability.classes.replace(std::move(incoming))) return;
+        if (!capability.classes.replace(std::move(incoming))) {
+            return;
+        }
         detail::ControlStorageAccess::written(control, std::as_const(capability.classes));
     }
 };

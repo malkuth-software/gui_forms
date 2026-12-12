@@ -55,7 +55,9 @@ void RadioButton::clear_checked_peer() {
     // child list's storage moves) or drop this button (A-gf-controls-01-F1).
     const Control::Ptr retained = weak_from_this().lock();
     const Control::Ptr owner = parent();
-    if (!owner) return;
+    if (!owner) {
+        return;
+    }
     const std::size_t count = (*owner).child_count();
     std::vector<Control::Ptr> siblings;
     siblings.reserve(count);
@@ -103,7 +105,9 @@ void RadioButton::prepare_write(const decltype(group_name)&, std::string&) {
 // A checked button that joins a group clears that group's checked sibling.
 void RadioButton::written(const decltype(group_name)&) {
     invalidate(Dirty::semantics);
-    if (checked_) clear_checked_peer();
+    if (checked_) {
+        clear_checked_peer();
+    }
 }
 
 namespace {
@@ -181,10 +185,16 @@ const ControlAnatomy& RadioButton::anatomy() const noexcept {
 
 std::shared_ptr<const engine_light::LightPlanes> RadioButton::lamp_bake() const {
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return nullptr;
-    if (part_visual_context(*this, anatomy_states()).high_contrast) return nullptr;
+    if (root == nullptr) {
+        return nullptr;
+    }
+    if (part_visual_context(*this, anatomy_states()).high_contrast) {
+        return nullptr;
+    }
     const std::shared_ptr<ApplicationResources> resources = (*root).resources();
-    if (!resources) return nullptr;
+    if (!resources) {
+        return nullptr;
+    }
     std::shared_ptr<const engine_light::LightPlanes> bake =
         (*resources).lend_light_planes(engine_light::jewel_lamp_bake);
     return bake;
@@ -242,7 +252,9 @@ AnatomyStateSet RadioButton::anatomy_states() const {
     if (checked_) {
         states.insert(AnatomyState::checked);
     }
-    if (indicator_style.read() == ChoiceIndicatorStyle::lamp) states.insert(lamp_state);
+    if (indicator_style.read() == ChoiceIndicatorStyle::lamp) {
+        states.insert(lamp_state);
+    }
     return states;
 }
 
@@ -332,7 +344,9 @@ void RadioButton::on_paint(Painter& painter, Rect) {
     well.corner_radius.set(7.5);
     well.authored_background = ground;
     well.key.set(PartKey{"well", {}, {}});
-    if (!jewel_drawn) paint_part(painter, *this, well);
+    if (!jewel_drawn) {
+        paint_part(painter, *this, well);
+    }
     if (lamp && !jewel_drawn) {
         const Rect laid_lens = lamp_lens(laid_box);
         PartPaint lens;
@@ -516,7 +530,9 @@ void RadioButton::written(const decltype(auto_check)&) {
 
 void RadioButton::prepare_write(const decltype(indicator_style)&, ChoiceIndicatorStyle& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(ChoiceIndicatorStyle::lamp)) throw std::invalid_argument("RadioButton indicator style is invalid");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(ChoiceIndicatorStyle::lamp)) {
+        throw std::invalid_argument("RadioButton indicator style is invalid");
+    }
 }
 
 void RadioButton::written(const decltype(indicator_style)&) {

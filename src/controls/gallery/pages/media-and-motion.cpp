@@ -222,8 +222,12 @@ public:
         for (std::size_t card = 0; card < carousel_count; ++card) {
             double offset = static_cast<double>(card) - (*state_).position;
             const double half = static_cast<double>(carousel_count) * 0.5;
-            while (offset > half) offset -= static_cast<double>(carousel_count);
-            while (offset < -half) offset += static_cast<double>(carousel_count);
+            while (offset > half) {
+                offset -= static_cast<double>(carousel_count);
+            }
+            while (offset < -half) {
+                offset += static_cast<double>(carousel_count);
+            }
             offsets[card] = offset;
             order[card] = card;
         }
@@ -357,10 +361,14 @@ private:
                                   std::to_string(slides.size());
         (*slider_view_).accessible_name = "Slide: " + std::string(slide.caption);
         (*slider_view_).invalidate(Dirty::paint);
-        if (!thumbnails_) return;
+        if (!thumbnails_) {
+            return;
+        }
         const std::vector<std::size_t> selected = (*thumbnails_).selected_indices();
         const bool already = selected.size() == 1U && selected.front() == slider_target();
-        if (!already) (*thumbnails_).set_selected(slider_target(), true);
+        if (!already) {
+            (*thumbnails_).set_selected(slider_target(), true);
+        }
     }
 
     // -- thumbnails ---------------------------------------------------------
@@ -395,7 +403,9 @@ private:
     void on_draw_thumbnail(ItemContentPaint& request) {
         const Slide* found = nullptr;
         for (const Slide& slide : slides) {
-            if (slide.id == request.stable_id) found = &slide;
+            if (slide.id == request.stable_id) {
+                found = &slide;
+            }
         }
         if (found == nullptr) {
             request.draw_default = true;
@@ -416,9 +426,13 @@ private:
     void on_thumbnail_selected(const ListViewSelectionChange& change) {
         static_cast<void>(change);
         const std::vector<std::size_t> selected = (*thumbnails_).selected_indices();
-        if (selected.size() != 1U || selected.front() >= slides.size()) return;
+        if (selected.size() != 1U || selected.front() >= slides.size()) {
+            return;
+        }
         const std::size_t slide = selected.front();
-        if (slide == slider_target()) return;
+        if (slide == slider_target()) {
+            return;
+        }
         go_to_slide(slide, slide > slider_target() ? 1 : -1);
         report("Thumbnail " + std::string(slides[slide].caption) + " drives the slider");
     }
@@ -452,7 +466,9 @@ private:
 
     void on_play_transition() {
         TransitionState& state = *transition_state_;
-        if (transition_frame_ > 0) return;
+        if (transition_frame_ > 0) {
+            return;
+        }
         if (reduced_motion_for(*transition_view_) || !ensure_timer()) {
             state.reversed = !state.reversed;
             state.progress = 0.0;
@@ -493,7 +509,9 @@ private:
         autoplay_ = !autoplay_;
         autoplay_ticks_ = 0;
         (*carousel_autoplay_).text = autoplay_ ? "Autoplay: on" : "Autoplay: off";
-        if (autoplay_ && ensure_timer()) (*timer_).start();
+        if (autoplay_ && ensure_timer()) {
+            (*timer_).start();
+        }
         report(autoplay_ ? "Autoplay turns the carousel every three seconds" : "Autoplay stopped");
     }
 
@@ -502,8 +520,12 @@ private:
         double target = static_cast<double>(card);
         // The short way round.
         const double count = static_cast<double>(carousel_count);
-        while (target - carousel_from_ > count * 0.5) target -= count;
-        while (carousel_from_ - target > count * 0.5) target += count;
+        while (target - carousel_from_ > count * 0.5) {
+            target -= count;
+        }
+        while (carousel_from_ - target > count * 0.5) {
+            target += count;
+        }
         carousel_to_ = target;
         carousel_front_ = card;
         if (reduced_motion_for(*carousel_view_) || !ensure_timer()) {
@@ -527,9 +549,13 @@ private:
 
     // -- the one Timer ------------------------------------------------------
     bool ensure_timer() {
-        if (timer_) return true;
+        if (timer_) {
+            return true;
+        }
         Window* const window = (*slider_view_).attached_window();
-        if (window == nullptr) return false;
+        if (window == nullptr) {
+            return false;
+        }
         timer_ = std::make_unique<Timer>(*window, frame_interval);
         on((*timer_).tick(), *this, &MediaAndMotionPage::on_tick);
         return true;
@@ -566,8 +592,12 @@ private:
             const double amount = ease(static_cast<double>(carousel_frame_) / move_frames);
             double position = carousel_from_ + (carousel_to_ - carousel_from_) * amount;
             const double count = static_cast<double>(carousel_count);
-            while (position < 0.0) position += count;
-            while (position >= count) position -= count;
+            while (position < 0.0) {
+                position += count;
+            }
+            while (position >= count) {
+                position -= count;
+            }
             (*carousel_state_).position = position;
             if (carousel_frame_ >= move_frames) {
                 (*carousel_state_).position = static_cast<double>(carousel_front_);
@@ -586,7 +616,9 @@ private:
             }
         }
         const bool moving = slider_frame_ > 0 || transition_frame_ > 0 || carousel_frame_ > 0;
-        if (!moving && !autoplay_) (*timer_).stop();
+        if (!moving && !autoplay_) {
+            (*timer_).stop();
+        }
     }
 
     void report(std::string text) { (*status_).text = std::move(text); }

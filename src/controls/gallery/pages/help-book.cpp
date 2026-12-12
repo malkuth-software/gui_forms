@@ -90,7 +90,9 @@ HelpBookPage::HelpBookPage(const std::shared_ptr<Surface>& body) {
     (*paper_).set_close_visible(true);
     (*document_.gallery_help_book_popup_host).add_child(paper_);
     const std::shared_ptr<const HelpBookSection> section = help_.section();
-    if (section) static_cast<void>((*paper_).show_record(*section, "gallery.help.popups"));
+    if (section) {
+        static_cast<void>((*paper_).show_record(*section, "gallery.help.popups"));
+    }
     on((*paper_).link_activated(), *this, &HelpBookPage::on_popup_link);
 }
 
@@ -112,7 +114,9 @@ void HelpBookPage::on_external_link(HelpLinkActivation& activation) {
 }
 
 void HelpBookPage::on_popup_link(HelpLinkActivation& activation) {
-    if (activation.kind != HelpLinkKind::topic) return;
+    if (activation.kind != HelpLinkKind::topic) {
+        return;
+    }
     activation.handled = help_.show(activation.target, activation.fragment);
 }
 

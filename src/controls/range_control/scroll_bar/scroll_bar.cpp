@@ -52,7 +52,9 @@ void ScrollBar::written(const decltype(repeat_interval)&) {}
 // scroll arrows (ThemeGeometryTokens::scroll_arrows), else the button
 // extent, at most half the bar.
 double ScrollBar::arrow_extent(double axis) const noexcept {
-    if (!product::scroll_arrows(*this)) return 0.0;
+    if (!product::scroll_arrows(*this)) {
+        return 0.0;
+    }
     const double extent = std::min(button_extent.read(), axis * 0.5);
     return extent;
 }
@@ -63,7 +65,9 @@ Rect ScrollBar::decrement_button_bounds() const noexcept {
         ? bounds.width : bounds.height;
     const double extent = arrow_extent(axis);
     // The minimum's end: the left, or the right of a mirrored bar.
-    if (mirrored_axis()) return Rect{std::max(0.0, bounds.width - extent), 0.0, extent, bounds.height};
+    if (mirrored_axis()) {
+        return Rect{std::max(0.0, bounds.width - extent), 0.0, extent, bounds.height};
+    }
     return orientation.read() == Orientation::horizontal
         ? Rect{0.0, 0.0, extent, bounds.height}
         : Rect{0.0, 0.0, bounds.width, extent};
@@ -74,7 +78,9 @@ Rect ScrollBar::increment_button_bounds() const noexcept {
     const double axis = orientation.read() == Orientation::horizontal
         ? bounds.width : bounds.height;
     const double extent = arrow_extent(axis);
-    if (mirrored_axis()) return Rect{0.0, 0.0, extent, bounds.height};
+    if (mirrored_axis()) {
+        return Rect{0.0, 0.0, extent, bounds.height};
+    }
     return orientation.read() == Orientation::horizontal
         ? Rect{std::max(0.0, bounds.width - extent), 0.0, extent, bounds.height}
         : Rect{0.0, std::max(0.0, bounds.height - extent), bounds.width, extent};
@@ -100,7 +106,9 @@ Rect ScrollBar::thumb_bounds() const noexcept {
     const Rect track = track_bounds();
     const double track_extent = orientation.read() == Orientation::horizontal
         ? track.width : track.height;
-    if (track_extent <= 0.0) return Rect{track.x, track.y, 0.0, 0.0};
+    if (track_extent <= 0.0) {
+        return Rect{track.x, track.y, 0.0, 0.0};
+    }
     const double range = maximum.read() - minimum.read();
     const double proportion = large_change.read() / (range + large_change.read());
     const scroll_bar_detail::ThumbPlacement placed = scroll_bar_detail::place_thumb(
@@ -120,7 +128,9 @@ double ScrollBar::axis_coordinate(Point local_point) const noexcept {
 }
 
 ScrollBarPart ScrollBar::part_at(Point local_point) const noexcept {
-    if (!local_bounds().contains(local_point)) return ScrollBarPart::none;
+    if (!local_bounds().contains(local_point)) {
+        return ScrollBarPart::none;
+    }
     if (decrement_button_bounds().contains(local_point)) {
         return ScrollBarPart::decrement_button;
     }
@@ -128,7 +138,9 @@ ScrollBarPart ScrollBar::part_at(Point local_point) const noexcept {
         return ScrollBarPart::increment_button;
     }
     const Rect thumb = thumb_bounds();
-    if (thumb.contains(local_point)) return ScrollBarPart::thumb;
+    if (thumb.contains(local_point)) {
+        return ScrollBarPart::thumb;
+    }
     const double coordinate = axis_coordinate(local_point);
     const double thumb_start = orientation.read() == Orientation::horizontal
         ? thumb.x : thumb.y;
@@ -256,7 +268,9 @@ double ScrollBar::value_from_thumb_coordinate(double coordinate) const noexcept 
     const double thumb_extent = orientation.read() == Orientation::horizontal
         ? thumb.width : thumb.height;
     const double movable = std::max(0.0, track_extent - thumb_extent);
-    if (movable <= 0.0) return minimum.read();
+    if (movable <= 0.0) {
+        return minimum.read();
+    }
     const double from_left = std::clamp((coordinate - track_start) / movable, 0.0, 1.0);
     // A mirrored bar's thumb at the left edge is at its maximum.
     const double ratio = mirrored_axis() ? 1.0 - from_left : from_left;
@@ -288,7 +302,9 @@ void ScrollBar::begin_repeat(ScrollBarPart part, Point pointer) {
     repeat_frames_.disconnect();
     repeat_pointer_ = pointer;
     if (window() == nullptr || part == ScrollBarPart::none ||
-        part == ScrollBarPart::thumb) return;
+        part == ScrollBarPart::thumb) {
+        return;
+    }
     const FrameTime now = FrameClock::now();
     const std::shared_ptr<ScrollBar> self =
         std::static_pointer_cast<ScrollBar>(shared_from_this());
@@ -299,7 +315,9 @@ void ScrollBar::begin_repeat(ScrollBarPart part, Point pointer) {
 void ScrollBar::RepeatTick::operator()(FrameTime now) const {
     static_cast<void>(now);
     const std::shared_ptr<ScrollBar> live = bar.lock();
-    if (live) (*live).repeat_step();
+    if (live) {
+        (*live).repeat_step();
+    }
 }
 
 void ScrollBar::stop_interaction() noexcept {
@@ -357,7 +375,9 @@ void ScrollBar::on_paint(Painter& painter, Rect) {
 
 // Moves the hover onto `part`, repainting the bar when it changes.
 void ScrollBar::set_hot_part(ScrollBarPart part) {
-    if (hot_part_ == part) return;
+    if (hot_part_ == part) {
+        return;
+    }
     hot_part_ = part;
     invalidate(Dirty::paint);
 }
@@ -381,7 +401,9 @@ void ScrollBar::on_mouse_wheel(MouseEventArgs& arguments) {
 void ScrollBar::on_mouse_down(MouseEventArgs& arguments) {
     // press_part's handlers may drop the bar; the raise below still uses it.
     const Control::Ptr lifetime = shared_from_this();
-    if (eligible_for_input() && arguments.button == PointerButton::primary) press_part(arguments);
+    if (eligible_for_input() && arguments.button == PointerButton::primary) {
+        press_part(arguments);
+    }
     RangeControl::on_mouse_down(arguments);
 }
 
@@ -389,7 +411,9 @@ void ScrollBar::on_mouse_move(MouseEventArgs& arguments) {
     if (eligible_for_input()) {
         const Point local = arguments.location;
         // The hover follows the pointer, except that a dragged thumb keeps it.
-        if (!tracking_thumb_) set_hot_part(part_at(local));
+        if (!tracking_thumb_) {
+            set_hot_part(part_at(local));
+        }
         if (tracking_thumb_) {
             const double coordinate = axis_coordinate(local) - thumb_drag_offset_;
             set_value_from_input(value_from_thumb_coordinate(coordinate),
@@ -408,10 +432,15 @@ void ScrollBar::on_mouse_move(MouseEventArgs& arguments) {
 void ScrollBar::on_mouse_up(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary && pressed_part_ != ScrollBarPart::none) {
         const bool was_thumb = tracking_thumb_;
-        if (has_pointer_capture()) set_pointer_capture(false);
+        if (has_pointer_capture()) {
+            set_pointer_capture(false);
+        }
         stop_interaction();
-        if (was_thumb) invalidate(Dirty::paint | Dirty::semantics);
-        else invalidate(Dirty::paint);
+        if (was_thumb) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        } else {
+            invalidate(Dirty::paint);
+        }
         arguments.handled = true;
     }
     RangeControl::on_mouse_up(arguments);
@@ -423,11 +452,17 @@ void ScrollBar::press_part(MouseEventArgs& arguments) {
     // The focus and value handlers may drop the bar: `lifetime` keeps it
     // alive through the press, and the part is hit after the focus handlers.
     const Control::Ptr lifetime = shared_from_this();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return;
+    }
     const Point local = arguments.location;
     pressed_part_ = part_at(local);
-    if (pressed_part_ == ScrollBarPart::none) return;
+    if (pressed_part_ == ScrollBarPart::none) {
+        return;
+    }
     set_pointer_capture(true);
     if (pressed_part_ == ScrollBarPart::thumb) {
         const Rect thumb = thumb_bounds();
@@ -445,15 +480,20 @@ void ScrollBar::press_part(MouseEventArgs& arguments) {
 
 void ScrollBar::on_key_down(KeyEventArgs& arguments) {
     RangeControl::on_key_down(arguments);
-    if (arguments.handled || !focused_) return;
+    if (arguments.handled || !focused_) {
+        return;
+    }
     double next = value.read();
     RangeAction action = RangeAction::thumb_position;
     bool recognized = true;
     // Left and Right move the thumb that way: on a mirrored bar Left
     // increments.
     std::uint32_t key = arguments.physical_key;
-    if (mirrored_axis() && key == PhysicalKey::left) key = PhysicalKey::right;
-    else if (mirrored_axis() && key == PhysicalKey::right) key = PhysicalKey::left;
+    if (mirrored_axis() && key == PhysicalKey::left) {
+        key = PhysicalKey::right;
+    } else if (mirrored_axis() && key == PhysicalKey::right) {
+        key = PhysicalKey::left;
+    }
     switch (key) {
     case PhysicalKey::left:
     case PhysicalKey::up:
@@ -481,7 +521,9 @@ void ScrollBar::on_key_down(KeyEventArgs& arguments) {
 void ScrollBar::on_focus_changed(bool focused) {
     focused_ = focused;
     if (!focused) {
-        if (has_pointer_capture()) set_pointer_capture(false);
+        if (has_pointer_capture()) {
+            set_pointer_capture(false);
+        }
         stop_interaction();
     }
     invalidate(Dirty::paint | Dirty::semantics);
@@ -491,11 +533,16 @@ void ScrollBar::on_focus_changed(bool focused) {
 // press has already ended; any other loss ends it here (A-gf-controls-11-F4).
 void ScrollBar::on_mouse_capture_changed() {
     RangeControl::on_mouse_capture_changed();
-    if (pressed_part_ == ScrollBarPart::none) return;
+    if (pressed_part_ == ScrollBarPart::none) {
+        return;
+    }
     const bool was_thumb = tracking_thumb_;
     stop_interaction();
-    if (was_thumb) invalidate(Dirty::paint | Dirty::semantics);
-    else invalidate(Dirty::paint);
+    if (was_thumb) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    } else {
+        invalidate(Dirty::paint);
+    }
 }
 
 void ScrollBar::repeat_step() {
@@ -513,7 +560,9 @@ void ScrollBar::repeat_step() {
             return;
         }
     }
-    if (!apply_part(pressed_part_)) repeat_frames_.disconnect();
+    if (!apply_part(pressed_part_)) {
+        repeat_frames_.disconnect();
+    }
 }
 
 void ScrollBar::on_detached_from_window() noexcept {
@@ -542,7 +591,9 @@ SemanticDescriptor ScrollBar::semantic_descriptor() const {
     // A bar a composite owns without focus (ListView's, a scroll viewer's)
     // offers no focus action: the window refuses to focus it, so a client's
     // default action would fail.
-    if (focusable.read()) descriptor.actions.insert(descriptor.actions.begin(), SemanticAction::focus);
+    if (focusable.read()) {
+        descriptor.actions.insert(descriptor.actions.begin(), SemanticAction::focus);
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -558,7 +609,9 @@ bool ScrollBar::on_semantic_action(SemanticAction action,
     }
     if (action == SemanticAction::set_value) {
         double parsed{};
-        if (!number_text::parse_finite_decimal(value_text, parsed)) return false;
+        if (!number_text::parse_finite_decimal(value_text, parsed)) {
+            return false;
+        }
         // A refusal by a bound value's validation fails the client's request.
         try {
             return set_value_from_input(parsed, RangeAction::thumb_position) || parsed == value.read();
@@ -613,7 +666,9 @@ std::span<const PropertyEntry> ScrollBar::property_table() const noexcept {
 void ScrollBar::prepare_write(const decltype(button_extent)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "scrollbar button extent must be finite");
-    if (!ic::admits_button_extent(incoming)) throw std::invalid_argument("scrollbar button extent must be between 8 and 64");
+    if (!ic::admits_button_extent(incoming)) {
+        throw std::invalid_argument("scrollbar button extent must be between 8 and 64");
+    }
 }
 
 void ScrollBar::written(const decltype(button_extent)&) {
@@ -622,7 +677,9 @@ void ScrollBar::written(const decltype(button_extent)&) {
 
 void ScrollBar::prepare_write(const decltype(minimum_thumb_extent)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_minimum_thumb_extent(incoming)) throw std::invalid_argument("scrollbar thumb extent must be finite and between 8 and 128");
+    if (!ic::admits_minimum_thumb_extent(incoming)) {
+        throw std::invalid_argument("scrollbar thumb extent must be finite and between 8 and 128");
+    }
 }
 
 void ScrollBar::written(const decltype(minimum_thumb_extent)&) {
@@ -641,8 +698,12 @@ AnatomyStateSet part_states(AnatomyStateSet control_states, bool pressed, bool c
         control_states.erase(AnatomyState::normal);
         control_states.insert(AnatomyState::pressed);
     }
-    if (captured) control_states.insert(AnatomyState::captured);
-    if (hot) control_states.insert(AnatomyState::hot);
+    if (captured) {
+        control_states.insert(AnatomyState::captured);
+    }
+    if (hot) {
+        control_states.insert(AnatomyState::hot);
+    }
     return control_states;
 }
 
@@ -657,7 +718,9 @@ bool track_part(ScrollBarPart part) noexcept {
 // mark's square, its arrow mark centred in it.
 void paint_arrow_button(Painter& painter, const Control& control, const ScrollBarPaintParts& drawn,
                         Rect button, bool incrementing) {
-    if (button.empty()) return;
+    if (button.empty()) {
+        return;
+    }
     const ScrollBarPart part = incrementing ? ScrollBarPart::increment_button : ScrollBarPart::decrement_button;
     AnatomyStateSet states{};
     if (drawn.part_states_given) {
@@ -674,7 +737,9 @@ void paint_arrow_button(Painter& painter, const Control& control, const ScrollBa
     actuator.control_type = drawn.control_type;
     paint_part(painter, control, actuator);
     const Rect mark = arrow_mark_bounds(button);
-    if (mark.empty()) return;
+    if (mark.empty()) {
+        return;
+    }
     const bool horizontal = drawn.orientation == Orientation::horizontal;
     PartPaint arrow;
     arrow.family = ControlVisualRole::button;
@@ -696,7 +761,9 @@ void paint_arrow_button(Painter& painter, const Control& control, const ScrollBa
 } // namespace
 
 Rect arrow_mark_bounds(Rect button) noexcept {
-    if (button.width < scroll_arrow_mark_extent || button.height < scroll_arrow_mark_extent) return Rect{};
+    if (button.width < scroll_arrow_mark_extent || button.height < scroll_arrow_mark_extent) {
+        return Rect{};
+    }
     const double half = scroll_arrow_mark_extent * 0.5;
     const Rect mark{std::floor(button.x + button.width * 0.5) - half,
                     std::floor(button.y + button.height * 0.5) - half,
@@ -729,7 +796,9 @@ void paint_scroll_bar_parts(Painter& painter, const Control& control, const Scro
     paint_part(painter, control, track);
     paint_arrow_button(painter, control, drawn, drawn.decrement, false);
     paint_arrow_button(painter, control, drawn, drawn.increment, true);
-    if (drawn.thumb.empty()) return;
+    if (drawn.thumb.empty()) {
+        return;
+    }
     PartPaint thumb;
     thumb.family = ControlVisualRole::button;
     thumb.role = PartRole::thumb;
@@ -751,7 +820,9 @@ ThumbPlacement place_thumb(double track_extent, double proportion, double fracti
     // A share or fraction that is not a number (an empty range) reads as
     // the whole content and the start.
     const double along = fraction >= 0.0 ? std::min(fraction, 1.0) : 0.0;
-    if (!(track_extent > 0.0)) return placed;
+    if (!(track_extent > 0.0)) {
+        return placed;
+    }
     if (track_extent < minimum_extent) {
         // No room for a thumb: none is shown; the value's place still
         // divides the track into its paging halves.

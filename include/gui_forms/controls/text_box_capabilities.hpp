@@ -55,7 +55,9 @@ struct TextBoxPlaceholderTextCapability {
     static void assign(TextBoxPlaceholderTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.placeholder_text), incoming);
-        if (!capability.placeholder_text.replace(std::move(incoming))) return;
+        if (!capability.placeholder_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.placeholder_text));
     }
 };
@@ -85,7 +87,9 @@ struct TextBoxMultilineCapability {
     static void assign(TextBoxMultilineCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.multiline), incoming);
-        if (!capability.multiline.replace(std::move(incoming))) return;
+        if (!capability.multiline.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.multiline));
     }
 };
@@ -98,7 +102,9 @@ struct TextBoxWordWrapCapability {
     static void assign(TextBoxWordWrapCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.word_wrap), incoming);
-        if (!capability.word_wrap.replace(std::move(incoming))) return;
+        if (!capability.word_wrap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.word_wrap));
     }
 };
@@ -111,7 +117,9 @@ struct TextBoxNewlineSequenceCapability {
     static void assign(TextBoxNewlineSequenceCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.newline_sequence), incoming);
-        if (!capability.newline_sequence.replace(std::move(incoming))) return;
+        if (!capability.newline_sequence.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.newline_sequence));
     }
 };
@@ -124,7 +132,9 @@ struct TextBoxAcceptsTabCapability {
     static void assign(TextBoxAcceptsTabCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.accepts_tab), incoming);
-        if (!capability.accepts_tab.replace(std::move(incoming))) return;
+        if (!capability.accepts_tab.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.accepts_tab));
     }
 };
@@ -137,7 +147,9 @@ struct TextBoxAcceptsEnterCapability {
     static void assign(TextBoxAcceptsEnterCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.accepts_enter), incoming);
-        if (!capability.accepts_enter.replace(std::move(incoming))) return;
+        if (!capability.accepts_enter.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.accepts_enter));
     }
 };
@@ -150,7 +162,9 @@ struct TextBoxAcceptsEscapeCapability {
     static void assign(TextBoxAcceptsEscapeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.accepts_escape), incoming);
-        if (!capability.accepts_escape.replace(std::move(incoming))) return;
+        if (!capability.accepts_escape.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.accepts_escape));
     }
 };
@@ -180,7 +194,9 @@ struct TextBoxPasswordCharacterCapability {
     static void assign(TextBoxPasswordCharacterCapability& capability, char32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.password_character), incoming);
-        if (!capability.password_character.replace(std::move(incoming))) return;
+        if (!capability.password_character.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.password_character));
     }
 };
@@ -193,7 +209,9 @@ struct TextBoxUseSystemPasswordCharacterCapability {
     static void assign(TextBoxUseSystemPasswordCharacterCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.use_system_password_character), incoming);
-        if (!capability.use_system_password_character.replace(std::move(incoming))) return;
+        if (!capability.use_system_password_character.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.use_system_password_character));
     }
 };
@@ -206,7 +224,9 @@ struct TextBoxAutoCompleteModeCapability {
     static void assign(TextBoxAutoCompleteModeCapability& capability, AutoCompleteMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_mode), incoming);
-        if (!capability.auto_complete_mode.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_mode));
     }
 };
@@ -219,7 +239,9 @@ struct TextBoxAutoCompleteSourceCapability {
     static void assign(TextBoxAutoCompleteSourceCapability& capability, AutoCompleteSource incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_source), incoming);
-        if (!capability.auto_complete_source.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_source.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_source));
     }
 };
@@ -232,7 +254,9 @@ struct TextBoxAutoCompleteCustomSourceCapability {
     static void assign(TextBoxAutoCompleteCustomSourceCapability& capability, std::shared_ptr<AutoCompleteStringCollection> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_custom_source), incoming);
-        if (!capability.auto_complete_custom_source.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_custom_source.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_custom_source));
     }
 };
@@ -245,7 +269,9 @@ struct TextBoxAutoCompleteCaseSensitiveCapability {
     static void assign(TextBoxAutoCompleteCaseSensitiveCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_case_sensitive), incoming);
-        if (!capability.auto_complete_case_sensitive.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_case_sensitive.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_case_sensitive));
     }
 };
@@ -258,7 +284,9 @@ struct TextBoxTextAlignmentCapability {
     static void assign(TextBoxTextAlignmentCapability& capability, HorizontalAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_alignment), incoming);
-        if (!capability.text_alignment.replace(std::move(incoming))) return;
+        if (!capability.text_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_alignment));
     }
 };

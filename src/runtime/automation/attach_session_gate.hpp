@@ -49,7 +49,9 @@ public:
 
     // The stdio end's decision, on the UI thread.
     [[nodiscard]] StdioEndOutcome stdio_end_outcome() const noexcept {
-        if (live_.load() > 0) return StdioEndOutcome::drop_model_work;
+        if (live_.load() > 0) {
+            return StdioEndOutcome::drop_model_work;
+        }
         return StdioEndOutcome::end_session;
     }
 

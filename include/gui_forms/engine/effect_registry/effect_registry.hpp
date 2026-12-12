@@ -136,7 +136,9 @@ template <typename Effect>
     entry.size = sizeof(Effect);
     entry.alignment = alignof(Effect);
     entry.construct = &effect_detail::construct<Effect>;
-    if constexpr (EffectWithSetup<Effect>) entry.setup = &effect_detail::setup<Effect>;
+    if constexpr (EffectWithSetup<Effect>) {
+        entry.setup = &effect_detail::setup<Effect>;
+    }
     entry.run = &effect_detail::run<Effect>;
     return entry;
 }
@@ -385,7 +387,9 @@ public:
     template <typename Parent>
     void paint(Painter& painter, Rect part, double scale, bool still, const EffectView<Parent>& view,
                PartShape shape = PartShape{}, const Control* host = nullptr) {
-        if (entry_ == nullptr || (*entry_).parent != EffectView<Parent>::parent_name) return;
+        if (entry_ == nullptr || (*entry_).parent != EffectView<Parent>::parent_name) {
+            return;
+        }
         paint_view(painter, part, scale, still, &view, shape, host);
     }
 

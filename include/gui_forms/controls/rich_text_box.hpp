@@ -113,7 +113,9 @@ public:
 
     void arrange(Rect final_bounds) override;
     [[nodiscard]] Point scroll_offset() const noexcept {
-        if (auto_scroll.read()) return scroll_position();
+        if (auto_scroll.read()) {
+            return scroll_position();
+        }
         const Point result{.x = horizontal_offset_, .y = vertical_offset_};
         return result;
     }

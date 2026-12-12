@@ -27,8 +27,12 @@ constexpr FrameInterval fallback_refresh_period =
 // The vertical blank after `now` in the presenter's phase, or `now` when no
 // presenter has reported.
 [[nodiscard]] FrameTime next_vblank(FrameTime now, const LiveDisplayTiming& timing, FrameInterval period) noexcept {
-    if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) return now;
-    if (timing.last_vblank > now) return timing.last_vblank;
+    if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) {
+        return now;
+    }
+    if (timing.last_vblank > now) {
+        return timing.last_vblank;
+    }
     const FrameInterval elapsed = now - timing.last_vblank;
     const std::int64_t periods = elapsed / period + 1;
     const FrameTime next = timing.last_vblank + period * periods;
@@ -45,7 +49,9 @@ constexpr FrameInterval fallback_refresh_period =
 // blank to count from, and no lead.
 [[nodiscard]] FrameInterval frame_lead(const detail::LiveSurfaceState& state) noexcept {
     const LiveDisplayTiming& timing = state.presentation_record.timing;
-    if (state.description.pacing != LivePacing::inventory) return FrameInterval::zero();
+    if (state.description.pacing != LivePacing::inventory) {
+        return FrameInterval::zero();
+    }
     if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) {
         return FrameInterval::zero();
     }
@@ -99,7 +105,9 @@ struct RunPacerReady final {
     std::weak_ptr<LivePacerReady> state;
     void operator()() const {
         const std::shared_ptr<LivePacerReady> live = state.lock();
-        if (!live) return;
+        if (!live) {
+            return;
+        }
         (*live).posted.store(false, std::memory_order_release);
         (*live).ready();
     }
@@ -111,7 +119,9 @@ struct PostPacerReady final {
     std::weak_ptr<LivePacerReady> state;
     void operator()() const {
         const std::shared_ptr<LivePacerReady> live = state.lock();
-        if (!live || (*live).posted.exchange(true, std::memory_order_acq_rel)) return;
+        if (!live || (*live).posted.exchange(true, std::memory_order_acq_rel)) {
+            return;
+        }
         // A window that is gone cancels the post; nothing is owed then.
         static_cast<void>((*live).dispatcher.begin_invoke(RunPacerReady{state}));
     }
@@ -123,7 +133,9 @@ struct PostPacerReady final {
 
 LiveDisplayTiming live_display_timing(const DisplayTiming& timing, FrameTime now) noexcept {
     LiveDisplayTiming result;
-    if (!timing.paced() || timing.refresh_period <= FrameInterval::zero()) return result;
+    if (!timing.paced() || timing.refresh_period <= FrameInterval::zero()) {
+        return result;
+    }
     result.refresh_period = timing.refresh_period;
     result.last_vblank = next_on_grid(timing.presentation_phase, timing.refresh_period, now) - timing.refresh_period;
     result.source = timing.source == DisplayTimingSource::display ? LiveTimingSource::display_phased
@@ -135,7 +147,9 @@ LiveSurfacePacer::LiveSurfacePacer(std::shared_ptr<LiveSurface> surface) noexcep
     : surface_(std::move(surface)) {}
 
 FrameTime LiveSurfacePacer::display_time(FrameTime now) const {
-    if (!surface_ || !(*surface_).state_) return now;
+    if (!surface_ || !(*surface_).state_) {
+        return now;
+    }
     detail::LiveSurfaceState& state = *(*surface_).state_;
     const stxlib::ScopedLock lock(state.mutex);
     const LiveDisplayTiming timing = state.presentation_record.timing;
@@ -211,7 +225,9 @@ LivePacingResult LiveSurfacePacer::plan_locked(FrameTime now, std::uint64_t publ
             // show it; without display timing frames are for the time they
             // are made, so at the due time.
             FrameTime wake = due - grain;
-            if (timed) wake = next_vblank(due - grain - FrameInterval{1}, record.timing, period) - period / 2;
+            if (timed) {
+                wake = next_vblank(due - grain - FrameInterval{1}, record.timing, period) - period / 2;
+            }
             result.outcome = LivePacingOutcome::pending;
             result.wake_at = wake;
             result.missed_frames = 0U;
@@ -278,7 +294,9 @@ void LiveSurfacePacer::idle() noexcept {
 
 void LiveSurfacePacer::arm() noexcept {
     idle_.store(false, std::memory_order_release);
-    if (!surface_ || !(*surface_).state_) return;
+    if (!surface_ || !(*surface_).state_) {
+        return;
+    }
     detail::LiveSurfaceState& state = *(*surface_).state_;
     {
         const stxlib::ScopedLock lock(state.mutex);
@@ -295,7 +313,9 @@ void LiveSurfacePacer::arm() noexcept {
 void LiveSurfacePacer::connect_ready(WindowDispatcher dispatcher, std::function<void()> ready) {
     ready_wake_ = LiveSurfaceWakeConnection{};
     ready_.reset();
-    if (!surface_ || !ready) return;
+    if (!surface_ || !ready) {
+        return;
+    }
     ready_ = gui_forms::detail::make_library_shared<detail::LivePacerReady>();
     (*ready_).dispatcher = std::move(dispatcher);
     (*ready_).ready = std::move(ready);

@@ -71,7 +71,9 @@ Badge::Badge(StableId stable_id) : Control(std::move(stable_id)) {
 }
 
 std::string Badge::display_text() const {
-    if (!showing() || mode.read() == BadgeMode::dot) return std::string{};
+    if (!showing() || mode.read() == BadgeMode::dot) {
+        return std::string{};
+    }
     const std::uint32_t shown = count.read();
     const std::uint32_t limit = maximum.read();
     if (shown > limit) {
@@ -84,7 +86,9 @@ std::string Badge::display_text() const {
 }
 
 bool Badge::showing() const noexcept {
-    if (mode.read() == BadgeMode::dot) return true;
+    if (mode.read() == BadgeMode::dot) {
+        return true;
+    }
     const bool shown = count.read() != 0U || show_zero.read();
     return shown;
 }
@@ -95,8 +99,12 @@ FontSpec Badge::chip_font() const noexcept {
 }
 
 Size Badge::chip_size(const std::string& shown) const {
-    if (!showing()) return Size{};
-    if (mode.read() == BadgeMode::dot) return Size{dot_side, dot_side};
+    if (!showing()) {
+        return Size{};
+    }
+    if (mode.read() == BadgeMode::dot) {
+        return Size{dot_side, dot_side};
+    }
     const ResolvedTextLayout layout = resolve_text_layout_utf8(shown, chip_font());
     const double height = layout.logical_size.height + 2.0 * chip_block_padding;
     const double width = std::max(height, layout.logical_size.width + 2.0 * chip_inline_padding);
@@ -124,7 +132,9 @@ Size Badge::measure(Size available) {
 }
 
 void Badge::on_paint(Painter& painter, Rect) {
-    if (!showing()) return;
+    if (!showing()) {
+        return;
+    }
     const Badge::Parts declared = parts();
     const std::string shown = display_text();
     const Rect chip = declared.chip.bounds;
@@ -135,7 +145,9 @@ void Badge::on_paint(Painter& painter, Rect) {
     face.corner_radius.set(std::min(chip.width, chip.height) * 0.5);
     face.key.set(PartKey{"chip", {}, {}});
     paint_part(painter, *this, face);
-    if (shown.empty()) return;
+    if (shown.empty()) {
+        return;
+    }
     PartPaint label{.role = PartRole::label,
                     .bounds = declared.label.bounds,
                     .states = declared.label.drawn_state_set(),
@@ -167,7 +179,9 @@ const ControlAnatomy& Badge::anatomy() const noexcept {
 
 AnatomyStateSet Badge::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (mode.read() == BadgeMode::dot) states.insert(dot_state);
+    if (mode.read() == BadgeMode::dot) {
+        states.insert(dot_state);
+    }
     return states;
 }
 
@@ -178,7 +192,9 @@ void Badge::publish_part_geometry(std::span<PartGeometry> geometry) const {
         const std::string shown = display_text();
         const Rect chip = chip_bounds(shown);
         record.chip = PartGeometry::from_bounds(chip);
-        if (!shown.empty()) record.label = PartGeometry::from_bounds(chip);
+        if (!shown.empty()) {
+            record.label = PartGeometry::from_bounds(chip);
+        }
     }
     record.chip.drawn_states.set(anatomy_states());
     record.label.drawn_states.set(anatomy_states());
@@ -302,7 +318,9 @@ void Badge::written(const decltype(count)&) {
 
 void Badge::prepare_write(const decltype(maximum)&, std::uint32_t& incoming) {
     require_mutable();
-    if (!ic::admits_maximum(incoming)) throw std::invalid_argument("Badge maximum must be at least 1");
+    if (!ic::admits_maximum(incoming)) {
+        throw std::invalid_argument("Badge maximum must be at least 1");
+    }
 }
 
 void Badge::written(const decltype(maximum)&) {

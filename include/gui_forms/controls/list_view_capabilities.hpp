@@ -36,7 +36,9 @@ struct ListViewViewCapability {
     static void assign(ListViewViewCapability& capability, ListViewView incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.view), incoming);
-        if (!capability.view.replace(std::move(incoming))) return;
+        if (!capability.view.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.view));
     }
 };
@@ -49,7 +51,9 @@ struct ListViewCheckBoxesCapability {
     static void assign(ListViewCheckBoxesCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.check_boxes), incoming);
-        if (!capability.check_boxes.replace(std::move(incoming))) return;
+        if (!capability.check_boxes.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.check_boxes));
     }
 };
@@ -62,7 +66,9 @@ struct ListViewMultiSelectCapability {
     static void assign(ListViewMultiSelectCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.multi_select), incoming);
-        if (!capability.multi_select.replace(std::move(incoming))) return;
+        if (!capability.multi_select.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.multi_select));
     }
 };
@@ -75,7 +81,9 @@ struct ListViewFullRowSelectCapability {
     static void assign(ListViewFullRowSelectCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.full_row_select), incoming);
-        if (!capability.full_row_select.replace(std::move(incoming))) return;
+        if (!capability.full_row_select.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.full_row_select));
     }
 };
@@ -88,7 +96,9 @@ struct SmallImageListCapability {
     static void assign(SmallImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.small_image_list), incoming);
-        if (!capability.small_image_list.replace(std::move(incoming))) return;
+        if (!capability.small_image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.small_image_list));
     }
 };
@@ -101,7 +111,9 @@ struct LargeImageListCapability {
     static void assign(LargeImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.large_image_list), incoming);
-        if (!capability.large_image_list.replace(std::move(incoming))) return;
+        if (!capability.large_image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.large_image_list));
     }
 };
@@ -114,7 +126,9 @@ struct TileSizeCapability {
     static void assign(TileSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.tile_size), incoming);
-        if (!capability.tile_size.replace(std::move(incoming))) return;
+        if (!capability.tile_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.tile_size));
     }
 };
@@ -127,7 +141,9 @@ struct ListViewDrawModeCapability {
     static void assign(ListViewDrawModeCapability& capability, ItemDrawMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.draw_mode), incoming);
-        if (!capability.draw_mode.replace(std::move(incoming))) return;
+        if (!capability.draw_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.draw_mode));
     }
 };
@@ -140,7 +156,9 @@ struct ShowGroupsCapability {
     static void assign(ShowGroupsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_groups), incoming);
-        if (!capability.show_groups.replace(std::move(incoming))) return;
+        if (!capability.show_groups.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_groups));
     }
 };
@@ -153,7 +171,9 @@ struct DefaultGroupHeaderCapability {
     static void assign(DefaultGroupHeaderCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.default_group_header), incoming);
-        if (!capability.default_group_header.replace(std::move(incoming))) return;
+        if (!capability.default_group_header.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.default_group_header));
     }
 };
@@ -166,7 +186,9 @@ struct ListViewLabelEditCapability {
     static void assign(ListViewLabelEditCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.label_edit), incoming);
-        if (!capability.label_edit.replace(std::move(incoming))) return;
+        if (!capability.label_edit.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.label_edit));
     }
 };
@@ -179,7 +201,9 @@ struct ListViewActivationCapability {
     static void assign(ListViewActivationCapability& capability, ListViewActivation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.activation), incoming);
-        if (!capability.activation.replace(std::move(incoming))) return;
+        if (!capability.activation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.activation));
     }
 };
@@ -192,7 +216,9 @@ struct ListViewHeaderStyleCapability {
     static void assign(ListViewHeaderStyleCapability& capability, ListViewHeaderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.header_style), incoming);
-        if (!capability.header_style.replace(std::move(incoming))) return;
+        if (!capability.header_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.header_style));
     }
 };

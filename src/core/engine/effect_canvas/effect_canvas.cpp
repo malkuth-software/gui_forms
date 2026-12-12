@@ -30,7 +30,9 @@ bool finite_point(Point point) noexcept {
 
 // The live stops of `gradient`, or none when its count is out of range.
 std::span<const GradientStop> live_stops(const EffectGradient& gradient) noexcept {
-    if (gradient.count < 2U || gradient.count > gradient.stops.size()) return {};
+    if (gradient.count < 2U || gradient.count > gradient.stops.size()) {
+        return {};
+    }
     const std::span<const GradientStop> stops(gradient.stops.data(), gradient.count);
     return stops;
 }
@@ -39,7 +41,9 @@ std::span<const GradientStop> live_stops(const EffectGradient& gradient) noexcep
 // capacity or below `minimum`.
 template <typename Item>
 std::span<const Item> live_batch(const EffectArray<Item, maximum_effect_batch>& batch, std::size_t minimum) noexcept {
-    if (batch.count < minimum || batch.count > batch.items.size()) return {};
+    if (batch.count < minimum || batch.count > batch.items.size()) {
+        return {};
+    }
     const std::span<const Item> items(batch.items.data(), batch.count);
     return items;
 }
@@ -58,7 +62,9 @@ Rect points_bounds(std::span<const Point> points) noexcept {
         bottom = std::max(bottom, point.y);
     }
     bool finite = true;
-    for (const Point point : points) finite = finite && finite_point(point);
+    for (const Point point : points) {
+        finite = finite && finite_point(point);
+    }
     const double poisoned = finite ? 0.0 : std::numeric_limits<double>::quiet_NaN();
     const Rect bounds{left + poisoned, top, right - left, bottom - top};
     return bounds;
@@ -144,25 +150,33 @@ void EffectCanvas::refuse() noexcept {
 }
 
 void EffectCanvas::fill_rect(Rect rect, Color color) {
-    if (!charge(rect, rect.area(), 1U)) return;
+    if (!charge(rect, rect.area(), 1U)) {
+        return;
+    }
     painter_.fill_rect(rect, color);
 }
 
 void EffectCanvas::fill_rounded_rect(Rect rect, double radius, Color color) {
-    if (!std::isfinite(radius) || !charge(rect, rect.area(), 2U)) return;
+    if (!std::isfinite(radius) || !charge(rect, rect.area(), 2U)) {
+        return;
+    }
     painter_.fill_rounded_rect(rect, std::max(0.0, radius), color);
 }
 
 void EffectCanvas::fill_circle(Point center, double radius, Color color) {
     const Rect box{center.x - radius, center.y - radius, radius * 2.0, radius * 2.0};
-    if (!finite_point(center) || !(radius > 0.0) || !charge(box, box.area(), 2U)) return;
+    if (!finite_point(center) || !(radius > 0.0) || !charge(box, box.area(), 2U)) {
+        return;
+    }
     painter_.fill_rounded_rect(box, radius, color);
 }
 
 void EffectCanvas::stroke_rect(Rect rect, Color color, double width) {
     const double perimeter = 2.0 * (std::abs(rect.width) + std::abs(rect.height));
     const Rect bounds{rect.x - width * 0.5, rect.y - width * 0.5, rect.width + width, rect.height + width};
-    if (!(width > 0.0) || !charge(bounds, perimeter * width, 2U)) return;
+    if (!(width > 0.0) || !charge(bounds, perimeter * width, 2U)) {
+        return;
+    }
     painter_.stroke_rect(rect, color, width);
 }
 
@@ -193,7 +207,9 @@ void EffectCanvas::stroke_line(Point from, Point to, Color color, double width) 
 void EffectCanvas::fill_linear_gradient(Rect rect, Point start, Point end, const EffectGradient& gradient,
                                         bool repeat) {
     const std::span<const GradientStop> stops = live_stops(gradient);
-    if (stops.empty() || !finite_point(start) || !finite_point(end) || !charge(rect, rect.area(), 3U)) return;
+    if (stops.empty() || !finite_point(start) || !finite_point(end) || !charge(rect, rect.area(), 3U)) {
+        return;
+    }
     if (repeat) {
         painter_.fill_linear_gradient_spread(rect, start, end, stops, GradientSpreadMode::repeat);
         return;
@@ -245,7 +261,9 @@ void EffectCanvas::stroke_polyline(const EffectPoints& points, const StrokeStyle
     // A miter can reach `miter_limit` half widths past a joint.
     const double reach = style.width * 0.5 * std::max(1.0, style.miter_limit);
     const double coverage = (polyline_length(live) + style.width * static_cast<double>(live.size())) * style.width;
-    if (!charge(grown(points_bounds(live), reach), coverage, 2U)) return;
+    if (!charge(grown(points_bounds(live), reach), coverage, 2U)) {
+        return;
+    }
     painter_.stroke_polyline(live, style);
 }
 
@@ -257,7 +275,9 @@ void EffectCanvas::fill_polygon(const EffectPoints& points, Color color, Polygon
         return;
     }
     const Rect bounds = points_bounds(live);
-    if (!charge(bounds, bounds.area(), 2U)) return;
+    if (!charge(bounds, bounds.area(), 2U)) {
+        return;
+    }
     painter_.fill_polygon(live, color, rule);
 }
 
@@ -269,7 +289,9 @@ void EffectCanvas::fill_band(const EffectPoints& upper, const EffectPoints& lowe
         return;
     }
     const Rect bounds = Rect::united(points_bounds(top), points_bounds(bottom));
-    if (!charge(bounds, bounds.area(), 2U)) return;
+    if (!charge(bounds, bounds.area(), 2U)) {
+        return;
+    }
     painter_.fill_band(top, bottom, color);
 }
 
@@ -285,7 +307,9 @@ void EffectCanvas::fill_rects(const EffectRects& rects, Color color) {
         bounds = Rect::united(bounds, rect);
         coverage = coverage + std::abs(rect.area());
     }
-    if (!charge(bounds, coverage, 1U)) return;
+    if (!charge(bounds, coverage, 1U)) {
+        return;
+    }
     painter_.fill_rects(live, color);
 }
 
@@ -305,7 +329,9 @@ void EffectCanvas::stroke_segments(const EffectSegments& segments, const StrokeS
     }
     const std::span<const Point> points(ends.data(), 2U * live.size());
     const double coverage = (length + style.width * static_cast<double>(live.size())) * style.width;
-    if (!charge(grown(points_bounds(points), style.width), coverage, 2U)) return;
+    if (!charge(grown(points_bounds(points), style.width), coverage, 2U)) {
+        return;
+    }
     painter_.stroke_segments(live, style);
 }
 
@@ -317,7 +343,9 @@ void EffectCanvas::draw_markers(const EffectPoints& centers, const MarkerStyle& 
     }
     const double extent = style.size + style.edge_width;
     const double coverage = extent * extent * static_cast<double>(live.size());
-    if (!charge(grown(points_bounds(live), extent * 0.5), coverage, 3U)) return;
+    if (!charge(grown(points_bounds(live), extent * 0.5), coverage, 3U)) {
+        return;
+    }
     painter_.draw_markers(live, style);
 }
 
@@ -328,7 +356,9 @@ void EffectCanvas::fill_conic_gradient(Rect rect, Point center, double start_deg
         refuse();
         return;
     }
-    if (!charge(rect, rect.area(), 4U)) return;
+    if (!charge(rect, rect.area(), 4U)) {
+        return;
+    }
     painter_.fill_conic_gradient(rect, center, start_degrees, stops);
 }
 
@@ -338,7 +368,9 @@ void EffectCanvas::fill_checker(Rect rect, const CheckerPattern& pattern) {
         refuse();
         return;
     }
-    if (!charge(rect, rect.area(), 2U)) return;
+    if (!charge(rect, rect.area(), 2U)) {
+        return;
+    }
     painter_.fill_checker(rect, pattern);
 }
 
@@ -353,7 +385,9 @@ void EffectCanvas::save() noexcept {
 }
 
 void EffectCanvas::restore() {
-    if (depth_ == 0U) return;
+    if (depth_ == 0U) {
+        return;
+    }
     if (levels_[depth_].painter_saved) {
         painter_.restore();
         painter_saves_ = painter_saves_ - 1U;
@@ -362,7 +396,9 @@ void EffectCanvas::restore() {
 }
 
 void EffectCanvas::clip_rect(Rect rect) {
-    if (!rect.finite()) return;
+    if (!rect.finite()) {
+        return;
+    }
     Level& level = levels_[depth_];
     level.clip = Rect::intersection(level.clip, to_part(rect));
     // The painter's own state changes only inside a save, so the level's
@@ -376,7 +412,9 @@ void EffectCanvas::clip_rect(Rect rect) {
 }
 
 void EffectCanvas::clip_rounded_rect(Rect rect, double radius) {
-    if (!rect.finite() || !std::isfinite(radius)) return;
+    if (!rect.finite() || !std::isfinite(radius)) {
+        return;
+    }
     Level& level = levels_[depth_];
     level.clip = Rect::intersection(level.clip, to_part(rect));
     if (!level.painter_saved) {
@@ -425,7 +463,9 @@ void EffectCanvas::draw_backdrop(Rect rect, double opacity) {
         meter_.refused = meter_.refused + 1U;
         return;
     }
-    if (!charge(rect, rect.area(), 2U)) return;
+    if (!charge(rect, rect.area(), 2U)) {
+        return;
+    }
     // The layer's corner in the painter's current coordinates, which the
     // canvas's offset has moved.
     const Level& level = levels_[depth_];
@@ -437,7 +477,9 @@ void EffectCanvas::draw_backdrop(Rect rect, double opacity) {
 }
 
 void EffectCanvas::translate(Point offset) {
-    if (!finite_point(offset)) return;
+    if (!finite_point(offset)) {
+        return;
+    }
     Level& level = levels_[depth_];
     if (!level.painter_saved) {
         painter_.save();

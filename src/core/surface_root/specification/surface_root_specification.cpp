@@ -68,7 +68,9 @@ std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment(
 // The control a record the segment holds belongs to; null for a slot
 // released since.
 [[nodiscard]] const Control* control_in(const detail::tracker::Record* record) noexcept {
-    if (record == nullptr) return nullptr;
+    if (record == nullptr) {
+        return nullptr;
+    }
     const Control& control = detail::ControlTreeAccess::control_of(*record);
     return &control;
 }
@@ -76,7 +78,9 @@ std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment(
 // Appends `text` to `message` at `length`, as far as it fits.
 void append_text(std::array<char, 320>& message, std::size_t& length, const std::string_view text) noexcept {
     for (const char character : text) {
-        if (length >= message.size()) return;
+        if (length >= message.size()) {
+            return;
+        }
         message[length] = character;
         ++length;
     }
@@ -110,7 +114,9 @@ bool detail::retained_presenting() noexcept {
 
 bool detail::specified_part_stored(Painter& painter, const Control& control, const PartPaint& part) {
     SurfaceRoot* const root = control.attached_surface_root();
-    if (root == nullptr) return false;
+    if (root == nullptr) {
+        return false;
+    }
     const bool stored = detail::SurfaceEngineAccess::store_specified_part(*root, painter, control, part);
     return stored;
 }
@@ -127,7 +133,9 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
     // The gate is the type constant alone: a declaration's drawn facts say
     // nothing of whether its class converted (ScrollableControl's drawn
     // states reach every class built on it).
-    if (!detail::ControlTreeAccess::type_constants(control).paints_declared_parts) return;
+    if (!detail::ControlTreeAccess::type_constants(control).paints_declared_parts) {
+        return;
+    }
     const PartKey* const key = part.key.value();
     const ControlAnatomy& anatomy = control.anatomy();
     if (key == nullptr) {
@@ -139,10 +147,14 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
         append_rect(unkeyed, used, part.bounds);
         detail::fail_fast("surface_root.published_checking", std::string_view{unkeyed.data(), used});
     }
-    if (!(*key).item.empty() || (*key).item_index.present()) return;
+    if (!(*key).item.empty() || (*key).item_index.present()) {
+        return;
+    }
     const stxlib::Optional<PartIndex> found = find_part(anatomy, (*key).part);
     const PartIndex* const index = found.value();
-    if (index == nullptr) return;
+    if (index == nullptr) {
+        return;
+    }
     // The declaration once per specification run and subject (the publish
     // routine may lay out): asked at the subject's first keyed part.
     if (checked_declaration_control_ != &control) {
@@ -156,11 +168,15 @@ void SurfaceRoot::check_part_against_declaration(const Control& control, const P
         checked_declaration_control_ = &control;
     }
     const std::span<const PartGeometry> parts = checked_declaration_.parts();
-    if ((*index).value >= parts.size()) return;
+    if ((*index).value >= parts.size()) {
+        return;
+    }
     const PartGeometry& geometry = parts[(*index).value];
     const bool same_place = part.bounds == geometry.drawn_bounds();
     const bool same_states = part.states == geometry.drawn_state_set();
-    if (same_place && same_states) return;
+    if (same_place && same_states) {
+        return;
+    }
     std::array<char, 320> message{};
     std::size_t length = 0U;
     append_text(message, length, "published checking: ");
@@ -178,10 +194,16 @@ bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& co
     // The identity test: this root runs a specification and `painter` is
     // its recorder. Any other painter paints the part at once.
     const Painter* const recorder = recording_painter_;
-    if (specifying_parts_ == nullptr || recorder != &painter) return false;
-    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return false;
+    if (specifying_parts_ == nullptr || recorder != &painter) {
+        return false;
+    }
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) {
+        return false;
+    }
     // The routine draws from its class's declaration (stage C, 2.10).
-    if (detail::published_checking()) check_part_against_declaration(control, part);
+    if (detail::published_checking()) {
+        check_part_against_declaration(control, part);
+    }
     const detail::tracker::Slot subject = detail::ControlTreeAccess::link_slot(control);
     const std::size_t place = (*recording_painter_).command_count();
     const bool stored = (*specifying_parts_).append_part(part, subject, place);
@@ -189,7 +211,9 @@ bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& co
 }
 
 void SurfaceRoot::note_specified_cover(const Rect local) const noexcept {
-    if (specifying_parts_ == nullptr || recording_painter_ == nullptr) return;
+    if (specifying_parts_ == nullptr || recording_painter_ == nullptr) {
+        return;
+    }
     const std::size_t place = (*recording_painter_).command_count();
     try {
         static_cast<void>((*specifying_parts_).append_cover(local, place));
@@ -201,7 +225,9 @@ void SurfaceRoot::note_specified_cover(const Rect local) const noexcept {
 }
 
 void SurfaceRoot::note_specification_painted_at_once() const noexcept {
-    if (specifying_parts_ != nullptr) (*specifying_parts_).note_painted_at_once();
+    if (specifying_parts_ != nullptr) {
+        (*specifying_parts_).note_painted_at_once();
+    }
 }
 
 // The specification run, then the chunk: from the run's own recording when it
@@ -286,7 +312,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     const bool resized = previous != nullptr &&
                          (!((*previous).logical_bounds() == logical_bounds) ||
                           !(detail::ControlTreeAccess::root_recorded_frame_scale(control) == frame_scale));
-    if (localized || resized) specification.clear_keeping();
+    if (localized || resized) {
+        specification.clear_keeping();
+    }
     // The regions are the explicit ones already placed (the localized
     // rectangles, a scroll copy's bands): the size and scale stand, the
     // control had a description, and nothing else changed (E-3 fix).
@@ -331,7 +359,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
                 detail::tracker::own_facts(detail::ControlTreeAccess::record(control)).states;
             const bool unchanged =
                 run_key == specification.framework_key() && run_states == specification.written_states();
-            if (!unchanged) spared = specification.find_variant(run_key, run_states);
+            if (!unchanged) {
+                spared = specification.find_variant(run_key, run_states);
+            }
         }
         specification.remember_current(spared);
     } else {
@@ -347,7 +377,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // A specification that hands its commands to the chunk hands its list
     // too: written through the window's keeper (drawing sub-plan 11).
     recorder.set_paint_keeper(&paint_keeper());
-    if (expects_plain) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
+    if (expects_plain) {
+        recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
+    }
     recorder.set_deferring_materials(!expects_plain);
     recorder.set_automatic_cover(automatic_covers_ && !control.declares_clarity());
     recorder.refuse_stale_images(image_resources());
@@ -377,7 +409,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
             root.piece_table_ = nullptr;
             root.keep_table_ = nullptr;
             root.checked_declaration_control_ = nullptr;
-            if (!commands_taken) recorder.release_commands(specification.commands());
+            if (!commands_taken) {
+                recorder.release_commands(specification.commands());
+            }
         }
 
         SurfaceRoot& root;
@@ -438,7 +472,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // The routines may have changed the geometry reports (stage C, 2.2).
     resample_reports_after_routine(control);
     // Refusals are counted once, here, never again when presenting.
-    if (recorder.group_refusals() > 0U) metrics_.record_paint_group_refusals(recorder.group_refusals());
+    if (recorder.group_refusals() > 0U) {
+        metrics_.record_paint_group_refusals(recorder.group_refusals());
+    }
     if (recorder.stale_image_draws() > 0U) {
         metrics_.record_stale_image_refusals("draw", recorder.first_stale_image().value,
                                              recorder.stale_image_draws());
@@ -456,7 +492,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         recorder.require_prepared_text();
         run.commands_taken = true;
         recorder.release_commands(specification.commands());
-        if (recorder.deferred_materials() > 0U) specification.note_deferred_materials();
+        if (recorder.deferred_materials() > 0U) {
+            specification.note_deferred_materials();
+        }
         specification.finish();
         // The run's identity is restored before presenting.
         recording_control_ = run.previous_control;
@@ -509,11 +547,21 @@ std::uint8_t SurfaceRoot::framework_key_of(const Control& control) const noexcep
     const bool enabled = control.effectively_enabled();
     const bool active = segment_.surface_facts().active;
     std::uint8_t key = 0U;
-    if (over) key = static_cast<std::uint8_t>(key | 1U);
-    if (focused) key = static_cast<std::uint8_t>(key | 2U);
-    if (cue) key = static_cast<std::uint8_t>(key | 4U);
-    if (enabled) key = static_cast<std::uint8_t>(key | 8U);
-    if (active) key = static_cast<std::uint8_t>(key | 16U);
+    if (over) {
+        key = static_cast<std::uint8_t>(key | 1U);
+    }
+    if (focused) {
+        key = static_cast<std::uint8_t>(key | 2U);
+    }
+    if (cue) {
+        key = static_cast<std::uint8_t>(key | 4U);
+    }
+    if (enabled) {
+        key = static_cast<std::uint8_t>(key | 8U);
+    }
+    if (active) {
+        key = static_cast<std::uint8_t>(key | 16U);
+    }
     return key;
 }
 
@@ -526,7 +574,9 @@ void SurfaceRoot::mark_states(Control& control) {
     segment_.touch(detail::ControlTreeAccess::link_slot(control), Dirty::none, owed);
     metrics_.record_mutation();
     touch_paint();
-    if (laying_out() || routines_running()) settle_dirty();
+    if (laying_out() || routines_running()) {
+        settle_dirty();
+    }
 }
 
 void SurfaceRoot::refresh_presented_effect(Control& control) {
@@ -537,7 +587,9 @@ void SurfaceRoot::refresh_presented_effect(Control& control) {
     const Rect before = paint_damage_bounds_of(control);
     refresh_content_effect(control);
     const Rect after = paint_damage_bounds_of(control);
-    if (before == after || before.empty()) return;
+    if (before == after || before.empty()) {
+        return;
+    }
     const DamageCauseScope cause(*this, InvalidationCause::control, &control, "refresh_presented_effect");
     add_damage(before, detail::ControlTreeAccess::placed_plane(control));
     metrics_.record_requested_damage(before.area());
@@ -557,7 +609,9 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
                             (*specification).piece_entries() == 0U && !(*specification).localized_marked() &&
                             !has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint) &&
                             detail::ControlTreeAccess::paint_mark_count(control) == (*specification).marks_seen();
-    if (!followable) return false;
+    if (!followable) {
+        return false;
+    }
     // The final states, sampled once.
     detail::ControlTreeAccess::sample_published_states(control);
     sample_reports_and_view(control);
@@ -607,7 +661,9 @@ namespace {
 bool shadow_payload_of(const detail::DisplayCommand& command, detail::ShadowPayload& shadow) noexcept {
     const bool outer = command.operation == detail::DisplayOperation::draw_box_shadow;
     const bool inset = command.operation == detail::DisplayOperation::draw_inset_box_shadow;
-    if (!outer && !inset) return false;
+    if (!outer && !inset) {
+        return false;
+    }
     shadow.rect = command.rect;
     const double radius = command.scalar;
     shadow.radii = PaintCornerRadii{radius, radius, radius, radius};
@@ -630,14 +686,22 @@ bool shadow_payload_of(const detail::DisplayCommand& command, detail::ShadowPayl
 bool write_kept_coverage(SurfaceRoot& root, const Control& control, detail::RecordingPainter& presenter,
                          const detail::DisplayCommand& command) {
     detail::ShadowPayload shadow{};
-    if (!shadow_payload_of(command, shadow)) return false;
+    if (!shadow_payload_of(command, shadow)) {
+        return false;
+    }
     const detail::DirectPaintTarget target = detail::SurfaceEngineAccess::direct_target(root, control, presenter);
-    if (!target.open()) return false;
+    if (!target.open()) {
+        return false;
+    }
     detail::PaintKeeper& keeper = detail::SurfaceEngineAccess::paint_keeper(root);
     const Rect bounds = detail::shadow_item_bounds(shadow);
-    if (!keeper.holds_shadow(target.placement, bounds, shadow)) return false;
+    if (!keeper.holds_shadow(target.placement, bounds, shadow)) {
+        return false;
+    }
     const detail::KeptPaintProduct kept = keeper.keep_shadow(target.placement, bounds, shadow);
-    if (kept.form != detail::KeptPaintProduct::Form::coverage) return false;
+    if (kept.form != detail::KeptPaintProduct::Form::coverage) {
+        return false;
+    }
     // The coverage is in device pixels: an identity map, the clip in force.
     detail::PaintPlacement device{};
     device.clip = target.placement.clip;
@@ -723,16 +787,22 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
         const std::size_t until = std::min(entry.command_index, commands.size());
         for (; next < until; ++next) {
             const bool kept = presented != nullptr && write_kept_coverage(*this, *presented, presenter, commands[next]);
-            if (!kept) detail::replay_specified_command(commands[next], presenter);
+            if (!kept) {
+                detail::replay_specified_command(commands[next], presenter);
+            }
         }
         if (entry.kind == detail::tracker::SpecifiedKind::cover) {
             // A piece at another place than it was specified reports no
             // cover (stage C, 2.9).
-            if (!moved_piece) presenter.mark_opaque_cover(entry.part.bounds);
+            if (!moved_piece) {
+                presenter.mark_opaque_cover(entry.part.bounds);
+            }
             continue;
         }
         if (entry.kind == detail::tracker::SpecifiedKind::piece) {
-            if (moved_piece) continue;
+            if (moved_piece) {
+                continue;
+            }
             const detail::tracker::SpecifiedParts& content = table.piece_content(entry.piece);
             const Point specified = table.piece_specified_origin(entry.piece);
             const Point delta{entry.piece_origin.x - specified.x, entry.piece_origin.y - specified.y};
@@ -750,13 +820,17 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
         }
         // A subject released since (it left the surface) is not painted.
         const Control* const subject = control_in(segment_.record_at(entry.subject));
-        if (subject == nullptr) continue;
+        if (subject == nullptr) {
+            continue;
+        }
         const PartPaint part = block.part_at(index);
         paint_part(presenter, *subject, part);
     }
     for (; next < commands.size(); ++next) {
         const bool kept = presented != nullptr && write_kept_coverage(*this, *presented, presenter, commands[next]);
-        if (!kept) detail::replay_specified_command(commands[next], presenter);
+        if (!kept) {
+            detail::replay_specified_command(commands[next], presenter);
+        }
     }
 }
 
@@ -799,7 +873,9 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
         // No room for a piece: the row is specified in the control's block.
         return false;
     }
-    if (piece == detail::tracker::SpecifiedParts::no_piece) return false;
+    if (piece == detail::tracker::SpecifiedParts::no_piece) {
+        return false;
+    }
     table.place_piece(piece, placed, Size{row.width, row.height}, !inside);
     detail::tracker::SpecifiedParts& content = table.piece_content(piece);
     // The recording writes the piece's own list until the scope closes.
@@ -839,7 +915,9 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
         // row is drawn, not kept.
         appended = false;
     }
-    if (!appended) return false;
+    if (!appended) {
+        return false;
+    }
     (*table).use_piece(keep_piece_);
     return true;
 }
@@ -860,7 +938,9 @@ void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcep
     content.finish();
     recorder.resume_commands(table.commands());
     specifying_parts_ = &table;
-    if (content.painted_at_once()) table.note_painted_at_once();
+    if (content.painted_at_once()) {
+        table.note_painted_at_once();
+    }
     try {
         static_cast<void>(table.append_piece(open_piece_, open_piece_origin_, recorder.command_count()));
     } catch (const std::exception&) {
@@ -883,8 +963,12 @@ void SurfaceRoot::mark_items_moved(Control& control) {
     } else {
         control.invalidate(Dirty::paint);
     }
-    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment_)) return;
-    if (specification == nullptr || !(*specification).specified()) return;
+    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment_)) {
+        return;
+    }
+    if (specification == nullptr || !(*specification).specified()) {
+        return;
+    }
     // Keeping holds while no other paint mark comes (the count) and no row
     // changed its look by a localized mark (localized_marked, checked when
     // the specification runs).
@@ -894,7 +978,9 @@ void SurfaceRoot::mark_items_moved(Control& control) {
 void SurfaceRoot::note_scroll_copied(Control& control) {
     detail::tracker::SpecifiedParts* const specification =
         detail::tracker::specified_parts_of(detail::ControlTreeAccess::record(control));
-    if (specification != nullptr) (*specification).note_scroll_copied();
+    if (specification != nullptr) {
+        (*specification).note_scroll_copied();
+    }
 }
 
 void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) {
@@ -936,8 +1022,12 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_whole);
     } else if (!describing_now()) {
         // The only allocation; refused, it throws as an allocation does.
-        if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) throw std::bad_alloc();
-        if (!whole_asked) segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
+        if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) {
+            throw std::bad_alloc();
+        }
+        if (!whole_asked) {
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
+        }
     }
     metrics_.record_mutation();
     touch_paint();

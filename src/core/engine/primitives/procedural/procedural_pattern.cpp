@@ -192,7 +192,9 @@ void prepare_row(OctaveSet& set, const OctaveTables tables, std::uint32_t height
         // width and key again.
         const Octave octave = set.octaves[index];
         const std::uint32_t top = tables.down_cells[index * height + y];
-        if (set.rows_for[index] && *set.rows_for[index] == top) continue;
+        if (set.rows_for[index] && *set.rows_for[index] == top) {
+            continue;
+        }
         const std::uint32_t bottom = next_cell(top, octave.down);
         const std::size_t upper = set.row_offsets[index];
         const std::size_t lower = upper + octave.across;
@@ -499,7 +501,9 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
                     const std::int64_t across = (dy * direction[0] - dx * direction[1]) >> 14;
                     const std::int64_t distance = across < 0 ? -across : across;
                     const std::int64_t reach = along < 0 ? -along : along;
-                    if (reach >= half_length || distance >= half_width) continue;
+                    if (reach >= half_length || distance >= half_width) {
+                        continue;
+                    }
                     const std::int64_t tone = fibres[at + 3U];
                     const std::int64_t weight = ((half_width - distance) * 65536 / half_width) * tone >> 16;
                     fibre = std::max(fibre, weight);
@@ -523,7 +527,9 @@ void generate_pinstripe(const PatternInputs& inputs, double scale, const PartRas
     const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
         const Channels& colour = y < rows ? stripe : inputs.ground;
-        for (std::uint32_t x = 0U; x < inputs.width; ++x) store_channels(pixel_at(raster, x, y), colour);
+        for (std::uint32_t x = 0U; x < inputs.width; ++x) {
+            store_channels(pixel_at(raster, x, y), colour);
+        }
     }
 }
 
@@ -868,7 +874,9 @@ void generate_fresco(const ProceduralFill& fill, const PatternInputs& inputs, co
             for (std::size_t index = 0U; index < fresco_blooms; ++index) {
                 const std::uint32_t q =
                     across_terms[index * inputs.width + x] + down_terms[index * inputs.height + y];
-                if (q >= fixed_one) continue;
+                if (q >= fixed_one) {
+                    continue;
+                }
                 const std::int64_t inside = fixed_one - q;
                 const std::int64_t falloff = (inside * inside) >> 16;
                 const std::int32_t weight = static_cast<std::int32_t>((falloff * peak) >> 16);
@@ -883,7 +891,9 @@ void generate_fresco(const ProceduralFill& fill, const PatternInputs& inputs, co
 void fill_ground(const PatternInputs& inputs, const PartRasterView& destination) noexcept {
     const PixelRows raster = pixel_rows(destination);
     for (std::uint32_t y = 0U; y < inputs.height; ++y) {
-        for (std::uint32_t x = 0U; x < inputs.width; ++x) store_channels(pixel_at(raster, x, y), inputs.ground);
+        for (std::uint32_t x = 0U; x < inputs.width; ++x) {
+            store_channels(pixel_at(raster, x, y), inputs.ground);
+        }
     }
 }
 
@@ -935,7 +945,9 @@ BakeEffort procedural_generation_effort(const ProceduralFill& fill, DeviceExtent
 
 bool procedural_pattern_bounded(const ProceduralFill& fill, DeviceExtent extent) noexcept {
     const std::uint64_t bytes = std::uint64_t{extent.width} * extent.height * part_raster_bytes_per_pixel;
-    if (bytes > maximum_procedural_pattern_bytes) return false;
+    if (bytes > maximum_procedural_pattern_bytes) {
+        return false;
+    }
     const bool within = procedural_generation_effort(fill, extent) <= maximum_material_bake_effort;
     return within;
 }
@@ -943,7 +955,9 @@ bool procedural_pattern_bounded(const ProceduralFill& fill, DeviceExtent extent)
 void generate_procedural(const ProceduralFill& fill, double scale, const PartRasterView& destination,
                          ProceduralScratch& scratch) {
     const PatternInputs inputs = inputs_of(fill, destination);
-    if (inputs.width == 0U || inputs.height == 0U) return;
+    if (inputs.width == 0U || inputs.height == 0U) {
+        return;
+    }
     switch (fill.pattern) {
     case ProceduralPattern::felt:
         generate_felt(fill, inputs, destination, scratch);
@@ -979,11 +993,17 @@ void generate_procedural(const ProceduralFill& fill, double scale, const PartRas
 
 std::shared_ptr<PartRaster> make_procedural_pattern(const ProceduralFill& fill, double scale,
                                                     DeviceExtent extent) noexcept {
-    if (extent.width == 0U || extent.height == 0U) return nullptr;
-    if (extent.width > maximum_part_raster_side || extent.height > maximum_part_raster_side) return nullptr;
+    if (extent.width == 0U || extent.height == 0U) {
+        return nullptr;
+    }
+    if (extent.width > maximum_part_raster_side || extent.height > maximum_part_raster_side) {
+        return nullptr;
+    }
     try {
         std::shared_ptr<PartRaster> made = PartRaster::create(extent, DeviceScale{scale});
-        if (!made) return nullptr;
+        if (!made) {
+            return nullptr;
+        }
         ProceduralScratch scratch{};
         generate_procedural(fill, scale, (*made).view(), scratch);
         return made;

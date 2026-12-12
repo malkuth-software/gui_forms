@@ -31,8 +31,12 @@ constexpr double bead_length = 0.01;
 
 // `value` held to [minimum, maximum]; a NaN is `minimum`.
 double held(double value, double minimum, double maximum) noexcept {
-    if (!(value >= minimum)) return minimum;
-    if (value > maximum) return maximum;
+    if (!(value >= minimum)) {
+        return minimum;
+    }
+    if (value > maximum) {
+        return maximum;
+    }
     return value;
 }
 
@@ -48,10 +52,14 @@ double advanced_flow_phase(double phase, std::uint32_t ticks, double speed, doub
 } // namespace
 
 void LinkFlow::run(const EffectView<NodeCanvas>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
-    if (parent.style == CanvasFlowStyle::none) return;
+    if (parent.style == CanvasFlowStyle::none) {
+        return;
+    }
     const double spacing = held(parent.spacing, minimum_canvas_flow_spacing, maximum_canvas_flow_spacing);
     const double speed = held(parent.speed, 0.0, maximum_canvas_flow_speed * 64.0);
-    if (!frame.still) phase_ = advanced_flow_phase(phase_, frame.ticks, speed, spacing);
+    if (!frame.still) {
+        phase_ = advanced_flow_phase(phase_, frame.ticks, speed, spacing);
+    }
     const double phase = frame.still ? 0.0 : phase_;
     const double width = held(parent.width, 0.5, maximum_recipe_stroke_width);
     StrokeStyle style{};
@@ -73,18 +81,28 @@ void LinkFlow::run(const EffectView<NodeCanvas>& parent, const EffectFrame& fram
         style.dashes[0] = spacing * 0.5;
         style.dashes[1] = spacing * 0.5;
     }
-    if (style.color.alpha == 0U) return;
+    if (style.color.alpha == 0U) {
+        return;
+    }
     for (const std::size_t index : bounded_range<maximum_flow_links>(parent.links.count)) {
         const EffectPoints& points = parent.links.items[index];
-        if (points.count < 2U) continue;
+        if (points.count < 2U) {
+            continue;
+        }
         canvas.stroke_polyline(points, style);
     }
 }
 
 bool link_flow_wants_frames(const EffectView<NodeCanvas>& view, bool motion_reduced) noexcept {
-    if (motion_reduced) return false;
-    if (view.style == CanvasFlowStyle::none) return false;
-    if (!(view.speed > 0.0)) return false;
+    if (motion_reduced) {
+        return false;
+    }
+    if (view.style == CanvasFlowStyle::none) {
+        return false;
+    }
+    if (!(view.speed > 0.0)) {
+        return false;
+    }
     bool flowing = false;
     for (const std::size_t index : bounded_range<maximum_flow_links>(view.links.count)) {
         flowing = flowing || view.links.items[index].count >= 2U;

@@ -31,28 +31,46 @@ PreparedWindowSession::~PreparedWindowSession() {
 }
 
 PreparedTextStatus PreparedWindowSession::start() {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
-    if (provider_instance_ == 0U || !fonts_ || !(*fonts_).ledger || !authority_ || !connection_)
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
+    if (provider_instance_ == 0U || !fonts_ || !(*fonts_).ledger || !authority_ || !connection_) {
         return PreparedTextStatus::invalid_input;
+    }
     {
         const stxlib::ScopedLock lock(mutex_);
-        if (snapshot_.closing || snapshot_.joined) return PreparedTextStatus::closing;
-        if (snapshot_.started) return PreparedTextStatus::busy;
+        if (snapshot_.closing || snapshot_.joined) {
+            return PreparedTextStatus::closing;
+        }
+        if (snapshot_.started) {
+            return PreparedTextStatus::busy;
+        }
         const stxlib::ScopedLock authority_lock((*authority_).mutex);
-        if ((*authority_).executor != owner_) return PreparedTextStatus::wrong_executor;
-        if ((*authority_).closing) return PreparedTextStatus::closing;
+        if ((*authority_).executor != owner_) {
+            return PreparedTextStatus::wrong_executor;
+        }
+        if ((*authority_).closing) {
+            return PreparedTextStatus::closing;
+        }
         if ((*authority_).desired || (*authority_).controller_instance != 0U ||
-            (*authority_).session != 0U || (*authority_).last_epoch != 0U) return PreparedTextStatus::invalid_input;
+            (*authority_).session != 0U || (*authority_).last_epoch != 0U) {
+            return PreparedTextStatus::invalid_input;
+        }
         const stxlib::ScopedLock ledger_lock((*(*fonts_).ledger).mutex);
-        if ((*(*fonts_).ledger).closing) return PreparedTextStatus::closing;
+        if ((*(*fonts_).ledger).closing) {
+            return PreparedTextStatus::closing;
+        }
     }
     const PreparedTextStatus claimed = claim_.acquire((*fonts_).ledger);
-    if (claimed != PreparedTextStatus::success) return claimed;
+    if (claimed != PreparedTextStatus::success) {
+        return claimed;
+    }
     std::uint64_t session_instance = 0U;
     std::uint64_t controller_instance = 0U;
     PreparedTextStatus identified = detail::acquire_prepared_session_instance(session_instance);
-    if (identified == PreparedTextStatus::success)
+    if (identified == PreparedTextStatus::success) {
         identified = detail::acquire_prepared_controller_instance(controller_instance);
+    }
     if (identified != PreparedTextStatus::success) {
         const PreparedTextStatus result = start_failed(identified);
         return result;
@@ -61,11 +79,12 @@ PreparedTextStatus PreparedWindowSession::start() {
         const stxlib::ScopedLock lock(mutex_);
         const stxlib::ScopedLock authority_lock((*authority_).mutex);
         // Recheck lifetime-owner revocation before binding the allocated IDs.
-        if ((*authority_).closing) identified = PreparedTextStatus::closing;
-        else if ((*authority_).desired || (*authority_).controller_instance != 0U ||
-            (*authority_).session != 0U || (*authority_).last_epoch != 0U)
+        if ((*authority_).closing) {
+            identified = PreparedTextStatus::closing;
+        } else if ((*authority_).desired || (*authority_).controller_instance != 0U ||
+            (*authority_).session != 0U || (*authority_).last_epoch != 0U) {
             identified = PreparedTextStatus::invalid_input;
-        else {
+        } else {
             (*authority_).session = session_instance;
             (*authority_).controller_instance = controller_instance;
             snapshot_.session_instance = session_instance;
@@ -77,7 +96,9 @@ PreparedTextStatus PreparedWindowSession::start() {
         return result;
     }
     try {
-        if (hook_) (*hook_).before_thread_start();
+        if (hook_) {
+            (*hook_).before_thread_start();
+        }
         // Owner cannot call control methods concurrently. Worker sees started
         // before construction and its first access is protected by mutex_.
         const stxlib::ScopedLock lock(mutex_);
@@ -109,26 +130,39 @@ PreparedTextStatus PreparedWindowSession::start_failed(const PreparedTextStatus 
 }
 
 PreparedTextStatus PreparedWindowSession::admission_locked() const noexcept {
-    if (snapshot_.closing || snapshot_.joined) return PreparedTextStatus::closing;
-    if (!snapshot_.started) return PreparedTextStatus::invalid_input;
+    if (snapshot_.closing || snapshot_.joined) {
+        return PreparedTextStatus::closing;
+    }
+    if (!snapshot_.started) {
+        return PreparedTextStatus::invalid_input;
+    }
     return snapshot_.initialization;
 }
 
 PreparedTextStatus PreparedWindowSession::desire(const detail::PreparedWindowKey& key) {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock(mutex_);
     const PreparedTextStatus available = admission_locked();
-    if (available != PreparedTextStatus::success) return available;
-    if (key.authority.session != snapshot_.session_instance || key.controller_instance != snapshot_.controller_instance)
+    if (available != PreparedTextStatus::success) {
+        return available;
+    }
+    if (key.authority.session != snapshot_.session_instance || key.controller_instance != snapshot_.controller_instance) {
         return PreparedTextStatus::stale;
+    }
     {
         const stxlib::ScopedLock ledger_lock((*(*fonts_).ledger).mutex);
-        if ((*(*fonts_).ledger).closing) return PreparedTextStatus::closing;
+        if ((*(*fonts_).ledger).closing) {
+            return PreparedTextStatus::closing;
+        }
     }
-    if (key.text.font_set != (*fonts_).identity || key.text.font_generation != (*fonts_).generation)
+    if (key.text.font_set != (*fonts_).identity || key.text.font_generation != (*fonts_).generation) {
         return PreparedTextStatus::incompatible_font;
-    if (key.text.provider_instance != provider_instance_ || key.text.provider_generation != 1U)
+    }
+    if (key.text.provider_instance != provider_instance_ || key.text.provider_generation != 1U) {
         return PreparedTextStatus::stale;
+    }
     bool primary = false;
     for (std::size_t index = 0U; index < (*fonts_).face_count; ++index) {
         const detail::PreparedFontFace& face = (*fonts_).faces[index];
@@ -137,22 +171,35 @@ PreparedTextStatus PreparedWindowSession::desire(const detail::PreparedWindowKey
     }
     if (!primary) return PreparedTextStatus::incompatible_font;
     const PreparedTextStatus status = detail::desire_prepared_window(*authority_, key);
-    if (status == PreparedTextStatus::success) snapshot_.desired = key;
+    if (status == PreparedTextStatus::success) {
+        snapshot_.desired = key;
+    }
     return status;
 }
 
 PreparedTextStatus PreparedWindowSession::submit(std::unique_ptr<detail::PreparedWindowBatchStorage>& batch) {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock(mutex_);
     const PreparedTextStatus available = admission_locked();
-    if (available != PreparedTextStatus::success) return available;
-    if (snapshot_.slot != PreparedTextSlot::empty) return PreparedTextStatus::busy;
+    if (available != PreparedTextStatus::success) {
+        return available;
+    }
+    if (snapshot_.slot != PreparedTextSlot::empty) {
+        return PreparedTextStatus::busy;
+    }
     if (!batch || !(*batch).input || (*batch).geometry || (*batch).authority != authority_ ||
-        (*batch).fonts != fonts_ || (*batch).ledger != (*fonts_).ledger) return PreparedTextStatus::invalid_input;
-    if (!snapshot_.desired || !detail::same_prepared_window_key(*snapshot_.desired, (*batch).key))
+        (*batch).fonts != fonts_ || (*batch).ledger != (*fonts_).ledger) {
+        return PreparedTextStatus::invalid_input;
+    }
+    if (!snapshot_.desired || !detail::same_prepared_window_key(*snapshot_.desired, (*batch).key)) {
         return PreparedTextStatus::stale;
+    }
     const PreparedTextStatus current = detail::prepared_window_worker_current(*batch);
-    if (current != PreparedTextStatus::success) return current;
+    if (current != PreparedTextStatus::success) {
+        return current;
+    }
     batch_ = std::move(batch);
     snapshot_.slot = PreparedTextSlot::queued;
     snapshot_.completion = PreparedTextStatus::pending;
@@ -161,7 +208,9 @@ PreparedTextStatus PreparedWindowSession::submit(std::unique_ptr<detail::Prepare
 }
 
 PreparedTextStatus PreparedWindowSession::inspect(PreparedWindowSessionSnapshot& output) const {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock(mutex_);
     output = snapshot_;
     return PreparedTextStatus::success;
@@ -169,19 +218,33 @@ PreparedTextStatus PreparedWindowSession::inspect(PreparedWindowSessionSnapshot&
 
 PreparedTextStatus PreparedWindowSession::adopt(const detail::PreparedWindowKey& expected,
     std::shared_ptr<const detail::PreparedWindowBatchStorage>& output) {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
-    if (output) return PreparedTextStatus::busy;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
+    if (output) {
+        return PreparedTextStatus::busy;
+    }
     const stxlib::ScopedLock lock(mutex_);
     const PreparedTextStatus available = admission_locked();
-    if (available != PreparedTextStatus::success) return available;
-    if (snapshot_.slot != PreparedTextSlot::ready) return PreparedTextStatus::pending;
-    if (snapshot_.completion != PreparedTextStatus::success) return snapshot_.completion;
+    if (available != PreparedTextStatus::success) {
+        return available;
+    }
+    if (snapshot_.slot != PreparedTextSlot::ready) {
+        return PreparedTextStatus::pending;
+    }
+    if (snapshot_.completion != PreparedTextStatus::success) {
+        return snapshot_.completion;
+    }
     if (!batch_ || !snapshot_.desired || !detail::same_prepared_window_key(expected, *snapshot_.desired) ||
-        !detail::same_prepared_window_key(expected, (*batch_).key)) return PreparedTextStatus::stale;
+        !detail::same_prepared_window_key(expected, (*batch_).key)) {
+        return PreparedTextStatus::stale;
+    }
     const stxlib::ScopedLock authority_lock((*authority_).mutex);
     const stxlib::ScopedLock ledger_lock((*(*fonts_).ledger).mutex);
     const PreparedTextStatus current = detail::prepared_window_worker_current_locked(*batch_);
-    if (current != PreparedTextStatus::success) return current;
+    if (current != PreparedTextStatus::success) {
+        return current;
+    }
     try {
         // shared_ptr's unique_ptr constructor preserves the unique owner on
         // control-block allocation failure. Arrays are never copied.
@@ -193,11 +256,15 @@ PreparedTextStatus PreparedWindowSession::adopt(const detail::PreparedWindowKey&
 }
 
 PreparedTextStatus PreparedWindowSession::discard() {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     std::unique_ptr<detail::PreparedWindowBatchStorage> retired{};
     {
         const stxlib::ScopedLock lock(mutex_);
-        if (snapshot_.slot != PreparedTextSlot::ready) return PreparedTextStatus::busy;
+        if (snapshot_.slot != PreparedTextSlot::ready) {
+            return PreparedTextStatus::busy;
+        }
         retired = std::move(batch_);
         snapshot_.slot = PreparedTextSlot::empty;
     }
@@ -205,9 +272,13 @@ PreparedTextStatus PreparedWindowSession::discard() {
 }
 
 PreparedTextStatus PreparedWindowSession::cancel() {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock(mutex_);
-    if (!snapshot_.started || !authority_) return PreparedTextStatus::invalid_input;
+    if (!snapshot_.started || !authority_) {
+        return PreparedTextStatus::invalid_input;
+    }
     const stxlib::ScopedLock authority_lock((*authority_).mutex);
     (*authority_).desired.reset();
     snapshot_.desired.reset();
@@ -225,7 +296,9 @@ void PreparedWindowSession::revoke_locked() {
 }
 
 PreparedTextStatus PreparedWindowSession::begin_close() {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock(mutex_);
     revoke_locked();
     condition_.notify_one();
@@ -233,14 +306,20 @@ PreparedTextStatus PreparedWindowSession::begin_close() {
 }
 
 PreparedTextStatus PreparedWindowSession::join_and_release() {
-    if (owner_ != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if (owner_ != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const PreparedTextStatus closing = begin_close();
-    if (closing != PreparedTextStatus::success) return closing;
+    if (closing != PreparedTextStatus::success) {
+        return closing;
+    }
     detail::join_library_thread(worker_);
     std::unique_ptr<detail::PreparedWindowBatchStorage> retired{};
     {
         const stxlib::ScopedLock lock(mutex_);
-        if (snapshot_.started && !snapshot_.exited) return PreparedTextStatus::native_failure;
+        if (snapshot_.started && !snapshot_.exited) {
+            return PreparedTextStatus::native_failure;
+        }
         retired = std::move(batch_);
         snapshot_.slot = PreparedTextSlot::empty;
         snapshot_.joined = true;
@@ -257,15 +336,21 @@ void PreparedWindowSession::notify_owner() noexcept {
     {
         const stxlib::ScopedLock lock(mutex_);
         if (snapshot_.notification == PreparedWindowWakeResult::failed ||
-            snapshot_.notification == PreparedWindowWakeResult::closed) return;
+            snapshot_.notification == PreparedWindowWakeResult::closed) {
+            return;
+        }
     }
     const PreparedWindowWakeResult result = (*connection_).signal();
     const stxlib::ScopedLock lock(mutex_);
     if (snapshot_.notification == PreparedWindowWakeResult::failed ||
-        snapshot_.notification == PreparedWindowWakeResult::closed) return;
+        snapshot_.notification == PreparedWindowWakeResult::closed) {
+        return;
+    }
     snapshot_.notification = result;
     if (result != PreparedWindowWakeResult::signalled) {
-        if (result == PreparedWindowWakeResult::none) snapshot_.notification = PreparedWindowWakeResult::failed;
+        if (result == PreparedWindowWakeResult::none) {
+            snapshot_.notification = PreparedWindowWakeResult::failed;
+        }
         revoke_locked();
         condition_.notify_one();
     }
@@ -273,12 +358,16 @@ void PreparedWindowSession::notify_owner() noexcept {
 
 void PreparedWindowSession::work() {
     PreparedWindowShaper shaper(fonts_, sizeof(PreparedWindowSession));
-    if (hook_) (*hook_).before_initialize();
+    if (hook_) {
+        (*hook_).before_initialize();
+    }
     const PreparedTextStatus initialized = shaper.initialize();
     {
         const stxlib::ScopedLock lock(mutex_);
         snapshot_.initialization = initialized;
-        if (initialized != PreparedTextStatus::success) revoke_locked();
+        if (initialized != PreparedTextStatus::success) {
+            revoke_locked();
+        }
     }
     notify_owner();
     for (;;) {
@@ -287,7 +376,9 @@ void PreparedWindowSession::work() {
         {
             stxlib::ScopedLock lock(mutex_);
             condition_.wait(lock, &PreparedWindowSession::job_or_closing, this);
-            if (snapshot_.slot != PreparedTextSlot::queued) break;
+            if (snapshot_.slot != PreparedTextSlot::queued) {
+                break;
+            }
             snapshot_.slot = PreparedTextSlot::running;
             closing = snapshot_.closing;
             // Slot ownership cannot move while running. This borrow ends when
@@ -297,7 +388,9 @@ void PreparedWindowSession::work() {
         PreparedTextStatus completion = PreparedTextStatus::closing;
         if (!closing) {
             try {
-                if (hook_) (*hook_).before_shape();
+                if (hook_) {
+                    (*hook_).before_shape();
+                }
                 completion = shaper.shape(*job);
             } catch (const std::bad_alloc&) { completion = PreparedTextStatus::resource_failure; }
             catch (...) { completion = PreparedTextStatus::native_failure; }
@@ -332,9 +425,13 @@ void PreparedWindowSession::run() noexcept {
         catch (const std::bad_alloc&) { failure = PreparedTextStatus::resource_failure; }
         catch (...) {}
         const stxlib::ScopedLock lock(mutex_);
-        if (snapshot_.initialization == PreparedTextStatus::pending) snapshot_.initialization = failure;
+        if (snapshot_.initialization == PreparedTextStatus::pending) {
+            snapshot_.initialization = failure;
+        }
         snapshot_.completion = failure;
-        if (batch_) snapshot_.slot = PreparedTextSlot::ready;
+        if (batch_) {
+            snapshot_.slot = PreparedTextSlot::ready;
+        }
         revoke_locked();
     }
     // work() has returned/unwound: shaper/native state has died on this worker.

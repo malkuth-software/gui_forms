@@ -30,9 +30,10 @@ GestureEvent next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage, boo
                               Point position, double absolute_scale,
                               double delta_angle_clockwise, Point delta, Modifier modifiers,
                               std::uint64_t timestamp_nanoseconds) noexcept {
-  if (stage == LinuxPinchStage::begin)
-    state.scale = 1.0;
-  const bool usable_scale = std::isfinite(absolute_scale) && absolute_scale > 0.0;
+  if (stage == LinuxPinchStage::begin) {
+        state.scale = 1.0;
+    }
+    const bool usable_scale = std::isfinite(absolute_scale) && absolute_scale > 0.0;
   const double previous = state.scale > 0.0 && std::isfinite(state.scale) ? state.scale : 1.0;
   GestureEvent event{};
   event.kind = GestureKind::magnify;
@@ -56,11 +57,13 @@ GestureEvent next_pinch_event(LinuxPinchState &state, LinuxPinchStage stage, boo
   event.translation = Point{std::isfinite(delta.x) ? delta.x : 0.0, std::isfinite(delta.y) ? delta.y : 0.0};
   event.modifiers = modifiers;
   event.timestamp_nanoseconds = timestamp_nanoseconds;
-  if (usable_scale)
-    state.scale = absolute_scale;
-  if (stage == LinuxPinchStage::end)
-    state.scale = 1.0;
-  return event;
+  if (usable_scale) {
+        state.scale = absolute_scale;
+    }
+    if (stage == LinuxPinchStage::end) {
+        state.scale = 1.0;
+    }
+    return event;
 }
 
 } // namespace gui_forms::host::linux_detail

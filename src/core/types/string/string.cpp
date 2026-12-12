@@ -40,7 +40,9 @@ String::String(const std::string& text) : text_(checked_copy(std::string_view(te
 stxlib::OperationResult<String> String::copy_of(const std::string_view text) noexcept {
     stxlib::OperationResult<stxlib::Utf8String> copied = platform::stxlib_text_copy(text);
     const stxlib::ErrorRecord* const failure = copied.error();
-    if (failure != nullptr) return stxlib::OperationResult<String>::failure(*failure);
+    if (failure != nullptr) {
+        return stxlib::OperationResult<String>::failure(*failure);
+    }
     String made(static_cast<stxlib::OperationResult<stxlib::Utf8String>&&>(copied).take_value());
     return stxlib::OperationResult<String>::success(static_cast<String&&>(made));
 }
@@ -48,7 +50,9 @@ stxlib::OperationResult<String> String::copy_of(const std::string_view text) noe
 stxlib::OperationResult<String> String::clone() const noexcept {
     stxlib::OperationResult<stxlib::Utf8String> copied = text_.copy();
     const stxlib::ErrorRecord* const failure = copied.error();
-    if (failure != nullptr) return stxlib::OperationResult<String>::failure(*failure);
+    if (failure != nullptr) {
+        return stxlib::OperationResult<String>::failure(*failure);
+    }
     String made(static_cast<stxlib::OperationResult<stxlib::Utf8String>&&>(copied).take_value());
     return stxlib::OperationResult<String>::success(static_cast<String&&>(made));
 }

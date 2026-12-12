@@ -143,7 +143,9 @@ public:
 
     // The assignment of the whole sequence.
     CollectionCell& operator=(std::vector<Element> elements) {
-        if (elements == elements_) return *this;
+        if (elements == elements_) {
+            return *this;
+        }
         const CollectionEdit edit = CollectionEdit::assigned(elements.size());
         const std::uint64_t revision = revision_;
         Capability::prepare_edit(capability(), edit, std::span<Element>(elements));
@@ -163,7 +165,9 @@ public:
 
     // The element at `index`; std::out_of_range past the end.
     [[nodiscard]] const Element& operator[](std::size_t index) const {
-        if (index >= elements_.size()) throw std::out_of_range("collection index is outside the collection");
+        if (index >= elements_.size()) {
+            throw std::out_of_range("collection index is outside the collection");
+        }
         const Element& element = elements_[index];
         return element;
     }
@@ -171,8 +175,12 @@ public:
     // Inserts `element` before the element at `index` (at the end when
     // `index` is the length).
     void insert(std::size_t index, Element element) {
-        if (index > elements_.size()) throw std::out_of_range("collection insertion is outside the collection");
-        if (elements_.size() == elements_.max_size()) throw std::length_error("collection is full");
+        if (index > elements_.size()) {
+            throw std::out_of_range("collection insertion is outside the collection");
+        }
+        if (elements_.size() == elements_.max_size()) {
+            throw std::length_error("collection is full");
+        }
         const CollectionEdit edit = CollectionEdit::inserted(index, 1U);
         const std::size_t length = elements_.size() + 1U;
         elements_.reserve(length);
@@ -197,8 +205,12 @@ public:
     // `index` (at the end when `index` is the length), as one insertion; an
     // empty sequence changes nothing.
     void insert(std::size_t index, std::vector<Element> elements) {
-        if (index > elements_.size()) throw std::out_of_range("collection insertion is outside the collection");
-        if (elements.empty()) return;
+        if (index > elements_.size()) {
+            throw std::out_of_range("collection insertion is outside the collection");
+        }
+        if (elements.empty()) {
+            return;
+        }
         if (elements.size() > elements_.max_size() - elements_.size()) {
             throw std::length_error("collection is full");
         }
@@ -231,7 +243,9 @@ public:
         if (index > elements_.size() || count > elements_.size() - index) {
             throw std::out_of_range("collection erasure is outside the collection");
         }
-        if (count == 0U) return;
+        if (count == 0U) {
+            return;
+        }
         const CollectionEdit edit = CollectionEdit::erased(index, count);
         const std::uint64_t revision = revision_;
         Capability::prepare_edit(capability(), edit, std::span<Element>());
@@ -248,8 +262,12 @@ public:
 
     // Replaces the element at `index`; an equal value changes nothing.
     void replace(std::size_t index, Element element) {
-        if (index >= elements_.size()) throw std::out_of_range("collection replacement is outside the collection");
-        if (elements_[index] == element) return;
+        if (index >= elements_.size()) {
+            throw std::out_of_range("collection replacement is outside the collection");
+        }
+        if (elements_[index] == element) {
+            return;
+        }
         const CollectionEdit edit = CollectionEdit::replaced(index);
         dirty_.reserve(elements_.size());
         const std::uint64_t revision = revision_;
@@ -263,7 +281,9 @@ public:
 
     // Erases every element: an assignment of nothing.
     void clear() {
-        if (elements_.empty()) return;
+        if (elements_.empty()) {
+            return;
+        }
         const CollectionEdit edit = CollectionEdit::assigned(0U);
         const std::uint64_t revision = revision_;
         Capability::prepare_edit(capability(), edit, std::span<Element>());
@@ -288,7 +308,9 @@ private:
     // the outer edit is refused. The hook's own readied state is the
     // hook's to keep consistent; it can compare revision() itself.
     void require_unchanged_since(std::uint64_t revision) const {
-        if (revision != revision_) throw std::logic_error("collection edited during its own prepare_edit");
+        if (revision != revision_) {
+            throw std::logic_error("collection edited during its own prepare_edit");
+        }
     }
 
     // The owner's operations, for the capability's protected forwarding

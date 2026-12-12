@@ -18,7 +18,9 @@ double resolve_inset(const AutoLengthPercentage& inset, double basis) noexcept {
 Point relative_position_offset(const ItemPositioning& positioning, Size containing_block,
                                LayoutDirection direction) noexcept {
     Point offset{};
-    if (positioning.position != PositionKind::relative) return offset;
+    if (positioning.position != PositionKind::relative) {
+        return offset;
+    }
     const BoxSides<AutoLengthPercentage>& inset = positioning.inset;
     const bool left = !inset.left.automatic;
     const bool right = !inset.right.automatic;

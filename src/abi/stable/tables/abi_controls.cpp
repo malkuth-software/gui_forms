@@ -407,7 +407,9 @@ gf_status focus_control(gf_object object, std::uint32_t* focused) {
     // window that has not run keeps SurfaceRoot's headless default
     // (active) but does not have the keyboard.
     const bool keyboard = (*after).active() && (*after).host_services() != nullptr;
-    if (focused != nullptr) *focused = keyboard ? 1U : 0U;
+    if (focused != nullptr) {
+        *focused = keyboard ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 
@@ -423,7 +425,9 @@ gf_status GF_CALL controls_focus(gf_object object, std::uint32_t* focused) noexc
 // Whether `holder` is `control` or one of its ancestors.
 bool holds(const Control::Ptr& holder, const Control::Ptr& control) noexcept {
     for (Control::Ptr current = control; current; current = (*current).parent()) {
-        if (current == holder) return true;
+        if (current == holder) {
+            return true;
+        }
     }
     return false;
 }
@@ -440,8 +444,12 @@ gf_status controls_focus_state_body(gf_object object, std::uint32_t* focused,
     // A composite is focused while its edit part holds focus.
     const bool is_focused = window != nullptr && (*window).control_focused(control);
     const bool contains = current && holds(control, current);
-    if (focused != nullptr) *focused = is_focused ? 1U : 0U;
-    if (contains_focus != nullptr) *contains_focus = contains ? 1U : 0U;
+    if (focused != nullptr) {
+        *focused = is_focused ? 1U : 0U;
+    }
+    if (contains_focus != nullptr) {
+        *contains_focus = contains ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 
@@ -537,7 +545,9 @@ gf_status controls_release_relative_pointer_body(gf_object object, std::uint32_t
         return entered;
     }
     const bool ended = (*control).release_relative_pointer();
-    if (released != nullptr) *released = ended ? 1U : 0U;
+    if (released != nullptr) {
+        *released = ended ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 
@@ -598,7 +608,9 @@ gf_status controls_warp_pointer_body(gf_object object, gf_logical_point position
         return entered;
     }
     const bool moved = (*control).warp_pointer(Point{position.x, position.y});
-    if (warped != nullptr) *warped = moved ? 1U : 0U;
+    if (warped != nullptr) {
+        *warped = moved ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 

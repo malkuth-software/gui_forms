@@ -13,9 +13,15 @@ ContentRegion::ContentRegion(Control& owner, std::size_t capacity) noexcept
 
 void ContentRegion::note_item(ContentItemKey item, Dirty kinds) {
     const Dirty immediate = without_dirty(kinds, Dirty::paint);
-    if (immediate != Dirty::none) owner_.invalidate(immediate);
-    if (!has_dirty(kinds, Dirty::paint) || overflowed_) return;
-    if (!pending_.empty() && pending_.back() == item) return;
+    if (immediate != Dirty::none) {
+        owner_.invalidate(immediate);
+    }
+    if (!has_dirty(kinds, Dirty::paint) || overflowed_) {
+        return;
+    }
+    if (!pending_.empty() && pending_.back() == item) {
+        return;
+    }
     if (pending_.size() == capacity_) {
         // Too many changes: a paint of the whole owner is cheaper.
         pending_.clear();
@@ -23,7 +29,9 @@ void ContentRegion::note_item(ContentItemKey item, Dirty kinds) {
         owner_.invalidate(Dirty::paint);
         return;
     }
-    if (pending_.capacity() < capacity_) pending_.reserve(capacity_);
+    if (pending_.capacity() < capacity_) {
+        pending_.reserve(capacity_);
+    }
     // The first entry since the last gather asks the owner's window for one;
     // an owner with no window to gather it paints whole.
     if (pending_.empty() && !detail::ControlContainerAccess::request_content_gather(owner_)) {

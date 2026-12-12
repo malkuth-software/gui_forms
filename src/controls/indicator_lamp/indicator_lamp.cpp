@@ -101,8 +101,12 @@ constexpr bool lit(IndicatorLampState state) noexcept {
 
 // `states` with the custom state of a lit `state` added; off adds none.
 AnatomyStateSet with_lit_state(AnatomyStateSet states, IndicatorLampState state) noexcept {
-    if (state == IndicatorLampState::on) states.insert(on_state);
-    if (state == IndicatorLampState::error) states.insert(error_state);
+    if (state == IndicatorLampState::on) {
+        states.insert(on_state);
+    }
+    if (state == IndicatorLampState::error) {
+        states.insert(error_state);
+    }
     if (state == IndicatorLampState::fault) {
         states.insert(error_state);
         states.insert(fault_state);
@@ -112,7 +116,9 @@ AnatomyStateSet with_lit_state(AnatomyStateSet states, IndicatorLampState state)
 
 // `states` with the pinpoint state added when `style` is the pinpoint.
 AnatomyStateSet with_style_state(AnatomyStateSet states, IndicatorLampStyle style) noexcept {
-    if (style == IndicatorLampStyle::pinpoint) states.insert(pinpoint_state);
+    if (style == IndicatorLampStyle::pinpoint) {
+        states.insert(pinpoint_state);
+    }
     return states;
 }
 
@@ -197,7 +203,9 @@ void IndicatorLamp::update_sparkle() {
     }
     if (sparkle_timer_.started()) return;
     const std::shared_ptr<IndicatorLamp> self = std::dynamic_pointer_cast<IndicatorLamp>(shared_from_this());
-    if (!self) return;
+    if (!self) {
+        return;
+    }
     sparkle_since_.reset();
     sparkle_timer_.start(*this, sparkle_interval, SparkleTick{self});
 }
@@ -209,12 +217,16 @@ AnimationTickResult IndicatorLamp::advance_sparkle(FrameTime now) {
         update_sparkle();
         return AnimationTickResult::damaged;
     }
-    if (sparkle_since_.absent()) sparkle_since_.set(now);
+    if (sparkle_since_.absent()) {
+        sparkle_since_.set(now);
+    }
     const FrameTime started = sparkle_since_.value_or(now);
     const double seconds = std::chrono::duration<double>(now - started).count();
     const engine_light::LampGlints glints = engine_light::lamp_sparkle_glints(sparkle_seed(), seconds);
     // Between glints nothing changes and nothing is repainted.
-    if (engine_light::same_lamp_glints(glints, glints_)) return AnimationTickResult::unchanged;
+    if (engine_light::same_lamp_glints(glints, glints_)) {
+        return AnimationTickResult::unchanged;
+    }
     glints_ = glints;
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
@@ -222,7 +234,9 @@ AnimationTickResult IndicatorLamp::advance_sparkle(FrameTime now) {
 
 AnimationTickResult IndicatorLamp::SparkleTick::operator()(FrameTime now) const {
     const std::shared_ptr<IndicatorLamp> live = lamp.lock();
-    if (!live) return AnimationTickResult::unchanged;
+    if (!live) {
+        return AnimationTickResult::unchanged;
+    }
     const AnimationTickResult result = (*live).advance_sparkle(now);
     return result;
 }
@@ -236,12 +250,20 @@ std::shared_ptr<const engine_light::LightPlanes> IndicatorLamp::shown_bake() con
     const std::string_view name = !named.empty() ? std::string_view(named)
                                   : pinpoint      ? engine_light::jewel_lamp_bake
                                                   : std::string_view{};
-    if (name.empty()) return nullptr;
+    if (name.empty()) {
+        return nullptr;
+    }
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return nullptr;
-    if (part_visual_context(*this, base_anatomy_states()).high_contrast) return nullptr;
+    if (root == nullptr) {
+        return nullptr;
+    }
+    if (part_visual_context(*this, base_anatomy_states()).high_contrast) {
+        return nullptr;
+    }
     const std::shared_ptr<ApplicationResources> resources = (*root).resources();
-    if (!resources) return nullptr;
+    if (!resources) {
+        return nullptr;
+    }
     std::shared_ptr<const engine_light::LightPlanes> bake = (*resources).lend_light_planes(name);
     return bake;
 }
@@ -252,9 +274,13 @@ bool IndicatorLamp::light_planes_shown() const {
 }
 
 engine_light::LampColour IndicatorLamp::lit_colour() const noexcept {
-    if (lit_state_ == IndicatorLampState::error || lit_state_ == IndicatorLampState::fault) return engine_light::lamp_red;
+    if (lit_state_ == IndicatorLampState::error || lit_state_ == IndicatorLampState::fault) {
+        return engine_light::lamp_red;
+    }
     const Color* chosen = lamp_color.read().value();
-    if (chosen != nullptr) return engine_light::lamp_colour_from_srgb(*chosen);
+    if (chosen != nullptr) {
+        return engine_light::lamp_colour_from_srgb(*chosen);
+    }
     return engine_light::lamp_amber;
 }
 
@@ -297,7 +323,9 @@ IndicatorLamp::Placement IndicatorLamp::placement(const engine_light::LightPlane
         const double dot_left = dot_mirrored ? client.x + client.width - dot : client.x;
         placed.lens = Rect{dot_left, dot_top, dot, dot};
         placed.bezel = Rect{dot_left, dot_top, 0.0, 0.0};
-        if (!legend) return placed;
+        if (!legend) {
+            return placed;
+        }
         const double dot_label_width = std::max(0.0, client.width - dot - pinpoint_gap);
         const double dot_label_left = dot_mirrored ? client.x : client.x + dot + pinpoint_gap;
         placed.label = Rect{dot_label_left, client.y, dot_label_width, client.height};
@@ -316,7 +344,9 @@ IndicatorLamp::Placement IndicatorLamp::placement(const engine_light::LightPlane
         placed.lens = bake_rect(*bake, box, mirrored);
         placed.bezel = placed.lens;
     }
-    if (!legend) return placed;
+    if (!legend) {
+        return placed;
+    }
     const double label_width = std::max(0.0, client.width - side - legend_gap);
     const double label_left = mirrored ? client.x : client.x + side + legend_gap;
     placed.label = Rect{label_left, client.y, label_width, client.height};
@@ -351,7 +381,9 @@ void IndicatorLamp::on_paint(Painter& painter, Rect) {
     } else {
         paint_theme_lens(painter, declared);
     }
-    if (text.read().empty()) return;
+    if (text.read().empty()) {
+        return;
+    }
     PartPaint label{.role = PartRole::label,
                     .bounds = declared.label.bounds,
                     .states = declared.label.drawn_state_set(),
@@ -390,7 +422,9 @@ void IndicatorLamp::paint_theme_lens(Painter& painter, const Parts& declared) {
         // The application's lamp colour fills the lit lens (on only: an
         // error keeps the theme's error colour).
         const Color* chosen = lamp_color.read().value();
-        if (chosen != nullptr && lit_state_ == IndicatorLampState::on) lit_lens.authored_background.set(*chosen);
+        if (chosen != nullptr && lit_state_ == IndicatorLampState::on) {
+            lit_lens.authored_background.set(*chosen);
+        }
         painter.begin_group(PaintGroup{.bounds = declared.lens.bounds, .opacity = std::min(1.0, power_)});
         painter.save();
         painter.clip_rounded_rect(declared.lens.bounds, radius);
@@ -423,11 +457,15 @@ void IndicatorLamp::paint_baked_lens(Painter& painter, const Parts& declared,
     }
     const engine_light::LampColour colour = lit_colour();
     const bool jewel = settings.shape != engine_light::LightShape::whole;
-    if (jewel) settings.filter = engine_light::jewel_filter(colour);
+    if (jewel) {
+        settings.filter = engine_light::jewel_filter(colour);
+    }
     const double gain = jewel ? engine_light::jewel_lamp_power : 1.0;
     const double power = lit_now ? std::min(1.0, power_) * gain : 0.0;
     // A sparkling jewel's glints (lamp_sparkle); a bake shown whole has none.
-    if (jewel && lit_now) settings.glints = glints_;
+    if (jewel && lit_now) {
+        settings.glints = glints_;
+    }
     lens.light_planes.set(PartLightPlanes{.planes = std::move(bake),
                                         .drive = engine_light::LampDrive{colour, power},
                                         .settings = settings});
@@ -465,9 +503,13 @@ void IndicatorLamp::publish_part_geometry(std::span<PartGeometry> geometry) cons
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
     // A pinpoint has no bezel, so publishes none.
-    if (lamp_style.read() == IndicatorLampStyle::lens) record.bezel = PartGeometry::from_bounds(placed.bezel);
+    if (lamp_style.read() == IndicatorLampStyle::lens) {
+        record.bezel = PartGeometry::from_bounds(placed.bezel);
+    }
     record.lens = PartGeometry::from_bounds(placed.lens);
-    if (!text.read().empty()) record.label = PartGeometry::from_bounds(placed.label);
+    if (!text.read().empty()) {
+        record.label = PartGeometry::from_bounds(placed.label);
+    }
     // Drawn states (stage C, 2.10): the bezel and label with the shown
     // state, the lens dark, or lit when baked and lit.
     const AnatomyStateSet styled = with_style_state(base_anatomy_states(), lamp_style.read());
@@ -492,7 +534,9 @@ void IndicatorLamp::begin_change() {
     changed_at_.reset();
     change_timer_.stop();
     cooling_from_ = power_;
-    if (lit(shown)) lit_state_ = shown;
+    if (lit(shown)) {
+        lit_state_ = shown;
+    }
     const bool on = lit(shown);
     const bool at_once = reduced_motion() || attached_window() == nullptr || (!on && !(power_ > 0.0));
     // A failing lamp keeps its timer for as long as it fails (advance),
@@ -502,14 +546,20 @@ void IndicatorLamp::begin_change() {
         return;
     }
     // The strike's first frame, or the power the cool-down starts at.
-    if (on) power_ = engine_light::lamp_power(true, 0.0, false);
+    if (on) {
+        power_ = engine_light::lamp_power(true, 0.0, false);
+    }
     const std::shared_ptr<IndicatorLamp> self = std::dynamic_pointer_cast<IndicatorLamp>(shared_from_this());
-    if (!self) return;
+    if (!self) {
+        return;
+    }
     change_timer_.start_every_frame(*this, ChangeTick{self});
 }
 
 AnimationTickResult IndicatorLamp::advance(FrameTime now) {
-    if (changed_at_.absent()) changed_at_.set(now);
+    if (changed_at_.absent()) {
+        changed_at_.set(now);
+    }
     const FrameTime started = changed_at_.value_or(now);
     const double seconds = std::chrono::duration<double>(now - started).count();
     const bool reduced = reduced_motion();
@@ -518,21 +568,29 @@ AnimationTickResult IndicatorLamp::advance(FrameTime now) {
     const double was = power_;
     power_ = on ? engine_light::lamp_power(true, seconds, reduced)
                 : engine_light::lamp_cooling_power(cooling_from_, seconds, reduced);
-    if (failing) power_ = power_ * engine_light::lamp_fault_flicker(seconds, fault_seed(), reduced);
+    if (failing) {
+        power_ = power_ * engine_light::lamp_fault_flicker(seconds, fault_seed(), reduced);
+    }
     // A failing lamp's timer runs while it fails; any other ends when the
     // warm-up settles or the cool-down ends. Under reduced motion every
     // lamp is steady at once.
     const bool ended = failing ? false : (on ? engine_light::lamp_settled(seconds) : engine_light::lamp_cooled(seconds));
-    if (ended || reduced) change_timer_.stop();
+    if (ended || reduced) {
+        change_timer_.stop();
+    }
     // A failing lamp holding steady between its dropouts repaints nothing.
-    if (power_ == was) return AnimationTickResult::unchanged;
+    if (power_ == was) {
+        return AnimationTickResult::unchanged;
+    }
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
 }
 
 AnimationTickResult IndicatorLamp::ChangeTick::operator()(FrameTime now) const {
     const std::shared_ptr<IndicatorLamp> live = lamp.lock();
-    if (!live) return AnimationTickResult::unchanged;
+    if (!live) {
+        return AnimationTickResult::unchanged;
+    }
     const AnimationTickResult result = (*live).advance(now);
     return result;
 }
@@ -557,7 +615,9 @@ void IndicatorLamp::prepare_write(const decltype(state)&, IndicatorLampState& in
     require_mutable();
     const bool known = incoming == IndicatorLampState::off || incoming == IndicatorLampState::on ||
                        incoming == IndicatorLampState::error || incoming == IndicatorLampState::fault;
-    if (!known) throw std::invalid_argument("IndicatorLamp state is outside IndicatorLampState");
+    if (!known) {
+        throw std::invalid_argument("IndicatorLamp state is outside IndicatorLampState");
+    }
 }
 
 void IndicatorLamp::written(const decltype(state)&) {

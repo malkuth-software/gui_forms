@@ -22,7 +22,9 @@ void decode(const gui_forms::CancellationFlag& cancellation, void* const address
 bool cancel_ogg_load(const std::filesystem::path& path) {
     gui_forms::CancellationFlag uncancelled{};
     const gui_forms::AudioClipResult baseline = gui_forms::AudioClip::load_ogg(path, uncancelled);
-    if (baseline.status != gui_forms::AudioStatus::ok || !baseline.clip) return false;
+    if (baseline.status != gui_forms::AudioStatus::ok || !baseline.clip) {
+        return false;
+    }
     Decode work{path};
     gui_forms::Worker worker(decode, &work);
     worker.request_cancel();

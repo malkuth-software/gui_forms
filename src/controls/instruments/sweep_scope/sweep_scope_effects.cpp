@@ -38,10 +38,14 @@ double advanced_sweep_phase(double phase, std::uint32_t ticks, double period) no
 } // namespace
 
 void ScopeSweep::run(const EffectView<SweepScope>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
-    if (!frame.still) phase_ = advanced_sweep_phase(phase_, frame.ticks, parent.period_seconds);
+    if (!frame.still) {
+        phase_ = advanced_sweep_phase(phase_, frame.ticks, parent.period_seconds);
+    }
     const double width = parent.plot.width;
     const double height = parent.plot.height;
-    if (!(width > trace_margin * 2.0) || !(height > trace_margin * 2.0)) return;
+    if (!(width > trace_margin * 2.0) || !(height > trace_margin * 2.0)) {
+        return;
+    }
     // The trace: a rise to the peak above the level's place, then a fall to
     // the middle of the right edge.
     const double fraction = parent.fraction < 0.0 ? 0.0 : (parent.fraction > 1.0 ? 1.0 : parent.fraction);

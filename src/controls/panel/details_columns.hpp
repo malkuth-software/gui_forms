@@ -100,7 +100,9 @@ inline void elide_to_width(Painter& painter, std::string_view text, FontSpec fon
         return;
     }
     out.assign(text);
-    if (painter.measure_text_utf8(text, font).width <= width) return;
+    if (painter.measure_text_utf8(text, font).width <= width) {
+        return;
+    }
     constexpr std::string_view ellipsis = "…";
     if (painter.measure_text_utf8(ellipsis, font).width > width) {
         out.clear();
@@ -136,7 +138,9 @@ inline void elide_to_width(const Control& measurer, std::string_view text, FontS
         return;
     }
     out.assign(text);
-    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= width) return;
+    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= width) {
+        return;
+    }
     constexpr std::string_view ellipsis = "…";
     if (measurer.measure_text_extent_utf8(ellipsis, font).logical_size.width > width) {
         out.clear();
@@ -165,7 +169,9 @@ inline void elide_to_width(const Control& measurer, std::string_view text, FontS
 // spaces an ellipsis would follow, as Painter's ellipsis cut drops them.
 inline std::size_t shortened_prefix(const TextStore& store, std::string_view text, std::size_t graphemes) {
     std::size_t bytes = store.utf8_offset(GraphemeIndex(graphemes)).value();
-    while (bytes > 0U && text[bytes - 1U] == ' ') --bytes;
+    while (bytes > 0U && text[bytes - 1U] == ' ') {
+        --bytes;
+    }
     return bytes;
 }
 
@@ -204,23 +210,33 @@ inline void shorten_to_width(const Control& measurer, std::string_view text, Fon
 
 // `reading` as drawn: mirrored about `frame` when `mirrored`.
 inline Rect shown_rect(Rect reading, Rect frame, bool mirrored) noexcept {
-    if (!mirrored || reading.empty()) return reading;
+    if (!mirrored || reading.empty()) {
+        return reading;
+    }
     const Rect drawn = horizontally_mirrored(reading, frame);
     return drawn;
 }
 
 // A drawn point in reading order (a mirror is its own inverse).
 inline Point reading_point(Point drawn, Rect frame, bool mirrored) noexcept {
-    if (!mirrored) return drawn;
+    if (!mirrored) {
+        return drawn;
+    }
     const Point reading{frame.x + frame.x + frame.width - drawn.x, drawn.y};
     return reading;
 }
 
 // Text alignment as drawn: start and end exchange right to left.
 inline PartTextAlignment shown_alignment(PartTextAlignment alignment, bool mirrored) noexcept {
-    if (!mirrored) return alignment;
-    if (alignment == PartTextAlignment::start) return PartTextAlignment::end;
-    if (alignment == PartTextAlignment::end) return PartTextAlignment::start;
+    if (!mirrored) {
+        return alignment;
+    }
+    if (alignment == PartTextAlignment::start) {
+        return PartTextAlignment::end;
+    }
+    if (alignment == PartTextAlignment::end) {
+        return PartTextAlignment::start;
+    }
     return alignment;
 }
 

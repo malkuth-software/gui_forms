@@ -62,7 +62,9 @@ struct BackplaneWindow final {
 
 // Whether `target` lends a backplane image with at least one pixel.
 [[nodiscard]] inline bool backplane_lent(const PrimitiveTarget& target) noexcept {
-    if (target.backplane == nullptr) return false;
+    if (target.backplane == nullptr) {
+        return false;
+    }
     const DeviceExtent extent = (*target.backplane).extent();
     return extent.width > 0U && extent.height > 0U;
 }
@@ -71,8 +73,12 @@ struct BackplaneWindow final {
 // inside its image, so that it can be read in place.
 [[nodiscard]] inline bool backplane_inside(const PrimitiveTarget& target, const std::size_t columns,
                                            const std::size_t rows) noexcept {
-    if (!backplane_lent(target)) return false;
-    if (target.backplane_column < 0 || target.backplane_row < 0) return false;
+    if (!backplane_lent(target)) {
+        return false;
+    }
+    if (target.backplane_column < 0 || target.backplane_row < 0) {
+        return false;
+    }
     const DeviceExtent extent = (*target.backplane).extent();
     const std::uint64_t right = static_cast<std::uint64_t>(target.backplane_column) + columns;
     const std::uint64_t bottom = static_cast<std::uint64_t>(target.backplane_row) + rows;

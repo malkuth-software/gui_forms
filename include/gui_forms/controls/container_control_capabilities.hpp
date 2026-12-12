@@ -32,7 +32,9 @@ struct ContainerControlAutoValidateCapability {
     static void assign(ContainerControlAutoValidateCapability& capability, AutoValidate incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_validate), incoming);
-        if (!capability.auto_validate.replace(std::move(incoming))) return;
+        if (!capability.auto_validate.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_validate));
     }
 };

@@ -78,7 +78,9 @@ constexpr std::size_t bridge_window_bytes = 64U * 1024U;
 std::string describe(const std::vector<AttachListing>& listings) {
     std::string text{};
     for (const AttachListing& listing : listings) {
-        if (!text.empty()) text += ", ";
+        if (!text.empty()) {
+            text += ", ";
+        }
         text += listing.identity + " (pid " + std::to_string(listing.process) + ")";
     }
     return text;
@@ -88,13 +90,17 @@ std::string describe(const std::vector<AttachListing>& listings) {
 // identities that contain it.
 std::vector<AttachListing> matching(const std::vector<AttachListing>& listings, const std::string& wanted) {
     std::vector<AttachListing> found{};
-    if (wanted.empty()) return listings;
+    if (wanted.empty()) {
+        return listings;
+    }
     for (const AttachListing& listing : listings) {
         if (std::to_string(listing.process) == wanted || listing.identity == wanted) found.push_back(listing);
     }
     if (!found.empty()) return found;
     for (const AttachListing& listing : listings) {
-        if (listing.identity.find(wanted) != std::string::npos) found.push_back(listing);
+        if (listing.identity.find(wanted) != std::string::npos) {
+            found.push_back(listing);
+        }
     }
     return found;
 }
@@ -141,7 +147,9 @@ bool pump(Bridge& bridge, Outgoing& out, io::StreamId held_stream) {
         const std::size_t piece = std::min(gui_forms::automation::attach_send_piece, out.bytes.size() - out.sent);
         const io::SendResult result = loop.send(
             out.stream, stxlib::View<stxlib::Byte>(stxlib::byte_view<const stxlib::Byte>(out.bytes.data() + out.sent), piece));
-        if (result == io::SendResult::would_block) return false;
+        if (result == io::SendResult::would_block) {
+            return false;
+        }
         // Accepted, or the stream is gone: either way these bytes are done.
         out.sent = result == io::SendResult::accepted ? out.sent + piece : out.bytes.size();
     }
@@ -149,7 +157,9 @@ bool pump(Bridge& bridge, Outgoing& out, io::StreamId held_stream) {
     out.sent = 0U;
     if (out.holding) {
         out.holding = false;
-        if (held_stream.present()) loop.resume(held_stream);
+        if (held_stream.present()) {
+            loop.resume(held_stream);
+        }
     }
     if (out.close_after && !out.closed) {
         out.closed = true;
@@ -161,7 +171,9 @@ bool pump(Bridge& bridge, Outgoing& out, io::StreamId held_stream) {
 // Takes `bytes` for `out`, or pushes back while earlier ones still wait.
 io::Take forward(Bridge& bridge, Outgoing& out, io::StreamId from, stxlib::View<stxlib::Byte> bytes) {
     if (!out.empty() || out.closed) {
-        if (out.closed) return io::Take::taken;
+        if (out.closed) {
+            return io::Take::taken;
+        }
         out.holding = true;
         return io::Take::would_block;
     }
@@ -239,8 +251,12 @@ void open_program(Bridge& bridge, std::string_view rest) {
 }
 
 io::Take client_message(Bridge& bridge, const io::Message& message) {
-    if (bridge.refused) return io::Take::taken;
-    if (bridge.connected) return forward(bridge, bridge.up, bridge.client_in, message.bytes);
+    if (bridge.refused) {
+        return io::Take::taken;
+    }
+    if (bridge.connected) {
+        return forward(bridge, bridge.up, bridge.client_in, message.bytes);
+    }
     const std::string_view bytes(stxlib::byte_view<const char>(message.bytes.data()), message.bytes.count());
     const std::size_t newline = bytes.find('\n');
     bridge.first.append(bytes.data(), newline == std::string_view::npos ? bytes.size() : newline);
@@ -248,14 +264,18 @@ io::Take client_message(Bridge& bridge, const io::Message& message) {
         refuse(bridge, "the first message is longer than 1 MiB");
         return io::Take::taken;
     }
-    if (newline != std::string_view::npos) open_program(bridge, bytes.substr(newline + 1U));
+    if (newline != std::string_view::npos) {
+        open_program(bridge, bytes.substr(newline + 1U));
+    }
     return io::Take::taken;
 }
 
 io::Take program_message(void* context, const io::Message& message) noexcept {
     Bridge& bridge = *static_cast<Bridge*>(context);
     try {
-        if (same(message.grant.stream, bridge.client_in)) return client_message(bridge, message);
+        if (same(message.grant.stream, bridge.client_in)) {
+            return client_message(bridge, message);
+        }
         return forward(bridge, bridge.down, bridge.program, message.bytes);
     } catch (const std::exception&) {
         // Out of memory: the bridge ends.
@@ -267,8 +287,12 @@ io::Take program_message(void* context, const io::Message& message) noexcept {
 
 void any_writable(void* context, io::StreamId stream) noexcept {
     Bridge& bridge = *static_cast<Bridge*>(context);
-    if (same(stream, bridge.program)) static_cast<void>(pump(bridge, bridge.up, bridge.client_in));
-    if (same(stream, bridge.client_out)) static_cast<void>(pump(bridge, bridge.down, bridge.program));
+    if (same(stream, bridge.program)) {
+        static_cast<void>(pump(bridge, bridge.up, bridge.client_in));
+    }
+    if (same(stream, bridge.client_out)) {
+        static_cast<void>(pump(bridge, bridge.down, bridge.program));
+    }
 }
 
 void any_ended(void* context, io::StreamId stream, const io::StreamEnd&) noexcept {
@@ -307,7 +331,9 @@ std::int32_t list_programs() {
                     listing.identity.c_str(), listing.tools, listing.address.c_str(), listing.name.c_str());
     }
     // Nowhere to report a failed write to standard error.
-    if (listings.empty()) static_cast<void>(std::fputs("gui-forms-attach: no GUI.Forms program of this user is running\n", stderr));
+    if (listings.empty()) {
+        static_cast<void>(std::fputs("gui-forms-attach: no GUI.Forms program of this user is running\n", stderr));
+    }
     return 0;
 }
 
@@ -348,7 +374,9 @@ std::int32_t bridge_main(const std::string& wanted) {
     bridge.client_out = edge.output();
     bridge.down.stream = bridge.client_out;
     const stxlib::OperationStatus ran = loop.run();
-    if (ran.failed()) bridge.status = 1;
+    if (ran.failed()) {
+        bridge.status = 1;
+    }
     // The loop has stopped: the client's last bytes are written, then the
     // edge's threads end (a client that never reads holds this; see
     // BlockingEdge::finish).
@@ -365,7 +393,9 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
     std::string wanted{};
     for (std::int32_t index = 1; index < argc; ++index) {
         const std::string_view argument(argv[index]);
-        if (argument == "--list") return list_programs();
+        if (argument == "--list") {
+            return list_programs();
+        }
         if (argument == "--program" && index + 1 < argc) {
             wanted = argv[index + 1];
             ++index;

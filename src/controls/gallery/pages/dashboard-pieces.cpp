@@ -233,7 +233,9 @@ struct GaugeState final {
 
 // An arc band from `start` sweeping `sweep` radians, between two radii.
 void fill_arc(Painter& painter, Point centre, double inner, double outer, double start, double sweep, Color colour) {
-    if (sweep <= 0.0) return;
+    if (sweep <= 0.0) {
+        return;
+    }
     constexpr std::size_t steps = 32U;
     std::array<Point, (steps + 1U) * 2U> outline{};
     for (std::size_t step = 0; step <= steps; ++step) {
@@ -295,11 +297,21 @@ constexpr std::array<Person, 12> people{{
 }};
 
 [[nodiscard]] std::string person_field(const Person& person, std::string_view field) {
-    if (field == "name") return std::string(person.name);
-    if (field == "role") return std::string(person.role);
-    if (field == "city") return std::string(person.city);
-    if (field == "since") return std::string(person.since);
-    if (field == "status") return std::string(person.status);
+    if (field == "name") {
+        return std::string(person.name);
+    }
+    if (field == "role") {
+        return std::string(person.role);
+    }
+    if (field == "city") {
+        return std::string(person.city);
+    }
+    if (field == "since") {
+        return std::string(person.since);
+    }
+    if (field == "status") {
+        return std::string(person.status);
+    }
     return "{" + std::string(field) + "}";
 }
 
@@ -310,9 +322,13 @@ constexpr std::array<Person, 12> people{{
     std::size_t at = 0;
     while (at < text.size()) {
         const std::size_t open = text.find('{', at);
-        if (open == std::string_view::npos) break;
+        if (open == std::string_view::npos) {
+            break;
+        }
         const std::size_t close = text.find('}', open + 1U);
-        if (close == std::string_view::npos) break;
+        if (close == std::string_view::npos) {
+            break;
+        }
         result += text.substr(at, open - at);
         result += person_field(person, text.substr(open + 1U, close - open - 1U));
         at = close + 1U;
@@ -325,7 +341,9 @@ struct PersonOrder final {
     bool by_city{};
 
     bool operator()(std::size_t left, std::size_t right) const {
-        if (by_city && people[left].city != people[right].city) return people[left].city < people[right].city;
+        if (by_city && people[left].city != people[right].city) {
+            return people[left].city < people[right].city;
+        }
         return people[left].name < people[right].name;
     }
 };
@@ -426,7 +444,9 @@ private:
             if (maximized_ >= 0) {
                 const bool shown = static_cast<std::int32_t>(widget) == maximized_;
                 card.visible = shown;
-                if (shown) (*widget_group_).set_design_bounds(card, area);
+                if (shown) {
+                    (*widget_group_).set_design_bounds(card, area);
+                }
                 continue;
             }
             card.visible = true;
@@ -554,7 +574,9 @@ private:
         (*cards_group_).add_at(card_next_, {480.0, 28.0, 100.0, 26.0});
         card_page_label_ = label("gallery.dashboard.cards.page", "", 10.0, 400, "muted");
         (*cards_group_).add_at(card_page_label_, {224.0, 30.0, 140.0, 22.0});
-        for (std::size_t person = 0; person < people.size(); ++person) card_order_.push_back(person);
+        for (std::size_t person = 0; person < people.size(); ++person) {
+            card_order_.push_back(person);
+        }
     }
 
     void on_card_sort(std::int32_t index) {
@@ -565,13 +587,17 @@ private:
     }
 
     void on_card_previous() {
-        if (card_page_ == 0U) return;
+        if (card_page_ == 0U) {
+            return;
+        }
         --card_page_;
         show_cards();
     }
 
     void on_card_next() {
-        if ((card_page_ + 1U) * cards_per_page >= people.size()) return;
+        if ((card_page_ + 1U) * cards_per_page >= people.size()) {
+            return;
+        }
         ++card_page_;
         show_cards();
     }
@@ -649,7 +675,9 @@ private:
     }
 
     void on_template_apply() {
-        if (!apply_template()) return;
+        if (!apply_template()) {
+            return;
+        }
         show_cards();
         report("Template applied to the card view");
     }

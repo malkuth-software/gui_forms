@@ -35,7 +35,9 @@ struct ValueBarSoftMinimumCapability {
     static void assign(ValueBarSoftMinimumCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.soft_minimum), incoming);
-        if (!capability.soft_minimum.replace(std::move(incoming))) return;
+        if (!capability.soft_minimum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.soft_minimum));
     }
 };
@@ -48,7 +50,9 @@ struct ValueBarSoftMaximumCapability {
     static void assign(ValueBarSoftMaximumCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.soft_maximum), incoming);
-        if (!capability.soft_maximum.replace(std::move(incoming))) return;
+        if (!capability.soft_maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.soft_maximum));
     }
 };
@@ -61,7 +65,9 @@ struct ValueBarSnapStepCapability {
     static void assign(ValueBarSnapStepCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.snap_step), incoming);
-        if (!capability.snap_step.replace(std::move(incoming))) return;
+        if (!capability.snap_step.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.snap_step));
     }
 };
@@ -74,7 +80,9 @@ struct ValueBarPrecisionCapability {
     static void assign(ValueBarPrecisionCapability& capability, std::int32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.precision), incoming);
-        if (!capability.precision.replace(std::move(incoming))) return;
+        if (!capability.precision.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.precision));
     }
 };
@@ -87,7 +95,9 @@ struct ValueBarUnitCapability {
     static void assign(ValueBarUnitCapability& capability, ValueUnit incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.unit), incoming);
-        if (!capability.unit.replace(std::move(incoming))) return;
+        if (!capability.unit.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.unit));
     }
 };
@@ -100,7 +110,9 @@ struct ValueBarDefaultValueCapability {
     static void assign(ValueBarDefaultValueCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.default_value), incoming);
-        if (!capability.default_value.replace(std::move(incoming))) return;
+        if (!capability.default_value.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.default_value));
     }
 };
@@ -113,7 +125,9 @@ struct ValueBarPresentationCapability {
     static void assign(ValueBarPresentationCapability& capability, ValueBarStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.presentation), incoming);
-        if (!capability.presentation.replace(std::move(incoming))) return;
+        if (!capability.presentation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.presentation));
     }
 };
@@ -126,7 +140,9 @@ struct ValueBarLabelCapability {
     static void assign(ValueBarLabelCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.label), incoming);
-        if (!capability.label.replace(std::move(incoming))) return;
+        if (!capability.label.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.label));
     }
 };
@@ -139,7 +155,9 @@ struct ValueBarScrubRateCapability {
     static void assign(ValueBarScrubRateCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.scrub_rate), incoming);
-        if (!capability.scrub_rate.replace(std::move(incoming))) return;
+        if (!capability.scrub_rate.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.scrub_rate));
     }
 };

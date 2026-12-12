@@ -35,7 +35,9 @@ constexpr NSWindowStyleMask standby_style = NSWindowStyleMaskTitled | NSWindowSt
 } // namespace
 
 void connect_macos_host() noexcept {
-    if (pthread_main_np() == 0) return;
+    if (pthread_main_np() == 0) {
+        return;
+    }
     @autoreleasepool {
         NSApplication* application = [NSApplication sharedApplication];
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -59,13 +61,17 @@ void connect_macos_host() noexcept {
 
 NSWindow* take_macos_standby_window() noexcept {
     void* const held = standby_slot().exchange(nullptr, std::memory_order_relaxed);
-    if (held == nullptr) return nil;
+    if (held == nullptr) {
+        return nil;
+    }
     NSWindow* const window = CFBridgingRelease(held);
     return window;
 }
 
 void release_macos_host() noexcept {
-    if (pthread_main_np() == 0) return;
+    if (pthread_main_np() == 0) {
+        return;
+    }
     @autoreleasepool {
         NSWindow* const unused = take_macos_standby_window();
         static_cast<void>(unused);
@@ -74,7 +80,9 @@ void release_macos_host() noexcept {
 
 bool macos_connected_menu_current() noexcept {
     const void* const installed = connected_menu().load(std::memory_order_relaxed);
-    if (installed == nullptr) return false;
+    if (installed == nullptr) {
+        return false;
+    }
     const bool current = (__bridge const void*)[NSApp mainMenu] == installed;
     return current;
 }

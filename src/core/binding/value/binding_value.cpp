@@ -62,12 +62,16 @@ namespace {
 
 void bump(std::uint64_t& value) noexcept {
     ++value;
-    if (value == 0U) ++value;
+    if (value == 0U) {
+        ++value;
+    }
 }
 
 template <typename Number>
 std::optional<Number> parse_number(std::string_view text) noexcept {
-    if (text.empty()) return std::nullopt;
+    if (text.empty()) {
+        return std::nullopt;
+    }
     if constexpr (std::is_floating_point_v<Number>) {
         Number result{};
         try {
@@ -80,7 +84,9 @@ std::optional<Number> parse_number(std::string_view text) noexcept {
         } catch (...) {
             return std::nullopt;
         }
-        if (!std::isfinite(result)) return std::nullopt;
+        if (!std::isfinite(result)) {
+            return std::nullopt;
+        }
         return result;
     } else {
         Number result{};
@@ -88,7 +94,9 @@ std::optional<Number> parse_number(std::string_view text) noexcept {
         const char* end = begin + text.size();
         const std::from_chars_result parsed =
             std::from_chars(begin, end, result);
-        if (parsed.ec != std::errc{} || parsed.ptr != end) return std::nullopt;
+        if (parsed.ec != std::errc{} || parsed.ptr != end) {
+            return std::nullopt;
+        }
         return result;
     }
 }
@@ -97,7 +105,9 @@ std::optional<Number> parse_number(std::string_view text) noexcept {
 // integer from its exact digits, any other number through double.
 BindingValue apply_format_string(const BindingValue& value,
                                  std::string_view format) {
-    if (format.empty()) return value;
+    if (format.empty()) {
+        return value;
+    }
     const stxlib::Optional<NumberFormat> parsed = parse_number_format(format);
     if (parsed.absent()) {
         throw std::invalid_argument(
@@ -154,7 +164,9 @@ void validate_options(const BindingOptions& options) {
 std::string_view trimmed(std::string_view value) noexcept {
     const std::string_view::size_type first =
         value.find_first_not_of(" \t\r\n");
-    if (first == std::string_view::npos) return {};
+    if (first == std::string_view::npos) {
+        return {};
+    }
     const std::string_view::size_type last =
         value.find_last_not_of(" \t\r\n");
     return text_slice(value, first, last - first + 1U);
@@ -163,7 +175,9 @@ std::string_view trimmed(std::string_view value) noexcept {
 // The position of the next byte of `name` at or after `index` that is not a
 // word separator ('_' or '-').
 std::size_t next_spelled_byte(std::string_view name, std::size_t index) noexcept {
-    while (index < name.size() && (name[index] == '_' || name[index] == '-')) ++index;
+    while (index < name.size() && (name[index] == '_' || name[index] == '-')) {
+        ++index;
+    }
     return index;
 }
 
@@ -189,7 +203,9 @@ bool ascii_name_equal(std::string_view left, std::string_view right) noexcept {
             right_byte >= 'A' && right_byte <= 'Z' ?
                 static_cast<unsigned char>(right_byte + ('a' - 'A')) :
                 right_byte;
-        if (folded_left != folded_right) return false;
+        if (folded_left != folded_right) {
+            return false;
+        }
         left_index = next_spelled_byte(left, left_index + 1U);
         right_index = next_spelled_byte(right, right_index + 1U);
     }
@@ -199,7 +215,9 @@ bool ascii_name_equal(std::string_view left, std::string_view right) noexcept {
 const PropertyEnumChoice* enum_choice_by_name(
     const PropertyEnumDescriptor& descriptor, std::string_view name) noexcept {
     for (const PropertyEnumChoice& choice : descriptor.choices) {
-        if (ascii_name_equal(choice.name, name)) return &choice;
+        if (ascii_name_equal(choice.name, name)) {
+            return &choice;
+        }
     }
     return nullptr;
 }
@@ -207,7 +225,9 @@ const PropertyEnumChoice* enum_choice_by_name(
 const PropertyEnumChoice* enum_choice_by_value(
     const PropertyEnumDescriptor& descriptor, std::int64_t value) noexcept {
     for (const PropertyEnumChoice& choice : descriptor.choices) {
-        if (choice.value == value) return &choice;
+        if (choice.value == value) {
+            return &choice;
+        }
     }
     return nullptr;
 }
@@ -227,7 +247,9 @@ std::optional<std::int64_t> enum_numeric_value(
         return (*item).type_name == descriptor.type_name
             ? std::optional<std::int64_t>{(*item).value} : std::nullopt;
     }
-    if (const std::int64_t* item = std::get_if<std::int64_t>(&value)) return *item;
+    if (const std::int64_t* item = std::get_if<std::int64_t>(&value)) {
+        return *item;
+    }
     if (const std::uint64_t* item = std::get_if<std::uint64_t>(&value)) {
         return *item <= static_cast<std::uint64_t>(
                             std::numeric_limits<std::int64_t>::max())
@@ -256,13 +278,19 @@ std::optional<std::int64_t> enum_numeric_value(
             const std::string_view token = trimmed(text_slice(std::string_view(*item),
                 offset, separator == std::string::npos
                     ? std::string::npos : separator - offset));
-            if (token.empty()) return std::nullopt;
+            if (token.empty()) {
+                return std::nullopt;
+            }
             const PropertyEnumChoice* choice = enum_choice_by_name(
                 descriptor, token);
-            if ((choice == nullptr) || (*choice).value < 0) return std::nullopt;
+            if ((choice == nullptr) || (*choice).value < 0) {
+                return std::nullopt;
+            }
             combined |= static_cast<std::uint64_t>((*choice).value);
             saw_choice = true;
-            if (separator == std::string::npos) break;
+            if (separator == std::string::npos) {
+                break;
+            }
             offset = separator + 1U;
         }
         return saw_choice && combined <= static_cast<std::uint64_t>(
@@ -277,13 +305,17 @@ std::optional<PropertyEnumValue> normalize_enum_value(
     const BindingValue& value,
     const PropertyEnumDescriptor& descriptor) {
     const std::optional<std::int64_t> numeric = enum_numeric_value(value, descriptor);
-    if (!numeric) return std::nullopt;
+    if (!numeric) {
+        return std::nullopt;
+    }
     if (const PropertyEnumChoice* exact = enum_choice_by_value(
             descriptor, *numeric)) {
         return PropertyEnumValue{
             descriptor.type_name, (*exact).name, (*exact).value};
     }
-    if (!descriptor.flags || *numeric < 0) return std::nullopt;
+    if (!descriptor.flags || *numeric < 0) {
+        return std::nullopt;
+    }
     std::uint64_t allowed{};
     for (const PropertyEnumChoice& choice : descriptor.choices) {
         if (choice.value > 0) {
@@ -291,16 +323,24 @@ std::optional<PropertyEnumValue> normalize_enum_value(
         }
     }
     const std::uint64_t bits = static_cast<std::uint64_t>(*numeric);
-    if ((bits & ~allowed) != 0U) return std::nullopt;
+    if ((bits & ~allowed) != 0U) {
+        return std::nullopt;
+    }
     std::string name;
     for (const PropertyEnumChoice& choice : descriptor.choices) {
         if (choice.value <= 0 ||
             !std::has_single_bit(static_cast<std::uint64_t>(choice.value)) ||
-            (bits & static_cast<std::uint64_t>(choice.value)) == 0U) continue;
-        if (!name.empty()) name += ", ";
+            (bits & static_cast<std::uint64_t>(choice.value)) == 0U) {
+            continue;
+        }
+        if (!name.empty()) {
+            name += ", ";
+        }
         name += choice.name;
     }
-    if (name.empty()) name = std::to_string(*numeric);
+    if (name.empty()) {
+        name = std::to_string(*numeric);
+    }
     return PropertyEnumValue{descriptor.type_name, std::move(name), *numeric};
 }
 
@@ -519,11 +559,15 @@ struct BindingValueTextVisitor final {
 
 // Whether `text` spells `lower` (lowercase ASCII) in any ASCII case.
 bool equals_lower_ascii(std::string_view text, std::string_view lower) noexcept {
-    if (text.size() != lower.size()) return false;
+    if (text.size() != lower.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < text.size(); ++index) {
         const unsigned char byte = static_cast<unsigned char>(text[index]);
         const unsigned char folded = byte >= 'A' && byte <= 'Z' ? static_cast<unsigned char>(byte + ('a' - 'A')) : byte;
-        if (folded != static_cast<unsigned char>(lower[index])) return false;
+        if (folded != static_cast<unsigned char>(lower[index])) {
+            return false;
+        }
     }
     return true;
 }
@@ -540,8 +584,12 @@ struct BindingValueBoolVisitor final {
         } else if constexpr (std::is_same_v<Type, std::string>) {
             // Compared ASCII-folded in place: a noexcept read allocates
             // nothing (STXC A5).
-            if (equals_lower_ascii(item, "true") || item == "1") return true;
-            if (equals_lower_ascii(item, "false") || item == "0") return false;
+            if (equals_lower_ascii(item, "true") || item == "1") {
+                return true;
+            }
+            if (equals_lower_ascii(item, "false") || item == "0") {
+                return false;
+            }
             return std::nullopt;
         } else if constexpr (std::is_floating_point_v<Type>) {
             return std::isfinite(item) ? std::optional<bool>{item != 0.0} :
@@ -657,7 +705,9 @@ struct PropertyValueNormalizer final {
                 std::optional<BindingValue>{};
         }
         if ((*descriptor).kind != BindingValueKind::enumeration) {
-            if ((*descriptor).enumeration) return {};
+            if ((*descriptor).enumeration) {
+                return {};
+            }
             return convert_binding_value(candidate, (*descriptor).kind);
         }
         if (!(*descriptor).enumeration ||
@@ -726,7 +776,9 @@ stxlib::Optional<double> binding_value_to_number(const BindingValue& value) noex
 // recursion-bound: maximum_property_value_depth; stack 160 bytes per level
 std::optional<BindingValue> convert_binding_value(
     const BindingValue& value, BindingValueKind target_kind) {
-    if (target_kind == BindingValueKind::null) return BindingValue{};
+    if (target_kind == BindingValueKind::null) {
+        return BindingValue{};
+    }
     if (binding_value_kind(value) == target_kind) {
         switch (target_kind) {
         case BindingValueKind::null:
@@ -784,29 +836,39 @@ std::optional<BindingValue> convert_binding_value(
     case BindingValueKind::null: return BindingValue{};
     case BindingValueKind::boolean: {
         const stxlib::Optional<bool> converted = binding_value_to_bool(value);
-        if (converted.present()) return BindingValue{(*converted.value())};
+        if (converted.present()) {
+            return BindingValue{(*converted.value())};
+        }
         return std::nullopt;
     }
     case BindingValueKind::signed_integer: {
         const stxlib::Optional<std::int64_t> converted = binding_value_to_signed(value);
-        if (converted.present()) return BindingValue{(*converted.value())};
+        if (converted.present()) {
+            return BindingValue{(*converted.value())};
+        }
         return std::nullopt;
     }
     case BindingValueKind::unsigned_integer: {
         const stxlib::Optional<std::uint64_t> converted = binding_value_to_unsigned(value);
-        if (converted.present()) return BindingValue{(*converted.value())};
+        if (converted.present()) {
+            return BindingValue{(*converted.value())};
+        }
         return std::nullopt;
     }
     case BindingValueKind::number: {
         const stxlib::Optional<double> converted = binding_value_to_number(value);
-        if (converted.present()) return BindingValue{(*converted.value())};
+        if (converted.present()) {
+            return BindingValue{(*converted.value())};
+        }
         return std::nullopt;
     }
     case BindingValueKind::text:
         return BindingValue{binding_value_to_string(value)};
     case BindingValueKind::image: {
         const stxlib::Optional<std::uint64_t> converted = binding_value_to_unsigned(value);
-        if (converted.present()) return BindingValue{ImageId{(*converted.value())}};
+        if (converted.present()) {
+            return BindingValue{ImageId{(*converted.value())}};
+        }
         return std::nullopt;
     }
     case BindingValueKind::point:
@@ -900,11 +962,15 @@ bool valid_property_enum_descriptor(
         if (trimmed(choice.name).size() != choice.name.size() ||
             choice.name.empty() ||
             choice.name.size() > maximum_property_enum_text_bytes ||
-            !validate_utf8(choice.name).valid()) return false;
+            !validate_utf8(choice.name).valid()) {
+            return false;
+        }
         for (std::size_t peer = index + 1U;
              peer < descriptor.choices.size(); ++peer) {
             if (ascii_name_equal(choice.name,
-                                 descriptor.choices[peer].name)) return false;
+                                 descriptor.choices[peer].name)) {
+                return false;
+            }
         }
     }
     return true;

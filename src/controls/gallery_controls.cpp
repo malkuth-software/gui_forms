@@ -187,22 +187,30 @@ void GalleryContext::synchronize(std::string_view cause)
     const MetricsSnapshot metrics = gallery.metrics_snapshot();
     for (const Control::Ptr& child : (*gallery.gallery_diagnostics).children()) {
         const std::shared_ptr<Label> label = std::dynamic_pointer_cast<Label>(child);
-        if (!label) continue;
+        if (!label) {
+            continue;
+        }
         const std::string metric = metric_text((*label).stable_id().value(), metrics);
-        if (!metric.empty()) (*label).text = metric;
+        if (!metric.empty()) {
+            (*label).text = metric;
+        }
     }
 }
 
 void GalleryContext::show_window_theme(std::shared_ptr<const Theme> theme)
 {
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     (*window).set_theme_override(std::move(theme));
 }
 
 std::vector<Control::Ptr> GalleryContext::styled_controls() const
 {
     std::vector<Control::Ptr> controls;
-    if (window == nullptr) return controls;
+    if (window == nullptr) {
+        return controls;
+    }
     const GalleryWindow& gallery = *window;
     controls = {gallery.gallery_command_strip,    pages.gallery_backplane,
                 pages.gallery_values_group,     pages.gallery_collection_group,
@@ -214,7 +222,9 @@ std::vector<Control::Ptr> GalleryContext::styled_controls() const
 
 void GalleryContext::activate(std::string_view stable_id)
 {
-    if (model.activate(stable_id)) synchronize(stable_id);
+    if (model.activate(stable_id)) {
+        synchronize(stable_id);
+    }
 }
 
 void GalleryContext::reset_clicked(GalleryContext& context, const RuleFiring&)
@@ -247,7 +257,9 @@ void GalleryContext::precise_updates_clicked(GalleryContext& context, const Rule
 // shows this window's redraws whatever the process switch says.
 void GalleryContext::invalidation_overlay_clicked(GalleryContext& context, const RuleFiring&)
 {
-    if (context.window == nullptr) return;
+    if (context.window == nullptr) {
+        return;
+    }
     GalleryWindow& gallery = *context.window;
     const bool shown = (*gallery.gallery_diagnostics_invalidation).checked.read();
     gallery.set_invalidation_overlay(stxlib::Optional<bool>::of(shown));
@@ -289,7 +301,9 @@ void GalleryContext::contract_link_clicked(GalleryContext& context, const RuleFi
 void GalleryContext::text_changed(GalleryContext& context, const RuleFiring&)
 {
     const std::string text((*context.pages.gallery_text_input).text.read());
-    if (context.model.replace_text(text)) context.synchronize("gallery.text-input");
+    if (context.model.replace_text(text)) {
+        context.synchronize("gallery.text-input");
+    }
 }
 
 // The track bar writes model.slider through its binding; the progress bar
@@ -307,7 +321,9 @@ void GalleryContext::collection_selection_changed(GalleryContext& context, const
     if (selected.absent() || *selected.value() >= collection_row_ids.size()) return;
     const std::string_view row_id = collection_row_ids[*selected.value()];
     // synchronize() selecting the model's row is no activation.
-    if (context.model.state().selected_collection_row == row_id) return;
+    if (context.model.state().selected_collection_row == row_id) {
+        return;
+    }
     context.activate(row_id);
 }
 

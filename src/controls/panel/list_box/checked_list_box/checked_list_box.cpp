@@ -68,7 +68,9 @@ void CheckedListBox::on_items_changed(const CollectionEdit& edit) noexcept {
     case CollectionEditKind::insert: {
         // Appended within the reserved capacity, then rotated into place.
         const std::size_t before = check_states_.size();
-        if (edit.index() > before) detail::fail_fast("checked_list_box.items_changed", "insert past the end");
+        if (edit.index() > before) {
+            detail::fail_fast("checked_list_box.items_changed", "insert past the end");
+        }
         for (std::size_t added = 0; added < edit.count(); ++added) {
             push_within_capacity(check_states_, CheckState::unchecked, "checked_list_box.items_changed");
         }
@@ -110,7 +112,9 @@ void CheckedListBox::set_item_check_state(std::size_t index,
         state != CheckState::indeterminate) {
         throw std::invalid_argument("invalid CheckedListBox item state");
     }
-    if (check_states_[index] == state) return;
+    if (check_states_[index] == state) {
+        return;
+    }
     ItemCheckEvent change{index, check_states_[index], state, false};
     // A handler may edit the items (erase the one being checked): the
     // check applies only to the items it was raised for
@@ -118,16 +122,24 @@ void CheckedListBox::set_item_check_state(std::size_t index,
     // `self` keeps it alive (none while it is not shared yet).
     const std::uint64_t revision = TextItemsCapability<ListBox>::items_revision(*this);
     const Ptr self = weak_from_this().lock();
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, change)) return;
-    if (!is_alive() || change.cancel) return;
-    if (TextItemsCapability<ListBox>::items_revision(*this) != revision || index >= check_states_.size()) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, change)) {
+        return;
+    }
+    if (!is_alive() || change.cancel) {
+        return;
+    }
+    if (TextItemsCapability<ListBox>::items_revision(*this) != revision || index >= check_states_.size()) {
+        return;
+    }
     if (change.new_state != CheckState::unchecked &&
         change.new_state != CheckState::checked &&
         change.new_state != CheckState::indeterminate) {
         throw std::invalid_argument(
             "CheckedListBox ItemCheck callback produced an invalid state");
     }
-    if (check_states_[index] == change.new_state) return;
+    if (check_states_[index] == change.new_state) {
+        return;
+    }
     check_states_[index] = change.new_state;
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(item_check_state_changed_, index, check_states_[index]);
@@ -148,7 +160,9 @@ void CheckedListBox::toggle_item(std::size_t index) {
 std::vector<std::size_t> CheckedListBox::checked_indices() const {
     std::vector<std::size_t> result;
     for (std::size_t index = 0U; index < check_states_.size(); ++index) {
-        if (check_states_[index] == CheckState::checked) result.push_back(index);
+        if (check_states_[index] == CheckState::checked) {
+            result.push_back(index);
+        }
     }
     return result;
 }
@@ -177,7 +191,9 @@ void CheckedListBox::toggle_on_press(MouseEventArgs& arguments) {
     const std::uint64_t revision = TextItemsCapability<ListBox>::items_revision(*this);
     list_pointer(arguments);
     if (!is_alive() || index.absent() || TextItemsCapability<ListBox>::items_revision(*this) != revision ||
-        *index.value() >= items.read().size()) return;
+        *index.value() >= items.read().size()) {
+        return;
+    }
     if (check_on_click.read() || was_selected) {
         toggle_item(*index.value());
         arguments.handled = true;
@@ -187,7 +203,9 @@ void CheckedListBox::toggle_on_press(MouseEventArgs& arguments) {
 // Space toggles the active item; other keys are ListBox's.
 void CheckedListBox::on_key_down(KeyEventArgs& arguments) {
     ListControl::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     if (arguments.physical_key == PhysicalKey::space && focused_for_extension() && enabled.read()) {
         const stxlib::Optional<std::size_t> index = active_index_for_extension();
         if (index.present()) {
@@ -206,7 +224,9 @@ double CheckedListBox::row_text_left() const noexcept {
 void CheckedListBox::paint_row_adornment(Painter& painter, std::size_t index,
                                           Rect, bool selected,
                                           bool focused) const {
-    if (index >= check_states_.size()) return;
+    if (index >= check_states_.size()) {
+        return;
+    }
     // The row's check box: a choice well and its mark, as parts the theme's
     // engine draws, at the rectangles and in the states the item
     // declaration gives them (checked_item_parts); a style override
@@ -223,17 +243,23 @@ void CheckedListBox::paint_row_adornment(Painter& painter, std::size_t index,
     const ControlVisualContext context = part_visual_context(*this, well.states);
     const double theme_radius = product::floor_recipe(*this, ControlVisualRole::choice, context).material.corner_radius;
     well.corner_radius.set(std::min(2.0, theme_radius));
-    if (has_style_override()) well.authored_background.set(selected && focused ? style().highlight : style().paper);
+    if (has_style_override()) {
+        well.authored_background.set(selected && focused ? style().highlight : style().paper);
+    }
     well.key.set(PartKey{"check_well", row_id, row_index});
     paint_part(painter, *this, well);
     const CheckState state = check_states_[index];
-    if (state == CheckState::unchecked) return;
+    if (state == CheckState::unchecked) {
+        return;
+    }
     PartPaint mark;
     mark.family = ControlVisualRole::choice;
     mark.role = PartRole::indicator;
     mark.states = declared_row.check.drawn_state_set();
     mark.bounds = declared_row.check.drawn_bounds();
-    if (has_style_override()) mark.authored_foreground.set(style().accent);
+    if (has_style_override()) {
+        mark.authored_foreground.set(style().accent);
+    }
     mark.mark = state == CheckState::checked ? PartMark::check : PartMark::indeterminate;
     mark.key.set(PartKey{"check", row_id, row_index});
     paint_part(painter, *this, mark);
@@ -244,9 +270,13 @@ std::vector<SemanticNode> CheckedListBox::semantic_virtual_children() const {
     // names its row.
     std::vector<SemanticNode> nodes = ListBox::semantic_virtual_children();
     for (SemanticNode& node : nodes) {
-        if (node.position_in_set.absent() || *node.position_in_set.value() == 0U) continue;
+        if (node.position_in_set.absent() || *node.position_in_set.value() == 0U) {
+            continue;
+        }
         const std::size_t index = *node.position_in_set.value() - 1U;
-        if (index >= check_states_.size()) continue;
+        if (index >= check_states_.size()) {
+            continue;
+        }
         node.role = SemanticRole::check_list_item;
         node.states |= SemanticState::checkable;
         if (check_states_[index] == CheckState::checked) {
@@ -269,13 +299,17 @@ bool CheckedListBox::on_semantic_child_action(std::string_view stable_id,
         return ListBox::on_semantic_child_action(stable_id, action, value);
     }
     const std::string prefix = std::string((*this).stable_id().value()) + ".item.";
-    if (!stable_id.starts_with(prefix)) return false;
+    if (!stable_id.starts_with(prefix)) {
+        return false;
+    }
     const std::string_view suffix = stable_id.substr(prefix.size());
     std::size_t index{};
     const std::from_chars_result parsed = std::from_chars(suffix.data(), suffix.data() + suffix.size(),
                                         index);
     if (parsed.ec != std::errc{} || parsed.ptr != suffix.data() + suffix.size() ||
-        index >= items.read().size()) return false;
+        index >= items.read().size()) {
+        return false;
+    }
     // The focus and selection handlers may edit the items: the item is
     // toggled only if they did not (A-gf-controls-08-F2).
     // `self` keeps the list alive across the focus handlers, so the
@@ -285,9 +319,13 @@ bool CheckedListBox::on_semantic_child_action(std::string_view stable_id,
     if (window() != nullptr) {
         static_cast<void>((*window()).request_focus(self));
     }
-    if (!is_alive() || TextItemsCapability<ListBox>::items_revision(*this) != revision) return true;
+    if (!is_alive() || TextItemsCapability<ListBox>::items_revision(*this) != revision) {
+        return true;
+    }
     select_index(index, false, false);
-    if (is_alive() && TextItemsCapability<ListBox>::items_revision(*this) == revision && index < items.read().size()) toggle_item(index);
+    if (is_alive() && TextItemsCapability<ListBox>::items_revision(*this) == revision && index < items.read().size()) {
+        toggle_item(index);
+    }
     return true;
 }
 
@@ -383,7 +421,9 @@ CheckedListBox::ItemParts CheckedListBox::checked_item_parts(std::size_t item) c
         const double y = drawn_row.y + (drawn_row.height - size) * 0.5;
         AnatomyStateSet states = anatomy_states();
         states.erase(AnatomyState::hot);
-        if (base.row.drawn_state_set().contains(AnatomyState::selected)) states.insert(AnatomyState::selected);
+        if (base.row.drawn_state_set().contains(AnatomyState::selected)) {
+            states.insert(AnatomyState::selected);
+        }
         record.check_well.drawn.set(Rect{x, y, size, size});
         record.check_well.drawn_states.set(states);
         AnatomyStateSet mark_states = states;

@@ -72,8 +72,12 @@ public:
     void for_each(Visit&& visit) const {
         const ReadWindow window(*this);
         const Node* const node = window.node();
-        if (node == nullptr) return;
-        for (std::size_t index = 0; index < (*node).count; ++index) visit((*node).wakes[index]);
+        if (node == nullptr) {
+            return;
+        }
+        for (std::size_t index = 0; index < (*node).count; ++index) {
+            visit((*node).wakes[index]);
+        }
     }
 
     // Writers, under the surface's mutex. add: the list with `wake` added
@@ -89,17 +93,25 @@ public:
         const Node* const old = current_.load(std::memory_order_relaxed);
         const std::size_t kept = old != nullptr ? kept_count(*old, 0U) : 0U;
         std::unique_ptr<Node> made = make_node(kept + 1U);
-        if (!made) throw std::bad_alloc();
-        if (old != nullptr) copy_kept(*old, 0U, *made);
+        if (!made) {
+            throw std::bad_alloc();
+        }
+        if (old != nullptr) {
+            copy_kept(*old, 0U, *made);
+        }
         (*made).wakes[(*made).count] = wake;
         (*made).count = (*made).count + 1U;
         replace(std::move(made));
     }
     void remove(const std::uint64_t sequence) noexcept {
         const Node* const old = current_.load(std::memory_order_relaxed);
-        if (old == nullptr) return;
+        if (old == nullptr) {
+            return;
+        }
         std::unique_ptr<Node> made = make_node(kept_count(*old, sequence));
-        if (!made) return;
+        if (!made) {
+            return;
+        }
         copy_kept(*old, sequence, *made);
         replace(std::move(made));
     }
@@ -124,14 +136,18 @@ private:
     [[nodiscard]] static std::size_t kept_count(const Node& node, const std::uint64_t sequence) noexcept {
         std::size_t result = 0U;
         for (std::size_t index = 0; index < node.count; ++index) {
-            if (kept(node.wakes[index], sequence)) result = result + 1U;
+            if (kept(node.wakes[index], sequence)) {
+                result = result + 1U;
+            }
         }
         return result;
     }
     // Appends the kept wakes of `from` to `to`, which has room for them.
     static void copy_kept(const Node& from, const std::uint64_t sequence, Node& to) noexcept {
         for (std::size_t index = 0; index < from.count; ++index) {
-            if (!kept(from.wakes[index], sequence)) continue;
+            if (!kept(from.wakes[index], sequence)) {
+                continue;
+            }
             to.wakes[to.count] = from.wakes[index];
             to.count = to.count + 1U;
         }
@@ -140,9 +156,13 @@ private:
     // memory refuses; allocates without throwing.
     [[nodiscard]] static std::unique_ptr<Node> make_node(const std::size_t room) noexcept {
         std::unique_ptr<Node> made(new (std::nothrow) Node());
-        if (!made) return made;
+        if (!made) {
+            return made;
+        }
         (*made).wakes.reset(new (std::nothrow) std::shared_ptr<LiveSurfaceWake>[room == 0U ? 1U : room]);
-        if (!(*made).wakes) made.reset();
+        if (!(*made).wakes) {
+            made.reset();
+        }
         return made;
     }
 
@@ -154,7 +174,9 @@ private:
                 const std::uint64_t epoch = (*list_).epoch_.load(std::memory_order_seq_cst);
                 parity_ = static_cast<std::size_t>(epoch & 1U);
                 (*list_).readers_[parity_].fetch_add(1U, std::memory_order_seq_cst);
-                if ((*list_).epoch_.load(std::memory_order_seq_cst) == epoch) break;
+                if ((*list_).epoch_.load(std::memory_order_seq_cst) == epoch) {
+                    break;
+                }
                 (*list_).readers_[parity_].fetch_sub(1U, std::memory_order_release);
             }
             node_ = (*list_).current_.load(std::memory_order_seq_cst);
@@ -190,8 +212,12 @@ private:
     // has seen both at 0 since it was retired.
     void free_quiet() noexcept {
         std::uint32_t quiet = 0U;
-        if (readers_[0].load(std::memory_order_seq_cst) == 0U) quiet |= 1U;
-        if (readers_[1].load(std::memory_order_seq_cst) == 0U) quiet |= 2U;
+        if (readers_[0].load(std::memory_order_seq_cst) == 0U) {
+            quiet |= 1U;
+        }
+        if (readers_[1].load(std::memory_order_seq_cst) == 0U) {
+            quiet |= 2U;
+        }
         Node** link = &retired_;
         while (*link != nullptr) {
             Node* const node = *link;

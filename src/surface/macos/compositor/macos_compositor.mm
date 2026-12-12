@@ -15,15 +15,21 @@ namespace {
 // one.
 GUIFormsBackdropContainer* container_of(NSView* raster) {
     NSView* const parent = raster.superview;
-    if (![parent isKindOfClass:[GUIFormsBackdropContainer class]]) return nil;
+    if (![parent isKindOfClass:[GUIFormsBackdropContainer class]]) {
+        return nil;
+    }
     GUIFormsBackdropContainer* const container = static_cast<GUIFormsBackdropContainer*>(parent);
     return container;
 }
 
 NSVisualEffectView* effect_of(GUIFormsBackdropContainer* container) {
-    if (container == nil || container.subviews.count == 0U) return nil;
+    if (container == nil || container.subviews.count == 0U) {
+        return nil;
+    }
     NSView* const first = container.subviews[0];
-    if (![first isKindOfClass:[NSVisualEffectView class]]) return nil;
+    if (![first isKindOfClass:[NSVisualEffectView class]]) {
+        return nil;
+    }
     NSVisualEffectView* const effect = static_cast<NSVisualEffectView*>(first);
     return effect;
 }
@@ -32,7 +38,9 @@ NSVisualEffectView* effect_of(GUIFormsBackdropContainer* container) {
 // run of the C3 probe confirms them; CI's runner has reduce transparency
 // on and shows only AppKit's opaque fallback.
 NSVisualEffectMaterial material_for(WindowBackdrop backdrop) noexcept {
-    if (backdrop == WindowBackdrop::transient_material) return NSVisualEffectMaterialPopover;
+    if (backdrop == WindowBackdrop::transient_material) {
+        return NSVisualEffectMaterialPopover;
+    }
     return NSVisualEffectMaterialUnderWindowBackground;
 }
 
@@ -49,7 +57,9 @@ std::uint8_t channel_byte(CGFloat channel) noexcept {
 // appearance); none when AppKit cannot convert it.
 std::optional<Color> srgb_colour(NSColor* colour) {
     NSColor* const converted = colour == nil ? nil : [colour colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-    if (converted == nil) return std::nullopt;
+    if (converted == nil) {
+        return std::nullopt;
+    }
     CGFloat red = 0.0;
     CGFloat green = 0.0;
     CGFloat blue = 0.0;
@@ -86,13 +96,19 @@ CompositorState read_macos_compositor_state(CompositorGeneration generation) {
     }
     const std::optional<Color> accent = srgb_colour(NSColor.controlAccentColor);
     const std::optional<Color> highlight = srgb_colour(NSColor.selectedTextBackgroundColor);
-    if (accent.has_value()) state.system_colours.accent.set(*accent);
-    if (highlight.has_value()) state.system_colours.highlight.set(*highlight);
+    if (accent.has_value()) {
+        state.system_colours.accent.set(*accent);
+    }
+    if (highlight.has_value()) {
+        state.system_colours.highlight.set(*highlight);
+    }
     return state;
 }
 
 NSView* make_macos_content_view(NSView* raster, bool non_opaque) {
-    if (!non_opaque) return raster;
+    if (!non_opaque) {
+        return raster;
+    }
     const NSRect bounds = NSMakeRect(0.0, 0.0, raster.frame.size.width, raster.frame.size.height);
     GUIFormsBackdropContainer* const container = [[GUIFormsBackdropContainer alloc] initWithFrame:bounds];
     NSVisualEffectView* const effect = [[NSVisualEffectView alloc] initWithFrame:bounds];
@@ -111,16 +127,22 @@ NSView* make_macos_content_view(NSView* raster, bool non_opaque) {
 HostServiceStatus apply_macos_backdrop(NSView* raster, WindowBackdrop backdrop) {
     NSWindow* const window = raster == nil ? nil : raster.window;
     if (window == nil) {
-        if (backdrop == WindowBackdrop::opaque) return {};
+        if (backdrop == WindowBackdrop::opaque) {
+            return {};
+        }
         return {HostServiceError::backend_failure};
     }
     NSVisualEffectView* const effect = effect_of(container_of(raster));
     const bool material = backdrop == WindowBackdrop::window_material ||
                           backdrop == WindowBackdrop::transient_material;
     // Validated before anything changes.
-    if (material && effect == nil) return {HostServiceError::backend_failure};
+    if (material && effect == nil) {
+        return {HostServiceError::backend_failure};
+    }
     if (backdrop == WindowBackdrop::opaque) {
-        if (effect != nil) effect.hidden = YES;
+        if (effect != nil) {
+            effect.hidden = YES;
+        }
         window.backgroundColor = NSColor.windowBackgroundColor;
         window.opaque = YES;
         // The raster presents opaque pixels again (the view reads the
@@ -134,7 +156,9 @@ HostServiceStatus apply_macos_backdrop(NSView* raster, WindowBackdrop backdrop) 
     window.ignoresMouseEvents = NO;
     raster.needsDisplay = YES;
     if (!material) {
-        if (effect != nil) effect.hidden = YES;
+        if (effect != nil) {
+            effect.hidden = YES;
+        }
         [window invalidateShadow];
         return {};
     }

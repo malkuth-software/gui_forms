@@ -41,7 +41,9 @@ std::vector<std::string> text_items(const BindingValue& value, const char* prope
     const std::span<const BindingValue> values = property_collection_items(*collection);
     std::vector<std::string> items;
     items.reserve(values.size());
-    for (const BindingValue& item : values) items.push_back(std::get<std::string>(item));
+    for (const BindingValue& item : values) {
+        items.push_back(std::get<std::string>(item));
+    }
     return items;
 }
 
@@ -49,7 +51,9 @@ std::vector<std::string> text_items(const BindingValue& value, const char* prope
 BindingValue text_collection(const std::vector<std::string>& items) {
     std::vector<BindingValue> values;
     values.reserve(items.size());
-    for (const std::string& item : items) values.emplace_back(item);
+    for (const std::string& item : items) {
+        values.emplace_back(item);
+    }
     return BindingValue{make_property_collection("String", BindingValueKind::text, std::move(values))};
 }
 
@@ -100,7 +104,9 @@ void FlagsValueEditor::set_enumeration_name_property(const BindingValue& binding
 BindingValue FlagsValueEditor::flag_names_property() const {
     std::vector<std::string> names;
     for (const PropertyEnumChoice& choice : descriptor_.choices) {
-        if (single_bit(choice.value)) names.push_back(choice.name);
+        if (single_bit(choice.value)) {
+            names.push_back(choice.name);
+        }
     }
     return text_collection(names);
 }
@@ -116,7 +122,9 @@ void FlagsValueEditor::set_flag_names_property(const BindingValue& binding) {
 
 BindingValue FlagsValueEditor::none_name_property() const {
     for (const PropertyEnumChoice& choice : descriptor_.choices) {
-        if (choice.value == 0) return BindingValue{choice.name};
+        if (choice.value == 0) {
+            return BindingValue{choice.name};
+        }
     }
     return BindingValue{std::string{}};
 }
@@ -148,13 +156,17 @@ void FlagsValueEditor::set_checked_flags_property(const BindingValue& binding) {
 // descriptor the editor refuses, throws std::invalid_argument and leaves
 // the descriptor and value as they were.
 void FlagsValueEditor::apply_form_flags() {
-    if (form_flag_names_.empty()) return;
+    if (form_flag_names_.empty()) {
+        return;
+    }
     PropertyEnumDescriptor built;
     // An enumeration needs a name; `Flags` until the document writes one.
     built.type_name = form_enumeration_name_.empty() ? std::string("Flags") : form_enumeration_name_;
     built.flags = true;
     built.choices.reserve(form_flag_names_.size() + 1U);
-    if (!form_none_name_.empty()) built.choices.push_back({form_none_name_, 0});
+    if (!form_none_name_.empty()) {
+        built.choices.push_back({form_none_name_, 0});
+    }
     for (std::size_t index = 0U; index < form_flag_names_.size(); ++index) {
         const std::int64_t bit = std::int64_t{1} << index;
         built.choices.push_back({form_flag_names_[index], bit});
@@ -201,7 +213,9 @@ void FlagsValueEditor::write_view(const decltype(descriptor)&, PropertyEnumDescr
         throw std::invalid_argument(
             "FlagsValueEditor requires at least one positive single-bit choice");
     }
-    if (descriptor_ == incoming) return;
+    if (descriptor_ == incoming) {
+        return;
+    }
     std::optional<PropertyEnumValue> normalized_value;
     if (!value_.type_name.empty()) {
         PropertyDescriptor property;
@@ -218,7 +232,9 @@ void FlagsValueEditor::write_view(const decltype(descriptor)&, PropertyEnumDescr
         normalized_value = std::get<PropertyEnumValue>(*normalized);
     }
     descriptor_ = std::move(incoming);
-    if (normalized_value) value_ = std::move(*normalized_value);
+    if (normalized_value) {
+        value_ = std::move(*normalized_value);
+    }
     if (presentation_.is_open()) {
         close_drop_down();
         open_drop_down();
@@ -244,7 +260,9 @@ void FlagsValueEditor::write_view(const decltype(value)&, PropertyEnumValue inco
             "FlagsValueEditor value does not belong to its descriptor");
     }
     const PropertyEnumValue next = std::get<PropertyEnumValue>(*normalized);
-    if (value_ == next) return;
+    if (value_ == next) {
+        return;
+    }
     value_ = next;
     synchronize_overlay();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -258,9 +276,14 @@ bool FlagsValueEditor::read_view(const decltype(dropped_down)&) const {
 
 void FlagsValueEditor::write_view(const decltype(dropped_down)&, bool incoming) {
     require_mutable();
-    if (incoming == presentation_.is_shown()) return;
-    if (incoming) open_drop_down();
-    else close_drop_down();
+    if (incoming == presentation_.is_shown()) {
+        return;
+    }
+    if (incoming) {
+        open_drop_down();
+    } else {
+        close_drop_down();
+    }
 }
 
 void FlagsValueEditor::prepare_write(const decltype(overlay_width)&, double& incoming) {
@@ -283,9 +306,13 @@ void FlagsValueEditor::written(const decltype(overlay_width)&) {
 void FlagsValueEditor::open_drop_down() {
     // Opening, open or closing: the one presentation there is serves (a
     // second layer would repeat this one's stable IDs).
-    if (!presentation_.is_closed() || !attached() || window() == nullptr) return;
+    if (!presentation_.is_closed() || !attached() || window() == nullptr) {
+        return;
+    }
     const Control::Ptr root = (*window()).root();
-    if (!root) return;
+    if (!root) {
+        return;
+    }
     const Rect editor = absolute_bounds();
     const Size client = (*window()).client_size();
     DropDownOpening opening{};
@@ -298,7 +325,9 @@ void FlagsValueEditor::open_drop_down() {
             items.push_back(display_label(descriptor_.choices[index].name));
         }
     }
-    if (items.empty()) return;
+    if (items.empty()) {
+        return;
+    }
     const std::size_t rows = std::min<std::size_t>(8U, items.size());
     const double height = static_cast<double>(rows) *
         26.0 * effective_text_scale() + 4.0;
@@ -321,8 +350,11 @@ void FlagsValueEditor::open_drop_down() {
     const stxlib::Optional<Rect> face =
         drop_down_popup_face(*window(), editor, Size{overlay_width.read(), height}, editor.x);
     const bool lifted = face.present() && lift_.lift(*window(), list, (*face.value()));
-    if (lifted) (*layer).focusable = true;
-    else (*layer).add_child(list);
+    if (lifted) {
+        (*layer).focusable = true;
+    } else {
+        (*layer).add_child(list);
+    }
 
     opening.layer = layer;
     opening.list = list;
@@ -369,9 +401,13 @@ void FlagsValueEditor::open_drop_down() {
     // close the drop-down (or close it and open another). The scope is kept
     // only for this call's opening still in progress; otherwise it is ended
     // and this open publishes nothing (A-gf-controls-08-F3).
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     if (!presentation_.settle_open()) {
-        if (window() != nullptr && scope) static_cast<void>((*window()).end_focus_scope(scope));
+        if (window() != nullptr && scope) {
+            static_cast<void>((*window()).end_focus_scope(scope));
+        }
         return;
     }
     (*presentation_.open_state()).lease.scope = scope;
@@ -385,7 +421,9 @@ void FlagsValueEditor::close_drop_down() {
     // Opening or open becomes closing: a handler the steps run can neither
     // close nor open the list again until it is closed.
     const bool changed = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.check.disconnect();
     closing.dismissal.disconnect();
@@ -405,17 +443,23 @@ void FlagsValueEditor::close_drop_down() {
     presentation_.finish_closing();
     invalidate(Dirty::semantics);
     invalidate_states();
-    if (changed) publish_change(drop_down_changed_, false);
+    if (changed) {
+        publish_change(drop_down_changed_, false);
+    }
 }
 
 void FlagsValueEditor::on_popup_window_closed(const std::size_t slot) {
-    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) return;
+    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) {
+        return;
+    }
     close_drop_down();
 }
 
 void FlagsValueEditor::on_overlay_revoked() {
     const bool changed = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.check.disconnect();
     closing.dismissal.disconnect();
@@ -433,12 +477,16 @@ void FlagsValueEditor::on_overlay_revoked() {
     presentation_.finish_closing();
     invalidate(Dirty::semantics);
     invalidate_states();
-    if (changed) publish_change(drop_down_changed_, false);
+    if (changed) {
+        publish_change(drop_down_changed_, false);
+    }
 }
 
 void FlagsValueEditor::synchronize_overlay() {
     DropDownOpening* const shown = presentation_.shown_state();
-    if (shown == nullptr || !(*shown).list) return;
+    if (shown == nullptr || !(*shown).list) {
+        return;
+    }
     const std::shared_ptr<CheckedListBox> list = (*shown).list;
     const std::vector<std::size_t> choice_indices = (*shown).choice_indices;
     synchronizing_overlay_ = true;
@@ -460,12 +508,16 @@ void FlagsValueEditor::apply_overlay_choice(std::size_t overlay_index,
                                            CheckState state) {
     const DropDownOpening* const shown = presentation_.shown_state();
     if (synchronizing_overlay_ || state == CheckState::indeterminate || shown == nullptr ||
-        overlay_index >= (*shown).choice_indices.size()) return;
+        overlay_index >= (*shown).choice_indices.size()) {
+        return;
+    }
     const PropertyEnumChoice& choice =
         descriptor_.choices[(*shown).choice_indices[overlay_index]];
     std::uint64_t bits = static_cast<std::uint64_t>(value_.value);
     if (choice.value == 0) {
-        if (state == CheckState::checked) bits = 0U;
+        if (state == CheckState::checked) {
+            bits = 0U;
+        }
     } else if (state == CheckState::checked) {
         bits |= static_cast<std::uint64_t>(choice.value);
     } else {
@@ -502,7 +554,9 @@ void FlagsValueEditor::on_paint(Painter& painter, Rect damage) {
     Panel::on_paint(painter, damage);
     const FlagsValueEditor::Parts declared = parts();
     stxlib::Optional<Color> ink{};
-    if (has_style_override()) ink.set(style().text);
+    if (has_style_override()) {
+        ink.set(style().text);
+    }
     PartPaint drop_down;
     drop_down.family = ControlVisualRole::choice;
     drop_down.role = PartRole::actuator;
@@ -560,13 +614,17 @@ void FlagsValueEditor::on_mouse_down(MouseEventArgs& arguments) {
 }
 
 void FlagsValueEditor::on_mouse_up(MouseEventArgs& arguments) {
-    if (eligible_for_input() && arguments.button == PointerButton::primary) arguments.handled = true;
+    if (eligible_for_input() && arguments.button == PointerButton::primary) {
+        arguments.handled = true;
+    }
     Control::on_mouse_up(arguments);
 }
 
 void FlagsValueEditor::on_key_down(KeyEventArgs& arguments) {
     Panel::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !enabled.read()) return;
+    if (arguments.handled || !focused_ || !enabled.read()) {
+        return;
+    }
     if (arguments.physical_key == PhysicalKey::escape && presentation_.is_open()) {
         close_drop_down();
         arguments.handled = true;
@@ -590,7 +648,9 @@ SemanticDescriptor FlagsValueEditor::semantic_descriptor() const {
     result.name = accessible_name.read();
     result.value = display_label(value_.name);
     result.description = accessible_description.read();
-    if (presentation_.is_open()) result.states |= SemanticState::expanded;
+    if (presentation_.is_open()) {
+        result.states |= SemanticState::expanded;
+    }
     result.actions = {SemanticAction::focus,
         presentation_.is_open() ? SemanticAction::collapse : SemanticAction::expand};
     result.exposed = true;
@@ -874,8 +934,12 @@ std::span<const PropertyEntry> FlagsValueEditor::property_table() const noexcept
 
 bool FlagsValueEditor::agrees_with_itself() const noexcept {
     const DropDownOpening* const open = presentation_.open_state();
-    if (open != nullptr) return (*open).lease.overlay.connected() && (*open).layer && (*open).list;
-    if (!presentation_.is_closed()) return true;
+    if (open != nullptr) {
+        return (*open).lease.overlay.connected() && (*open).layer && (*open).list;
+    }
+    if (!presentation_.is_closed()) {
+        return true;
+    }
     return !lift_.lifted();
 }
 

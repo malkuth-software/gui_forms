@@ -46,7 +46,9 @@ public:
     // The strip borrows this page's set; it is released before the set dies
     // in case the control tree outlives the page owner.
     ~TabsPage() override {
-        if (strip_) (*strip_).release_page_set();
+        if (strip_) {
+            (*strip_).release_page_set();
+        }
     }
 
 private:
@@ -82,8 +84,12 @@ private:
             // The first tab names its image by key, the third by index; the
             // Gallery gives the control its image list once the window
             // holds the images.
-            if (index == 0U) (*tab_page).image_key = "folder";
-            if (index == 2U) (*tab_page).image_index = 0;
+            if (index == 0U) {
+                (*tab_page).image_key = "folder";
+            }
+            if (index == 2U) {
+                (*tab_page).image_index = 0;
+            }
             primary.add_page(tab_page);
         }
         primary.selected_index = stxlib::Optional<std::size_t>::of(1U);
@@ -245,7 +251,9 @@ private:
 
     [[nodiscard]] std::string document_title(const PageId& page) const {
         const stxlib::Optional<PagePosition> found = (*documents_).pages().find(page);
-        if (found.absent()) return page.value;
+        if (found.absent()) {
+            return page.value;
+        }
         const std::string title = (*documents_).pages().record_at(*found.value()).title;
         return title;
     }
@@ -278,12 +286,20 @@ private:
     // request unhandled.
     void on_document_close_requested(PageCloseRequest& request) {
         const stxlib::Optional<PagePosition> found = (*documents_).pages().find(request.page);
-        if (found.absent()) return;
+        if (found.absent()) {
+            return;
+        }
         const std::string title = (*documents_).pages().record_at(*found.value()).title;
         std::string_view cause = "close button";
-        if (request.cause == PageCloseCause::middle_button) cause = "middle click";
-        if (request.cause == PageCloseCause::keyboard) cause = "Ctrl+F4";
-        if (request.cause == PageCloseCause::semantic) cause = "accessibility";
+        if (request.cause == PageCloseCause::middle_button) {
+            cause = "middle click";
+        }
+        if (request.cause == PageCloseCause::keyboard) {
+            cause = "Ctrl+F4";
+        }
+        if (request.cause == PageCloseCause::semantic) {
+            cause = "accessibility";
+        }
         (*document_.gallery_tabs_documents_status).text = "Closed " + title + " · " + std::string(cause);
     }
 
@@ -341,7 +357,9 @@ private:
 
     void on_strip_invoked(const PageInvocation& invocation) {
         const stxlib::Optional<PagePosition> found = strip_pages_.find(invocation.page);
-        if (found.absent()) return;
+        if (found.absent()) {
+            return;
+        }
         (*document_.gallery_tabs_strip_status).text = "Strip · " + strip_pages_.record_at(*found.value()).title + " selected";
     }
 
@@ -349,7 +367,9 @@ private:
     // selection alike, so the status line never needs a second route.
     void on_primary_selected(const TabSelectionChange&) {
         const std::shared_ptr<TabPage> selected = (*document_.gallery_tabs_primary).selected_tab.read();
-        if (!selected) return;
+        if (!selected) {
+            return;
+        }
         (*document_.gallery_tabs_status).text = (*selected).text.read() +
                             " selected · focus and semantics reconciled";
     }

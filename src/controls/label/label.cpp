@@ -91,7 +91,9 @@ Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(s
 
 FontSpec Label::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     const ThemeTypographyTokens& typography = product::typography(*this);
     switch (text_style_role.read()) {
     case TextStyleRole::body: return typography.field;
@@ -109,7 +111,9 @@ FontSpec Label::resolved_font() const noexcept {
 // type, stable ID, classes and states) in place (G3).
 Color Label::foreground() const {
     const Color* own = fore_color.read().value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     const ResolvedControlRecipe resolved =
         product::part_recipe(*this, ControlVisualRole::panel, visual_context());
     const Color theme_text = resolved.recipe().text;
@@ -307,7 +311,9 @@ Size Label::measure_wrapped_text(const double content_width_limit,
             line_height, std::max(face.size, metrics.logical_size.height) *
                              line_spacing.read());
     }
-    if (line_height <= 0.0) line_height = face.size * line_spacing.read();
+    if (line_height <= 0.0) {
+        line_height = face.size * line_spacing.read();
+    }
     const double preferred_width = requested.width > 0.0
         ? requested.width : content_width + horizontal_insets;
     const double preferred_height = requested.height > 0.0
@@ -357,7 +363,9 @@ Label::TextLayout Label::layout_label_text(const std::string_view shown,
             std::max(face.size, metrics.back().logical_size.height) *
                 line_spacing.read());
     }
-    if (line_height <= 0.0) line_height = face.size * line_spacing.read();
+    if (line_height <= 0.0) {
+        line_height = face.size * line_spacing.read();
+    }
     const double block_height = static_cast<double>(layout.lines.size()) * line_height;
     double top = vertical_inset;
     if (vertical_alignment.read() == VerticalAlignment::center) {
@@ -472,7 +480,9 @@ bool Label::mnemonic_matches(char32_t character) const noexcept {
 }
 
 bool Label::process_mnemonic_self(char32_t character) {
-    if (!mnemonic_matches(character)) return false;
+    if (!mnemonic_matches(character)) {
+        return false;
+    }
     static_cast<void>(focus_next_after_self());
     return true;
 }
@@ -490,7 +500,9 @@ SemanticDescriptor Label::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     // The mnemonic moves the focus to the next control; the label publishes
     // it, as a Win32 static control does.
-    if (use_mnemonic.read()) descriptor.access_key = mnemonic_access_key(text.read());
+    if (use_mnemonic.read()) {
+        descriptor.access_key = mnemonic_access_key(text.read());
+    }
     descriptor.exposed = !descriptor.name.empty();
     return descriptor;
 }
@@ -674,7 +686,9 @@ void Label::on_font_changed() {}
 
 void Label::prepare_write(const decltype(alignment)&, HorizontalAlignment& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(HorizontalAlignment::end)) throw std::invalid_argument("Label horizontal alignment is invalid");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(HorizontalAlignment::end)) {
+        throw std::invalid_argument("Label horizontal alignment is invalid");
+    }
 }
 
 void Label::written(const decltype(alignment)&) {
@@ -686,7 +700,9 @@ void Label::on_alignment_changed() {}
 
 void Label::prepare_write(const decltype(vertical_alignment)&, VerticalAlignment& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(VerticalAlignment::end)) throw std::invalid_argument("Label vertical alignment is invalid");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(VerticalAlignment::end)) {
+        throw std::invalid_argument("Label vertical alignment is invalid");
+    }
 }
 
 void Label::written(const decltype(vertical_alignment)&) {
@@ -695,7 +711,9 @@ void Label::written(const decltype(vertical_alignment)&) {
 
 void Label::prepare_write(const decltype(text_wrapping)&, TextWrapping& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextWrapping::word)) throw std::invalid_argument("Label text wrapping mode is invalid");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextWrapping::word)) {
+        throw std::invalid_argument("Label text wrapping mode is invalid");
+    }
 }
 
 void Label::written(const decltype(text_wrapping)&) {
@@ -704,7 +722,9 @@ void Label::written(const decltype(text_wrapping)&) {
 
 void Label::prepare_write(const decltype(maximum_lines)&, std::uint32_t& incoming) {
     require_mutable();
-    if (incoming > 4096U) throw std::out_of_range("Label maximum lines must be zero or at most 4096");
+    if (incoming > 4096U) {
+        throw std::out_of_range("Label maximum lines must be zero or at most 4096");
+    }
 }
 
 void Label::written(const decltype(maximum_lines)&) {
@@ -713,7 +733,9 @@ void Label::written(const decltype(maximum_lines)&) {
 
 void Label::prepare_write(const decltype(line_spacing)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_line_spacing(incoming)) throw std::invalid_argument("Label line spacing must be finite and between 0.75 and 3.0");
+    if (!ic::admits_line_spacing(incoming)) {
+        throw std::invalid_argument("Label line spacing must be finite and between 0.75 and 3.0");
+    }
 }
 
 void Label::written(const decltype(line_spacing)&) {
@@ -722,7 +744,9 @@ void Label::written(const decltype(line_spacing)&) {
 
 void Label::prepare_write(const decltype(text_case_transform)&, TextCaseTransform& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextCaseTransform::lowercase_ascii)) throw std::invalid_argument("Label text case transform is invalid");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextCaseTransform::lowercase_ascii)) {
+        throw std::invalid_argument("Label text case transform is invalid");
+    }
 }
 
 void Label::written(const decltype(text_case_transform)&) {

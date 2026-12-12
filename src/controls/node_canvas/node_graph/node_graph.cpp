@@ -62,7 +62,9 @@ bool valid_port(const PortRecord& port) noexcept {
 // zero-initialised identity is never live.
 std::uint32_t next_generation(std::uint32_t generation) noexcept {
     std::uint32_t next = generation + 1U;
-    if (next == 0U) next = 1U;
+    if (next == 0U) {
+        next = 1U;
+    }
     return next;
 }
 
@@ -78,7 +80,9 @@ std::uint32_t issue_generation(std::uint32_t& issued) noexcept {
 // The undo log's byte estimate for one node record kept in it.
 std::size_t node_bytes(const NodeRecord& node) noexcept {
     std::size_t bytes = sizeof(NodeRecord) + node.key.size() + node.kind.size() + node.title.size();
-    for (const PortRecord& port : node.ports) bytes += sizeof(PortRecord) + port.name.size();
+    for (const PortRecord& port : node.ports) {
+        bytes += sizeof(PortRecord) + port.name.size();
+    }
     for (const NodeProperty& property : node.properties) {
         bytes += sizeof(NodeProperty) + property.name.size() + property.value.size();
     }
@@ -88,7 +92,9 @@ std::size_t node_bytes(const NodeRecord& node) noexcept {
 // The position of the named property in `properties`, or its size.
 std::size_t property_position(const std::vector<NodeProperty>& properties, std::string_view name) noexcept {
     for (std::size_t index = 0U; index < properties.size(); ++index) {
-        if (std::string_view(properties[index].name) == name) return index;
+        if (std::string_view(properties[index].name) == name) {
+            return index;
+        }
     }
     return properties.size();
 }
@@ -96,9 +102,15 @@ std::size_t property_position(const std::vector<NodeProperty>& properties, std::
 // The checks of add_node that need no graph: every field within its bounds,
 // every name well formed, no property named twice.
 GraphStatus check_spec(const NodeSpec& spec) noexcept {
-    if (!finite_rect(spec.bounds)) return GraphStatus::invalid_argument;
-    if (spec.ports.size() > maximum_node_ports) return GraphStatus::capacity;
-    if (spec.properties.size() > maximum_node_properties) return GraphStatus::capacity;
+    if (!finite_rect(spec.bounds)) {
+        return GraphStatus::invalid_argument;
+    }
+    if (spec.ports.size() > maximum_node_ports) {
+        return GraphStatus::capacity;
+    }
+    if (spec.properties.size() > maximum_node_properties) {
+        return GraphStatus::capacity;
+    }
     for (const PortRecord& port : spec.ports) {
         if (!valid_port(port)) return GraphStatus::invalid_argument;
     }
@@ -108,11 +120,17 @@ GraphStatus check_spec(const NodeSpec& spec) noexcept {
     }
     for (std::size_t index = 0U; index < spec.properties.size(); ++index) {
         const NodeProperty& property = spec.properties[index];
-        if (!node_graph_text::valid_property_name(property.name)) return GraphStatus::invalid_argument;
-        if (property.value.size() > maximum_graph_text_bytes) return GraphStatus::invalid_argument;
+        if (!node_graph_text::valid_property_name(property.name)) {
+            return GraphStatus::invalid_argument;
+        }
+        if (property.value.size() > maximum_graph_text_bytes) {
+            return GraphStatus::invalid_argument;
+        }
         // At most 256 properties, so the pairwise check is bounded.
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (spec.properties[earlier].name == property.name) return GraphStatus::invalid_argument;
+            if (spec.properties[earlier].name == property.name) {
+                return GraphStatus::invalid_argument;
+            }
         }
     }
     return GraphStatus::ok;
@@ -152,7 +170,9 @@ template <typename Record>
 void ordered_erase(std::vector<std::uint32_t>& order, const std::vector<Record>& records,
                    std::uint32_t index) noexcept {
     const std::size_t position = ordered_position(order, records, records[index].key);
-    if (position >= order.size() || order[position] != index) return;
+    if (position >= order.size() || order[position] != index) {
+        return;
+    }
     const std::vector<std::uint32_t>::iterator at = order.begin() + static_cast<std::ptrdiff_t>(position);
     order.erase(at);
 }
@@ -190,14 +210,18 @@ void NodeGraph::reserve(std::size_t nodes, std::size_t links) {
 }
 
 bool NodeGraph::live(NodeId node) const noexcept {
-    if (node.index >= nodes_.size()) return false;
+    if (node.index >= nodes_.size()) {
+        return false;
+    }
     const NodeRecord& record = nodes_[node.index];
     const bool alive = record.live && record.generation == node.generation;
     return alive;
 }
 
 bool NodeGraph::live(LinkId link) const noexcept {
-    if (link.index >= links_.size()) return false;
+    if (link.index >= links_.size()) {
+        return false;
+    }
     const LinkRecord& record = links_[link.index];
     const bool alive = record.live && record.generation == link.generation;
     return alive;
@@ -205,26 +229,36 @@ bool NodeGraph::live(LinkId link) const noexcept {
 
 void NodeGraph::advance() noexcept {
     ++revision_;
-    if (revision_ == 0U) revision_ = 1U;
+    if (revision_ == 0U) {
+        revision_ = 1U;
+    }
 }
 
 // -- the key order ----------------------------------------------------------------
 
 NodeId NodeGraph::find_node(std::string_view key) const noexcept {
     const std::size_t position = ordered_position(key_order_, nodes_, key);
-    if (position >= key_order_.size()) return NodeId{};
+    if (position >= key_order_.size()) {
+        return NodeId{};
+    }
     const std::uint32_t index = key_order_[position];
     const NodeRecord& record = nodes_[index];
-    if (std::string_view(record.key) != key) return NodeId{};
+    if (std::string_view(record.key) != key) {
+        return NodeId{};
+    }
     return NodeId{index, record.generation};
 }
 
 LinkId NodeGraph::find_link(std::string_view key) const noexcept {
     const std::size_t position = ordered_position(link_key_order_, links_, key);
-    if (position >= link_key_order_.size()) return LinkId{};
+    if (position >= link_key_order_.size()) {
+        return LinkId{};
+    }
     const std::uint32_t index = link_key_order_[position];
     const LinkRecord& record = links_[index];
-    if (std::string_view(record.key) != key) return LinkId{};
+    if (std::string_view(record.key) != key) {
+        return LinkId{};
+    }
     return LinkId{index, record.generation};
 }
 
@@ -235,13 +269,17 @@ LinkId NodeGraph::find_link(std::string_view key) const noexcept {
 // the record opens one: exactly what the caller then pushes.
 void NodeGraph::prepare_record(std::size_t nodes, std::size_t links, std::size_t moves, std::size_t texts) {
     const bool opens_step = !group_step_open();
-    if (opens_step) discard_redo_steps();
+    if (opens_step) {
+        discard_redo_steps();
+    }
     detail::reserve_one_more(records_);
     detail::reserve_more(node_payload_, nodes);
     detail::reserve_more(link_payload_, links);
     detail::reserve_more(move_payload_, moves);
     detail::reserve_more(text_payload_, texts);
-    if (opens_step) detail::reserve_one_more(steps_);
+    if (opens_step) {
+        detail::reserve_one_more(steps_);
+    }
 }
 
 // The arrays were reserved by prepare_record, so the pushes never allocate.
@@ -259,21 +297,27 @@ void NodeGraph::commit_record(const UndoRecord& record, std::size_t bytes) noexc
         step.bytes = record_bytes;
         push_within_capacity(steps_, step, "node_graph.commit_record");
         ++applied_steps_;
-        if (group_depth_ > 0U) group_step_open_ = true;
+        if (group_depth_ > 0U) {
+            group_step_open_ = true;
+        }
     }
     undo_bytes_ += record_bytes;
     trim_steps();
 }
 
 void NodeGraph::discard_redo_steps() noexcept {
-    if (applied_steps_ >= steps_.size()) return;
+    if (applied_steps_ >= steps_.size()) {
+        return;
+    }
     const std::size_t cut_record = steps_[applied_steps_].first_record;
     const UndoRecord& cut = records_[cut_record];
     const std::size_t node_cut = cut.node_first;
     const std::size_t link_cut = cut.link_first;
     const std::size_t move_cut = cut.move_first;
     const std::size_t text_cut = cut.text_first;
-    for (std::size_t index = applied_steps_; index < steps_.size(); ++index) undo_bytes_ -= steps_[index].bytes;
+    for (std::size_t index = applied_steps_; index < steps_.size(); ++index) {
+        undo_bytes_ -= steps_[index].bytes;
+    }
     steps_.erase(steps_.begin() + static_cast<std::ptrdiff_t>(applied_steps_), steps_.end());
     records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(cut_record), records_.end());
     node_payload_.erase(node_payload_.begin() + static_cast<std::ptrdiff_t>(node_cut), node_payload_.end());
@@ -290,13 +334,19 @@ void NodeGraph::trim_steps() noexcept {
         const std::size_t kept = applied_steps_ - first_step_;
         const bool over_steps = kept > undo_limits_.maximum_steps;
         const bool over_bytes = undo_bytes_ > undo_limits_.maximum_bytes && kept > 1U;
-        if (!over_steps && !over_bytes) break;
+        if (!over_steps && !over_bytes) {
+            break;
+        }
         undo_bytes_ -= steps_[first_step_].bytes;
         ++first_step_;
     }
-    if (first_step_ == applied_steps_) group_step_open_ = false;
+    if (first_step_ == applied_steps_) {
+        group_step_open_ = false;
+    }
     const std::size_t remaining = steps_.size() - first_step_;
-    if (first_step_ > 0U && first_step_ >= remaining) compact_steps();
+    if (first_step_ > 0U && first_step_ >= remaining) {
+        compact_steps();
+    }
 }
 
 // Erases the dropped steps and their records and payloads, rebasing the rest.
@@ -318,7 +368,9 @@ void NodeGraph::compact_steps() noexcept {
     link_payload_.erase(link_payload_.begin(), link_payload_.begin() + static_cast<std::ptrdiff_t>(link_cut));
     move_payload_.erase(move_payload_.begin(), move_payload_.begin() + static_cast<std::ptrdiff_t>(move_cut));
     text_payload_.erase(text_payload_.begin(), text_payload_.begin() + static_cast<std::ptrdiff_t>(text_cut));
-    for (UndoStep& step : steps_) step.first_record -= cut_record;
+    for (UndoStep& step : steps_) {
+        step.first_record -= cut_record;
+    }
     for (UndoRecord& record : records_) {
         record.node_first -= node_cut;
         record.link_first -= link_cut;
@@ -351,7 +403,9 @@ GraphResult NodeGraph::end_undo_group() noexcept {
         return result;
     }
     --group_depth_;
-    if (group_depth_ == 0U) group_step_open_ = false;
+    if (group_depth_ == 0U) {
+        group_step_open_ = false;
+    }
     return result;
 }
 
@@ -365,7 +419,9 @@ GraphResult NodeGraph::rollback_undo_group() noexcept {
     group_depth_ = 0U;
     group_step_open_ = false;
     if (!made_step) {
-        if (!recording()) result.status = GraphStatus::nothing_to_undo;
+        if (!recording()) {
+            result.status = GraphStatus::nothing_to_undo;
+        }
         return result;
     }
     // The group's step is the newest: its first record discarded the redo
@@ -418,7 +474,9 @@ void NodeGraph::detach_node(std::uint32_t index, NodeRecord& keep) noexcept {
 
 // The inverse of detach_node: the slot is the free list's newest entry.
 void NodeGraph::attach_node(std::uint32_t index, NodeRecord& kept) noexcept {
-    if (free_nodes_.empty() || free_nodes_.back() != index) capacity_fault("node_graph.attach_node");
+    if (free_nodes_.empty() || free_nodes_.back() != index) {
+        capacity_fault("node_graph.attach_node");
+    }
     free_nodes_.pop_back();
     nodes_[index] = std::move(kept);
     kept = NodeRecord{};
@@ -441,7 +499,9 @@ void NodeGraph::detach_link(std::uint32_t index, LinkRecord& keep) noexcept {
 
 // The inverse of detach_link: the slot is the free list's newest entry.
 void NodeGraph::attach_link(std::uint32_t index, LinkRecord& kept) noexcept {
-    if (free_links_.empty() || free_links_.back() != index) capacity_fault("node_graph.attach_link");
+    if (free_links_.empty() || free_links_.back() != index) {
+        capacity_fault("node_graph.attach_link");
+    }
     free_links_.pop_back();
     links_[index] = std::move(kept);
     kept = LinkRecord{};
@@ -458,7 +518,9 @@ void NodeGraph::revert(const UndoRecord& record) noexcept {
         --live_nodes_;
         if (record.appended) {
             // The newest slot: every slot appended after it was undone first.
-            if (index + 1U != nodes_.size()) capacity_fault("node_graph.revert_add_node");
+            if (index + 1U != nodes_.size()) {
+                capacity_fault("node_graph.revert_add_node");
+            }
             nodes_.pop_back();
             move_marks_.pop_back();
         } else {
@@ -515,7 +577,9 @@ void NodeGraph::revert(const UndoRecord& record) noexcept {
         kept.record = std::move(links_[index]);
         --live_links_;
         if (record.appended) {
-            if (index + 1U != links_.size()) capacity_fault("node_graph.revert_connect");
+            if (index + 1U != links_.size()) {
+                capacity_fault("node_graph.revert_connect");
+            }
             links_.pop_back();
         } else {
             links_[index] = LinkRecord{};
@@ -543,7 +607,9 @@ void NodeGraph::reapply(const UndoRecord& record) noexcept {
             push_within_capacity(nodes_, std::move(kept), "node_graph.reapply_add_node");
             push_within_capacity(move_marks_, std::uint64_t{0U}, "node_graph.reapply_add_node");
         } else {
-            if (free_nodes_.empty() || free_nodes_.back() != index) capacity_fault("node_graph.reapply_add_node");
+            if (free_nodes_.empty() || free_nodes_.back() != index) {
+                capacity_fault("node_graph.reapply_add_node");
+            }
             free_nodes_.pop_back();
             nodes_[index] = std::move(kept);
         }
@@ -598,7 +664,9 @@ void NodeGraph::reapply(const UndoRecord& record) noexcept {
         if (record.appended) {
             push_within_capacity(links_, std::move(kept.record), "node_graph.reapply_connect");
         } else {
-            if (free_links_.empty() || free_links_.back() != index) capacity_fault("node_graph.reapply_connect");
+            if (free_links_.empty() || free_links_.back() != index) {
+                capacity_fault("node_graph.reapply_connect");
+            }
             free_links_.pop_back();
             links_[index] = std::move(kept.record);
         }
@@ -685,7 +753,9 @@ GraphResult NodeGraph::add_node(const NodeSpec& spec) {
     record.live = true;
     const std::size_t bytes = node_bytes(record);
     const bool records = recording();
-    if (records) prepare_record(1U, 0U, 0U, 0U);
+    if (records) {
+        prepare_record(1U, 0U, 0U, 0U);
+    }
     if (!reuses) {
         // Reserve sizes: the slots, their move marks, the free list and the
         // key order each to one more than the slot count (the lists by
@@ -741,13 +811,19 @@ GraphResult NodeGraph::remove_node(NodeId node) {
     std::size_t taken = 0U;
     std::size_t bytes = node_bytes(nodes_[node.index]);
     for (const LinkRecord& record : links_) {
-        if (!record.live) continue;
-        if (!(record.from.node == node) && !(record.to.node == node)) continue;
+        if (!record.live) {
+            continue;
+        }
+        if (!(record.from.node == node) && !(record.to.node == node)) {
+            continue;
+        }
         ++taken;
         bytes += sizeof(RemovedLink) + record.key.size();
     }
     const bool records = recording();
-    if (records) prepare_record(1U, taken, 0U, 0U);
+    if (records) {
+        prepare_record(1U, taken, 0U, 0U);
+    }
     UndoRecord undo{};
     undo.operation = UndoOperation::remove_node;
     undo.node = node;
@@ -761,8 +837,12 @@ GraphResult NodeGraph::remove_node(NodeId node) {
     // pushes.
     for (std::uint32_t index = 0U; index < links_.size(); ++index) {
         const LinkRecord& record = links_[index];
-        if (!record.live) continue;
-        if (!(record.from.node == node) && !(record.to.node == node)) continue;
+        if (!record.live) {
+            continue;
+        }
+        if (!(record.from.node == node) && !(record.to.node == node)) {
+            continue;
+        }
         if (records) {
             require_room(link_payload_, 1U, "node_graph.remove_node");
             link_payload_.emplace_back();
@@ -793,7 +873,9 @@ GraphResult NodeGraph::move_nodes(std::span<const NodeId> nodes, WorldPoint delt
         return result;
     }
     for (const NodeId node : nodes) {
-        if (live(node)) continue;
+        if (live(node)) {
+            continue;
+        }
         result.status = GraphStatus::stale_identity;
         return result;
     }
@@ -801,7 +883,9 @@ GraphResult NodeGraph::move_nodes(std::span<const NodeId> nodes, WorldPoint delt
     // refused before any node moves (audit H4).
     for (const NodeId node : nodes) {
         const WorldRect& placed = nodes_[node.index].bounds;
-        if (bounded_coordinate(placed.x + delta.x) && bounded_coordinate(placed.y + delta.y)) continue;
+        if (bounded_coordinate(placed.x + delta.x) && bounded_coordinate(placed.y + delta.y)) {
+            continue;
+        }
         result.status = GraphStatus::invalid_argument;
         return result;
     }
@@ -817,7 +901,9 @@ GraphResult NodeGraph::move_nodes(std::span<const NodeId> nodes, WorldPoint delt
         }
     }
     const bool records = recording() && !joins;
-    if (records) prepare_record(0U, 0U, nodes.size(), 0U);
+    if (records) {
+        prepare_record(0U, 0U, nodes.size(), 0U);
+    }
     UndoRecord undo{};
     undo.operation = UndoOperation::move_nodes;
     undo.node_first = node_payload_.size();
@@ -829,7 +915,9 @@ GraphResult NodeGraph::move_nodes(std::span<const NodeId> nodes, WorldPoint delt
     // allocates nothing (a drag moves nodes on every frame).
     const std::uint64_t mark = revision_ + 1U;
     for (const NodeId node : nodes) {
-        if (move_marks_[node.index] == mark) continue;
+        if (move_marks_[node.index] == mark) {
+            continue;
+        }
         move_marks_[node.index] = mark;
         NodeRecord& record = nodes_[node.index];
         MovedNode moved{};
@@ -870,7 +958,9 @@ GraphResult NodeGraph::set_node_bounds(NodeId node, WorldRect bounds) {
         return result;
     }
     const bool records = recording();
-    if (records) prepare_record(0U, 0U, 0U, 0U);
+    if (records) {
+        prepare_record(0U, 0U, 0U, 0U);
+    }
     NodeRecord& record = nodes_[node.index];
     UndoRecord undo{};
     undo.operation = UndoOperation::set_node_bounds;
@@ -882,7 +972,9 @@ GraphResult NodeGraph::set_node_bounds(NodeId node, WorldRect bounds) {
     undo.move_first = move_payload_.size();
     undo.text_first = text_payload_.size();
     record.bounds = bounds;
-    if (records) commit_record(undo, 0U);
+    if (records) {
+        commit_record(undo, 0U);
+    }
     advance();
     return result;
 }
@@ -905,7 +997,9 @@ GraphResult NodeGraph::set_title(NodeId node, std::string_view title) {
     NodeRecord& record = nodes_[node.index];
     const bool records = recording();
     const std::size_t bytes = sizeof(NodeProperty) + std::max(title.size(), record.title.size());
-    if (records) prepare_record(0U, 0U, 0U, 1U);
+    if (records) {
+        prepare_record(0U, 0U, 0U, 1U);
+    }
     UndoRecord undo{};
     undo.operation = UndoOperation::set_title;
     undo.node = node;
@@ -943,13 +1037,21 @@ GraphResult NodeGraph::set_property(NodeId node, std::string_view name, std::str
     // Copies first (name and value may view this node's own texts), then
     // reservations; only sizes are read from the views after this.
     NodeProperty kept{};
-    if (!replaces) kept.name.assign(name);
+    if (!replaces) {
+        kept.name.assign(name);
+    }
     kept.value.assign(value);
     std::size_t bytes = sizeof(NodeProperty) + name.size() + value.size();
-    if (replaces) bytes = sizeof(NodeProperty) + std::max(value.size(), properties[position].value.size());
-    if (!replaces) detail::reserve_one_more(properties);
+    if (replaces) {
+        bytes = sizeof(NodeProperty) + std::max(value.size(), properties[position].value.size());
+    }
+    if (!replaces) {
+        detail::reserve_one_more(properties);
+    }
     const bool records = recording();
-    if (records) prepare_record(0U, 0U, 0U, 1U);
+    if (records) {
+        prepare_record(0U, 0U, 0U, 1U);
+    }
     UndoRecord undo{};
     undo.operation = UndoOperation::set_property;
     undo.node = node;
@@ -959,10 +1061,14 @@ GraphResult NodeGraph::set_property(NodeId node, std::string_view name, std::str
     undo.link_first = link_payload_.size();
     undo.move_first = move_payload_.size();
     undo.text_first = text_payload_.size();
-    if (records) require_room(text_payload_, 1U, "node_graph.set_property");
+    if (records) {
+        require_room(text_payload_, 1U, "node_graph.set_property");
+    }
     if (replaces) {
         properties[position].value.swap(kept.value);
-        if (records) text_payload_.push_back(std::move(kept));
+        if (records) {
+            text_payload_.push_back(std::move(kept));
+        }
     } else {
         require_room(properties, 1U, "node_graph.set_property");
         properties.push_back(std::move(kept));
@@ -989,7 +1095,9 @@ GraphResult NodeGraph::remove_property(NodeId node, std::string_view name) {
     const bool records = recording();
     const std::size_t bytes =
         sizeof(NodeProperty) + properties[position].name.size() + properties[position].value.size();
-    if (records) prepare_record(0U, 0U, 0U, 1U);
+    if (records) {
+        prepare_record(0U, 0U, 0U, 1U);
+    }
     UndoRecord undo{};
     undo.operation = UndoOperation::remove_property;
     undo.node = node;
@@ -1004,7 +1112,9 @@ GraphResult NodeGraph::remove_property(NodeId node, std::string_view name) {
         text_payload_.push_back(std::move(*at));
     }
     properties.erase(at);
-    if (records) commit_record(undo, bytes);
+    if (records) {
+        commit_record(undo, bytes);
+    }
     advance();
     return result;
 }
@@ -1025,28 +1135,40 @@ GraphResult NodeGraph::set_port_lamp(PortRef port, PortLamp lamp) {
         return result;
     }
     PortLamp& shown = record.ports[port.port.value].lamp;
-    if (shown == lamp) return result;
+    if (shown == lamp) {
+        return result;
+    }
     shown = lamp;
     ++lamp_revision_;
-    if (lamp_revision_ == 0U) lamp_revision_ = 1U;
+    if (lamp_revision_ == 0U) {
+        lamp_revision_ = 1U;
+    }
     return result;
 }
 
 GraphStatus NodeGraph::check_link(PortRef from, PortRef to) const noexcept {
-    if (!live(from.node) || !live(to.node)) return GraphStatus::stale_identity;
+    if (!live(from.node) || !live(to.node)) {
+        return GraphStatus::stale_identity;
+    }
     const NodeRecord& source = nodes_[from.node.index];
     const NodeRecord& target = nodes_[to.node.index];
     if (from.port.value >= source.ports.size() || to.port.value >= target.ports.size()) {
         return GraphStatus::bad_port;
     }
-    if (from.node == to.node) return GraphStatus::same_node;
+    if (from.node == to.node) {
+        return GraphStatus::same_node;
+    }
     if (source.ports[from.port.value].direction != PortDirection::output ||
         target.ports[to.port.value].direction != PortDirection::input) {
         return GraphStatus::wrong_direction;
     }
-    if (live(link_into(to))) return GraphStatus::occupied;
+    if (live(link_into(to))) {
+        return GraphStatus::occupied;
+    }
     const bool reuses = !free_links_.empty();
-    if (!reuses && links_.size() >= std::numeric_limits<std::uint32_t>::max()) return GraphStatus::capacity;
+    if (!reuses && links_.size() >= std::numeric_limits<std::uint32_t>::max()) {
+        return GraphStatus::capacity;
+    }
     return GraphStatus::ok;
 }
 
@@ -1067,7 +1189,9 @@ GraphResult NodeGraph::connect(PortRef from, PortRef to) {
             std::to_chars(digits.data(), digits.data() + digits.size(), next_link_number_);
         key.append(digits.data(), static_cast<std::size_t>(written.ptr - digits.data()));
         ++next_link_number_;
-        if (!live(find_link(key))) break;
+        if (!live(find_link(key))) {
+            break;
+        }
     }
     result = install_link(from, to, key);
     return result;
@@ -1099,7 +1223,9 @@ GraphResult NodeGraph::install_link(PortRef from, PortRef to, std::string& key) 
     const bool reuses = !free_links_.empty();
     const std::size_t bytes = sizeof(RemovedLink) + key.size();
     const bool records = recording();
-    if (records) prepare_record(0U, 1U, 0U, 0U);
+    if (records) {
+        prepare_record(0U, 1U, 0U, 0U);
+    }
     if (!reuses) {
         // Reserve sizes: the link slots, their free list and their ID order
         // each to one more than the slot count, so disconnecting, removing,
@@ -1159,7 +1285,9 @@ GraphResult NodeGraph::disconnect(LinkId link) {
     }
     const bool records = recording();
     const std::size_t bytes = sizeof(RemovedLink) + links_[link.index].key.size();
-    if (records) prepare_record(0U, 1U, 0U, 0U);
+    if (records) {
+        prepare_record(0U, 1U, 0U, 0U);
+    }
     UndoRecord undo{};
     undo.operation = UndoOperation::disconnect;
     undo.link = link;
@@ -1185,34 +1313,48 @@ GraphResult NodeGraph::disconnect(LinkId link) {
 // -- reading ----------------------------------------------------------------------
 
 const NodeRecord* NodeGraph::node(NodeId node) const noexcept {
-    if (!live(node)) return nullptr;
+    if (!live(node)) {
+        return nullptr;
+    }
     return &nodes_[node.index];
 }
 
 const NodeProperty* NodeGraph::property(NodeId node, std::string_view name) const noexcept {
-    if (!live(node)) return nullptr;
+    if (!live(node)) {
+        return nullptr;
+    }
     const std::vector<NodeProperty>& properties = nodes_[node.index].properties;
     const std::size_t position = property_position(properties, name);
-    if (position >= properties.size()) return nullptr;
+    if (position >= properties.size()) {
+        return nullptr;
+    }
     return &properties[position];
 }
 
 const LinkRecord* NodeGraph::link(LinkId link) const noexcept {
-    if (!live(link)) return nullptr;
+    if (!live(link)) {
+        return nullptr;
+    }
     return &links_[link.index];
 }
 
 const PortRecord* NodeGraph::port(PortRef port) const noexcept {
-    if (!live(port.node)) return nullptr;
+    if (!live(port.node)) {
+        return nullptr;
+    }
     const NodeRecord& record = nodes_[port.node.index];
-    if (port.port.value >= record.ports.size()) return nullptr;
+    if (port.port.value >= record.ports.size()) {
+        return nullptr;
+    }
     return &record.ports[port.port.value];
 }
 
 LinkId NodeGraph::link_into(PortRef input) const noexcept {
     for (std::uint32_t index = 0U; index < links_.size(); ++index) {
         const LinkRecord& record = links_[index];
-        if (record.live && record.to == input) return LinkId{index, record.generation};
+        if (record.live && record.to == input) {
+            return LinkId{index, record.generation};
+        }
     }
     return LinkId{};
 }

@@ -458,32 +458,42 @@ bool is_kind(const ValueReader& reader, std::size_t index, std::size_t last, Tok
 }
 
 bool is_delim(const ValueReader& reader, std::size_t index, std::size_t last, char delim) noexcept {
-    if (!is_kind(reader, index, last, TokenKind::delim)) return false;
+    if (!is_kind(reader, index, last, TokenKind::delim)) {
+        return false;
+    }
     const std::string_view written = value_text(reader, index);
     return written.size() == 1U && written[0] == delim;
 }
 
 bool is_ident(const ValueReader& reader, std::size_t index, std::size_t last, std::string_view lower_name) noexcept {
-    if (!is_kind(reader, index, last, TokenKind::ident)) return false;
+    if (!is_kind(reader, index, last, TokenKind::ident)) {
+        return false;
+    }
     return equals_ascii_folded(value_text(reader, index), lower_name);
 }
 
 bool is_function(const ValueReader& reader, std::size_t index, std::size_t last,
                  std::string_view lower_name) noexcept {
-    if (!is_kind(reader, index, last, TokenKind::function)) return false;
+    if (!is_kind(reader, index, last, TokenKind::function)) {
+        return false;
+    }
     return equals_ascii_folded(function_name(reader, index), lower_name);
 }
 
 // Whether whitespace or a comment separates value token `index` from the
 // one before it: the two are not neighbours in the token buffer.
 bool separated_from_previous(const ValueReader& reader, std::size_t index) noexcept {
-    if (index == 0U) return true;
+    if (index == 0U) {
+        return true;
+    }
     return reader.value_tokens[index] != reader.value_tokens[index - 1U] + 1U;
 }
 
 bool contains_folded(std::span<const std::string_view> names, std::string_view written) noexcept {
     for (const std::string_view name : names) {
-        if (equals_ascii_folded(written, name)) return true;
+        if (equals_ascii_folded(written, name)) {
+            return true;
+        }
     }
     return false;
 }
@@ -530,13 +540,17 @@ template <typename Value>
 bool read_keyword(ValueReader& reader, std::size_t& index, std::size_t last,
                   std::span<const KeywordEntry<Value>> admitted, std::span<const std::string_view> left_out,
                   Value& value) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     if (!is_kind(reader, index, last, TokenKind::ident)) {
         return refuse_token(reader, DiagnosticCode::value_wrong_kind, index);
     }
     const std::string_view written = value_text(reader, index);
     for (const KeywordEntry<Value>& entry : admitted) {
-        if (!equals_ascii_folded(written, entry.name)) continue;
+        if (!equals_ascii_folded(written, entry.name)) {
+            continue;
+        }
         value = entry.value;
         ++index;
         return true;
@@ -551,10 +565,14 @@ bool read_keyword(ValueReader& reader, std::size_t& index, std::size_t last,
 template <typename Value>
 bool match_keyword(const ValueReader& reader, std::size_t index, std::size_t last,
                    std::span<const KeywordEntry<Value>> admitted, Value& value) noexcept {
-    if (!is_kind(reader, index, last, TokenKind::ident)) return false;
+    if (!is_kind(reader, index, last, TokenKind::ident)) {
+        return false;
+    }
     const std::string_view written = value_text(reader, index);
     for (const KeywordEntry<Value>& entry : admitted) {
-        if (!equals_ascii_folded(written, entry.name)) continue;
+        if (!equals_ascii_folded(written, entry.name)) {
+            continue;
+        }
         value = entry.value;
         return true;
     }
@@ -572,20 +590,28 @@ bool refuse_not_a_quantity(ValueReader& reader, std::size_t index) {
 }
 
 bool read_number(ValueReader& reader, std::size_t& index, std::size_t last, double& value) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     if (is_function(reader, index, last, "calc")) {
         return refuse(reader, DiagnosticCode::value_form_not_admitted, index, "calc() of a number");
     }
-    if (!is_kind(reader, index, last, TokenKind::number)) return refuse_not_a_quantity(reader, index);
+    if (!is_kind(reader, index, last, TokenKind::number)) {
+        return refuse_not_a_quantity(reader, index);
+    }
     const double number = token_number(reader, index);
-    if (number < 0.0) return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+    if (number < 0.0) {
+        return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+    }
     value = number;
     ++index;
     return true;
 }
 
 bool read_integer(ValueReader& reader, std::size_t& index, std::size_t last, std::int32_t& value) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     if (is_function(reader, index, last, "calc")) {
         return refuse(reader, DiagnosticCode::value_form_not_admitted, index, "calc() of a number");
     }
@@ -623,16 +649,24 @@ bool finite_calc_value(const CalcValue& value) noexcept {
 bool read_calc_group(ValueReader& reader, std::size_t& index, CalcValue& value) {
     const std::size_t closer = reader.closers[index];
     std::size_t inner = index + 1U;
-    if (inner == closer) return refuse_missing(reader, closer);
-    if (!read_calc_sum(reader, inner, closer, value)) return false;
-    if (inner != closer) return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+    if (inner == closer) {
+        return refuse_missing(reader, closer);
+    }
+    if (!read_calc_sum(reader, inner, closer, value)) {
+        return false;
+    }
+    if (inner != closer) {
+        return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+    }
     index = closer + 1U;
     return true;
 }
 
 // recursion-bound: maximum_nesting_depth; stack 64 bytes per level
 bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     const TokenKind kind = value_token(reader, index).kind;
     if (kind == TokenKind::number) {
         value = CalcValue{true, token_number(reader, index), 0.0, 0.0};
@@ -661,13 +695,17 @@ bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last,
 
 // recursion-bound: maximum_nesting_depth; stack 144 bytes per level
 bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
-    if (!read_calc_factor(reader, index, last, value)) return false;
+    if (!read_calc_factor(reader, index, last, value)) {
+        return false;
+    }
     while (is_delim(reader, index, last, '*') || is_delim(reader, index, last, '/')) {
         const bool divide = is_delim(reader, index, last, '/');
         const std::size_t operator_index = index;
         ++index;
         CalcValue operand{};
-        if (!read_calc_factor(reader, index, last, operand)) return false;
+        if (!read_calc_factor(reader, index, last, operand)) {
+            return false;
+        }
         if (divide) {
             if (!operand.number) {
                 return refuse(reader, DiagnosticCode::value_wrong_kind, operator_index, "divide by a number");
@@ -703,11 +741,15 @@ bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last
 // difference).
 // recursion-bound: maximum_nesting_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool read_calc_sum(ValueReader& reader, std::size_t& index, std::size_t last, CalcValue& value) {
-    if (!read_calc_product(reader, index, last, value)) return false;
+    if (!read_calc_product(reader, index, last, value)) {
+        return false;
+    }
     while (index < last) {
         const bool add = is_delim(reader, index, last, '+');
         const bool subtract = is_delim(reader, index, last, '-');
-        if (!add && !subtract) return true;
+        if (!add && !subtract) {
+            return true;
+        }
         const std::size_t operator_index = index;
         if (!separated_from_previous(reader, index) || index + 1U >= last ||
             !separated_from_previous(reader, index + 1U)) {
@@ -716,7 +758,9 @@ bool read_calc_sum(ValueReader& reader, std::size_t& index, std::size_t last, Ca
         }
         ++index;
         CalcValue operand{};
-        if (!read_calc_product(reader, index, last, operand)) return false;
+        if (!read_calc_product(reader, index, last, operand)) {
+            return false;
+        }
         if (operand.number != value.number) {
             return refuse(reader, DiagnosticCode::value_wrong_kind, operator_index, "a number and a length");
         }
@@ -736,12 +780,16 @@ bool read_calc_sum(ValueReader& reader, std::size_t& index, std::size_t last, Ca
 // kept as written and clamped where it is used, as CSS does.
 bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t last, bool negative_admitted,
                             LengthPercentage& value) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     const TokenKind kind = value_token(reader, index).kind;
     if (is_function(reader, index, last, "calc")) {
         CalcValue calculated{};
         const std::size_t opener = index;
-        if (!read_calc_group(reader, index, calculated)) return false;
+        if (!read_calc_group(reader, index, calculated)) {
+            return false;
+        }
         if (calculated.number) {
             return refuse(reader, DiagnosticCode::value_wrong_kind, opener, "calc() of a number");
         }
@@ -761,11 +809,15 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
         read = LengthPercentage{LogicalLength{0.0}, number};
     } else if (kind == TokenKind::number) {
         number = token_number(reader, index);
-        if (number != 0.0) return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a length needs a unit");
+        if (number != 0.0) {
+            return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a length needs a unit");
+        }
     } else {
         return refuse_not_a_quantity(reader, index);
     }
-    if (number < 0.0 && !negative_admitted) return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+    if (number < 0.0 && !negative_admitted) {
+        return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+    }
     value = read;
     ++index;
     return true;
@@ -776,7 +828,9 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
 enum class SizeSlot : std::uint8_t { size, minimum, maximum, flex_basis };
 
 bool read_size(ValueReader& reader, std::size_t& index, std::size_t last, SizeSlot slot, SizeValue& value) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     if (is_kind(reader, index, last, TokenKind::ident)) {
         const std::string_view written = value_text(reader, index);
         const bool content_keywords_admitted = slot != SizeSlot::flex_basis;
@@ -819,14 +873,20 @@ bool read_size(ValueReader& reader, std::size_t& index, std::size_t last, SizeSl
         const std::size_t closer = reader.closers[index];
         std::size_t inner = index + 1U;
         LengthPercentage limit{};
-        if (!read_length_percentage(reader, inner, closer, false, limit)) return false;
-        if (inner != closer) return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        if (!read_length_percentage(reader, inner, closer, false, limit)) {
+            return false;
+        }
+        if (inner != closer) {
+            return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        }
         value = SizeValue{SizeKind::fit_content, limit};
         index = closer + 1U;
         return true;
     }
     LengthPercentage length{};
-    if (!read_length_percentage(reader, index, last, false, length)) return false;
+    if (!read_length_percentage(reader, index, last, false, length)) {
+        return false;
+    }
     value = SizeValue{SizeKind::length_percentage, length};
     return true;
 }
@@ -841,7 +901,9 @@ bool read_auto_length_percentage(ValueReader& reader, std::size_t& index, std::s
         return true;
     }
     LengthPercentage length{};
-    if (!read_length_percentage(reader, index, last, true, length)) return false;
+    if (!read_length_percentage(reader, index, last, true, length)) {
+        return false;
+    }
     value = AutoLengthPercentage{false, length};
     return true;
 }
@@ -953,10 +1015,14 @@ bool read_flex(ValueReader& reader, std::size_t& index, std::size_t last, FlexIt
         const bool number = is_kind(reader, index, last, TokenKind::number);
         if (number && !grow_read) {
             // The factors are adjacent: a number right after grow is shrink.
-            if (!read_number(reader, index, last, grow)) return false;
+            if (!read_number(reader, index, last, grow)) {
+                return false;
+            }
             grow_read = true;
             if (is_kind(reader, index, last, TokenKind::number)) {
-                if (!read_number(reader, index, last, shrink)) return false;
+                if (!read_number(reader, index, last, shrink)) {
+                    return false;
+                }
                 shrink_read = true;
             }
             continue;
@@ -967,8 +1033,12 @@ bool read_flex(ValueReader& reader, std::size_t& index, std::size_t last, FlexIt
             ++index;
             continue;
         }
-        if (number || basis_read) return refuse_token(reader, DiagnosticCode::value_syntax, index);
-        if (!read_size(reader, index, last, SizeSlot::flex_basis, basis)) return false;
+        if (number || basis_read) {
+            return refuse_token(reader, DiagnosticCode::value_syntax, index);
+        }
+        if (!read_size(reader, index, last, SizeSlot::flex_basis, basis)) {
+            return false;
+        }
         basis_read = true;
     }
     item.grow = FlexFactor{grow};
@@ -981,7 +1051,9 @@ bool read_flex(ValueReader& reader, std::size_t& index, std::size_t last, FlexIt
 
 bool read_track_breadth(ValueReader& reader, std::size_t& index, std::size_t last, bool fraction_admitted,
                         TrackBreadth& breadth) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     if (is_kind(reader, index, last, TokenKind::ident)) {
         const std::string_view written = value_text(reader, index);
         TrackBreadthKind kind = TrackBreadthKind::automatic;
@@ -1006,28 +1078,42 @@ bool read_track_breadth(ValueReader& reader, std::size_t& index, std::size_t las
             return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a fraction is not a minimum");
         }
         const double fraction = token_number(reader, index);
-        if (fraction < 0.0) return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+        if (fraction < 0.0) {
+            return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+        }
         breadth = TrackBreadth{TrackBreadthKind::fraction, {}, FractionFactor{fraction}};
         ++index;
         return true;
     }
     LengthPercentage length{};
-    if (!read_length_percentage(reader, index, last, false, length)) return false;
+    if (!read_length_percentage(reader, index, last, false, length)) {
+        return false;
+    }
     breadth = TrackBreadth{TrackBreadthKind::length_percentage, length, FractionFactor{}};
     return true;
 }
 
 bool read_track_size(ValueReader& reader, std::size_t& index, std::size_t last, GridTrackSize& size) {
-    if (index == last) return refuse_missing(reader, index);
+    if (index == last) {
+        return refuse_missing(reader, index);
+    }
     if (is_function(reader, index, last, "minmax")) {
         const std::size_t closer = reader.closers[index];
         std::size_t inner = index + 1U;
         GridTrackSize read{};
-        if (!read_track_breadth(reader, inner, closer, false, read.minimum)) return false;
-        if (!is_kind(reader, inner, closer, TokenKind::comma)) return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        if (!read_track_breadth(reader, inner, closer, false, read.minimum)) {
+            return false;
+        }
+        if (!is_kind(reader, inner, closer, TokenKind::comma)) {
+            return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        }
         ++inner;
-        if (!read_track_breadth(reader, inner, closer, true, read.maximum)) return false;
-        if (inner != closer) return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        if (!read_track_breadth(reader, inner, closer, true, read.maximum)) {
+            return false;
+        }
+        if (inner != closer) {
+            return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        }
         size = read;
         index = closer + 1U;
         return true;
@@ -1036,8 +1122,12 @@ bool read_track_size(ValueReader& reader, std::size_t& index, std::size_t last, 
         const std::size_t closer = reader.closers[index];
         std::size_t inner = index + 1U;
         GridTrackSize read{};
-        if (!read_length_percentage(reader, inner, closer, false, read.fit_content_limit)) return false;
-        if (inner != closer) return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        if (!read_length_percentage(reader, inner, closer, false, read.fit_content_limit)) {
+            return false;
+        }
+        if (inner != closer) {
+            return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+        }
         read.minimum = TrackBreadth{TrackBreadthKind::automatic, {}, FractionFactor{}};
         read.maximum = TrackBreadth{TrackBreadthKind::max_content, {}, FractionFactor{}};
         read.fit_content = true;
@@ -1052,7 +1142,9 @@ bool read_track_size(ValueReader& reader, std::size_t& index, std::size_t last, 
         return refuse_token(reader, DiagnosticCode::value_syntax, index);
     }
     TrackBreadth breadth{};
-    if (!read_track_breadth(reader, index, last, true, breadth)) return false;
+    if (!read_track_breadth(reader, index, last, true, breadth)) {
+        return false;
+    }
     GridTrackSize read{};
     read.maximum = breadth;
     read.minimum = breadth.kind == TrackBreadthKind::fraction ? TrackBreadth{} : breadth;
@@ -1064,7 +1156,9 @@ bool read_track_size(ValueReader& reader, std::size_t& index, std::size_t last, 
 // fraction at its minimum. Automatic repeats need nothing else (CSS Grid
 // 7.2.3).
 bool fixed_track(const GridTrackSize& size) noexcept {
-    if (size.fit_content) return false;
+    if (size.fit_content) {
+        return false;
+    }
     return size.minimum.kind == TrackBreadthKind::length_percentage ||
            size.maximum.kind == TrackBreadthKind::length_percentage;
 }
@@ -1091,7 +1185,9 @@ bool read_repeat(ValueReader& reader, std::size_t& index, GridTrackList& list) {
     } else if (is_ident(reader, inner, closer, "auto-fit")) {
         automatic = AutoRepeatKind::auto_fit;
     } else if (is_kind(reader, inner, closer, TokenKind::number)) {
-        if (!token_is_integer(reader, inner)) return refuse_token(reader, DiagnosticCode::value_wrong_kind, inner);
+        if (!token_is_integer(reader, inner)) {
+            return refuse_token(reader, DiagnosticCode::value_wrong_kind, inner);
+        }
         count = token_number(reader, inner);
         if (count < 1.0 || count > static_cast<double>(maximum_grid_tracks)) {
             return refuse_token(reader, DiagnosticCode::value_out_of_range, inner);
@@ -1104,9 +1200,13 @@ bool read_repeat(ValueReader& reader, std::size_t& index, GridTrackList& list) {
         return refuse_token(reader, DiagnosticCode::value_wrong_kind, inner);
     }
     ++inner;
-    if (!is_kind(reader, inner, closer, TokenKind::comma)) return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+    if (!is_kind(reader, inner, closer, TokenKind::comma)) {
+        return refuse_token(reader, DiagnosticCode::value_syntax, inner);
+    }
     ++inner;
-    if (inner == closer) return refuse_missing(reader, inner);
+    if (inner == closer) {
+        return refuse_missing(reader, inner);
+    }
     if (automatic != AutoRepeatKind::none && list.auto_repeat != AutoRepeatKind::none) {
         return refuse(reader, DiagnosticCode::value_syntax, opener, "a second automatic repeat");
     }
@@ -1119,9 +1219,13 @@ bool read_repeat(ValueReader& reader, std::size_t& index, GridTrackList& list) {
         }
         GridTrackSize size{};
         const std::size_t size_index = inner;
-        if (!read_track_size(reader, inner, closer, size)) return false;
+        if (!read_track_size(reader, inner, closer, size)) {
+            return false;
+        }
         const std::size_t counted = counted_before + destination.size() - first_repeated;
-        if (!append_track(reader, size_index, counted, destination, size)) return false;
+        if (!append_track(reader, size_index, counted, destination, size)) {
+            return false;
+        }
     }
     if (automatic != AutoRepeatKind::none) {
         list.auto_repeat = automatic;
@@ -1162,13 +1266,19 @@ bool read_track_list(ValueReader& reader, std::size_t& index, std::size_t last, 
         if (is_function(reader, index, last, "repeat")) {
             const std::size_t repeat_index = index;
             const AutoRepeatKind repeat_before = list.auto_repeat;
-            if (!read_repeat(reader, index, list)) return false;
-            if (repeat_before != list.auto_repeat) automatic_repeat_index = repeat_index;
+            if (!read_repeat(reader, index, list)) {
+                return false;
+            }
+            if (repeat_before != list.auto_repeat) {
+                automatic_repeat_index = repeat_index;
+            }
             continue;
         }
         GridTrackSize size{};
         const std::size_t size_index = index;
-        if (!read_track_size(reader, index, last, size)) return false;
+        if (!read_track_size(reader, index, last, size)) {
+            return false;
+        }
         const std::size_t counted = list.tracks.size() + list.auto_repeat_tracks.size();
         if (!append_track(reader, size_index, counted, list.tracks, size)) return false;
     }
@@ -1192,8 +1302,12 @@ bool read_auto_tracks(ValueReader& reader, std::size_t& index, std::size_t last,
         }
         GridTrackSize size{};
         const std::size_t size_index = index;
-        if (!read_track_size(reader, index, last, size)) return false;
-        if (!append_track(reader, size_index, tracks.size(), tracks, size)) return false;
+        if (!read_track_size(reader, index, last, size)) {
+            return false;
+        }
+        if (!append_track(reader, size_index, tracks.size(), tracks, size)) {
+            return false;
+        }
     }
     return true;
 }
@@ -1212,13 +1326,19 @@ bool area_space_byte(char byte) noexcept {
 }
 
 bool template_cell_before(const TemplateAreaCell& left, const TemplateAreaCell& right) noexcept {
-    if (left.name != right.name) return left.name < right.name;
-    if (left.row != right.row) return left.row < right.row;
+    if (left.name != right.name) {
+        return left.name < right.name;
+    }
+    if (left.row != right.row) {
+        return left.row < right.row;
+    }
     return left.column < right.column;
 }
 
 bool area_written_before(const GridNamedArea& left, const GridNamedArea& right) noexcept {
-    if (left.row_start != right.row_start) return left.row_start < right.row_start;
+    if (left.row_start != right.row_start) {
+        return left.row_start < right.row_start;
+    }
     return left.column_start < right.column_start;
 }
 
@@ -1238,16 +1358,22 @@ bool read_area_row(ValueReader& reader, std::size_t index, std::uint32_t row, st
         }
         const std::size_t start = position;
         if (byte == '.') {
-            while (position < content.size() && content[position] == '.') ++position;
+            while (position < content.size() && content[position] == '.') {
+                ++position;
+            }
         } else if (area_name_byte(byte)) {
-            while (position < content.size() && area_name_byte(content[position])) ++position;
+            while (position < content.size() && area_name_byte(content[position])) {
+                ++position;
+            }
             reader.template_cells.push_back(TemplateAreaCell{content.substr(start, position - start), row, column});
         } else {
             return refuse(reader, DiagnosticCode::value_syntax, index, written);
         }
         ++column;
     }
-    if (column == 0U) return refuse(reader, DiagnosticCode::value_syntax, index, "a row without cells");
+    if (column == 0U) {
+        return refuse(reader, DiagnosticCode::value_syntax, index, "a row without cells");
+    }
     columns = column;
     return true;
 }
@@ -1275,7 +1401,9 @@ bool read_template_areas(ValueReader& reader, std::size_t& index, std::size_t la
             return refuse(reader, DiagnosticCode::value_out_of_range, index, "more than 10000 rows");
         }
         std::uint32_t row_columns = 0U;
-        if (!read_area_row(reader, index, rows, row_columns)) return false;
+        if (!read_area_row(reader, index, rows, row_columns)) {
+            return false;
+        }
         if (index != first && row_columns != columns) {
             return refuse(reader, DiagnosticCode::value_syntax, index, "rows of different lengths");
         }
@@ -1349,7 +1477,9 @@ bool read_grid_auto_flow(ValueReader& reader, std::size_t& index, std::size_t la
 // The end of one grid line reference: the next `/` or `last`.
 std::size_t grid_line_end(const ValueReader& reader, std::size_t index, std::size_t last) noexcept {
     std::size_t end = index;
-    while (end < last && !is_delim(reader, end, last, '/')) ++end;
+    while (end < last && !is_delim(reader, end, last, '/')) {
+        ++end;
+    }
     return end;
 }
 
@@ -1358,21 +1488,29 @@ std::size_t grid_line_end(const ValueReader& reader, std::size_t index, std::siz
 // <name>`) are left out.
 bool read_grid_line(ValueReader& reader, std::size_t index, std::size_t last, GridLine& line) {
     const std::size_t count = last - index;
-    if (count == 0U) return refuse_missing(reader, index);
+    if (count == 0U) {
+        return refuse_missing(reader, index);
+    }
     if (count == 1U) {
         if (is_ident(reader, index, last, "auto")) {
             line = GridLine{};
             return true;
         }
-        if (is_ident(reader, index, last, "span")) return refuse(reader, DiagnosticCode::value_syntax, index, "span needs a count");
+        if (is_ident(reader, index, last, "span")) {
+            return refuse(reader, DiagnosticCode::value_syntax, index, "span needs a count");
+        }
         if (is_kind(reader, index, last, TokenKind::ident)) {
             line = GridLine{GridLineKind::area, 0, std::string(value_text(reader, index))};
             return true;
         }
         std::size_t position = index;
         std::int32_t number = 0;
-        if (!read_integer(reader, position, last, number)) return false;
-        if (number == 0) return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+        if (!read_integer(reader, position, last, number)) {
+            return false;
+        }
+        if (number == 0) {
+            return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
+        }
         line = GridLine{GridLineKind::line, number, {}};
         return true;
     }
@@ -1386,8 +1524,12 @@ bool read_grid_line(ValueReader& reader, std::size_t index, std::size_t last, Gr
             }
             std::size_t position = count_index;
             std::int32_t number = 0;
-            if (!read_integer(reader, position, count_index + 1U, number)) return false;
-            if (number < 1) return refuse_token(reader, DiagnosticCode::value_out_of_range, count_index);
+            if (!read_integer(reader, position, count_index + 1U, number)) {
+                return false;
+            }
+            if (number < 1) {
+                return refuse_token(reader, DiagnosticCode::value_out_of_range, count_index);
+            }
             line = GridLine{GridLineKind::span, number, {}};
             return true;
         }
@@ -1405,7 +1547,9 @@ bool read_grid_line(ValueReader& reader, std::size_t index, std::size_t last, Gr
 
 // An omitted end line: the start's area when it names one, else `auto`.
 GridLine omitted_grid_line(const GridLine& given) {
-    if (given.kind == GridLineKind::area) return given;
+    if (given.kind == GridLineKind::area) {
+        return given;
+    }
     return GridLine{};
 }
 
@@ -1420,9 +1564,13 @@ bool read_grid_lines(ValueReader& reader, std::size_t& index, std::size_t last, 
         if (!read_grid_line(reader, index, end, lines[count])) return false;
         ++count;
         index = end;
-        if (index == last) return true;
+        if (index == last) {
+            return true;
+        }
         ++index;
-        if (index == last) return refuse_missing(reader, index);
+        if (index == last) {
+            return refuse_missing(reader, index);
+        }
     }
 }
 
@@ -1449,8 +1597,12 @@ bool read_grid_area(ValueReader& reader, std::size_t& index, std::size_t last, G
 
 bool read_single_grid_line(ValueReader& reader, std::size_t& index, std::size_t last, GridLine& line) {
     const std::size_t slash = grid_line_end(reader, index, last);
-    if (slash != last) return refuse_token(reader, DiagnosticCode::value_syntax, slash);
-    if (!read_grid_line(reader, index, last, line)) return false;
+    if (slash != last) {
+        return refuse_token(reader, DiagnosticCode::value_syntax, slash);
+    }
+    if (!read_grid_line(reader, index, last, line)) {
+        return false;
+    }
     index = last;
     return true;
 }
@@ -1462,9 +1614,13 @@ bool read_alignment_pair(ValueReader& reader, std::size_t& index, std::size_t la
                          std::span<const KeywordEntry<Value>> admitted, std::span<const std::string_view> align_left_out,
                          std::span<const std::string_view> justify_left_out, Value& align, Value& justify) {
     Value first{};
-    if (!read_keyword<Value>(reader, index, last, admitted, align_left_out, first)) return false;
+    if (!read_keyword<Value>(reader, index, last, admitted, align_left_out, first)) {
+        return false;
+    }
     Value second = first;
-    if (index < last && !read_keyword<Value>(reader, index, last, admitted, justify_left_out, second)) return false;
+    if (index < last && !read_keyword<Value>(reader, index, last, admitted, justify_left_out, second)) {
+        return false;
+    }
     align = first;
     justify = second;
     return true;
@@ -1484,7 +1640,9 @@ bool read_vertical_align(ValueReader& reader, std::size_t& index, std::size_t la
     const bool quantity = is_kind(reader, index, last, TokenKind::dimension) ||
                           is_kind(reader, index, last, TokenKind::percentage) ||
                           is_kind(reader, index, last, TokenKind::number) || is_function(reader, index, last, "calc");
-    if (quantity) return refuse(reader, DiagnosticCode::value_form_not_admitted, index, "a length in vertical-align");
+    if (quantity) {
+        return refuse(reader, DiagnosticCode::value_form_not_admitted, index, "a length in vertical-align");
+    }
     const bool read = read_keyword<InlineVerticalAlignment>(reader, index, last, vertical_align_keywords,
                                                             vertical_align_left_out, alignment);
     return read;
@@ -1498,7 +1656,9 @@ bool read_box_sizing(ValueReader& reader, std::size_t& index, std::size_t last) 
     if (is_ident(reader, index, last, "content-box")) {
         return refuse_token(reader, DiagnosticCode::value_form_not_admitted, index);
     }
-    if (is_kind(reader, index, last, TokenKind::ident)) return refuse_token(reader, DiagnosticCode::keyword_unknown, index);
+    if (is_kind(reader, index, last, TokenKind::ident)) {
+        return refuse_token(reader, DiagnosticCode::keyword_unknown, index);
+    }
     return refuse_token(reader, DiagnosticCode::value_wrong_kind, index);
 }
 
@@ -1511,7 +1671,9 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_keyword<PositionKind>(reader, index, last, position_keywords, position_left_out, style.position);
     case PropertyId::inset: {
         BoxSides<AutoLengthPercentage> sides{};
-        if (!read_margin_box(reader, index, last, sides)) return false;
+        if (!read_margin_box(reader, index, last, sides)) {
+            return false;
+        }
         style.inset = sides;
         return true;
     }
@@ -1537,7 +1699,9 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_size(reader, index, last, SizeSlot::maximum, style.max_height);
     case PropertyId::margin: {
         BoxSides<AutoLengthPercentage> sides{};
-        if (!read_margin_box(reader, index, last, sides)) return false;
+        if (!read_margin_box(reader, index, last, sides)) {
+            return false;
+        }
         style.margin = sides;
         return true;
     }
@@ -1551,7 +1715,9 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_auto_length_percentage(reader, index, last, style.margin.left);
     case PropertyId::padding: {
         BoxSides<LengthPercentage> sides{};
-        if (!read_padding_box(reader, index, last, sides)) return false;
+        if (!read_padding_box(reader, index, last, sides)) {
+            return false;
+        }
         style.padding = sides;
         return true;
     }
@@ -1567,9 +1733,13 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_box_sizing(reader, index, last);
     case PropertyId::gap: {
         LengthPercentage row{};
-        if (!read_gap(reader, index, last, row)) return false;
+        if (!read_gap(reader, index, last, row)) {
+            return false;
+        }
         LengthPercentage column = row;
-        if (index < last && !read_gap(reader, index, last, column)) return false;
+        if (index < last && !read_gap(reader, index, last, column)) {
+            return false;
+        }
         style.row_gap = row;
         style.column_gap = column;
         return true;
@@ -1589,13 +1759,17 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_flex(reader, index, last, style.flex_item);
     case PropertyId::flex_grow: {
         double grow = 0.0;
-        if (!read_number(reader, index, last, grow)) return false;
+        if (!read_number(reader, index, last, grow)) {
+            return false;
+        }
         style.flex_item.grow = FlexFactor{grow};
         return true;
     }
     case PropertyId::flex_shrink: {
         double shrink = 0.0;
-        if (!read_number(reader, index, last, shrink)) return false;
+        if (!read_number(reader, index, last, shrink)) {
+            return false;
+        }
         style.flex_item.shrink = FlexFactor{shrink};
         return true;
     }
@@ -1691,8 +1865,12 @@ bool read_declaration_value(ValueReader& reader, PropertyId property, LayoutStyl
     if (!refuse_left_out_forms(reader)) return false;
     const std::size_t last = reader.value_tokens.size();
     std::size_t index = 0U;
-    if (!read_property_value(reader, property, index, last, style)) return false;
-    if (index != last) return refuse_token(reader, DiagnosticCode::value_syntax, index);
+    if (!read_property_value(reader, property, index, last, style)) {
+        return false;
+    }
+    if (index != last) {
+        return refuse_token(reader, DiagnosticCode::value_syntax, index);
+    }
     return true;
 }
 
@@ -1718,7 +1896,9 @@ bool closes_block(TokenKind kind) noexcept {
 }
 
 bool closer_matches(TokenKind opener, TokenKind closer) noexcept {
-    if (opener == TokenKind::left_square) return closer == TokenKind::right_square;
+    if (opener == TokenKind::left_square) {
+        return closer == TokenKind::right_square;
+    }
     return closer == TokenKind::right_paren;
 }
 
@@ -1790,7 +1970,9 @@ void append_auto_length_percentage(std::string& text, const AutoLengthPercentage
 
 template <typename Value> std::string_view keyword_name(std::span<const KeywordEntry<Value>> names, Value value) noexcept {
     for (const KeywordEntry<Value>& entry : names) {
-        if (entry.value == value) return entry.name;
+        if (entry.value == value) {
+            return entry.name;
+        }
     }
     return "?";
 }
@@ -1840,7 +2022,9 @@ void append_track_size(std::string& text, const GridTrackSize& size) {
 
 void append_track_sizes(std::string& text, std::span<const GridTrackSize> tracks) {
     for (std::size_t index = 0U; index < tracks.size(); ++index) {
-        if (index != 0U) text += ' ';
+        if (index != 0U) {
+            text += ' ';
+        }
         append_track_size(text, tracks[index]);
     }
 }
@@ -1853,14 +2037,20 @@ void append_track_list(std::string& text, const GridTrackList& list) {
     bool written = false;
     for (std::size_t index = 0U; index <= list.tracks.size(); ++index) {
         if (list.auto_repeat != AutoRepeatKind::none && index == list.auto_repeat_index) {
-            if (written) text += ' ';
+            if (written) {
+                text += ' ';
+            }
             text += list.auto_repeat == AutoRepeatKind::auto_fill ? "repeat(auto-fill, " : "repeat(auto-fit, ";
             append_track_sizes(text, list.auto_repeat_tracks);
             text += ')';
             written = true;
         }
-        if (index == list.tracks.size()) break;
-        if (written) text += ' ';
+        if (index == list.tracks.size()) {
+            break;
+        }
+        if (written) {
+            text += ' ';
+        }
         append_track_size(text, list.tracks[index]);
         written = true;
     }
@@ -1881,10 +2071,14 @@ void append_template_areas(std::string& text, const GridTemplateAreas& areas) {
         }
     }
     for (std::uint32_t row = 0U; row < areas.rows; ++row) {
-        if (row != 0U) text += ' ';
+        if (row != 0U) {
+            text += ' ';
+        }
         text += '"';
         for (std::uint32_t column = 0U; column < areas.columns; ++column) {
-            if (column != 0U) text += ' ';
+            if (column != 0U) {
+                text += ' ';
+            }
             text += cells[static_cast<std::size_t>(row) * areas.columns + column];
         }
         text += '"';
@@ -1914,45 +2108,59 @@ void append_grid_line(std::string& text, const GridLine& line) {
 // Appends `name: ` and opens the declaration, separating it from the one
 // before.
 void begin_declaration(std::string& text, std::string_view name) {
-    if (!text.empty()) text += "; ";
+    if (!text.empty()) {
+        text += "; ";
+    }
     text += name;
     text += ": ";
 }
 
 void describe_size(std::string& text, std::string_view name, const SizeValue& value, const SizeValue& base) {
-    if (value == base) return;
+    if (value == base) {
+        return;
+    }
     begin_declaration(text, name);
     append_size(text, value);
 }
 
 void describe_auto_length(std::string& text, std::string_view name, const AutoLengthPercentage& value,
                           const AutoLengthPercentage& base) {
-    if (value == base) return;
+    if (value == base) {
+        return;
+    }
     begin_declaration(text, name);
     append_auto_length_percentage(text, value);
 }
 
 void describe_length(std::string& text, std::string_view name, const LengthPercentage& value,
                      const LengthPercentage& base) {
-    if (value == base) return;
+    if (value == base) {
+        return;
+    }
     begin_declaration(text, name);
     append_length_percentage(text, value);
 }
 
 void describe_alignment(std::string& text, std::string_view name, LayoutAlignment value, LayoutAlignment base) {
-    if (value == base) return;
+    if (value == base) {
+        return;
+    }
     begin_declaration(text, name);
     text += keyword_name<LayoutAlignment>(alignment_names, value);
 }
 
 void describe_grid_line(std::string& text, std::string_view name, const GridLine& value, const GridLine& base) {
-    if (value == base) return;
+    if (value == base) {
+        return;
+    }
     begin_declaration(text, name);
     append_grid_line(text, value);
 }
 
 void describe_number(std::string& text, std::string_view name, double value, double base) {
-    if (value == base) return;
+    if (value == base) {
+        return;
+    }
     begin_declaration(text, name);
     append_number(text, value);
 }
@@ -1964,8 +2172,12 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
     const std::size_t errors_before = diagnostics.error_count();
     const theme_language::TokenizeOutcome tokenized =
         theme_language::tokenize_theme_sheet(source, tokens_, lines_, diagnostics);
-    if (tokenized == theme_language::TokenizeOutcome::refused_too_large) return StyleReadOutcome::refused;
-    if (diagnostics.error_count() != errors_before) return StyleReadOutcome::refused;
+    if (tokenized == theme_language::TokenizeOutcome::refused_too_large) {
+        return StyleReadOutcome::refused;
+    }
+    if (diagnostics.error_count() != errors_before) {
+        return StyleReadOutcome::refused;
+    }
     scratch_ = style;
     SourcePositionCursor positions(lines_, source.text);
     const std::vector<Token>& tokens = tokens_.tokens;
@@ -1980,7 +2192,9 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
                (insignificant_token(tokens[position].kind) || tokens[position].kind == TokenKind::semicolon)) {
             ++position;
         }
-        if (position == token_count) break;
+        if (position == token_count) {
+            break;
+        }
         const Token& name_token = tokens[position];
         const std::string_view name = token_text(source.text, name_token);
         if (name_token.kind != TokenKind::ident) {
@@ -1994,7 +2208,9 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
             break;
         }
         ++position;
-        while (position < token_count && insignificant_token(tokens[position].kind)) ++position;
+        while (position < token_count && insignificant_token(tokens[position].kind)) {
+            ++position;
+        }
         if (position == token_count || tokens[position].kind != TokenKind::colon) {
             const ByteOffset offset = position == token_count ? ByteOffset{static_cast<std::uint32_t>(source.text.size())}
                                                               : tokens[position].offset;
@@ -2072,7 +2288,9 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
                            template_cells_, source.file, name,          positions,     diagnostics};
         static_cast<void>(read_declaration_value(reader, property, scratch_));
     }
-    if (diagnostics.error_count() != errors_before) return StyleReadOutcome::refused;
+    if (diagnostics.error_count() != errors_before) {
+        return StyleReadOutcome::refused;
+    }
     style = scratch_;
     return StyleReadOutcome::applied;
 }

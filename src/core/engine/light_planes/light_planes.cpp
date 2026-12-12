@@ -61,13 +61,19 @@ struct PlaneShape final {
 };
 
 LightPlanesDefect shape_of(std::span<const std::byte> bytes, PlaneShape& shape) noexcept {
-    if (bytes.size() < header_bytes) return LightPlanesDefect::short_header;
+    if (bytes.size() < header_bytes) {
+        return LightPlanesDefect::short_header;
+    }
     const std::int32_t width = static_cast<std::int32_t>(little_endian_word(bytes, 0U));
     const std::int32_t height = static_cast<std::int32_t>(little_endian_word(bytes, 4U));
     const std::int32_t lamps = static_cast<std::int32_t>(little_endian_word(bytes, 8U));
-    if (width <= 0 || height <= 0) return LightPlanesDefect::empty_size;
+    if (width <= 0 || height <= 0) {
+        return LightPlanesDefect::empty_size;
+    }
     const std::int64_t largest = static_cast<std::int64_t>(maximum_light_plane_side);
-    if (width > largest || height > largest) return LightPlanesDefect::too_large;
+    if (width > largest || height > largest) {
+        return LightPlanesDefect::too_large;
+    }
     if (lamps < 0 || lamps > static_cast<std::int32_t>(maximum_light_plane_lamps)) {
         return LightPlanesDefect::too_many_lamps;
     }
@@ -77,7 +83,9 @@ LightPlanesDefect shape_of(std::span<const std::byte> bytes, PlaneShape& shape) 
     // At most 2048² pixels of 28 floats: well within std::size_t.
     shape.pixels = static_cast<std::size_t>(shape.width) * shape.height;
     const std::size_t floats = shape.pixels * (3U * (1U + static_cast<std::size_t>(shape.lamp_count)) + 1U);
-    if (bytes.size() != header_bytes + floats * 4U) return LightPlanesDefect::length_mismatch;
+    if (bytes.size() != header_bytes + floats * 4U) {
+        return LightPlanesDefect::length_mismatch;
+    }
     return LightPlanesDefect::none;
 }
 
@@ -86,7 +94,9 @@ LightPlanesDefect shape_of(std::span<const std::byte> bytes, PlaneShape& shape) 
 bool read_floats(std::span<const std::byte> bytes, std::size_t at, std::vector<float>& out) noexcept {
     for (std::size_t index = 0U; index < out.size(); ++index) {
         const float value = little_endian_float(bytes, at + index * 4U);
-        if (!std::isfinite(value)) return false;
+        if (!std::isfinite(value)) {
+            return false;
+        }
         out[index] = value;
     }
     return true;
@@ -94,7 +104,9 @@ bool read_floats(std::span<const std::byte> bytes, std::size_t at, std::vector<f
 
 bool coverage_in_range(const std::vector<float>& coverage) noexcept {
     for (const float value : coverage) {
-        if (value < 0.0F || value > 1.0F) return false;
+        if (value < 0.0F || value > 1.0F) {
+            return false;
+        }
     }
     return true;
 }
@@ -224,9 +236,13 @@ bool read_grey_plane(std::span<const std::byte> bytes, std::size_t at, std::size
                      std::size_t out_start, std::size_t stride) noexcept {
     for (std::size_t index = 0U; index < count; ++index) {
         const float value = half_to_float(little_endian_half(bytes, at + index * 2U));
-        if (!std::isfinite(value)) return false;
+        if (!std::isfinite(value)) {
+            return false;
+        }
         const std::size_t to = out_start + index * stride;
-        for (std::size_t channel = 0U; channel < stride; ++channel) out[to + channel] = value;
+        for (std::size_t channel = 0U; channel < stride; ++channel) {
+            out[to + channel] = value;
+        }
     }
     return true;
 }
@@ -254,7 +270,9 @@ bool complete(const LightPlanes& planes) noexcept {
 // One sRGB channel byte as linear light (the sRGB curve).
 double decoded_channel(std::uint8_t encoded) noexcept {
     const double value = static_cast<double>(encoded) / 255.0;
-    if (value <= 0.04045) return value / 12.92;
+    if (value <= 0.04045) {
+        return value / 12.92;
+    }
     const double linear = stxlib::math::pow((value + 0.055) / 1.055, 2.4);
     return linear;
 }
@@ -355,7 +373,9 @@ void composite_dot(const LightPlanes& planes, std::span<const LampDrive> drives,
     const double glint_spread2 = 2.0 * glint_spread * glint_spread;
     bool sparkling = false;
     for (const LampGlint& glint : settings.glints) {
-        if (glint.strength > 0.0) sparkling = true;
+        if (glint.strength > 0.0) {
+            sparkling = true;
+        }
     }
     sparkling = sparkling && glint_power > 0.0;
     for (std::int64_t y = y0; y < y1; ++y) {
@@ -386,7 +406,9 @@ void composite_dot(const LightPlanes& planes, std::span<const LampDrive> drives,
                     // as a point of light catches in a facet.
                     double glow = 0.0;
                     for (const LampGlint& glint : settings.glints) {
-                        if (!(glint.strength > 0.0)) continue;
+                        if (!(glint.strength > 0.0)) {
+                            continue;
+                        }
                         const double gx = ox - glint.x * radius;
                         const double gy = oy - glint.y * radius;
                         const double core = stxlib::math::exp(-(gx * gx + gy * gy) / glint_spread2);
@@ -438,7 +460,9 @@ void composite_dot(const LightPlanes& planes, std::span<const LampDrive> drives,
 LightPlanesDefect read_light_planes(std::span<const std::byte> bytes, LightPlanes& planes) {
     PlaneShape shape{};
     const LightPlanesDefect header = shape_of(bytes, shape);
-    if (header != LightPlanesDefect::none) return header;
+    if (header != LightPlanesDefect::none) {
+        return header;
+    }
     LightPlanes read{};
     read.width = shape.width;
     read.height = shape.height;
@@ -447,34 +471,58 @@ LightPlanesDefect read_light_planes(std::span<const std::byte> bytes, LightPlane
     read.lamps.resize(shape.pixels * 3U * shape.lamp_count);
     read.coverage.resize(shape.pixels);
     std::size_t at = header_bytes;
-    if (!read_floats(bytes, at, read.room)) return LightPlanesDefect::not_finite;
+    if (!read_floats(bytes, at, read.room)) {
+        return LightPlanesDefect::not_finite;
+    }
     at = at + read.room.size() * 4U;
-    if (!read_floats(bytes, at, read.lamps)) return LightPlanesDefect::not_finite;
+    if (!read_floats(bytes, at, read.lamps)) {
+        return LightPlanesDefect::not_finite;
+    }
     at = at + read.lamps.size() * 4U;
-    if (!read_floats(bytes, at, read.coverage)) return LightPlanesDefect::not_finite;
-    if (!coverage_in_range(read.coverage)) return LightPlanesDefect::coverage_out_of_range;
+    if (!read_floats(bytes, at, read.coverage)) {
+        return LightPlanesDefect::not_finite;
+    }
+    if (!coverage_in_range(read.coverage)) {
+        return LightPlanesDefect::coverage_out_of_range;
+    }
     planes = std::move(read);
     return LightPlanesDefect::none;
 }
 
 LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, LightPlanes& planes) {
-    if (bytes.size() < store_header_bytes) return LightPlanesDefect::short_header;
+    if (bytes.size() < store_header_bytes) {
+        return LightPlanesDefect::short_header;
+    }
     const bool magic = bytes[0] == std::byte{'G'} && bytes[1] == std::byte{'F'} && bytes[2] == std::byte{'L'} &&
                        bytes[3] == std::byte{'P'};
-    if (!magic) return LightPlanesDefect::not_a_store;
-    if (little_endian_word(bytes, 4U) != light_plane_store_version) return LightPlanesDefect::unsupported_version;
+    if (!magic) {
+        return LightPlanesDefect::not_a_store;
+    }
+    if (little_endian_word(bytes, 4U) != light_plane_store_version) {
+        return LightPlanesDefect::unsupported_version;
+    }
     const std::uint32_t width = little_endian_word(bytes, 8U);
     const std::uint32_t height = little_endian_word(bytes, 12U);
     const std::uint32_t lamps = little_endian_word(bytes, 16U);
     const double aperture = static_cast<double>(little_endian_float(bytes, 20U));
-    if (width == 0U || height == 0U) return LightPlanesDefect::empty_size;
-    if (width > maximum_light_plane_side || height > maximum_light_plane_side) return LightPlanesDefect::too_large;
-    if (lamps > maximum_light_plane_lamps) return LightPlanesDefect::too_many_lamps;
-    if (!std::isfinite(aperture) || aperture < 0.0 || aperture > 1.0) return LightPlanesDefect::aperture_out_of_range;
+    if (width == 0U || height == 0U) {
+        return LightPlanesDefect::empty_size;
+    }
+    if (width > maximum_light_plane_side || height > maximum_light_plane_side) {
+        return LightPlanesDefect::too_large;
+    }
+    if (lamps > maximum_light_plane_lamps) {
+        return LightPlanesDefect::too_many_lamps;
+    }
+    if (!std::isfinite(aperture) || aperture < 0.0 || aperture > 1.0) {
+        return LightPlanesDefect::aperture_out_of_range;
+    }
     // At most 2048² pixels of ten planes: well within std::size_t.
     const std::size_t pixels = static_cast<std::size_t>(width) * height;
     const std::size_t values = pixels * (2U + static_cast<std::size_t>(lamps));
-    if (bytes.size() != store_header_bytes + values * 2U) return LightPlanesDefect::length_mismatch;
+    if (bytes.size() != store_header_bytes + values * 2U) {
+        return LightPlanesDefect::length_mismatch;
+    }
     LightPlanes read{};
     read.width = width;
     read.height = height;
@@ -484,15 +532,23 @@ LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, Light
     read.lamps.resize(pixels * 3U * lamps);
     read.coverage.resize(pixels);
     std::size_t at = store_header_bytes;
-    if (!read_grey_plane(bytes, at, pixels, read.room, 0U, 3U)) return LightPlanesDefect::not_finite;
+    if (!read_grey_plane(bytes, at, pixels, read.room, 0U, 3U)) {
+        return LightPlanesDefect::not_finite;
+    }
     at = at + pixels * 2U;
     for (std::uint32_t lamp = 0U; lamp < lamps; ++lamp) {
         const std::size_t start = static_cast<std::size_t>(lamp) * pixels * 3U;
-        if (!read_grey_plane(bytes, at, pixels, read.lamps, start, 3U)) return LightPlanesDefect::not_finite;
+        if (!read_grey_plane(bytes, at, pixels, read.lamps, start, 3U)) {
+            return LightPlanesDefect::not_finite;
+        }
         at = at + pixels * 2U;
     }
-    if (!read_grey_plane(bytes, at, pixels, read.coverage, 0U, 1U)) return LightPlanesDefect::not_finite;
-    if (!coverage_in_range(read.coverage)) return LightPlanesDefect::coverage_out_of_range;
+    if (!read_grey_plane(bytes, at, pixels, read.coverage, 0U, 1U)) {
+        return LightPlanesDefect::not_finite;
+    }
+    if (!coverage_in_range(read.coverage)) {
+        return LightPlanesDefect::coverage_out_of_range;
+    }
     planes = std::move(read);
     return LightPlanesDefect::none;
 }
@@ -502,14 +558,18 @@ std::span<const std::byte> shipped_light_plane_store(std::string_view name) noex
     // generated from assets/light_planes at build time
     // (cmake/embed_theme_bakes.cmake), by name.
     for (const gui_forms::detail::ShippedThemeBake& store : gui_forms::detail::program_theme_bakes().light_planes) {
-        if (store.name == name) return std::as_bytes(store.bytes);
+        if (store.name == name) {
+            return std::as_bytes(store.bytes);
+        }
     }
     return {};
 }
 
 LampColour jewel_filter(LampColour colour) noexcept {
     const double largest = std::max({colour.red, colour.green, colour.blue});
-    if (!(largest > 0.0) || !std::isfinite(largest)) return LampColour{1.0, 1.0, 1.0};
+    if (!(largest > 0.0) || !std::isfinite(largest)) {
+        return LampColour{1.0, 1.0, 1.0};
+    }
     constexpr double share = 0.6;
     const LampColour filter{(1.0 - share) + share * clamped_unit(colour.red / largest),
                             (1.0 - share) + share * clamped_unit(colour.green / largest),
@@ -520,21 +580,35 @@ LampColour jewel_filter(LampColour colour) noexcept {
 std::size_t composite_light_planes(const LightPlanes& up, const LightPlanes& down, std::span<const LampDrive> drives,
                                    const LightComposite& settings, LightPlaneRect rect,
                                    const PartRasterView& destination) noexcept {
-    if (rect.width <= 0 || rect.height <= 0) return 0U;
+    if (rect.width <= 0 || rect.height <= 0) {
+        return 0U;
+    }
     // The destination is a caller's view (A-gf-core-05-F4): its shape is
     // checked against its buffer before any write, and a rectangle whose
     // far edge overflows is refused. With the sums in range, x - rect.x and
     // y - rect.y below stay in [0, width) and [0, height).
-    if (validate_raster_view(destination) != RasterViewDefect::none) return 0U;
-    if (rect.x > std::numeric_limits<std::int64_t>::max() - rect.width) return 0U;
-    if (rect.y > std::numeric_limits<std::int64_t>::max() - rect.height) return 0U;
-    if (!same_shape(up, down) || !complete(up) || !complete(down)) return 0U;
-    if (drives.size() < up.lamp_count) return 0U;
+    if (validate_raster_view(destination) != RasterViewDefect::none) {
+        return 0U;
+    }
+    if (rect.x > std::numeric_limits<std::int64_t>::max() - rect.width) {
+        return 0U;
+    }
+    if (rect.y > std::numeric_limits<std::int64_t>::max() - rect.height) {
+        return 0U;
+    }
+    if (!same_shape(up, down) || !complete(up) || !complete(down)) {
+        return 0U;
+    }
+    if (drives.size() < up.lamp_count) {
+        return 0U;
+    }
     const std::int64_t x0 = std::max<std::int64_t>(rect.x, 0);
     const std::int64_t y0 = std::max<std::int64_t>(rect.y, 0);
     const std::int64_t x1 = std::min<std::int64_t>(rect.x + rect.width, destination.extent.width);
     const std::int64_t y1 = std::min<std::int64_t>(rect.y + rect.height, destination.extent.height);
-    if (x1 <= x0 || y1 <= y0) return 0U;
+    if (x1 <= x0 || y1 <= y0) {
+        return 0U;
+    }
     if (settings.shape != LightShape::whole) {
         composite_dot(up, drives, settings, rect, destination, x0, y0, x1, y1);
         const std::size_t dotted = static_cast<std::size_t>(x1 - x0) * static_cast<std::size_t>(y1 - y0);
@@ -552,7 +626,9 @@ std::size_t composite_light_planes(const LightPlanes& up, const LightPlanes& dow
         for (std::int64_t x = x0; x < x1; ++x) {
             const Tap column = tap_at(x - rect.x, rect.width, up.width);
             Light light = sample(up, column, row, drives, settings.room, settings.filter);
-            if (pressed) light = mix(light, sample(down, column, row, drives, settings.room, settings.filter), press);
+            if (pressed) {
+                light = mix(light, sample(down, column, row, drives, settings.room, settings.filter), press);
+            }
             const double cover = light.coverage < 0.0 ? 0.0 : (light.coverage > 1.0 ? 1.0 : light.coverage);
             const double inverse = cover > 1e-6 ? 1.0 / cover : 0.0;
             const double red = 1.0 - stxlib::math::exp(-(light.red * inverse) * exposure);
@@ -572,15 +648,21 @@ std::size_t composite_light_planes(const LightPlanes& up, const LightPlanes& dow
 }
 
 double lamp_power(bool on, double seconds, bool reduced_motion) noexcept {
-    if (!on) return 0.0;
-    if (reduced_motion || !(seconds < lamp_strike_seconds)) return 1.0;
+    if (!on) {
+        return 0.0;
+    }
+    if (reduced_motion || !(seconds < lamp_strike_seconds)) {
+        return 1.0;
+    }
     const double since = seconds < 0.0 ? 0.0 : seconds;
     const double power = lamp_strike_start + (1.0 - lamp_strike_start) * (since / lamp_strike_seconds);
     return power;
 }
 
 double key_press_mix(double from, double to, double seconds, bool reduced_motion) noexcept {
-    if (reduced_motion || !(seconds < key_press_seconds)) return to;
+    if (reduced_motion || !(seconds < key_press_seconds)) {
+        return to;
+    }
     const double u = seconds < 0.0 ? 0.0 : seconds / key_press_seconds;
     const double eased = 1.0 - (1.0 - u) * (1.0 - u);
     const double mixed = from + (to - from) * eased;
@@ -612,14 +694,20 @@ double fault_unit(std::uint32_t seed, std::uint64_t slot, std::uint32_t draw) no
 // began; 1 before it, after it, and for a slot with no event.
 double fault_event(std::uint32_t seed, std::uint64_t slot, double seconds) noexcept {
     const double kind = fault_unit(seed, slot, 0U);
-    if (kind < 0.40) return 1.0;
+    if (kind < 0.40) {
+        return 1.0;
+    }
     const bool dropout = kind < 0.75;
     const double start = static_cast<double>(slot) * lamp_fault_slot_seconds +
                          lamp_fault_latest_start * fault_unit(seed, slot, 1U);
-    if (seconds < start) return 1.0;
+    if (seconds < start) {
+        return 1.0;
+    }
     const double low = dropout ? 0.03 + 0.07 * fault_unit(seed, slot, 2U) : 0.35 + 0.25 * fault_unit(seed, slot, 2U);
     const double hold = dropout ? 0.05 + 0.13 * fault_unit(seed, slot, 3U) : 0.03 + 0.05 * fault_unit(seed, slot, 3U);
-    if (seconds < start + hold) return low;
+    if (seconds < start + hold) {
+        return low;
+    }
     const double constant = dropout ? 0.03 + 0.12 * fault_unit(seed, slot, 4U) : 0.02 + 0.04 * fault_unit(seed, slot, 4U);
     const double caught = dropout ? 0.40 + 0.40 * fault_unit(seed, slot, 5U) : low;
     const double since = seconds - (start + hold);
@@ -630,10 +718,14 @@ double fault_event(std::uint32_t seed, std::uint64_t slot, double seconds) noexc
 } // namespace
 
 double lamp_fault_flicker(double seconds, std::uint32_t seed, bool reduced_motion) noexcept {
-    if (reduced_motion || !std::isfinite(seconds) || !(seconds > 0.0)) return 1.0;
+    if (reduced_motion || !std::isfinite(seconds) || !(seconds > 0.0)) {
+        return 1.0;
+    }
     // Past 10^15 seconds (some 30 million years) the slot index nears the
     // doubles' whole-number limit; a fault that old stays lit.
-    if (!(seconds < 1.0e15)) return 1.0;
+    if (!(seconds < 1.0e15)) {
+        return 1.0;
+    }
     const std::uint64_t slot = static_cast<std::uint64_t>(seconds / lamp_fault_slot_seconds);
     const double here = fault_event(seed, slot, seconds);
     const double before = slot > 0U ? fault_event(seed, slot - 1U, seconds) : 1.0;
@@ -649,11 +741,15 @@ LampGlint sparkle_glint(std::uint32_t seed, std::uint32_t stream, std::uint64_t 
                         double seconds) noexcept {
     const std::uint32_t stream_seed = seed ^ (0x51ed27a5U * (stream + 1U));
     LampGlint none{};
-    if (fault_unit(stream_seed, slot, 10U) >= 0.55) return none;
+    if (fault_unit(stream_seed, slot, 10U) >= 0.55) {
+        return none;
+    }
     const double room = lamp_sparkle_slot_seconds - lamp_sparkle_glint_seconds;
     const double start = slot_start + room * fault_unit(stream_seed, slot, 11U);
     const double into = seconds - start;
-    if (!(into > 0.0 && into < lamp_sparkle_glint_seconds)) return none;
+    if (!(into > 0.0 && into < lamp_sparkle_glint_seconds)) {
+        return none;
+    }
     double swell = 0.0;
     double swell_cosine = 0.0;
     stxlib::math::sincos(3.141592653589793 * into / lamp_sparkle_glint_seconds, swell, swell_cosine);
@@ -674,7 +770,9 @@ bool same_lamp_glints(const LampGlints& left, const LampGlints& right) noexcept 
     for (std::size_t index = 0U; index < left.size(); ++index) {
         const bool same = left[index].x == right[index].x && left[index].y == right[index].y &&
                           left[index].strength == right[index].strength;
-        if (!same) return false;
+        if (!same) {
+            return false;
+        }
     }
     return true;
 }
@@ -682,13 +780,17 @@ bool same_lamp_glints(const LampGlints& left, const LampGlints& right) noexcept 
 LampGlints lamp_sparkle_glints(std::uint32_t seed, double seconds) noexcept {
     LampGlints glints{};
     // As old a sparkle as a fault (lamp_fault_flicker) stays steady.
-    if (!std::isfinite(seconds) || !(seconds > 0.0) || !(seconds < 1.0e15)) return glints;
+    if (!std::isfinite(seconds) || !(seconds > 0.0) || !(seconds < 1.0e15)) {
+        return glints;
+    }
     for (std::uint32_t stream = 0U; stream < static_cast<std::uint32_t>(lamp_sparkle_streams); ++stream) {
         // Each later stream's slots begin a share of a slot later.
         const double offset = lamp_sparkle_slot_seconds * static_cast<double>(stream) /
                               static_cast<double>(lamp_sparkle_streams);
         const double shifted = seconds - offset;
-        if (shifted < 0.0) continue;
+        if (shifted < 0.0) {
+            continue;
+        }
         const std::uint64_t slot = static_cast<std::uint64_t>(shifted / lamp_sparkle_slot_seconds);
         const double slot_start = offset + static_cast<double>(slot) * lamp_sparkle_slot_seconds;
         glints[stream] = sparkle_glint(seed, stream, slot, slot_start, seconds);
@@ -707,7 +809,9 @@ bool key_press_settled(double seconds) noexcept {
 }
 
 double lamp_cooling_power(double from, double seconds, bool reduced_motion) noexcept {
-    if (reduced_motion || !(seconds < lamp_cool_seconds) || !(from > 0.0)) return 0.0;
+    if (reduced_motion || !(seconds < lamp_cool_seconds) || !(from > 0.0)) {
+        return 0.0;
+    }
     const double u = seconds < 0.0 ? 0.0 : seconds / lamp_cool_seconds;
     const double left = 1.0 - u;
     const double power = from * left * left;
@@ -750,7 +854,9 @@ std::shared_ptr<const PartRaster> LightPlaneRaster::composite(const std::shared_
     const bool kept = raster_ && planes_ == planes && down_ == pressed && same_drive(drive_, drive) &&
                       same_settings(settings_, settings) && (*raster_).extent() == extent &&
                       (*raster_).scale() == scale;
-    if (kept) return raster_;
+    if (kept) {
+        return raster_;
+    }
     const std::shared_ptr<PartRaster> made = PartRaster::create(extent, scale);
     if (!made) {
         release();
@@ -778,10 +884,14 @@ void LightPlaneRaster::release() noexcept {
 }
 
 bool light_plane_name_valid(std::string_view name) noexcept {
-    if (name.empty() || name.size() > 64U) return false;
+    if (name.empty() || name.size() > 64U) {
+        return false;
+    }
     for (const char c : name) {
         const bool allowed = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
-        if (!allowed) return false;
+        if (!allowed) {
+            return false;
+        }
     }
     return true;
 }
@@ -795,7 +905,9 @@ namespace {
 bool read_file(const std::filesystem::path& path, std::vector<char>& text) {
     const stxlib::OperationResult<stxlib::Buffer<stxlib::Byte>> read =
         platform::read_whole_file(path, std::numeric_limits<std::size_t>::max());
-    if (read.failed()) return false;
+    if (read.failed()) {
+        return false;
+    }
     const stxlib::View<stxlib::Byte> bytes = (*read.value()).view();
     const char* const first = stxlib::byte_view<const char>(bytes.data());
     text.assign(first, first + bytes.count());
@@ -805,9 +917,13 @@ bool read_file(const std::filesystem::path& path, std::vector<char>& text) {
 } // namespace
 
 std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) {
-    if (!light_plane_name_valid(name)) return nullptr;
+    if (!light_plane_name_valid(name)) {
+        return nullptr;
+    }
     for (const CachedBake& bake : bakes_) {
-        if (bake.name == name) return bake.planes;
+        if (bake.name == name) {
+            return bake.planes;
+        }
     }
     CachedBake bake{};
     bake.name = std::string(name);
@@ -825,11 +941,14 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
         const std::span<const std::byte> shipped = shipped_light_plane_store(name);
         // A shipped store this program's build left out fails fast in a
         // debug build and is reported once in a release build (theme_bakes.hpp).
-        if (shipped.empty() && gui_forms::detail::theme_bake_left_out(name))
+        if (shipped.empty() && gui_forms::detail::theme_bake_left_out(name)) {
             gui_forms::detail::report_left_out_theme_bake(name);
+        }
         bake.defect = shipped.empty() ? LightPlanesDefect::unreadable : read_light_plane_store(shipped, *planes);
     }
-    if (bake.defect == LightPlanesDefect::none) bake.planes = std::move(planes);
+    if (bake.defect == LightPlanesDefect::none) {
+        bake.planes = std::move(planes);
+    }
     std::shared_ptr<const LightPlanes> lent = bake.planes;
     bakes_.push_back(std::move(bake));
     return lent;
@@ -837,7 +956,9 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
 
 LightPlanesDefect LightPlaneCache::defect(std::string_view name) const noexcept {
     for (const CachedBake& bake : bakes_) {
-        if (bake.name == name) return bake.defect;
+        if (bake.name == name) {
+            return bake.defect;
+        }
     }
     return LightPlanesDefect::none;
 }

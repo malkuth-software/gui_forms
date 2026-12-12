@@ -123,11 +123,15 @@ using BuildFrames = std::array<BuildFrame, maximum_control_tree_depth>;
         }
         const StaticNode& child = (*frame.node).children[frame.next_child];
         ++frame.next_child;
-        if (child.children.empty()) continue;
+        if (child.children.empty()) {
+            continue;
+        }
         // The child is at level depth + 1, so its children would be at
         // depth + 2: refused past the limit. Within it, the child's frame
         // index, depth, is at most maximum_control_tree_depth - 2.
-        if (depth + 2U > maximum_control_tree_depth) return false;
+        if (depth + 2U > maximum_control_tree_depth) {
+            return false;
+        }
         frames[depth] = BuildFrame{&child, nullptr, 0U};
         ++depth;
     }
@@ -165,7 +169,9 @@ Control::Ptr build_static_tree(const StaticNode& node, const ControlFactory& fac
         // The parent's list owns the child from here; the frame observes it.
         Control* const made = child.get();
         (*frame.control).add_child(std::move(child));
-        if (child_node.children.empty()) continue;
+        if (child_node.children.empty()) {
+            continue;
+        }
         frames[depth] = BuildFrame{&child_node, made, 0U};
         ++depth;
     }

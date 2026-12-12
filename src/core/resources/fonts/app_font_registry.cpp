@@ -57,7 +57,9 @@ struct AppFontBytes final {
 void retire_typefaces(const AppFontBytes& block) noexcept {
     for (std::size_t index = 0U; index < block.count; ++index) {
         const std::unique_ptr<detail::ProgramTypeface>& typeface = block.typefaces[index];
-        if (typeface) (*typeface).retire();
+        if (typeface) {
+            (*typeface).retire();
+        }
     }
 }
 
@@ -113,10 +115,14 @@ constinit AppFontCounters app_font_counters_storage{};
 
 // The entry index of `family` if a load gave its number, or maximum_app_font_families.
 [[nodiscard]] std::size_t given_index(FontFamilyId family) noexcept {
-    if (!app_font_family_number(family)) return maximum_app_font_families;
+    if (!app_font_family_number(family)) {
+        return maximum_app_font_families;
+    }
     const std::size_t index = static_cast<std::size_t>(family.value) - minimum_app_font_family;
     const std::size_t given = app_font_table().given.load(std::memory_order_acquire);
-    if (index >= given) return maximum_app_font_families;
+    if (index >= given) {
+        return maximum_app_font_families;
+    }
     return index;
 }
 
@@ -134,11 +140,17 @@ constinit AppFontCounters app_font_counters_storage{};
 // Whether `name` may name a family: 1 to maximum_app_font_name_bytes bytes, none a control
 // character, quote, comma or semicolon.
 [[nodiscard]] bool admissible_name(std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_app_font_name_bytes) return false;
+    if (name.empty() || name.size() > maximum_app_font_name_bytes) {
+        return false;
+    }
     for (const char character : name) {
         const unsigned char byte = static_cast<unsigned char>(character);
-        if (byte < 0x20U || byte == 0x7FU) return false;
-        if (character == '"' || character == '\'' || character == ',' || character == ';') return false;
+        if (byte < 0x20U || byte == 0x7FU) {
+            return false;
+        }
+        if (character == '"' || character == '\'' || character == ',' || character == ';') {
+            return false;
+        }
     }
     return true;
 }
@@ -166,7 +178,9 @@ constinit AppFontCounters app_font_counters_storage{};
 // Unloads the family numbered `family`; what AppFontFamily::unload and its destructor do.
 AppFontUnload unload_app_font_family(FontFamilyId family) noexcept {
     const std::size_t index = given_index(family);
-    if (index == maximum_app_font_families) return AppFontUnload::not_loaded;
+    if (index == maximum_app_font_families) {
+        return AppFontUnload::not_loaded;
+    }
     AppFontTable& table = app_font_table();
     // Declared before the lock so the bytes, when this was their last reference, are freed after
     // it is released.
@@ -175,9 +189,13 @@ AppFontUnload unload_app_font_family(FontFamilyId family) noexcept {
     {
         const stxlib::ScopedLock lock(app_font_registration());
         AppFontEntry& entry = table.entries[index];
-        if (!holds_name(entry.state.load(std::memory_order_relaxed))) return result;
+        if (!holds_name(entry.state.load(std::memory_order_relaxed))) {
+            return result;
+        }
         held = std::move(entry.bytes);
-        if (held) retire_typefaces(*held);
+        if (held) {
+            retire_typefaces(*held);
+        }
         entry.unloaded = held;
         const bool shared = held.use_count() > 1;
         result = shared ? AppFontUnload::deferred : AppFontUnload::released;
@@ -185,17 +203,25 @@ AppFontUnload unload_app_font_family(FontFamilyId family) noexcept {
         entry.state.store(state, std::memory_order_release);
     }
     AppFontCounters& counters = app_font_counters();
-    if (result == AppFontUnload::deferred) counters.unloads_deferred.fetch_add(1U, std::memory_order_relaxed);
-    if (result == AppFontUnload::released) counters.unloads_released.fetch_add(1U, std::memory_order_relaxed);
+    if (result == AppFontUnload::deferred) {
+        counters.unloads_deferred.fetch_add(1U, std::memory_order_relaxed);
+    }
+    if (result == AppFontUnload::released) {
+        counters.unloads_released.fetch_add(1U, std::memory_order_relaxed);
+    }
     return result;
 }
 
 // Logs the first refusal of `family` in the interface context.
 void log_refused_use(FontFamilyId family) noexcept {
     const std::size_t index = given_index(family);
-    if (index == maximum_app_font_families) return;
+    if (index == maximum_app_font_families) {
+        return;
+    }
     AppFontEntry& entry = app_font_table().entries[index];
-    if (entry.refusal_logged.exchange(true, std::memory_order_relaxed)) return;
+    if (entry.refusal_logged.exchange(true, std::memory_order_relaxed)) {
+        return;
+    }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-app-font=refused_use|family:%u|an application font family draws only inside "
@@ -207,16 +233,26 @@ void log_refused_use(FontFamilyId family) noexcept {
 } // namespace
 
 AppFontLoad load_app_font_family(std::string_view name, std::span<const AppFontFace> faces) {
-    if (faces.empty()) return refused_load(AppFontStatus::no_faces);
-    if (faces.size() > maximum_app_font_faces) return refused_load(AppFontStatus::too_many_faces);
-    if (!admissible_name(name)) return refused_load(AppFontStatus::name_invalid);
+    if (faces.empty()) {
+        return refused_load(AppFontStatus::no_faces);
+    }
+    if (faces.size() > maximum_app_font_faces) {
+        return refused_load(AppFontStatus::too_many_faces);
+    }
+    if (!admissible_name(name)) {
+        return refused_load(AppFontStatus::name_invalid);
+    }
     if (font_family_named(name) != nullptr || generic_font_family(name) != nullptr) {
         return refused_load(AppFontStatus::name_taken);
     }
     for (std::size_t index = 0U; index < faces.size(); ++index) {
         const AppFontFace& face = faces[index];
-        if (face.weight < 1U || face.weight > 1000U) return refused_load(AppFontStatus::weight_invalid, index);
-        if (face.bytes == nullptr) return refused_load(AppFontStatus::empty, index);
+        if (face.weight < 1U || face.weight > 1000U) {
+            return refused_load(AppFontStatus::weight_invalid, index);
+        }
+        if (face.bytes == nullptr) {
+            return refused_load(AppFontStatus::empty, index);
+        }
         const std::span<const std::byte> bytes((*face.bytes).data(), (*face.bytes).size());
         const AppFontValidation validation = validate_app_font(bytes);
         if (validation.status != AppFontStatus::loaded) {
@@ -227,13 +263,17 @@ AppFontLoad load_app_font_family(std::string_view name, std::span<const AppFontF
     // opened over them and registered while the block lives; a block whose load is then refused
     // takes its registrations with it.
     std::shared_ptr<AppFontBytes> block = gui_forms::detail::make_library_shared<AppFontBytes>();
-    for (std::size_t index = 0U; index < faces.size(); ++index) (*block).faces[index] = faces[index];
+    for (std::size_t index = 0U; index < faces.size(); ++index) {
+        (*block).faces[index] = faces[index];
+    }
     (*block).count = faces.size();
     const std::shared_ptr<const void> owner = block;
     for (std::size_t index = 0U; index < faces.size(); ++index) {
         const std::span<const std::byte> bytes((*faces[index].bytes).data(), (*faces[index].bytes).size());
         std::unique_ptr<detail::ProgramTypeface> typeface = detail::open_program_typeface(bytes, 0U);
-        if (!typeface) continue;
+        if (!typeface) {
+            continue;
+        }
         const detail::ProgramTypeface& registered = *typeface;
         (*block).typefaces[index] = std::move(typeface);
         static_cast<void>(detail::register_program_typeface(bytes, 0U, owner, registered));
@@ -251,7 +291,9 @@ AppFontLoad load_app_font_family(std::string_view name, std::span<const AppFontF
         }
         if (given == maximum_app_font_families) return refused_load(AppFontStatus::capacity_exhausted);
         AppFontEntry& entry = table.entries[given];
-        for (std::size_t index = 0U; index < name.size(); ++index) entry.name[index] = name[index];
+        for (std::size_t index = 0U; index < name.size(); ++index) {
+            entry.name[index] = name[index];
+        }
         entry.name_length = name.size();
         entry.bytes = std::move(block);
         entry.state.store(AppFontState::live, std::memory_order_release);
@@ -265,7 +307,9 @@ AppFontLoad load_app_font_family(std::string_view name, std::span<const AppFontF
 }
 
 AppFontFamily::~AppFontFamily() {
-    if (id_.value != 0U) static_cast<void>(unload_app_font_family(id_));
+    if (id_.value != 0U) {
+        static_cast<void>(unload_app_font_family(id_));
+    }
 }
 
 AppFontFamily::AppFontFamily(AppFontFamily&& other) noexcept : id_(other.id_) {
@@ -273,8 +317,12 @@ AppFontFamily::AppFontFamily(AppFontFamily&& other) noexcept : id_(other.id_) {
 }
 
 AppFontFamily& AppFontFamily::operator=(AppFontFamily&& other) noexcept {
-    if (this == &other) return *this;
-    if (id_.value != 0U) static_cast<void>(unload_app_font_family(id_));
+    if (this == &other) {
+        return *this;
+    }
+    if (id_.value != 0U) {
+        static_cast<void>(unload_app_font_family(id_));
+    }
     id_ = other.id_;
     other.id_ = FontFamilyId{};
     return *this;
@@ -283,38 +331,56 @@ AppFontFamily& AppFontFamily::operator=(AppFontFamily&& other) noexcept {
 AppFontUnload AppFontFamily::unload() noexcept {
     const FontFamilyId family = id_;
     id_ = FontFamilyId{};
-    if (family.value == 0U) return AppFontUnload::not_loaded;
+    if (family.value == 0U) {
+        return AppFontUnload::not_loaded;
+    }
     const AppFontUnload result = unload_app_font_family(family);
     return result;
 }
 
 AppFontState app_font_family_state(FontFamilyId family) noexcept {
     const std::size_t index = given_index(family);
-    if (index == maximum_app_font_families) return AppFontState::absent;
+    if (index == maximum_app_font_families) {
+        return AppFontState::absent;
+    }
     AppFontTable& table = app_font_table();
     AppFontEntry& entry = table.entries[index];
     const AppFontState state = entry.state.load(std::memory_order_acquire);
-    if (state != AppFontState::unloading) return state;
+    if (state != AppFontState::unloading) {
+        return state;
+    }
     // An unloading family becomes released once the last engine's reference is gone.
     const stxlib::ScopedLock lock(app_font_registration());
-    if (!entry.unloaded.expired()) return AppFontState::unloading;
+    if (!entry.unloaded.expired()) {
+        return AppFontState::unloading;
+    }
     entry.state.store(AppFontState::released, std::memory_order_release);
     return AppFontState::released;
 }
 
 bool font_family_drawable(FontFamilyId family) noexcept {
-    if (family.value == 0U) return false;
-    if (!app_font_family_number(family)) return font_family_record(family) != nullptr;
+    if (family.value == 0U) {
+        return false;
+    }
+    if (!app_font_family_number(family)) {
+        return font_family_record(family) != nullptr;
+    }
     const std::size_t index = given_index(family);
-    if (index == maximum_app_font_families) return false;
+    if (index == maximum_app_font_families) {
+        return false;
+    }
     const AppFontState state = app_font_table().entries[index].state.load(std::memory_order_acquire);
     const bool drawable = state == AppFontState::live;
     return drawable;
 }
 
 bool known_font_family(FontFamilyId family) noexcept {
-    if (family.value == 0U) return true;
-    if (!app_font_family_number(family)) return font_family_record(family) != nullptr;
+    if (family.value == 0U) {
+        return true;
+    }
+    if (!app_font_family_number(family)) {
+        return font_family_record(family) != nullptr;
+    }
     const bool known = given_index(family) != maximum_app_font_families;
     return known;
 }
@@ -326,8 +392,12 @@ FontFamilyId app_font_family_named(std::string_view name) {
     const std::size_t given = table.given.load(std::memory_order_relaxed);
     for (std::size_t index = 0U; index < given; ++index) {
         const AppFontEntry& entry = table.entries[index];
-        if (entry.state.load(std::memory_order_relaxed) != AppFontState::live) continue;
-        if (!same_font_family_name(entry_name(entry), name)) continue;
+        if (entry.state.load(std::memory_order_relaxed) != AppFontState::live) {
+            continue;
+        }
+        if (!same_font_family_name(entry_name(entry), name)) {
+            continue;
+        }
         result.value = static_cast<std::uint16_t>(minimum_app_font_family + index);
         break;
     }
@@ -336,12 +406,16 @@ FontFamilyId app_font_family_named(std::string_view name) {
 
 void quarantine_app_font_family(FontFamilyId family, AppFontQuarantine reason) noexcept {
     const std::size_t index = given_index(family);
-    if (index == maximum_app_font_families) return;
+    if (index == maximum_app_font_families) {
+        return;
+    }
     AppFontEntry& entry = app_font_table().entries[index];
     AppFontState expected = AppFontState::live;
     const bool quarantined = entry.state.compare_exchange_strong(expected, AppFontState::quarantined,
                                                                  std::memory_order_acq_rel);
-    if (!quarantined) return;
+    if (!quarantined) {
+        return;
+    }
     app_font_counters().quarantines.fetch_add(1U, std::memory_order_relaxed);
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
@@ -353,14 +427,22 @@ void quarantine_app_font_family(FontFamilyId family, AppFontQuarantine reason) n
 
 std::size_t app_font_family_faces(FontFamilyId family, std::span<AppFontFaceSource> output) {
     const std::size_t index = given_index(family);
-    if (index == maximum_app_font_families) return 0U;
+    if (index == maximum_app_font_families) {
+        return 0U;
+    }
     AppFontTable& table = app_font_table();
     const stxlib::ScopedLock lock(app_font_registration());
     const AppFontEntry& entry = table.entries[index];
-    if (entry.state.load(std::memory_order_relaxed) != AppFontState::live) return 0U;
-    if (entry.bytes == nullptr) return 0U;
+    if (entry.state.load(std::memory_order_relaxed) != AppFontState::live) {
+        return 0U;
+    }
+    if (entry.bytes == nullptr) {
+        return 0U;
+    }
     const AppFontBytes& block = *entry.bytes;
-    if (block.count > output.size()) return 0U;
+    if (block.count > output.size()) {
+        return 0U;
+    }
     const std::shared_ptr<const void> owner = entry.bytes;
     for (std::size_t face_index = 0U; face_index < block.count; ++face_index) {
         const AppFontFace& face = block.faces[face_index];
@@ -374,7 +456,9 @@ std::size_t app_font_family_faces(FontFamilyId family, std::span<AppFontFaceSour
 }
 
 FontSpec admit_font(FontSpec font, FontContext context) noexcept {
-    if (context != FontContext::factory_bundle) return font;
+    if (context != FontContext::factory_bundle) {
+        return font;
+    }
     bool changed = false;
     if (app_font_family_number(font.family)) {
         log_refused_use(font.family);
@@ -385,7 +469,9 @@ FontSpec admit_font(FontSpec font, FontContext context) noexcept {
     bool stack_refused = false;
     for (std::size_t index = 0U; index < stack.count; ++index) {
         const FontFamilyId family = stack.families[index];
-        if (!app_font_family_number(family)) continue;
+        if (!app_font_family_number(family)) {
+            continue;
+        }
         log_refused_use(family);
         stack_refused = true;
     }
@@ -393,7 +479,9 @@ FontSpec admit_font(FontSpec font, FontContext context) noexcept {
         font.stack = FontFamilyStackId{};
         changed = true;
     }
-    if (changed) app_font_counters().refused_uses.fetch_add(1U, std::memory_order_relaxed);
+    if (changed) {
+        app_font_counters().refused_uses.fetch_add(1U, std::memory_order_relaxed);
+    }
     return font;
 }
 

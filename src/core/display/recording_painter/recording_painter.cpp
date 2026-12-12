@@ -26,7 +26,9 @@ namespace {
 // its cache. The memo a renderer keeps in the cache validates its own inputs
 // as well; this keeps a cache from following a different drawing.
 bool same_cached_drawing(const DisplayCommand& previous, const DisplayCommand& recorded) noexcept {
-    if (previous.operation != recorded.operation || !previous.retained_cache) return false;
+    if (previous.operation != recorded.operation || !previous.retained_cache) {
+        return false;
+    }
     if (recorded.operation == DisplayOperation::draw_text_utf8) {
         // Text of any turn (K-2).
         const bool same = previous.text_orientation == recorded.text_orientation &&
@@ -73,7 +75,9 @@ bool same_cached_drawing(const DisplayCommand& previous, const DisplayCommand& r
 // Whether `value` logical units is a whole number of device pixels at
 // `scale` (none when the scale is not known).
 bool whole_device_pixel(const double value, const double scale) noexcept {
-    if (!(scale > 0.0) || !std::isfinite(scale)) return false;
+    if (!(scale > 0.0) || !std::isfinite(scale)) {
+        return false;
+    }
     const double device = value * scale;
     return std::isfinite(device) && std::abs(device - std::round(device)) <= 1.0e-6;
 }
@@ -96,7 +100,9 @@ void RecordingPainter::inherit_caches(std::shared_ptr<const DisplayChunk> previo
     state_.part_image_ordinal = 0U;
     state_.call_material_ordinal = 0U;
     state_.previous = std::move(previous);
-    if (!state_.previous) return;
+    if (!state_.previous) {
+        return;
+    }
     const DisplayCommandList& commands = (*state_.previous).commands();
     for (std::size_t index = 0; index < commands.size(); ++index) {
         const DisplayCommand& command = commands[index];
@@ -117,7 +123,9 @@ void RecordingPainter::inherit_caches(std::shared_ptr<const DisplayChunk> previo
             // Every material, as before K-2 (the bakes pair by it); one kept
             // as a call (no raster) is also a call material.
             buffers_.previous_materials.push_back(index);
-            if (!command.part_raster) buffers_.previous_call_materials.push_back(index);
+            if (!command.part_raster) {
+                buffers_.previous_call_materials.push_back(index);
+            }
         } else if (operation == DisplayOperation::draw_part_raster ||
                    operation == DisplayOperation::draw_part_raster_scaled) {
             buffers_.previous_part_images.push_back(index);
@@ -130,9 +138,13 @@ std::shared_ptr<RetainedDrawCache> RecordingPainter::inherited_cache(
     std::size_t& ordinal) const {
     const std::size_t at = ordinal;
     ++ordinal;
-    if (!state_.previous || at >= previous_indices.size()) return {};
+    if (!state_.previous || at >= previous_indices.size()) {
+        return {};
+    }
     const DisplayCommand& previous = (*state_.previous).commands()[previous_indices[at]];
-    if (!same_cached_drawing(previous, recorded)) return {};
+    if (!same_cached_drawing(previous, recorded)) {
+        return {};
+    }
     return previous.retained_cache;
 }
 
@@ -142,7 +154,9 @@ void RecordingPainter::give_cache(DisplayCommand& command, const std::vector<std
     // ones after it pair with the previous chunk's in order (K-2).
     const std::shared_ptr<RetainedDrawCache> inherited = inherited_cache(command, previous_indices, ordinal);
     command.retained_cache = caller ? caller : inherited;
-    if (!command.retained_cache) command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    if (!command.retained_cache) {
+        command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    }
 }
 
 PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextLayout& layout,
@@ -169,7 +183,9 @@ PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextL
         } catch (const std::bad_alloc&) { result.status = PreparedTextStatus::resource_failure; }
     }
     // A caller ignoring refusal cannot publish an incomplete candidate chunk.
-    if (!state_.prepared_failure) state_.prepared_failure = result.status;
+    if (!state_.prepared_failure) {
+        state_.prepared_failure = result.status;
+    }
     return result;
 }
 
@@ -213,8 +229,12 @@ void RecordingPainter::note_clip(const Rect rect) noexcept {
 }
 
 bool RecordingPainter::inside_clips(const Rect rect) const noexcept {
-    if (state_.clip.unknown || state_.transform_depth > 0U) return false;
-    if (!state_.clip.set) return true;
+    if (state_.clip.unknown || state_.transform_depth > 0U) {
+        return false;
+    }
+    if (!state_.clip.set) {
+        return true;
+    }
     const Rect placed{rect.x + state_.origin.x, rect.y + state_.origin.y, rect.width, rect.height};
     const bool inside = placed.x >= state_.clip.bounds.x && placed.y >= state_.clip.bounds.y &&
                         placed.x + placed.width <= state_.clip.bounds.x + state_.clip.bounds.width &&
@@ -237,7 +257,9 @@ void RecordingPainter::translate(Point offset) {
 }
 
 void RecordingPainter::clip_rect(Rect rect) {
-    if (state_.save_depth == 0U) state_.clipped = true;
+    if (state_.save_depth == 0U) {
+        state_.clipped = true;
+    }
     note_clip(rect);
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rect;
@@ -247,7 +269,9 @@ void RecordingPainter::clip_rect(Rect rect) {
 }
 
 void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
-    if (state_.save_depth == 0U) state_.clipped = true;
+    if (state_.save_depth == 0U) {
+        state_.clipped = true;
+    }
     note_clip(rect);
     state_.clip.shaped = true;
     DisplayCommand command;
@@ -259,7 +283,9 @@ void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
 }
 
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
-    if (state_.save_depth == 0U) state_.clipped = true;
+    if (state_.save_depth == 0U) {
+        state_.clipped = true;
+    }
     note_clip(rect);
     state_.clip.shaped = true;
     DisplayCommand command;
@@ -416,7 +442,9 @@ void RecordingPainter::draw_box_shadow(Rect rect, double corner_radius,
     command.secondary_scalar = blur_radius;
     command.tertiary_scalar = spread;
     command.retained_cache = inherited_cache(command, buffers_.previous_shadows, state_.shadow_ordinal);
-    if (!command.retained_cache) command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    if (!command.retained_cache) {
+        command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    }
     commands_.push_back(std::move(command));
 }
 
@@ -436,8 +464,12 @@ void RecordingPainter::draw_retained_box_shadow(
     // ones after it pair with the previous chunk's in order.
     const std::shared_ptr<RetainedDrawCache> inherited =
         inherited_cache(command, buffers_.previous_shadows, state_.shadow_ordinal);
-    if (!command.retained_cache) command.retained_cache = inherited;
-    if (!command.retained_cache) command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    if (!command.retained_cache) {
+        command.retained_cache = inherited;
+    }
+    if (!command.retained_cache) {
+        command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    }
     commands_.push_back(std::move(command));
 }
 
@@ -512,7 +544,9 @@ void RecordingPainter::fill_path(PaintPathView path, Color color, PolygonFillRul
 }
 
 void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
-    if (state_.save_depth == 0U) state_.clipped = true;
+    if (state_.save_depth == 0U) {
+        state_.clipped = true;
+    }
     std::shared_ptr<DisplayMarks> marks;
     DisplayCommand command = marks_command(DisplayOperation::clip_path, marks);
     (*marks).path_verbs.assign(path.verbs.begin(), path.verbs.end());
@@ -559,7 +593,9 @@ void RecordingPainter::clip_shared_path(const SharedPaintPath& path, PolygonFill
         clip_path(path.path, rule);
         return;
     }
-    if (state_.save_depth == 0U) state_.clipped = true;
+    if (state_.save_depth == 0U) {
+        state_.clipped = true;
+    }
     std::shared_ptr<DisplayMarks> marks;
     DisplayCommand command = marks_command(DisplayOperation::clip_path, marks);
     (*marks).shared_path_owner = path.owner;
@@ -594,15 +630,21 @@ void RecordingPainter::fill_prepared_gradient(const PreparedGradientFill& fill) 
     if (fill.kind == PreparedGradientKind::focal) {
         // Recorded as the focal call, with the focal radius beside it: the
         // base implementation would draw a focal circle as rings.
-        if (!std::isfinite(fill.focus_radius) || fill.focus_radius < 0.0) return;
+        if (!std::isfinite(fill.focus_radius) || fill.focus_radius < 0.0) {
+            return;
+        }
         fill_focal_radial_gradient(fill.rect, fill.start, fill.radii, fill.focus, fill.stops, fill.spread);
-        if (commands_.size() != before + 1U) return;
+        if (commands_.size() != before + 1U) {
+            return;
+        }
         commands_.back().tertiary_scalar = fill.focus_radius;
     } else {
         Painter::fill_prepared_gradient(fill);
     }
     // The stops' call recorded one command: the ramp goes with it.
-    if (commands_.size() != before + 1U || !valid_prepared_gradient_ramp(fill.ramp)) return;
+    if (commands_.size() != before + 1U || !valid_prepared_gradient_ramp(fill.ramp)) {
+        return;
+    }
     DisplayCommand& recorded = commands_.back();
     recorded.ramp_owner = fill.ramp.owner;
     recorded.ramp_offsets = fill.ramp.offsets;
@@ -626,7 +668,9 @@ void RecordingPainter::fill_rects(std::span<const Rect> rects, Color color) {
     command.color = color;
     command.marks = std::move(marks);
     commands_.push_back(std::move(command));
-    for (const Rect rect : rects) note_opaque_fill(rect, color);
+    for (const Rect rect : rects) {
+        note_opaque_fill(rect, color);
+    }
 }
 
 void RecordingPainter::fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors) {
@@ -733,7 +777,9 @@ void RecordingPainter::draw_text_utf8(Point origin,
     command.font = font;
     command.text.assign(text);
     command.retained_cache = inherited_cache(command, buffers_.previous_text, state_.text_ordinal);
-    if (!command.retained_cache) command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    if (!command.retained_cache) {
+        command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    }
     commands_.push_back(std::move(command));
 }
 
@@ -751,8 +797,12 @@ void RecordingPainter::draw_retained_text_utf8(
     // counts this run.
     const std::shared_ptr<RetainedDrawCache> inherited =
         inherited_cache(command, buffers_.previous_text, state_.text_ordinal);
-    if (!command.retained_cache) command.retained_cache = inherited;
-    if (!command.retained_cache) command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    if (!command.retained_cache) {
+        command.retained_cache = inherited;
+    }
+    if (!command.retained_cache) {
+        command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
+    }
     commands_.push_back(std::move(command));
 }
 
@@ -776,7 +826,9 @@ void RecordingPainter::draw_turned_text_utf8(const Point origin, const std::stri
 
 void RecordingPainter::draw_rotated_text_utf8(const Point anchor, const std::string_view text, const FontSpec font,
                                               const Color color, const double degrees) {
-    if (!std::isfinite(degrees)) return;
+    if (!std::isfinite(degrees)) {
+        return;
+    }
     if (degrees == 0.0) {
         draw_text_utf8(anchor, text, font, color);
         return;
@@ -806,14 +858,18 @@ ResolvedTextLayout RecordingPainter::resolve_text_layout_utf8(
 
 TextExtent RecordingPainter::measure_text_extent_utf8(
     std::string_view text, FontSpec font) {
-    if (state_.text_metrics == nullptr) return text_extent_of(estimate_text_layout_utf8(text, font));
+    if (state_.text_metrics == nullptr) {
+        return text_extent_of(estimate_text_layout_utf8(text, font));
+    }
     const TextExtent extent = (*state_.text_metrics).measure_text_extent_utf8(text, font);
     return extent;
 }
 
 TextResolutionStatus RecordingPainter::fill_line_break_opportunities_utf8(
     std::string_view text, std::span<LineBreakOpportunity> opportunities) {
-    if (state_.text_metrics == nullptr) return estimate_line_break_opportunities_utf8(text, opportunities);
+    if (state_.text_metrics == nullptr) {
+        return estimate_line_break_opportunities_utf8(text, opportunities);
+    }
     const TextResolutionStatus status =
         (*state_.text_metrics).fill_line_break_opportunities_utf8(text, opportunities);
     return status;
@@ -821,21 +877,31 @@ TextResolutionStatus RecordingPainter::fill_line_break_opportunities_utf8(
 
 TextResolutionStatus RecordingPainter::fill_cluster_advances_utf8(
     std::string_view text, FontSpec font, std::span<double> advances) {
-    if (state_.text_metrics == nullptr) return estimate_cluster_advances_utf8(text, font, advances);
+    if (state_.text_metrics == nullptr) {
+        return estimate_cluster_advances_utf8(text, font, advances);
+    }
     const TextResolutionStatus status = (*state_.text_metrics).fill_cluster_advances_utf8(text, font, advances);
     return status;
 }
 
 bool RecordingPainter::refuses_image(ImageId image) noexcept {
-    if (state_.images == nullptr || image.value == 0U) return false;
-    if ((*state_.images).find(image).present()) return false;
-    if (state_.stale_image_draws == 0U) state_.first_stale_image = image;
+    if (state_.images == nullptr || image.value == 0U) {
+        return false;
+    }
+    if ((*state_.images).find(image).present()) {
+        return false;
+    }
+    if (state_.stale_image_draws == 0U) {
+        state_.first_stale_image = image;
+    }
     state_.stale_image_draws = state_.stale_image_draws + 1U;
     return true;
 }
 
 std::uint64_t RecordingPainter::image_revision_of(const ImageId image) const noexcept {
-    if (state_.images == nullptr || image.value == 0U) return 0U;
+    if (state_.images == nullptr || image.value == 0U) {
+        return 0U;
+    }
     const stxlib::Optional<ImageResourceView> found = (*state_.images).find(image);
     const ImageResourceView* const view = found.value();
     const std::uint64_t revision = view == nullptr ? 0U : (*view).content_hash;
@@ -843,20 +909,26 @@ std::uint64_t RecordingPainter::image_revision_of(const ImageId image) const noe
 }
 
 std::unique_ptr<ShapingWorkspace> RecordingPainter::create_shaping_workspace() {
-    if (state_.text_metrics == nullptr) return nullptr;
+    if (state_.text_metrics == nullptr) {
+        return nullptr;
+    }
     std::unique_ptr<ShapingWorkspace> workspace = (*state_.text_metrics).create_shaping_workspace();
     return workspace;
 }
 
 TextExtent RecordingPainter::shape_in_workspace_utf8(ShapingWorkspace& workspace, std::string_view text,
                                                      FontSpec font) {
-    if (state_.text_metrics == nullptr) return TextMetricsProvider::shape_in_workspace_utf8(workspace, text, font);
+    if (state_.text_metrics == nullptr) {
+        return TextMetricsProvider::shape_in_workspace_utf8(workspace, text, font);
+    }
     const TextExtent extent = (*state_.text_metrics).shape_in_workspace_utf8(workspace, text, font);
     return extent;
 }
 
 void RecordingPainter::draw_image(ImageId image, Rect destination, double opacity) {
-    if (refuses_image(image)) return;
+    if (refuses_image(image)) {
+        return;
+    }
     DisplayCommand command;
     command.operation = DisplayOperation::draw_image;
     command.rect = destination;
@@ -879,7 +951,9 @@ void RecordingPainter::draw_live_surface(std::shared_ptr<LiveSurface> surface,
 
 void RecordingPainter::draw_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin,
                                         double opacity) {
-    if (!raster) return;
+    if (!raster) {
+        return;
+    }
     const DeviceExtent extent = (*raster).extent();
     const double scale = (*raster).scale().value;
     DisplayCommand command;
@@ -900,7 +974,9 @@ void RecordingPainter::adopt_commands(DisplayCommandList& storage) noexcept {
 }
 
 void RecordingPainter::require_prepared_text() const {
-    if (state_.prepared_failure) throw PreparedTextPaintFailure(*state_.prepared_failure);
+    if (state_.prepared_failure) {
+        throw PreparedTextPaintFailure(*state_.prepared_failure);
+    }
 }
 
 void RecordingPainter::release_commands(DisplayCommandList& storage) noexcept {
@@ -966,7 +1042,9 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
     // cache holds the bake the settle makes where it is drawn at another
     // scale (MaterialBakeMemo), kept with the raster it pairs with.
     recorded.retained_cache = cache ? std::move(cache) : gui_forms::detail::make_library_shared<RetainedDrawCache>();
-    if (state_.part_image_ordinal > 0U) --state_.part_image_ordinal;
+    if (state_.part_image_ordinal > 0U) {
+        --state_.part_image_ordinal;
+    }
     recorded.surface_material = std::move(kept);
     recorded.second = Point{box.width, box.height};
     recorded.secondary_scalar = outset;
@@ -976,7 +1054,9 @@ void RecordingPainter::draw_baked_surface_material(Rect bounds,
                                                    const std::shared_ptr<const SurfaceMaterial>& material,
                                                    const std::shared_ptr<const PartRaster>& raster,
                                                    double outset) {
-    if (!material) return;
+    if (!material) {
+        return;
+    }
     if (!raster) {
         draw_surface_material(bounds, *material);
         return;
@@ -997,7 +1077,9 @@ void RecordingPainter::draw_baked_surface_material(Rect bounds,
     draw_part_raster(raster, Point{bounds.x - outset, bounds.y - outset}, 1.0);
     DisplayCommand& recorded = commands_.back();
     recorded.retained_cache = cache ? std::move(cache) : gui_forms::detail::make_library_shared<RetainedDrawCache>();
-    if (state_.part_image_ordinal > 0U) --state_.part_image_ordinal;
+    if (state_.part_image_ordinal > 0U) {
+        --state_.part_image_ordinal;
+    }
     recorded.surface_material = material;
     recorded.second = Point{bounds.width, bounds.height};
     recorded.secondary_scalar = outset;
@@ -1005,7 +1087,9 @@ void RecordingPainter::draw_baked_surface_material(Rect bounds,
 
 void RecordingPainter::draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
                                                double opacity) {
-    if (!raster) return;
+    if (!raster) {
+        return;
+    }
     DisplayCommand command;
     command.operation = DisplayOperation::draw_part_raster_scaled;
     command.part_raster = raster;
@@ -1018,7 +1102,9 @@ void RecordingPainter::draw_part_raster_scaled(const std::shared_ptr<const PartR
 
 void RecordingPainter::draw_image_region(ImageId image, Rect source,
                                           Rect destination, double opacity) {
-    if (refuses_image(image)) return;
+    if (refuses_image(image)) {
+        return;
+    }
     DisplayCommand command;
     command.operation = DisplayOperation::draw_image_region;
     command.first = {source.x, source.y};
@@ -1033,7 +1119,9 @@ void RecordingPainter::draw_image_region(ImageId image, Rect source,
 void RecordingPainter::draw_image_region_sampled(
     ImageId image, Rect source, Rect destination, ImageSampling sampling,
     double opacity) {
-    if (refuses_image(image)) return;
+    if (refuses_image(image)) {
+        return;
+    }
     DisplayCommand command;
     command.operation = DisplayOperation::draw_image_region_sampled;
     command.first = {source.x, source.y};
@@ -1049,7 +1137,9 @@ void RecordingPainter::draw_image_region_sampled(
 void RecordingPainter::fill_image_pattern(
     ImageId image, Size source_pixel_size, Rect destination,
     Size logical_tile_size, ImagePatternWrap wrap, double opacity) {
-    if (refuses_image(image)) return;
+    if (refuses_image(image)) {
+        return;
+    }
     DisplayCommand command;
     command.operation = DisplayOperation::fill_image_pattern;
     command.first = {source_pixel_size.width, source_pixel_size.height};
@@ -1194,7 +1284,9 @@ void RecordingPainter::fill_retained_linear_gradient(const Rect rect, const Poin
     } else {
         fill_linear_gradient_spread(rect, start, end, stops, spread);
     }
-    if (cache) commands_.back().retained_cache = cache;
+    if (cache) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 void RecordingPainter::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
@@ -1206,14 +1298,18 @@ void RecordingPainter::fill_retained_radial_gradient(const Rect rect, const Poin
     } else {
         fill_radial_gradient_spread(rect, center, radii, stops, spread);
     }
-    if (cache) commands_.back().retained_cache = cache;
+    if (cache) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 void RecordingPainter::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
                                                       const double blur_radius, const double spread, const Color color,
                                                       const std::shared_ptr<RetainedDrawCache>& cache) {
     draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
-    if (cache) commands_.back().retained_cache = cache;
+    if (cache) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 void RecordingPainter::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
@@ -1229,7 +1325,9 @@ void RecordingPainter::draw_retained_oriented_text_utf8(const Point origin, cons
         draw_retained_text_utf8(origin, text, font, color, cache);
         return;
     }
-    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+    if (cache && commands_.size() > before) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 void RecordingPainter::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
@@ -1237,7 +1335,9 @@ void RecordingPainter::draw_retained_part_raster(const std::shared_ptr<const Par
                                                  const std::shared_ptr<RetainedDrawCache>& cache) {
     const std::size_t before = commands_.size();
     draw_part_raster(raster, origin, opacity);
-    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+    if (cache && commands_.size() > before) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 void RecordingPainter::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
@@ -1245,7 +1345,9 @@ void RecordingPainter::draw_retained_part_raster_scaled(const std::shared_ptr<co
                                                         const std::shared_ptr<RetainedDrawCache>& cache) {
     const std::size_t before = commands_.size();
     draw_part_raster_scaled(raster, destination, opacity);
-    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+    if (cache && commands_.size() > before) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
@@ -1257,12 +1359,16 @@ void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
     draw_baked_surface_material(bounds, material, raster, outset);
     // The caller's cache wins: a material kept as a call keeps its bake
     // there, a baked one its bake at another scale.
-    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+    if (cache && commands_.size() > before) {
+        commands_.back().retained_cache = cache;
+    }
 }
 
 std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     std::uint64_t generation, PaintPlane plane, Rect logical_bounds) {
-    if (state_.prepared_failure) throw PreparedTextPaintFailure(*state_.prepared_failure);
+    if (state_.prepared_failure) {
+        throw PreparedTextPaintFailure(*state_.prepared_failure);
+    }
     if (state_.save_depth != 0U) {
         throw std::logic_error("GUI.Forms display chunk has an unbalanced painter save");
     }
@@ -1276,7 +1382,9 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
         cover = logical_bounds;
         // A rounded fill's arcs are antialiased where the chunk lies: its
         // cross is opaque on screen only at a device-aligned placement.
-        if (state_.rounded_fill_noted) seamed = true;
+        if (state_.rounded_fill_noted) {
+            seamed = true;
+        }
     } else {
         seamed = false;
     }
@@ -1293,7 +1401,9 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
             buffers_.splices[index].end = last ? written : buffers_.splices[index + 1U].first;
         }
         const std::optional<Rect> direct = paint_list_logical_extent(side_list_, device_scale);
-        if (direct && !(*direct).empty()) extent = extent ? Rect::united(*extent, *direct) : *direct;
+        if (direct && !(*direct).empty()) {
+            extent = extent ? Rect::united(*extent, *direct) : *direct;
+        }
     }
     std::shared_ptr<DisplayChunk> chunk = gui_forms::detail::make_library_shared<DisplayChunk>(
         generation, plane, logical_bounds, std::move(commands_), cover, seamed, extent, state_.state_commands,
@@ -1354,11 +1464,19 @@ DirectPaintTarget RecordingPainter::direct_target() {
 }
 
 void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {
-    if (!state_.automatic_cover || state_.automatic_cover_refused || color.alpha != 255U) return;
+    if (!state_.automatic_cover || state_.automatic_cover_refused || color.alpha != 255U) {
+        return;
+    }
     const bool top_level = state_.save_depth == 0U && buffers_.open_groups.empty() && !state_.clipped && state_.origin == Point{};
-    if (!top_level || !rect.finite() || rect.empty()) return;
-    if (!state_.largest_opaque_fill || rect.area() > (*state_.largest_opaque_fill).area()) state_.largest_opaque_fill = rect;
-    if (state_.opaque_fills_overflowed) return;
+    if (!top_level || !rect.finite() || rect.empty()) {
+        return;
+    }
+    if (!state_.largest_opaque_fill || rect.area() > (*state_.largest_opaque_fill).area()) {
+        state_.largest_opaque_fill = rect;
+    }
+    if (state_.opaque_fills_overflowed) {
+        return;
+    }
     if (buffers_.opaque_fills.size() >= maximum_automatic_cover_fills) {
         state_.opaque_fills_overflowed = true;
         buffers_.opaque_fills.clear();
@@ -1368,7 +1486,9 @@ void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {
 }
 
 void RecordingPainter::note_rounded_cross(const Rect rect, const double corner, const Color color) {
-    if (!state_.automatic_cover || state_.automatic_cover_refused || color.alpha != 255U) return;
+    if (!state_.automatic_cover || state_.automatic_cover_refused || color.alpha != 255U) {
+        return;
+    }
     // The renderer snaps a rounded fill's bounds to device pixels but keeps
     // its corners antialiased, in device pixels of the corner radius: the
     // cross is whole pixels only when its bounds and the corner are whole
@@ -1391,10 +1511,18 @@ void RecordingPainter::note_rounded_cross(const Rect rect, const double corner, 
 
 bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) const {
     seamed = false;
-    if (!state_.automatic_cover || state_.automatic_cover_refused || !state_.largest_opaque_fill) return false;
-    if (!bounds.finite() || bounds.empty()) return false;
-    if ((*state_.largest_opaque_fill).contains(bounds)) return true;
-    if (state_.opaque_fills_overflowed || buffers_.opaque_fills.empty()) return false;
+    if (!state_.automatic_cover || state_.automatic_cover_refused || !state_.largest_opaque_fill) {
+        return false;
+    }
+    if (!bounds.finite() || bounds.empty()) {
+        return false;
+    }
+    if ((*state_.largest_opaque_fill).contains(bounds)) {
+        return true;
+    }
+    if (state_.opaque_fills_overflowed || buffers_.opaque_fills.empty()) {
+        return false;
+    }
     // The grid every fill's edges cut the bounds into: each cell lies wholly
     // inside or wholly outside each fill.
     std::vector<double> xs{bounds.left(), bounds.right()};
@@ -1402,10 +1530,18 @@ bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) co
     xs.reserve(2U + 2U * buffers_.opaque_fills.size());
     ys.reserve(2U + 2U * buffers_.opaque_fills.size());
     for (const Rect fill : buffers_.opaque_fills) {
-        if (fill.left() > bounds.left() && fill.left() < bounds.right()) xs.push_back(fill.left());
-        if (fill.right() > bounds.left() && fill.right() < bounds.right()) xs.push_back(fill.right());
-        if (fill.top() > bounds.top() && fill.top() < bounds.bottom()) ys.push_back(fill.top());
-        if (fill.bottom() > bounds.top() && fill.bottom() < bounds.bottom()) ys.push_back(fill.bottom());
+        if (fill.left() > bounds.left() && fill.left() < bounds.right()) {
+            xs.push_back(fill.left());
+        }
+        if (fill.right() > bounds.left() && fill.right() < bounds.right()) {
+            xs.push_back(fill.right());
+        }
+        if (fill.top() > bounds.top() && fill.top() < bounds.bottom()) {
+            ys.push_back(fill.top());
+        }
+        if (fill.bottom() > bounds.top() && fill.bottom() < bounds.bottom()) {
+            ys.push_back(fill.bottom());
+        }
     }
     std::sort(xs.begin(), xs.end());
     std::sort(ys.begin(), ys.end());
@@ -1428,7 +1564,9 @@ bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) co
                     break;
                 }
             }
-            if (holder[row * columns + column] == none) return false;
+            if (holder[row * columns + column] == none) {
+                return false;
+            }
         }
     }
     // Where two neighbouring cells lie in different fills and no one fill
@@ -1442,7 +1580,9 @@ bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) co
                 const Rect right = buffers_.opaque_fills[holder[row * columns + column + 1U]];
                 const bool joined = here.right() > xs[column + 1U] || right.left() < xs[column + 1U];
                 if (!joined) {
-                    if (!whole_device_pixel(xs[column + 1U], scale)) return false;
+                    if (!whole_device_pixel(xs[column + 1U], scale)) {
+                        return false;
+                    }
                     seamed = true;
                 }
             }
@@ -1450,7 +1590,9 @@ bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) co
                 const Rect below = buffers_.opaque_fills[holder[(row + 1U) * columns + column]];
                 const bool joined = here.bottom() > ys[row + 1U] || below.top() < ys[row + 1U];
                 if (!joined) {
-                    if (!whole_device_pixel(ys[row + 1U], scale)) return false;
+                    if (!whole_device_pixel(ys[row + 1U], scale)) {
+                        return false;
+                    }
                     seamed = true;
                 }
             }
@@ -1461,10 +1603,14 @@ bool RecordingPainter::automatic_cover_holds(const Rect bounds, bool& seamed) co
 
 void RecordingPainter::mark_opaque_cover(const Rect rect) noexcept {
     const bool top_level = state_.save_depth == 0U && buffers_.open_groups.empty() && !state_.clipped && state_.origin == Point{};
-    if (!top_level || rect.empty() || !rect.finite()) return;
+    if (!top_level || rect.empty() || !rect.finite()) {
+        return;
+    }
     // Everything drawn since composites over the earlier cover, which stays
     // opaque: keep the larger of the two.
-    if (state_.opaque_cover && (*state_.opaque_cover).area() >= rect.area()) return;
+    if (state_.opaque_cover && (*state_.opaque_cover).area() >= rect.area()) {
+        return;
+    }
     state_.opaque_cover = rect;
 }
 

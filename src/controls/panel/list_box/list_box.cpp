@@ -51,7 +51,9 @@ constexpr double focus_ring_inset = 1.0;
 // ListControl's selected index for a selection kept sorted: its first item,
 // or none.
 stxlib::Optional<std::size_t> first_selected(const std::vector<std::size_t>& selection) noexcept {
-    if (selection.empty()) return stxlib::Optional<std::size_t>::none();
+    if (selection.empty()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<std::size_t> first = stxlib::Optional<std::size_t>::of(selection.front());
     return first;
 }
@@ -99,7 +101,9 @@ void ListBox::prepare_edit(const decltype(items)&, const CollectionEdit& edit,
     edit_selection_.reserve(selected_.size());
     for (const std::size_t selected : selected_) {
         const stxlib::Optional<std::size_t> kept = edit.remap(selected);
-        if (kept.present()) edit_selection_.push_back(*kept.value());
+        if (kept.present()) {
+            edit_selection_.push_back(*kept.value());
+        }
     }
     on_items_changing(edit);
 }
@@ -130,24 +134,38 @@ void ListBox::written(const decltype(items)&, const CollectionEdit& edit) {
         break;
     }
     const bool selection_changed = edit_selection_ != selected_;
-    if (selection_changed) std::swap(selected_, edit_selection_);
-    if (active_index_.present()) active_index_ = edit.remap(*active_index_.value());
-    if (anchor_index_.present()) anchor_index_ = edit.remap(*anchor_index_.value());
-    if (hovered_index_.present()) hovered_index_ = edit.remap(*hovered_index_.value());
+    if (selection_changed) {
+        std::swap(selected_, edit_selection_);
+    }
+    if (active_index_.present()) {
+        active_index_ = edit.remap(*active_index_.value());
+    }
+    if (anchor_index_.present()) {
+        anchor_index_ = edit.remap(*anchor_index_.value());
+    }
+    if (hovered_index_.present()) {
+        hovered_index_ = edit.remap(*hovered_index_.value());
+    }
     const std::size_t top_before = top_index_;
     top_index_ = count == 0U ? 0U : std::min(top_index_, count - 1U);
     on_items_changed(edit);
     // The rows are repainted at the flush (settle_items_damage, from
     // arrange); a structural edit also changes what the list measures.
     Dirty effects = Dirty::arrange | Dirty::semantics;
-    if (edit.structural()) effects |= Dirty::measure;
-    if (selection_changed || top_before != top_index_) effects |= Dirty::paint;
+    if (edit.structural()) {
+        effects |= Dirty::measure;
+    }
+    if (selection_changed || top_before != top_index_) {
+        effects |= Dirty::paint;
+    }
     invalidate(effects);
     if (selection_changed) {
         const bool index_moved = record_selected_index(first_selected(selected_));
         publish_change(selection_changed_,
                        ListSelectionChange{edit_selection_, selected_, active_index_});
-        if (index_moved) publish_change(selected_index_changed_, selected_index());
+        if (index_moved) {
+            publish_change(selected_index_changed_, selected_index());
+        }
     }
 }
 
@@ -182,13 +200,17 @@ void ListBox::set_item_stable_ids(std::vector<std::string> stable_ids) {
 stxlib::Optional<std::size_t> ListBox::index_of_item_stable_id(std::string_view stable_id) {
     if (stable_id_order_.size() != item_stable_ids_.size()) {
         stable_id_order_.resize(item_stable_ids_.size());
-        for (std::size_t index = 0U; index < stable_id_order_.size(); ++index) stable_id_order_[index] = index;
+        for (std::size_t index = 0U; index < stable_id_order_.size(); ++index) {
+            stable_id_order_[index] = index;
+        }
         std::sort(stable_id_order_.begin(), stable_id_order_.end(), StableIdOrder{&item_stable_ids_});
     }
     const std::vector<std::size_t>::const_iterator found =
         std::lower_bound(stable_id_order_.cbegin(), stable_id_order_.cend(), stable_id,
                          StableIdOrder{&item_stable_ids_});
-    if (found == stable_id_order_.cend() || item_stable_ids_[*found] != stable_id) return stxlib::Optional<std::size_t>::none();
+    if (found == stable_id_order_.cend() || item_stable_ids_[*found] != stable_id) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(*found);
 }
 
@@ -197,7 +219,9 @@ std::string ListBox::item_stable_id(std::size_t index) const {
         throw std::out_of_range(
             "ListBox item stable ID index is outside the collection");
     }
-    if (!item_stable_ids_.empty()) return item_stable_ids_[index];
+    if (!item_stable_ids_.empty()) {
+        return item_stable_ids_[index];
+    }
     return std::string(stable_id().value()) + ".item." +
            std::to_string(index);
 }
@@ -231,12 +255,16 @@ void ListBox::apply_selection(std::vector<std::size_t> selection,
     const stxlib::Optional<std::size_t> previous_active = active_index_;
     selected_ = std::move(selection);
     active_index_ = active;
-    if (previous == selected_ && previous_active == active_index_) return;
+    if (previous == selected_ && previous_active == active_index_) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     const bool index_moved = record_selected_index(first_selected(selected_));
     publish_change(selection_changed_,
                    ListSelectionChange{previous, selected_, active_index_});
-    if (index_moved) publish_change(selected_index_changed_, selected_index());
+    if (index_moved) {
+        publish_change(selected_index_changed_, selected_index());
+    }
 }
 
 void ListBox::select_index(std::size_t index, bool extend, bool toggle) {
@@ -253,14 +281,19 @@ void ListBox::select_index(std::size_t index, bool extend, bool toggle) {
         const std::size_t first = std::min(anchor, index);
         const std::size_t last = std::max(anchor, index);
         next.reserve(last - first + 1U);
-        for (std::size_t item = first; item <= last; ++item) next.push_back(item);
+        for (std::size_t item = first; item <= last; ++item) {
+            next.push_back(item);
+        }
         apply_selection(std::move(next), stxlib::Optional<std::size_t>::of(index));
     } else if (toggle) {
         std::vector<std::size_t> next = selected_;
         const std::vector<std::size_t>::iterator found =
             std::find(next.begin(), next.end(), index);
-        if (found == next.end()) next.push_back(index);
-        else next.erase(found);
+        if (found == next.end()) {
+            next.push_back(index);
+        } else {
+            next.erase(found);
+        }
         apply_selection(std::move(next), stxlib::Optional<std::size_t>::of(index));
         anchor_index_.set(index);
     } else {
@@ -283,11 +316,15 @@ std::size_t ListBox::read_view(const decltype(top_index)&) const {
 void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
     require_mutable();
     if (items.read().empty()) {
-        if (incoming != 0U) throw std::out_of_range("empty ListBox top index must be zero");
+        if (incoming != 0U) {
+            throw std::out_of_range("empty ListBox top index must be zero");
+        }
     } else if (incoming >= items.read().size()) {
         throw std::out_of_range("ListBox top index is outside the collection");
     }
-    if (top_index_ == incoming) return;
+    if (top_index_ == incoming) {
+        return;
+    }
     const bool hot_row = hovered_index_.present();
     top_index_ = incoming;
     // The hot item is the one under the pointer, which the scroll moved
@@ -319,10 +356,15 @@ void ListBox::ensure_visible(std::size_t index) {
     }
     const std::size_t visible = visible_row_count();
     const std::size_t previous_top = top_index_;
-    if (index < top_index_) top_index_ = index;
-    else if (index >= top_index_ + visible) top_index_ = index - visible + 1U;
+    if (index < top_index_) {
+        top_index_ = index;
+    } else if (index >= top_index_ + visible) {
+        top_index_ = index - visible + 1U;
+    }
     // A scroll moves the items under the pointer (write_view's rule).
-    if (top_index_ != previous_top) hovered_index_.reset();
+    if (top_index_ != previous_top) {
+        hovered_index_.reset();
+    }
 }
 
 void ListBox::arrange(Rect final_bounds) {
@@ -347,9 +389,13 @@ void ListBox::settle_items_damage(bool window_moved) {
         invalidate(Dirty::paint);
         return;
     }
-    if (structural_from.absent() && settled_rows_.empty()) return;
+    if (structural_from.absent() && settled_rows_.empty()) {
+        return;
+    }
     const Rect bounds = local_bounds();
-    if (bounds.empty()) return;
+    if (bounds.empty()) {
+        return;
+    }
     const double row_height = item_height.read() * effective_text_scale();
     const double row_width = std::max(0.0, bounds.width - well_insets);
     const double content_bottom = std::max(well_inset, bounds.height - well_inset);
@@ -358,13 +404,19 @@ void ListBox::settle_items_damage(bool window_moved) {
     if (structural_from.present() && *structural_from.value() < window_end) {
         const std::size_t first = std::max(*structural_from.value(), top_index_);
         const double top = well_inset + static_cast<double>(first - top_index_) * row_height;
-        if (top < content_bottom) invalidate(Rect{well_inset, top, row_width, content_bottom - top});
+        if (top < content_bottom) {
+            invalidate(Rect{well_inset, top, row_width, content_bottom - top});
+        }
         replaced_end = first;
     }
     for (const std::uint32_t row : settled_rows_) {
         const std::size_t index = static_cast<std::size_t>(row);
-        if (index < top_index_) continue;
-        if (index >= replaced_end) break;
+        if (index < top_index_) {
+            continue;
+        }
+        if (index >= replaced_end) {
+            break;
+        }
         invalidate_row(index);
     }
 }
@@ -372,11 +424,17 @@ void ListBox::settle_items_damage(bool window_moved) {
 // Repaints one row when it is in the shown window (the last, partly shown
 // row included); a row outside it has nothing on screen to repaint.
 void ListBox::invalidate_row(std::size_t index) {
-    if (index < top_index_) return;
+    if (index < top_index_) {
+        return;
+    }
     const std::size_t shown = visible_row_count() + 1U;
-    if (index - top_index_ >= shown) return;
+    if (index - top_index_ >= shown) {
+        return;
+    }
     const Rect bounds = local_bounds();
-    if (bounds.empty()) return;
+    if (bounds.empty()) {
+        return;
+    }
     const double row_height = item_height.read() * effective_text_scale();
     const double top = well_inset + static_cast<double>(index - top_index_) * row_height;
     invalidate(Rect{well_inset, top, std::max(0.0, bounds.width - well_insets), row_height});
@@ -384,11 +442,17 @@ void ListBox::invalidate_row(std::size_t index) {
 
 stxlib::Optional<std::size_t> ListBox::index_at(Point absolute) const noexcept {
     const stxlib::Optional<Rect> bounds = hit_absolute_bounds();
-    if (bounds.absent() || !(*bounds.value()).contains(absolute)) return stxlib::Optional<std::size_t>::none();
+    if (bounds.absent() || !(*bounds.value()).contains(absolute)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<Point> local = hit_point_from_window(absolute);
-    if (local.absent()) return stxlib::Optional<std::size_t>::none();
+    if (local.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const double local_y = (*local.value()).y - well_inset;
-    if (local_y < 0.0) return stxlib::Optional<std::size_t>::none();
+    if (local_y < 0.0) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const double row_height = item_height.read() * effective_text_scale();
     const std::size_t index = top_index_ +
         gui_forms::detail::saturating_cast<std::size_t>(std::floor(local_y / row_height));
@@ -409,7 +473,9 @@ void ListBox::on_paint(Painter& painter, Rect) {
     well.role = PartRole::well;
     well.bounds = declared.well.bounds;
     well.states = declared.well.drawn_state_set();
-    if (has_background_override() || overridden) well.authored_background.set(background());
+    if (has_background_override() || overridden) {
+        well.authored_background.set(background());
+    }
     well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
     const FontSpec row_font = text_font(font.read());
@@ -429,7 +495,9 @@ void ListBox::on_paint(Painter& painter, Rect) {
         const Rect row = declared_row.row.drawn_bounds();
         // The row's plate, adornment, text and focus ring are its piece.
         PartItemScope scope(painter, *this, PartItemIdentity{index, items_revision}, row);
-        if (scope.keep()) continue;
+        if (scope.keep()) {
+            continue;
+        }
         const std::string row_id = item_stable_id(index);
         const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
         if (selected || hovered) {
@@ -452,7 +520,9 @@ void ListBox::on_paint(Painter& painter, Rect) {
         text.states = declared_row.label.drawn_state_set();
         text.text = lend_paint_text(items.read()[index]);
         text.font = row_font;
-        if (overridden) text.authored_foreground.set(selected && focused_ ? style().highlight : style().text);
+        if (overridden) {
+            text.authored_foreground.set(selected && focused_ ? style().highlight : style().text);
+        }
         if (!text.text.empty()) {
             // The text's line box on the row's baseline; right to left
             // right-aligned, the text inset (and any adornment) at the
@@ -516,15 +586,21 @@ void ListBox::on_mouse_leave() {
 }
 
 void ListBox::list_pointer(MouseEventArgs& arguments) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     if (arguments.action == PointerAction::move) {
         const stxlib::Optional<std::size_t> next = index_at(arguments.window_position);
         if (next != hovered_index_) {
             // Only the row left and the row entered repaint (audit C9).
             const stxlib::Optional<std::size_t> previous = hovered_index_;
             hovered_index_ = next;
-            if (previous.present()) invalidate_row(*previous.value());
-            if (next.present()) invalidate_row(*next.value());
+            if (previous.present()) {
+                invalidate_row(*previous.value());
+            }
+            if (next.present()) {
+                invalidate_row(*next.value());
+            }
         }
         return;
     }
@@ -547,8 +623,12 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
             if (is_alive()) {
                 hovered_index_ = index_at(arguments.window_position);
                 if (hovered_index_ != previous_hot) {
-                    if (previous_hot.present()) invalidate_row(*previous_hot.value());
-                    if (hovered_index_.present()) invalidate_row(*hovered_index_.value());
+                    if (previous_hot.present()) {
+                        invalidate_row(*previous_hot.value());
+                    }
+                    if (hovered_index_.present()) {
+                        invalidate_row(*hovered_index_.value());
+                    }
                 }
             }
             arguments.handled = true;
@@ -559,8 +639,12 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
         // The focus handlers may drop the list: `self` keeps it alive, and
         // the press is hit-tested after them.
         const Ptr self = shared_from_this();
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(self));
-        if (!is_alive()) return;
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(self));
+        }
+        if (!is_alive()) {
+            return;
+        }
         const stxlib::Optional<std::size_t> index = index_at(arguments.window_position);
         if (index.present()) {
             select_index(*index.value(), includes(arguments.modifiers, Modifier::shift),
@@ -572,40 +656,59 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
         const stxlib::Optional<std::size_t> index = index_at(arguments.window_position);
         if (index.present() && active_index_ == index) {
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             item_activated_, *index.value())) return;
+                                             item_activated_, *index.value())) {
+                return;
+            }
             arguments.handled = true;
         }
     }
 }
 
 void ListBox::list_pointer_left() {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const stxlib::Optional<std::size_t> previous = hovered_index_;
     hovered_index_.reset();
-    if (previous.present()) invalidate_row(*previous.value());
+    if (previous.present()) {
+        invalidate_row(*previous.value());
+    }
 }
 
 void ListBox::on_key_down(KeyEventArgs& arguments) {
     ListControl::on_key_down(arguments);
-    if (!arguments.handled) list_key_down(arguments);
+    if (!arguments.handled) {
+        list_key_down(arguments);
+    }
 }
 
 void ListBox::list_key_down(KeyEventArgs& arguments) {
-    if (!focused_ || !enabled.read() || items.read().empty()) return;
+    if (!focused_ || !enabled.read() || items.read().empty()) {
+        return;
+    }
     if (arguments.physical_key == PhysicalKey::enter && active_index_.present()) {
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         item_activated_, *active_index_.value())) return;
+                                         item_activated_, *active_index_.value())) {
+            return;
+        }
         arguments.handled = true;
         return;
     }
     stxlib::Optional<std::size_t> next;
     const std::size_t current = active_index_.value_or(0U);
-    if (arguments.physical_key == PhysicalKey::up) next.set(current == 0U ? 0U : current - 1U);
-    else if (arguments.physical_key == PhysicalKey::down) next.set(std::min(current + 1U, items.read().size() - 1U));
-    else if (arguments.physical_key == PhysicalKey::home) next.set(0U);
-    else if (arguments.physical_key == PhysicalKey::end) next.set(items.read().size() - 1U);
-    else if (arguments.physical_key == PhysicalKey::page_up) next.set(current > visible_row_count() ? current - visible_row_count() : 0U);
-    else if (arguments.physical_key == PhysicalKey::page_down) next.set(std::min(current + visible_row_count(), items.read().size() - 1U));
+    if (arguments.physical_key == PhysicalKey::up) {
+        next.set(current == 0U ? 0U : current - 1U);
+    } else if (arguments.physical_key == PhysicalKey::down) {
+        next.set(std::min(current + 1U, items.read().size() - 1U));
+    } else if (arguments.physical_key == PhysicalKey::home) {
+        next.set(0U);
+    } else if (arguments.physical_key == PhysicalKey::end) {
+        next.set(items.read().size() - 1U);
+    } else if (arguments.physical_key == PhysicalKey::page_up) {
+        next.set(current > visible_row_count() ? current - visible_row_count() : 0U);
+    } else if (arguments.physical_key == PhysicalKey::page_down) {
+        next.set(std::min(current + visible_row_count(), items.read().size() - 1U));
+    }
     if (next.present()) {
         select_index(*next.value(), includes(arguments.modifiers, Modifier::shift), false);
         arguments.handled = true;
@@ -666,7 +769,9 @@ std::vector<SemanticNode> ListBox::semantic_virtual_children() const {
         const Rect row = Rect::intersection(
             {well_inset, row_y, std::max(0.0, list_area.width - well_insets), row_height}, list_area);
         node.bounds = frame_to_outer(list_frame, row);
-        if (effectively_enabled()) node.states |= SemanticState::enabled;
+        if (effectively_enabled()) {
+            node.states |= SemanticState::enabled;
+        }
         node.states |= SemanticState::focusable;
         if (index >= top_index_ && index < visible_end) {
             node.states |= SemanticState::visible;
@@ -675,7 +780,9 @@ std::vector<SemanticNode> ListBox::semantic_virtual_children() const {
                 std::span<const std::size_t>(selected_), index)) {
             node.states |= SemanticState::selected;
         }
-        if (focused_ && active_index_ == stxlib::Optional<std::size_t>::of(index)) node.states |= SemanticState::focused;
+        if (focused_ && active_index_ == stxlib::Optional<std::size_t>::of(index)) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::select,
                         SemanticAction::press};
         nodes.push_back(std::move(node));
@@ -690,14 +797,18 @@ namespace {
 stxlib::Optional<std::size_t> numbered_child_row(std::string_view list_id, std::size_t count,
                                                  std::string_view child_stable_id) {
     const std::string prefix = std::string(list_id) + ".item.";
-    if (!child_stable_id.starts_with(prefix)) return stxlib::Optional<std::size_t>::none();
+    if (!child_stable_id.starts_with(prefix)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::string_view suffix = child_stable_id.substr(prefix.size());
     std::size_t index{};
     const std::from_chars_result parsed = std::from_chars(
         suffix.data(), suffix.data() + suffix.size(), index);
     if (parsed.ec != std::errc{} ||
         parsed.ptr != suffix.data() + suffix.size() ||
-        index >= count) return stxlib::Optional<std::size_t>::none();
+        index >= count) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(index);
 }
 
@@ -712,27 +823,39 @@ bool ListBox::on_semantic_child_action(std::string_view child_stable_id,
                                        SemanticAction action,
                                        std::string_view) {
     if (action != SemanticAction::focus && action != SemanticAction::select &&
-        action != SemanticAction::press) return false;
+        action != SemanticAction::press) {
+        return false;
+    }
     // The row is named by an authored item ID, or by its position.
     const stxlib::Optional<std::size_t> named = item_stable_ids_.empty()
         ? numbered_child_row(stable_id().value(), items.read().size(), child_stable_id)
         : index_of_item_stable_id(child_stable_id);
-    if (named.absent()) return false;
+    if (named.absent()) {
+        return false;
+    }
     const Ptr self = shared_from_this();
     if (window() != nullptr) {
         static_cast<void>((*window()).request_focus(self));
     }
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     const stxlib::Optional<std::size_t> focused_row = item_stable_ids_.empty()
         ? numbered_child_row(stable_id().value(), items.read().size(), child_stable_id)
         : index_of_item_stable_id(child_stable_id);
-    if (focused_row.absent()) return true;
+    if (focused_row.absent()) {
+        return true;
+    }
     select_index(*focused_row.value(), false, false);
-    if (action != SemanticAction::press || !is_alive()) return true;
+    if (action != SemanticAction::press || !is_alive()) {
+        return true;
+    }
     const stxlib::Optional<std::size_t> pressed_row = item_stable_ids_.empty()
         ? numbered_child_row(stable_id().value(), items.read().size(), child_stable_id)
         : index_of_item_stable_id(child_stable_id);
-    if (pressed_row.absent()) return true;
+    if (pressed_row.absent()) {
+        return true;
+    }
     gui_forms::detail::call_out_last(item_activated_, *pressed_row.value());
     return true;
 }
@@ -810,7 +933,9 @@ ListBox::Parts ListBox::parts() const {
 }
 
 std::size_t ListBox::realized_item_count() const {
-    if (top_index_ >= items.read().size()) return 0U;
+    if (top_index_ >= items.read().size()) {
+        return 0U;
+    }
     // Paint realizes one row past the fully visible ones.
     const std::size_t end = std::min(items.read().size(), top_index_ + visible_row_count() + 1U);
     const std::size_t count = end - top_index_;
@@ -864,8 +989,12 @@ ListBox::ItemParts ListBox::list_item_parts(std::size_t item) const {
     row_states.erase(AnatomyState::hot);
     const bool selected = detail::binary_search_contains(std::span<const std::size_t>(selected_), index);
     const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(index);
-    if (hovered) row_states.insert(AnatomyState::hot);
-    if (selected) row_states.insert(AnatomyState::selected);
+    if (hovered) {
+        row_states.insert(AnatomyState::hot);
+    }
+    if (selected) {
+        row_states.insert(AnatomyState::selected);
+    }
     record.row.drawn.set(row);
     record.row.drawn_states.set(row_states);
     const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
@@ -1028,7 +1157,9 @@ void ListBox::written(const decltype(item_height)&) {
 
 void ListBox::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("ListBox font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("ListBox font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

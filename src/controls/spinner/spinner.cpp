@@ -54,7 +54,9 @@ Spinner::Spinner(StableId stable_id) : Control(std::move(stable_id)) {
 
 bool Spinner::wants_motion() const noexcept {
     const Window* const host = attached_window();
-    if (host == nullptr || !active.read()) return false;
+    if (host == nullptr || !active.read()) {
+        return false;
+    }
     const bool moves = !(*host).motion_clock().ambient_suppressed();
     return moves;
 }
@@ -67,17 +69,23 @@ bool Spinner::moving() const noexcept {
 
 void Spinner::update_motion(bool painting) {
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     MotionClock& clock = (*host).motion_clock();
     if (!wants_motion()) {
         clock.withdraw_control_ambient(*this);
         phase_ = 0U;
         return;
     }
-    if (!painting && !clock.control_ambient(*this)) return;
+    if (!painting && !clock.control_ambient(*this)) {
+        return;
+    }
     // One frame per dot step: the ring advances a dot a frame.
     const bool started = clock.enlist_control_ambient(*this, step_interval);
-    if (!started) return;
+    if (!started) {
+        return;
+    }
     // The turn starts or resumes at twelve o'clock, with no catch-up for a
     // pause.
     motion_start_ = clock.now();
@@ -86,7 +94,9 @@ void Spinner::update_motion(bool painting) {
 }
 
 bool Spinner::on_ambient_frame(FrameTime now) {
-    if (paints_ == paints_seen_) return false;
+    if (paints_ == paints_seen_) {
+        return false;
+    }
     paints_seen_ = paints_;
     const std::int64_t steps = (now - motion_start_) / step_interval;
     const std::size_t next = steps > 0 ? static_cast<std::size_t>(steps) % dot_count : 0U;
@@ -99,7 +109,9 @@ bool Spinner::on_ambient_frame(FrameTime now) {
 
 void Spinner::on_detached_from_window() noexcept {
     Window* const host = attached_window();
-    if (host != nullptr) (*host).motion_clock().withdraw_control_ambient(*this);
+    if (host != nullptr) {
+        (*host).motion_clock().withdraw_control_ambient(*this);
+    }
     phase_ = 0U;
     Control::on_detached_from_window();
 }
@@ -125,7 +137,9 @@ void Spinner::on_paint(Painter& painter, Rect) {
         ++paints_;
         update_motion(true);
     }
-    if (!active.read()) return;
+    if (!active.read()) {
+        return;
+    }
     const detail::RingPlacement ring = detail::place_ring(ring_square(), dot_count);
     detail::RingLighting lighting{};
     lighting.count = dot_count;
@@ -148,7 +162,9 @@ SemanticDescriptor Spinner::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     // Busy while active, whether or not reduced motion holds it still: the
     // work is under way either way.
-    if (active.read()) descriptor.states |= SemanticState::busy;
+    if (active.read()) {
+        descriptor.states |= SemanticState::busy;
+    }
     descriptor.exposed = active.read();
     return descriptor;
 }
@@ -168,7 +184,9 @@ AnatomyStateSet Spinner::anatomy_states() const {
 void Spinner::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
-    if (active.read()) record.activity = PartGeometry::from_bounds(ring_square());
+    if (active.read()) {
+        record.activity = PartGeometry::from_bounds(ring_square());
+    }
     // The lit dots are pieces of activity, drawn with selected (paint_ring).
     AnatomyStateSet lit_states = anatomy_states();
     lit_states.insert(AnatomyState::selected);

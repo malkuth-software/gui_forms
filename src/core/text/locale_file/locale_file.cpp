@@ -43,8 +43,12 @@ constexpr std::array<LocaleField, 9U> attribute_fields{
 [[nodiscard]] std::string_view trim_spaces(std::string_view text) noexcept {
     std::size_t begin = 0U;
     std::size_t end = text.size();
-    while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) ++begin;
-    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) --end;
+    while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) {
+        ++begin;
+    }
+    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) {
+        --end;
+    }
     return text_slice(text, begin, end - begin);
 }
 
@@ -57,8 +61,12 @@ constexpr std::array<LocaleField, 9U> attribute_fields{
 [[nodiscard]] bool holds_control_character(std::string_view text) noexcept {
     for (const char character : text) {
         const unsigned char byte = static_cast<unsigned char>(character);
-        if (byte == 0x09U || byte == 0x0AU) continue;
-        if (byte < 0x20U || byte == 0x7FU) return true;
+        if (byte == 0x09U || byte == 0x0AU) {
+            continue;
+        }
+        if (byte < 0x20U || byte == 0x7FU) {
+            return true;
+        }
     }
     return false;
 }
@@ -75,16 +83,22 @@ constexpr std::array<LocaleField, 9U> attribute_fields{
         offset += decoded.length;
         const char32_t scalar = decoded.scalar;
         if (scalar == U'\n') {
-            if (embeddings != 0U || isolates != 0U) return false;
+            if (embeddings != 0U || isolates != 0U) {
+                return false;
+            }
         } else if (scalar == U'‪' || scalar == U'‫' || scalar == U'‭' || scalar == U'‮') {
             ++embeddings;
         } else if (scalar == U'‬') {
-            if (embeddings == 0U) return false;
+            if (embeddings == 0U) {
+                return false;
+            }
             --embeddings;
         } else if (scalar == U'⁦' || scalar == U'⁧' || scalar == U'⁨') {
             ++isolates;
         } else if (scalar == U'⁩') {
-            if (isolates == 0U) return false;
+            if (isolates == 0U) {
+                return false;
+            }
             --isolates;
         }
     }
@@ -95,21 +109,31 @@ constexpr std::array<LocaleField, 9U> attribute_fields{
 // ',' a keyword from its one subkeyword; no part is empty. An empty or
 // all-space list is valid.
 [[nodiscard]] bool keyword_list_valid(std::string_view field) noexcept {
-    if (trim_spaces(field).empty()) return true;
+    if (trim_spaces(field).empty()) {
+        return true;
+    }
     std::size_t begin = 0U;
     while (begin <= field.size()) {
         std::size_t end = field.find(';', begin);
-        if (end == std::string_view::npos) end = field.size();
+        if (end == std::string_view::npos) {
+            end = field.size();
+        }
         const std::string_view item = trim_spaces(text_slice(field, begin, end - begin));
-        if (item.empty()) return false;
+        if (item.empty()) {
+            return false;
+        }
         const std::size_t comma = item.find(',');
         if (comma != std::string_view::npos) {
-            if (item.find(',', comma + 1U) != std::string_view::npos) return false;
+            if (item.find(',', comma + 1U) != std::string_view::npos) {
+                return false;
+            }
             if (trim_spaces(text_slice(item, 0U, comma)).empty() || trim_spaces(text_slice(item, comma + 1U)).empty()) {
                 return false;
             }
         }
-        if (end == field.size()) break;
+        if (end == field.size()) {
+            break;
+        }
         begin = end + 1U;
     }
     return true;
@@ -134,9 +158,15 @@ struct SegmentOrder final {
         const std::string_view b((*right).stable_id);
         const std::size_t shared = std::min(a.size(), b.size());
         for (std::size_t index = 0U; index < shared; ++index) {
-            if (a[index] == b[index]) continue;
-            if (a[index] == '.') return true;
-            if (b[index] == '.') return false;
+            if (a[index] == b[index]) {
+                continue;
+            }
+            if (a[index] == '.') {
+                return true;
+            }
+            if (b[index] == '.') {
+                return false;
+            }
             return static_cast<unsigned char>(a[index]) < static_cast<unsigned char>(b[index]);
         }
         return a.size() < b.size();
@@ -165,7 +195,9 @@ struct LocaleWalk final {
 void join_path(LocaleWalk& walk) {
     walk.joined.clear();
     for (std::size_t index = 0U; index < walk.path.size(); ++index) {
-        if (index > 0U) walk.joined.push_back('.');
+        if (index > 0U) {
+            walk.joined.push_back('.');
+        }
         walk.joined.append(walk.path[index]);
     }
 }
@@ -180,7 +212,9 @@ void reject(LocaleWalk& walk, LocaleField field, LocaleRefusal reason, std::stri
 }
 
 void note_ignored(LocaleWalk& walk, std::string_view name) {
-    if ((*walk.ignored).size() >= locale_maximum_ignored_diagnostics) return;
+    if ((*walk.ignored).size() >= locale_maximum_ignored_diagnostics) {
+        return;
+    }
     std::string entry = walk.joined;
     entry.push_back('@');
     entry.append(name);
@@ -229,7 +263,9 @@ bool open_control(LocaleWalk& walk, const stxlib::xml::Document& document, const
     const std::size_t attribute_count = document.attribute_count(element);
     for (std::size_t at = 0U; at < attribute_count; ++at) {
         const std::string_view attribute = detail::xml_attribute_name(document, element, at);
-        if (control_metadata(attribute)) continue;
+        if (control_metadata(attribute)) {
+            continue;
+        }
         const stxlib::Optional<LocaleField> field = find_locale_field(attribute);
         if (field.absent() || (*field.value()) == LocaleField::help || (*field.value()) == LocaleField::keywords) {
             note_ignored(walk, attribute);
@@ -240,7 +276,9 @@ bool open_control(LocaleWalk& walk, const stxlib::xml::Document& document, const
     bool help_seen = false;
     for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document, element); child.has_value();
          child = detail::xml_next_element(document, *child)) {
-        if (detail::xml_name(document, *child) != "help") continue;
+        if (detail::xml_name(document, *child) != "help") {
+            continue;
+        }
         if (help_seen) {
             note_ignored(walk, "help");
             continue;
@@ -248,7 +286,9 @@ bool open_control(LocaleWalk& walk, const stxlib::xml::Document& document, const
         help_seen = true;
         std::string body;
         normalize_locale_help_body(detail::xml_element_text(document, *child), body);
-        if (!body.empty()) accept_field(walk, record, LocaleField::help, std::move(body));
+        if (!body.empty()) {
+            accept_field(walk, record, LocaleField::help, std::move(body));
+        }
         const std::size_t help_attributes = document.attribute_count(*child);
         for (std::size_t at = 0U; at < help_attributes; ++at) {
             const std::string_view attribute = detail::xml_attribute_name(document, *child, at);
@@ -277,7 +317,9 @@ void read_controls(LocaleWalk& walk, const stxlib::xml::Document& document, cons
     stxlib::xml::Walk controls(document, section);
     for (stxlib::xml::WalkStep step = controls.next(); step.event != stxlib::xml::WalkEvent::finished;
          step = controls.next()) {
-        if (walk.too_many) return;
+        if (walk.too_many) {
+            return;
+        }
         // The section is at document depth 2, so an element at walk depth d
         // is at document depth d + 1.
         const std::uint32_t depth = step.depth + 1U;
@@ -290,15 +332,21 @@ void read_controls(LocaleWalk& walk, const stxlib::xml::Document& document, cons
             }
             continue;
         }
-        if (step.event != stxlib::xml::WalkEvent::start_element || step.depth == 1U) continue;
+        if (step.event != stxlib::xml::WalkEvent::start_element || step.depth == 1U) {
+            continue;
+        }
         const std::string_view name = detail::xml_name(document, step.node);
         if (name == "control") {
             // The XML reader refused anything deeper before this walk began;
             // the check keeps the bound explicit here too.
             const bool opened = depth <= walk.maximum_depth && open_control(walk, document, step.node);
-            if (!opened) controls.skip_content();
+            if (!opened) {
+                controls.skip_content();
+            }
         } else {
-            if (name != "help" && !reserved_control_child(name)) note_ignored(walk, name);
+            if (name != "help" && !reserved_control_child(name)) {
+                note_ignored(walk, name);
+            }
             controls.skip_content();
         }
     }
@@ -329,7 +377,9 @@ void normalize_locale_help_body(std::string_view raw, std::string& body) {
         const char character = raw[index];
         if (character == '\r') {
             unified.push_back('\n');
-            if (index + 1U < raw.size() && raw[index + 1U] == '\n') ++index;
+            if (index + 1U < raw.size() && raw[index + 1U] == '\n') {
+                ++index;
+            }
             continue;
         }
         unified.push_back(character);
@@ -338,36 +388,56 @@ void normalize_locale_help_body(std::string_view raw, std::string& body) {
     // The leading blank lines and the trailing white space go.
     while (true) {
         const std::size_t line_end = text.find('\n');
-        if (line_end == std::string_view::npos) break;
-        if (!trim_spaces(text.substr(0U, line_end)).empty()) break;
+        if (line_end == std::string_view::npos) {
+            break;
+        }
+        if (!trim_spaces(text.substr(0U, line_end)).empty()) {
+            break;
+        }
         text.remove_prefix(line_end + 1U);
     }
-    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\n')) text.remove_suffix(1U);
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\n')) {
+        text.remove_suffix(1U);
+    }
     // The indentation every non-blank line shares, in spaces and tabs as
     // written (a tab counts as one column here).
     std::size_t shared = std::string_view::npos;
     std::size_t begin = 0U;
     while (begin <= text.size()) {
         std::size_t end = text.find('\n', begin);
-        if (end == std::string_view::npos) end = text.size();
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
         const std::string_view line = text.substr(begin, end - begin);
         if (!trim_spaces(line).empty()) {
             std::size_t indent = 0U;
-            while (indent < line.size() && (line[indent] == ' ' || line[indent] == '\t')) ++indent;
+            while (indent < line.size() && (line[indent] == ' ' || line[indent] == '\t')) {
+                ++indent;
+            }
             shared = std::min(shared, indent);
         }
-        if (end == text.size()) break;
+        if (end == text.size()) {
+            break;
+        }
         begin = end + 1U;
     }
-    if (shared == std::string_view::npos) shared = 0U;
+    if (shared == std::string_view::npos) {
+        shared = 0U;
+    }
     body.reserve(text.size());
     begin = 0U;
     while (begin <= text.size()) {
         std::size_t end = text.find('\n', begin);
-        if (end == std::string_view::npos) end = text.size();
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
         const std::string_view line = text.substr(begin, end - begin);
-        if (line.size() > shared) body.append(line.substr(shared));
-        if (end == text.size()) break;
+        if (line.size() > shared) {
+            body.append(line.substr(shared));
+        }
+        if (end == text.size()) {
+            break;
+        }
         body.push_back('\n');
         begin = end + 1U;
     }
@@ -406,7 +476,9 @@ std::string_view locale_field_name(LocaleField field) noexcept {
 stxlib::Optional<LocaleField> find_locale_field(std::string_view name) noexcept {
     for (std::size_t index = 0U; index < locale_field_count; ++index) {
         const LocaleField field = static_cast<LocaleField>(index);
-        if (locale_field_name(field) == name) return stxlib::Optional<LocaleField>::of(field);
+        if (locale_field_name(field) == name) {
+            return stxlib::Optional<LocaleField>::of(field);
+        }
     }
     return stxlib::Optional<LocaleField>::none();
 }
@@ -432,7 +504,9 @@ stxlib::Optional<gui_forms::String>& locale_record_field(LocaleRecord& record, L
 
 bool locale_record_empty(const LocaleRecord& record) noexcept {
     for (const stxlib::Optional<gui_forms::String>& value : record.fields) {
-        if (value.present()) return false;
+        if (value.present()) {
+            return false;
+        }
     }
     return true;
 }
@@ -461,16 +535,28 @@ std::string_view locale_refusal_name(LocaleRefusal refusal) noexcept {
 
 stxlib::Optional<LocaleRefusal> check_locale_value(LocaleField field, std::string_view value,
                                                 const LocaleLimits& limits) {
-    if (value.find('\0') != std::string_view::npos) return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_text);
+    if (value.find('\0') != std::string_view::npos) {
+        return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_text);
+    }
     const Utf8ValidationResult validation = validate_utf8(value);
-    if (!validation.valid()) return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_text);
+    if (!validation.valid()) {
+        return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_text);
+    }
     if (value.size() > limits.maximum_field_bytes[field_index(field) % locale_field_count]) {
         return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::too_long);
     }
-    if (holds_control_character(value)) return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::control_character);
-    if (!bidi_balanced(value)) return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::unbalanced_bidi);
-    if (field == LocaleField::keywords && !keyword_list_valid(value)) return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_keywords);
-    if (field == LocaleField::access_key && !access_key_valid(value)) return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_access_key);
+    if (holds_control_character(value)) {
+        return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::control_character);
+    }
+    if (!bidi_balanced(value)) {
+        return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::unbalanced_bidi);
+    }
+    if (field == LocaleField::keywords && !keyword_list_valid(value)) {
+        return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_keywords);
+    }
+    if (field == LocaleField::access_key && !access_key_valid(value)) {
+        return stxlib::Optional<LocaleRefusal>::of(LocaleRefusal::invalid_access_key);
+    }
     return stxlib::Optional<LocaleRefusal>::none();
 }
 
@@ -492,12 +578,16 @@ std::size_t LocaleLayer::lower_bound(std::string_view stable_id) const noexcept 
 
 const LocaleRecord* LocaleLayer::find(std::string_view stable_id) const& noexcept {
     const std::size_t position = lower_bound(stable_id);
-    if (position < records_.size() && records_[position].stable_id == stable_id) return &records_[position];
+    if (position < records_.size() && records_[position].stable_id == stable_id) {
+        return &records_[position];
+    }
     return nullptr;
 }
 
 void LocaleLayer::set(std::string_view stable_id, LocaleField field, std::string value) {
-    if (!valid_stable_id(stable_id)) throw std::invalid_argument("GUI.Forms text record ID must be a stable ID");
+    if (!valid_stable_id(stable_id)) {
+        throw std::invalid_argument("GUI.Forms text record ID must be a stable ID");
+    }
     const stxlib::Optional<LocaleRefusal> refusal = check_locale_value(field, value);
     if (refusal.present()) {
         throw std::invalid_argument("GUI.Forms text record value refused: " +
@@ -516,12 +606,18 @@ void LocaleLayer::set(std::string_view stable_id, LocaleField field, std::string
 
 bool LocaleLayer::reset(std::string_view stable_id, LocaleField field) {
     const std::size_t position = lower_bound(stable_id);
-    if (position >= records_.size() || records_[position].stable_id != stable_id) return false;
+    if (position >= records_.size() || records_[position].stable_id != stable_id) {
+        return false;
+    }
     LocaleRecord& record = records_[position];
     stxlib::Optional<gui_forms::String>& value = locale_record_field(record, field);
-    if (value.absent()) return false;
+    if (value.absent()) {
+        return false;
+    }
     value.reset();
-    if (locale_record_empty(record)) records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(position));
+    if (locale_record_empty(record)) {
+        records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(position));
+    }
     return true;
 }
 
@@ -532,7 +628,9 @@ void LocaleLayer::put(LocaleRecord record) {
     const std::size_t position = lower_bound(record.stable_id);
     const bool present = position < records_.size() && records_[position].stable_id == record.stable_id;
     if (locale_record_empty(record)) {
-        if (present) records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(position));
+        if (present) {
+            records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(position));
+        }
         return;
     }
     if (present) {
@@ -558,7 +656,9 @@ void LocaleLayer::assign_sorted(std::vector<LocaleRecord> records) {
 }
 
 void LocaleLayer::merge_over(const LocaleLayer& over) {
-    if (over.records_.empty()) return;
+    if (over.records_.empty()) {
+        return;
+    }
     std::vector<LocaleRecord> merged;
     merged.reserve(records_.size() + over.records_.size());
     std::size_t mine = 0U;
@@ -578,7 +678,9 @@ void LocaleLayer::merge_over(const LocaleLayer& over) {
         }
         LocaleRecord combined = std::move(records_[mine]);
         for (std::size_t index = 0U; index < locale_field_count; ++index) {
-            if (incoming.fields[index].present()) combined.fields[index] = incoming.fields[index];
+            if (incoming.fields[index].present()) {
+                combined.fields[index] = incoming.fields[index];
+            }
         }
         merged.push_back(std::move(combined));
         ++mine;
@@ -590,15 +692,21 @@ void LocaleLayer::merge_over(const LocaleLayer& over) {
 // --- Files ------------------------------------------------------------------------
 
 bool valid_language_tag(std::string_view tag) noexcept {
-    if (tag.empty()) return false;
+    if (tag.empty()) {
+        return false;
+    }
     std::size_t begin = 0U;
     bool first = true;
     while (begin <= tag.size()) {
         std::size_t end = tag.find('-', begin);
-        if (end == std::string_view::npos) end = tag.size();
+        if (end == std::string_view::npos) {
+            end = tag.size();
+        }
         const std::string_view subtag = text_slice(tag, begin, end - begin);
         const std::size_t minimum = first ? 2U : 1U;
-        if (subtag.size() < minimum || subtag.size() > 8U) return false;
+        if (subtag.size() < minimum || subtag.size() > 8U) {
+            return false;
+        }
         for (const char character : subtag) {
             const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
             const bool digit = character >= '0' && character <= '9';
@@ -667,9 +775,13 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
     LocaleFileInfo info{};
     info.language = std::string(*language);
     const std::optional<std::string_view> name = detail::xml_find_attribute(document, root, "name");
-    if (name.has_value()) info.name = std::string(*name);
+    if (name.has_value()) {
+        info.name = std::string(*name);
+    }
     const std::optional<std::string_view> version = detail::xml_find_attribute(document, root, "version");
-    if (version.has_value()) info.version = std::string(*version);
+    if (version.has_value()) {
+        info.version = std::string(*version);
+    }
     const std::optional<std::string_view> direction = detail::xml_find_attribute(document, root, "direction");
     if (direction.has_value()) {
         if (*direction == "rtl") {
@@ -691,7 +803,9 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
         const std::string_view attribute = detail::xml_attribute_name(document, root, at);
         const bool known =
             attribute == "xml:lang" || attribute == "name" || attribute == "version" || attribute == "direction";
-        if (!known) note_ignored(walk, attribute);
+        if (!known) {
+            note_ignored(walk, attribute);
+        }
     }
     for (std::optional<stxlib::xml::NodeRef> section = detail::xml_first_element(document, root); section.has_value();
          section = detail::xml_next_element(document, *section)) {
@@ -701,7 +815,9 @@ LocaleReadResult read_locale(std::string_view utf8, const LocaleLimits& limits, 
         } else if (section_name != "info" && section_name != "conventions" && section_name != "terms") {
             note_ignored(walk, section_name);
         }
-        if (walk.too_many) break;
+        if (walk.too_many) {
+            break;
+        }
     }
     if (walk.too_many) {
         LocaleReadResult refused{};
@@ -746,9 +862,15 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
     stxlib::xml::Writer& writer = held.writer();
     detail::xml_start(writer, "locale");
     detail::xml_attribute(writer, "xml:lang", info.language);
-    if (!info.name.empty()) detail::xml_attribute(writer, "name", info.name);
-    if (!info.version.empty()) detail::xml_attribute(writer, "version", info.version);
-    if (info.direction == LocaleDirection::right_to_left) detail::xml_attribute(writer, "direction", "rtl");
+    if (!info.name.empty()) {
+        detail::xml_attribute(writer, "name", info.name);
+    }
+    if (!info.version.empty()) {
+        detail::xml_attribute(writer, "version", info.version);
+    }
+    if (info.direction == LocaleDirection::right_to_left) {
+        detail::xml_attribute(writer, "direction", "rtl");
+    }
     detail::xml_start(writer, "controls");
 
     const std::span<const LocaleRecord> entries = records.entries();
@@ -780,15 +902,21 @@ XmlWriteResult write_locale(const LocaleLayer& records, const LocaleFileInfo& in
         // every nested control.
         for (const LocaleField field : attribute_fields) {
             const stxlib::Optional<gui_forms::String>& value = locale_record_field(*record, field);
-            if (value.present()) detail::xml_attribute(writer, locale_field_name(field), (*value.value()));
+            if (value.present()) {
+                detail::xml_attribute(writer, locale_field_name(field), (*value.value()));
+            }
         }
         const stxlib::Optional<gui_forms::String>& body = locale_record_field(*record, LocaleField::help);
         const stxlib::Optional<gui_forms::String>& keywords = locale_record_field(*record, LocaleField::keywords);
         const bool has_body = body.present() && !((*body.value())).empty();
         if (has_body || keywords.present()) {
             detail::xml_start(writer, "help");
-            if (keywords.present()) detail::xml_attribute(writer, "keywords", (*keywords.value()));
-            if (has_body) detail::xml_text(writer, (*body.value()));
+            if (keywords.present()) {
+                detail::xml_attribute(writer, "keywords", (*keywords.value()));
+            }
+            if (has_body) {
+                detail::xml_text(writer, (*body.value()));
+            }
             writer.end_element();
         }
     }
@@ -830,13 +958,17 @@ const LocaleLayer& LocaleCatalog::layer(LocaleLayerKind which) const& noexcept {
 }
 
 const std::string& LocaleCatalog::current_language() const noexcept {
-    if (!translation_info_.language.empty()) return translation_info_.language;
+    if (!translation_info_.language.empty()) {
+        return translation_info_.language;
+    }
     return built_in_language_;
 }
 
 LocaleReadResult LocaleCatalog::load_built_in(std::string_view utf8) {
     LocaleReadResult result = read_locale(utf8);
-    if (!result) return result;
+    if (!result) {
+        return result;
+    }
     if (result.info.language != built_in_language_) {
         LocaleReadResult refused{};
         refused.error = LocaleFileError::language_mismatch;
@@ -850,7 +982,9 @@ LocaleReadResult LocaleCatalog::load_built_in(std::string_view utf8) {
 }
 
 bool LocaleCatalog::set_program_values(LocaleLayer records) {
-    if (records == program_) return false;
+    if (records == program_) {
+        return false;
+    }
     program_ = std::move(records);
     ++revision_;
     return true;
@@ -858,8 +992,12 @@ bool LocaleCatalog::set_program_values(LocaleLayer records) {
 
 LocaleReadResult LocaleCatalog::load_translation(std::string_view utf8) {
     LocaleReadResult result = read_locale(utf8);
-    if (!result) return result;
-    if (result.info.language != translation_info_.language) user_.clear();
+    if (!result) {
+        return result;
+    }
+    if (result.info.language != translation_info_.language) {
+        user_.clear();
+    }
     translation_ = std::move(result.records);
     result.records = LocaleLayer{};
     translation_info_ = result.info;
@@ -868,7 +1006,9 @@ LocaleReadResult LocaleCatalog::load_translation(std::string_view utf8) {
 }
 
 void LocaleCatalog::clear_translation() {
-    if (translation_info_.language.empty() && translation_.empty()) return;
+    if (translation_info_.language.empty() && translation_.empty()) {
+        return;
+    }
     translation_.clear();
     translation_info_ = LocaleFileInfo{};
     user_.clear();
@@ -877,7 +1017,9 @@ void LocaleCatalog::clear_translation() {
 
 LocaleReadResult LocaleCatalog::load_user_overrides(std::string_view utf8) {
     LocaleReadResult result = read_locale(utf8);
-    if (!result) return result;
+    if (!result) {
+        return result;
+    }
     if (result.info.language != current_language()) {
         LocaleReadResult refused{};
         refused.error = LocaleFileError::language_mismatch;
@@ -891,13 +1033,17 @@ LocaleReadResult LocaleCatalog::load_user_overrides(std::string_view utf8) {
 }
 
 void LocaleCatalog::clear_user_overrides() {
-    if (user_.empty()) return;
+    if (user_.empty()) {
+        return;
+    }
     user_.clear();
     ++revision_;
 }
 
 void LocaleCatalog::set_built_in_only(bool built_in_only) noexcept {
-    if (built_in_only_ == built_in_only) return;
+    if (built_in_only_ == built_in_only) {
+        return;
+    }
     built_in_only_ = built_in_only;
     ++revision_;
 }
@@ -945,11 +1091,19 @@ LocaleResolvedField LocaleCatalog::resolve(std::string_view stable_id, LocaleFie
 
 void LocaleCatalog::collect_ids(std::vector<std::string>& ids) const {
     ids.clear();
-    for (const LocaleRecord& record : built_in_.entries()) ids.push_back(record.stable_id);
-    for (const LocaleRecord& record : program_.entries()) ids.push_back(record.stable_id);
+    for (const LocaleRecord& record : built_in_.entries()) {
+        ids.push_back(record.stable_id);
+    }
+    for (const LocaleRecord& record : program_.entries()) {
+        ids.push_back(record.stable_id);
+    }
     if (!built_in_only_) {
-        for (const LocaleRecord& record : translation_.entries()) ids.push_back(record.stable_id);
-        for (const LocaleRecord& record : user_.entries()) ids.push_back(record.stable_id);
+        for (const LocaleRecord& record : translation_.entries()) {
+            ids.push_back(record.stable_id);
+        }
+        for (const LocaleRecord& record : user_.entries()) {
+            ids.push_back(record.stable_id);
+        }
     }
     std::sort(ids.begin(), ids.end());
     const std::vector<std::string>::iterator last = std::unique(ids.begin(), ids.end());
@@ -981,12 +1135,18 @@ XmlWriteResult export_locale_template(const LocaleCatalog& catalog, std::string_
 }
 
 bool locale_rescue_requested(std::span<const std::string_view> arguments, std::string_view environment_value) noexcept {
-    if (environment_value == "builtin") return true;
+    if (environment_value == "builtin") {
+        return true;
+    }
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
-        if (arguments[index] == "--gui-forms-locale=builtin") return true;
+        if (arguments[index] == "--gui-forms-locale=builtin") {
+            return true;
+        }
         const bool split = arguments[index] == "--gui-forms-locale" && index + 1U < arguments.size() &&
                            arguments[index + 1U] == "builtin";
-        if (split) return true;
+        if (split) {
+            return true;
+        }
     }
     return false;
 }

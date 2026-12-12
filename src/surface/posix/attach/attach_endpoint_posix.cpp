@@ -96,10 +96,14 @@ constexpr std::string_view info_suffix = ".info";
 // The variable `name`'s value, or empty.
 std::string variable(std::string_view name) {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(name.data(), name.size());
-    if (checked.failed()) return std::string{};
+    if (checked.failed()) {
+        return std::string{};
+    }
     const stxlib::OperationResult<stxlib::Utf8String> value =
         stxlib::read_variable(*checked.value(), stxlib::maximum_environment_bytes);
-    if (value.failed()) return std::string{};
+    if (value.failed()) {
+        return std::string{};
+    }
     const stxlib::TextView read = (*value.value()).view();
     std::string made(read.data(), static_cast<std::size_t>(read.count()));
     return made;
@@ -117,7 +121,9 @@ std::string host_message(int code) {
 // enter or list: lstat, so a link is refused.
 bool private_directory(const std::string& path) {
     struct stat status {};
-    if (lstat(path.c_str(), &status) != 0) return false;
+    if (lstat(path.c_str(), &status) != 0) {
+        return false;
+    }
     const bool directory = S_ISDIR(status.st_mode);
     const bool own = status.st_uid == getuid();
     const bool closed = (status.st_mode & static_cast<mode_t>(077)) == 0U;
@@ -128,12 +134,18 @@ bool private_directory(const std::string& path) {
 // The user's home directory, or empty.
 std::string home_directory() {
     const stxlib::OperationResult<stxlib::Path> found = stxlib::known_directory(stxlib::KnownDirectory::home);
-    if (found.failed()) return std::string{};
+    if (found.failed()) {
+        return std::string{};
+    }
     const stxlib::PathText text = (*found.value()).text();
-    if (!text.is_unicode()) return std::string{};
+    if (!text.is_unicode()) {
+        return std::string{};
+    }
     const stxlib::TextView view = text.unicode();
     std::string home(view.data(), static_cast<std::size_t>(view.count()));
-    while (home.size() > 1U && home.back() == '/') home.pop_back();
+    while (home.size() > 1U && home.back() == '/') {
+        home.pop_back();
+    }
     return home;
 }
 #endif
@@ -143,7 +155,9 @@ std::string home_directory() {
 std::string run_directory_path(std::vector<std::string>& parents) {
 #if defined(__APPLE__)
     const std::string home = home_directory();
-    if (home.empty() || home.front() != '/') return std::string{};
+    if (home.empty() || home.front() != '/') {
+        return std::string{};
+    }
     parents.push_back(home + "/Library");
     parents.push_back(home + "/Library/Caches");
     parents.push_back(home + "/Library/Caches/gui-forms");
@@ -151,7 +165,9 @@ std::string run_directory_path(std::vector<std::string>& parents) {
 #else
     static_cast<void>(parents);
     const std::string runtime = variable("XDG_RUNTIME_DIR");
-    if (!runtime.empty() && runtime.front() == '/' && private_directory(runtime)) return runtime + "/gui-forms";
+    if (!runtime.empty() && runtime.front() == '/' && private_directory(runtime)) {
+        return runtime + "/gui-forms";
+    }
     return "/tmp/gui-forms-" + std::to_string(static_cast<unsigned long>(getuid()));
 #endif
 }
@@ -163,7 +179,9 @@ bool set_close_on_exec(int descriptor) noexcept {
 
 bool set_blocking(int descriptor, bool blocking) noexcept {
     const int flags = fcntl(descriptor, F_GETFL);
-    if (flags < 0) return false;
+    if (flags < 0) {
+        return false;
+    }
     const int wanted = blocking ? (flags & ~O_NONBLOCK) : (flags | O_NONBLOCK);
     return fcntl(descriptor, F_SETFL, wanted) == 0;
 }
@@ -171,17 +189,25 @@ bool set_blocking(int descriptor, bool blocking) noexcept {
 // The process ID an entry's file name begins with, when the name is
 // <pid><suffix>; 0 otherwise.
 std::int64_t name_process(std::string_view name, std::string_view suffix) noexcept {
-    if (name.size() <= suffix.size() || !name.ends_with(suffix)) return 0;
+    if (name.size() <= suffix.size() || !name.ends_with(suffix)) {
+        return 0;
+    }
     const std::size_t digits = name.size() - suffix.size();
     std::int64_t process = 0;
     const std::from_chars_result parsed = std::from_chars(name.data(), name.data() + digits, process);
-    if (parsed.ec != std::errc{} || parsed.ptr != name.data() + digits) return 0;
+    if (parsed.ec != std::errc{} || parsed.ptr != name.data() + digits) {
+        return 0;
+    }
     return process;
 }
 
 bool process_alive(std::int64_t process) noexcept {
-    if (process <= 0) return false;
-    if (kill(static_cast<pid_t>(process), 0) == 0) return true;
+    if (process <= 0) {
+        return false;
+    }
+    if (kill(static_cast<pid_t>(process), 0) == 0) {
+        return true;
+    }
     return errno == EPERM;
 }
 
@@ -189,16 +215,24 @@ bool process_alive(std::int64_t process) noexcept {
 // read.
 bool read_small_file(const std::string& path, std::size_t limit, std::string& text) {
     const int descriptor = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    if (descriptor < 0) return false;
+    if (descriptor < 0) {
+        return false;
+    }
     text.clear();
     char buffer[4096] = {};
     for (;;) {
         // stxc-wait: disk a small file in the private run directory
         const ssize_t read_count = read(descriptor, buffer, sizeof(buffer));
-        if (read_count < 0 && errno == EINTR) continue;
-        if (read_count <= 0) break;
+        if (read_count < 0 && errno == EINTR) {
+            continue;
+        }
+        if (read_count <= 0) {
+            break;
+        }
         text.append(buffer, static_cast<std::size_t>(read_count));
-        if (text.size() > limit) break;
+        if (text.size() > limit) {
+            break;
+        }
     }
     static_cast<void>(close(descriptor));
     return text.size() <= limit;
@@ -209,13 +243,19 @@ bool read_small_file(const std::string& path, std::size_t limit, std::string& te
 bool write_file_whole(const std::string& path, std::string_view text) {
     const std::string staged = path + ".new";
     const int descriptor = open(staged.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
-    if (descriptor < 0) return false;
+    if (descriptor < 0) {
+        return false;
+    }
     std::size_t done = 0U;
     while (done < text.size()) {
         // stxc-wait: disk a small file in the private run directory
         const ssize_t wrote = write(descriptor, text.data() + done, text.size() - done);
-        if (wrote < 0 && errno == EINTR) continue;
-        if (wrote <= 0) break;
+        if (wrote < 0 && errno == EINTR) {
+            continue;
+        }
+        if (wrote <= 0) {
+            break;
+        }
         done += static_cast<std::size_t>(wrote);
     }
     const bool closed = close(descriptor) == 0;
@@ -278,7 +318,9 @@ namespace {
 // The text as a TextView; empty when it is not UTF-8.
 stxlib::TextView text_view(const std::string& text) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
-    if (checked.failed()) return stxlib::TextView{};
+    if (checked.failed()) {
+        return stxlib::TextView{};
+    }
     return *checked.value();
 }
 
@@ -299,7 +341,9 @@ std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(stxlib::io::Loop& loop, c
                                                        std::string& error) {
     stxlib::ignore_broken_pipes();
     const std::string directory = attach_run_directory(true, error);
-    if (directory.empty()) return nullptr;
+    if (directory.empty()) {
+        return nullptr;
+    }
     const std::string process = std::to_string(static_cast<long long>(getpid()));
     std::unique_ptr<State> state = std::make_unique<State>();
     (*state).loop = &loop;
@@ -331,10 +375,14 @@ std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(stxlib::io::Loop& loop, c
 }
 
 AttachEndpoint::~AttachEndpoint() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     // The loop closes the listener and removes the socket.
-    if (state.listener.present()) static_cast<void>((*state.loop).close_listener(state.listener));
+    if (state.listener.present()) {
+        static_cast<void>((*state.loop).close_listener(state.listener));
+    }
     static_cast<void>(unlink(state.info_path.c_str()));
 }
 
@@ -354,16 +402,22 @@ std::vector<AttachListing> list_attach_endpoints() {
     std::vector<AttachListing> listings{};
     std::string error{};
     const std::string directory = attach_run_directory(false, error);
-    if (directory.empty()) return listings;
+    if (directory.empty()) {
+        return listings;
+    }
     DIR* const opened = opendir(directory.c_str());
-    if (opened == nullptr) return listings;
+    if (opened == nullptr) {
+        return listings;
+    }
     std::vector<std::string> stale{};
     for (dirent* entry = readdir(opened); entry != nullptr; entry = readdir(opened)) {
         const std::string name((*entry).d_name);
         const std::int64_t socket_process = name_process(name, socket_suffix);
         const std::int64_t info_process = name_process(name, info_suffix);
         const std::int64_t process = socket_process != 0 ? socket_process : info_process;
-        if (process == 0) continue;
+        if (process == 0) {
+            continue;
+        }
         const std::string path = directory + "/" + name;
         if (!process_alive(process)) {
             // An ended program's command folder goes with its entry.
@@ -376,17 +430,23 @@ std::vector<AttachListing> list_attach_endpoints() {
             stale.push_back(path);
             continue;
         }
-        if (info_process == 0) continue;
+        if (info_process == 0) {
+            continue;
+        }
         std::string text{};
         AttachListing listing{};
-        if (!read_small_file(path, 64U * 1024U, text) || !parse_attach_info(text, listing)) continue;
+        if (!read_small_file(path, 64U * 1024U, text) || !parse_attach_info(text, listing)) {
+            continue;
+        }
         listing.process = process;
         listings.push_back(std::move(listing));
     }
     static_cast<void>(closedir(opened));
     // The entries of ended processes (a program that crashed, or was
     // killed, leaves its files behind).
-    for (const std::string& path : stale) static_cast<void>(unlink(path.c_str()));
+    for (const std::string& path : stale) {
+        static_cast<void>(unlink(path.c_str()));
+    }
     std::sort(listings.begin(), listings.end(), OlderProcess{});
     return listings;
 }
@@ -408,7 +468,9 @@ constexpr std::size_t door_inbox_lines = 16U;
 // gives none.
 std::string fresh_door_id() {
     stxlib::Byte bytes[4] = {};
-    if (stxlib::fill_entropy(stxlib::MutableView<stxlib::Byte>(bytes, 4U)).failed()) return std::string{};
+    if (stxlib::fill_entropy(stxlib::MutableView<stxlib::Byte>(bytes, 4U)).failed()) {
+        return std::string{};
+    }
     constexpr std::string_view digits = "0123456789abcdef";
     std::string id{};
     for (const stxlib::Byte byte : bytes) {
@@ -432,7 +494,9 @@ bool write_all(int wake, int descriptor, std::string_view text, bool wait) noexc
             done += static_cast<std::size_t>(wrote);
             continue;
         }
-        if (wrote < 0 && errno == EINTR) continue;
+        if (wrote < 0 && errno == EINTR) {
+            continue;
+        }
         if (wait && wrote < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
             std::array<pollfd, 2> watched{};
             watched[0].fd = descriptor;
@@ -492,16 +556,22 @@ struct CommandDoor::State final {
 namespace {
 
 void close_descriptor(int& descriptor) noexcept {
-    if (descriptor >= 0) static_cast<void>(close(descriptor));
+    if (descriptor >= 0) {
+        static_cast<void>(close(descriptor));
+    }
     descriptor = -1;
 }
 
 bool wake_pipe(int (&ends)[2]) noexcept {
 #if defined(__linux__) || defined(__FreeBSD__)
     // Close-on-exec from creation: no child started meanwhile inherits it.
-    if (pipe2(ends, O_CLOEXEC) != 0) return false;
+    if (pipe2(ends, O_CLOEXEC) != 0) {
+        return false;
+    }
 #else
-    if (pipe(ends) != 0) return false;
+    if (pipe(ends) != 0) {
+        return false;
+    }
 #endif
     for (const int end : ends) {
         static_cast<void>(set_close_on_exec(end));
@@ -512,7 +582,9 @@ bool wake_pipe(int (&ends)[2]) noexcept {
 
 stxlib::io::Take in_message(void* context, const stxlib::io::Message& message) noexcept {
     CommandDoor::State& state = *static_cast<CommandDoor::State*>(context);
-    if (message.oversized) return stxlib::io::Take::taken;
+    if (message.oversized) {
+        return stxlib::io::Take::taken;
+    }
     try {
         const std::string_view line(reinterpret_cast<const char*>(message.bytes.data()), message.bytes.count());
         return state.inbox.push(*state.loop, message.grant.stream, line) ? stxlib::io::Take::taken
@@ -549,14 +621,18 @@ void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
             stxlib::ScopedLock lock(state.mutex);
             // stxc-wait: worker-idle stopping is set under the mutex by the destructor before it notifies
             state.changed.wait(lock, &replies_or_stopping, &state);
-            if (state.stopping.load()) return;
+            if (state.stopping.load()) {
+                return;
+            }
         }
         // Waits for a reader; the destructor opens one of its own to end
         // the wait.
         // stxc-wait: peer a FIFO writer's open waits for a reader; the door's stop opens one
         const int out = open(state.out_path.c_str(), O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
         if (out < 0) {
-            if (errno == EINTR) continue;
+            if (errno == EINTR) {
+                continue;
+            }
             return;
         }
         int held = out;
@@ -571,7 +647,9 @@ void door_writer_main(const stxlib::StopSignal&, void* argument) noexcept {
             taken.swap(state.replies);
         }
         for (const WaitingReply& waiting_reply : taken) {
-            if (!write_all(state.writer_wake[0], held, waiting_reply.text, true)) break;
+            if (!write_all(state.writer_wake[0], held, waiting_reply.text, true)) {
+                break;
+            }
         }
         close_descriptor(held);
     }
@@ -621,10 +699,14 @@ std::unique_ptr<CommandDoor> CommandDoor::open(stxlib::io::Loop& loop, std::stri
         }
     }
     const int in_read = ::open(made.in_path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
-    if (in_read >= 0) made.in_hold = ::open(made.in_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    if (in_read >= 0) {
+        made.in_hold = ::open(made.in_path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+    }
     if (in_read < 0 || made.in_hold < 0) {
         error = "the pipe " + made.in_path + " could not be opened: " + host_message(errno);
-        if (in_read >= 0) static_cast<void>(close(in_read));
+        if (in_read >= 0) {
+            static_cast<void>(close(in_read));
+        }
         return nullptr;
     }
     stxlib::io::StreamOptions options = attach_stream_options();
@@ -658,7 +740,9 @@ std::unique_ptr<CommandDoor> CommandDoor::open(stxlib::io::Loop& loop, std::stri
 }
 
 CommandDoor::~CommandDoor() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     {
         const stxlib::ScopedLock lock(state.mutex);
@@ -698,20 +782,28 @@ CommandDoor::~CommandDoor() {
         if (out >= 0) {
             const stxlib::ScopedLock lock(state.mutex);
             for (const WaitingReply& waiting : state.replies) {
-                if (!write_all(state.writer_wake[0], out, waiting.text, false)) break;
+                if (!write_all(state.writer_wake[0], out, waiting.text, false)) {
+                    break;
+                }
             }
             state.replies.clear();
             close_descriptor(out);
         }
     }
     close_descriptor(state.in_hold);
-    for (int& end : state.writer_wake) close_descriptor(end);
-    if (state.folder.empty()) return;
+    for (int& end : state.writer_wake) {
+        close_descriptor(end);
+    }
+    if (state.folder.empty()) {
+        return;
+    }
     // Removed relative to the folder, so the destructor allocates nothing
     // (STXC A5).
     int directory = ::open(state.folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
     if (directory >= 0) {
-        for (const char* const file : door_files) static_cast<void>(unlinkat(directory, file, 0));
+        for (const char* const file : door_files) {
+            static_cast<void>(unlinkat(directory, file, 0));
+        }
         close_descriptor(directory);
     }
     static_cast<void>(rmdir(state.folder.c_str()));
@@ -746,7 +838,9 @@ void CommandDoor::reply(std::string framed) {
         WaitingReply waiting{};
         waiting.text = std::move(framed);
         state.replies.push_back(std::move(waiting));
-        while (state.replies.size() > door_reply_limit) state.replies.pop_front();
+        while (state.replies.size() > door_reply_limit) {
+            state.replies.pop_front();
+        }
     }
     state.changed.notify_all();
 }
@@ -774,13 +868,21 @@ std::string door_folder_path(std::string_view id) {
 
 void remove_door_folder(std::string_view id, std::int64_t process) noexcept {
     try {
-        if (!door_id_valid(id) || process <= 0) return;
+        if (!door_id_valid(id) || process <= 0) {
+            return;
+        }
         const std::string folder = door_folder_path(id);
-        if (!private_directory(folder)) return;
+        if (!private_directory(folder)) {
+            return;
+        }
         std::string text{};
-        if (!read_small_file(folder + "/info", 64U * 1024U, text)) return;
+        if (!read_small_file(folder + "/info", 64U * 1024U, text)) {
+            return;
+        }
         const std::string wanted = "\npid: " + std::to_string(static_cast<long long>(process)) + "\n";
-        if (("\n" + text).find(wanted) == std::string::npos) return;
+        if (("\n" + text).find(wanted) == std::string::npos) {
+            return;
+        }
         for (const std::string_view file : door_files) {
             static_cast<void>(unlink((folder + "/" + std::string(file)).c_str()));
         }

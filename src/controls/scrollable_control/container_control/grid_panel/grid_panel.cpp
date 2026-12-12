@@ -115,13 +115,17 @@ bool admitted_breadth(const TrackBreadth& breadth, bool maximum) noexcept {
 }
 
 bool admitted_track_size(const GridTrackSize& size) noexcept {
-    if (size.fit_content) return admitted_length(size.fit_content_limit);
+    if (size.fit_content) {
+        return admitted_length(size.fit_content_limit);
+    }
     return admitted_breadth(size.minimum, false) && admitted_breadth(size.maximum, true);
 }
 
 // CSS Grid's <fixed-size>: a fixed breadth at one end at least.
 bool fixed_track_size(const GridTrackSize& size) noexcept {
-    if (size.fit_content) return false;
+    if (size.fit_content) {
+        return false;
+    }
     return size.minimum.kind == TrackBreadthKind::length_percentage ||
            size.maximum.kind == TrackBreadthKind::length_percentage;
 }
@@ -132,13 +136,21 @@ bool admitted_track_sizes(std::span<const GridTrackSize> sizes) noexcept {
 
 bool admitted_track_list(const GridTrackList& list) noexcept {
     const std::size_t counted = list.tracks.size() + list.auto_repeat_tracks.size();
-    if (counted > maximum_grid_tracks) return false;
-    if (!admitted_track_sizes(list.tracks) || !admitted_track_sizes(list.auto_repeat_tracks)) return false;
+    if (counted > maximum_grid_tracks) {
+        return false;
+    }
+    if (!admitted_track_sizes(list.tracks) || !admitted_track_sizes(list.auto_repeat_tracks)) {
+        return false;
+    }
     if (list.auto_repeat == AutoRepeatKind::none) {
         return list.auto_repeat_tracks.empty() && list.auto_repeat_index == 0U;
     }
-    if (list.auto_repeat > AutoRepeatKind::auto_fit || list.auto_repeat_tracks.empty()) return false;
-    if (list.auto_repeat_index > list.tracks.size()) return false;
+    if (list.auto_repeat > AutoRepeatKind::auto_fit || list.auto_repeat_tracks.empty()) {
+        return false;
+    }
+    if (list.auto_repeat_index > list.tracks.size()) {
+        return false;
+    }
     // CSS's <auto-track-list>: with an automatic repeat, every track is
     // fixed.
     const bool repeated_fixed =
@@ -151,13 +163,21 @@ bool admitted_template_areas(const GridTemplateAreas& areas) {
     if (areas.rows == 0U || areas.columns == 0U) {
         return areas.rows == 0U && areas.columns == 0U && areas.areas.empty();
     }
-    if (areas.rows > maximum_grid_tracks || areas.columns > maximum_grid_tracks) return false;
+    if (areas.rows > maximum_grid_tracks || areas.columns > maximum_grid_tracks) {
+        return false;
+    }
     std::unordered_set<std::string> names{};
     names.reserve(areas.areas.size());
     for (const GridNamedArea& area : areas.areas) {
-        if (area.name.empty() || !names.insert(area.name).second) return false;
-        if (area.row_start >= area.row_end || area.row_end > areas.rows) return false;
-        if (area.column_start >= area.column_end || area.column_end > areas.columns) return false;
+        if (area.name.empty() || !names.insert(area.name).second) {
+            return false;
+        }
+        if (area.row_start >= area.row_end || area.row_end > areas.rows) {
+            return false;
+        }
+        if (area.column_start >= area.column_end || area.column_end > areas.columns) {
+            return false;
+        }
     }
     return true;
 }
@@ -183,9 +203,15 @@ bool admitted_line(const GridLine& line) noexcept {
 // Width and height: auto or a length-percentage; a minimum also `auto`; a
 // maximum `none` instead. The solver reads no content keywords.
 bool admitted_size(const SizeValue& value, bool maximum) noexcept {
-    if (value.kind == SizeKind::length_percentage) return admitted_length(value.value);
-    if (value.kind == SizeKind::none) return maximum;
-    if (value.kind == SizeKind::automatic) return !maximum;
+    if (value.kind == SizeKind::length_percentage) {
+        return admitted_length(value.value);
+    }
+    if (value.kind == SizeKind::none) {
+        return maximum;
+    }
+    if (value.kind == SizeKind::automatic) {
+        return !maximum;
+    }
     return false;
 }
 
@@ -195,7 +221,9 @@ bool admitted_item_layout(const GridItemLayout& layout) noexcept {
         !admitted_line(placement.row_start) || !admitted_line(placement.row_end)) {
         return false;
     }
-    if (!admitted_self_alignment(layout.justify_self) || !admitted_self_alignment(layout.align_self)) return false;
+    if (!admitted_self_alignment(layout.justify_self) || !admitted_self_alignment(layout.align_self)) {
+        return false;
+    }
     return admitted_size(layout.width, false) && admitted_size(layout.height, false) &&
            admitted_size(layout.min_width, false) && admitted_size(layout.min_height, false) &&
            admitted_size(layout.max_width, true) && admitted_size(layout.max_height, true) &&
@@ -211,7 +239,9 @@ bool fixed_tracks(std::span<const GridTrack> tracks, std::uint32_t first, std::u
             size.maximum.kind != TrackBreadthKind::length_percentage) {
             return false;
         }
-        if (!definite && (size.minimum.length.percent != 0.0 || size.maximum.length.percent != 0.0)) return false;
+        if (!definite && (size.minimum.length.percent != 0.0 || size.maximum.length.percent != 0.0)) {
+            return false;
+        }
     }
     return true;
 }
@@ -219,8 +249,12 @@ bool fixed_tracks(std::span<const GridTrack> tracks, std::uint32_t first, std::u
 // Whether the item fills its area's width whatever its content (CSS Box
 // Alignment's stretch of an auto-sized item without auto margins).
 bool stretched_width(const GridItemLayout& layout, LayoutAlignment justify_items) noexcept {
-    if (layout.width.kind != SizeKind::automatic) return false;
-    if (layout.auto_margin.left || layout.auto_margin.right) return false;
+    if (layout.width.kind != SizeKind::automatic) {
+        return false;
+    }
+    if (layout.auto_margin.left || layout.auto_margin.right) {
+        return false;
+    }
     const LayoutAlignment used = layout.justify_self == LayoutAlignment::automatic ? justify_items : layout.justify_self;
     return used == LayoutAlignment::normal || used == LayoutAlignment::stretch;
 }
@@ -249,13 +283,17 @@ double clamp_content(double size, const ContentBounds& bounds) noexcept {
 // The used min and max as the solver reads them: the item's own, with its
 // control's limits applied where its own is a plain length or `none`.
 SizeValue used_minimum(const SizeValue& minimum, double control_minimum) noexcept {
-    if (!plain_length(minimum) || control_minimum <= plain_length_value(minimum)) return minimum;
+    if (!plain_length(minimum) || control_minimum <= plain_length_value(minimum)) {
+        return minimum;
+    }
     const SizeValue raised{SizeKind::length_percentage, LengthPercentage{LogicalLength{control_minimum}, 0.0}};
     return raised;
 }
 
 SizeValue used_maximum(const SizeValue& maximum, double control_maximum) noexcept {
-    if (control_maximum <= 0.0) return maximum;
+    if (control_maximum <= 0.0) {
+        return maximum;
+    }
     if (maximum.kind == SizeKind::none || (plain_length(maximum) && control_maximum < plain_length_value(maximum))) {
         const SizeValue lowered{SizeKind::length_percentage, LengthPercentage{LogicalLength{control_maximum}, 0.0}};
         return lowered;
@@ -349,7 +387,9 @@ void write_area(Component& container, const Control& child, const BindingValue& 
 // Reset clears only a placement by area; one by cell stays.
 void reset_area(Component& container, const Control& child) {
     GridPanel& grid = static_cast<GridPanel&>(container);
-    if (grid.placement(child).form != GridPlacement::Form::area) return;
+    if (grid.placement(child).form != GridPlacement::Form::area) {
+        return;
+    }
     grid.area[child] = std::string{};
 }
 
@@ -373,8 +413,12 @@ BindingValue read_cell(const Component& container, const Control& child) {
 
 // A coordinate of a cell's point form: a whole number in [0, maximum).
 bool cell_coordinate(double value, std::uint32_t& coordinate) noexcept {
-    if (!std::isfinite(value) || value < 0.0 || value >= static_cast<double>(maximum_grid_span_extent)) return false;
-    if (std::floor(value) != value) return false;
+    if (!std::isfinite(value) || value < 0.0 || value >= static_cast<double>(maximum_grid_span_extent)) {
+        return false;
+    }
+    if (std::floor(value) != value) {
+        return false;
+    }
     coordinate = gui_forms::detail::saturating_cast<std::uint32_t>(value);
     return true;
 }
@@ -391,7 +435,9 @@ void write_cell(Component& container, const Control& child, const BindingValue& 
 
 void reset_cell(Component& container, const Control& child) {
     GridPanel& grid = static_cast<GridPanel&>(container);
-    if (grid.placement(child).form != GridPlacement::Form::cell) return;
+    if (grid.placement(child).form != GridPlacement::Form::cell) {
+        return;
+    }
     grid.area[child] = std::string{};
 }
 
@@ -540,7 +586,9 @@ void GridPanel::set_style_property(const BindingValue& value) {
                           admitted_items_alignment(read.alignment.justify_items) &&
                           admitted_items_alignment(read.alignment.align_items) && admitted_length(read.row_gap) &&
                           admitted_length(read.column_gap);
-    if (!admitted) throw std::invalid_argument("GridPanel.style holds a value grids do not admit");
+    if (!admitted) {
+        throw std::invalid_argument("GridPanel.style holds a value grids do not admit");
+    }
     template_columns = grid.template_columns;
     template_rows = grid.template_rows;
     auto_flow = grid.auto_flow;
@@ -573,28 +621,38 @@ std::span<const ChildPropertyEntry> GridPanel::child_property_table() const noex
 
 GridSpanOutcome GridPanel::check_spans(std::span<const GridSpan> candidate) const {
     for (const GridSpan& span : candidate) {
-        if (!grid_span_extent_valid(span)) return GridSpanOutcome::extent_invalid;
+        if (!grid_span_extent_valid(span)) {
+            return GridSpanOutcome::extent_invalid;
+        }
     }
     // Pairwise: span lists are short (a table's fused regions).
     for (std::size_t first = 0U; first < candidate.size(); ++first) {
         for (std::size_t second = first + 1U; second < candidate.size(); ++second) {
             const GridSpan& left = candidate[first];
             const GridSpan& right = candidate[second];
-            if (!left.name.empty() && left.name == right.name) return GridSpanOutcome::name_repeated;
-            if (grid_spans_overlap(left, right)) return GridSpanOutcome::overlaps;
+            if (!left.name.empty() && left.name == right.name) {
+                return GridSpanOutcome::name_repeated;
+            }
+            if (grid_spans_overlap(left, right)) {
+                return GridSpanOutcome::overlaps;
+            }
         }
     }
     for (const ItemMap::value_type& entry : items_) {
         const GridPlacement& placed = entry.second.placement;
         if (placed.form == GridPlacement::Form::cell) {
             for (const GridSpan& span : candidate) {
-                if (grid_span_interior(span, placed.cell)) return GridSpanOutcome::covers_placed_child;
+                if (grid_span_interior(span, placed.cell)) {
+                    return GridSpanOutcome::covers_placed_child;
+                }
             }
         }
     }
     for (const ItemMap::value_type& entry : items_) {
         const GridPlacement& placed = entry.second.placement;
-        if (placed.form != GridPlacement::Form::area) continue;
+        if (placed.form != GridPlacement::Form::area) {
+            continue;
+        }
         bool named = false;
         for (const GridSpan& span : candidate) {
             if (span.name == placed.area) named = true;
@@ -615,7 +673,9 @@ void GridPanel::regenerate_template_areas() {
     std::uint32_t rows = area_extent_.row;
     std::uint32_t columns = area_extent_.column;
     for (const GridSpan& span : spans_) {
-        if (span.name.empty()) continue;
+        if (span.name.empty()) {
+            continue;
+        }
         rows = std::max(rows, span.anchor.row + span.rows);
         columns = std::max(columns, span.anchor.column + span.columns);
         areas.areas.push_back(GridNamedArea{span.name, span.anchor.row, span.anchor.row + span.rows,
@@ -631,16 +691,22 @@ void GridPanel::regenerate_template_areas() {
 }
 
 const GridSpan* GridPanel::find_span(std::string_view name) const noexcept {
-    if (name.empty()) return nullptr;
+    if (name.empty()) {
+        return nullptr;
+    }
     for (const GridSpan& span : spans_) {
-        if (span.name == name) return &span;
+        if (span.name == name) {
+            return &span;
+        }
     }
     return nullptr;
 }
 
 const GridSpan* GridPanel::find_anchored_span(GridCell anchor) const noexcept {
     for (const GridSpan& span : spans_) {
-        if (span.anchor == anchor) return &span;
+        if (span.anchor == anchor) {
+            return &span;
+        }
     }
     return nullptr;
 }
@@ -652,7 +718,9 @@ GridSpanOutcome GridPanel::define_span(const GridSpan& span) {
     candidate.assign(spans_.begin(), spans_.end());
     candidate.push_back(span);
     const GridSpanOutcome outcome = check_spans(candidate);
-    if (outcome != GridSpanOutcome::applied) return outcome;
+    if (outcome != GridSpanOutcome::applied) {
+        return outcome;
+    }
     adopt_spans(std::move(candidate));
     return GridSpanOutcome::applied;
 }
@@ -661,7 +729,9 @@ GridSpanOutcome GridPanel::remove_span_at(std::size_t index) {
     std::vector<GridSpan> candidate = spans_;
     candidate.erase(candidate.begin() + static_cast<std::ptrdiff_t>(index));
     const GridSpanOutcome outcome = check_spans(candidate);
-    if (outcome != GridSpanOutcome::applied) return outcome;
+    if (outcome != GridSpanOutcome::applied) {
+        return outcome;
+    }
     adopt_spans(std::move(candidate));
     return GridSpanOutcome::applied;
 }
@@ -669,7 +739,9 @@ GridSpanOutcome GridPanel::remove_span_at(std::size_t index) {
 GridSpanOutcome GridPanel::remove_span(std::string_view name) {
     require_mutable();
     const GridSpan* const found = find_span(name);
-    if (found == nullptr) return GridSpanOutcome::not_found;
+    if (found == nullptr) {
+        return GridSpanOutcome::not_found;
+    }
     const std::size_t removed = static_cast<std::size_t>(found - spans_.data());
     const GridSpanOutcome outcome = remove_span_at(removed);
     return outcome;
@@ -678,7 +750,9 @@ GridSpanOutcome GridPanel::remove_span(std::string_view name) {
 GridSpanOutcome GridPanel::remove_span(GridCell anchor) {
     require_mutable();
     const GridSpan* const found = find_anchored_span(anchor);
-    if (found == nullptr) return GridSpanOutcome::not_found;
+    if (found == nullptr) {
+        return GridSpanOutcome::not_found;
+    }
     const std::size_t removed = static_cast<std::size_t>(found - spans_.data());
     const GridSpanOutcome outcome = remove_span_at(removed);
     return outcome;
@@ -689,8 +763,12 @@ GridSpanOutcome GridPanel::set_spans(std::span<const GridSpan> spans) {
     // Copied before the check: `spans` may borrow spans_ itself.
     std::vector<GridSpan> candidate(spans.begin(), spans.end());
     const GridSpanOutcome outcome = check_spans(candidate);
-    if (outcome != GridSpanOutcome::applied) return outcome;
-    if (candidate == spans_) return GridSpanOutcome::applied;
+    if (outcome != GridSpanOutcome::applied) {
+        return outcome;
+    }
+    if (candidate == spans_) {
+        return GridSpanOutcome::applied;
+    }
     adopt_spans(std::move(candidate));
     return GridSpanOutcome::applied;
 }
@@ -703,7 +781,9 @@ GridPlacement GridPanel::placement(const Control& child) const {
 
 const GridPlacement& GridPanel::placement_for(const Control& child) const noexcept {
     const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
-    if (found == items_.end()) return automatic_placement();
+    if (found == items_.end()) {
+        return automatic_placement();
+    }
     return (*found).second.placement;
 }
 
@@ -722,7 +802,9 @@ void GridPanel::prepare_write(const ChildPropertyView<GridCell, GridCellCapabili
     static_cast<void>(property);
     require_mutable();
     require_direct_child(child);
-    if (!grid_cell_admitted(incoming)) throw std::invalid_argument("GridPanel cell lies past the grid's limit");
+    if (!grid_cell_admitted(incoming)) {
+        throw std::invalid_argument("GridPanel cell lies past the grid's limit");
+    }
     for (const GridSpan& span : spans_) {
         if (grid_span_interior(span, incoming)) {
             throw std::invalid_argument("GridPanel cell lies inside a span; place the child at its anchor");
@@ -757,11 +839,15 @@ bool GridPanel::replace_placement(const Control& child, GridPlacement placement)
     const std::uint64_t id = child.runtime_id().value;
     const ItemMap::iterator found = items_.find(id);
     const GridPlacement& current = found == items_.end() ? automatic_placement() : (*found).second.placement;
-    if (current == placement) return false;
+    if (current == placement) {
+        return false;
+    }
     if (placement.form == GridPlacement::Form::automatic) {
         // Only an area or cell placement changes here, so a record exists.
         (*found).second.placement = std::move(placement);
-        if ((*found).second.layout == default_item_layout()) items_.erase(found);
+        if ((*found).second.layout == default_item_layout()) {
+            items_.erase(found);
+        }
         return true;
     }
     ItemRecord& record = items_[id];
@@ -774,7 +860,9 @@ bool GridPanel::replace_placement(const Control& child, GridPlacement placement)
 std::string GridPanel::stored_area(const Control& child) const {
     require_direct_child(child);
     const GridPlacement& placed = placement_for(child);
-    if (placed.form != GridPlacement::Form::area) return std::string{};
+    if (placed.form != GridPlacement::Form::area) {
+        return std::string{};
+    }
     std::string area = placed.area;
     return area;
 }
@@ -782,10 +870,16 @@ std::string GridPanel::stored_area(const Control& child) const {
 GridCell GridPanel::stored_cell(const Control& child) const {
     require_direct_child(child);
     const GridPlacement& placed = placement_for(child);
-    if (placed.form == GridPlacement::Form::cell) return placed.cell;
-    if (placed.form != GridPlacement::Form::area) return GridCell{};
+    if (placed.form == GridPlacement::Form::cell) {
+        return placed.cell;
+    }
+    if (placed.form != GridPlacement::Form::area) {
+        return GridCell{};
+    }
     const GridSpan* const span = find_span(placed.area);
-    if (span == nullptr) return GridCell{};
+    if (span == nullptr) {
+        return GridCell{};
+    }
     return (*span).anchor;
 }
 
@@ -828,7 +922,9 @@ void GridPanel::write_view(const decltype(template_columns)&, GridTrackList inco
     if (!admitted_track_list(incoming)) {
         throw std::invalid_argument("GridPanel template columns hold a track list grids do not admit");
     }
-    if (style_.template_columns == incoming) return;
+    if (style_.template_columns == incoming) {
+        return;
+    }
     style_.template_columns = std::move(incoming);
     invalidate(invalidation::bounds);
 }
@@ -843,7 +939,9 @@ void GridPanel::write_view(const decltype(template_rows)&, GridTrackList incomin
     if (!admitted_track_list(incoming)) {
         throw std::invalid_argument("GridPanel template rows hold a track list grids do not admit");
     }
-    if (style_.template_rows == incoming) return;
+    if (style_.template_rows == incoming) {
+        return;
+    }
     style_.template_rows = std::move(incoming);
     invalidate(invalidation::bounds);
 }
@@ -865,17 +963,25 @@ void GridPanel::set_template_areas(const GridTemplateAreas& areas) {
                                      area.row_end - area.row_start, area.column_end - area.column_start});
     }
     const GridSpanOutcome outcome = check_spans(candidate);
-    if (outcome != GridSpanOutcome::applied) throw std::invalid_argument(span_refusal_text(outcome));
+    if (outcome != GridSpanOutcome::applied) {
+        throw std::invalid_argument(span_refusal_text(outcome));
+    }
     const GridCell extent{areas.rows, areas.columns};
-    if (candidate == spans_ && extent == area_extent_) return;
+    if (candidate == spans_ && extent == area_extent_) {
+        return;
+    }
     area_extent_ = extent;
     adopt_spans(std::move(candidate));
 }
 
 void GridPanel::write_view(const decltype(auto_flow)&, GridAutoFlow incoming) {
     require_mutable();
-    if (incoming > GridAutoFlow::column_dense) throw std::invalid_argument("GridPanel auto flow is unknown");
-    if (style_.auto_flow == incoming) return;
+    if (incoming > GridAutoFlow::column_dense) {
+        throw std::invalid_argument("GridPanel auto flow is unknown");
+    }
+    if (style_.auto_flow == incoming) {
+        return;
+    }
     style_.auto_flow = incoming;
     invalidate(invalidation::bounds);
 }
@@ -889,7 +995,9 @@ void GridPanel::write_view(const decltype(auto_columns)&, std::vector<GridTrackS
     if (incoming.empty() || incoming.size() > maximum_grid_tracks || !admitted_track_sizes(incoming)) {
         throw std::invalid_argument("GridPanel auto columns need one to 10000 admitted track sizes");
     }
-    if (style_.auto_columns == incoming) return;
+    if (style_.auto_columns == incoming) {
+        return;
+    }
     style_.auto_columns = std::move(incoming);
     invalidate(invalidation::bounds);
 }
@@ -904,7 +1012,9 @@ void GridPanel::write_view(const decltype(auto_rows)&, std::vector<GridTrackSize
     if (incoming.empty() || incoming.size() > maximum_grid_tracks || !admitted_track_sizes(incoming)) {
         throw std::invalid_argument("GridPanel auto rows need one to 10000 admitted track sizes");
     }
-    if (style_.auto_rows == incoming) return;
+    if (style_.auto_rows == incoming) {
+        return;
+    }
     style_.auto_rows = std::move(incoming);
     invalidate(invalidation::bounds);
 }
@@ -924,38 +1034,54 @@ void GridPanel::set_item_layout(const Control& child, const GridItemLayout& layo
     }
     const std::uint64_t id = child.runtime_id().value;
     const ItemMap::iterator found = items_.find(id);
-    if (found != items_.end() && (*found).second.layout == layout) return;
-    if (found == items_.end() && layout == default_item_layout()) return;
+    if (found != items_.end() && (*found).second.layout == layout) {
+        return;
+    }
+    if (found == items_.end() && layout == default_item_layout()) {
+        return;
+    }
     const bool was_positioned = record_for(child).positioning.position != PositionKind::static_position;
     ItemRecord& record = items_[id];
     record.layout = layout;
     // Lines that place the child replace an area or cell placement.
-    if (!lines_automatic(layout.placement)) record.placement = GridPlacement{};
+    if (!lines_automatic(layout.placement)) {
+        record.placement = GridPlacement{};
+    }
     invalidate(invalidation::bounds);
     // A child that becomes, or stops being, a positioned box changes the
     // containing block of absolute children below it.
     const bool positioned = layout.positioning.position != PositionKind::static_position;
-    if (positioned != was_positioned) notify_positioning_changed(child);
+    if (positioned != was_positioned) {
+        notify_positioning_changed(child);
+    }
 }
 
 GridItemLayout GridPanel::item_layout(const Control& child) const {
-    if (child.parent().get() != this || !child.is_alive()) return default_item_layout();
+    if (child.parent().get() != this || !child.is_alive()) {
+        return default_item_layout();
+    }
     const GridItemLayout layout = record_for(child);
     return layout;
 }
 
 const GridItemLayout& GridPanel::record_for(const Control& child) const noexcept {
     const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
-    if (found == items_.end()) return default_item_layout();
+    if (found == items_.end()) {
+        return default_item_layout();
+    }
     return (*found).second.layout;
 }
 
 void GridPanel::forget_departed_children() {
     ++pass_;
     for (const Control::Ptr& child : children()) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         const ItemMap::iterator found = items_.find((*child).runtime_id().value);
-        if (found != items_.end()) (*found).second.seen_pass = pass_;
+        if (found != items_.end()) {
+            (*found).second.seen_pass = pass_;
+        }
     }
     ItemMap::iterator entry = items_.begin();
     while (entry != items_.end()) {
@@ -973,7 +1099,9 @@ void GridPanel::gather_children() {
     children_.reserve(all.size());
     absolute_children_.clear();
     for (const Control::Ptr& child : all) {
-        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         if (record_for(*child).positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(child);
             continue;
@@ -1051,7 +1179,9 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
         const bool definite_width = plain_length(layout.width);
         // Fixed columns ignore contributions, and a stretched item takes
         // its area whatever its content: nothing to measure.
-        if (fixed && !definite_width && stretched_width(layout, justify_items.read())) continue;
+        if (fixed && !definite_width && stretched_width(layout, justify_items.read())) {
+            continue;
+        }
 
         const Insets margin = child.margin.read();
         const double margins = (layout.auto_margin.left ? 0.0 : margin.left) +
@@ -1066,10 +1196,14 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
         } else {
             const LayoutConstraint minimum_constraint{min_content_extent(), max_content_extent()};
             smallest = child.measure_for_layout(minimum_constraint).width;
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             const LayoutConstraint maximum_constraint{max_content_extent(), max_content_extent()};
             largest = child.measure_for_layout(maximum_constraint).width;
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
         }
         contribution.min_content = clamp_content(smallest, bounds) + margins;
         contribution.max_content = clamp_content(largest, bounds) + margins;
@@ -1111,13 +1245,19 @@ void GridPanel::measure_row_contributions(const GridContainerInput& container,
         } else {
             const LayoutConstraint constraint{query_extent(width), max_content_extent()};
             height = child.measure_for_layout(constraint).height;
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
         }
         // Its first baseline at its column size, for baseline alignment in
         // its row.
         const stxlib::Optional<double> baseline = child.first_baseline(width);
-        if (!is_alive()) return;
-        if (baseline.present()) contribution.baseline = *baseline.value();
+        if (!is_alive()) {
+            return;
+        }
+        if (baseline.present()) {
+            contribution.baseline = *baseline.value();
+        }
         const double outer = clamp_content(height, bounds) + margins;
         contribution.min_content = outer;
         contribution.max_content = outer;
@@ -1142,7 +1282,9 @@ void GridPanel::publish_slots(const GridLayoutWorkspace& workspace, Size content
     for (std::size_t index = 0U; index < children_.size(); ++index) {
         const Control::Ptr& child = children_[index];
         arranged_ids_.push_back((*child).runtime_id());
-        if (index >= results.size() || !is_current_layout_child(child)) continue;
+        if (index >= results.size() || !is_current_layout_child(child)) {
+            continue;
+        }
         const Rect bounds = results[index].bounds;
         const Point shift = relative_position_offset(record_for(*child).positioning, content_box, direction);
         const Rect slot{inset.left + bounds.x - offset.x + shift.x, inset.top + bounds.y - offset.y + shift.y,
@@ -1170,9 +1312,13 @@ GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutW
         return result;
     }
     measure_column_contributions(request, workspace);
-    if (!is_alive()) return result;
+    if (!is_alive()) {
+        return result;
+    }
     result.outcome = size_grid_tracks(GridAxis::columns, container, inputs_, column_contributions_, workspace);
-    if (result.outcome != GridSolveOutcome::solved) return result;
+    if (result.outcome != GridSolveOutcome::solved) {
+        return result;
+    }
     const double width = request.width.kind == GridSizingKind::definite ? request.width.extent
                                                                          : workspace.content_width();
     if (request.columns_only) {
@@ -1180,12 +1326,20 @@ GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutW
         return result;
     }
     measure_row_contributions(container, workspace);
-    if (!is_alive()) return result;
+    if (!is_alive()) {
+        return result;
+    }
     result.outcome = size_grid_tracks(GridAxis::rows, container, inputs_, row_contributions_, workspace);
-    if (result.outcome != GridSolveOutcome::solved) return result;
+    if (result.outcome != GridSolveOutcome::solved) {
+        return result;
+    }
     result.outcome = arrange_grid_items(container, inputs_, column_contributions_, row_contributions_, workspace);
-    if (result.outcome != GridSolveOutcome::solved) return result;
-    if (request.assign) publish_slots(workspace, Size{request.width.extent, request.height.extent});
+    if (result.outcome != GridSolveOutcome::solved) {
+        return result;
+    }
+    if (request.assign) {
+        publish_slots(workspace, Size{request.width.extent, request.height.extent});
+    }
     const double height = request.height.kind == GridSizingKind::definite ? request.height.extent
                                                                            : workspace.content_height();
     result.used = Size{width, height};
@@ -1221,12 +1375,16 @@ Size GridPanel::measure_intrinsic(const LayoutConstraint& constraint) {
         const double available = constraint.width.extent.value();
         columns.width = GridAvailableExtent{0.0, GridSizingKind::max_content};
         const double largest = solve(columns, workspace_).used.width + horizontal_padding;
-        if (!is_alive()) return {};
+        if (!is_alive()) {
+            return {};
+        }
         columns.width = GridAvailableExtent{0.0, GridSizingKind::min_content};
         const double smallest = solve(columns, workspace_).used.width + horizontal_padding;
         width = std::min(largest, std::max(smallest, available));
     }
-    if (!is_alive()) return {};
+    if (!is_alive()) {
+        return {};
+    }
 
     double height = 0.0;
     const AvailableExtentKind height_kind = constraint.height.kind;
@@ -1240,7 +1398,9 @@ Size GridPanel::measure_intrinsic(const LayoutConstraint& constraint) {
         request.width = GridAvailableExtent{std::max(0.0, width - horizontal_padding), GridSizingKind::definite};
         request.height = GridAvailableExtent{0.0, GridSizingKind::max_content};
         const SolveResult solved = solve(request, workspace_);
-        if (!is_alive()) return {};
+        if (!is_alive()) {
+            return {};
+        }
         height = solved.used.height + vertical_padding;
         if (height_kind == AvailableExtentKind::at_most) {
             height = std::min(height, constraint.height.extent.value());
@@ -1281,7 +1441,9 @@ void GridPanel::arrange(Rect final_bounds) {
             request.height = GridAvailableExtent{std::max(0.0, available.height - inset.top - inset.bottom),
                                                  GridSizingKind::definite};
             const SolveResult solved = solve(request, arranged_);
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             const Size extra = auto_scroll_margin.read();
             const Size content{
                 std::max(arranged_.content_width(), solved.used.width) + inset.left + inset.right + extra.width,
@@ -1289,7 +1451,9 @@ void GridPanel::arrange(Rect final_bounds) {
             arrange_scroll_viewport(client, content);
             const Rect viewport = scroll_snapshot().viewport_rectangle;
             const Size next{viewport.width, viewport.height};
-            if (next == available) break;
+            if (next == available) {
+                break;
+            }
             available = next;
         }
     } else {
@@ -1303,14 +1467,20 @@ void GridPanel::arrange(Rect final_bounds) {
     request.assign = true;
     const SolveResult solved = solve(request, arranged_);
     arranged_outcome_ = solved.outcome;
-    if (solved.outcome != GridSolveOutcome::solved) arranged_ids_.clear();
-    if (!is_alive()) return;
+    if (solved.outcome != GridSolveOutcome::solved) {
+        arranged_ids_.clear();
+    }
+    if (!is_alive()) {
+        return;
+    }
     place_absolute_children(client);
 }
 
 void GridPanel::place_absolute_children(Size client) {
     if (absolute_children_.empty()) {
-        if (registered_dependencies_) set_containing_block_dependencies({});
+        if (registered_dependencies_) {
+            set_containing_block_dependencies({});
+        }
         registered_dependencies_ = false;
         return;
     }
@@ -1324,21 +1494,29 @@ void GridPanel::place_absolute_children(Size client) {
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
     for (const Control::Ptr& child : absolute_children_) {
-        if (!is_current_layout_child(child)) continue;
+        if (!is_current_layout_child(child)) {
+            continue;
+        }
         // The block holds its ancestor, so a measure callback that changes
         // the tree leaves it readable; such a change is laid out by the
         // next pass.
         note_containing_block(*child, *block.ancestor);
         const out_of_flow::AbsoluteItem item = out_of_flow::absolute_item(record_for(*child));
         const Rect slot = out_of_flow::place_absolute_child(*child, item, block, container);
-        if (!is_alive()) return;
-        if (!is_current_layout_child(child)) continue;
+        if (!is_alive()) {
+            return;
+        }
+        if (!is_current_layout_child(child)) {
+            continue;
+        }
         set_child_layout(child, slot);
     }
 }
 
 ItemPositioning GridPanel::item_positioning(const Control& child) const noexcept {
-    if (child.parent().get() != this) return ItemPositioning{};
+    if (child.parent().get() != this) {
+        return ItemPositioning{};
+    }
     return record_for(child).positioning;
 }
 
@@ -1398,7 +1576,9 @@ std::span<const PropertyEntry> GridPanel::property_table() const noexcept {
 
 void GridPanel::prepare_write(const decltype(justify_content)&, LayoutAlignment& incoming) {
     require_mutable();
-    if (!admitted_content_alignment(incoming)) throw std::invalid_argument("GridPanel justify-content admits no such value");
+    if (!admitted_content_alignment(incoming)) {
+        throw std::invalid_argument("GridPanel justify-content admits no such value");
+    }
 }
 
 void GridPanel::written(const decltype(justify_content)&) {
@@ -1407,7 +1587,9 @@ void GridPanel::written(const decltype(justify_content)&) {
 
 void GridPanel::prepare_write(const decltype(align_content)&, LayoutAlignment& incoming) {
     require_mutable();
-    if (!admitted_content_alignment(incoming)) throw std::invalid_argument("GridPanel align-content admits no such value");
+    if (!admitted_content_alignment(incoming)) {
+        throw std::invalid_argument("GridPanel align-content admits no such value");
+    }
 }
 
 void GridPanel::written(const decltype(align_content)&) {
@@ -1416,7 +1598,9 @@ void GridPanel::written(const decltype(align_content)&) {
 
 void GridPanel::prepare_write(const decltype(justify_items)&, LayoutAlignment& incoming) {
     require_mutable();
-    if (!admitted_items_alignment(incoming)) throw std::invalid_argument("GridPanel justify-items admits no such value");
+    if (!admitted_items_alignment(incoming)) {
+        throw std::invalid_argument("GridPanel justify-items admits no such value");
+    }
 }
 
 void GridPanel::written(const decltype(justify_items)&) {
@@ -1425,7 +1609,9 @@ void GridPanel::written(const decltype(justify_items)&) {
 
 void GridPanel::prepare_write(const decltype(align_items)&, LayoutAlignment& incoming) {
     require_mutable();
-    if (!admitted_items_alignment(incoming)) throw std::invalid_argument("GridPanel align-items admits no such value");
+    if (!admitted_items_alignment(incoming)) {
+        throw std::invalid_argument("GridPanel align-items admits no such value");
+    }
 }
 
 void GridPanel::written(const decltype(align_items)&) {

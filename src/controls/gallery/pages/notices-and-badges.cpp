@@ -85,7 +85,9 @@ void NoticesAndBadgesPage::on_reopen() {
 void NoticesAndBadgesPage::on_show_toast() {
     const std::shared_ptr<Button>& owner = document_.gallery_notices_show_toast;
     Window* const window = (*owner).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     ++toasts_shown_;
     ToastContent content{};
     content.message = "Message archived.";

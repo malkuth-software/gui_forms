@@ -55,9 +55,13 @@ public:
             }
         }
         const CoverageEntry* const coverage = coverage_locked(vectors, side);
-        if (coverage == nullptr) return nullptr;
+        if (coverage == nullptr) {
+            return nullptr;
+        }
         std::shared_ptr<const PartRaster> made = detail::coloured_stock_icon((*coverage).coverage, side, scale, colour);
-        if (!made) return nullptr;
+        if (!made) {
+            return nullptr;
+        }
         ++raster_bakes_;
         if (rasters_.size() >= maximum_cached_rasters) rasters_.erase(rasters_.begin());
         rasters_.push_back(RasterEntry{vectors, side, scale.value, colour, made});
@@ -66,7 +70,9 @@ public:
 
     void prebake(double scale) {
         const stxlib::ScopedLock lock(mutex_);
-        if (std::find(prebaked_scales_.begin(), prebaked_scales_.end(), scale) != prebaked_scales_.end()) return;
+        if (std::find(prebaked_scales_.begin(), prebaked_scales_.end(), scale) != prebaked_scales_.end()) {
+            return;
+        }
         prebaked_scales_.push_back(scale);
         static constexpr std::array<std::string_view, 5> status{stock_icon_information, stock_icon_warning,
                                                                 stock_icon_error, stock_icon_question,
@@ -77,7 +83,9 @@ public:
             for (const StockIconSize size : sizes) {
                 const StockIcon icon{std::string(name), StockIconStyle::solid, size};
                 const std::shared_ptr<const StockIconVectors> vectors = stock_icon_vectors(icon);
-                if (!vectors) continue;
+                if (!vectors) {
+                    continue;
+                }
                 const double device = std::round(static_cast<double>(size) * scale);
                 const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
                 static_cast<void>(coverage_locked(vectors, side));
@@ -106,7 +114,9 @@ private:
             if (entry.vectors == vectors && entry.side == side) return &entry;
         }
         std::vector<std::uint8_t> coverage(static_cast<std::size_t>(side) * side);
-        if (!rasterize_stock_icon(*vectors, side, coverage)) return nullptr;
+        if (!rasterize_stock_icon(*vectors, side, coverage)) {
+            return nullptr;
+        }
         ++coverage_bakes_;
         if (coverage_.size() >= maximum_cached_coverage) coverage_.erase(coverage_.begin());
         coverage_.push_back(CoverageEntry{vectors, side, std::move(coverage)});
@@ -180,25 +190,37 @@ void paint_vectors(Painter& painter, const StockIconVectors& vectors, Rect squar
 
 std::shared_ptr<const PartRaster> detail::cached_stock_icon(const std::shared_ptr<const StockIconVectors>& vectors,
                                                             std::uint32_t side, DeviceScale scale, Color colour) {
-    if (!vectors) return nullptr;
+    if (!vectors) {
+        return nullptr;
+    }
     std::shared_ptr<const PartRaster> raster = process_cache().raster(vectors, side, scale, colour);
     return raster;
 }
 
 void detail::prebake_stock_icons(double scale) {
-    if (!std::isfinite(scale) || scale < minimum_device_scale || scale > maximum_device_scale) return;
+    if (!std::isfinite(scale) || scale < minimum_device_scale || scale > maximum_device_scale) {
+        return;
+    }
     process_cache().prebake(scale);
 }
 
 void paint_stock_icon(Painter& painter, const Control& control, ImageId image, Rect destination, Color colour,
                       double opacity) {
     const Rect square = centred_square(destination);
-    if (!std::isfinite(square.width) || square.width <= 0.0 || !std::isfinite(opacity) || opacity <= 0.0) return;
+    if (!std::isfinite(square.width) || square.width <= 0.0 || !std::isfinite(opacity) || opacity <= 0.0) {
+        return;
+    }
     const stxlib::Optional<StockIcon> icon = stock_icon_for_image(image, square.width);
-    if (icon.absent()) return;
+    if (icon.absent()) {
+        return;
+    }
     std::shared_ptr<const StockIconVectors> vectors = control.effective_theme().stock_icon_replacement((*icon.value()));
-    if (!vectors) vectors = stock_icon_vectors((*icon.value()));
-    if (!vectors) return;
+    if (!vectors) {
+        vectors = stock_icon_vectors((*icon.value()));
+    }
+    if (!vectors) {
+        return;
+    }
     const Window* const window = control.attached_window();
     if (window == nullptr) {
         paint_vectors(painter, *vectors, square, colour, std::min(opacity, 1.0));
@@ -208,7 +230,9 @@ void paint_stock_icon(Painter& painter, const Control& control, ImageId image, R
     const double device = std::round(square.width * scale);
     const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);
-    if (!raster) return;
+    if (!raster) {
+        return;
+    }
     painter.draw_part_raster(raster, Point{square.x, square.y}, std::min(opacity, 1.0));
 }
 
@@ -250,26 +274,36 @@ std::optional<HostImage> stock_alert_icon_image(const Window& window, HostMessag
         return std::nullopt;
     }
     const Control::Ptr root = window.root();
-    if (!root) return std::nullopt;
+    if (!root) {
+        return std::nullopt;
+    }
     constexpr double alert_icon_side = 32.0;
     const stxlib::Optional<StockIcon> chosen = nearest_stock_icon(name, StockIconStyle::solid, alert_icon_side);
-    if (chosen.absent()) return std::nullopt;
+    if (chosen.absent()) {
+        return std::nullopt;
+    }
     std::shared_ptr<const StockIconVectors> vectors = (*root).effective_theme().stock_icon_replacement((*chosen.value()));
-    if (!vectors) vectors = stock_icon_vectors((*chosen.value()));
+    if (!vectors) {
+        vectors = stock_icon_vectors((*chosen.value()));
+    }
     ControlVisualContext context = (*root).visual_context();
     context.surface = surface;
     const Color colour = (*root).effective_theme().resolve(ControlVisualRole::panel, context).glyph;
     const double scale = window.scale();
     const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(std::round(alert_icon_side * scale), 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);
-    if (!raster) return std::nullopt;
+    if (!raster) {
+        return std::nullopt;
+    }
     HostImage image;
     image.width = side;
     image.height = side;
     image.row_bytes = (*raster).row_bytes();
     const BorrowedSpan<std::uint8_t> pixels = (*raster).pixels();
     image.pixels.resize(pixels.size());
-    for (std::size_t index = 0U; index < pixels.size(); ++index) image.pixels[index] = static_cast<std::byte>(pixels[index]);
+    for (std::size_t index = 0U; index < pixels.size(); ++index) {
+        image.pixels[index] = static_cast<std::byte>(pixels[index]);
+    }
     return image;
 }
 

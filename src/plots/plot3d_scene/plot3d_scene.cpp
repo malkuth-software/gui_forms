@@ -207,15 +207,25 @@ using State = detail::Plot3DSceneState;
 }
 
 [[nodiscard]] double component(const stx_raster3d::Vec3& point, std::size_t axis) noexcept {
-    if (axis == 0U) return point.x;
-    if (axis == 1U) return point.y;
+    if (axis == 0U) {
+        return point.x;
+    }
+    if (axis == 1U) {
+        return point.y;
+    }
     return point.z;
 }
 
 void set_component(stx_raster3d::Vec3& point, std::size_t axis, double value) noexcept {
-    if (axis == 0U) point.x = value;
-    if (axis == 1U) point.y = value;
-    if (axis == 2U) point.z = value;
+    if (axis == 0U) {
+        point.x = value;
+    }
+    if (axis == 1U) {
+        point.y = value;
+    }
+    if (axis == 2U) {
+        point.z = value;
+    }
 }
 
 [[nodiscard]] stx_raster3d::Vec3 vector_of(const std::array<double, 3>& values) noexcept {
@@ -237,14 +247,18 @@ void set_component(stx_raster3d::Vec3& point, std::size_t axis, double value) no
 
 [[nodiscard]] bool finite_or_nan(std::span<const double> values) noexcept {
     for (const double value : values) {
-        if (std::isinf(value)) return false;
+        if (std::isinf(value)) {
+            return false;
+        }
     }
     return true;
 }
 
 [[nodiscard]] bool all_finite(std::span<const double> values) noexcept {
     for (const double value : values) {
-        if (!std::isfinite(value)) return false;
+        if (!std::isfinite(value)) {
+            return false;
+        }
     }
     return true;
 }
@@ -253,7 +267,9 @@ void set_component(stx_raster3d::Vec3& point, std::size_t axis, double value) no
 [[nodiscard]] PlotRange finite_range(std::span<const double> values) noexcept {
     PlotRange range{std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
     for (const double value : values) {
-        if (!std::isfinite(value)) continue;
+        if (!std::isfinite(value)) {
+            continue;
+        }
         range.minimum = std::min(range.minimum, value);
         range.maximum = std::max(range.maximum, value);
     }
@@ -262,8 +278,12 @@ void set_component(stx_raster3d::Vec3& point, std::size_t axis, double value) no
 
 // A range widened when it is one value, and [0, 1] when it is empty.
 [[nodiscard]] PlotRange widened(PlotRange range) noexcept {
-    if (!(range.minimum <= range.maximum)) return PlotRange{0.0, 1.0};
-    if (range.minimum < range.maximum) return range;
+    if (!(range.minimum <= range.maximum)) {
+        return PlotRange{0.0, 1.0};
+    }
+    if (range.minimum < range.maximum) {
+        return range;
+    }
     const double half = range.minimum == 0.0 ? 0.5 : std::abs(range.minimum) * 0.1;
     const PlotRange result{range.minimum - half, range.maximum + half};
     return result;
@@ -282,7 +302,9 @@ void set_component(stx_raster3d::Vec3& point, std::size_t axis, double value) no
         limits[1] = united(limits[1], finite_range(item.y));
         limits[2] = united(limits[2], finite_range(item.z));
     }
-    for (std::size_t axis = 0U; axis < 3U; ++axis) limits[axis] = widened(limits[axis]);
+    for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        limits[axis] = widened(limits[axis]);
+    }
     return limits;
 }
 
@@ -309,15 +331,23 @@ void set_component(stx_raster3d::Vec3& point, std::size_t axis, double value) no
 // The kept indices of `count` nodes taken every `stride`, the last always.
 void kept_nodes(std::size_t count, std::size_t stride, std::vector<std::size_t>& kept) {
     kept.clear();
-    for (std::size_t index = 0U; index < count; index += stride) kept.push_back(index);
-    if (kept.back() != count - 1U) kept.push_back(count - 1U);
+    for (std::size_t index = 0U; index < count; index += stride) {
+        kept.push_back(index);
+    }
+    if (kept.back() != count - 1U) {
+        kept.push_back(count - 1U);
+    }
 }
 
 // A fractional original index from a position in kept-node units.
 [[nodiscard]] double original_index(const std::vector<std::size_t>& kept, double position) noexcept {
-    if (!(position > 0.0)) return static_cast<double>(kept.front());
+    if (!(position > 0.0)) {
+        return static_cast<double>(kept.front());
+    }
     const double last = static_cast<double>(kept.size() - 1U);
-    if (position >= last) return static_cast<double>(kept.back());
+    if (position >= last) {
+        return static_cast<double>(kept.back());
+    }
     const std::size_t cell = gui_forms::detail::saturating_cast<std::size_t>(position);
     const double fraction = position - static_cast<double>(cell);
     const double low = static_cast<double>(kept[cell]);
@@ -332,33 +362,51 @@ void check_points(std::span<const double> x, std::span<const double> y, std::spa
     if (x.empty() || x.size() != y.size() || x.size() != z.size()) {
         throw std::invalid_argument(std::string(what) + ": x, y and z must have one equal, nonzero length");
     }
-    if (x.size() > maximum_points) throw std::invalid_argument(std::string(what) + ": too many points");
+    if (x.size() > maximum_points) {
+        throw std::invalid_argument(std::string(what) + ": too many points");
+    }
     if (!finite_or_nan(x) || !finite_or_nan(y) || !finite_or_nan(z)) {
         throw std::invalid_argument(std::string(what) + ": coordinates must be finite or NaN");
     }
 }
 
 void check_surface(const Plot3DSurfaceSpec& spec) {
-    if (spec.rows < 2U || spec.columns < 2U) throw std::invalid_argument("Plot3D surface: at least 2 rows and 2 columns");
-    if (spec.rows > maximum_surface_nodes / spec.columns) throw std::invalid_argument("Plot3D surface: too many nodes");
+    if (spec.rows < 2U || spec.columns < 2U) {
+        throw std::invalid_argument("Plot3D surface: at least 2 rows and 2 columns");
+    }
+    if (spec.rows > maximum_surface_nodes / spec.columns) {
+        throw std::invalid_argument("Plot3D surface: too many nodes");
+    }
     const std::size_t nodes = spec.rows * spec.columns;
-    if (spec.z.size() != nodes) throw std::invalid_argument("Plot3D surface: z must hold rows * columns values");
+    if (spec.z.size() != nodes) {
+        throw std::invalid_argument("Plot3D surface: z must hold rows * columns values");
+    }
     if (spec.x.size() != spec.columns && spec.x.size() != nodes) {
         throw std::invalid_argument("Plot3D surface: x must hold columns or rows * columns values");
     }
     if (spec.y.size() != spec.rows && spec.y.size() != nodes) {
         throw std::invalid_argument("Plot3D surface: y must hold rows or rows * columns values");
     }
-    if (spec.row_stride == 0U || spec.column_stride == 0U) throw std::invalid_argument("Plot3D surface: strides start at 1");
-    if (!all_finite(spec.x) || !all_finite(spec.y)) throw std::invalid_argument("Plot3D surface: x and y must be finite");
-    if (!finite_or_nan(spec.z)) throw std::invalid_argument("Plot3D surface: z must be finite or NaN");
+    if (spec.row_stride == 0U || spec.column_stride == 0U) {
+        throw std::invalid_argument("Plot3D surface: strides start at 1");
+    }
+    if (!all_finite(spec.x) || !all_finite(spec.y)) {
+        throw std::invalid_argument("Plot3D surface: x and y must be finite");
+    }
+    if (!finite_or_nan(spec.z)) {
+        throw std::invalid_argument("Plot3D surface: z must be finite or NaN");
+    }
 }
 
 // -- data build ----------------------------------------------------------------
 
 [[nodiscard]] Plot3DCheck check_of(stx_raster3d::Status status) noexcept {
-    if (status == stx_raster3d::Status::ok) return Plot3DCheck::ok;
-    if (status == stx_raster3d::Status::out_of_memory) return Plot3DCheck::out_of_memory;
+    if (status == stx_raster3d::Status::ok) {
+        return Plot3DCheck::ok;
+    }
+    if (status == stx_raster3d::Status::out_of_memory) {
+        return Plot3DCheck::out_of_memory;
+    }
     return Plot3DCheck::build_failed;
 }
 
@@ -419,7 +467,9 @@ void fill_surface_material(State& state, std::size_t slot, Color color) {
                 state.node_scratch[at + 2U] = hole ? std::numeric_limits<double>::quiet_NaN() : to_box(state, 2U, height);
                 state.value_scratch[node] = height;
             }
-            if (!hole || !conv) continue;
+            if (!hole || !conv) {
+                continue;
+            }
             holes = true;
             const std::size_t first_u = u > 0U ? u - 1U : 0U;
             const std::size_t last_u = std::min(u, nodes_u - 2U);
@@ -465,12 +515,16 @@ void fill_surface_material(State& state, std::size_t slot, Color color) {
     const stxlib::OperationStatus compiled = item.conv.compile(
         stxlib::View<double>(state.node_scratch.data(), state.node_scratch.size()), stxlib::View<stxlib::u8>{},
         stxlib::View<stxlib::u8>{});
-    if (compiled.failed()) return Plot3DCheck::build_failed;
+    if (compiled.failed()) {
+        return Plot3DCheck::build_failed;
+    }
     stx_raster3d::TessellationOptions options{};
     options.tolerance = tessellation_tolerance;
     options.maximum_depth = tessellation_depth;
     options.value_channel = 3U;
-    if (holes) options.hidden_cells = state.hidden_scratch;
+    if (holes) {
+        options.hidden_cells = state.hidden_scratch;
+    }
     options.part = part;
     options.color = raster_color(color);
     const stx_raster3d::Status tessellated =
@@ -502,7 +556,9 @@ void build_line(State& state, std::size_t slot, Color color) {
             state.data_points.push_back(point);
             continue;
         }
-        if (!open) continue;
+        if (!open) {
+            continue;
+        }
         open = false;
         strip.count = static_cast<std::uint32_t>(state.data_points.size()) - strip.first;
         if (strip.count < 2U) {
@@ -522,7 +578,9 @@ void build_scatter(State& state, std::size_t slot, Color color) {
     marker.shape = marker_shape(item.marker);
     marker.item = static_cast<std::uint32_t>(slot);
     for (std::size_t index = 0U; index < item.x.size(); ++index) {
-        if (!std::isfinite(item.x[index]) || !std::isfinite(item.y[index]) || !std::isfinite(item.z[index])) continue;
+        if (!std::isfinite(item.x[index]) || !std::isfinite(item.y[index]) || !std::isfinite(item.z[index])) {
+            continue;
+        }
         marker.position = stx_raster3d::Vec3{to_box(state, 0U, item.x[index]), to_box(state, 1U, item.y[index]),
                                              to_box(state, 2U, item.z[index])};
         state.data_markers.push_back(marker);
@@ -536,7 +594,9 @@ void build_scatter(State& state, std::size_t slot, Color color) {
     state.limits = data_limits(state.items);
     const std::array<double, 3>& aspect = state.options.box_aspect;
     const double largest = std::max(aspect[0], std::max(aspect[1], aspect[2]));
-    for (std::size_t axis = 0U; axis < 3U; ++axis) state.half[axis] = aspect[axis] / largest;
+    for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        state.half[axis] = aspect[axis] / largest;
+    }
     state.mesh.clear();
     state.data_points.clear();
     state.data_strips.clear();
@@ -605,7 +665,9 @@ void build_scatter(State& state, std::size_t slot, Color color) {
     placed.orthographic_height = 2.0 * radius / (fit_fraction * camera.zoom * fit);
     placed.near = distance * 1e-3;
     const stx_raster3d::Status made = stx_raster3d::make_view(placed, extent.width, extent.height, view);
-    if (made != stx_raster3d::Status::ok) return false;
+    if (made != stx_raster3d::Status::ok) {
+        return false;
+    }
     eye_distance = distance;
     return true;
 }
@@ -618,7 +680,9 @@ void build_scatter(State& state, std::size_t slot, Color color) {
 }
 
 void append_panes(State& state) {
-    if (!state.options.show_panes) return;
+    if (!state.options.show_panes) {
+        return;
+    }
     for (std::size_t axis = 0U; axis < 3U; ++axis) {
         const std::size_t first = (axis + 1U) % 3U;
         const std::size_t second = (axis + 2U) % 3U;
@@ -724,7 +788,9 @@ struct ScreenPoint final {
     const double dx = to.x - from.x;
     const double dy = to.y - from.y;
     const double length = std::sqrt(dx * dx + dy * dy);
-    if (!(length > 1e-6)) return fallback;
+    if (!(length > 1e-6)) {
+        return fallback;
+    }
     const Point direction{dx / length, dy / length};
     return direction;
 }
@@ -755,14 +821,18 @@ void build_view_lines(State& state, const stx_raster3d::View& view, const Plot3D
         const double dx = to.x - from.x;
         const double dy = to.y - from.y;
         const double length = std::sqrt(dx * dx + dy * dy);
-        if (!(length >= 1.0)) continue;
+        if (!(length >= 1.0)) {
+            continue;
+        }
         Scale mapping_scale{};
         mapping_scale.kind = ScaleKind::linear;
         mapping_scale.domain = state.limits[axis];
         mapping_scale.device_start = 0.0;
         mapping_scale.device_end = length;
         const ScaleMappingResult made = ScaleMapping::make(mapping_scale);
-        if (made.check != ScaleCheck::valid) continue;
+        if (made.check != ScaleCheck::valid) {
+            continue;
+        }
         const double across = std::abs(dx) / length;
         const double upright = std::abs(dy) / length;
         const AxisLabelMetrics metrics(widths, across, upright);
@@ -774,15 +844,23 @@ void build_view_lines(State& state, const stx_raster3d::View& view, const Plot3D
     // The data's lines first, widths in device pixels.
     state.points.assign(state.data_points.begin(), state.data_points.end());
     state.strips.assign(state.data_strips.begin(), state.data_strips.end());
-    for (stx_raster3d::LineStrip& strip : state.strips) strip.width = static_cast<float>(static_cast<double>(strip.width) * scale);
+    for (stx_raster3d::LineStrip& strip : state.strips) {
+        strip.width = static_cast<float>(static_cast<double>(strip.width) * scale);
+    }
     state.markers.assign(state.data_markers.begin(), state.data_markers.end());
-    for (stx_raster3d::Marker& marker : state.markers) marker.size = static_cast<float>(static_cast<double>(marker.size) * scale);
+    for (stx_raster3d::Marker& marker : state.markers) {
+        marker.size = static_cast<float>(static_cast<double>(marker.size) * scale);
+    }
     for (std::size_t axis = 0U; axis < 3U; ++axis) {
-        if (!state.ticks_valid[axis]) continue;
+        if (!state.ticks_valid[axis]) {
+            continue;
+        }
         const std::span<const MajorTick> majors = state.ticks[axis].majors();
         for (const MajorTick& tick : majors) {
             const double at = to_box(state, axis, tick.value);
-            if (std::abs(at) > state.half[axis] * (1.0 + 1e-9)) continue;
+            if (std::abs(at) > state.half[axis] * (1.0 + 1e-9)) {
+                continue;
+            }
             if (state.options.show_grid) {
                 for (std::size_t offset = 1U; offset < 3U; ++offset) {
                     const std::size_t pane = (axis + offset) % 3U;
@@ -803,7 +881,9 @@ void build_view_lines(State& state, const stx_raster3d::View& view, const Plot3D
             }
         }
     }
-    if (!state.options.show_axes) return;
+    if (!state.options.show_axes) {
+        return;
+    }
     for (std::size_t axis = 0U; axis < 3U; ++axis) {
         push_segment(state, edges[axis].start, edges[axis].end, state.colors.axis, axis_width * scale);
     }
@@ -813,15 +893,25 @@ void build_view_lines(State& state, const stx_raster3d::View& view, const Plot3D
 [[nodiscard]] bool hidden_by_data(const State& state, double scale, const ScreenPoint& point) {
     const double x = point.x * scale;
     const double y = point.y * scale;
-    if (!(x >= 0.0) || !(y >= 0.0)) return false;
+    if (!(x >= 0.0) || !(y >= 0.0)) {
+        return false;
+    }
     const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(x);
     const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(y);
-    if (column >= state.renderer.width() || row >= state.renderer.height()) return false;
+    if (column >= state.renderer.width() || row >= state.renderer.height()) {
+        return false;
+    }
     const stx_raster3d::Pick found = state.renderer.pick(column, row, &state.mesh);
     bool data = false;
-    if (found.kind == stx_raster3d::PickKind::surface) data = found.item >= pane_parts;
-    if (found.kind == stx_raster3d::PickKind::line) data = found.index < state.data_strips.size();
-    if (found.kind == stx_raster3d::PickKind::marker) data = true;
+    if (found.kind == stx_raster3d::PickKind::surface) {
+        data = found.item >= pane_parts;
+    }
+    if (found.kind == stx_raster3d::PickKind::line) {
+        data = found.index < state.data_strips.size();
+    }
+    if (found.kind == stx_raster3d::PickKind::marker) {
+        data = true;
+    }
     const bool hidden = data && found.depth + occlusion_slack < point.depth;
     return hidden;
 }
@@ -831,17 +921,25 @@ void build_view_lines(State& state, const stx_raster3d::View& view, const Plot3D
 // text along it reads left to right: within (-90, 90]. A direction too short
 // to have one is 0.
 [[nodiscard]] double readable_edge_angle(double dx, double dy) noexcept {
-    if (!(std::abs(dx) + std::abs(dy) > 1e-9)) return 0.0;
+    if (!(std::abs(dx) + std::abs(dy) > 1e-9)) {
+        return 0.0;
+    }
     double angle = std::atan2(-dy, dx) * degrees_per_radian;
-    if (angle > half_turn_degrees * 0.5) angle -= half_turn_degrees;
-    if (angle <= -half_turn_degrees * 0.5) angle += half_turn_degrees;
+    if (angle > half_turn_degrees * 0.5) {
+        angle -= half_turn_degrees;
+    }
+    if (angle <= -half_turn_degrees * 0.5) {
+        angle += half_turn_degrees;
+    }
     return angle;
 }
 
 void lay_out_labels(State& state, const stx_raster3d::View& view, const Plot3DFrame& frame,
                     const std::array<AxisEdge, 3>& edges) {
     state.labels.clear();
-    if (!state.options.show_axes) return;
+    if (!state.options.show_axes) {
+        return;
+    }
     const double scale = frame.scale.value;
     const EstimatedLabelMetrics estimate(6.5, 2.0);
     const TickLabelMetrics& widths = frame.metrics != nullptr ? *frame.metrics : estimate;
@@ -856,9 +954,13 @@ void lay_out_labels(State& state, const stx_raster3d::View& view, const Plot3DFr
         if (state.ticks_valid[axis]) {
             const std::span<const MajorTick> majors = state.ticks[axis].majors();
             for (const MajorTick& tick : majors) {
-                if (!tick.labelled) continue;
+                if (!tick.labelled) {
+                    continue;
+                }
                 const double at = to_box(state, axis, tick.value);
-                if (std::abs(at) > state.half[axis] * (1.0 + 1e-9)) continue;
+                if (std::abs(at) > state.half[axis] * (1.0 + 1e-9)) {
+                    continue;
+                }
                 stx_raster3d::Vec3 base = edges[axis].start;
                 set_component(base, axis, at);
                 const ScreenPoint place = logical_point(view, scale, base);
@@ -875,7 +977,9 @@ void lay_out_labels(State& state, const stx_raster3d::View& view, const Plot3DFr
                 state.labels.push_back(label);
             }
         }
-        if (state.options.axis_titles[axis].empty()) continue;
+        if (state.options.axis_titles[axis].empty()) {
+            continue;
+        }
         const stx_raster3d::Vec3 middle = (edges[axis].start + edges[axis].end) * 0.5;
         const ScreenPoint place = logical_point(view, scale, middle);
         const ScreenPoint start = logical_point(view, scale, edges[axis].start);
@@ -902,7 +1006,9 @@ void lay_out_labels(State& state, const stx_raster3d::View& view, const Plot3DFr
 
 [[nodiscard]] std::size_t slot_of(const State& state, Plot3DItemId item) noexcept {
     for (std::size_t slot = 0U; slot < state.items.size(); ++slot) {
-        if (state.items[slot].id == item) return slot;
+        if (state.items[slot].id == item) {
+            return slot;
+        }
     }
     return state.items.size();
 }
@@ -999,7 +1105,9 @@ Plot3DItemId Plot3DScene::add_scatter(const Plot3DScatterSpec& spec) {
 bool Plot3DScene::remove(Plot3DItemId item) {
     State& state = *state_;
     const std::size_t slot = slot_of(state, item);
-    if (slot == state.items.size()) return false;
+    if (slot == state.items.size()) {
+        return false;
+    }
     state.items.erase(state.items.begin() + static_cast<std::ptrdiff_t>(slot));
     state.data_dirty = true;
     state.picture_items_current = false;
@@ -1020,7 +1128,9 @@ std::size_t Plot3DScene::item_count() const noexcept {
 std::string_view Plot3DScene::item_label(Plot3DItemId item) const& noexcept {
     const State& state = *state_;
     const std::size_t slot = slot_of(state, item);
-    if (slot == state.items.size()) return std::string_view{};
+    if (slot == state.items.size()) {
+        return std::string_view{};
+    }
     const std::string_view label = state.items[slot].label;
     return label;
 }
@@ -1042,7 +1152,9 @@ bool Plot3DScene::set_camera(const Plot3DCamera& camera) {
                         std::isfinite(camera.zoom) && std::isfinite(camera.focal_length) &&
                         std::isfinite(camera.target[0]) && std::isfinite(camera.target[1]) &&
                         std::isfinite(camera.target[2]);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     Plot3DCamera taken = camera;
     taken.elevation = wrapped_degrees(camera.elevation);
     taken.azimuth = wrapped_degrees(camera.azimuth);
@@ -1052,7 +1164,9 @@ bool Plot3DScene::set_camera(const Plot3DCamera& camera) {
     for (std::size_t axis = 0U; axis < 3U; ++axis) {
         taken.target[axis] = clamped(camera.target[axis], -maximum_target, maximum_target);
     }
-    if (taken == (*state_).camera) return false;
+    if (taken == (*state_).camera) {
+        return false;
+    }
     (*state_).camera = taken;
     return true;
 }
@@ -1071,13 +1185,19 @@ const Plot3DOptions& Plot3DScene::options() const noexcept {
 
 void Plot3DScene::set_options(const Plot3DOptions& options) {
     for (const double side : options.box_aspect) {
-        if (!std::isfinite(side) || !(side > 0.0)) throw std::invalid_argument("Plot3D box aspect must be positive and finite");
+        if (!std::isfinite(side) || !(side > 0.0)) {
+            throw std::invalid_argument("Plot3D box aspect must be positive and finite");
+        }
     }
     State& state = *state_;
-    if (options == state.options) return;
+    if (options == state.options) {
+        return;
+    }
     const bool box = !(options.box_aspect == state.options.box_aspect);
     state.options = options;
-    if (box) state.data_dirty = true;
+    if (box) {
+        state.data_dirty = true;
+    }
 }
 
 const Plot3DColors& Plot3DScene::colors() const noexcept {
@@ -1086,7 +1206,9 @@ const Plot3DColors& Plot3DScene::colors() const noexcept {
 
 void Plot3DScene::set_colors(const Plot3DColors& colors) {
     State& state = *state_;
-    if (colors == state.colors) return;
+    if (colors == state.colors) {
+        return;
+    }
     state.colors = colors;
     state.data_dirty = true;
 }
@@ -1095,7 +1217,9 @@ void Plot3DScene::set_colors(const Plot3DColors& colors) {
 
 bool Plot3DScene::rotate_by(double dx, double dy) {
     const State& state = *state_;
-    if (!std::isfinite(dx) || !std::isfinite(dy)) return false;
+    if (!std::isfinite(dx) || !std::isfinite(dy)) {
+        return false;
+    }
     const double width = state.view_width > 0.0 ? state.view_width : 1.0;
     const double height = state.view_height > 0.0 ? state.view_height : 1.0;
     // matplotlib's azel rotation, with the screen's y pointing down.
@@ -1111,7 +1235,9 @@ bool Plot3DScene::rotate_by(double dx, double dy) {
 
 bool Plot3DScene::pan_by(double dx, double dy) {
     const State& state = *state_;
-    if (!state.rendered || !std::isfinite(dx) || !std::isfinite(dy)) return false;
+    if (!state.rendered || !std::isfinite(dx) || !std::isfinite(dy)) {
+        return false;
+    }
     const double step = world_per_logical(state);
     const stx_raster3d::Vec3 moved = vector_of(state.camera.target) - state.view.right() * (dx * step) +
                                      state.view.upward() * (dy * step);
@@ -1123,7 +1249,9 @@ bool Plot3DScene::pan_by(double dx, double dy) {
 
 bool Plot3DScene::zoom_by(double factor, stxlib::Optional<Point> about) {
     const State& state = *state_;
-    if (!std::isfinite(factor) || !(factor > 0.0)) return false;
+    if (!std::isfinite(factor) || !(factor > 0.0)) {
+        return false;
+    }
     const double zoom = clamped(state.camera.zoom * factor, minimum_zoom, maximum_zoom);
     const double applied = zoom / state.camera.zoom;
     Plot3DCamera zoomed = state.camera;
@@ -1149,11 +1277,17 @@ DeviceExtent Plot3DScene::device_extent(const Plot3DFrame& frame) noexcept {
     const bool usable = std::isfinite(frame.width) && std::isfinite(frame.height) && std::isfinite(scale) &&
                         frame.width > 0.0 && frame.height > 0.0 && scale >= minimum_device_scale &&
                         scale <= maximum_device_scale;
-    if (!usable) return DeviceExtent{};
+    if (!usable) {
+        return DeviceExtent{};
+    }
     const double width = std::round(frame.width * scale);
     const double height = std::round(frame.height * scale);
-    if (!(width >= 1.0) || !(height >= 1.0)) return DeviceExtent{};
-    if (width > static_cast<double>(maximum_side) || height > static_cast<double>(maximum_side)) return DeviceExtent{};
+    if (!(width >= 1.0) || !(height >= 1.0)) {
+        return DeviceExtent{};
+    }
+    if (width > static_cast<double>(maximum_side) || height > static_cast<double>(maximum_side)) {
+        return DeviceExtent{};
+    }
     const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width),
                               gui_forms::detail::saturating_cast<std::uint32_t>(height)};
     return extent;
@@ -1170,21 +1304,31 @@ Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const PartRasterView& 
     }
     if (state.data_dirty) {
         const Plot3DCheck built = build_data(state);
-        if (built != Plot3DCheck::ok) return built;
+        if (built != Plot3DCheck::ok) {
+            return built;
+        }
     }
     stx_raster3d::View view{};
     double distance = 1.0;
-    if (!make_scene_view(state, extent, view, distance)) return Plot3DCheck::invalid_frame;
+    if (!make_scene_view(state, extent, view, distance)) {
+        return Plot3DCheck::invalid_frame;
+    }
 
     // The back panes face the eye: each sits on the side of the box away
     // from it.
     const stx_raster3d::Vec3 eye = view.eye();
-    for (std::size_t axis = 0U; axis < 3U; ++axis) state.back_side[axis] = component(eye, axis) > 0.0 ? -1.0 : 1.0;
+    for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        state.back_side[axis] = component(eye, axis) > 0.0 ? -1.0 : 1.0;
+    }
     const stx_raster3d::Status truncated = state.mesh.truncate(state.data_mark);
-    if (truncated != stx_raster3d::Status::ok) return Plot3DCheck::build_failed;
+    if (truncated != stx_raster3d::Status::ok) {
+        return Plot3DCheck::build_failed;
+    }
     append_panes(state);
     std::array<AxisEdge, 3> edges{};
-    for (std::size_t axis = 0U; axis < 3U; ++axis) edges[axis] = axis_edge(state, view, axis);
+    for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        edges[axis] = axis_edge(state, view, axis);
+    }
     build_view_lines(state, view, frame, edges);
 
     stx_raster3d::Scene scene{};
@@ -1229,7 +1373,9 @@ Plot3DHit Plot3DScene::hit(Point point) const {
     }
     const double x = point.x * state.view_scale;
     const double y = point.y * state.view_scale;
-    if (!(x >= 0.0) || !(y >= 0.0)) return result;
+    if (!(x >= 0.0) || !(y >= 0.0)) {
+        return result;
+    }
     const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(x);
     const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(y);
     const stx_raster3d::Pick found = state.renderer.pick(column, row, &state.mesh);
@@ -1242,7 +1388,9 @@ Plot3DHit Plot3DScene::hit(Point point) const {
             return result;
         }
         const std::size_t slot = found.item - pane_parts;
-        if (slot >= state.items.size()) return Plot3DHit{};
+        if (slot >= state.items.size()) {
+            return Plot3DHit{};
+        }
         const SceneItem& item = state.items[slot];
         // The picture is current, so the slot is this surface; its node
         // tables are still checked before they are indexed.
@@ -1286,12 +1434,18 @@ Plot3DHit Plot3DScene::hit(Point point) const {
         return result;
     }
     case stx_raster3d::PickKind::line: {
-        if (found.index >= state.data_strips.size()) return Plot3DHit{};
+        if (found.index >= state.data_strips.size()) {
+            return Plot3DHit{};
+        }
         const stx_raster3d::LineStrip& strip = state.data_strips[found.index];
         const std::size_t slot = strip.item;
-        if (slot >= state.items.size()) return Plot3DHit{};
+        if (slot >= state.items.size()) {
+            return Plot3DHit{};
+        }
         const SceneItem& item = state.items[slot];
-        if (item.kind != ItemKind::line) return Plot3DHit{};
+        if (item.kind != ItemKind::line) {
+            return Plot3DHit{};
+        }
         // The nearer end of the hit segment on screen.
         const std::size_t first = static_cast<std::size_t>(strip.first) + found.segment;
         const std::size_t last = std::min(first + 1U, static_cast<std::size_t>(strip.first + strip.count - 1U));
@@ -1301,7 +1455,9 @@ Plot3DHit Plot3DScene::hit(Point point) const {
         const double to_last = (far_end.x - x) * (far_end.x - x) + (far_end.y - y) * (far_end.y - y);
         const std::size_t step = to_last < to_first ? last - first : 0U;
         const std::size_t index = static_cast<std::size_t>(state.strip_points[found.index]) + found.segment + step;
-        if (index >= item.x.size()) return Plot3DHit{};
+        if (index >= item.x.size()) {
+            return Plot3DHit{};
+        }
         result.kind = Plot3DHitKind::line;
         result.item = item.id;
         result.index = index;
@@ -1309,13 +1465,21 @@ Plot3DHit Plot3DScene::hit(Point point) const {
         return result;
     }
     case stx_raster3d::PickKind::marker: {
-        if (found.index >= state.data_markers.size()) return Plot3DHit{};
+        if (found.index >= state.data_markers.size()) {
+            return Plot3DHit{};
+        }
         const std::size_t slot = state.data_markers[found.index].item;
-        if (slot >= state.items.size()) return Plot3DHit{};
+        if (slot >= state.items.size()) {
+            return Plot3DHit{};
+        }
         const SceneItem& item = state.items[slot];
-        if (found.index >= state.marker_points.size()) return Plot3DHit{};
+        if (found.index >= state.marker_points.size()) {
+            return Plot3DHit{};
+        }
         const std::size_t index = state.marker_points[found.index];
-        if (item.kind != ItemKind::scatter || index >= item.x.size()) return Plot3DHit{};
+        if (item.kind != ItemKind::scatter || index >= item.x.size()) {
+            return Plot3DHit{};
+        }
         result.kind = Plot3DHitKind::scatter;
         result.item = item.id;
         result.index = index;

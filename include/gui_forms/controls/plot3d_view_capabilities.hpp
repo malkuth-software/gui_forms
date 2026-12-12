@@ -31,7 +31,9 @@ struct Plot3DViewShowPanesCapability {
     static void assign(Plot3DViewShowPanesCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_panes), incoming);
-        if (!capability.show_panes.replace(std::move(incoming))) return;
+        if (!capability.show_panes.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_panes));
     }
 };
@@ -44,7 +46,9 @@ struct Plot3DViewShowGridCapability {
     static void assign(Plot3DViewShowGridCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_grid), incoming);
-        if (!capability.show_grid.replace(std::move(incoming))) return;
+        if (!capability.show_grid.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_grid));
     }
 };
@@ -57,7 +61,9 @@ struct Plot3DViewShowAxesCapability {
     static void assign(Plot3DViewShowAxesCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_axes), incoming);
-        if (!capability.show_axes.replace(std::move(incoming))) return;
+        if (!capability.show_axes.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_axes));
     }
 };
@@ -70,7 +76,9 @@ struct Plot3DViewWheelZoomCapability {
     static void assign(Plot3DViewWheelZoomCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.wheel_zoom), incoming);
-        if (!capability.wheel_zoom.replace(std::move(incoming))) return;
+        if (!capability.wheel_zoom.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.wheel_zoom));
     }
 };
@@ -83,7 +91,9 @@ struct Plot3DViewLabelsAlongAxisCapability {
     static void assign(Plot3DViewLabelsAlongAxisCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.labels_along_axis), incoming);
-        if (!capability.labels_along_axis.replace(std::move(incoming))) return;
+        if (!capability.labels_along_axis.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.labels_along_axis));
     }
 };

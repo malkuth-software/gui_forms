@@ -31,7 +31,9 @@ struct ContextMenuPreferredWidthCapability {
     static void assign(ContextMenuPreferredWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.preferred_width), incoming);
-        if (!capability.preferred_width.replace(std::move(incoming))) return;
+        if (!capability.preferred_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.preferred_width));
     }
 };

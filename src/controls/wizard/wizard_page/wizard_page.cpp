@@ -14,12 +14,16 @@ WizardPage::WizardPage(StableId stable_id) : Panel(std::move(stable_id)) {}
 void WizardPage::notify_wizard() {
     const Control::Ptr owner = parent();
     Wizard* const wizard = dynamic_cast<Wizard*>(owner.get());
-    if (wizard != nullptr) (*wizard).on_page_updated(*this);
+    if (wizard != nullptr) {
+        (*wizard).on_page_updated(*this);
+    }
 }
 
 void WizardPage::prepare_write(const decltype(title)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("WizardPage title must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("WizardPage title must be valid UTF-8");
+    }
 }
 
 void WizardPage::written(const decltype(title)&) {
@@ -29,7 +33,9 @@ void WizardPage::written(const decltype(title)&) {
 
 void WizardPage::prepare_write(const decltype(description)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("WizardPage description must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("WizardPage description must be valid UTF-8");
+    }
 }
 
 void WizardPage::written(const decltype(description)&) {

@@ -83,7 +83,9 @@ PointerButton web_pointer_button(std::int32_t button) noexcept {
 }
 
 std::optional<surface_detail::SurfacePointerAction> web_pointer_action(std::int32_t action) noexcept {
-    if (action < 0 || action > 5) return std::nullopt;
+    if (action < 0 || action > 5) {
+        return std::nullopt;
+    }
     const surface_detail::SurfacePointerAction result = static_cast<surface_detail::SurfacePointerAction>(action);
     return result;
 }

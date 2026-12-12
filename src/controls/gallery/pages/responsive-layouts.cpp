@@ -183,8 +183,12 @@ private:
         const CommandOverflowSnapshot snapshot = (*document_.gallery_responsive_shelf).layout_snapshot();
         std::string collapsed;
         for (const CommandOverflowGroupResult& group : snapshot.groups) {
-            if (!group.collapsed) continue;
-            if (!collapsed.empty()) collapsed += ", ";
+            if (!group.collapsed) {
+                continue;
+            }
+            if (!collapsed.empty()) {
+                collapsed += ", ";
+            }
             collapsed += group.stable_id;
         }
         (*document_.gallery_responsive_shelf_status).text = collapsed.empty()
@@ -193,7 +197,9 @@ private:
     }
 
     void on_folder_selected(const ListSelectionChange& change) {
-        if (change.active_index.absent() || *change.active_index.value() >= folder_names.size()) return;
+        if (change.active_index.absent() || *change.active_index.value() >= folder_names.size()) {
+            return;
+        }
         (*detail_text_).text = std::string(folder_names[*change.active_index.value()]) +
                                  " · detail pane follows the master selection";
     }

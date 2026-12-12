@@ -152,7 +152,9 @@ CursorMask cursor_mask(CursorKind kind) noexcept {
 
 std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std::uint32_t width,
                                  std::uint32_t height, std::span<SurfaceDeviceRect> out) noexcept {
-    if (out.empty() || !(scale > 0.0) || !std::isfinite(scale) || width == 0U || height == 0U) return 0U;
+    if (out.empty() || !(scale > 0.0) || !std::isfinite(scale) || width == 0U || height == 0U) {
+        return 0U;
+    }
     const double right_limit = static_cast<double>(width);
     const double bottom_limit = static_cast<double>(height);
     std::size_t count = 0U;
@@ -160,13 +162,17 @@ std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std:
     SurfaceDeviceRect bounds{};
     for (std::size_t index = 0U; index < rects.size(); ++index) {
         const Rect logical = rects[index];
-        if (!logical.finite() || logical.empty()) continue;
+        if (!logical.finite() || logical.empty()) {
+            continue;
+        }
         // Outward to whole device pixels, then clipped to the surface.
         const double left = std::max(0.0, std::floor(logical.x * scale));
         const double top = std::max(0.0, std::floor(logical.y * scale));
         const double right = std::min(right_limit, std::ceil(logical.right() * scale));
         const double bottom = std::min(bottom_limit, std::ceil(logical.bottom() * scale));
-        if (!(right > left) || !(bottom > top)) continue;
+        if (!(right > left) || !(bottom > top)) {
+            continue;
+        }
         const SurfaceDeviceRect device{gui_forms::detail::saturating_cast<std::int32_t>(left),
                                        gui_forms::detail::saturating_cast<std::int32_t>(top),
                                        gui_forms::detail::saturating_cast<std::int32_t>(right),
@@ -186,7 +192,9 @@ std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std:
             overflowed = true;
         }
     }
-    if (!overflowed) return count;
+    if (!overflowed) {
+        return count;
+    }
     out[0] = bounds;
     return 1U;
 }
@@ -209,11 +217,15 @@ SurfacePixel surface_tint_pixel(std::uint32_t rgb, std::uint32_t alpha) noexcept
 
 void surface_compose(const SurfaceTarget& target, SurfaceDeviceRect clip, SurfacePixel background,
                      std::span<const SurfaceComposeLayer> layers) noexcept {
-    if (target.pixels == nullptr || target.row_bytes < static_cast<std::size_t>(target.width) * 4U) return;
+    if (target.pixels == nullptr || target.row_bytes < static_cast<std::size_t>(target.width) * 4U) {
+        return;
+    }
     const SurfaceDeviceRect whole{0, 0, static_cast<std::int32_t>(target.width),
                                   static_cast<std::int32_t>(target.height)};
     const SurfaceDeviceRect area = intersect(clip, whole);
-    if (area.empty()) return;
+    if (area.empty()) {
+        return;
+    }
     fill_rows(target, area, background);
     for (std::size_t index = 0U; index < layers.size(); ++index) {
         const SurfaceComposeLayer& layer = layers[index];
@@ -223,14 +235,18 @@ void surface_compose(const SurfaceTarget& target, SurfaceDeviceRect clip, Surfac
         if (image_layer) {
             // An image reaches no further than its own pixels. A solid or a
             // tint layer has none and covers its bounds.
-            if (layer.pixels == nullptr || layer.row_bytes < static_cast<std::size_t>(layer.width) * 4U) continue;
+            if (layer.pixels == nullptr || layer.row_bytes < static_cast<std::size_t>(layer.width) * 4U) {
+                continue;
+            }
             const SurfaceDeviceRect image{layer.bounds.left, layer.bounds.top,
                                           layer.bounds.left + static_cast<std::int32_t>(layer.width),
                                           layer.bounds.top + static_cast<std::int32_t>(layer.height)};
             bounds = intersect(bounds, image);
         }
         const SurfaceDeviceRect drawn = intersect(bounds, area);
-        if (drawn.empty()) continue;
+        if (drawn.empty()) {
+            continue;
+        }
         switch (layer.kind) {
         case SurfaceLayerKind::opaque_image:
             copy_rows(target, drawn, layer);
@@ -253,7 +269,9 @@ void surface_cursor_sprite(CursorKind kind, std::uint32_t factor, SurfaceCursorS
     const std::uint32_t scale = std::clamp(factor, 1U, 8U);
     const CursorMask mask = cursor_mask(kind);
     std::size_t mask_width = 0U;
-    for (std::size_t row = 0U; row < mask.rows.size(); ++row) mask_width = std::max(mask_width, mask.rows[row].size());
+    for (std::size_t row = 0U; row < mask.rows.size(); ++row) {
+        mask_width = std::max(mask_width, mask.rows[row].size());
+    }
     const std::size_t mask_height = mask.rows.size();
     // The shape as read (transposed or mirrored), with one pixel of margin
     // on each side for the outline: 0 clear, 1 black, 2 white.
@@ -266,20 +284,28 @@ void surface_cursor_sprite(CursorKind kind, std::uint32_t factor, SurfaceCursorS
             const std::size_t read_y = mask.transposed ? x : y;
             const std::string_view line = mask.rows[read_y];
             const bool black = read_x < line.size() && line[read_x] == 'X';
-            if (black) cells[(y + 1U) * cells_width + x + 1U] = 1U;
+            if (black) {
+                cells[(y + 1U) * cells_width + x + 1U] = 1U;
+            }
         }
     }
     for (std::size_t y = 0U; y < cells_height; ++y) {
         for (std::size_t x = 0U; x < cells_width; ++x) {
-            if (cells[y * cells_width + x] != 0U) continue;
+            if (cells[y * cells_width + x] != 0U) {
+                continue;
+            }
             bool beside = false;
             for (std::size_t near_y = (y == 0U ? 0U : y - 1U); near_y <= y + 1U && near_y < cells_height; ++near_y) {
                 for (std::size_t near_x = (x == 0U ? 0U : x - 1U); near_x <= x + 1U && near_x < cells_width;
                      ++near_x) {
-                    if (cells[near_y * cells_width + near_x] == 1U) beside = true;
+                    if (cells[near_y * cells_width + near_x] == 1U) {
+                        beside = true;
+                    }
                 }
             }
-            if (beside) cells[y * cells_width + x] = 2U;
+            if (beside) {
+                cells[y * cells_width + x] = 2U;
+            }
         }
     }
     sprite.width = static_cast<std::uint32_t>(cells_width) * scale;
@@ -288,7 +314,9 @@ void surface_cursor_sprite(CursorKind kind, std::uint32_t factor, SurfaceCursorS
     for (std::uint32_t y = 0U; y < sprite.height; ++y) {
         for (std::uint32_t x = 0U; x < sprite.width; ++x) {
             const std::uint8_t cell = cells[(y / scale) * cells_width + x / scale];
-            if (cell == 0U) continue;
+            if (cell == 0U) {
+                continue;
+            }
             const std::uint8_t value = cell == 1U ? 0U : 255U;
             const std::size_t at = (static_cast<std::size_t>(y) * sprite.width + x) * 4U;
             sprite.pixels[at] = value;

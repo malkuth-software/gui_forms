@@ -110,7 +110,9 @@ Unit backplane_pixel(const PrimitiveTarget& target, std::size_t margin, std::siz
 // which is opaque in every built-in theme; this keeps the promise for a
 // theme whose window material is not. A pixel with no alpha left is black.
 Unit opaque_of(Unit pixel) noexcept {
-    if (!(pixel.alpha > 0.0)) return Unit{0.0, 0.0, 0.0, 1.0};
+    if (!(pixel.alpha > 0.0)) {
+        return Unit{0.0, 0.0, 0.0, 1.0};
+    }
     const Unit opaque{pixel.red / pixel.alpha, pixel.green / pixel.alpha, pixel.blue / pixel.alpha, 1.0};
     return opaque;
 }
@@ -132,11 +134,15 @@ void inside_layers(const SurfaceMaterial& authored, SurfaceMaterial& inside) {
     inside = authored;
     inside.shadows.clear();
     for (const MaterialShadow& shadow : authored.shadows) {
-        if (shadow.inset) inside.shadows.push_back(shadow);
+        if (shadow.inset) {
+            inside.shadows.push_back(shadow);
+        }
     }
     inside.glows.clear();
     for (const MaterialGlow& glow : authored.glows) {
-        if (glow.placement == MaterialGlowPlacement::over) inside.glows.push_back(glow);
+        if (glow.placement == MaterialGlowPlacement::over) {
+            inside.glows.push_back(glow);
+        }
     }
     inside.colour_filter = MaterialColourFilter{};
     inside.drop_shadow.reset();
@@ -182,7 +188,9 @@ PartShape GlassPrimitive::shape(const PrimitiveParameterBlock& parameters) const
 stxlib::Optional<ControlVisualRole> GlassPrimitive::theme_material(const PrimitiveParameterBlock& parameters,
                                                                 ControlVisualRole) const noexcept {
     const double position = parameters.values[glass_recipe].number;
-    if (!(position >= 1.0)) return stxlib::Optional<ControlVisualRole>::none();
+    if (!(position >= 1.0)) {
+        return stxlib::Optional<ControlVisualRole>::none();
+    }
     const ControlVisualRole role = static_cast<ControlVisualRole>(static_cast<std::uint8_t>(position - 1.0));
     return stxlib::Optional<ControlVisualRole>::of(role);
 }
@@ -199,15 +207,25 @@ stxlib::Optional<std::uint32_t> GlassPrimitive::backplane_margin(const Primitive
 // material primitive's bound (material_bake_policy.hpp); otherwise the part
 // falls back to the built-in recipe, as the material primitive's would.
 bool GlassPrimitive::accepts(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept {
-    if (!draws_material(parameters)) return true;
-    if (target.material == nullptr) return false;
+    if (!draws_material(parameters)) {
+        return true;
+    }
+    if (target.material == nullptr) {
+        return false;
+    }
     const SurfaceMaterial& material = *target.material;
-    if (!valid_surface_material(material)) return false;
+    if (!valid_surface_material(material)) {
+        return false;
+    }
     for (const MaterialFillLayer& layer : material.fills) {
-        if (lent_only_to_materials(layer)) return false;
+        if (lent_only_to_materials(layer)) {
+            return false;
+        }
     }
     for (const MaterialMaskLayer& mask : material.masks) {
-        if (lent_only_to_materials(mask.source)) return false;
+        if (lent_only_to_materials(mask.source)) {
+            return false;
+        }
     }
     // The authored material bounds the layers drawn, which are fewer.
     const BakeEffort effort = material_bake_effort(material, target, 0.0);
@@ -230,8 +248,12 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
     PartShape shape = GlassPrimitive::shape(parameters);
     // With the material's layers the backdrop takes the material's corner,
     // as its fills do.
-    if (material_layers) shape.corner_radius = (*lent).corner_radius;
-    if (target.corner_radius.present()) shape.corner_radius = std::max(0.0, *target.corner_radius.value());
+    if (material_layers) {
+        shape.corner_radius = (*lent).corner_radius;
+    }
+    if (target.corner_radius.present()) {
+        shape.corner_radius = std::max(0.0, *target.corner_radius.value());
+    }
     const Rect box{0.0, 0.0, target.logical_size.width, target.logical_size.height};
 
     // The blurred backplane, when one is lent at the margin this blur reads.
@@ -294,7 +316,9 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
                 const std::size_t at = row * blurred.stride + column * lanes;
                 pixel = Unit{unit_lane(blurred.pixels[at + 2U]), unit_lane(blurred.pixels[at + 1U]),
                              unit_lane(blurred.pixels[at]), unit_lane(blurred.pixels[at + 3U])};
-                if (filtered) pixel = colour_staged(filter, table, pixel);
+                if (filtered) {
+                    pixel = colour_staged(filter, table, pixel);
+                }
             }
             if (flattened_over_backplane) {
                 pixel = backplane_pixel(target, margin, column, row);
@@ -306,7 +330,9 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
                                                    static_cast<std::int64_t>(row));
             Unit covered{pixel.red * coverage, pixel.green * coverage, pixel.blue * coverage,
                          pixel.alpha * coverage};
-            if (layered) blend_over(covered, view_pixel(layers, row * layers.row_bytes + column * lanes));
+            if (layered) {
+                blend_over(covered, view_pixel(layers, row * layers.row_bytes + column * lanes));
+            }
             store(destination, start + column * part_raster_bytes_per_pixel, covered);
         }
     }

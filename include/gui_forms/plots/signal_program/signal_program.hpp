@@ -60,7 +60,9 @@ struct GUI_FORMS_API SignalSink final {
     void clear() noexcept { count = 0U; }
     // False (nothing written) when full.
     bool push(double time, double value) noexcept {
-        if (count == signal_sink_capacity) return false;
+        if (count == signal_sink_capacity) {
+            return false;
+        }
         times[count] = time;
         values[count] = value;
         count = count + 1U;

@@ -15,7 +15,9 @@ bool desktop_rect_valid(const Rect desktop) noexcept {
     const double bound = HostWindowing::maximum_desktop_coordinate;
     const bool finite = std::isfinite(desktop.x) && std::isfinite(desktop.y) && std::isfinite(desktop.width) &&
                         std::isfinite(desktop.height);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     const bool valid = desktop.width >= 1.0 && desktop.height >= 1.0 && std::abs(desktop.x) <= bound &&
                        std::abs(desktop.y) <= bound;
     return valid;
@@ -39,7 +41,9 @@ TransientWindow::TransientWindow(std::shared_ptr<NativePopupRecord> record, Cont
     : record_(std::move(record)), root_(std::move(root)), owner_(std::move(owner)) {}
 
 std::unique_ptr<TransientWindow> TransientWindow::open(const TransientWindowOpening& opening) {
-    if (native_popup_refusal(opening.owner, opening.kind) != NativePopupRefusal::none) return nullptr;
+    if (native_popup_refusal(opening.owner, opening.kind) != NativePopupRefusal::none) {
+        return nullptr;
+    }
     const Control::Ptr root = make_control<Control>(StableId(transient_id_segment(opening.kind)));
     // Only what the window shows takes input; its empty rest (the shadow
     // round a face) passes points to the window beneath.
@@ -57,8 +61,12 @@ std::unique_ptr<TransientWindow> TransientWindow::open(const TransientWindowOpen
     popup.key_bindings = opening.key_bindings;
     popup.resources = opening.resources;
     std::shared_ptr<NativePopupRecord> record = open_native_popup_window(popup);
-    if (!record) return nullptr;
-    if (const Window* const model = (*record).model()) note_popup_backdrop(opening.owner, *model);
+    if (!record) {
+        return nullptr;
+    }
+    if (const Window* const model = (*record).model()) {
+        note_popup_backdrop(opening.owner, *model);
+    }
     std::unique_ptr<TransientWindow> window(new TransientWindow(std::move(record), root, opening.owner));
     return window;
 }
@@ -86,10 +94,14 @@ HostWindowId TransientWindow::id() const noexcept {
 }
 
 void TransientWindow::detach_content() noexcept {
-    if (!content_) return;
+    if (!content_) {
+        return;
+    }
     const Control::Ptr content = std::move(content_);
     content_.reset();
-    if ((*content).parent() != root_) return;
+    if ((*content).parent() != root_) {
+        return;
+    }
     // Taking the content out of its own root cannot fail on the window's
     // thread: a throw here is a defect, stopped at the gate.
     Control& root = *root_;
@@ -98,12 +110,16 @@ void TransientWindow::detach_content() noexcept {
 }
 
 bool TransientWindow::show(const Control::Ptr& content, const Rect desktop) {
-    if (!connected() || !content || !desktop_rect_valid(desktop)) return false;
+    if (!connected() || !content || !desktop_rect_valid(desktop)) {
+        return false;
+    }
     if (content != content_) {
         detach_content();
         const bool detached = (*content).is_alive() && !(*content).parent() &&
                               (*content).attached_surface_root() == nullptr;
-        if (!detached) return false;
+        if (!detached) {
+            return false;
+        }
         (*content).set_requested_bounds(Rect{0.0, 0.0, desktop.width, desktop.height});
         (*root_).add_child(content);
         content_ = content;
@@ -120,12 +136,16 @@ bool TransientWindow::show(const Control::Ptr& content, const Rect desktop) {
         return false;
     }
     shown_ = true;
-    if (const Window* const model = (*record_).model()) note_popup_backdrop(owner_, *model);
+    if (const Window* const model = (*record_).model()) {
+        note_popup_backdrop(owner_, *model);
+    }
     return true;
 }
 
 bool TransientWindow::move(const Rect desktop) {
-    if (!shown_ || !content_ || !connected() || !desktop_rect_valid(desktop)) return false;
+    if (!shown_ || !content_ || !connected() || !desktop_rect_valid(desktop)) {
+        return false;
+    }
     (*content_).set_requested_bounds(Rect{0.0, 0.0, desktop.width, desktop.height});
     const ApplicationWindowHandle& handle = (*record_).handle();
     const bool framed = handle.request_frame(desktop).accepted();
@@ -133,16 +153,24 @@ bool TransientWindow::move(const Rect desktop) {
 }
 
 std::optional<Rect> TransientWindow::desktop_frame() const {
-    if (!shown_ || !connected()) return std::nullopt;
+    if (!shown_ || !connected()) {
+        return std::nullopt;
+    }
     const HostWindowFrameResult frame = (*record_).handle().frame();
-    if (!frame.status.accepted()) return std::nullopt;
+    if (!frame.status.accepted()) {
+        return std::nullopt;
+    }
     return frame.frame.content;
 }
 
 void TransientWindow::hide() noexcept {
-    if (!shown_) return;
+    if (!shown_) {
+        return;
+    }
     shown_ = false;
-    if (connected()) static_cast<void>((*record_).handle().hide());
+    if (connected()) {
+        static_cast<void>((*record_).handle().hide());
+    }
 }
 
 void TransientWindow::clear() noexcept {

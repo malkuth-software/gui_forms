@@ -40,14 +40,18 @@ std::shared_ptr<Command> make_action(std::string_view navigator_id, std::string_
 
 bool has_item(BorrowedSpan<ToolStripItemSpec> items, std::string_view item_id) noexcept {
     for (const ToolStripItemSpec& item : items) {
-        if (item.stable_id == item_id) return true;
+        if (item.stable_id == item_id) {
+            return true;
+        }
     }
     return false;
 }
 
 bool has_text_box(BorrowedSpan<ToolStripItemSpec> items, std::string_view item_id) noexcept {
     for (const ToolStripItemSpec& item : items) {
-        if (item.stable_id == item_id) return item.kind == ToolStripItemKind::text_box;
+        if (item.stable_id == item_id) {
+            return item.kind == ToolStripItemKind::text_box;
+        }
     }
     return false;
 }
@@ -55,14 +59,18 @@ bool has_text_box(BorrowedSpan<ToolStripItemSpec> items, std::string_view item_i
 // A one-based position typed into the position box, or none when the text
 // is not a whole number in [1, count].
 std::optional<std::size_t> typed_position(std::string_view text, std::size_t count) noexcept {
-    if (text.empty()) return std::nullopt;
+    if (text.empty()) {
+        return std::nullopt;
+    }
     // from_chars reads the borrowed characters [first, last) of `text`.
     std::size_t value{};
     const char* const first = text.data();
     const char* const last = first + text.size();
     const std::from_chars_result parsed = std::from_chars(first, last, value);
     const bool whole_number = parsed.ec == std::errc{} && parsed.ptr == last;
-    if (!whole_number || value == 0U || value > count) return std::nullopt;
+    if (!whole_number || value == 0U || value > count) {
+        return std::nullopt;
+    }
     return value;
 }
 
@@ -114,7 +122,9 @@ void BindingNavigator::connect_action(Command& command, Delegate<const CommandIn
 void BindingNavigator::write_view(const decltype(binding_source)&,
                                   std::shared_ptr<BindingSource> source) {
     require_mutable();
-    if (source_ == source) return;
+    if (source_ == source) {
+        return;
+    }
     list_changed_.disconnect();
     position_changed_.disconnect();
     source_disposed_.disconnect();
@@ -159,7 +169,9 @@ void BindingNavigator::refresh() {
     (*add_new_).set_enabled(source_ != nullptr && allow_new);
     (*delete_).set_enabled(current && allow_remove);
     const BorrowedSpan<ToolStripItemSpec> shown = items();
-    if (has_item(shown, count_item)) set_item_text(count_item, "of " + std::to_string(count));
+    if (has_item(shown, count_item)) {
+        set_item_text(count_item, "of " + std::to_string(count));
+    }
     if (has_text_box(shown, position_item)) {
         // As many digits as the count has, in the strip's text font, at
         // the scale the strip lays the box out in.
@@ -170,18 +182,24 @@ void BindingNavigator::refresh() {
         const std::shared_ptr<TextBox> box = text_box(position_item);
         // The box shows the one-based position, or 0 with no current record.
         std::string shown_position("0");
-        if (current) shown_position = std::to_string(position + 1);
+        if (current) {
+            shown_position = std::to_string(position + 1);
+        }
         (*box).text = std::move(shown_position);
         (*box).enabled = count != 0U;
     }
 }
 
 void BindingNavigator::commit_position() {
-    if (!has_text_box(items(), position_item)) return;
+    if (!has_text_box(items(), position_item)) {
+        return;
+    }
     const std::shared_ptr<TextBox> box = text_box(position_item);
     if (source_ && (*source_).is_alive()) {
         const std::optional<std::size_t> typed = typed_position((*box).text.read(), (*source_).count());
-        if (typed) static_cast<void>((*source_).set_position(static_cast<std::ptrdiff_t>(*typed - 1U)));
+        if (typed) {
+            static_cast<void>((*source_).set_position(static_cast<std::ptrdiff_t>(*typed - 1U)));
+        }
     }
     // A rejected entry, or one equal to the current position, shows the
     // position again.
@@ -190,12 +208,20 @@ void BindingNavigator::commit_position() {
 
 void BindingNavigator::on_key_preview(KeyEvent& event) {
     ToolStrip::on_key_preview(event);
-    if (event.handled || event.action != KeyAction::down) return;
-    if (event.physical_key != PhysicalKey::enter && event.physical_key != PhysicalKey::escape) return;
+    if (event.handled || event.action != KeyAction::down) {
+        return;
+    }
+    if (event.physical_key != PhysicalKey::enter && event.physical_key != PhysicalKey::escape) {
+        return;
+    }
     Window* const host = window();
-    if (!has_text_box(items(), position_item) || host == nullptr) return;
+    if (!has_text_box(items(), position_item) || host == nullptr) {
+        return;
+    }
     const std::shared_ptr<TextBox> box = text_box(position_item);
-    if ((*host).focused_control() != box) return;
+    if ((*host).focused_control() != box) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::enter) {
         commit_position();
     } else {
@@ -205,48 +231,72 @@ void BindingNavigator::on_key_preview(KeyEvent& event) {
 }
 
 void BindingNavigator::on_move_first(const CommandInvocation&) {
-    if (source_ && (*source_).is_alive()) static_cast<void>((*source_).move_first());
+    if (source_ && (*source_).is_alive()) {
+        static_cast<void>((*source_).move_first());
+    }
 }
 
 void BindingNavigator::on_move_previous(const CommandInvocation&) {
-    if (source_ && (*source_).is_alive()) static_cast<void>((*source_).move_previous());
+    if (source_ && (*source_).is_alive()) {
+        static_cast<void>((*source_).move_previous());
+    }
 }
 
 void BindingNavigator::on_move_next(const CommandInvocation&) {
-    if (source_ && (*source_).is_alive()) static_cast<void>((*source_).move_next());
+    if (source_ && (*source_).is_alive()) {
+        static_cast<void>((*source_).move_next());
+    }
 }
 
 void BindingNavigator::on_move_last(const CommandInvocation&) {
-    if (source_ && (*source_).is_alive()) static_cast<void>((*source_).move_last());
+    if (source_ && (*source_).is_alive()) {
+        static_cast<void>((*source_).move_last());
+    }
 }
 
 void BindingNavigator::on_add_new(const CommandInvocation&) {
-    if (!source_ || !(*source_).is_alive() || !(*source_).allow_new()) return;
+    if (!source_ || !(*source_).is_alive() || !(*source_).allow_new()) {
+        return;
+    }
     // The source is held across the handler, which may replace it.
     const std::shared_ptr<BindingSource> source = source_;
     BindingNavigatorAddNew request{std::string(stable_id().value()), std::nullopt};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), adding_new_, request)) return;
-    if (!request.row || !is_alive() || !(*source).is_alive() || !(*source).allow_new()) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), adding_new_, request)) {
+        return;
+    }
+    if (!request.row || !is_alive() || !(*source).is_alive() || !(*source).allow_new()) {
+        return;
+    }
     const stxlib::Optional<std::size_t> index = (*source).add(std::move(*request.row));
     // A row the source's filter hides is added but not shown.
-    if (index.present()) static_cast<void>((*source).set_position(static_cast<std::ptrdiff_t>((*index.value()))));
+    if (index.present()) {
+        static_cast<void>((*source).set_position(static_cast<std::ptrdiff_t>((*index.value()))));
+    }
 }
 
 void BindingNavigator::on_delete(const CommandInvocation&) {
-    if (!source_ || !(*source_).is_alive() || !(*source_).allow_remove()) return;
+    if (!source_ || !(*source_).is_alive() || !(*source_).allow_remove()) {
+        return;
+    }
     static_cast<void>((*source_).remove_current());
 }
 
 void BindingNavigator::on_list_changed(const BindingListChange&) {
-    if (is_alive()) refresh();
+    if (is_alive()) {
+        refresh();
+    }
 }
 
 void BindingNavigator::on_position_changed(std::ptrdiff_t) {
-    if (is_alive()) refresh();
+    if (is_alive()) {
+        refresh();
+    }
 }
 
 void BindingNavigator::on_source_disposed() {
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     list_changed_.disconnect();
     position_changed_.disconnect();
     source_disposed_.disconnect();

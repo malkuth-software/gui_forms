@@ -121,8 +121,12 @@ private:
 // The colour of the plot's rules: the editor's border, or its top edge,
 // else its text, for a theme that draws it unbordered (as PlotView).
 [[nodiscard]] Color rule_colour(const ControlVisualRecipe& recipe) noexcept {
-    if (recipe.material.border.present()) return (*recipe.material.border.value()).color;
-    if (recipe.material.border_edges.top.present()) return (*recipe.material.border_edges.top.value()).color;
+    if (recipe.material.border.present()) {
+        return (*recipe.material.border.value()).color;
+    }
+    if (recipe.material.border_edges.top.present()) {
+        return (*recipe.material.border_edges.top.value()).color;
+    }
     return recipe.text;
 }
 
@@ -175,7 +179,9 @@ plots::Plot3DItemId Plot3DView::add_scatter(const plots::Plot3DScatterSpec& spec
 bool Plot3DView::remove_item(plots::Plot3DItemId item) {
     require_mutable();
     const bool removed = scene_.remove(item);
-    if (!removed) return false;
+    if (!removed) {
+        return false;
+    }
     picture_stale_ = true;
     clear_hover();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -203,14 +209,18 @@ void Plot3DView::camera_moved() {
 bool Plot3DView::set_camera(const plots::Plot3DCamera& camera) {
     require_mutable();
     const bool changed = scene_.set_camera(camera);
-    if (changed) camera_moved();
+    if (changed) {
+        camera_moved();
+    }
     return changed;
 }
 
 bool Plot3DView::reset_view() {
     require_mutable();
     const bool changed = scene_.reset_camera();
-    if (changed) camera_moved();
+    if (changed) {
+        camera_moved();
+    }
     return changed;
 }
 
@@ -223,7 +233,9 @@ void Plot3DView::apply_options(const std::array<std::string, 3>& titles, const s
     options.label_alignment = labels_along_axis.read() ? plots::Plot3DLabelAlignment::along_axis
                                                        : plots::Plot3DLabelAlignment::screen;
     options.axis_titles = titles;
-    if (options == scene_.options()) return;
+    if (options == scene_.options()) {
+        return;
+    }
     scene_.set_options(options);
     picture_stale_ = true;
     invalidate(Dirty::paint);
@@ -235,7 +247,9 @@ void Plot3DView::set_axis_title(plots::Plot3DAxis axis, std::string_view title) 
     // be outside the enumeration (A-gf-controls-10-F9).
     const std::size_t index = static_cast<std::size_t>(axis);
     std::array<std::string, 3> titles = scene_.options().axis_titles;
-    if (index >= titles.size()) throw std::invalid_argument("Plot3DView axis is outside Plot3DAxis");
+    if (index >= titles.size()) {
+        throw std::invalid_argument("Plot3DView axis is outside Plot3DAxis");
+    }
     titles[index] = std::string(title);
     apply_options(titles, scene_.options().box_aspect);
 }
@@ -243,7 +257,9 @@ void Plot3DView::set_axis_title(plots::Plot3DAxis axis, std::string_view title) 
 std::string_view Plot3DView::axis_title(plots::Plot3DAxis axis) const noexcept {
     const std::size_t index = static_cast<std::size_t>(axis);
     const std::array<std::string, 3>& titles = scene_.options().axis_titles;
-    if (index >= titles.size()) return std::string_view{};
+    if (index >= titles.size()) {
+        return std::string_view{};
+    }
     const std::string_view title = titles[index];
     return title;
 }
@@ -251,7 +267,9 @@ std::string_view Plot3DView::axis_title(plots::Plot3DAxis axis) const noexcept {
 void Plot3DView::set_box_aspect(const std::array<double, 3>& aspect) {
     require_mutable();
     for (const double side : aspect) {
-        if (!std::isfinite(side) || !(side > 0.0)) throw std::invalid_argument("Plot3DView box aspect must be positive and finite");
+        if (!std::isfinite(side) || !(side > 0.0)) {
+            throw std::invalid_argument("Plot3DView box aspect must be positive and finite");
+        }
     }
     apply_options(scene_.options().axis_titles, aspect);
 }
@@ -261,14 +279,18 @@ void Plot3DView::sync_colors(AnatomyStateSet states) {
     const ControlVisualRecipe& recipe = product::floor_recipe(*this, ControlVisualRole::editor, context);
     const Color rule = rule_colour(recipe);
     plots::Plot3DColors colors{};
-    for (std::size_t axis = 0U; axis < 3U; ++axis) colors.panes[axis] = with_alpha(rule, pane_alpha[axis]);
+    for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        colors.panes[axis] = with_alpha(rule, pane_alpha[axis]);
+    }
     colors.grid = with_alpha(rule, grid_alpha);
     colors.axis = recipe.text;
     for (std::size_t position = 0U; position < plots::Plot3DColors::series_count; ++position) {
         const std::size_t step = (position * series_accent_stride + series_accent_first) % 256U;
         colors.series[position] = with_alpha(product::accent_colour(*this, AccentIndex{static_cast<std::uint8_t>(step)}), 255U);
     }
-    if (colors == scene_.colors()) return;
+    if (colors == scene_.colors()) {
+        return;
+    }
     scene_.set_colors(colors);
     picture_stale_ = true;
 }
@@ -284,7 +306,9 @@ plots::Plot3DHit Plot3DView::hit_at(Point local_point) const {
 
 void Plot3DView::update_hover(Point plot_point) {
     const plots::Plot3DHit found = scene_.hit(plot_point);
-    if (same_hit(found, hover_)) return;
+    if (same_hit(found, hover_)) {
+        return;
+    }
     hover_ = found;
     readout_ = scene_.readout(found);
     invalidate(Dirty::paint | Dirty::semantics);
@@ -293,7 +317,9 @@ void Plot3DView::update_hover(Point plot_point) {
 }
 
 void Plot3DView::clear_hover() {
-    if (hover_.kind == plots::Plot3DHitKind::none && readout_.empty()) return;
+    if (hover_.kind == plots::Plot3DHitKind::none && readout_.empty()) {
+        return;
+    }
     hover_ = plots::Plot3DHit{};
     readout_.clear();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -342,7 +368,9 @@ Rect Plot3DView::axis_bounds(plots::Plot3DAxis axis) const noexcept {
     bool found = false;
     Rect united{};
     for (const plots::Plot3DLabel& label : labels) {
-        if (label.axis != axis) continue;
+        if (label.axis != axis) {
+            continue;
+        }
         const Rect around{plot.x + label.anchor.x - label_height, plot.y + label.anchor.y - label_height * 0.5,
                           label_height * 2.0, label_height};
         united = found ? Rect::united(united, around) : around;
@@ -366,11 +394,15 @@ bool Plot3DView::render_picture(const plots::Plot3DFrame& frame) {
     const bool reusable = picture_ && picture_.use_count() == 1 && (*picture_).extent() == extent &&
                           (*picture_).scale() == frame.scale;
     std::shared_ptr<PartRaster> target = reusable ? picture_ : PartRaster::create(extent, frame.scale);
-    if (!target) return false;
+    if (!target) {
+        return false;
+    }
     const PartRasterView destination = (*target).view();
     const plots::Plot3DCheck check = scene_.render(frame, destination);
     (*target).record_opacity();
-    if (check != plots::Plot3DCheck::ok) return false;
+    if (check != plots::Plot3DCheck::ok) {
+        return false;
+    }
     picture_ = std::move(target);
     return true;
 }
@@ -387,7 +419,9 @@ void Plot3DView::paint_labels(Painter& painter, AnatomyStateSet states) {
     for (const plots::Plot3DLabel& label : labels) {
         const bool tick = label.role == plots::Plot3DLabelRole::tick;
         const std::string_view text = tick ? label.text.text() : axis_title(label.axis);
-        if (text.empty()) continue;
+        if (text.empty()) {
+            continue;
+        }
         const double text_width = painter.measure_text_utf8(text, label_font).width + 2.0;
         const double centre_x = plot.x + label.anchor.x;
         const double centre_y = plot.y + label.anchor.y;
@@ -406,7 +440,9 @@ void Plot3DView::paint_labels(Painter& painter, AnatomyStateSet states) {
         paint_part(painter, *this, part);
     }
     part.text_angle = 0.0;
-    if (readout_.empty()) return;
+    if (readout_.empty()) {
+        return;
+    }
     part.role = PartRole::label;
     part.tone = PartTextTone::secondary;
     part.orientation = TextOrientation::horizontal;
@@ -430,7 +466,9 @@ void Plot3DView::on_paint(Painter& painter, Rect) {
     part.bounds = declared.plot.bounds;
     part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
-    if (plot.width <= 0.0 || plot.height <= 0.0) return;
+    if (plot.width <= 0.0 || plot.height <= 0.0) {
+        return;
+    }
     sync_colors(states);
     const FontSpec label_font = effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     const PainterWidthMetrics metrics(painter, label_font);
@@ -478,13 +516,17 @@ bool Plot3DView::hit_test_local(Point local_point) const {
 // -- input ---------------------------------------------------------------------------
 
 void Plot3DView::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const Point local = point_from_window(event.position);
     const Rect plot = plot_bounds();
     const Point inside{local.x - plot.x, local.y - plot.y};
     switch (event.action) {
     case PointerAction::down: {
-        if (surface_root() != nullptr) static_cast<void>((*surface_root()).request_focus(shared_from_this()));
+        if (surface_root() != nullptr) {
+            static_cast<void>((*surface_root()).request_focus(shared_from_this()));
+        }
         if (event.button == PointerButton::primary && event.click_count >= 2U) {
             drag_ = Drag::none;
             static_cast<void>(reset_view());
@@ -495,9 +537,15 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         if (event.button == PointerButton::primary) {
             chosen = has_modifier(event.modifiers, Modifier::shift) ? Drag::pan : Drag::rotate;
         }
-        if (event.button == PointerButton::secondary) chosen = Drag::zoom;
-        if (event.button == PointerButton::middle) chosen = Drag::pan;
-        if (chosen == Drag::none) return;
+        if (event.button == PointerButton::secondary) {
+            chosen = Drag::zoom;
+        }
+        if (event.button == PointerButton::middle) {
+            chosen = Drag::pan;
+        }
+        if (chosen == Drag::none) {
+            return;
+        }
         drag_ = chosen;
         dragged_ = false;
         last_pointer_ = inside;
@@ -508,7 +556,9 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
     case PointerAction::move: {
         // A drag lasts only while the press holds the capture: SurfaceRoot
         // can end a press without a release (A-gf-controls-10-F8).
-        if (drag_ != Drag::none && !has_pointer_capture()) end_drag();
+        if (drag_ != Drag::none && !has_pointer_capture()) {
+            end_drag();
+        }
         if (drag_ == Drag::none) {
             update_hover(inside);
             return;
@@ -517,7 +567,9 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         const double dy = inside.y - last_pointer_.y;
         last_pointer_ = inside;
         event.handled = true;
-        if (dx == 0.0 && dy == 0.0) return;
+        if (dx == 0.0 && dy == 0.0) {
+            return;
+        }
         dragged_ = true;
         bool changed = false;
         switch (drag_) {
@@ -538,11 +590,15 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         default:
             break;
         }
-        if (changed) camera_moved();
+        if (changed) {
+            camera_moved();
+        }
         return;
     }
     case PointerAction::up: {
-        if (drag_ == Drag::none) return;
+        if (drag_ == Drag::none) {
+            return;
+        }
         const Drag ended = drag_;
         drag_ = Drag::none;
         set_pointer_capture(false);
@@ -552,8 +608,12 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         if (!dragged_ && ended == Drag::rotate && event.button == PointerButton::primary) {
             const plots::Plot3DHit found = scene_.hit(inside);
             if (found.kind != plots::Plot3DHitKind::none && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                                                         picked_, found)) return;
-            if (!is_alive()) return;
+                                                                                         picked_, found)) {
+                return;
+            }
+            if (!is_alive()) {
+                return;
+            }
         }
         // The readout showed the angles while turning: back to the point.
         clear_hover();
@@ -561,16 +621,24 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         return;
     }
     case PointerAction::wheel: {
-        if (!wheel_zoom.read()) return;
+        if (!wheel_zoom.read()) {
+            return;
+        }
         const double notches = event.wheel_unit == WheelDeltaUnit::pixels ? event.wheel_delta.y / wheel_pixels_per_notch
                                                                           : event.wheel_delta.y;
-        if (notches == 0.0 || !std::isfinite(notches)) return;
+        if (notches == 0.0 || !std::isfinite(notches)) {
+            return;
+        }
         event.handled = true;
-        if (scene_.zoom_by(std::pow(wheel_zoom_step, notches), stxlib::Optional<Point>::of(inside))) camera_moved();
+        if (scene_.zoom_by(std::pow(wheel_zoom_step, notches), stxlib::Optional<Point>::of(inside))) {
+            camera_moved();
+        }
         return;
     }
     case PointerAction::leave:
-        if (drag_ == Drag::none) clear_hover();
+        if (drag_ == Drag::none) {
+            clear_hover();
+        }
         return;
     case PointerAction::enter:
     default:
@@ -582,7 +650,9 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
 // rendered again, as after a release.
 void Plot3DView::end_drag() {
     // A disposed view has nothing to redraw (invalidate would refuse).
-    if (drag_ == Drag::none || !is_alive()) return;
+    if (drag_ == Drag::none || !is_alive()) {
+        return;
+    }
     drag_ = Drag::none;
     dragged_ = false;
     invalidate(Dirty::paint);
@@ -599,7 +669,9 @@ void Plot3DView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -607,7 +679,9 @@ void Plot3DView::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -615,7 +689,9 @@ void Plot3DView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -623,7 +699,9 @@ void Plot3DView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -631,12 +709,16 @@ void Plot3DView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void Plot3DView::handle_key(KeyEvent& event) {
-    if (!eligible_for_input() || event.action != KeyAction::down) return;
+    if (!eligible_for_input() || event.action != KeyAction::down) {
+        return;
+    }
     const bool shift = has_modifier(event.modifiers, Modifier::shift);
     plots::Plot3DCamera next = scene_.camera();
     bool changed = false;
@@ -677,17 +759,23 @@ void Plot3DView::handle_key(KeyEvent& event) {
         return;
     }
     event.handled = true;
-    if (changed) camera_moved();
+    if (changed) {
+        camera_moved();
+    }
 }
 
 // The key raiser raises the event first; an unhandled key reaches
 // handle_key.
 void Plot3DView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void Plot3DView::on_focus_changed(bool focused) {
@@ -759,7 +847,9 @@ SemanticDescriptor Plot3DView::semantic_descriptor() const {
     text += " degrees, zoom ";
     number_text::append_number_text(text, camera.zoom, std::chars_format::general, 2);
     descriptor.description = text;
-    if (!accessible_description.read().empty()) descriptor.description = accessible_description.read();
+    if (!accessible_description.read().empty()) {
+        descriptor.description = accessible_description.read();
+    }
     descriptor.value = readout_;
     descriptor.include_descendants = false;
     descriptor.exposed = true;

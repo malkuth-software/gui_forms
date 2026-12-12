@@ -68,8 +68,12 @@ bool ascii_space(const char value) noexcept {
 }
 
 std::string_view trim_ascii_space(std::string_view value) noexcept {
-    while (!value.empty() && ascii_space(value.front())) value.remove_prefix(1U);
-    while (!value.empty() && ascii_space(value.back())) value.remove_suffix(1U);
+    while (!value.empty() && ascii_space(value.front())) {
+        value.remove_prefix(1U);
+    }
+    while (!value.empty() && ascii_space(value.back())) {
+        value.remove_suffix(1U);
+    }
     return value;
 }
 
@@ -98,7 +102,9 @@ Point line_box_origin(Rect box, FontSpec font) noexcept {
 
 std::size_t maximum_fitting_end(const Control& measurer, std::string_view text,
                                 FontSpec font, const double maximum_width) {
-    if (text.empty() || maximum_width <= 0.0) return 0U;
+    if (text.empty() || maximum_width <= 0.0) {
+        return 0U;
+    }
     if (measured_by(measurer, text, font).width <= maximum_width) {
         return text.size();
     }
@@ -118,9 +124,13 @@ std::size_t maximum_fitting_end(const Control& measurer, std::string_view text,
 
 std::size_t preferred_break(std::string_view text,
                             const std::size_t fitting_end) noexcept {
-    if (fitting_end >= text.size()) return fitting_end;
+    if (fitting_end >= text.size()) {
+        return fitting_end;
+    }
     for (std::size_t index = fitting_end; index > 0U; --index) {
-        if (ascii_space(text[index - 1U])) return index - 1U;
+        if (ascii_space(text[index - 1U])) {
+            return index - 1U;
+        }
     }
     return fitting_end;
 }
@@ -128,7 +138,9 @@ std::size_t preferred_break(std::string_view text,
 IconLabelLayout icon_label_layout(const Control& measurer, std::string_view text,
                                   FontSpec font, const double maximum_width) {
     IconLabelLayout result;
-    if (text.empty() || maximum_width <= 0.0) return result;
+    if (text.empty() || maximum_width <= 0.0) {
+        return result;
+    }
     if (measured_by(measurer, text, font).width <= maximum_width) {
         result.lines.emplace_back(text);
         return result;
@@ -140,13 +152,19 @@ IconLabelLayout icon_label_layout(const Control& measurer, std::string_view text
     std::size_t balanced_break{};
     double balanced_delta = std::numeric_limits<double>::max();
     for (std::size_t index = 1U; index + 1U < text.size(); ++index) {
-        if (!ascii_space(text[index])) continue;
+        if (!ascii_space(text[index])) {
+            continue;
+        }
         const std::string_view first = trim_ascii_space(text.substr(0U, index));
         const std::string_view second = trim_ascii_space(text.substr(index + 1U));
-        if (first.empty() || second.empty()) continue;
+        if (first.empty() || second.empty()) {
+            continue;
+        }
         const double first_width = measured_by(measurer, first, font).width;
         const double second_width = measured_by(measurer, second, font).width;
-        if (first_width > maximum_width || second_width > maximum_width) continue;
+        if (first_width > maximum_width || second_width > maximum_width) {
+            continue;
+        }
         const double delta = std::abs(first_width - second_width);
         if (delta < balanced_delta) {
             balanced_delta = delta;
@@ -181,7 +199,9 @@ IconLabelLayout icon_label_layout(const Control& measurer, std::string_view text
     const std::string_view remainder = text.substr(remainder_start);
     const std::string second = elide_text_end(
         measurer, remainder, font, maximum_width);
-    if (!second.empty()) result.lines.push_back(second);
+    if (!second.empty()) {
+        result.lines.push_back(second);
+    }
     result.truncated = second != remainder;
     return result;
 }
@@ -235,7 +255,9 @@ void paint_complete_name_inspection(Painter& painter, const Control& control,
         8.0, std::min(244.0, viewport.width - 20.0));
     const std::vector<std::string> lines = wrap_complete_name(
         control, item.name, inspection_font, maximum_text_width);
-    if (lines.empty()) return;
+    if (lines.empty()) {
+        return;
+    }
     double text_width{};
     double line_height = std::max(
         inspection_font.size * 1.25,
@@ -334,7 +356,9 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
         }
         const std::pair<std::unordered_map<std::string, std::size_t>::iterator, bool> inserted =
             column_indices.emplace(column.id.value, index);
-        if (!inserted.second) throw std::invalid_argument("ObjectView duplicate column identity");
+        if (!inserted.second) {
+            throw std::invalid_argument("ObjectView duplicate column identity");
+        }
     }
     if (accepted_sort.present()) {
         const ObjectDetailsSort& requested = (*accepted_sort.value());
@@ -366,7 +390,9 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
             throw std::invalid_argument("ObjectView requires unique IDs and valid UTF-8");
         }
         const std::pair<ItemIndices::iterator, bool> inserted = next_indices.emplace(item.stable_id, index);
-        if (!inserted.second) throw std::invalid_argument("ObjectView duplicate item identity");
+        if (!inserted.second) {
+            throw std::invalid_argument("ObjectView duplicate item identity");
+        }
         std::array<bool, 64U> seen{};
         for (ObjectDetailsCell& cell : item.cells) {
             const std::unordered_map<std::string, std::size_t>::const_iterator found =
@@ -380,7 +406,9 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
                 throw std::invalid_argument("ObjectView cell identity, text or availability is invalid");
             }
             const std::size_t position = (*found).second;
-            if (seen[position]) throw std::invalid_argument("ObjectView duplicate cell identity");
+            if (seen[position]) {
+                throw std::invalid_argument("ObjectView duplicate cell identity");
+            }
             seen[position] = true;
             normalized_cells[position] = std::move(cell);
         }
@@ -396,18 +424,27 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
     }
     SelectionIds next_selected_lookup(next_selection.begin(), next_selection.end());
     std::string next_primary{};
-    if (next_indices.contains(selected_id_)) next_primary = selected_id_;
-    else if (!next_selection.empty()) next_primary = next_selection.front();
+    if (next_indices.contains(selected_id_)) {
+        next_primary = selected_id_;
+    } else if (!next_selection.empty()) {
+        next_primary = next_selection.front();
+    }
     std::string next_focus{};
-    if (next_indices.contains(focused_id_)) next_focus = focused_id_;
+    if (next_indices.contains(focused_id_)) {
+        next_focus = focused_id_;
+    }
     std::string next_anchor = next_primary;
-    if (next_indices.contains(selection_anchor_id_)) next_anchor = selection_anchor_id_;
+    if (next_indices.contains(selection_anchor_id_)) {
+        next_anchor = selection_anchor_id_;
+    }
     std::size_t next_top = top_row_;
     const std::size_t old_top_index = top_row_ * columns();
     if (old_top_index < items_.size()) {
         const ItemIndices::const_iterator top =
             next_indices.find(items_[old_top_index].stable_id);
-        if (top != next_indices.end()) next_top = (*top).second / columns();
+        if (top != next_indices.end()) {
+            next_top = (*top).second / columns();
+        }
     }
     ObjectDetailsSort next_sort{};
     if (accepted_sort.present()) {
@@ -416,13 +453,17 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
         next_sort = details_sort_;
         const std::unordered_map<std::string, std::size_t>::const_iterator sorted_column =
             column_indices.find(next_sort.column.value);
-        if (sorted_column == column_indices.end() || !next_columns[(*sorted_column).second].sortable) next_sort = {};
+        if (sorted_column == column_indices.end() || !next_columns[(*sorted_column).second].sortable) {
+            next_sort = {};
+        }
     }
     std::size_t next_focused_column = 0U;
     if (focused_column_ < details_columns_.size()) {
         const std::unordered_map<std::string, std::size_t>::const_iterator focused_column =
             column_indices.find(details_columns_[focused_column_].id.value);
-        if (focused_column != column_indices.end()) next_focused_column = (*focused_column).second;
+        if (focused_column != column_indices.end()) {
+            next_focused_column = (*focused_column).second;
+        }
     }
     ObjectSelectionChange change{};
     change.previous_id = selected_id_;
@@ -446,7 +487,9 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
     details_sort_ = std::move(next_sort);
     top_row_ = std::min(next_top, maximum_top_row());
     focused_column_ = next_focused_column;
-    if (details_columns_.empty()) header_focused_ = false;
+    if (details_columns_.empty()) {
+        header_focused_ = false;
+    }
     clamp_horizontal_offset();
     clear_details_cache();
     hovered_index_.reset();
@@ -456,14 +499,20 @@ void ObjectView::replace_details_model(std::vector<ObjectDetailsColumn> next_col
     // publish all new state before it can reenter. Keep this control alive and
     // suppress a stale selection publication if that callback replaces it.
     const Control::Ptr lifetime = weak_from_this().lock();
-    if (release_resize_capture && (window() != nullptr)) (*window()).release_pointer();
+    if (release_resize_capture && (window() != nullptr)) {
+        (*window()).release_pointer();
+    }
     if (selection_changed && is_alive() && selected_id_ == change.current_id &&
-        selected_ids_ == change.current_ids) publish_change(selection_changed_, change);
+        selected_ids_ == change.current_ids) {
+        publish_change(selection_changed_, change);
+    }
 }
 
 stxlib::Optional<std::size_t> ObjectView::item_index(const std::string_view id) const noexcept {
     const ItemIndices::const_iterator found = item_indices_.find(id);
-    if (found != item_indices_.end()) return stxlib::Optional<std::size_t>::of((*found).second);
+    if (found != item_indices_.end()) {
+        return stxlib::Optional<std::size_t>::of((*found).second);
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 
@@ -476,7 +525,9 @@ void ObjectView::write_view(const decltype(view_mode)&, ObjectViewMode incoming)
     if (incoming != ObjectViewMode::icons && incoming != ObjectViewMode::details) {
         throw std::invalid_argument("ObjectView mode is invalid");
     }
-    if (view_mode_ == incoming) return;
+    if (view_mode_ == incoming) {
+        return;
+    }
     const Control::Ptr lifetime = weak_from_this().lock();
     const std::size_t top_index = top_row_ * columns();
     view_mode_ = incoming;
@@ -500,7 +551,9 @@ void ObjectView::write_view(const decltype(selected_id)&, std::string incoming) 
         throw std::out_of_range("ObjectView selection ID is not in the model");
     }
     std::vector<std::string> ids;
-    if (!incoming.empty()) ids.push_back(incoming);
+    if (!incoming.empty()) {
+        ids.push_back(incoming);
+    }
     const std::string anchor = incoming;
     apply_selection(std::move(ids), std::move(incoming), anchor, false);
 }
@@ -515,8 +568,12 @@ void ObjectView::set_selected_ids(std::vector<std::string> ids,
     std::string primary(primary_id);
     std::string anchor(primary_id);
     if (primary.empty()) {
-        if (std::find(ids.begin(), ids.end(), selected_id_) != ids.end()) primary = selected_id_;
-        if (!ids.empty() && item_index(selection_anchor_id_).present()) anchor = selection_anchor_id_;
+        if (std::find(ids.begin(), ids.end(), selected_id_) != ids.end()) {
+            primary = selected_id_;
+        }
+        if (!ids.empty() && item_index(selection_anchor_id_).present()) {
+            anchor = selection_anchor_id_;
+        }
     }
     apply_selection(std::move(ids), std::move(primary), std::move(anchor), false);
 }
@@ -537,7 +594,9 @@ void ObjectView::select_all() {
     for (const ObjectViewItem& item : items_) {
         if (item.enabled) {
             ids.push_back(item.stable_id);
-            if (selection_mode.read() == ObjectSelectionMode::single) break;
+            if (selection_mode.read() == ObjectSelectionMode::single) {
+                break;
+            }
         }
     }
     const std::string primary = ids.empty() ? std::string{} : ids.front();
@@ -581,7 +640,9 @@ void ObjectView::apply_selection(std::vector<std::string> ids,
     std::vector<std::string> normalized{};
     normalized.reserve(requested.size());
     for (const ObjectViewItem& item : items_) {
-        if (requested.contains(item.stable_id)) normalized.push_back(item.stable_id);
+        if (requested.contains(item.stable_id)) {
+            normalized.push_back(item.stable_id);
+        }
     }
     if (normalized.empty()) {
         primary.clear();
@@ -597,15 +658,20 @@ void ObjectView::apply_selection(std::vector<std::string> ids,
     }
     const bool changed = selected_ids_ != normalized || selected_id_ != primary;
     std::string next_focus = focused_id_;
-    if (move_focus) next_focus = primary;
+    if (move_focus) {
+        next_focus = primary;
+    }
     std::size_t next_top = top_row_;
     if (move_focus) {
         const stxlib::Optional<std::size_t> focus_index = item_index(next_focus);
         if (focus_index.present()) {
             const std::size_t row = *focus_index.value() / columns();
             const std::size_t count = fully_visible_row_count();
-            if (row < next_top) next_top = row;
-            else if (row >= next_top + count) next_top = row - count + 1U;
+            if (row < next_top) {
+                next_top = row;
+            } else if (row >= next_top + count) {
+                next_top = row - count + 1U;
+            }
         }
     }
     ObjectSelectionChange change{};
@@ -622,7 +688,9 @@ void ObjectView::apply_selection(std::vector<std::string> ids,
     focused_id_.swap(next_focus);
     top_row_ = next_top;
     if (!changed) {
-        if (move_focus) invalidate(Dirty::paint | Dirty::semantics);
+        if (move_focus) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        }
         return;
     }
     invalidate(Dirty::paint | Dirty::semantics);
@@ -634,8 +702,12 @@ std::vector<std::string> ObjectView::range_selection(
     std::vector<std::string> result = preserve_existing ? selected_ids_
                                                         : std::vector<std::string>{};
     stxlib::Optional<std::size_t> resolved_anchor = item_index(selection_anchor_id_);
-    if (resolved_anchor.absent()) resolved_anchor = item_index(focused_id_);
-    if (resolved_anchor.absent()) resolved_anchor = item_index(selected_id_);
+    if (resolved_anchor.absent()) {
+        resolved_anchor = item_index(focused_id_);
+    }
+    if (resolved_anchor.absent()) {
+        resolved_anchor = item_index(selected_id_);
+    }
     const std::size_t anchor_index = resolved_anchor.value_or(target_index);
     const std::size_t first = std::min(anchor_index, target_index);
     const std::size_t last = std::max(anchor_index, target_index);
@@ -646,8 +718,12 @@ std::vector<std::string> ObjectView::range_selection(
     // order are unchanged.
     result.reserve(result.size() + (last - first + 1U));
     for (std::size_t index = first; index <= last; ++index) {
-        if (!items_[index].enabled) continue;
-        if (preserve_existing && selected_lookup_.contains(items_[index].stable_id)) continue;
+        if (!items_[index].enabled) {
+            continue;
+        }
+        if (preserve_existing && selected_lookup_.contains(items_[index].stable_id)) {
+            continue;
+        }
         result.push_back(items_[index].stable_id);
     }
     return result;
@@ -657,10 +733,16 @@ void ObjectView::set_top_row(const std::size_t row) {
     require_mutable();
     const std::size_t rows = items_.empty() ? 0U : (items_.size() + columns() - 1U) / columns();
     if (rows == 0U) {
-        if (row != 0U) throw std::out_of_range("empty ObjectView top row must be zero");
-    } else if (row >= rows) throw std::out_of_range("ObjectView top row is outside the model");
+        if (row != 0U) {
+            throw std::out_of_range("empty ObjectView top row must be zero");
+        }
+    } else if (row >= rows) {
+        throw std::out_of_range("ObjectView top row is outside the model");
+    }
     const std::size_t next_top = std::min(row, maximum_top_row());
-    if (top_row_ == next_top) return;
+    if (top_row_ == next_top) {
+        return;
+    }
     top_row_ = next_top;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -688,7 +770,9 @@ void ObjectView::written(const decltype(image_list)&) {
 }
 
 void ObjectView::image_list_content_changed(const ImageListChange&) {
-    if (is_alive()) invalidate(Dirty::paint | Dirty::semantics);
+    if (is_alive()) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    }
 }
 
 bool ObjectView::paint_item_image(
@@ -704,7 +788,9 @@ bool ObjectView::paint_item_image(
                                   : ImageVisualState::normal;
     const ImageListResolution resolved = (*image_list.read()).resolve(
         item.image_key, state, surface_scale());
-    if (!resolved) return false;
+    if (!resolved) {
+        return false;
+    }
     const Rect destination = fit_image_rect(
         destination_bounds, resolved.source_size);
     // The icon role dims a disabled item's image; an image list's own
@@ -715,7 +801,9 @@ bool ObjectView::paint_item_image(
                                                                        : PartRole::icon;
     icon.image = resolved.image;
     icon.bounds = destination;
-    if (!item.enabled) icon.states.insert(AnatomyState::disabled);
+    if (!item.enabled) {
+        icon.states.insert(AnatomyState::disabled);
+    }
     icon.key.set(PartKey{"glyph", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
     paint_shown(painter, icon);
     return true;
@@ -729,9 +817,13 @@ void ObjectView::on_attached_to_window() {
 }
 
 std::size_t ObjectView::columns() const noexcept {
-    if (view_mode_ == ObjectViewMode::details) return 1U;
+    if (view_mode_ == ObjectViewMode::details) {
+        return 1U;
+    }
     double width = local_bounds().width;
-    if (width <= 4.0) width = requested_bounds().width;
+    if (width <= 4.0) {
+        width = requested_bounds().width;
+    }
     const double scaled_width = icon_cell_size.read().width * effective_text_scale();
     const double available = std::max(0.0, width - 8.0);
     const std::size_t count = gui_forms::detail::saturating_cast<std::size_t>(std::floor(available / scaled_width));
@@ -747,7 +839,9 @@ double ObjectView::row_height() const noexcept {
 
 std::size_t ObjectView::visible_row_count() const noexcept {
     double height = local_bounds().height;
-    if (height <= 4.0) height = requested_bounds().height;
+    if (height <= 4.0) {
+        height = requested_bounds().height;
+    }
     const double available = std::max(0.0, height - 4.0 - header_height());
     const std::size_t count = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(available / row_height()));
     const std::size_t result = std::max<std::size_t>(1U, count);
@@ -756,7 +850,9 @@ std::size_t ObjectView::visible_row_count() const noexcept {
 
 std::size_t ObjectView::fully_visible_row_count() const noexcept {
     double height = local_bounds().height;
-    if (height <= 4.0) height = requested_bounds().height;
+    if (height <= 4.0) {
+        height = requested_bounds().height;
+    }
     const double available = std::max(0.0, height - 4.0 - header_height());
     // A partially visible final row must remain reachable in its entirety.
     const std::size_t result = std::max<std::size_t>(1U,
@@ -780,7 +876,9 @@ void ObjectView::invalidate_hover_change(stxlib::Optional<std::size_t> previous,
     bool whole = painted_inspection_;
     for (const std::size_t truncated : painted_truncated_) {
         const stxlib::Optional<std::size_t> painted = stxlib::Optional<std::size_t>::of(truncated);
-        if (painted == previous || painted == next) whole = true;
+        if (painted == previous || painted == next) {
+            whole = true;
+        }
     }
     if (whole) {
         invalidate(Dirty::paint);
@@ -789,11 +887,15 @@ void ObjectView::invalidate_hover_change(stxlib::Optional<std::size_t> previous,
     const Rect bounds = local_bounds();
     if (previous.present() && *previous.value() < items_.size()) {
         const Rect cell = Rect::intersection(shown(item_bounds(*previous.value())), bounds);
-        if (!cell.empty()) invalidate(cell);
+        if (!cell.empty()) {
+            invalidate(cell);
+        }
     }
     if (next.present() && *next.value() < items_.size()) {
         const Rect cell = Rect::intersection(shown(item_bounds(*next.value())), bounds);
-        if (!cell.empty()) invalidate(cell);
+        if (!cell.empty()) {
+            invalidate(cell);
+        }
     }
 }
 
@@ -812,27 +914,37 @@ Rect ObjectView::item_bounds(const std::size_t index) const noexcept {
 
 stxlib::Optional<std::size_t> ObjectView::index_at(const Point absolute) const noexcept {
     const stxlib::Optional<ScaleFrame> frame = hit_frame();
-    if (frame.absent()) return stxlib::Optional<std::size_t>::none();
+    if (frame.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const Rect bounds = frame_to_outer((*frame.value()), local_bounds());
-    if (!bounds.contains(absolute)) return stxlib::Optional<std::size_t>::none();
+    if (!bounds.contains(absolute)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const Point drawn = frame_to_inner((*frame.value()), absolute);
     const Point reading = details_detail::reading_point(drawn, local_bounds(), mirrored());
     const double local_x = reading.x - 4.0;
     const double local_y = reading.y - 2.0 - header_height();
-    if (local_x < 0.0 || local_y < 0.0) return stxlib::Optional<std::size_t>::none();
+    if (local_x < 0.0 || local_y < 0.0) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t column_count = columns();
     const double cell_width = std::max(1.0, (bounds.width - 8.0) / column_count);
     const std::size_t column = view_mode_ == ObjectViewMode::details ? 0U
         : std::min(column_count - 1U, gui_forms::detail::saturating_cast<std::size_t>(local_x / cell_width));
     const std::size_t row = top_row_ + gui_forms::detail::saturating_cast<std::size_t>(local_y / row_height());
     const std::size_t index = row * column_count + column;
-    if (index < items_.size()) return stxlib::Optional<std::size_t>::of(index);
+    if (index < items_.size()) {
+        return stxlib::Optional<std::size_t>::of(index);
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 
 std::string_view ObjectView::item_id_at(const Point absolute) const noexcept {
     const stxlib::Optional<std::size_t> index = index_at(absolute);
-    if (index.absent()) return {};
+    if (index.absent()) {
+        return {};
+    }
     const std::string_view result = items_[*index.value()].stable_id;
     return result;
 }
@@ -840,12 +952,17 @@ std::string_view ObjectView::item_id_at(const Point absolute) const noexcept {
 void ObjectView::ensure_visible(std::size_t index) {
     const std::size_t row = index / columns();
     const std::size_t count = fully_visible_row_count();
-    if (row < top_row_) top_row_ = row;
-    else if (row >= top_row_ + count) top_row_ = row - count + 1U;
+    if (row < top_row_) {
+        top_row_ = row;
+    } else if (row >= top_row_ + count) {
+        top_row_ = row - count + 1U;
+    }
 }
 
 void ObjectView::focus_index(std::size_t index) {
-    if (index >= items_.size() || !items_[index].enabled) return;
+    if (index >= items_.size() || !items_[index].enabled) {
+        return;
+    }
     if (focused_id_ != items_[index].stable_id) {
         focused_id_ = items_[index].stable_id;
         invalidate(Dirty::paint | Dirty::semantics);
@@ -855,7 +972,9 @@ void ObjectView::focus_index(std::size_t index) {
 
 void ObjectView::select_index(std::size_t index, bool activate,
                               Modifier modifiers) {
-    if (index >= items_.size() || !items_[index].enabled) return;
+    if (index >= items_.size() || !items_[index].enabled) {
+        return;
+    }
     const std::string target = items_[index].stable_id;
     const bool toggle = selection_mode.read() == ObjectSelectionMode::multiple &&
         (has_modifier(modifiers, Modifier::control) ||
@@ -871,8 +990,11 @@ void ObjectView::select_index(std::size_t index, bool activate,
         std::vector<std::string> ids = selected_ids_;
         const std::vector<std::string>::iterator found =
             std::find(ids.begin(), ids.end(), target);
-        if (found == ids.end()) ids.push_back(target);
-        else ids.erase(found);
+        if (found == ids.end()) {
+            ids.push_back(target);
+        } else {
+            ids.erase(found);
+        }
         const std::string primary = std::find(ids.begin(), ids.end(), target) != ids.end()
             ? target : ids.empty() ? std::string{} : ids.back();
         apply_selection(std::move(ids), primary, target, false);
@@ -881,7 +1003,9 @@ void ObjectView::select_index(std::size_t index, bool activate,
         apply_selection({target}, target, target, true);
     }
     ensure_visible(index);
-    if (activate && is_alive()) gui_forms::detail::call_out_last(item_activated_, target);
+    if (activate && is_alive()) {
+        gui_forms::detail::call_out_last(item_activated_, target);
+    }
 }
 
 void ObjectView::arrange(const Rect final_bounds) {
@@ -969,7 +1093,9 @@ void ObjectView::paint_glyph(Painter& painter, Rect b, ObjectGlyph glyph,
         : glyph == ObjectGlyph::code ? Color::rgba(67, 132, 135)
         : Color::rgba(107, 126, 158);
     AnatomyStateSet states{};
-    if (!item_enabled) states.insert(AnatomyState::disabled);
+    if (!item_enabled) {
+        states.insert(AnatomyState::disabled);
+    }
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
@@ -1082,7 +1208,9 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             plate.role = PartRole::selection;
             plate.bounds = declared_item.cell.drawn_bounds();
             plate.states = item_states;
-            if (overridden) plate.authored_background.set(selected ? selected_fill : style().face_light);
+            if (overridden) {
+                plate.authored_background.set(selected ? selected_fill : style().face_light);
+            }
             plate.key.set(PartKey{"cell", item.stable_id, item_key_index});
             paint_shown(painter, plate);
         }
@@ -1120,7 +1248,9 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             }
             if (label.truncated) {
                 painted_truncated_.push_back(index);
-                if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) hovered_truncated.set(index);
+                if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) {
+                    hovered_truncated.set(index);
+                }
                 if (active && surface_focus_cue_visible()) {
                     focused_truncated.set(index);
                 }
@@ -1169,7 +1299,9 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             const bool name_truncated = display_name != item.name;
             if (name_truncated) {
                 painted_truncated_.push_back(index);
-                if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) hovered_truncated.set(index);
+                if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) {
+                    hovered_truncated.set(index);
+                }
                 if (active && surface_focus_cue_visible()) {
                     focused_truncated.set(index);
                 }
@@ -1217,8 +1349,12 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
 }
 
 void ObjectView::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
-    if (has_details_columns() && details_pointer(event)) return;
+    if (!eligible_for_input()) {
+        return;
+    }
+    if (has_details_columns() && details_pointer(event)) {
+        return;
+    }
     if (event.action == PointerAction::move) {
         const stxlib::Optional<std::size_t> next = index_at(event.position);
         if (next != hovered_index_) {
@@ -1246,7 +1382,9 @@ void ObjectView::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down &&
         (event.button == PointerButton::primary ||
          event.button == PointerButton::secondary)) {
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(shared_from_this()));
+        }
         pressed_index_ = index_at(event.position);
         pressed_click_count_ = event.click_count;
         pressed_button_ = event.button;
@@ -1282,7 +1420,9 @@ void ObjectView::handle_pointer(PointerEvent& event) {
                 // item's own string while later handlers still read it.
                 const std::string activated_id = items_[*index.value()].stable_id;
                 if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                 item_activated_, activated_id)) return;
+                                                 item_activated_, activated_id)) {
+                    return;
+                }
             }
             event.handled = true;
         }
@@ -1300,7 +1440,9 @@ void ObjectView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -1308,7 +1450,9 @@ void ObjectView::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -1316,7 +1460,9 @@ void ObjectView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -1324,7 +1470,9 @@ void ObjectView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -1332,7 +1480,9 @@ void ObjectView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
@@ -1347,7 +1497,9 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
     if (request.origin == ContextRequestOrigin::keyboard) {
         // A copy: the action may replace the focused identity.
         const std::string focused = focused_id_;
-        if (focused.empty()) return;
+        if (focused.empty()) {
+            return;
+        }
         // The request is the caller's: written whether or not this view survives.
         bool handled = false;
         if (!detail::call_out_for(detail::CallOutCaller::of(*this), handled, &ObjectView::on_semantic_child_action, *this,
@@ -1362,7 +1514,9 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
     const stxlib::Optional<std::size_t> index = index_at(request.window_position);
     if (index.absent()) {
         clear_selection();
-        if (is_alive()) gui_forms::detail::call_out_last(context_requested_, {{}, request.window_position});
+        if (is_alive()) {
+            gui_forms::detail::call_out_last(context_requested_, {{}, request.window_position});
+        }
         return;
     }
     // A copy: a selection handler may replace the items.
@@ -1373,16 +1527,26 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
     } else {
         focus_index(hit);
     }
-    if (is_alive()) gui_forms::detail::call_out_last(context_requested_, {target, request.window_position});
+    if (is_alive()) {
+        gui_forms::detail::call_out_last(context_requested_, {target, request.window_position});
+    }
 }
 
 void ObjectView::handle_key(KeyEvent& event) {
-    if (has_details_columns() && event.modifiers == Modifier::alt) return;
+    if (has_details_columns() && event.modifiers == Modifier::alt) {
+        return;
+    }
     if (focused_ && enabled.read() && event.action == KeyAction::down &&
-        has_details_columns() && details_key(event)) return;
-    if (!focused_ || !enabled.read() || event.action != KeyAction::down || items_.empty()) return;
+        has_details_columns() && details_key(event)) {
+        return;
+    }
+    if (!focused_ || !enabled.read() || event.action != KeyAction::down || items_.empty()) {
+        return;
+    }
     stxlib::Optional<std::size_t> current = item_index(focused_id_);
-    if (current.absent()) current = item_index(selected_id_);
+    if (current.absent()) {
+        current = item_index(selected_id_);
+    }
     std::size_t index = current.value_or(0U);
     const bool toggle_modifier = has_modifier(event.modifiers, Modifier::control) ||
                                  has_modifier(event.modifiers, Modifier::meta);
@@ -1396,7 +1560,9 @@ void ObjectView::handle_key(KeyEvent& event) {
         if (items_[index].enabled && is_alive()) {
             const std::string activated_id = items_[index].stable_id;
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             item_activated_, activated_id)) return;
+                                             item_activated_, activated_id)) {
+                return;
+            }
         }
         event.handled = true;
         return;
@@ -1411,20 +1577,26 @@ void ObjectView::handle_key(KeyEvent& event) {
     const bool mirror = mirrored();
     const bool previous_key = event.physical_key == (mirror ? PhysicalKey::right : PhysicalKey::left);
     const bool next_key = event.physical_key == (mirror ? PhysicalKey::left : PhysicalKey::right);
-    if (previous_key && index > 0U) --index;
-    else if (next_key && index + 1U < items_.size()) ++index;
-    else if (event.physical_key == PhysicalKey::up) {
+    if (previous_key && index > 0U) {
+        --index;
+    } else if (next_key && index + 1U < items_.size()) {
+        ++index;
+    } else if (event.physical_key == PhysicalKey::up) {
         index = index >= column_count ? index - column_count : 0U;
     } else if (event.physical_key == PhysicalKey::down) {
         index = std::min(index + column_count, items_.size() - 1U);
-    } else if (event.physical_key == PhysicalKey::home) index = 0U;
-    else if (event.physical_key == PhysicalKey::end) index = items_.size() - 1U;
-    else if (event.physical_key == PhysicalKey::page_up) {
+    } else if (event.physical_key == PhysicalKey::home) {
+        index = 0U;
+    } else if (event.physical_key == PhysicalKey::end) {
+        index = items_.size() - 1U;
+    } else if (event.physical_key == PhysicalKey::page_up) {
         const std::size_t amount = visible_row_count() * column_count;
         index = index > amount ? index - amount : 0U;
     } else if (event.physical_key == PhysicalKey::page_down) {
         index = std::min(index + visible_row_count() * column_count, items_.size() - 1U);
-    } else return;
+    } else {
+        return;
+    }
     if (toggle_modifier && !has_modifier(event.modifiers, Modifier::shift)) {
         focus_index(index);
     } else {
@@ -1438,27 +1610,39 @@ void ObjectView::handle_key(KeyEvent& event) {
 // form.
 void ObjectView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void ObjectView::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (arguments.handled || arguments.released_by_deactivation) return;
+    if (arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::up);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void ObjectView::type_select(std::string_view text) {
     const std::chrono::steady_clock::time_point now =
         std::chrono::steady_clock::now();
-    if (now - last_type_time_ > type_timeout) type_prefix_.clear();
+    if (now - last_type_time_ > type_timeout) {
+        type_prefix_.clear();
+    }
     last_type_time_ = now;
     type_prefix_ += fold_ascii(text);
-    if (items_.empty()) return;
+    if (items_.empty()) {
+        return;
+    }
     const std::size_t start = (item_index(focused_id_).value_or(items_.size() - 1U) + 1U)
         % items_.size();
     for (std::size_t offset = 0; offset < items_.size(); ++offset) {
@@ -1471,15 +1655,21 @@ void ObjectView::type_select(std::string_view text) {
 }
 
 void ObjectView::on_text_input(TextInputEvent& event) {
-    if (header_focused_ && has_details_columns()) return;
+    if (header_focused_ && has_details_columns()) {
+        return;
+    }
     if (!focused_ || !enabled.read() || event.composing || event.text_utf8.empty() ||
-        !validate_utf8(event.text_utf8).valid()) return;
+        !validate_utf8(event.text_utf8).valid()) {
+        return;
+    }
     type_select(event.text_utf8);
     event.handled = true;
 }
 
 void ObjectView::on_focus_changed(bool focused) {
-    if (!focused) cancel_header_interaction();
+    if (!focused) {
+        cancel_header_interaction();
+    }
     focused_ = focused;
     if (focused_ && focused_id_.empty() && !items_.empty()) {
         focused_id_ = selected_id_.empty() ? items_.front().stable_id : selected_id_;
@@ -1498,7 +1688,9 @@ SemanticDescriptor ObjectView::semantic_descriptor() const {
     } else {
         descriptor.role = SemanticRole::list;
     }
-    if (selection_mode.read() == ObjectSelectionMode::multiple) descriptor.states |= SemanticState::multiselectable;
+    if (selection_mode.read() == ObjectSelectionMode::multiple) {
+        descriptor.states |= SemanticState::multiselectable;
+    }
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
     descriptor.value = selected_ids_.size() <= 1U
@@ -1516,7 +1708,9 @@ std::vector<SemanticNode> ObjectView::semantic_virtual_children() const {
     const bool table = has_details_columns();
     nodes.reserve(end - std::min(first, end) + (table ? details_columns_.size() : 0U));
     const ScaleFrame local_frame = window_frame();
-    if (table) append_column_headers(nodes);
+    if (table) {
+        append_column_headers(nodes);
+    }
     for (std::size_t index = first; index < end; ++index) {
         const ObjectViewItem& item = items_[index];
         const Rect local = item_bounds(index);
@@ -1540,9 +1734,15 @@ std::vector<SemanticNode> ObjectView::semantic_virtual_children() const {
         const Rect drawn = shown(local);
         node.bounds = frame_to_outer(local_frame, drawn);
         node.states = SemanticState::visible | SemanticState::focusable;
-        if (effectively_enabled() && item.enabled) node.states |= SemanticState::enabled;
-        if (is_selected(item.stable_id)) node.states |= SemanticState::selected;
-        if (focused_ && !header_focused_ && item.stable_id == focused_id_) node.states |= SemanticState::focused;
+        if (effectively_enabled() && item.enabled) {
+            node.states |= SemanticState::enabled;
+        }
+        if (is_selected(item.stable_id)) {
+            node.states |= SemanticState::selected;
+        }
+        if (focused_ && !header_focused_ && item.stable_id == focused_id_) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::select,
                         SemanticAction::press, SemanticAction::show_menu};
         nodes.push_back(std::move(node));
@@ -1560,7 +1760,9 @@ void ObjectView::append_column_headers(std::vector<SemanticNode>& nodes) const {
     const std::string view_id(stable_id().value());
     for (std::size_t column = 0U; column < details_columns_.size(); ++column) {
         const Rect bounds = shown(Rect::intersection(column_bounds(column), band));
-        if (bounds.empty()) continue;
+        if (bounds.empty()) {
+            continue;
+        }
         const ObjectDetailsColumn& definition = details_columns_[column];
         SemanticNode node{};
         node.stable_id = view_id + ".column." + definition.id.value;
@@ -1573,8 +1775,12 @@ void ObjectView::append_column_headers(std::vector<SemanticNode>& nodes) const {
         }
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible;
-        if (effectively_enabled()) node.states |= SemanticState::enabled;
-        if (definition.sortable) node.actions = {SemanticAction::press};
+        if (effectively_enabled()) {
+            node.states |= SemanticState::enabled;
+        }
+        if (definition.sortable) {
+            node.actions = {SemanticAction::press};
+        }
         nodes.push_back(std::move(node));
     }
 }
@@ -1593,7 +1799,9 @@ void ObjectView::append_row_cells(std::size_t index, SemanticNode& row_node) con
         const Rect extent = column_bounds(column);
         const Rect cell_rect{extent.x, line.y, extent.width, line.height};
         const Rect bounds = shown(Rect::intersection(cell_rect, body));
-        if (bounds.empty()) continue;
+        if (bounds.empty()) {
+            continue;
+        }
         const ObjectDetailsCell& value = item.cells[column];
         SemanticNode cell{};
         cell.stable_id = item.stable_id + ".cell." + details_columns_[column].id.value;
@@ -1605,7 +1813,9 @@ void ObjectView::append_row_cells(std::size_t index, SemanticNode& row_node) con
         cell.column_index.set(column + 1U);
         cell.bounds = frame_to_outer(local_frame, bounds);
         cell.states = SemanticState::visible;
-        if (enabled && value.availability == ObjectCellAvailability::available) cell.states |= SemanticState::enabled;
+        if (enabled && value.availability == ObjectCellAvailability::available) {
+            cell.states |= SemanticState::enabled;
+        }
         row_node.children.push_back(std::move(cell));
     }
 }
@@ -1621,7 +1831,9 @@ bool ObjectView::on_semantic_child_action(std::string_view id,
     if ((action != SemanticAction::focus &&
                    action != SemanticAction::select &&
                    action != SemanticAction::press &&
-                   action != SemanticAction::show_menu)) return false;
+                   action != SemanticAction::show_menu)) {
+        return false;
+    }
     // An item-addressed action enters the body even when its selection is
     // unchanged. Header focus otherwise consumes the consumer's next key.
     if (header_focused_) {
@@ -1634,21 +1846,36 @@ bool ObjectView::on_semantic_child_action(std::string_view id,
     // looked up again afterwards (A-gf-controls-09-F8).
     const std::string identity(id);
     const Control::Ptr retained = shared_from_this();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(retained));
-    if (!is_alive()) return false;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(retained));
+    }
+    if (!is_alive()) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> current = item_index(identity);
-    if (current.absent()) return false;
+    if (current.absent()) {
+        return false;
+    }
     const std::size_t current_index = *current.value();
     if (action == SemanticAction::show_menu) {
-        if (!is_selected(identity)) select_index(current_index, false);
-        else focus_index(current_index);
-        if (!is_alive()) return true;
+        if (!is_selected(identity)) {
+            select_index(current_index, false);
+        } else {
+            focus_index(current_index);
+        }
+        if (!is_alive()) {
+            return true;
+        }
         const stxlib::Optional<std::size_t> shown_index = item_index(identity);
-        if (shown_index.absent()) return true;
+        if (shown_index.absent()) {
+            return true;
+        }
         const Rect local = shown(item_bounds(*shown_index.value()));
         const ScaleFrame local_frame = window_frame();
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), context_requested_, {identity,
-            frame_to_outer(local_frame, Point{local.x + local.width * .5, local.y + local.height * .5})})) return false;
+            frame_to_outer(local_frame, Point{local.x + local.width * .5, local.y + local.height * .5})})) {
+            return false;
+        }
     } else if (action == SemanticAction::focus) {
         focus_index(current_index);
     } else {
@@ -1661,12 +1888,18 @@ bool ObjectView::on_semantic_child_action(std::string_view id,
 // as a click gives it, and requests the sort the click would. False for any
 // other node or action, a column that does not sort, or a disabled view.
 bool ObjectView::press_column_header(std::string_view id, SemanticAction action) {
-    if (action != SemanticAction::press || !has_details_columns() || !effectively_enabled()) return false;
+    if (action != SemanticAction::press || !has_details_columns() || !effectively_enabled()) {
+        return false;
+    }
     const std::string prefix = std::string(stable_id().value()) + ".column.";
-    if (id.compare(0U, prefix.size(), prefix) != 0) return false;
+    if (id.compare(0U, prefix.size(), prefix) != 0) {
+        return false;
+    }
     const ObjectColumnId column_id{std::string(id.substr(prefix.size()))};
     const stxlib::Optional<std::size_t> found = column_index(column_id);
-    if (found.absent() || !details_columns_[*found.value()].sortable) return false;
+    if (found.absent() || !details_columns_[*found.value()].sortable) {
+        return false;
+    }
     const std::size_t column = *found.value();
     const Control::Ptr lifetime = shared_from_this();
     if (window() != nullptr) {
@@ -1687,20 +1920,26 @@ bool ObjectView::has_details_columns() const noexcept {
 }
 
 double ObjectView::header_height() const noexcept {
-    if (!has_details_columns()) return 0.0;
+    if (!has_details_columns()) {
+        return 0.0;
+    }
     const double result = details_row_height.read() * effective_text_scale();
     return result;
 }
 
 double ObjectView::total_column_width() const noexcept {
     double result = 0.0;
-    for (const ObjectDetailsColumn& column : details_columns_) result += column.width;
+    for (const ObjectDetailsColumn& column : details_columns_) {
+        result += column.width;
+    }
     return result;
 }
 
 stxlib::Optional<std::size_t> ObjectView::column_index(const ObjectColumnId& id) const noexcept {
     for (std::size_t index = 0U; index < details_columns_.size(); ++index) {
-        if (details_columns_[index].id == id) return stxlib::Optional<std::size_t>::of(index);
+        if (details_columns_[index].id == id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -1708,7 +1947,9 @@ stxlib::Optional<std::size_t> ObjectView::column_index(const ObjectColumnId& id)
 Rect ObjectView::column_bounds(const std::size_t column) const noexcept {
     const double scale = effective_text_scale();
     double x = 4.0 - horizontal_offset_ * scale;
-    for (std::size_t index = 0U; index < column; ++index) x += details_columns_[index].width * scale;
+    for (std::size_t index = 0U; index < column; ++index) {
+        x += details_columns_[index].width * scale;
+    }
     const Rect result{x, 2.0, details_columns_[column].width * scale, header_height()};
     return result;
 }
@@ -1721,7 +1962,9 @@ void ObjectView::clamp_horizontal_offset() noexcept {
 
 void ObjectView::set_horizontal_offset(const double offset) {
     require_mutable();
-    if (!std::isfinite(offset) || offset < 0.0) throw std::invalid_argument("ObjectView horizontal offset is invalid");
+    if (!std::isfinite(offset) || offset < 0.0) {
+        throw std::invalid_argument("ObjectView horizontal offset is invalid");
+    }
     horizontal_offset_ = offset;
     clamp_horizontal_offset();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -1730,18 +1973,24 @@ void ObjectView::set_horizontal_offset(const double offset) {
 void ObjectView::clear_details_cache() noexcept {
     // Conservatively retire input snapshots on model, column, or layout changes.
     ++details_revision_;
-    for (DetailsTextCache& entry : details_cache_) entry.valid = false;
+    for (DetailsTextCache& entry : details_cache_) {
+        entry.valid = false;
+    }
 }
 
 void ObjectView::set_details_column_width(const ObjectColumnId& id, const double width) {
     require_mutable();
     const stxlib::Optional<std::size_t> index = column_index(id);
-    if (index.absent()) throw std::invalid_argument("ObjectView width names an unknown column");
+    if (index.absent()) {
+        throw std::invalid_argument("ObjectView width names an unknown column");
+    }
     ObjectDetailsColumn& column = details_columns_[*index.value()];
     if (!std::isfinite(width) || width < column.minimum_width || width > column.maximum_width) {
         throw std::invalid_argument("ObjectView width is outside column bounds");
     }
-    if (column.width == width) return;
+    if (column.width == width) {
+        return;
+    }
     column.width = width;
     clamp_horizontal_offset();
     clear_details_cache();
@@ -1769,8 +2018,12 @@ void ObjectView::request_header_sort(const std::size_t column) {
     // Geometry lookup may flush pending layout and invalidate the text cache.
     // Resolve it before snapshotting the revision or reading accepted sort.
     const Rect bounds = absolute_bounds();
-    if (!is_alive() || !has_details_columns() || !header_focused_ || focused_column_ != column) return;
-    if (column >= details_columns_.size() || !details_columns_[column].sortable) return;
+    if (!is_alive() || !has_details_columns() || !header_focused_ || focused_column_ != column) {
+        return;
+    }
+    if (column >= details_columns_.size() || !details_columns_[column].sortable) {
+        return;
+    }
     ObjectDetailsSort request{};
     request.column = details_columns_[column].id;
     if (request.column == details_sort_.column && details_sort_.direction == ObjectSortDirection::ascending) {
@@ -1783,7 +2036,9 @@ void ObjectView::request_header_sort(const std::size_t column) {
     cancel_header_interaction();
     if (!details_pointer_context_valid(context) || !header_focused_ ||
         focused_column_ != column || pressed_column_.present() || resizing_column_.present() ||
-        has_pointer_capture()) return;
+        has_pointer_capture()) {
+        return;
+    }
     gui_forms::detail::call_out_last(sort_requested_, request);
 }
 
@@ -1791,26 +2046,39 @@ void ObjectView::cancel_header_interaction() {
     pressed_column_.reset();
     const bool release = resizing_column_.present() && has_pointer_capture();
     resizing_column_.reset();
-    if (release && (window() != nullptr)) (*window()).release_pointer();
+    if (release && (window() != nullptr)) {
+        (*window()).release_pointer();
+    }
 }
 
 void ObjectView::reveal_header() {
-    if (focused_column_ >= details_columns_.size()) return;
+    if (focused_column_ >= details_columns_.size()) {
+        return;
+    }
     const Rect column = column_bounds(focused_column_);
     const double scale = effective_text_scale();
     const double right = local_bounds().width - 4.0;
-    if (column.x < 4.0) horizontal_offset_ += (column.x - 4.0) / scale;
-    else if (column.x + column.width > right) horizontal_offset_ += (column.x + column.width - right) / scale;
+    if (column.x < 4.0) {
+        horizontal_offset_ += (column.x - 4.0) / scale;
+    } else if (column.x + column.width > right) {
+        horizontal_offset_ += (column.x + column.width - right) / scale;
+    }
     clamp_horizontal_offset();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 bool ObjectView::details_pointer_context_valid(const DetailsPointerContext& context) const {
-    if (!is_alive()) return false;
+    if (!is_alive()) {
+        return false;
+    }
     const Rect bounds = absolute_bounds();
     if (!is_alive() || window() != context.attached || !has_details_columns() ||
-        !effectively_enabled() || !effectively_visible() || details_revision_ != context.revision) return false;
-    if ((context.attached != nullptr) && (*context.attached).focused_control().get() != this) return false;
+        !effectively_enabled() || !effectively_visible() || details_revision_ != context.revision) {
+        return false;
+    }
+    if ((context.attached != nullptr) && (*context.attached).focused_control().get() != this) {
+        return false;
+    }
     const bool valid = bounds.x == context.bounds.x && bounds.y == context.bounds.y &&
         bounds.width == context.bounds.width && bounds.height == context.bounds.height &&
         effective_text_scale() == context.scale && horizontal_offset_ == context.offset &&
@@ -1874,7 +2142,9 @@ bool ObjectView::details_pointer(PointerEvent& event) {
             edge = true;
             break;
         }
-        if (bounds.contains(local)) hit.set(index);
+        if (bounds.contains(local)) {
+            hit.set(index);
+        }
     }
     if (event.action == PointerAction::down && event.button == PointerButton::primary) {
         const DetailsPointerContext context{window(), details_revision_, absolute,
@@ -1903,18 +2173,24 @@ bool ObjectView::details_pointer(PointerEvent& event) {
                         const bool release = has_pointer_capture();
                         resizing_column_.reset();
                         pressed_column_.reset();
-                        if (release && (window() != nullptr)) (*window()).release_pointer();
+                        if (release && (window() != nullptr)) {
+                            (*window()).release_pointer();
+                        }
                         return true;
                     }
                 }
-            } else pressed_column_ = hit;
+            } else {
+                pressed_column_ = hit;
+            }
         }
         invalidate(Dirty::paint | Dirty::semantics);
     } else if (event.action == PointerAction::up && event.button == PointerButton::primary) {
         const bool activate = hit.present() && pressed_column_ == hit;
         pressed_column_.reset();
         event.handled = true;
-        if (activate) request_header_sort(*hit.value());
+        if (activate) {
+            request_header_sort(*hit.value());
+        }
         return true;
     }
     event.handled = true;
@@ -1932,7 +2208,9 @@ bool ObjectView::details_key(KeyEvent& event) {
     }
     if (event.physical_key == PhysicalKey::f6) {
         header_focused_ = !header_focused_;
-        if (header_focused_) reveal_header();
+        if (header_focused_) {
+            reveal_header();
+        }
         invalidate(Dirty::paint | Dirty::semantics);
         event.handled = true;
         return true;
@@ -1961,12 +2239,17 @@ bool ObjectView::details_key(KeyEvent& event) {
         const ObjectDetailsColumn& column = details_columns_[focused_column_];
         const double width = std::clamp(column.width + (left ? -8.0 : 8.0), column.minimum_width, column.maximum_width);
         set_details_column_width(column.id, width);
-    } else if (left && focused_column_ > 0U) --focused_column_;
-    else if (right && focused_column_ + 1U < details_columns_.size()) ++focused_column_;
-    else if (event.physical_key == PhysicalKey::home) focused_column_ = 0U;
-    else if (event.physical_key == PhysicalKey::end) focused_column_ = details_columns_.size() - 1U;
-    else if (event.physical_key == PhysicalKey::escape || event.physical_key == PhysicalKey::down) header_focused_ = false;
-    else if (event.physical_key == PhysicalKey::tab) {
+    } else if (left && focused_column_ > 0U) {
+        --focused_column_;
+    } else if (right && focused_column_ + 1U < details_columns_.size()) {
+        ++focused_column_;
+    } else if (event.physical_key == PhysicalKey::home) {
+        focused_column_ = 0U;
+    } else if (event.physical_key == PhysicalKey::end) {
+        focused_column_ = details_columns_.size() - 1U;
+    } else if (event.physical_key == PhysicalKey::escape || event.physical_key == PhysicalKey::down) {
+        header_focused_ = false;
+    } else if (event.physical_key == PhysicalKey::tab) {
         header_focused_ = false;
         invalidate(Dirty::paint | Dirty::semantics);
         return false;
@@ -1981,7 +2264,9 @@ const std::string& ObjectView::details_text(Painter& painter,
     const std::string_view text, const double width, const FontSpec text_face) {
     DetailsTextCache& cached = details_cache_[slot];
     if (cached.valid && cached.item == item && cached.column == column &&
-        cached.header == header && cached.width == width) return cached.text;
+        cached.header == header && cached.width == width) {
+        return cached.text;
+    }
     cached.valid = false;
     cached.item = item;
     cached.column = column;
@@ -2022,7 +2307,9 @@ void ObjectView::paint_details(Painter& painter) {
         x += width;
     }
     const std::size_t required = (end - first + 1U) * visible_count;
-    if (details_cache_.size() < required) details_cache_.resize(required);
+    if (details_cache_.size() < required) {
+        details_cache_.resize(required);
+    }
     std::size_t cache_slot = 0U;
     painter.save();
     painter.clip_rect({4.0, 2.0, std::max(0.0, bounds.width - 8.0), std::max(0.0, bounds.height - 4.0)});
@@ -2106,7 +2393,9 @@ void ObjectView::paint_details(Painter& painter) {
     for (std::size_t item_index_value = first; item_index_value < end; ++item_index_value) {
         const ObjectViewItem& item = items_[item_index_value];
         const Rect row = item_bounds(item_index_value);
-        if (row.y >= bounds.height - 2.0) break;
+        if (row.y >= bounds.height - 2.0) {
+            break;
+        }
         // The row is its piece (attribution only: the loop also advances the
         // text cache's slots, which a kept row would skip).
         PartItemScope scope(painter, *this, PartItemIdentity{item_index_value, 0U}, shown(row));
@@ -2123,7 +2412,9 @@ void ObjectView::paint_details(Painter& painter) {
             plate.bounds = declared_item.cell.drawn_bounds();
             plate.states = row_states;
             plate.key.set(PartKey{"cell", item.stable_id, item_key_index});
-            if (overridden) plate.authored_background.set(selected ? selected_row_fill : style().face_light);
+            if (overridden) {
+                plate.authored_background.set(selected ? selected_row_fill : style().face_light);
+            }
             paint_shown(painter, plate);
         }
         for (std::size_t visible = 0U; visible < visible_count; ++visible) {
@@ -2309,19 +2600,25 @@ ObjectView::Parts ObjectView::parts() const {
 
 std::size_t ObjectView::realized_row_count() const noexcept {
     const std::size_t first = top_row_ * columns();
-    if (first >= items_.size()) return 0U;
+    if (first >= items_.size()) {
+        return 0U;
+    }
     const std::size_t end = std::min(items_.size(),
         (top_row_ + visible_row_count() + 1U) * columns());
     return end - first;
 }
 
 std::size_t ObjectView::realized_column_count() const noexcept {
-    if (!has_details_columns()) return 0U;
+    if (!has_details_columns()) {
+        return 0U;
+    }
     const double viewport_right = std::max(4.0, local_bounds().width - 4.0);
     std::size_t count = 0U;
     for (std::size_t index = 0U; index < details_columns_.size(); ++index) {
         const Rect cell = column_bounds(index);
-        if (cell.x < viewport_right && cell.x + cell.width > 4.0) ++count;
+        if (cell.x < viewport_right && cell.x + cell.width > 4.0) {
+            ++count;
+        }
     }
     return count;
 }
@@ -2334,8 +2631,12 @@ std::size_t ObjectView::realized_column_index(std::size_t position) const {
     std::size_t seen = 0U;
     for (std::size_t index = 0U; index < details_columns_.size(); ++index) {
         const Rect cell = column_bounds(index);
-        if (cell.x >= viewport_right || cell.x + cell.width <= 4.0) continue;
-        if (seen == position) return index;
+        if (cell.x >= viewport_right || cell.x + cell.width <= 4.0) {
+            continue;
+        }
+        if (seen == position) {
+            return index;
+        }
         ++seen;
     }
     throw std::out_of_range("ObjectView realized item is past the realized items");
@@ -2347,7 +2648,9 @@ std::size_t ObjectView::realized_item_count() const {
 
 std::string ObjectView::realized_item_stable_id(std::size_t item) const {
     const std::size_t rows = realized_row_count();
-    if (item < rows) return items_[top_row_ * columns() + item].stable_id;
+    if (item < rows) {
+        return items_[top_row_ * columns() + item].stable_id;
+    }
     const std::size_t column = realized_column_index(item - rows);
     return std::string(stable_id().value()) + ".column." + details_columns_[column].id.value;
 }
@@ -2377,15 +2680,23 @@ ObjectView::ColumnParts ObjectView::column_parts(std::size_t column) const {
     record.column_divider = PartGeometry::from_bounds(header.divider);
     record.column_grip = PartGeometry::from_bounds(header.grip);
     record.column_focus = record.column_header;
-    if (mirrored()) details_detail::mirror_record(object_view_column_part_fields, record, bounds);
+    if (mirrored()) {
+        details_detail::mirror_record(object_view_column_part_fields, record, bounds);
+    }
     return record;
 }
 
 AnatomyStateSet ObjectView::column_states(std::size_t column) const {
     AnatomyStateSet states;
-    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::pressed);
-    if (resizing_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::captured);
-    if (header_focused_ && focused_column_ == column) states.insert(AnatomyState::current);
+    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (resizing_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::captured);
+    }
+    if (header_focused_ && focused_column_ == column) {
+        states.insert(AnatomyState::current);
+    }
     if (details_columns_[column].id == details_sort_.column) {
         if (details_sort_.direction == ObjectSortDirection::ascending) {
             states.insert(sorted_ascending_state);
@@ -2406,7 +2717,9 @@ void ObjectView::publish_realized_item_geometry(std::size_t item,
         return;
     }
     ItemParts record = declared_row_parts(top_row_ * columns() + item);
-    if (mirrored()) details_detail::mirror_record(object_view_item_part_fields, record, local_bounds());
+    if (mirrored()) {
+        details_detail::mirror_record(object_view_item_part_fields, record, local_bounds());
+    }
     write_item_parts(anatomy().item_systems.front(), object_view_item_part_fields, record, geometry);
 }
 
@@ -2471,9 +2784,15 @@ ObjectView::ItemParts ObjectView::declared_row_parts(std::size_t index) const {
     // is laid out by its column cache).
     AnatomyStateSet item_states = anatomy_states();
     item_states.erase(AnatomyState::hot);
-    if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) item_states.insert(AnatomyState::hot);
-    if (is_selected(entry.stable_id)) item_states.insert(AnatomyState::selected);
-    if (!entry.enabled) item_states.insert(AnatomyState::disabled);
+    if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) {
+        item_states.insert(AnatomyState::hot);
+    }
+    if (is_selected(entry.stable_id)) {
+        item_states.insert(AnatomyState::selected);
+    }
+    if (!entry.enabled) {
+        item_states.insert(AnatomyState::disabled);
+    }
     const bool details = has_details_columns();
     const Rect plate = details ? cell
                                : Rect{cell.x + 1.0, cell.y + 1.0, std::max(0.0, cell.width - 2.0),
@@ -2481,14 +2800,18 @@ ObjectView::ItemParts ObjectView::declared_row_parts(std::size_t index) const {
     record.cell.drawn.set(plate);
     record.cell.drawn_states.set(item_states);
     AnatomyStateSet glyph_states{};
-    if (!entry.enabled) glyph_states.insert(AnatomyState::disabled);
+    if (!entry.enabled) {
+        glyph_states.insert(AnatomyState::disabled);
+    }
     record.glyph.drawn.set(glyph);
     record.glyph.drawn_states.set(glyph_states);
     AnatomyStateSet ring_states{};
     ring_states.insert(AnatomyState::focus_visible);
     record.cell_focus.drawn.set(cell);
     record.cell_focus.drawn_states.set(ring_states);
-    if (!details) declare_item_text(index, record);
+    if (!details) {
+        declare_item_text(index, record);
+    }
     return record;
 }
 
@@ -2565,14 +2888,24 @@ ObjectView::ColumnParts ObjectView::declared_column_parts(std::size_t column) co
 
 AnatomyStateSet ObjectView::realized_item_anatomy_states(std::size_t item) const {
     const std::size_t rows = realized_row_count();
-    if (item >= rows) return column_states(realized_column_index(item - rows));
+    if (item >= rows) {
+        return column_states(realized_column_index(item - rows));
+    }
     AnatomyStateSet states;
     const std::size_t index = top_row_ * columns() + item;
     const ObjectViewItem& entry = items_[index];
-    if (is_selected(entry.stable_id)) states.insert(AnatomyState::selected);
-    if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) states.insert(AnatomyState::hot);
-    if (entry.stable_id == focused_id_) states.insert(AnatomyState::current);
-    if (!entry.enabled) states.insert(AnatomyState::disabled);
+    if (is_selected(entry.stable_id)) {
+        states.insert(AnatomyState::selected);
+    }
+    if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (entry.stable_id == focused_id_) {
+        states.insert(AnatomyState::current);
+    }
+    if (!entry.enabled) {
+        states.insert(AnatomyState::disabled);
+    }
     return states;
 }
 
@@ -2664,7 +2997,9 @@ void ObjectView::written(const decltype(show_secondary_text)&) {
 
 void ObjectView::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("ObjectView font is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("ObjectView font is invalid");
+    }
     set_font_from_code(true);
 }
 

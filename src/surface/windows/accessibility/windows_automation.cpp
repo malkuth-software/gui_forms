@@ -64,8 +64,12 @@ constexpr std::size_t maximum_value_length = 1024U * 1024U;
 // -- what a node offers ----------------------------------------------------
 
 bool toggle_pattern(const SemanticNode& node) noexcept {
-    if (checkable_role(node.role)) return true;
-    if (node.role == SemanticRole::radio_button) return false;
+    if (checkable_role(node.role)) {
+        return true;
+    }
+    if (node.role == SemanticRole::radio_button) {
+        return false;
+    }
     // A toggle button or a checkable menu item publishes checkable (12.13)
     // whether or not it is on; a node that publishes only checked (or
     // mixed) while it is on is offered the pattern while it is on.
@@ -90,7 +94,9 @@ bool selection_item_pattern(const SemanticNode& node) noexcept {
 
 bool selection_pattern(const SemanticNode& node) noexcept {
     for (const SemanticNode& child : node.children) {
-        if (selection_item_pattern(child)) return true;
+        if (selection_item_pattern(child)) {
+            return true;
+        }
     }
     return false;
 }
@@ -101,7 +107,9 @@ bool range_value_pattern(const SemanticNode& node) noexcept {
 }
 
 bool value_pattern(const SemanticNode& node) noexcept {
-    if (node.numeric_value.present()) return false;
+    if (node.numeric_value.present()) {
+        return false;
+    }
     const bool value = semantic_has_action(node, SemanticAction::set_value) ||
                        semantic_role_fallback(node.role) == SemanticRole::text_box;
     return value;
@@ -158,8 +166,12 @@ bool selected_item(const SemanticNode& node) noexcept {
 }
 
 ToggleState toggle_state(const SemanticNode& node) noexcept {
-    if (has_semantic_state(node.states, SemanticState::mixed)) return ToggleState_Indeterminate;
-    if (has_semantic_state(node.states, SemanticState::checked)) return ToggleState_On;
+    if (has_semantic_state(node.states, SemanticState::mixed)) {
+        return ToggleState_Indeterminate;
+    }
+    if (has_semantic_state(node.states, SemanticState::checked)) {
+        return ToggleState_On;
+    }
     return ToggleState_Off;
 }
 
@@ -263,8 +275,12 @@ void set_int(VARIANT* out, int value) noexcept {
 HRESULT set_text(VARIANT* out, std::string_view text) noexcept {
     BSTR value = nullptr;
     const HRESULT status = utf8_to_bstr(text, &value);
-    if (FAILED(status)) return status;
-    if (value == nullptr) return S_OK;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (value == nullptr) {
+        return S_OK;
+    }
     (*out).vt = VT_BSTR;
     (*out).bstrVal = value;
     return S_OK;
@@ -272,7 +288,9 @@ HRESULT set_text(VARIANT* out, std::string_view text) noexcept {
 
 HRESULT set_wide_text(VARIANT* out, const wchar_t* text) noexcept {
     BSTR value = SysAllocString(text);
-    if (value == nullptr) return E_OUTOFMEMORY;
+    if (value == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     (*out).vt = VT_BSTR;
     (*out).bstrVal = value;
     return S_OK;
@@ -508,28 +526,46 @@ struct PostedInvoke final {
 
 void PostedInvoke::operator()() const {
     SemanticTreeRef client;
-    if (!(*source).snapshot(client)) return;
+    if (!(*source).snapshot(client)) {
+        return;
+    }
     SemanticLocation location;
-    if (!locate_semantic_element(*client, id, location)) return;
-    if (!(*source).perform(location, SemanticAction::press, {})) return;
-    if (!UiaClientsAreListening()) return;
+    if (!locate_semantic_element(*client, id, location)) {
+        return;
+    }
+    if (!(*source).perform(location, SemanticAction::press, {})) {
+        return;
+    }
+    if (!UiaClientsAreListening()) {
+        return;
+    }
     IRawElementProviderSimple* element = make_automation_element(source, id);
-    if (element == nullptr) return;
+    if (element == nullptr) {
+        return;
+    }
     UiaRaiseAutomationEvent(element, UIA_Invoke_InvokedEventId);
     (*element).Release();
 }
 
 HRESULT UiaElement::resolve(SemanticTreeRef& client, SemanticLocation& self) {
-    if (!(*source_).snapshot(client)) return element_not_available;
-    if (!locate_semantic_element(*client, id_, self)) return element_not_available;
+    if (!(*source_).snapshot(client)) {
+        return element_not_available;
+    }
+    if (!locate_semantic_element(*client, id_, self)) {
+        return element_not_available;
+    }
     return S_OK;
 }
 
 HRESULT UiaElement::resolve_pattern(PATTERNID pattern, SemanticTreeRef& client,
                                     SemanticLocation& self) {
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
-    if (self.parent == nullptr || !supports_pattern(*self.node, pattern)) return invalid_operation;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (self.parent == nullptr || !supports_pattern(*self.node, pattern)) {
+        return invalid_operation;
+    }
     return S_OK;
 }
 
@@ -538,24 +574,32 @@ HRESULT UiaElement::act(PATTERNID pattern, SemanticAction action,
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(pattern, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     if (!has_semantic_state((*self.node).states, SemanticState::enabled)) {
         return element_not_enabled;
     }
-    if (!(*source_).perform(self, action, value)) return invalid_operation;
+    if (!(*source_).perform(self, action, value)) {
+        return invalid_operation;
+    }
     return S_OK;
 }
 
 HRESULT UiaElement::fragment_for(const SemanticLocation& location,
                                  IRawElementProviderFragment** out) noexcept {
     UiaElement* element = new (std::nothrow) UiaElement(source_, location.id);
-    if (element == nullptr) return E_OUTOFMEMORY;
+    if (element == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     *out = static_cast<IRawElementProviderFragment*>(element);
     return S_OK;
 }
 
 HRESULT UiaElement::answer_QueryInterface(REFIID iid, void** out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
     if (iid == IID_IUnknown || iid == IID_IRawElementProviderSimple) {
         *out = static_cast<IRawElementProviderSimple*>(this);
@@ -605,7 +649,9 @@ ULONG STDMETHODCALLTYPE UiaElement::AddRef() {
 
 ULONG UiaElement::answer_Release() {
     const ULONG count = --references_;
-    if (count == 0U) delete this;
+    if (count == 0U) {
+        delete this;
+    }
     return count;
 }
 ULONG STDMETHODCALLTYPE UiaElement::Release() {
@@ -613,7 +659,9 @@ ULONG STDMETHODCALLTYPE UiaElement::Release() {
 }
 
 HRESULT UiaElement::answer_get_ProviderOptions(ProviderOptions* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     // See windows_automation.hpp: COM threading keeps every call on the UI
     // thread.
     const int options = ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading;
@@ -625,13 +673,19 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_ProviderOptions(ProviderOptions* out) 
 }
 
 HRESULT UiaElement::answer_GetPatternProvider(PATTERNID pattern, IUnknown** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
-    if (self.parent == nullptr || !supports_pattern(*self.node, pattern)) return S_OK;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (self.parent == nullptr || !supports_pattern(*self.node, pattern)) {
+        return S_OK;
+    }
     *out = static_cast<IUnknown*>(static_cast<IRawElementProviderSimple*>(this));
     AddRef();
     return S_OK;
@@ -644,9 +698,13 @@ HRESULT UiaElement::controller_for(const SemanticNode& client, const SemanticNod
                                    VARIANT* out) noexcept {
     SemanticLocation panel;
     const SemanticLocation client_at = client_location(client);
-    if (!find_control_location(client_at, tab.controlled_panel, panel)) return S_OK;
+    if (!find_control_location(client_at, tab.controlled_panel, panel)) {
+        return S_OK;
+    }
     SAFEARRAY* array = SafeArrayCreateVector(VT_UNKNOWN, 0, 1U);
-    if (array == nullptr) return E_OUTOFMEMORY;
+    if (array == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     IRawElementProviderSimple* element = make_automation_element(source_, panel.id);
     if (element == nullptr) {
         SafeArrayDestroy(array);
@@ -679,9 +737,15 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         return S_OK;
     case UIA_LocalizedControlTypePropertyId:
         // Empty leaves UI Automation the control type's own name.
-        if (node.role == SemanticRole::search_box) return set_text(out, "search box");
-        if (node.role == SemanticRole::figure) return set_text(out, "figure");
-        if (node.role == SemanticRole::heading) return set_text(out, "heading");
+        if (node.role == SemanticRole::search_box) {
+            return set_text(out, "search box");
+        }
+        if (node.role == SemanticRole::figure) {
+            return set_text(out, "figure");
+        }
+        if (node.role == SemanticRole::heading) {
+            return set_text(out, "heading");
+        }
         return S_OK;
     case UIA_NamePropertyId: return set_text(out, node.name);
     case UIA_AutomationIdPropertyId: return set_text(out, node.stable_id);
@@ -712,15 +776,21 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         return S_OK;
     case UIA_PositionInSetPropertyId:
         // A position is published with its set size or not at all.
-        if (node.position_in_set.absent() || node.set_size.absent()) return S_OK;
+        if (node.position_in_set.absent() || node.set_size.absent()) {
+            return S_OK;
+        }
         set_int(out, static_cast<int>(*node.position_in_set.value()));
         return S_OK;
     case UIA_SizeOfSetPropertyId:
-        if (node.position_in_set.absent() || node.set_size.absent()) return S_OK;
+        if (node.position_in_set.absent() || node.set_size.absent()) {
+            return S_OK;
+        }
         set_int(out, static_cast<int>(*node.set_size.value()));
         return S_OK;
     case UIA_OrientationPropertyId:
-        if (node.orientation.absent()) return S_OK;
+        if (node.orientation.absent()) {
+            return S_OK;
+        }
         if (*node.orientation.value() == SemanticOrientation::vertical) {
             set_int(out, OrientationType_Vertical);
         } else {
@@ -728,23 +798,31 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         }
         return S_OK;
     case UIA_ControllerForPropertyId:
-        if (node.controlled_panel.empty()) return S_OK;
+        if (node.controlled_panel.empty()) {
+            return S_OK;
+        }
         return controller_for(client, node, out);
     case UIA_AccessKeyPropertyId: {
         // A mnemonic is reached with Alt, as Win32 publishes it.
-        if (node.access_key.empty()) return S_OK;
+        if (node.access_key.empty()) {
+            return S_OK;
+        }
         const std::string key = "Alt+" + node.access_key;
         return set_text(out, key);
     }
     case UIA_LevelPropertyId:
-        if (node.level.absent()) return S_OK;
+        if (node.level.absent()) {
+            return S_OK;
+        }
         set_int(out, static_cast<int>(*node.level.value()));
         return S_OK;
     case UIA_IsDialogPropertyId:
         set_bool(out, node.role == SemanticRole::dialog);
         return S_OK;
     case UIA_LiveSettingPropertyId:
-        if (node.role != SemanticRole::live_region) return S_OK;
+        if (node.role != SemanticRole::live_region) {
+            return S_OK;
+        }
         set_int(out, Polite);
         return S_OK;
     default: return S_OK;
@@ -752,12 +830,16 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
 }
 
 HRESULT UiaElement::answer_GetPropertyValue(PROPERTYID property, VARIANT* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     return property_value(*client, self, property, out);
 }
 HRESULT STDMETHODCALLTYPE UiaElement::GetPropertyValue(PROPERTYID property, VARIANT* out) {
@@ -765,11 +847,17 @@ HRESULT STDMETHODCALLTYPE UiaElement::GetPropertyValue(PROPERTYID property, VARI
 }
 
 HRESULT UiaElement::answer_get_HostRawElementProvider(IRawElementProviderSimple** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     // Only the fragment root is hosted by the window; fragments are not.
-    if (id_ != SemanticElementId{}) return S_OK;
-    if ((*source_).hwnd == nullptr) return element_not_available;
+    if (id_ != SemanticElementId{}) {
+        return S_OK;
+    }
+    if ((*source_).hwnd == nullptr) {
+        return element_not_available;
+    }
     return UiaHostProviderFromHwnd((*source_).hwnd, out);
 }
 HRESULT STDMETHODCALLTYPE UiaElement::get_HostRawElementProvider(IRawElementProviderSimple** out) {
@@ -778,24 +866,36 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_HostRawElementProvider(IRawElementProv
 
 HRESULT UiaElement::answer_Navigate(NavigateDirection direction,
                                                IRawElementProviderFragment** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t count = (*self.node).children.size();
     if (direction == NavigateDirection_FirstChild || direction == NavigateDirection_LastChild) {
-        if (count == 0U) return S_OK;
+        if (count == 0U) {
+            return S_OK;
+        }
         std::size_t index = 0U;
-        if (direction == NavigateDirection_LastChild) index = count - 1U;
+        if (direction == NavigateDirection_LastChild) {
+            index = count - 1U;
+        }
         return fragment_for(child_location(self, index), out);
     }
     // The fragment root's parent and siblings are the window's, which UI
     // Automation reaches through the host provider.
     SemanticLocation parent;
-    if (!parent_semantic_location(*client, self, parent)) return S_OK;
-    if (direction == NavigateDirection_Parent) return fragment_for(parent, out);
+    if (!parent_semantic_location(*client, self, parent)) {
+        return S_OK;
+    }
+    if (direction == NavigateDirection_Parent) {
+        return fragment_for(parent, out);
+    }
     const std::size_t siblings = (*parent.node).children.size();
     if (direction == NavigateDirection_NextSibling && self.index + 1U < siblings) {
         return fragment_for(child_location(parent, self.index + 1U), out);
@@ -810,16 +910,24 @@ HRESULT STDMETHODCALLTYPE UiaElement::Navigate(NavigateDirection direction, IRaw
 }
 
 HRESULT UiaElement::answer_GetRuntimeId(SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     // The fragment root takes the window's runtime ID.
-    if (self.parent == nullptr) return S_OK;
+    if (self.parent == nullptr) {
+        return S_OK;
+    }
     SAFEARRAY* array = SafeArrayCreateVector(VT_I4, 0, static_cast<ULONG>(runtime_id_length));
-    if (array == nullptr) return E_OUTOFMEMORY;
+    if (array == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     const int parts[runtime_id_length] = {
         UiaAppendRuntimeId, high_half(id_.scope), low_half(id_.scope), high_half(id_.node),
         low_half(id_.node)};
@@ -839,12 +947,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::GetRuntimeId(SAFEARRAY** out) {
 }
 
 HRESULT UiaElement::answer_get_BoundingRectangle(UiaRect* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = UiaRect{0.0, 0.0, 0.0, 0.0};
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const Rect bounds = (*self.node).bounds;
     const double scale = (*source_).scale;
     // A fragment root hosted in a window answers an empty rectangle, and UI
@@ -857,13 +969,17 @@ HRESULT UiaElement::answer_get_BoundingRectangle(UiaRect* out) {
         const bool whole_client = bounds.x <= 0.0 && bounds.y <= 0.0 &&
                                   std::round(bounds.width * scale) >= static_cast<double>(client_area.right) &&
                                   std::round(bounds.height * scale) >= static_cast<double>(client_area.bottom);
-        if (whole_client) return S_OK;
+        if (whole_client) {
+            return S_OK;
+        }
     }
     // A node with no area answers the empty rectangle, as UI Automation
     // reports one to its clients.
     const double width = std::round(bounds.width * scale);
     const double height = std::round(bounds.height * scale);
-    if (width <= 0.0 || height <= 0.0) return S_OK;
+    if (width <= 0.0 || height <= 0.0) {
+        return S_OK;
+    }
     POINT origin{};
     ClientToScreen((*source_).hwnd, &origin);
     (*out).left = origin.x + std::round(bounds.x * scale);
@@ -877,7 +993,9 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_BoundingRectangle(UiaRect* out) {
 }
 
 HRESULT UiaElement::answer_GetEmbeddedFragmentRoots(SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return S_OK;
 }
@@ -889,7 +1007,9 @@ HRESULT UiaElement::answer_SetFocus() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     if (self.parent == nullptr) {
         ::SetFocus((*source_).hwnd);
         return S_OK;
@@ -897,7 +1017,9 @@ HRESULT UiaElement::answer_SetFocus() {
     if (!has_semantic_state((*self.node).states, SemanticState::focusable)) {
         return invalid_operation;
     }
-    if (!(*source_).perform(self, SemanticAction::focus, {})) return invalid_operation;
+    if (!(*source_).perform(self, SemanticAction::focus, {})) {
+        return invalid_operation;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::SetFocus() {
@@ -905,11 +1027,17 @@ HRESULT STDMETHODCALLTYPE UiaElement::SetFocus() {
 }
 
 HRESULT UiaElement::answer_get_FragmentRoot(IRawElementProviderFragmentRoot** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
-    if ((*source_).model.get() == nullptr) return element_not_available;
+    if ((*source_).model.get() == nullptr) {
+        return element_not_available;
+    }
     UiaElement* root = new (std::nothrow) UiaElement(source_, SemanticElementId{});
-    if (root == nullptr) return E_OUTOFMEMORY;
+    if (root == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     *out = static_cast<IRawElementProviderFragmentRoot*>(root);
     return S_OK;
 }
@@ -919,19 +1047,25 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_FragmentRoot(IRawElementProviderFragme
 
 HRESULT UiaElement::answer_ElementProviderFromPoint(double x, double y,
                                                                IRawElementProviderFragment** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     POINT origin{};
     ClientToScreen((*source_).hwnd, &origin);
     const double scale = (*source_).scale;
     const double logical_x = (x - origin.x) / scale;
     const double logical_y = (y - origin.y) / scale;
     SemanticLocation hit;
-    if (!hit_semantic_location(self, logical_x, logical_y, hit)) return S_OK;
+    if (!hit_semantic_location(self, logical_x, logical_y, hit)) {
+        return S_OK;
+    }
     return fragment_for(hit, out);
 }
 HRESULT STDMETHODCALLTYPE UiaElement::ElementProviderFromPoint(double x, double y, IRawElementProviderFragment** out) {
@@ -939,15 +1073,23 @@ HRESULT STDMETHODCALLTYPE UiaElement::ElementProviderFromPoint(double x, double 
 }
 
 HRESULT UiaElement::answer_GetFocus(IRawElementProviderFragment** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     SemanticLocation focused;
-    if (!find_state_location(self, SemanticState::focused, focused)) return S_OK;
-    if (focused.id == id_) return S_OK;
+    if (!find_state_location(self, SemanticState::focused, focused)) {
+        return S_OK;
+    }
+    if (focused.id == id_) {
+        return S_OK;
+    }
     return fragment_for(focused, out);
 }
 HRESULT STDMETHODCALLTYPE UiaElement::GetFocus(IRawElementProviderFragment** out) {
@@ -958,15 +1100,21 @@ HRESULT UiaElement::answer_Invoke() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_InvokePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     if (!has_semantic_state((*self.node).states, SemanticState::enabled)) {
         return element_not_enabled;
     }
     Window* const model = (*source_).model.get();
-    if (model == nullptr) return element_not_available;
+    if (model == nullptr) {
+        return element_not_available;
+    }
     const DispatchOperation posted =
         (*model).begin_invoke(std::function<void()>(PostedInvoke{source_, id_}));
-    if (posted.state() == DispatchOperationState::invalid) return invalid_operation;
+    if (posted.state() == DispatchOperationState::invalid) {
+        return invalid_operation;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::Invoke() {
@@ -981,12 +1129,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::Toggle() {
 }
 
 HRESULT UiaElement::answer_get_ToggleState(ToggleState* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = ToggleState_Off;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_TogglePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     *out = toggle_state(*self.node);
     return S_OK;
 }
@@ -995,16 +1147,26 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_ToggleState(ToggleState* out) {
 }
 
 HRESULT UiaElement::answer_SetValue(LPCWSTR value) {
-    if (value == nullptr) return E_INVALIDARG;
+    if (value == nullptr) {
+        return E_INVALIDARG;
+    }
     std::string text;
     const std::wstring_view wide(value);
-    if (wide.size() > maximum_value_length) return E_INVALIDARG;
-    if (!utf8_from_wide(wide, text)) return E_INVALIDARG;
+    if (wide.size() > maximum_value_length) {
+        return E_INVALIDARG;
+    }
+    if (!utf8_from_wide(wide, text)) {
+        return E_INVALIDARG;
+    }
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_ValuePatternId, client, self);
-    if (FAILED(status)) return status;
-    if (read_only_value(*self.node)) return invalid_operation;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (read_only_value(*self.node)) {
+        return invalid_operation;
+    }
     return act(UIA_ValuePatternId, SemanticAction::set_value, text);
 }
 HRESULT STDMETHODCALLTYPE UiaElement::SetValue(LPCWSTR value) {
@@ -1012,17 +1174,27 @@ HRESULT STDMETHODCALLTYPE UiaElement::SetValue(LPCWSTR value) {
 }
 
 HRESULT UiaElement::answer_get_Value(BSTR* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_ValuePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const HRESULT converted = utf8_to_bstr((*self.node).value, out);
-    if (FAILED(converted)) return converted;
+    if (FAILED(converted)) {
+        return converted;
+    }
     // An empty value is an empty string, not a missing one.
-    if (*out == nullptr) *out = SysAllocString(L"");
-    if (*out == nullptr) return E_OUTOFMEMORY;
+    if (*out == nullptr) {
+        *out = SysAllocString(L"");
+    }
+    if (*out == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::get_Value(BSTR* out) {
@@ -1030,15 +1202,21 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_Value(BSTR* out) {
 }
 
 HRESULT UiaElement::answer_get_IsReadOnly(BOOL* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = TRUE;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const bool offered = supports_pattern(*self.node, UIA_ValuePatternId) ||
                          supports_pattern(*self.node, UIA_RangeValuePatternId);
-    if (self.parent == nullptr || !offered) return invalid_operation;
+    if (self.parent == nullptr || !offered) {
+        return invalid_operation;
+    }
     *out = read_only_value(*self.node) ? TRUE : FALSE;
     return S_OK;
 }
@@ -1050,16 +1228,28 @@ HRESULT UiaElement::answer_SetRangeValue(double value) {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_RangeValuePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const SemanticNode& node = *self.node;
-    if (read_only_value(node)) return invalid_operation;
-    if (!std::isfinite(value)) return E_INVALIDARG;
-    if (node.minimum_value.present() && value < *node.minimum_value.value()) return E_INVALIDARG;
-    if (node.maximum_value.present() && value > *node.maximum_value.value()) return E_INVALIDARG;
+    if (read_only_value(node)) {
+        return invalid_operation;
+    }
+    if (!std::isfinite(value)) {
+        return E_INVALIDARG;
+    }
+    if (node.minimum_value.present() && value < *node.minimum_value.value()) {
+        return E_INVALIDARG;
+    }
+    if (node.maximum_value.present() && value > *node.maximum_value.value()) {
+        return E_INVALIDARG;
+    }
     // The shortest decimal text that reads back as `value`.
     char text[64]{};
     const std::to_chars_result written = std::to_chars(text, text + sizeof(text), value);
-    if (written.ec != std::errc()) return E_INVALIDARG;
+    if (written.ec != std::errc()) {
+        return E_INVALIDARG;
+    }
     const std::string_view number(text, static_cast<std::size_t>(written.ptr - text));
     return act(UIA_RangeValuePatternId, SemanticAction::set_value, number);
 }
@@ -1068,12 +1258,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::SetValue(double value) {
 }
 
 HRESULT UiaElement::answer_get_RangeValue(double* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0.0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_RangeValuePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     *out = *(*self.node).numeric_value.value();
     return S_OK;
 }
@@ -1082,12 +1276,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_Value(double* out) {
 }
 
 HRESULT UiaElement::answer_get_Maximum(double* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0.0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_RangeValuePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const SemanticNode& node = *self.node;
     *out = node.maximum_value.present() ? *node.maximum_value.value() : *node.numeric_value.value();
     return S_OK;
@@ -1097,12 +1295,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_Maximum(double* out) {
 }
 
 HRESULT UiaElement::answer_get_Minimum(double* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0.0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_RangeValuePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const SemanticNode& node = *self.node;
     *out = node.minimum_value.present() ? *node.minimum_value.value() : *node.numeric_value.value();
     return S_OK;
@@ -1114,13 +1316,19 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_Minimum(double* out) {
 // A node's large_step and small_step; zero, for a node that publishes none,
 // tells a client no step is known.
 HRESULT UiaElement::answer_get_LargeChange(double* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0.0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_RangeValuePatternId, client, self);
-    if (FAILED(status)) return status;
-    if ((*self.node).large_step.present()) *out = *(*self.node).large_step.value();
+    if (FAILED(status)) {
+        return status;
+    }
+    if ((*self.node).large_step.present()) {
+        *out = *(*self.node).large_step.value();
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::get_LargeChange(double* out) {
@@ -1128,13 +1336,19 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_LargeChange(double* out) {
 }
 
 HRESULT UiaElement::answer_get_SmallChange(double* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0.0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_RangeValuePatternId, client, self);
-    if (FAILED(status)) return status;
-    if ((*self.node).small_step.present()) *out = *(*self.node).small_step.value();
+    if (FAILED(status)) {
+        return status;
+    }
+    if ((*self.node).small_step.present()) {
+        *out = *(*self.node).small_step.value();
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::get_SmallChange(double* out) {
@@ -1145,10 +1359,16 @@ HRESULT UiaElement::answer_Expand() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_ExpandCollapsePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     SemanticAction action = SemanticAction::show_menu;
-    if (semantic_has_action(*self.node, SemanticAction::expand)) action = SemanticAction::expand;
-    if (has_semantic_state((*self.node).states, SemanticState::expanded)) return S_OK;
+    if (semantic_has_action(*self.node, SemanticAction::expand)) {
+        action = SemanticAction::expand;
+    }
+    if (has_semantic_state((*self.node).states, SemanticState::expanded)) {
+        return S_OK;
+    }
     return act(UIA_ExpandCollapsePatternId, action, {});
 }
 HRESULT STDMETHODCALLTYPE UiaElement::Expand() {
@@ -1159,8 +1379,12 @@ HRESULT UiaElement::answer_Collapse() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_ExpandCollapsePatternId, client, self);
-    if (FAILED(status)) return status;
-    if (!has_semantic_state((*self.node).states, SemanticState::expanded)) return S_OK;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (!has_semantic_state((*self.node).states, SemanticState::expanded)) {
+        return S_OK;
+    }
     return act(UIA_ExpandCollapsePatternId, SemanticAction::collapse, {});
 }
 HRESULT STDMETHODCALLTYPE UiaElement::Collapse() {
@@ -1168,12 +1392,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::Collapse() {
 }
 
 HRESULT UiaElement::answer_get_ExpandCollapseState(ExpandCollapseState* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = ExpandCollapseState_Collapsed;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_ExpandCollapsePatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     *out = expand_collapse_state(*self.node);
     return S_OK;
 }
@@ -1185,10 +1413,14 @@ HRESULT UiaElement::answer_Select() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_SelectionItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     // A radio button is selected by pressing it.
     SemanticAction action = SemanticAction::select;
-    if ((*self.node).role == SemanticRole::radio_button) action = SemanticAction::press;
+    if ((*self.node).role == SemanticRole::radio_button) {
+        action = SemanticAction::press;
+    }
     return act(UIA_SelectionItemPatternId, action, {});
 }
 HRESULT STDMETHODCALLTYPE UiaElement::Select() {
@@ -1199,10 +1431,14 @@ HRESULT UiaElement::answer_AddToSelection() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_SelectionItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     // The tree has single selection only: adding is allowed only for the
     // item already selected.
-    if (selected_item(*self.node)) return S_OK;
+    if (selected_item(*self.node)) {
+        return S_OK;
+    }
     return invalid_operation;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::AddToSelection() {
@@ -1213,8 +1449,12 @@ HRESULT UiaElement::answer_RemoveFromSelection() {
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_SelectionItemPatternId, client, self);
-    if (FAILED(status)) return status;
-    if (!selected_item(*self.node)) return S_OK;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (!selected_item(*self.node)) {
+        return S_OK;
+    }
     return invalid_operation;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::RemoveFromSelection() {
@@ -1222,12 +1462,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::RemoveFromSelection() {
 }
 
 HRESULT UiaElement::answer_get_IsSelected(BOOL* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = FALSE;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_SelectionItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     *out = selected_item(*self.node) ? TRUE : FALSE;
     return S_OK;
 }
@@ -1236,17 +1480,27 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_IsSelected(BOOL* out) {
 }
 
 HRESULT UiaElement::answer_get_SelectionContainer(IRawElementProviderSimple** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_SelectionItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     SemanticLocation parent;
-    if (!parent_semantic_location(*client, self, parent)) return S_OK;
-    if (!selection_pattern(*parent.node)) return S_OK;
+    if (!parent_semantic_location(*client, self, parent)) {
+        return S_OK;
+    }
+    if (!selection_pattern(*parent.node)) {
+        return S_OK;
+    }
     *out = make_automation_element(source_, parent.id);
-    if (*out == nullptr) return E_OUTOFMEMORY;
+    if (*out == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::get_SelectionContainer(IRawElementProviderSimple** out) {
@@ -1254,16 +1508,22 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_SelectionContainer(IRawElementProvider
 }
 
 HRESULT UiaElement::answer_GetSelection(SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     if (self.parent != nullptr && text_pattern(*self.node)) {
         return text_selection_ranges(source_, id_, out);
     }
-    if (self.parent == nullptr || !selection_pattern(*self.node)) return invalid_operation;
+    if (self.parent == nullptr || !selection_pattern(*self.node)) {
+        return invalid_operation;
+    }
     return item_selection(self, out);
 }
 HRESULT STDMETHODCALLTYPE UiaElement::GetSelection(SAFEARRAY** out) {
@@ -1274,14 +1534,20 @@ HRESULT UiaElement::item_selection(const SemanticLocation& self, SAFEARRAY** out
     const std::vector<SemanticNode>& children = (*self.node).children;
     ULONG count = 0U;
     for (const SemanticNode& child : children) {
-        if (selection_item_pattern(child) && selected_item(child)) ++count;
+        if (selection_item_pattern(child) && selected_item(child)) {
+            ++count;
+        }
     }
     SAFEARRAY* array = SafeArrayCreateVector(VT_UNKNOWN, 0, count);
-    if (array == nullptr) return E_OUTOFMEMORY;
+    if (array == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     LONG position = 0;
     for (std::size_t index = 0; index < children.size(); ++index) {
         const SemanticNode& child = children[index];
-        if (!selection_item_pattern(child) || !selected_item(child)) continue;
+        if (!selection_item_pattern(child) || !selected_item(child)) {
+            continue;
+        }
         const SemanticLocation child_at = child_location(self, index);
         IRawElementProviderSimple* element = make_automation_element(source_, child_at.id);
         if (element == nullptr) {
@@ -1308,7 +1574,9 @@ HRESULT STDMETHODCALLTYPE UiaElement::GetVisibleRanges(SAFEARRAY** out) {
 
 HRESULT UiaElement::answer_RangeFromChild(IRawElementProviderSimple*,
                                                      ITextRangeProvider** out) {
-    if (out != nullptr) *out = nullptr;
+    if (out != nullptr) {
+        *out = nullptr;
+    }
     return E_INVALIDARG;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::RangeFromChild(IRawElementProviderSimple* unnamed_0, ITextRangeProvider** out) {
@@ -1330,12 +1598,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_DocumentRange(ITextRangeProvider** out
 }
 
 HRESULT UiaElement::answer_get_SupportedTextSelection(SupportedTextSelection* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = SupportedTextSelection_None;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_TextPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     *out = SupportedTextSelection_Single;
     return S_OK;
 }
@@ -1345,7 +1617,9 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_SupportedTextSelection(SupportedTextSe
 
 HRESULT UiaElement::answer_RangeFromAnnotation(IRawElementProviderSimple*,
                                                           ITextRangeProvider** out) {
-    if (out != nullptr) *out = nullptr;
+    if (out != nullptr) {
+        *out = nullptr;
+    }
     return E_INVALIDARG;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::RangeFromAnnotation(IRawElementProviderSimple* unnamed_0, ITextRangeProvider** out) {
@@ -1360,13 +1634,19 @@ HRESULT STDMETHODCALLTYPE UiaElement::GetCaretRange(BOOL* active, ITextRangeProv
 }
 
 HRESULT UiaElement::answer_get_CanSelectMultiple(BOOL* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = FALSE;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_SelectionPatternId, client, self);
-    if (FAILED(status)) return status;
-    if (has_semantic_state((*self.node).states, SemanticState::multiselectable)) *out = TRUE;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (has_semantic_state((*self.node).states, SemanticState::multiselectable)) {
+        *out = TRUE;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::get_CanSelectMultiple(BOOL* out) {
@@ -1374,7 +1654,9 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_CanSelectMultiple(BOOL* out) {
 }
 
 HRESULT UiaElement::answer_get_IsSelectionRequired(BOOL* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = FALSE;
     SemanticTreeRef client;
     SemanticLocation self;
@@ -1400,26 +1682,38 @@ bool find_grid_item(const SemanticLocation& at, std::size_t row_index, std::size
                     SemanticLocation& found) noexcept {
     const SemanticNode& node = *at.node;
     if (grid_item_pattern(node)) {
-        if (*node.row_index.value() != row_index || *node.column_index.value() != column_index) return false;
+        if (*node.row_index.value() != row_index || *node.column_index.value() != column_index) {
+            return false;
+        }
         found = at;
         return true;
     }
-    if (node.row_index.present() && *node.row_index.value() != row_index) return false;
+    if (node.row_index.present() && *node.row_index.value() != row_index) {
+        return false;
+    }
     const std::size_t count = node.children.size();
     for (std::size_t index = 0; index < count; ++index) {
-        if (find_grid_item(child_location(at, index), row_index, column_index, found)) return true;
+        if (find_grid_item(child_location(at, index), row_index, column_index, found)) {
+            return true;
+        }
     }
     return false;
 }
 
 HRESULT UiaElement::answer_GetItem(int row, int column, IRawElementProviderSimple** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_GridPatternId, client, self);
-    if (FAILED(status)) return status;
-    if (row < 0 || column < 0) return E_INVALIDARG;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (row < 0 || column < 0) {
+        return E_INVALIDARG;
+    }
     const std::size_t row_index = static_cast<std::size_t>(row) + 1U;
     const std::size_t column_index = static_cast<std::size_t>(column) + 1U;
     if (row_index > *(*self.node).row_count.value() || column_index > *(*self.node).column_count.value()) {
@@ -1427,9 +1721,13 @@ HRESULT UiaElement::answer_GetItem(int row, int column, IRawElementProviderSimpl
     }
     SemanticLocation item;
     // A cell in range that is not realized has no element: none is returned.
-    if (!find_grid_item(self, row_index, column_index, item)) return S_OK;
+    if (!find_grid_item(self, row_index, column_index, item)) {
+        return S_OK;
+    }
     *out = make_automation_element(source_, item.id);
-    if (*out == nullptr) return E_OUTOFMEMORY;
+    if (*out == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaElement::GetItem(int row, int column, IRawElementProviderSimple** out) {
@@ -1437,12 +1735,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::GetItem(int row, int column, IRawElementPr
 }
 
 HRESULT UiaElement::answer_get_RowCount(int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_GridPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t count = std::min<std::size_t>(*(*self.node).row_count.value(), INT_MAX);
     *out = static_cast<int>(count);
     return S_OK;
@@ -1452,12 +1754,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_RowCount(int* out) {
 }
 
 HRESULT UiaElement::answer_get_ColumnCount(int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_GridPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t count = std::min<std::size_t>(*(*self.node).column_count.value(), INT_MAX);
     *out = static_cast<int>(count);
     return S_OK;
@@ -1467,12 +1773,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_ColumnCount(int* out) {
 }
 
 HRESULT UiaElement::answer_get_Row(int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_GridItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t row = std::min<std::size_t>(*(*self.node).row_index.value() - 1U, INT_MAX);
     *out = static_cast<int>(row);
     return S_OK;
@@ -1482,12 +1792,16 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_Row(int* out) {
 }
 
 HRESULT UiaElement::answer_get_Column(int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_GridItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t column = std::min<std::size_t>(*(*self.node).column_index.value() - 1U, INT_MAX);
     *out = static_cast<int>(column);
     return S_OK;
@@ -1498,7 +1812,9 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_Column(int* out) {
 
 // The tree has no spanning cells: every cell spans one row and one column.
 HRESULT UiaElement::answer_get_RowSpan(int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 1;
     SemanticTreeRef client;
     SemanticLocation self;
@@ -1509,7 +1825,9 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_RowSpan(int* out) {
 }
 
 HRESULT UiaElement::answer_get_ColumnSpan(int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 1;
     SemanticTreeRef client;
     SemanticLocation self;
@@ -1521,18 +1839,24 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_ColumnSpan(int* out) {
 
 // The nearest ancestor that is a grid, or none.
 HRESULT UiaElement::answer_get_ContainingGrid(IRawElementProviderSimple** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_pattern(UIA_GridItemPatternId, client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     SemanticLocation at = self;
     SemanticLocation parent;
     while (parent_semantic_location(*client, at, parent)) {
         if (grid_pattern(*parent.node)) {
             *out = make_automation_element(source_, parent.id);
-            if (*out == nullptr) return E_OUTOFMEMORY;
+            if (*out == nullptr) {
+                return E_OUTOFMEMORY;
+            }
             return S_OK;
         }
         at = parent;
@@ -1557,7 +1881,9 @@ struct PublishedNode final {
 
 struct PublishedNodeBefore final {
     bool operator()(const PublishedNode& left, const PublishedNode& right) const noexcept {
-        if (left.id.scope != right.id.scope) return left.id.scope < right.id.scope;
+        if (left.id.scope != right.id.scope) {
+            return left.id.scope < right.id.scope;
+        }
         return left.id.node < right.id.node;
     }
 };
@@ -1579,7 +1905,9 @@ const PublishedNode* find_published(const std::vector<PublishedNode>& sorted, Se
     const PublishedNode probe{id, nullptr, SemanticElementId{}, false};
     const std::vector<PublishedNode>::const_iterator found =
         std::lower_bound(sorted.begin(), sorted.end(), probe, PublishedNodeBefore{});
-    if (found == sorted.end() || (*found).id != id) return nullptr;
+    if (found == sorted.end() || (*found).id != id) {
+        return nullptr;
+    }
     const PublishedNode* const entry = &*found;
     return entry;
 }
@@ -1589,8 +1917,12 @@ const PublishedNode* find_published(std::vector<PublishedNode>&& sorted, Semanti
 bool published_parent(const std::vector<PublishedNode>& after, const std::vector<PublishedNode>& before,
                       SemanticElementId id, SemanticElementId& parent) noexcept {
     const PublishedNode* entry = find_published(after, id);
-    if (entry == nullptr) entry = find_published(before, id);
-    if (entry == nullptr || !(*entry).has_parent) return false;
+    if (entry == nullptr) {
+        entry = find_published(before, id);
+    }
+    if (entry == nullptr || !(*entry).has_parent) {
+        return false;
+    }
     parent = (*entry).parent;
     return true;
 }
@@ -1620,7 +1952,9 @@ bool children_changed_at(const std::vector<PublishedNode>& before, const std::ve
             ++new_index;
         }
     }
-    if (parents.empty()) return false;
+    if (parents.empty()) {
+        return false;
+    }
     // The first changed parent's chain to the client, cut back to the part
     // every other changed parent reaches.
     std::vector<SemanticElementId> chain{parents.front()};
@@ -1662,7 +1996,9 @@ bool children_changed_at(const std::vector<PublishedNode>& before, const std::ve
 // speaks at the polite LiveSetting the node publishes.
 void raise_live_region_changed(const std::shared_ptr<SemanticSource>& source, SemanticElementId id) noexcept {
     IRawElementProviderSimple* element = make_automation_element(source, id);
-    if (element == nullptr) return;
+    if (element == nullptr) {
+        return;
+    }
     UiaRaiseAutomationEvent(element, UIA_LiveRegionChangedEventId);
     (*element).Release();
 }
@@ -1705,7 +2041,9 @@ void raise_node_changes(const std::shared_ptr<SemanticSource>& source, SemanticE
         if (element != nullptr && selected_item(after)) {
             UiaRaiseAutomationEvent(element, UIA_SelectionItem_ElementSelectedEventId);
         }
-        if (element != nullptr) (*element).Release();
+        if (element != nullptr) {
+            (*element).Release();
+        }
     }
     if (value_pattern(after) && before.value != after.value) {
         const HRESULT old_text = set_text(&old_value, before.value);
@@ -1736,7 +2074,9 @@ void raise_node_changes(const std::shared_ptr<SemanticSource>& source, SemanticE
     }
     // A live region's name is its latest announcement (DK-51): a reader
     // speaks it on the live-region event.
-    if (semantic_announcement_due(&before, after)) raise_live_region_changed(source, id);
+    if (semantic_announcement_due(&before, after)) {
+        raise_live_region_changed(source, id);
+    }
     const bool enabled_before = has_semantic_state(before.states, SemanticState::enabled);
     const bool enabled_after = has_semantic_state(after.states, SemanticState::enabled);
     if (enabled_before != enabled_after) {
@@ -1752,7 +2092,9 @@ void raise_node_changes(const std::shared_ptr<SemanticSource>& source, SemanticE
 IRawElementProviderSimple* make_automation_element(const std::shared_ptr<SemanticSource>& source,
                                                    SemanticElementId id) noexcept {
     UiaElement* element = new (std::nothrow) UiaElement(source, id);
-    if (element == nullptr) return nullptr;
+    if (element == nullptr) {
+        return nullptr;
+    }
     IRawElementProviderSimple* simple = static_cast<IRawElementProviderSimple*>(element);
     return simple;
 }

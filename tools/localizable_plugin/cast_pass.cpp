@@ -26,7 +26,9 @@ namespace {
 // read another type's objects, nor be read through another type.
 bool character_unit(const clang::QualType type) {
     const clang::BuiltinType* builtin = (*type).getAs<clang::BuiltinType>();
-    if (builtin == nullptr) return false;
+    if (builtin == nullptr) {
+        return false;
+    }
     switch ((*builtin).getKind()) {
     case clang::BuiltinType::Char8:
     case clang::BuiltinType::Char16:
@@ -51,7 +53,9 @@ bool byte_type(const clang::QualType type) {
         return plain;
     }
     const clang::TagDecl* tag = (*type).getAsTagDecl();
-    if (tag == nullptr) return false;
+    if (tag == nullptr) {
+        return false;
+    }
     const bool standard_byte = in_standard_library(*tag) && (*tag).getName() == "byte";
     return standard_byte;
 }
@@ -63,15 +67,21 @@ bool byte_type(const clang::QualType type) {
 // std::basic_string_view.
 bool in_standard_library(const clang::Decl& declaration) {
     const clang::DeclContext* context = declaration.getDeclContext();
-    while (context != nullptr && !(*context).isFileContext()) context = (*context).getParent();
-    if (context == nullptr || !(*context).isNamespace()) return false;
+    while (context != nullptr && !(*context).isFileContext()) {
+        context = (*context).getParent();
+    }
+    if (context == nullptr || !(*context).isNamespace()) {
+        return false;
+    }
     return (*context).isStdNamespace();
 }
 
 // The standard library's byte copies and compares, which read bytes, not
 // objects of the pointee type.
 bool byte_function(const clang::FunctionDecl& function) {
-    if (!function.getDeclName().isIdentifier()) return false;
+    if (!function.getDeclName().isIdentifier()) {
+        return false;
+    }
     const llvm::StringRef name = function.getName();
     const bool bytes = name == "memcpy" || name == "memmove" || name == "memcmp" || name == "memset" ||
                        name == "__builtin_memcpy" || name == "__builtin_memmove" || name == "__builtin_memcmp" ||
@@ -108,8 +118,12 @@ public:
 
     bool VisitCStyleCastExpr(clang::CStyleCastExpr* cast) {
         const clang::CastKind kind = (*cast).getCastKind();
-        if (kind == clang::CK_BitCast || kind == clang::CK_LValueBitCast) check_aliasing(*cast);
-        if (kind == clang::CK_NoOp) check_constness(*cast);
+        if (kind == clang::CK_BitCast || kind == clang::CK_LValueBitCast) {
+            check_aliasing(*cast);
+        }
+        if (kind == clang::CK_NoOp) {
+            check_constness(*cast);
+        }
         return true;
     }
 
@@ -119,7 +133,9 @@ private:
         const clang::SourceLocation spelled = sources_.getExpansionLoc(location);
         const clang::FileID file = sources_.getFileID(spelled);
         const std::map<unsigned, bool>::const_iterator known = files_.find(file.getHashValue());
-        if (known != files_.end()) return (*known).second;
+        if (known != files_.end()) {
+            return (*known).second;
+        }
         bool inside = false;
         const clang::PresumedLoc presumed = sources_.getPresumedLoc(spelled);
         if (presumed.isValid()) {
@@ -127,10 +143,14 @@ private:
             if (!llvm::sys::fs::real_path(presumed.getFilename(), real)) {
                 const llvm::StringRef path(real);
                 for (const std::string& directory : directories_) {
-                    if (path.starts_with(directory)) inside = true;
+                    if (path.starts_with(directory)) {
+                        inside = true;
+                    }
                 }
                 for (const std::string& directory : skipped_) {
-                    if (path.starts_with(directory)) inside = false;
+                    if (path.starts_with(directory)) {
+                        inside = false;
+                    }
                 }
             }
         }
@@ -161,9 +181,15 @@ private:
     // library (apart from the byte functions) or a first-party function. A
     // foreign interface's (a system header outside std) is not provable.
     bool reading_callee(const clang::FunctionDecl* function) {
-        if (function == nullptr) return false;
-        if (in_standard_library(*function)) return !byte_function(*function);
-        if (byte_function(*function)) return false;
+        if (function == nullptr) {
+            return false;
+        }
+        if (in_standard_library(*function)) {
+            return !byte_function(*function);
+        }
+        if (byte_function(*function)) {
+            return false;
+        }
         const bool foreign = sources_.isInSystemHeader((*function).getLocation());
         return !foreign;
     }
@@ -184,17 +210,25 @@ private:
     // Whether a local pointer variable initialised by the cast is read or
     // written in place anywhere in its function.
     bool variable_accessed(const clang::VarDecl& variable, const clang::Expr* initialiser) {
-        if (!variable.isLocalVarDecl() || variable.getInit() == nullptr) return false;
-        if ((*variable.getInit()).IgnoreParenImpCasts() != (*initialiser).IgnoreParenImpCasts()) return false;
+        if (!variable.isLocalVarDecl() || variable.getInit() == nullptr) {
+            return false;
+        }
+        if ((*variable.getInit()).IgnoreParenImpCasts() != (*initialiser).IgnoreParenImpCasts()) {
+            return false;
+        }
         const clang::FunctionDecl* function = llvm::dyn_cast_or_null<clang::FunctionDecl>(
             variable.getParentFunctionOrMethod());
-        if (function == nullptr || !(*function).hasBody()) return false;
+        if (function == nullptr || !(*function).hasBody()) {
+            return false;
+        }
         VariableUses uses(variable);
         uses.TraverseStmt((*function).getBody());
         for (const clang::DeclRefExpr* reference : uses.references) {
             const clang::Expr* used = nullptr;
             const clang::DynTypedNode user = user_of(*reference, used);
-            if (use_accessed(user, used)) return true;
+            if (use_accessed(user, used)) {
+                return true;
+            }
         }
         return false;
     }
@@ -204,7 +238,9 @@ private:
     public:
         explicit VariableUses(const clang::VarDecl& variable) : variable_(variable) {}
         bool VisitDeclRefExpr(clang::DeclRefExpr* reference) {
-            if ((*reference).getDecl() == &variable_) references.push_back(reference);
+            if ((*reference).getDecl() == &variable_) {
+                references.push_back(reference);
+            }
             return true;
         }
         std::vector<const clang::DeclRefExpr*> references;
@@ -229,16 +265,22 @@ private:
             return reading_callee((*construction).getConstructor());
         }
         if (const clang::CallExpr* call = user.get<clang::CallExpr>()) {
-            if ((*call).getCallee() == used) return false;
+            if ((*call).getCallee() == used) {
+                return false;
+            }
             return reading_callee((*call).getDirectCallee());
         }
         return false;
     }
 
     void check_aliasing(const clang::ExplicitCastExpr& cast) {
-        if (cast.isTypeDependent() || cast.isValueDependent()) return;
+        if (cast.isTypeDependent() || cast.isValueDependent()) {
+            return;
+        }
         const clang::Expr* operand = cast.getSubExpr();
-        if (operand == nullptr || (*operand).isTypeDependent()) return;
+        if (operand == nullptr || (*operand).isTypeDependent()) {
+            return;
+        }
         clang::QualType source;
         clang::QualType target;
         const bool reference = cast.getCastKind() == clang::CK_LValueBitCast || (*cast.getType()).isReferenceType() ||
@@ -247,19 +289,35 @@ private:
             source = (*operand).getType();
             target = cast.getType().getNonReferenceType();
         } else {
-            if (!(*cast.getType()).isPointerType() || !(*(*operand).getType()).isPointerType()) return;
+            if (!(*cast.getType()).isPointerType() || !(*(*operand).getType()).isPointerType()) {
+                return;
+            }
             source = (*(*operand).getType()).getPointeeType();
             target = (*cast.getType()).getPointeeType();
         }
         source = context_.getCanonicalType(source).getUnqualifiedType();
         target = context_.getCanonicalType(target).getUnqualifiedType();
-        if (source.isNull() || target.isNull() || source == target) return;
-        if ((*source).isVoidType() || (*target).isVoidType() || (*source).isIncompleteType()) return;
-        if (byte_type(target)) return;
-        if (!character_unit(source) && !character_unit(target)) return;
-        if (!first_party(cast.getBeginLoc())) return;
-        if (!reference && !accessed_in_place(cast)) return;
-        if (!seen_.insert(sources_.getExpansionLoc(cast.getBeginLoc()).getRawEncoding()).second) return;
+        if (source.isNull() || target.isNull() || source == target) {
+            return;
+        }
+        if ((*source).isVoidType() || (*target).isVoidType() || (*source).isIncompleteType()) {
+            return;
+        }
+        if (byte_type(target)) {
+            return;
+        }
+        if (!character_unit(source) && !character_unit(target)) {
+            return;
+        }
+        if (!first_party(cast.getBeginLoc())) {
+            return;
+        }
+        if (!reference && !accessed_in_place(cast)) {
+            return;
+        }
+        if (!seen_.insert(sources_.getExpansionLoc(cast.getBeginLoc()).getRawEncoding()).second) {
+            return;
+        }
         diagnostics_.Report(cast.getBeginLoc(), aliasing_) << source << target;
     }
 
@@ -281,9 +339,13 @@ private:
     }
 
     void check_constness(const clang::ExplicitCastExpr& cast) {
-        if (cast.isTypeDependent() || cast.isValueDependent()) return;
+        if (cast.isTypeDependent() || cast.isValueDependent()) {
+            return;
+        }
         const clang::Expr* operand = cast.getSubExpr();
-        if (operand == nullptr || (*operand).isTypeDependent()) return;
+        if (operand == nullptr || (*operand).isTypeDependent()) {
+            return;
+        }
         const clang::QualType result = cast.getType();
         bool removes = false;
         bool place_is_cast = false;
@@ -294,15 +356,21 @@ private:
             removes = (*operand).getType().isConstQualified() && !result.getNonReferenceType().isConstQualified();
             place_is_cast = true;
         }
-        if (!removes) return;
-        if (!first_party(cast.getBeginLoc())) return;
+        if (!removes) {
+            return;
+        }
+        if (!first_party(cast.getBeginLoc())) {
+            return;
+        }
         bool write = false;
         if (place_is_cast) {
             write = written(cast);
             const clang::Expr* used = nullptr;
             const clang::DynTypedNode user = user_of(cast, used);
             const clang::MemberExpr* member = user.get<clang::MemberExpr>();
-            if (!write && member != nullptr && !(*member).isArrow()) write = written(*member);
+            if (!write && member != nullptr && !(*member).isArrow()) {
+                write = written(*member);
+            }
         } else {
             const clang::Expr* used = nullptr;
             const clang::DynTypedNode user = user_of(cast, used);
@@ -333,7 +401,9 @@ private:
 
 void check_casts(clang::ASTContext& context, clang::DiagnosticsEngine& diagnostics,
                  const std::vector<std::string>& directories, const std::vector<std::string>& skipped) {
-    if (directories.empty()) return;
+    if (directories.empty()) {
+        return;
+    }
     CastChecker checker(context, diagnostics, directories, skipped);
     checker.TraverseDecl(context.getTranslationUnitDecl());
 }

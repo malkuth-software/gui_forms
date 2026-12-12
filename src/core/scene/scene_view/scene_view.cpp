@@ -35,9 +35,15 @@ namespace {
 // its distance across it.
 [[nodiscard]] double tangent_length(double along, double sideways, const SoftLinkShape& shape) noexcept {
     double length = std::fabs(along) * 0.5;
-    if (length < shape.shortest) length = shape.shortest;
-    if (length > shape.longest) length = shape.longest;
-    if (along < 0.0) length += std::fabs(sideways) * shape.back_link;
+    if (length < shape.shortest) {
+        length = shape.shortest;
+    }
+    if (length > shape.longest) {
+        length = shape.longest;
+    }
+    if (along < 0.0) {
+        length += std::fabs(sideways) * shape.back_link;
+    }
     return length;
 }
 
@@ -46,7 +52,9 @@ namespace {
     const double dy = b.y - a.y;
     const double length_squared = dx * dx + dy * dy;
     double t = 0.0;
-    if (length_squared > 0.0) t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / length_squared;
+    if (length_squared > 0.0) {
+        t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / length_squared;
+    }
     t = std::clamp(t, 0.0, 1.0);
     const double nearest_x = a.x + dx * t;
     const double nearest_y = a.y + dy * t;
@@ -83,14 +91,20 @@ bool valid_scene_view(const SceneViewTransform& view) noexcept {
 }
 
 double clamp_scene_zoom(double zoom, SceneZoomRange range) noexcept {
-    if (!(zoom > range.minimum)) return range.minimum;
-    if (zoom > range.maximum) return range.maximum;
+    if (!(zoom > range.minimum)) {
+        return range.minimum;
+    }
+    if (zoom > range.maximum) {
+        return range.maximum;
+    }
     return zoom;
 }
 
 SceneViewTransform scene_zoomed_about(const SceneViewTransform& view, Point anchor, double factor,
                                       SceneZoomRange range) noexcept {
-    if (!std::isfinite(factor) || factor <= 0.0 || !valid_scene_view(view)) return view;
+    if (!std::isfinite(factor) || factor <= 0.0 || !valid_scene_view(view)) {
+        return view;
+    }
     const WorldPoint fixed = view.to_world(anchor);
     SceneViewTransform zoomed{};
     zoomed.zoom = clamp_scene_zoom(view.zoom * factor, range);
@@ -100,7 +114,9 @@ SceneViewTransform scene_zoomed_about(const SceneViewTransform& view, Point anch
 }
 
 SceneViewTransform scene_panned(const SceneViewTransform& view, Point delta) noexcept {
-    if (!valid_scene_view(view) || !std::isfinite(delta.x) || !std::isfinite(delta.y)) return view;
+    if (!valid_scene_view(view) || !std::isfinite(delta.x) || !std::isfinite(delta.y)) {
+        return view;
+    }
     SceneViewTransform panned = view;
     panned.origin.x -= delta.x / view.zoom;
     panned.origin.y -= delta.y / view.zoom;
@@ -151,26 +167,42 @@ bool valid_scene_detail_thresholds(const SceneDetailThresholds& thresholds) noex
 }
 
 SceneDetailLevel scene_detail_level_for(double zoom, const SceneDetailThresholds& thresholds) noexcept {
-    if (!std::isfinite(zoom) || !valid_scene_detail_thresholds(thresholds)) return SceneDetailLevel::full;
-    if (zoom >= thresholds.full) return SceneDetailLevel::full;
-    if (zoom >= thresholds.compact) return SceneDetailLevel::compact;
-    if (zoom >= thresholds.silhouette) return SceneDetailLevel::silhouette;
+    if (!std::isfinite(zoom) || !valid_scene_detail_thresholds(thresholds)) {
+        return SceneDetailLevel::full;
+    }
+    if (zoom >= thresholds.full) {
+        return SceneDetailLevel::full;
+    }
+    if (zoom >= thresholds.compact) {
+        return SceneDetailLevel::compact;
+    }
+    if (zoom >= thresholds.silhouette) {
+        return SceneDetailLevel::silhouette;
+    }
     return SceneDetailLevel::overview;
 }
 
 SceneDetailLevel next_scene_detail_level(SceneDetailLevel current, double zoom,
                                          const SceneDetailThresholds& thresholds) noexcept {
-    if (!std::isfinite(zoom) || !valid_scene_detail_thresholds(thresholds)) return current;
+    if (!std::isfinite(zoom) || !valid_scene_detail_thresholds(thresholds)) {
+        return current;
+    }
     const double factor = thresholds.hysteresis;
     // The threshold between level k and level k + 1, for k = 0 to 2.
     const std::array<double, 3> between{thresholds.silhouette, thresholds.compact, thresholds.full};
     std::size_t level = static_cast<std::size_t>(current);
-    if (level > 3U) level = static_cast<std::size_t>(scene_detail_level_for(zoom, thresholds));
+    if (level > 3U) {
+        level = static_cast<std::size_t>(scene_detail_level_for(zoom, thresholds));
+    }
     // Upward while the next threshold is passed with its margin; then
     // downward while the current one is lost with its margin. A level is
     // never both, since threshold / h <= threshold * h.
-    while (level < 3U && zoom >= between[level] * factor) ++level;
-    while (level > 0U && zoom < between[level - 1U] / factor) --level;
+    while (level < 3U && zoom >= between[level] * factor) {
+        ++level;
+    }
+    while (level > 0U && zoom < between[level - 1U] / factor) {
+        --level;
+    }
     const SceneDetailLevel next = static_cast<SceneDetailLevel>(level);
     return next;
 }
@@ -238,12 +270,18 @@ std::size_t flatten_scene_cubic(const SceneCubic& cubic, std::size_t segments, c
 }
 
 double scene_distance_to_polyline(std::span<const Point> points, Point point) noexcept {
-    if (points.empty()) return std::numeric_limits<double>::infinity();
-    if (points.size() == 1U) return stxlib::math::hypot(point.x - points[0].x, point.y - points[0].y);
+    if (points.empty()) {
+        return std::numeric_limits<double>::infinity();
+    }
+    if (points.size() == 1U) {
+        return stxlib::math::hypot(point.x - points[0].x, point.y - points[0].y);
+    }
     double nearest = std::numeric_limits<double>::infinity();
     for (std::size_t index = 1U; index < points.size(); ++index) {
         const double distance = distance_to_segment(points[index - 1U], points[index], point);
-        if (distance < nearest) nearest = distance;
+        if (distance < nearest) {
+            nearest = distance;
+        }
     }
     return nearest;
 }
@@ -253,18 +291,30 @@ bool scene_segments_cross(Point a, Point b, Point c, Point d) noexcept {
     const double d2 = turn(c, d, b);
     const double d3 = turn(a, b, c);
     const double d4 = turn(a, b, d);
-    if (opposite_signs(d1, d2) && opposite_signs(d3, d4)) return true;
+    if (opposite_signs(d1, d2) && opposite_signs(d3, d4)) {
+        return true;
+    }
     // Collinear touching: an end lies on the other segment.
-    if (d1 == 0.0 && within(a.x, c.x, d.x) && within(a.y, c.y, d.y)) return true;
-    if (d2 == 0.0 && within(b.x, c.x, d.x) && within(b.y, c.y, d.y)) return true;
-    if (d3 == 0.0 && within(c.x, a.x, b.x) && within(c.y, a.y, b.y)) return true;
-    if (d4 == 0.0 && within(d.x, a.x, b.x) && within(d.y, a.y, b.y)) return true;
+    if (d1 == 0.0 && within(a.x, c.x, d.x) && within(a.y, c.y, d.y)) {
+        return true;
+    }
+    if (d2 == 0.0 && within(b.x, c.x, d.x) && within(b.y, c.y, d.y)) {
+        return true;
+    }
+    if (d3 == 0.0 && within(c.x, a.x, b.x) && within(c.y, a.y, b.y)) {
+        return true;
+    }
+    if (d4 == 0.0 && within(d.x, a.x, b.x) && within(d.y, a.y, b.y)) {
+        return true;
+    }
     return false;
 }
 
 bool scene_polyline_crosses_segment(std::span<const Point> points, Point c, Point d) noexcept {
     for (std::size_t index = 1U; index < points.size(); ++index) {
-        if (scene_segments_cross(points[index - 1U], points[index], c, d)) return true;
+        if (scene_segments_cross(points[index - 1U], points[index], c, d)) {
+            return true;
+        }
     }
     return false;
 }

@@ -66,12 +66,18 @@ stxlib::Optional<ColourRole> colour_role_from_name(std::string_view name) noexce
 }
 
 bool application_colour_role_name_valid(std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_application_colour_role_name) return false;
-    if (name.front() < 'a' || name.front() > 'z') return false;
+    if (name.empty() || name.size() > maximum_application_colour_role_name) {
+        return false;
+    }
+    if (name.front() < 'a' || name.front() > 'z') {
+        return false;
+    }
     for (const char character : name) {
         const bool letter = character >= 'a' && character <= 'z';
         const bool digit = character >= '0' && character <= '9';
-        if (!letter && !digit && character != '-') return false;
+        if (!letter && !digit && character != '-') {
+            return false;
+        }
     }
     const bool built_in = colour_role_from_name(name).present();
     return !built_in;

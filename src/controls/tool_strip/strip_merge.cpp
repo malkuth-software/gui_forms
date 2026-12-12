@@ -30,11 +30,15 @@ public:
         strip.apply_items(std::move(items), true);
     }
     static ToolStripMergeHistory& history(ToolStrip& strip) {
-        if (!strip.merge_history_) strip.merge_history_ = std::make_unique<ToolStripMergeHistory>();
+        if (!strip.merge_history_) {
+            strip.merge_history_ = std::make_unique<ToolStripMergeHistory>();
+        }
         return *strip.merge_history_;
     }
     static MenuStripMergeHistory& history(MenuStrip& strip) {
-        if (!strip.merge_history_) strip.merge_history_ = std::make_unique<MenuStripMergeHistory>();
+        if (!strip.merge_history_) {
+            strip.merge_history_ = std::make_unique<MenuStripMergeHistory>();
+        }
         return *strip.merge_history_;
     }
 };
@@ -57,26 +61,36 @@ bool holds_menu(const MenuStripItemSpec&) noexcept { return true; }
 bool holds_menu(const MenuItemSpec& item) noexcept { return item.kind == MenuItemKind::submenu; }
 
 char ascii_lower(char character) noexcept {
-    if (character >= 'A' && character <= 'Z') return static_cast<char>(character - 'A' + 'a');
+    if (character >= 'A' && character <= 'Z') {
+        return static_cast<char>(character - 'A' + 'a');
+    }
     return character;
 }
 
 bool equal_ignoring_ascii_case(std::string_view left, std::string_view right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < left.size(); ++index) {
-        if (ascii_lower(left[index]) != ascii_lower(right[index])) return false;
+        if (ascii_lower(left[index]) != ascii_lower(right[index])) {
+            return false;
+        }
     }
     return true;
 }
 
 // The text an item shows: its own, else its command's.
 std::string_view displayed_text(const ToolStripItemSpec& item) noexcept {
-    if (!item.text.empty() || !item.command) return item.text;
+    if (!item.text.empty() || !item.command) {
+        return item.text;
+    }
     return (*item.command).state().text;
 }
 std::string_view displayed_text(const MenuStripItemSpec& item) noexcept { return item.text; }
 std::string_view displayed_text(const MenuItemSpec& item) noexcept {
-    if (!item.text.empty() || !item.command) return item.text;
+    if (!item.text.empty() || !item.command) {
+        return item.text;
+    }
     return (*item.command).state().text;
 }
 
@@ -86,10 +100,14 @@ template <typename Item>
 std::optional<std::size_t> find_match(const Item& source, const std::vector<Item>& target) {
     const std::string_view wanted = displayed_text(source);
     for (std::size_t index = 0U; index < target.size(); ++index) {
-        if (equal_ignoring_ascii_case(displayed_text(target[index]), wanted)) return index;
+        if (equal_ignoring_ascii_case(displayed_text(target[index]), wanted)) {
+            return index;
+        }
     }
     const std::size_t* const position = source.merge_index.value();
-    if (position != nullptr && *position < target.size()) return *position;
+    if (position != nullptr && *position < target.size()) {
+        return *position;
+    }
     return std::nullopt;
 }
 
@@ -167,25 +185,33 @@ bool merge_item(const CollectionPair<Item>& pair, std::size_t position, std::vec
         return true;
     case MergeAction::insert: {
         const std::size_t* const index = item.merge_index.value();
-        if (index == nullptr) return false;
+        if (index == nullptr) {
+            return false;
+        }
         move_item(pair, position, std::min(*index, target.size()), steps);
         return true;
     }
     case MergeAction::replace: {
         const std::optional<std::size_t> match = find_match(item, target);
-        if (!match) return false;
+        if (!match) {
+            return false;
+        }
         remove_item(pair, *match, steps);
         move_item(pair, position, *match, steps);
         return true;
     }
     case MergeAction::remove: {
         const std::optional<std::size_t> match = find_match(item, target);
-        if (match) remove_item(pair, *match, steps);
+        if (match) {
+            remove_item(pair, *match, steps);
+        }
         return false;
     }
     case MergeAction::match_only: {
         const std::optional<std::size_t> match = find_match(item, target);
-        if (!match || !holds_menu(item) || menu_of(item).empty() || !holds_menu(target[*match])) return false;
+        if (!match || !holds_menu(item) || menu_of(item).empty() || !holds_menu(target[*match])) {
+            return false;
+        }
         CollectionPair<MenuItemSpec> inner{};
         inner.source = &menu_of(item);
         inner.source_path = extended(pair.source_path, item.stable_id);
@@ -204,7 +230,9 @@ void merge_collection(const CollectionPair<Item>& pair, std::vector<MergeStep<To
     std::size_t position = 0U;
     while (position < (*pair.source).size()) {
         const bool moved = merge_item<Top, Item>(pair, position, steps);
-        if (!moved) ++position;
+        if (!moved) {
+            ++position;
+        }
     }
 }
 
@@ -213,7 +241,9 @@ void merge_collection(const CollectionPair<Item>& pair, std::vector<MergeStep<To
 template <typename Item>
 std::optional<std::size_t> index_of_id(const std::vector<Item>& items, std::string_view item_id) {
     for (std::size_t index = 0U; index < items.size(); ++index) {
-        if (items[index].stable_id == item_id) return index;
+        if (items[index].stable_id == item_id) {
+            return index;
+        }
     }
     return std::nullopt;
 }
@@ -222,11 +252,15 @@ std::optional<std::size_t> index_of_id(const std::vector<Item>& items, std::stri
 template <typename Top>
 std::vector<MenuItemSpec>* find_menu(std::vector<Top>& tops, const std::vector<std::string>& path) {
     const std::optional<std::size_t> top = index_of_id(tops, path.front());
-    if (!top || !holds_menu(tops[*top])) return nullptr;
+    if (!top || !holds_menu(tops[*top])) {
+        return nullptr;
+    }
     std::vector<MenuItemSpec>* menu = &menu_of(tops[*top]);
     for (std::size_t depth = 1U; depth < path.size(); ++depth) {
         const std::optional<std::size_t> child = index_of_id(*menu, path[depth]);
-        if (!child || !holds_menu((*menu)[*child])) return nullptr;
+        if (!child || !holds_menu((*menu)[*child])) {
+            return nullptr;
+        }
         menu = &menu_of((*menu)[*child]);
     }
     return menu;
@@ -243,12 +277,18 @@ void insert_clamped(std::vector<Item>& items, std::size_t index, Item item) {
 template <typename Item>
 void undo_move(std::vector<Item>* target, std::vector<Item>* source, std::string_view item_id,
                std::size_t source_index) {
-    if (target == nullptr) return;
+    if (target == nullptr) {
+        return;
+    }
     const std::optional<std::size_t> index = index_of_id(*target, item_id);
-    if (!index) return;
+    if (!index) {
+        return;
+    }
     Item returning = std::move((*target)[*index]);
     (*target).erase((*target).begin() + static_cast<std::ptrdiff_t>(*index));
-    if (source != nullptr) insert_clamped(*source, source_index, std::move(returning));
+    if (source != nullptr) {
+        insert_clamped(*source, source_index, std::move(returning));
+    }
 }
 
 // Undoes one step on the strips' item copies; `source` is null when the
@@ -257,11 +297,15 @@ template <typename Top>
 void undo_step(const MergeStep<Top>& step, std::vector<Top>& target, std::vector<Top>* source) {
     if (step.kind == MergeStepKind::removed) {
         if (step.target_path.empty()) {
-            if (step.removed_top) insert_clamped(target, step.target_index, *step.removed_top);
+            if (step.removed_top) {
+                insert_clamped(target, step.target_index, *step.removed_top);
+            }
             return;
         }
         std::vector<MenuItemSpec>* menu = find_menu(target, step.target_path);
-        if (menu != nullptr && step.removed_item) insert_clamped(*menu, step.target_index, *step.removed_item);
+        if (menu != nullptr && step.removed_item) {
+            insert_clamped(*menu, step.target_index, *step.removed_item);
+        }
         return;
     }
     if (step.target_path.empty()) {
@@ -281,7 +325,9 @@ std::vector<ToolStripItemSpec> current_items(const ToolStrip& strip) {
     const BorrowedSpan<ToolStripItemSpec> shown = strip.items();
     std::vector<ToolStripItemSpec> items(shown.begin(), shown.end());
     for (ToolStripItemSpec& item : items) {
-        if (item.command || !item.check_on_click) continue;
+        if (item.command || !item.check_on_click) {
+            continue;
+        }
         item.checked = strip.item_checked(item.stable_id);
     }
     return items;
@@ -298,7 +344,9 @@ template <typename Strip, typename Top>
 void apply_both(Strip& target, std::vector<Top> target_items, Strip* source, std::vector<Top> source_items) {
     std::vector<Top> target_before = current_items(target);
     StripMergeAccess::apply(target, std::move(target_items));
-    if (source == nullptr) return;
+    if (source == nullptr) {
+        return;
+    }
     try {
         StripMergeAccess::apply(*source, std::move(source_items));
     } catch (...) {
@@ -309,17 +357,23 @@ void apply_both(Strip& target, std::vector<Top> target_items, Strip* source, std
 
 template <typename Strip, typename Top>
 bool merge(Strip& source, Strip& target) {
-    if (&source == &target) throw std::invalid_argument("a strip cannot merge into itself");
+    if (&source == &target) {
+        throw std::invalid_argument("a strip cannot merge into itself");
+    }
     StripMerge<Top> record{};
     record.source = source.shared_from_this();
-    if (!source.allow_merge.read() || !target.allow_merge.read()) return false;
+    if (!source.allow_merge.read() || !target.allow_merge.read()) {
+        return false;
+    }
     std::vector<Top> source_items = current_items(source);
     std::vector<Top> target_items = current_items(target);
     CollectionPair<Top> pair{};
     pair.source = &source_items;
     pair.target = &target_items;
     merge_collection<Top, Top>(pair, record.steps);
-    if (record.steps.empty()) return false;
+    if (record.steps.empty()) {
+        return false;
+    }
     try {
         apply_both(target, std::move(target_items), &source, std::move(source_items));
     } catch (const std::invalid_argument&) {
@@ -340,7 +394,9 @@ void revert_newest(Strip& target, History& history) {
     Strip* source = source_control ? static_cast<Strip*>(source_control.get()) : nullptr;
     std::vector<Top> target_items = current_items(target);
     std::vector<Top> source_items{};
-    if (source != nullptr) source_items = current_items(*source);
+    if (source != nullptr) {
+        source_items = current_items(*source);
+    }
     std::vector<Top>* source_copy = source == nullptr ? nullptr : &source_items;
     for (std::size_t remaining = record.steps.size(); remaining > 0U; --remaining) {
         undo_step(record.steps[remaining - 1U], target_items, source_copy);
@@ -352,8 +408,12 @@ void revert_newest(Strip& target, History& history) {
 template <typename Strip, typename Top, typename History>
 bool revert_all(Strip& target) {
     History& history = StripMergeAccess::history(target);
-    if (history.merges.empty()) return false;
-    while (!history.merges.empty()) revert_newest<Strip, Top, History>(target, history);
+    if (history.merges.empty()) {
+        return false;
+    }
+    while (!history.merges.empty()) {
+        revert_newest<Strip, Top, History>(target, history);
+    }
     return true;
 }
 
@@ -374,7 +434,9 @@ bool revert_source(Strip& target, Strip& source) {
     while (history.merges.size() > *newest) revert_newest<Strip, Top, History>(target, history);
     for (const std::weak_ptr<Control>& weak_source : later) {
         const std::shared_ptr<Control> again = weak_source.lock();
-        if (!again) continue;
+        if (!again) {
+            continue;
+        }
         const bool merged = merge<Strip, Top>(static_cast<Strip&>(*again), target);
         static_cast<void>(merged);
     }

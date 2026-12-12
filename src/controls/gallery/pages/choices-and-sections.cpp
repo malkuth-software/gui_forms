@@ -128,7 +128,9 @@ private:
         const bool deploy = (*document_.gallery_choices_switches_auto_deploy).checked.read();
         const bool notify = (*document_.gallery_choices_switches_notify).checked.read();
         std::string report = deploy ? "Automatic deployment is on" : "Automatic deployment is off";
-        if (notify) report += " · reviewers are notified";
+        if (notify) {
+            report += " · reviewers are notified";
+        }
         (*document_.gallery_choices_switches_status).text = report;
     }
 

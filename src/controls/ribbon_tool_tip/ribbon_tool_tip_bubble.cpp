@@ -26,7 +26,9 @@ constexpr double rule_gap = 5.0;
 constexpr double minimum_text_width = 80.0;
 
 double text_width(const Control& measurer, std::string_view text, FontSpec font) {
-    if (text.empty()) return 0.0;
+    if (text.empty()) {
+        return 0.0;
+    }
     const double result = measurer.measure_text_extent_utf8(text, font).logical_size.width;
     return result;
 }
@@ -49,16 +51,22 @@ double wrap_text(const Control& measurer, std::string_view text, FontSpec font, 
     std::size_t paragraph_start = 0U;
     while (paragraph_start <= text.size()) {
         std::size_t paragraph_end = text.find('\n', paragraph_start);
-        if (paragraph_end == std::string_view::npos) paragraph_end = text.size();
+        if (paragraph_end == std::string_view::npos) {
+            paragraph_end = text.size();
+        }
         const std::string_view paragraph = text.substr(paragraph_start, paragraph_end - paragraph_start);
         std::string current;
         std::size_t word_start = 0U;
         while (word_start < paragraph.size()) {
             std::size_t word_end = paragraph.find(' ', word_start);
-            if (word_end == std::string_view::npos) word_end = paragraph.size();
+            if (word_end == std::string_view::npos) {
+                word_end = paragraph.size();
+            }
             const std::string_view word = paragraph.substr(word_start, word_end - word_start);
             candidate.assign(current);
-            if (!candidate.empty()) candidate += ' ';
+            if (!candidate.empty()) {
+                candidate += ' ';
+            }
             candidate += word;
             if (!current.empty() && text_width(measurer, candidate, font) > width) {
                 widest = std::max(widest, text_width(measurer, current, font));
@@ -85,7 +93,9 @@ void measure_paragraphs(const Control& measurer, std::string_view text, FontSpec
     std::size_t paragraph_start = 0U;
     while (paragraph_start <= text.size()) {
         std::size_t paragraph_end = text.find('\n', paragraph_start);
-        if (paragraph_end == std::string_view::npos) paragraph_end = text.size();
+        if (paragraph_end == std::string_view::npos) {
+            paragraph_end = text.size();
+        }
         const double width = text_width(measurer, text.substr(paragraph_start, paragraph_end - paragraph_start), font);
         total += width;
         widest = std::max(widest, width);
@@ -124,7 +134,9 @@ RibbonToolTipLayout layout_ribbon_tool_tip(const Control& measurer, const Ribbon
     if (!content.description.empty() || content.image.value != 0U) {
         y += block_gap * scale;
         const double description_left = text_left + image_offset;
-        if (content.image.value != 0U) result.image = {text_left, y, image_side * scale, image_side * scale};
+        if (content.image.value != 0U) {
+            result.image = {text_left, y, image_side * scale, image_side * scale};
+        }
         double bottom = y;
         double widest = 0.0;
         if (!content.description.empty()) {
@@ -164,8 +176,12 @@ RibbonToolTipLayout layout_ribbon_tool_tip(const Control& measurer, const Ribbon
     if (!result.shortcut.empty()) {
         result.shortcut.width = std::max(0.0, std::min(result.shortcut.width, text_left + text_block - result.shortcut.x));
     }
-    for (RibbonToolTipLine& line : result.description) line.bounds.width = text_block - image_offset;
-    for (RibbonToolTipLine& line : result.disabled_reason) line.bounds.width = text_block;
+    for (RibbonToolTipLine& line : result.description) {
+        line.bounds.width = text_block - image_offset;
+    }
+    for (RibbonToolTipLine& line : result.disabled_reason) {
+        line.bounds.width = text_block;
+    }
     result.face = {0.0, 0.0, width, y};
     result.shadow = result.face;
     if (!content.help_line.empty()) {
@@ -196,7 +212,9 @@ RibbonToolTipLayout fit_ribbon_tool_tip(const Control& measurer, const RibbonToo
     const std::size_t wrapped = chosen.description.size() + chosen.disabled_reason.size();
     input.chrome = {chrome.width, std::max(0.0, chosen.size.height - static_cast<double>(wrapped) * input.line_height)};
     const detail::ToolTipWrapCandidates candidates = detail::tool_tip_wrap_candidates(input);
-    if (candidates.count == 1U && input.widest_width <= range.one_line) return chosen;
+    if (candidates.count == 1U && input.widest_width <= range.one_line) {
+        return chosen;
+    }
     double chosen_error = std::numeric_limits<double>::infinity();
     for (std::size_t index = 0U; index < candidates.count; ++index) {
         RibbonToolTipLayout candidate = layout_ribbon_tool_tip(measurer, content, candidates.widths[index]);
@@ -287,7 +305,9 @@ SemanticDescriptor RibbonToolTipBubble::semantic_descriptor() const {
     descriptor.name = content_.title;
     descriptor.description = content_.description;
     if (!content_.disabled_reason.empty()) {
-        if (!descriptor.description.empty()) descriptor.description += ' ';
+        if (!descriptor.description.empty()) {
+            descriptor.description += ' ';
+        }
         descriptor.description += content_.disabled_reason;
     }
     descriptor.exposed = true;

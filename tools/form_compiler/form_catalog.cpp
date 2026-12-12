@@ -31,13 +31,19 @@ namespace {
 
 // Whether `name` is a registered type name: lower-case words joined by '_'.
 bool registered_spelling(std::string_view name) {
-    if (name.empty() || name.back() == '_') return false;
+    if (name.empty() || name.back() == '_') {
+        return false;
+    }
     const bool leading_letter = name.front() >= 'a' && name.front() <= 'z';
-    if (!leading_letter) return false;
+    if (!leading_letter) {
+        return false;
+    }
     for (const char character : name) {
         const bool lower = character >= 'a' && character <= 'z';
         const bool digit = character >= '0' && character <= '9';
-        if (!lower && !digit && character != '_') return false;
+        if (!lower && !digit && character != '_') {
+            return false;
+        }
     }
     return true;
 }
@@ -67,11 +73,17 @@ void add_application_type(form_language::FormSchema& schema, std::string_view de
     if (!form_language::form_qualified_name(cpp_type)) {
         throw std::invalid_argument("application type: the C++ class must be ::-separated identifiers");
     }
-    if (header.empty()) throw std::invalid_argument("application type: the header is empty");
+    if (header.empty()) {
+        throw std::invalid_argument("application type: the header is empty");
+    }
     const form_language::FormSchemaType* base_type = nullptr;
     for (const form_language::FormSchemaType& type : schema.types) {
-        if (type.name == name) throw std::invalid_argument("application type: the schema already has the name");
-        if (type.name == base) base_type = &type;
+        if (type.name == name) {
+            throw std::invalid_argument("application type: the schema already has the name");
+        }
+        if (type.name == base) {
+            base_type = &type;
+        }
     }
     if (base_type == nullptr || base == form_language::form_root_type_name) {
         throw std::invalid_argument("application type: the base type is not in the schema");
@@ -101,16 +113,24 @@ bool add_composite_type(form_language::FormSchema& schema, std::string_view desc
     const std::string path(description.substr(0U, class_comma));
     const std::string_view cpp_type = description.substr(class_comma + 1U, header_comma - class_comma - 1U);
     const std::string_view header = description.substr(header_comma + 1U);
-    if (path.empty()) throw std::invalid_argument("composite type: the document is empty");
+    if (path.empty()) {
+        throw std::invalid_argument("composite type: the document is empty");
+    }
     if (!form_language::form_qualified_name(cpp_type)) {
         throw std::invalid_argument("composite type: the C++ class must be ::-separated identifiers");
     }
-    if (header.empty()) throw std::invalid_argument("composite type: the header is empty");
+    if (header.empty()) {
+        throw std::invalid_argument("composite type: the header is empty");
+    }
     std::ifstream stream(path, std::ios::binary);
-    if (!stream) throw std::invalid_argument("composite type: the document cannot be read: " + path);
+    if (!stream) {
+        throw std::invalid_argument("composite type: the document cannot be read: " + path);
+    }
     std::ostringstream contents{};
     contents << stream.rdbuf();
-    if (stream.bad()) throw std::invalid_argument("composite type: the document cannot be read: " + path);
+    if (stream.bad()) {
+        throw std::invalid_argument("composite type: the document cannot be read: " + path);
+    }
     const std::string text = contents.str();
 
     // Compiled against the schema so far, as the control mode compiles it.
@@ -121,11 +141,15 @@ bool add_composite_type(form_language::FormSchema& schema, std::string_view desc
     control_language::ControlModel model{};
     const control_language::ControlModelOutcome read =
         control_language::read_control_model(source, syntax, schema, model, diagnostics);
-    if (read != control_language::ControlModelOutcome::model_built) return false;
+    if (read != control_language::ControlModelOutcome::model_built) {
+        return false;
+    }
     form_language::FormSchema compiled_against = schema;
     const std::shared_ptr<const CompositeDefinition> definition = control_language::compile_composite_definition(
         source, syntax, model, std::move(compiled_against), diagnostics);
-    if (definition == nullptr) return false;
+    if (definition == nullptr) {
+        return false;
+    }
     for (const form_language::FormSchemaType& type : schema.types) {
         if (type.name == (*definition).registered) {
             throw std::invalid_argument("composite type: the schema already has the name " + type.name);

@@ -29,7 +29,9 @@ constexpr double adjacency_tolerance = 0.5;
 constexpr double semantic_step = 10.0;
 
 void require_extent(double extent, const char* message) {
-    if (!std::isfinite(extent) || extent < 0.0) throw std::invalid_argument(message);
+    if (!std::isfinite(extent) || extent < 0.0) {
+        throw std::invalid_argument(message);
+    }
 }
 
 bool touches(double left, double right) noexcept {
@@ -85,7 +87,9 @@ void Splitter::plan_drag(DragPlan& plan) {
 }
 
 void Splitter::preview_drag(const DragTrackerFrame& frame) {
-    if (frame.hit != DragHit::value) return;
+    if (frame.hit != DragHit::value) {
+        return;
+    }
     const Control::Ptr resized = drag_target_.lock();
     if (!resized || !(*resized).is_alive()) {
         // The target went away during the drag: the model changed.
@@ -93,24 +97,36 @@ void Splitter::preview_drag(const DragTrackerFrame& frame) {
         return;
     }
     SplitterMoveEvent move{pointer_in_parent(frame.pointer), frame.value};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), splitter_moving_, move)) return;
-    if (!is_alive()) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), splitter_moving_, move)) {
+        return;
+    }
+    if (!is_alive()) {
+        return;
+    }
     apply(*resized, clamped(move.split_position, *resized));
     previewed_ = true;
 }
 
 void Splitter::announce_drag(DragAnnouncementRequest& request) {
     const DragTrackerFrame& frame = request.frame;
-    if (frame.hit != DragHit::value && frame.end == DragEnd::none) return;
+    if (frame.hit != DragHit::value && frame.end == DragEnd::none) {
+        return;
+    }
     const bool committed = frame.end == DragEnd::free;
     const bool running = frame.end == DragEnd::none;
     const double shown = committed || running ? frame.value : drag_start_extent_;
     const char* suffix = "";
-    if (committed) suffix = ", done";
-    if (!committed && !running) suffix = ", restored";
+    if (committed) {
+        suffix = ", done";
+    }
+    if (!committed && !running) {
+        suffix = ", restored";
+    }
     const std::int32_t written = std::snprintf(announcement_text_.data(), announcement_text_.size(), "Split position %.0f%s",
                                       shown, suffix);
-    if (written <= 0) return;
+    if (written <= 0) {
+        return;
+    }
     const std::size_t length = std::min(static_cast<std::size_t>(written), announcement_text_.size() - 1U);
     request.text = std::string_view(announcement_text_.data(), length);
 }
@@ -122,14 +138,18 @@ void Splitter::finish_drag(const DragTrackerFrame& frame) {
     previewed_ = false;
     drag_target_.reset();
     invalidate_states();
-    if (!resized || !(*resized).is_alive()) return;
+    if (!resized || !(*resized).is_alive()) {
+        return;
+    }
     if (frame.end == DragEnd::free && frame.hit == DragHit::value) {
         const SplitterMoveEvent move{pointer_in_parent(frame.pointer), frame.value};
         apply(*resized, move.split_position);
         gui_forms::detail::call_out_last(splitter_moved_, move);
         return;
     }
-    if (previewed) apply(*resized, drag_start_extent_);
+    if (previewed) {
+        apply(*resized, drag_start_extent_);
+    }
 }
 
 Point Splitter::pointer_in_parent(Point window_point) const {
@@ -170,12 +190,18 @@ double Splitter::extent_of(const Control& control) const noexcept {
 // the splitter's near side.
 Control::Ptr Splitter::target() const {
     const DockStyle edge = dock.read();
-    if (edge == DockStyle::none || edge == DockStyle::fill) return nullptr;
+    if (edge == DockStyle::none || edge == DockStyle::fill) {
+        return nullptr;
+    }
     const Control::Ptr owner = parent();
-    if (!owner) return nullptr;
+    if (!owner) {
+        return nullptr;
+    }
     const Rect own = committed_arranged_bounds();
     for (const Control::Ptr& sibling : (*owner).children()) {
-        if (!sibling || sibling.get() == this || !(*sibling).visible.read() || (*sibling).dock.read() != edge) continue;
+        if (!sibling || sibling.get() == this || !(*sibling).visible.read() || (*sibling).dock.read() != edge) {
+            continue;
+        }
         const Rect bounds = (*sibling).committed_arranged_bounds();
         bool adjacent = false;
         switch (edge) {
@@ -190,7 +216,9 @@ Control::Ptr Splitter::target() const {
             // returned above, and any other value is no edge either.
             break;
         }
-        if (adjacent) return sibling;
+        if (adjacent) {
+            return sibling;
+        }
     }
     return nullptr;
 }
@@ -210,11 +238,15 @@ Splitter::SplitLimits Splitter::limits(const Control& target) const {
     double shared = horizontal_axis() ? client.width - padding.left - padding.right
                                       : client.height - padding.top - padding.bottom;
     for (const Control::Ptr& sibling : (*owner).children()) {
-        if (!sibling || sibling.get() == &target || !(*sibling).visible.read()) continue;
+        if (!sibling || sibling.get() == &target || !(*sibling).visible.read()) {
+            continue;
+        }
         const DockStyle edge = (*sibling).dock.read();
         const bool same_axis = horizontal_axis() ? (edge == DockStyle::left || edge == DockStyle::right)
                                                  : (edge == DockStyle::top || edge == DockStyle::bottom);
-        if (same_axis) shared -= extent_of(*sibling);
+        if (same_axis) {
+            shared -= extent_of(*sibling);
+        }
     }
     result.maximum = std::max(result.minimum, shared - min_extra.read());
     return result;
@@ -228,7 +260,9 @@ double Splitter::clamped(double extent, const Control& target) const {
 
 stxlib::Optional<double> Splitter::split_position() const {
     const Control::Ptr resized = target();
-    if (!resized) return stxlib::Optional<double>::none();
+    if (!resized) {
+        return stxlib::Optional<double>::none();
+    }
     const stxlib::Optional<double> result = stxlib::Optional<double>::of(extent_of(*resized));
     return result;
 }
@@ -245,9 +279,13 @@ void Splitter::apply(Control& resized, double extent) {
 
 void Splitter::set_split_position(double extent) {
     require_mutable();
-    if (!std::isfinite(extent)) throw std::invalid_argument("Splitter split position must be finite");
+    if (!std::isfinite(extent)) {
+        throw std::invalid_argument("Splitter split position must be finite");
+    }
     const Control::Ptr resized = target();
-    if (!resized) return;
+    if (!resized) {
+        return;
+    }
     apply(*resized, clamped(extent, *resized));
 }
 
@@ -261,7 +299,9 @@ Size Splitter::measure(Size) {
 // and no hot face.
 void Splitter::set_hot_from_pointer(bool inside) {
     const bool hot = inside && enabled.read() && target() != nullptr;
-    if (hot) cursor = stxlib::Optional<CursorKind>::of(horizontal_axis() ? CursorKind::resize_horizontal : CursorKind::resize_vertical);
+    if (hot) {
+        cursor = stxlib::Optional<CursorKind>::of(horizontal_axis() ? CursorKind::resize_horizontal : CursorKind::resize_vertical);
+    }
     if (hot_ != hot) {
         hot_ = hot;
         invalidate_states();
@@ -286,10 +326,14 @@ void Splitter::on_mouse_down(MouseEventArgs& arguments) {
         start.threshold = 0.0;
         const PointerEvent press = pointer_event_of(arguments);
         const DragStartResult result = drag_.press(press, start);
-        if (result == DragStartResult::started) arguments.handled = true;
+        if (result == DragStartResult::started) {
+            arguments.handled = true;
+        }
     }
     // A moved handler may dispose the splitter.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -297,27 +341,37 @@ void Splitter::on_mouse_move(MouseEventArgs& arguments) {
     set_hot_from_pointer(true);
     drag_pointer(arguments);
     // A moved handler may dispose the splitter.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
 void Splitter::on_mouse_up(MouseEventArgs& arguments) {
     drag_pointer(arguments);
     // A moved handler may dispose the splitter.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
 // A running drag takes the moves and the release.
 void Splitter::drag_pointer(MouseEventArgs& arguments) {
-    if (!dragging_) return;
+    if (!dragging_) {
+        return;
+    }
     const PointerEvent event = pointer_event_of(arguments);
-    if (drag_.pointer(event)) arguments.handled = true;
+    if (drag_.pointer(event)) {
+        arguments.handled = true;
+    }
 }
 
 bool Splitter::prepare_drag() {
     const Control::Ptr resized = target();
-    if (!resized) return false;
+    if (!resized) {
+        return false;
+    }
     drag_target_ = resized;
     drag_start_extent_ = extent_of(*resized);
     previewed_ = false;
@@ -325,7 +379,9 @@ bool Splitter::prepare_drag() {
 }
 
 bool Splitter::begin_keyboard_drag() {
-    if (!enabled.read() || !prepare_drag()) return false;
+    if (!enabled.read() || !prepare_drag()) {
+        return false;
+    }
     const DragStart start{};
     const bool started = drag_.begin_keyboard(start) == DragStartResult::started;
     return started;
@@ -333,7 +389,9 @@ bool Splitter::begin_keyboard_drag() {
 
 AnatomyStateSet Splitter::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (hot_ || dragging_) states.insert(AnatomyState::hot);
+    if (hot_ || dragging_) {
+        states.insert(AnatomyState::hot);
+    }
     if (dragging_) {
         states.insert(AnatomyState::pressed);
         states.insert(AnatomyState::captured);
@@ -379,7 +437,9 @@ SemanticDescriptor Splitter::semantic_descriptor() const {
 
 bool Splitter::on_semantic_action(SemanticAction action, std::string_view value) {
     const stxlib::Optional<double> current = split_position();
-    if (current.absent() || !enabled.read()) return false;
+    if (current.absent() || !enabled.read()) {
+        return false;
+    }
     if (action == SemanticAction::increment) {
         set_split_position(*current.value() + semantic_step);
         return true;
@@ -388,10 +448,14 @@ bool Splitter::on_semantic_action(SemanticAction action, std::string_view value)
         set_split_position(*current.value() - semantic_step);
         return true;
     }
-    if (action != SemanticAction::set_value) return false;
+    if (action != SemanticAction::set_value) {
+        return false;
+    }
     // A value that is not a number is refused.
     double requested{};
-    if (!number_text::parse_finite_decimal(value, requested)) return false;
+    if (!number_text::parse_finite_decimal(value, requested)) {
+        return false;
+    }
     try {
         set_split_position(requested);
     } catch (const std::exception&) {

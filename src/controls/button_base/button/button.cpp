@@ -174,13 +174,17 @@ AnatomyStateSet Button::anatomy_states() const {
     if (selected.read()) {
         states.insert(AnatomyState::selected);
     }
-    if (danger.read()) states.insert(danger_state);
+    if (danger.read()) {
+        states.insert(danger_state);
+    }
     return states;
 }
 
 ButtonBase::FaceLayer Button::face_layer() const noexcept {
     FaceLayer layer{};
-    if (!danger.read()) return layer;
+    if (!danger.read()) {
+        return layer;
+    }
     layer.state.set(danger_state);
     layer.level = danger_level_;
     layer.leading_mark = PartMark::warning;
@@ -213,9 +217,13 @@ void Button::update_danger_glow() {
         danger_level_ = 1.0;
         return;
     }
-    if (danger_timer_.started()) return;
+    if (danger_timer_.started()) {
+        return;
+    }
     const std::shared_ptr<Button> self = std::dynamic_pointer_cast<Button>(shared_from_this());
-    if (!self) return;
+    if (!self) {
+        return;
+    }
     danger_since_.reset();
     danger_level_ = 1.0;
     danger_timer_.start(*this, danger_glow_interval, DangerTick{self});
@@ -231,11 +239,15 @@ AnimationTickResult Button::advance_danger_glow(FrameTime now) {
         invalidate(Dirty::paint);
         return AnimationTickResult::damaged;
     }
-    if (danger_since_.absent()) danger_since_.set(now);
+    if (danger_since_.absent()) {
+        danger_since_.set(now);
+    }
     const FrameTime started = danger_since_.value_or(now);
     const FrameInterval since = std::chrono::duration_cast<FrameInterval>(now - started);
     const double level = danger_glow_level(since);
-    if (level == danger_level_) return AnimationTickResult::unchanged;
+    if (level == danger_level_) {
+        return AnimationTickResult::unchanged;
+    }
     danger_level_ = level;
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
@@ -243,7 +255,9 @@ AnimationTickResult Button::advance_danger_glow(FrameTime now) {
 
 AnimationTickResult Button::DangerTick::operator()(FrameTime now) const {
     const std::shared_ptr<Button> live = button.lock();
-    if (!live) return AnimationTickResult::unchanged;
+    if (!live) {
+        return AnimationTickResult::unchanged;
+    }
     const AnimationTickResult result = (*live).advance_danger_glow(now);
     return result;
 }
@@ -315,7 +329,9 @@ void Button::on_paint(Painter& painter, Rect) {
 
 SemanticDescriptor Button::semantic_descriptor() const {
     SemanticDescriptor descriptor = ButtonBase::semantic_descriptor();
-    if (selected.read()) descriptor.states |= SemanticState::selected;
+    if (selected.read()) {
+        descriptor.states |= SemanticState::selected;
+    }
     return descriptor;
 }
 
@@ -433,7 +449,9 @@ void Button::written(const decltype(visual_style)&) {
 
 void Button::prepare_write(const decltype(flat_border_width)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_flat_border_width(incoming)) throw std::invalid_argument("button flat border width must be finite and nonnegative");
+    if (!ic::admits_flat_border_width(incoming)) {
+        throw std::invalid_argument("button flat border width must be finite and nonnegative");
+    }
 }
 
 void Button::written(const decltype(flat_border_width)&) {

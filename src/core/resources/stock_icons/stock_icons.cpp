@@ -44,8 +44,12 @@ static_assert(static_cast<std::uint8_t>(StockIconStyle::outline) == 0U &&
 
 struct VariantBefore final {
     bool operator()(const data::VariantRecord& left, const data::VariantRecord& right) const noexcept {
-        if (left.name != right.name) return left.name < right.name;
-        if (left.style != right.style) return left.style < right.style;
+        if (left.name != right.name) {
+            return left.name < right.name;
+        }
+        if (left.style != right.style) {
+            return left.style < right.style;
+        }
         return left.grid < right.grid;
     }
 };
@@ -64,7 +68,9 @@ std::atomic<const LoadedSet*> loaded_set{nullptr};
 std::optional<std::size_t> name_index(std::string_view name) noexcept {
     const std::span<const std::string_view> names(data::names);
     const std::span<const std::string_view>::iterator found = std::lower_bound(names.begin(), names.end(), name);
-    if (found == names.end() || *found != name) return std::nullopt;
+    if (found == names.end() || *found != name) {
+        return std::nullopt;
+    }
     const std::size_t index = static_cast<std::size_t>(found - names.begin());
     return index;
 }
@@ -79,14 +85,18 @@ std::optional<std::size_t> variant_index(std::size_t name, StockIconStyle style,
     key.grid = static_cast<std::uint8_t>(size);
     const std::span<const data::VariantRecord>::iterator found =
         std::lower_bound(variants.begin(), variants.end(), key, VariantBefore{});
-    if (found == variants.end() || VariantBefore{}(key, *found)) return std::nullopt;
+    if (found == variants.end() || VariantBefore{}(key, *found)) {
+        return std::nullopt;
+    }
     const std::size_t index = static_cast<std::size_t>(found - variants.begin());
     return index;
 }
 
 std::optional<std::size_t> variant_index(const StockIcon& icon) noexcept {
     const std::optional<std::size_t> name = name_index(icon.name);
-    if (!name) return std::nullopt;
+    if (!name) {
+        return std::nullopt;
+    }
     return variant_index(*name, icon.style, icon.size);
 }
 
@@ -130,7 +140,9 @@ std::shared_ptr<const StockIconVectors> detail::stock_icon_vectors_from_drawing(
     std::vector<StockIconLayer> layers;
     for (const stx_svg::Draw& draw : drawing.draws()) {
         const bool filled = draw.kind == stx_svg::DrawKind::fill;
-        if (!filled && draw.kind != stx_svg::DrawKind::stroke) continue;
+        if (!filled && draw.kind != stx_svg::DrawKind::stroke) {
+            continue;
+        }
         const detail::VectorMap map = detail::vector_multiply(frame, detail::vector_map_of(drawing.maps()[draw.map]));
         const std::size_t verb_start = verbs.size();
         const std::size_t point_start = points.size();
@@ -170,7 +182,9 @@ std::shared_ptr<const StockIconVectors> detail::stock_icon_vectors_from_drawing(
         }
         layers.push_back(layer);
     }
-    if (layers.empty()) return nullptr;
+    if (layers.empty()) {
+        return nullptr;
+    }
     std::shared_ptr<const StockIconVectors> vectors =
         StockIconVectors::create(side, std::move(verbs), std::move(points), std::move(layers));
     return vectors;
@@ -186,7 +200,9 @@ std::shared_ptr<const StockIconVectors> StockIconVectors::create(double grid, st
     if (!std::isfinite(grid) || grid <= 0.0 || grid > 256.0) {
         throw std::invalid_argument("GUI.Forms stock icon grid must be finite and in (0, 256]");
     }
-    if (layers.empty()) throw std::invalid_argument("GUI.Forms stock icon needs at least one layer");
+    if (layers.empty()) {
+        throw std::invalid_argument("GUI.Forms stock icon needs at least one layer");
+    }
     std::size_t verb_start = 0U;
     std::size_t point_start = 0U;
     for (const StockIconLayer& layer : layers) {
@@ -231,19 +247,27 @@ std::span<const std::string_view> stock_icon_names() noexcept {
 }
 
 StockIconLoad load_stock_icons() {
-    if (loaded_set.load(std::memory_order_acquire) != nullptr) return StockIconLoad{};
+    if (loaded_set.load(std::memory_order_acquire) != nullptr) {
+        return StockIconLoad{};
+    }
     // The pack is unsigned char; its std::byte view is the standard's.
     const std::span<const std::byte> block = std::as_bytes(std::span<const unsigned char>(data::pack, data::pack_size));
     stx_svg::OpenError error{};
     const stx_svg::Pack pack = stx_svg::Pack::open(block, error);
-    if (!pack.valid()) return load_refused("the embedded stock icon pack does not open");
+    if (!pack.valid()) {
+        return load_refused("the embedded stock icon pack does not open");
+    }
     std::unique_ptr<LoadedSet> made(new LoadedSet());
     (*made).vectors.reserve(std::size(data::variants));
     for (const data::VariantRecord& variant : data::variants) {
-        if (variant.entry >= pack.count()) return load_refused("a stock icon variant names no drawing of the pack");
+        if (variant.entry >= pack.count()) {
+            return load_refused("a stock icon variant names no drawing of the pack");
+        }
         std::shared_ptr<const StockIconVectors> vectors =
             detail::stock_icon_vectors_from_drawing(pack.drawing(variant.entry), variant.grid);
-        if (!vectors) return load_refused("a stock icon drawing gives no vectors");
+        if (!vectors) {
+            return load_refused("a stock icon drawing gives no vectors");
+        }
         (*made).vectors.push_back(std::move(vectors));
     }
     // Two threads loading at once: the first to publish stands, and the
@@ -261,9 +285,13 @@ bool has_stock_icon(const StockIcon& icon) noexcept {
 }
 
 stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style, double logical_side) {
-    if (!std::isfinite(logical_side) || logical_side <= 0.0) return stxlib::Optional<StockIcon>::none();
+    if (!std::isfinite(logical_side) || logical_side <= 0.0) {
+        return stxlib::Optional<StockIcon>::none();
+    }
     const std::optional<std::size_t> index = name_index(name);
-    if (!index) return stxlib::Optional<StockIcon>::none();
+    if (!index) {
+        return stxlib::Optional<StockIcon>::none();
+    }
     std::optional<StockIconSize> chosen;
     double chosen_distance = 0.0;
     for (const StockIconSize size : authored_sizes) {
@@ -275,23 +303,31 @@ stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconS
             chosen_distance = distance;
         }
     }
-    if (!chosen) return stxlib::Optional<StockIcon>::none();
+    if (!chosen) {
+        return stxlib::Optional<StockIcon>::none();
+    }
     StockIcon icon{std::string(name), style, *chosen};
     return stxlib::Optional<StockIcon>::of(icon);
 }
 
 std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) noexcept {
     const LoadedSet* const set = loaded_set.load(std::memory_order_acquire);
-    if (set == nullptr) return nullptr;
+    if (set == nullptr) {
+        return nullptr;
+    }
     const std::optional<std::size_t> index = variant_index(icon);
-    if (!index) return nullptr;
+    if (!index) {
+        return nullptr;
+    }
     std::shared_ptr<const StockIconVectors> vectors = (*set).vectors[*index];
     return vectors;
 }
 
 ImageId stock_icon_image(std::string_view name, StockIconStyle style) noexcept {
     const std::optional<std::size_t> index = name_index(name);
-    if (!index) return ImageId{};
+    if (!index) {
+        return ImageId{};
+    }
     bool drawn = false;
     for (const StockIconSize size : authored_sizes) {
         if (variant_index(*index, style, size)) drawn = true;
@@ -304,7 +340,9 @@ ImageId stock_icon_image(std::string_view name, StockIconStyle style) noexcept {
 
 ImageId stock_icon_image(const StockIcon& icon) noexcept {
     const std::optional<std::size_t> index = name_index(icon.name);
-    if (!index || !variant_index(*index, icon.style, icon.size)) return ImageId{};
+    if (!index || !variant_index(*index, icon.style, icon.size)) {
+        return ImageId{};
+    }
     const std::uint64_t value = stock_icon_tag | (static_cast<std::uint64_t>(icon.size) << 24U) |
                                 (static_cast<std::uint64_t>(icon.style) << 16U) |
                                 static_cast<std::uint64_t>(*index);
@@ -316,19 +354,27 @@ bool is_stock_icon_image(ImageId image) noexcept {
 }
 
 stxlib::Optional<StockIconImage> stock_icon_image_parts(ImageId image) noexcept {
-    if ((image.value & stock_icon_tag) == 0U) return stxlib::Optional<StockIconImage>::none();
-    if ((image.value & ~(stock_icon_tag | stock_icon_payload_mask)) != 0U) return stxlib::Optional<StockIconImage>::none();
+    if ((image.value & stock_icon_tag) == 0U) {
+        return stxlib::Optional<StockIconImage>::none();
+    }
+    if ((image.value & ~(stock_icon_tag | stock_icon_payload_mask)) != 0U) {
+        return stxlib::Optional<StockIconImage>::none();
+    }
     const std::size_t name = static_cast<std::size_t>(image.value & 0xFFFFU);
     const std::uint64_t style = (image.value >> 16U) & 0xFFU;
     const std::uint64_t size = (image.value >> 24U) & 0xFFU;
     const std::span<const std::string_view> names(data::names);
-    if (name >= names.size() || style > static_cast<std::uint64_t>(StockIconStyle::solid)) return stxlib::Optional<StockIconImage>::none();
+    if (name >= names.size() || style > static_cast<std::uint64_t>(StockIconStyle::solid)) {
+        return stxlib::Optional<StockIconImage>::none();
+    }
     StockIconImage parts{};
     parts.name = names[name];
     parts.style = static_cast<StockIconStyle>(style);
     if (size != 0U) {
         const bool authored = size == 16U || size == 20U || size == 24U;
-        if (!authored) return stxlib::Optional<StockIconImage>::none();
+        if (!authored) {
+            return stxlib::Optional<StockIconImage>::none();
+        }
         parts.size.set(static_cast<StockIconSize>(size));
     }
     return stxlib::Optional<StockIconImage>::of(parts);
@@ -336,10 +382,14 @@ stxlib::Optional<StockIconImage> stock_icon_image_parts(ImageId image) noexcept 
 
 stxlib::Optional<StockIcon> stock_icon_for_image(ImageId image, double logical_side) {
     const stxlib::Optional<StockIconImage> parts = stock_icon_image_parts(image);
-    if (parts.absent()) return stxlib::Optional<StockIcon>::none();
+    if (parts.absent()) {
+        return stxlib::Optional<StockIcon>::none();
+    }
     if (((*parts.value())).size.present()) {
         StockIcon fixed{std::string(((*parts.value())).name), ((*parts.value())).style, (*((*parts.value())).size.value())};
-        if (!has_stock_icon(fixed)) return stxlib::Optional<StockIcon>::none();
+        if (!has_stock_icon(fixed)) {
+            return stxlib::Optional<StockIcon>::none();
+        }
         return stxlib::Optional<StockIcon>::of(fixed);
     }
     return nearest_stock_icon(((*parts.value())).name, ((*parts.value())).style, logical_side);

@@ -37,7 +37,9 @@ bool valid_stroke_style(const StrokeStyle& style) noexcept {
     double total = 0.0;
     for (std::size_t index = 0U; index < style.dash_count; ++index) {
         const double interval = style.dashes[index];
-        if (!std::isfinite(interval) || interval < 0.0) return false;
+        if (!std::isfinite(interval) || interval < 0.0) {
+            return false;
+        }
         total = total + interval;
     }
     const bool solid = style.dash_count == 0U;
@@ -52,7 +54,9 @@ bool valid_marker_style(const MarkerStyle& style) noexcept {
 
 std::size_t marker_outline(MarkerShape shape, Point center, double size,
                            std::array<Point, maximum_marker_vertices>& vertices) noexcept {
-    if (!std::isfinite(size) || size <= 0.0) return 0U;
+    if (!std::isfinite(size) || size <= 0.0) {
+        return 0U;
+    }
     const double half = size * 0.5;
     const double left = center.x - half;
     const double right = center.x + half;
@@ -89,7 +93,9 @@ std::size_t marker_outline(MarkerShape shape, Point center, double size,
 
 std::size_t marker_lines(MarkerShape shape, Point center, double size,
                          std::array<PaintSegment, maximum_marker_lines>& lines) noexcept {
-    if (!std::isfinite(size) || size <= 0.0) return 0U;
+    if (!std::isfinite(size) || size <= 0.0) {
+        return 0U;
+    }
     const double half = size * 0.5;
     switch (shape) {
     case MarkerShape::plus:
@@ -124,7 +130,9 @@ std::size_t marker_lines(MarkerShape shape, Point center, double size,
 }
 
 bool hatch_square_marked(HatchStyle style, std::uint32_t column, std::uint32_t row) noexcept {
-    if (column >= hatch_cell_squares || row >= hatch_cell_squares) return false;
+    if (column >= hatch_cell_squares || row >= hatch_cell_squares) {
+        return false;
+    }
     constexpr std::uint32_t line = 3U;
     const std::uint32_t last = hatch_cell_squares - 1U;
     const bool horizontal = row == line;
@@ -185,7 +193,9 @@ GridLevel select_grid_level(double world_spacing, double zoom, GridLevelBand ban
         spacing = spacing / grid_level_ratio;
         level = level - 1;
     }
-    if (spacing < band.minimum_spacing || spacing >= band.maximum_spacing) return fallback;
+    if (spacing < band.minimum_spacing || spacing >= band.maximum_spacing) {
+        return fallback;
+    }
     GridLevel result{};
     result.level = level;
     result.minor_spacing = spacing;
@@ -222,7 +232,9 @@ GridLineRange grid_line_range(double low, double high, double origin, double spa
     GridLineRange range{};
     const double first = std::ceil((low - half_width - origin) / spacing);
     const double last = std::floor((high + half_width - origin) / spacing);
-    if (!std::isfinite(first) || !std::isfinite(last) || last < first) return range;
+    if (!std::isfinite(first) || !std::isfinite(last) || last < first) {
+        return range;
+    }
     const double span = last - first + 1.0;
     // Indices beyond 2^62 would not convert exactly (or at all).
     constexpr double index_bound = 4611686018427387904.0;
@@ -237,7 +249,9 @@ GridLineRange grid_line_range(double low, double high, double origin, double spa
 }
 
 bool grid_line_is_major(std::int64_t index, std::uint32_t major_every) noexcept {
-    if (major_every <= 1U) return true;
+    if (major_every <= 1U) {
+        return true;
+    }
     const std::int64_t every = static_cast<std::int64_t>(major_every);
     const std::int64_t remainder = index % every;
     return remainder == 0;

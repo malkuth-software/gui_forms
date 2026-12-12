@@ -13,7 +13,9 @@ static gui_forms::detail::BundledFontLocation bundle_font_location() {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     const char* override_path = std::getenv("GUI_FORMS_FONT_DIR");
-    if (override_path != nullptr) candidates[0].directory = override_path;
+    if (override_path != nullptr) {
+        candidates[0].directory = override_path;
+    }
 #endif
     candidates[1].source = gui_forms::BundledFontSource::source_tree;
     candidates[1].directory = gui_forms::detail::development_source_font_directory();

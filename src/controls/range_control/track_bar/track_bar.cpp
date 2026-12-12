@@ -131,7 +131,9 @@ Rect TrackBar::fill_bounds() const noexcept {
     if (orientation.read() == Orientation::horizontal) {
         // From the minimum's end: the right of a mirrored bar.
         const double width = filled.width * normalized_value();
-        if (mirrored_axis()) filled.x += filled.width - width;
+        if (mirrored_axis()) {
+            filled.x += filled.width - width;
+        }
         filled.width = width;
     } else {
         const double height = filled.height * normalized_value();
@@ -151,7 +153,9 @@ Rect TrackBar::thumb_bounds() const noexcept {
     } else if (visual_style.read() == TrackBarVisualStyle::filled) {
         thumb_side = 12.0;
     }
-    if (thumb_extent.read() > 0.0) thumb_side = thumb_extent.read();
+    if (thumb_extent.read() > 0.0) {
+        thumb_side = thumb_extent.read();
+    }
     if (orientation.read() == Orientation::horizontal) {
         const double along = mirrored_axis() ? 1.0 - ratio : ratio;
         const Rect thumb{span.x + along * span.width - thumb_side * 0.5,
@@ -314,7 +318,9 @@ void TrackBar::on_paint(Painter& painter, Rect) {
 double TrackBar::value_from_window_point(Point point, double previous) const noexcept {
     // A disposed track bar is hit by nothing: the value stays.
     const stxlib::Optional<Point> mapped = hit_point_from_window(point);
-    if (mapped.absent()) return previous;
+    if (mapped.absent()) {
+        return previous;
+    }
     const Point local = (*mapped.value());
     const Rect own = client_rectangle();
     double ratio = 0.0;
@@ -377,22 +383,29 @@ void TrackBar::on_mouse_up(MouseEventArgs& arguments) {
 // plain move does not set the value (A-gf-controls-11-F3).
 void TrackBar::on_mouse_capture_changed() {
     RangeControl::on_mouse_capture_changed();
-    if (!tracking_) return;
+    if (!tracking_) {
+        return;
+    }
     tracking_ = false;
     invalidate_states();
 }
 
 void TrackBar::on_key_down(KeyEventArgs& arguments) {
     RangeControl::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     double next = value.read();
     RangeAction action = RangeAction::thumb_position;
     bool recognized = true;
     // Left and Right move the thumb that way: on a mirrored bar Left
     // increments.
     std::uint32_t key = arguments.physical_key;
-    if (mirrored_axis() && key == PhysicalKey::left) key = PhysicalKey::right;
-    else if (mirrored_axis() && key == PhysicalKey::right) key = PhysicalKey::left;
+    if (mirrored_axis() && key == PhysicalKey::left) {
+        key = PhysicalKey::right;
+    } else if (mirrored_axis() && key == PhysicalKey::right) {
+        key = PhysicalKey::left;
+    }
     switch (key) {
     case PhysicalKey::left:
     case PhysicalKey::down:
@@ -433,7 +446,9 @@ void TrackBar::on_key_down(KeyEventArgs& arguments) {
 void TrackBar::on_focus_changed(bool focused) {
     Dirty changed = Dirty::semantics;
     if (!focused) {
-        if (tracking_) changed |= Dirty::paint;
+        if (tracking_) {
+            changed |= Dirty::paint;
+        }
         tracking_ = false;
     }
     invalidate(changed);
@@ -472,7 +487,9 @@ bool TrackBar::on_semantic_action(SemanticAction action, std::string_view value_
     }
     if (action == SemanticAction::set_value) {
         double parsed{};
-        if (!number_text::parse_finite_decimal(value_text, parsed)) return false;
+        if (!number_text::parse_finite_decimal(value_text, parsed)) {
+            return false;
+        }
         // A refusal by a bound value's validation fails the client's request.
         try {
             return set_value_from_input(parsed, RangeAction::thumb_position) || parsed == value.read();
@@ -571,7 +588,9 @@ std::span<const PropertyEntry> TrackBar::property_table() const noexcept {
 void TrackBar::prepare_write(const decltype(tick_frequency)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "tick frequency must be finite");
-    if (!ic::admits_tick_frequency(incoming)) throw std::invalid_argument("tick frequency must be positive");
+    if (!ic::admits_tick_frequency(incoming)) {
+        throw std::invalid_argument("tick frequency must be positive");
+    }
 }
 
 void TrackBar::written(const decltype(tick_frequency)&) {
@@ -597,7 +616,9 @@ void TrackBar::written(const decltype(visual_style)&) {
 void TrackBar::prepare_write(const decltype(thumb_extent)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "thumb extent must be finite");
-    if (!ic::admits_thumb_extent(incoming)) throw std::invalid_argument("thumb extent must be between 0 and 64");
+    if (!ic::admits_thumb_extent(incoming)) {
+        throw std::invalid_argument("thumb extent must be between 0 and 64");
+    }
 }
 
 void TrackBar::written(const decltype(thumb_extent)&) {

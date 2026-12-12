@@ -198,7 +198,9 @@ void NodeGraphsPage::build_graph() {
     for (std::size_t index = 0U; index < page_nodes.size(); ++index) {
         const NodeSpec spec = node_spec(page_nodes[index]);
         const GraphResult added = graph_.add_node(spec);
-        if (added.status == GraphStatus::ok) made[index] = added.node;
+        if (added.status == GraphStatus::ok) {
+            made[index] = added.node;
+        }
     }
     for (const PageLink& link : page_links) {
         const PortRef from{made[link.from_node], PortIndex{static_cast<std::uint16_t>(link.from_port)}};

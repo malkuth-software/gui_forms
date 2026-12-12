@@ -44,7 +44,9 @@ inline constexpr std::array<std::string_view, canvas_part_count> canvas_part_nam
 // this canvas does not publish.
 [[nodiscard]] inline std::optional<std::size_t> canvas_part_index(std::string_view name) noexcept {
     for (std::size_t index = 0U; index < canvas_part_count; ++index) {
-        if (canvas_part_names[index] == name) return index;
+        if (canvas_part_names[index] == name) {
+            return index;
+        }
     }
     return std::nullopt;
 }
@@ -89,7 +91,9 @@ inline constexpr std::size_t keyboard_link_tries = 16U;
 // direction faces (outputs right, inputs left), as the link router's soft
 // style does.
 [[nodiscard]] inline PortSide effective_side(const PortRecord& port) noexcept {
-    if (port.side != PortSide::automatic) return port.side;
+    if (port.side != PortSide::automatic) {
+        return port.side;
+    }
     const PortSide side = port.direction == PortDirection::output ? PortSide::right : PortSide::left;
     return side;
 }
@@ -142,7 +146,9 @@ inline constexpr std::size_t keyboard_link_tries = 16U;
 
 // The flowing links' order: by slot, then generation.
 [[nodiscard]] inline bool link_before(LinkId left, LinkId right) noexcept {
-    if (left.index != right.index) return left.index < right.index;
+    if (left.index != right.index) {
+        return left.index < right.index;
+    }
     return left.generation < right.generation;
 }
 
@@ -161,7 +167,9 @@ public:
         (*canvas_).in_callback_ = true;
     }
     ~CallbackScope() {
-        if (canvas_ != nullptr) (*canvas_).in_callback_ = previous_;
+        if (canvas_ != nullptr) {
+            (*canvas_).in_callback_ = previous_;
+        }
     }
     CallbackScope(const CallbackScope&) = delete;
     CallbackScope& operator=(const CallbackScope&) = delete;

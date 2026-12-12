@@ -45,7 +45,9 @@ bool active_border_valid(const ActiveBorder& border) noexcept {
 }
 
 bool active_border_saturated_red(Color colour) noexcept {
-    if (colour.alpha == 0U) return false;
+    if (colour.alpha == 0U) {
+        return false;
+    }
     const std::uint32_t sum = static_cast<std::uint32_t>(colour.red) + static_cast<std::uint32_t>(colour.green) +
                               static_cast<std::uint32_t>(colour.blue);
     // red / sum >= 0.8, in integers: 5 red >= 4 sum. Black (sum 0) is not red.
@@ -71,10 +73,14 @@ ActiveBorderPose resolve_active_border(const ActiveBorder& border, const ActiveB
     // clock's range.
     const bool moving =
         border.motion != ActiveBorderMotion::steady && border.frequency >= minimum_active_border_frequency;
-    if (conditions.rest || !moving) return pose;
+    if (conditions.rest || !moving) {
+        return pose;
+    }
     // The red flash rule: a flash that shows saturated red does not flash.
     const bool red = active_border_saturated_red(pose.lit) || active_border_saturated_red(pose.alternate);
-    if (border.motion == ActiveBorderMotion::flashing && red) return pose;
+    if (border.motion == ActiveBorderMotion::flashing && red) {
+        return pose;
+    }
     pose.motion = border.motion;
     pose.frequency = std::min(border.frequency, maximum_active_border_frequency);
     return pose;
@@ -108,9 +114,15 @@ Color active_border_colour_at(const ActiveBorderPose& pose, double seconds) noex
 
 FrameInterval active_border_interval(const ActiveBorderPose& pose) noexcept {
     double seconds = 0.0;
-    if (pose.motion == ActiveBorderMotion::flashing && pose.frequency > 0.0) seconds = 0.5 / pose.frequency;
-    if (pose.motion == ActiveBorderMotion::cycling) seconds = 1.0 / active_border_cycling_frames_per_second;
-    if (!(seconds > 0.0)) return FrameInterval::zero();
+    if (pose.motion == ActiveBorderMotion::flashing && pose.frequency > 0.0) {
+        seconds = 0.5 / pose.frequency;
+    }
+    if (pose.motion == ActiveBorderMotion::cycling) {
+        seconds = 1.0 / active_border_cycling_frames_per_second;
+    }
+    if (!(seconds > 0.0)) {
+        return FrameInterval::zero();
+    }
     const FrameInterval interval = std::chrono::ceil<FrameInterval>(std::chrono::duration<double>(seconds));
     return interval;
 }

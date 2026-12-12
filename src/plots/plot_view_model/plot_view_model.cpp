@@ -15,15 +15,23 @@ ScaleMapping transform_of(const Axis& axis) noexcept {
     Axis unit = axis;
     // A range the kind refuses (a log axis reaching zero) falls back to a
     // valid one for the transform alone; transform does not read it.
-    if (!admissible_range(unit, unit.range)) unit.range = PlotRange{1.0, 10.0};
+    if (!admissible_range(unit, unit.range)) {
+        unit.range = PlotRange{1.0, 10.0};
+    }
     const ScaleMappingResult made = ScaleMapping::make(axis_scale(unit, 0.0, 1.0));
     return made.mapping;
 }
 
 bool set_checked(Axis& axis, PlotRange range) noexcept {
-    if (!admissible_range(axis, range) || range == axis.range) return false;
-    if (locks_minimum(axis.lock) && range.minimum != axis.range.minimum) return false;
-    if (locks_maximum(axis.lock) && range.maximum != axis.range.maximum) return false;
+    if (!admissible_range(axis, range) || range == axis.range) {
+        return false;
+    }
+    if (locks_minimum(axis.lock) && range.minimum != axis.range.minimum) {
+        return false;
+    }
+    if (locks_maximum(axis.lock) && range.maximum != axis.range.maximum) {
+        return false;
+    }
     axis.range = range;
     return true;
 }
@@ -46,7 +54,9 @@ void PlotViewModel::set_axes(std::span<const Axis> x_axes, std::span<const Axis>
         x_axes_[index] = x_axes[index];
         x_following_[index] = following;
     }
-    for (std::size_t index = 0U; index < y_count_; ++index) y_axes_[index] = y_axes[index];
+    for (std::size_t index = 0U; index < y_count_; ++index) {
+        y_axes_[index] = y_axes[index];
+    }
 }
 
 std::span<const Axis> PlotViewModel::x_axes() const noexcept {
@@ -60,12 +70,16 @@ std::span<const Axis> PlotViewModel::y_axes() const noexcept {
 }
 
 bool PlotViewModel::x_following(std::size_t index) const noexcept {
-    if (index >= x_count_) return false;
+    if (index >= x_count_) {
+        return false;
+    }
     return x_following_[index];
 }
 
 stxlib::Optional<Rect> PlotViewModel::drag_box() const noexcept {
-    if (gesture_ != PlotGesture::box_zoom && gesture_ != PlotGesture::query) return stxlib::Optional<Rect>::none();
+    if (gesture_ != PlotGesture::box_zoom && gesture_ != PlotGesture::query) {
+        return stxlib::Optional<Rect>::none();
+    }
     const double left = std::min(gesture_start_.x, gesture_last_.x);
     const double top = std::min(gesture_start_.y, gesture_last_.y);
     const Rect box{left, top, std::fabs(gesture_last_.x - gesture_start_.x),
@@ -75,13 +89,17 @@ stxlib::Optional<Rect> PlotViewModel::drag_box() const noexcept {
 }
 
 bool PlotViewModel::set_x_range(std::size_t index, PlotRange range) noexcept {
-    if (index >= x_count_) return false;
+    if (index >= x_count_) {
+        return false;
+    }
     const bool changed = set_checked(x_axes_[index], range);
     return changed;
 }
 
 bool PlotViewModel::set_y_range(std::size_t index, PlotRange range) noexcept {
-    if (index >= y_count_) return false;
+    if (index >= y_count_) {
+        return false;
+    }
     const bool changed = set_checked(y_axes_[index], range);
     return changed;
 }
@@ -93,7 +111,9 @@ void PlotViewModel::clear_selection() noexcept {
 // -- axis arithmetic ---------------------------------------------------------------
 
 bool PlotViewModel::pan_axis(Axis& axis, double delta, double extent, bool horizontal) noexcept {
-    if (axis.lock != AxisLock::none || !(extent > 0.0)) return false;
+    if (axis.lock != AxisLock::none || !(extent > 0.0)) {
+        return false;
+    }
     const ScaleMapping mapping = transform_of(axis);
     const double low = mapping.transform(axis.range.minimum);
     const double high = mapping.transform(axis.range.maximum);
@@ -107,10 +127,16 @@ bool PlotViewModel::pan_axis(Axis& axis, double delta, double extent, bool horiz
 }
 
 bool PlotViewModel::zoom_axis(Axis& axis, double factor, double anchor_fraction) noexcept {
-    if (axis.lock == AxisLock::both || !(factor > 0.0) || !std::isfinite(factor)) return false;
+    if (axis.lock == AxisLock::both || !(factor > 0.0) || !std::isfinite(factor)) {
+        return false;
+    }
     double anchor = std::clamp(anchor_fraction, 0.0, 1.0);
-    if (locks_minimum(axis.lock)) anchor = 0.0;
-    if (locks_maximum(axis.lock)) anchor = 1.0;
+    if (locks_minimum(axis.lock)) {
+        anchor = 0.0;
+    }
+    if (locks_maximum(axis.lock)) {
+        anchor = 1.0;
+    }
     const ScaleMapping mapping = transform_of(axis);
     const double low = mapping.transform(axis.range.minimum);
     const double high = mapping.transform(axis.range.maximum);
@@ -119,18 +145,28 @@ bool PlotViewModel::zoom_axis(Axis& axis, double factor, double anchor_fraction)
     const double new_high = anchor == 1.0 ? high : pivot + (high - pivot) / factor;
     // A locked end is kept exactly, not recomputed through the transform.
     PlotRange zoomed{mapping.untransform(new_low), mapping.untransform(new_high)};
-    if (anchor == 0.0) zoomed.minimum = axis.range.minimum;
-    if (anchor == 1.0) zoomed.maximum = axis.range.maximum;
+    if (anchor == 0.0) {
+        zoomed.minimum = axis.range.minimum;
+    }
+    if (anchor == 1.0) {
+        zoomed.maximum = axis.range.maximum;
+    }
     const bool changed = set_checked(axis, zoomed);
     return changed;
 }
 
 bool PlotViewModel::fit_axis(Axis& axis, PlotRange data) noexcept {
-    if (axis.lock == AxisLock::both) return false;
-    if (!std::isfinite(data.minimum) || !std::isfinite(data.maximum) || data.minimum > data.maximum) return false;
+    if (axis.lock == AxisLock::both) {
+        return false;
+    }
+    if (!std::isfinite(data.minimum) || !std::isfinite(data.maximum) || data.minimum > data.maximum) {
+        return false;
+    }
     const ScaleMapping mapping = transform_of(axis);
     PlotRange source = data;
-    if (axis.kind == ScaleKind::log10 && !(source.minimum > 0.0)) return false;
+    if (axis.kind == ScaleKind::log10 && !(source.minimum > 0.0)) {
+        return false;
+    }
     double low = mapping.transform(source.minimum);
     double high = mapping.transform(source.maximum);
     if (low == high) {
@@ -143,16 +179,24 @@ bool PlotViewModel::fit_axis(Axis& axis, PlotRange data) noexcept {
         high = high + padding;
     }
     PlotRange fitted{mapping.untransform(low), mapping.untransform(high)};
-    if (locks_minimum(axis.lock)) fitted.minimum = axis.range.minimum;
-    if (locks_maximum(axis.lock)) fitted.maximum = axis.range.maximum;
-    if (!admissible_range(axis, fitted) || fitted == axis.range) return false;
+    if (locks_minimum(axis.lock)) {
+        fitted.minimum = axis.range.minimum;
+    }
+    if (locks_maximum(axis.lock)) {
+        fitted.maximum = axis.range.maximum;
+    }
+    if (!admissible_range(axis, fitted) || fitted == axis.range) {
+        return false;
+    }
     axis.range = fitted;
     return true;
 }
 
 double PlotViewModel::fraction_at(const Axis& axis, double coordinate, bool horizontal) const noexcept {
     double fraction = horizontal ? (coordinate - plot_.x) / plot_.width : (plot_.bottom() - coordinate) / plot_.height;
-    if (axis.inverted) fraction = 1.0 - fraction;
+    if (axis.inverted) {
+        fraction = 1.0 - fraction;
+    }
     return fraction;
 }
 
@@ -172,15 +216,21 @@ PlotViewChange PlotViewModel::pan_all(Point delta, PlotZone zone) noexcept {
     const std::size_t x_limit = x_admitted() ? x_count_ : 0U;
     const std::size_t y_limit = y_admitted() ? y_count_ : 0U;
     for (std::size_t index = 0U; index < x_limit; ++index) {
-        if (!all && !(zone.kind == PlotZoneKind::x_axis && zone.axis == index)) continue;
+        if (!all && !(zone.kind == PlotZoneKind::x_axis && zone.axis == index)) {
+            continue;
+        }
         if (pan_axis(x_axes_[index], delta.x, plot_.width, true)) {
             change.view = true;
             x_following_[index] = false;
         }
     }
     for (std::size_t index = 0U; index < y_limit; ++index) {
-        if (!all && !(zone.kind == PlotZoneKind::y_axis && zone.axis == index)) continue;
-        if (pan_axis(y_axes_[index], delta.y, plot_.height, false)) change.view = true;
+        if (!all && !(zone.kind == PlotZoneKind::y_axis && zone.axis == index)) {
+            continue;
+        }
+        if (pan_axis(y_axes_[index], delta.y, plot_.height, false)) {
+            change.view = true;
+        }
     }
     return change;
 }
@@ -191,7 +241,9 @@ PlotViewChange PlotViewModel::zoom_all(double factor, Point anchor, PlotZone zon
     const std::size_t x_limit = x_admitted() ? x_count_ : 0U;
     const std::size_t y_limit = y_admitted() ? y_count_ : 0U;
     for (std::size_t index = 0U; index < x_limit; ++index) {
-        if (!all && !(zone.kind == PlotZoneKind::x_axis && zone.axis == index)) continue;
+        if (!all && !(zone.kind == PlotZoneKind::x_axis && zone.axis == index)) {
+            continue;
+        }
         const double fraction = fraction_at(x_axes_[index], anchor.x, true);
         if (zoom_axis(x_axes_[index], factor, fraction)) {
             change.view = true;
@@ -199,9 +251,13 @@ PlotViewChange PlotViewModel::zoom_all(double factor, Point anchor, PlotZone zon
         }
     }
     for (std::size_t index = 0U; index < y_limit; ++index) {
-        if (!all && !(zone.kind == PlotZoneKind::y_axis && zone.axis == index)) continue;
+        if (!all && !(zone.kind == PlotZoneKind::y_axis && zone.axis == index)) {
+            continue;
+        }
         const double fraction = fraction_at(y_axes_[index], anchor.y, false);
-        if (zoom_axis(y_axes_[index], factor, fraction)) change.view = true;
+        if (zoom_axis(y_axes_[index], factor, fraction)) {
+            change.view = true;
+        }
     }
     return change;
 }
@@ -209,10 +265,14 @@ PlotViewChange PlotViewModel::zoom_all(double factor, Point anchor, PlotZone zon
 PlotViewChange PlotViewModel::apply_box() noexcept {
     PlotViewChange change{};
     const stxlib::Optional<Rect> box = drag_box();
-    if (box.absent() || ((*box.value())).empty()) return change;
+    if (box.absent() || ((*box.value())).empty()) {
+        return change;
+    }
     const Rect area = (*box.value());
     if (gesture_ == PlotGesture::query) {
-        if (x_count_ == 0U || y_count_ == 0U) return change;
+        if (x_count_ == 0U || y_count_ == 0U) {
+            return change;
+        }
         PlotSelection selection{};
         selection.x = data_interval(x_axes_[0], area.left(), area.right(), true);
         selection.y = data_interval(y_axes_[0], area.top(), area.bottom(), false);
@@ -231,7 +291,9 @@ PlotViewChange PlotViewModel::apply_box() noexcept {
     }
     for (std::size_t index = 0U; index < y_limit; ++index) {
         const PlotRange range = data_interval(y_axes_[index], area.top(), area.bottom(), false);
-        if (set_checked(y_axes_[index], range)) change.view = true;
+        if (set_checked(y_axes_[index], range)) {
+            change.view = true;
+        }
     }
     return change;
 }
@@ -241,11 +303,15 @@ PlotViewChange PlotViewModel::apply_box() noexcept {
 PlotViewChange PlotViewModel::pointer_pressed(Point position, PlotPointerButton button, PlotModifiers modifiers,
                                               PlotZone zone) noexcept {
     PlotViewChange change{};
-    if (gesture_ != PlotGesture::none || zone.kind == PlotZoneKind::outside) return change;
+    if (gesture_ != PlotGesture::none || zone.kind == PlotZoneKind::outside) {
+        return change;
+    }
     PlotGesture chosen = PlotGesture::none;
     const bool in_plot = zone.kind == PlotZoneKind::plot;
     if (binding_ == BoxZoomBinding::secondary_drag) {
-        if (button == PlotPointerButton::primary) chosen = PlotGesture::pan;
+        if (button == PlotPointerButton::primary) {
+            chosen = PlotGesture::pan;
+        }
         if (button == PlotPointerButton::secondary && in_plot) {
             chosen = modifiers.control ? PlotGesture::query : PlotGesture::box_zoom;
         }
@@ -266,9 +332,13 @@ PlotViewChange PlotViewModel::pointer_pressed(Point position, PlotPointerButton 
 
 PlotViewChange PlotViewModel::pointer_moved(Point position) noexcept {
     PlotViewChange change{};
-    if (gesture_ == PlotGesture::none) return change;
+    if (gesture_ == PlotGesture::none) {
+        return change;
+    }
     const double travelled = std::hypot(position.x - gesture_start_.x, position.y - gesture_start_.y);
-    if (!gesture_moved_ && travelled < drag_threshold) return change;
+    if (!gesture_moved_ && travelled < drag_threshold) {
+        return change;
+    }
     gesture_moved_ = true;
     if (gesture_ == PlotGesture::pan) {
         const Point delta{position.x - gesture_last_.x, position.y - gesture_last_.y};
@@ -283,7 +353,9 @@ PlotViewChange PlotViewModel::pointer_moved(Point position) noexcept {
 
 PlotViewChange PlotViewModel::pointer_released(Point position) noexcept {
     PlotViewChange change{};
-    if (gesture_ == PlotGesture::none) return change;
+    if (gesture_ == PlotGesture::none) {
+        return change;
+    }
     change = pointer_moved(position);
     if ((gesture_ == PlotGesture::box_zoom || gesture_ == PlotGesture::query) && gesture_moved_) {
         const PlotViewChange applied = apply_box();
@@ -297,7 +369,9 @@ PlotViewChange PlotViewModel::pointer_released(Point position) noexcept {
 
 PlotViewChange PlotViewModel::cancel_gesture() noexcept {
     PlotViewChange change{};
-    if (gesture_ == PlotGesture::none) return change;
+    if (gesture_ == PlotGesture::none) {
+        return change;
+    }
     change.transient = gesture_ != PlotGesture::pan;
     gesture_ = PlotGesture::none;
     return change;
@@ -305,7 +379,9 @@ PlotViewChange PlotViewModel::cancel_gesture() noexcept {
 
 PlotViewChange PlotViewModel::wheel(Point position, double notches, PlotZone zone) noexcept {
     PlotViewChange change{};
-    if (zone.kind == PlotZoneKind::outside || !std::isfinite(notches) || notches == 0.0) return change;
+    if (zone.kind == PlotZoneKind::outside || !std::isfinite(notches) || notches == 0.0) {
+        return change;
+    }
     double factor = 1.0;
     const double steps = std::fabs(notches);
     // Whole notches multiply exactly; a fraction of one scales linearly.
@@ -315,7 +391,9 @@ PlotViewChange PlotViewModel::wheel(Point position, double notches, PlotZone zon
         remaining = remaining - 1.0;
     }
     factor = factor * (1.0 + (wheel_zoom_per_notch - 1.0) * remaining);
-    if (notches < 0.0) factor = 1.0 / factor;
+    if (notches < 0.0) {
+        factor = 1.0 / factor;
+    }
     change = zoom_all(factor, position, zone);
     return change;
 }
@@ -410,24 +488,36 @@ PlotViewChange PlotViewModel::fit(const PlotDataBounds& bounds) noexcept {
     const std::size_t x_limit = x_admitted() ? x_count_ : 0U;
     const std::size_t y_limit = y_admitted() ? y_count_ : 0U;
     for (std::size_t index = 0U; index < x_limit; ++index) {
-        if (fit_axis(x_axes_[index], bounds.x[index])) change.view = true;
+        if (fit_axis(x_axes_[index], bounds.x[index])) {
+            change.view = true;
+        }
         x_following_[index] = x_axes_[index].follow.tail;
     }
     for (std::size_t index = 0U; index < y_limit; ++index) {
-        if (fit_axis(y_axes_[index], bounds.y[index])) change.view = true;
+        if (fit_axis(y_axes_[index], bounds.y[index])) {
+            change.view = true;
+        }
     }
     return change;
 }
 
 bool PlotViewModel::follow_tail(double newest) noexcept {
-    if (!std::isfinite(newest)) return false;
+    if (!std::isfinite(newest)) {
+        return false;
+    }
     bool changed = false;
     for (std::size_t index = 0U; index < x_count_; ++index) {
         Axis& axis = x_axes_[index];
-        if (!x_following_[index] || !axis.follow.tail || !(axis.follow.span > 0.0)) continue;
-        if (axis.lock != AxisLock::none) continue;
+        if (!x_following_[index] || !axis.follow.tail || !(axis.follow.span > 0.0)) {
+            continue;
+        }
+        if (axis.lock != AxisLock::none) {
+            continue;
+        }
         const PlotRange range{newest - axis.follow.span, newest};
-        if (set_checked(axis, range)) changed = true;
+        if (set_checked(axis, range)) {
+            changed = true;
+        }
     }
     return changed;
 }

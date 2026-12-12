@@ -193,7 +193,9 @@ private:
 MacRunSlot* MacApplicationRun::slot(gui_forms::HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
         MacRunSlot& candidate = *slots_[index];
-        if (candidate.id == window && live(window)) return &candidate;
+        if (candidate.id == window && live(window)) {
+            return &candidate;
+        }
     }
     return nullptr;
 }
@@ -201,7 +203,9 @@ MacRunSlot* MacApplicationRun::slot(gui_forms::HostWindowId window) noexcept {
 MacRunSlot* MacApplicationRun::slot(std::string_view stable_id) noexcept {
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
         MacRunSlot& candidate = *slots_[index];
-        if (candidate.stable_id == stable_id && live(candidate.id)) return &candidate;
+        if (candidate.stable_id == stable_id && live(candidate.id)) {
+            return &candidate;
+        }
     }
     return nullptr;
 }
@@ -233,7 +237,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     description.stable_id = entry.stable_id;
     description.owner = owner_id;
     description.kind = kind;
-    if (popup.present()) description.transient = ((*popup.value())).kind;
+    if (popup.present()) {
+        description.transient = ((*popup.value())).kind;
+    }
     outcome.admission = admit(description);
     if (!outcome.admission.status.accepted()) {
         outcome.failure_code = 2;
@@ -384,7 +390,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         // Hidden until the first-frame gate shows it once its first frame
         // is presented (requestFirstShowTakingKey: attaches it again).
         // first-frame-show: ordered out again on the next line.
-        if (ownerWindow != nil) [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
+        if (ownerWindow != nil) {
+            [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
+        }
         [nativeWindow orderOut:nil];
         // Placed where the program put it, before it is shown.
         const gui_forms::Rect content{((*popup.value())).origin.x, ((*popup.value())).origin.y, initialSize.width,
@@ -420,7 +428,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         [nativeWindow setFrame:placed display:NO];
     }
     // A Splash is never a drop target: it takes no input.
-    if (popup.present() && gui_forms::host_transient_is_splash(((*popup.value())).kind)) [view unregisterDraggedTypes];
+    if (popup.present() && gui_forms::host_transient_is_splash(((*popup.value())).kind)) {
+        [view unregisterDraggedTypes];
+    }
 
     if ([view initializeHost] == NO) {
         abandon_open(id, nativeWindow, ownerWindow, view);
@@ -448,7 +458,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         entry.options.visibility_ready(RequestNativeShow(nativeWindow, view), RequestNativeHide(nativeWindow, view));
     }
     [view drainPostedWork];
-    if (entry.options.dispatch_pending) entry.options.dispatch_pending();
+    if (entry.options.dispatch_pending) {
+        entry.options.dispatch_pending();
+    }
     [view collectDamage];
     report_native_frame(id);
     window_created(id, entry.options.initially_visible);
@@ -469,7 +481,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
 void MacApplicationRun::abandon_open(gui_forms::HostWindowId id, NSWindow* nativeWindow,
                                      NSWindow* ownerWindow, GUIFormsView* view) {
     [view prepareForShutdown];
-    if (ownerWindow != nil) [ownerWindow removeChildWindow:nativeWindow];
+    if (ownerWindow != nil) {
+        [ownerWindow removeChildWindow:nativeWindow];
+    }
     [nativeWindow orderOut:nil];
     [nativeWindow setDelegate:nil];
     [nativeWindow setContentView:nil];
@@ -479,16 +493,22 @@ void MacApplicationRun::abandon_open(gui_forms::HostWindowId id, NSWindow* nativ
 
 void MacApplicationRun::report_native_frame(gui_forms::HostWindowId window) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr || (*found).window == nil) return;
+    if (found == nullptr || (*found).window == nil) {
+        return;
+    }
     report_frame(window, native_window_frame((*found).window));
 }
 
 void MacApplicationRun::close_finished(gui_forms::HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
         MacRunSlot& candidate = *slots_[index];
-        if (candidate.id != window) continue;
+        if (candidate.id != window) {
+            continue;
+        }
         candidate.close_finished = true;
-        if (!candidate.initial) schedule_reclaim();
+        if (!candidate.initial) {
+            schedule_reclaim();
+        }
         break;
     }
     // A nested modal loop waits for the next event; a close that came from
@@ -504,13 +524,17 @@ void MacApplicationRun::close_finished(gui_forms::HostWindowId window) noexcept 
                                             subtype:0
                                               data1:0
                                               data2:0];
-        if (wake != nil) [NSApp postEvent:wake atStart:NO];
+        if (wake != nil) {
+            [NSApp postEvent:wake atStart:NO];
+        }
     }
 }
 
 HostServiceStatus MacApplicationRun::run_modal_impl(gui_forms::HostWindowId window) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     NSWindow* modalWindow = (*found).window;
     const stxlib::Optional<gui_forms::HostWindowId> owner_held = owner(window);
     const gui_forms::HostWindowId* const owner_id = owner_held.value();
@@ -523,8 +547,12 @@ HostServiceStatus MacApplicationRun::run_modal_impl(gui_forms::HostWindowId wind
     NSRunLoop* const runLoop = [NSRunLoop currentRunLoop];
     while (live(window) && (!main_window.valid() || live(main_window))) {
         const NSModalResponse response = [NSApp runModalSession:session];
-        if (response != NSModalResponseContinue) break;
-        if (!live(window)) break;
+        if (response != NSModalResponseContinue) {
+            break;
+        }
+        if (!live(window)) {
+            break;
+        }
         // Runs the modal mode until one input source is handled: an event
         // arriving (taken by runModalSession on the next pass), posted work
         // (post_main_work), a wake timer's post or a display link tick. The
@@ -556,12 +584,16 @@ void reclaim_mac_run(void* context) {
     std::weak_ptr<MacRunAlive>* alive = static_cast<std::weak_ptr<MacRunAlive>*>(context);
     const std::shared_ptr<MacRunAlive> state = (*alive).lock();
     delete alive;
-    if (state && (*state).run != nullptr) (*(*state).run).reclaim();
+    if (state && (*state).run != nullptr) {
+        (*(*state).run).reclaim();
+    }
 }
 } // namespace
 
 void MacApplicationRun::schedule_reclaim() {
-    if (reclaim_scheduled_) return;
+    if (reclaim_scheduled_) {
+        return;
+    }
     reclaim_scheduled_ = true;
     // Released by reclaim_mac_run on the main thread (post_main_work),
     // whether or not the run still lives.
@@ -574,7 +606,9 @@ void MacApplicationRun::reclaim() {
     // Inside a nested modal loop some window's event or callback is on the
     // stack below it, so nothing is released: run_modal_impl schedules the
     // release again when its loop ends.
-    if (modal_depth() > 0U) return;
+    if (modal_depth() > 0U) {
+        return;
+    }
     // A native alert or file panel (a services runModal) is a nested loop
     // modal_depth does not count, and posted work runs inside it: the view
     // that opened it may be on the stack below. The release waits for the
@@ -588,7 +622,9 @@ void MacApplicationRun::reclaim() {
     }
     for (std::size_t index = slots_.size(); index > 0U; --index) {
         MacRunSlot& candidate = *slots_[index - 1U];
-        if (candidate.initial || !candidate.close_finished) continue;
+        if (candidate.initial || !candidate.close_finished) {
+            continue;
+        }
         const std::string metrics = [candidate.view metricsJSON];
         const std::string host = [candidate.view hostJSON];
         if (candidate.print_metrics_on_close) {
@@ -597,7 +633,9 @@ void MacApplicationRun::reclaim() {
                                            candidate.stable_id.c_str(), metrics.c_str(), host.c_str()));
             static_cast<void>(std::fflush(stdout));
         }
-        if (candidate.final_snapshot) candidate.final_snapshot(metrics, host);
+        if (candidate.final_snapshot) {
+            candidate.final_snapshot(metrics, host);
+        }
         [candidate.view prepareForShutdown];
         [candidate.window setDelegate:nil];
         [candidate.window setContentView:nil];
@@ -619,7 +657,9 @@ gui_forms::HostWindowFrameResult MacApplicationRun::frame_impl(gui_forms::HostWi
 HostServiceStatus MacApplicationRun::request_frame_impl(gui_forms::HostWindowId window,
                                                         gui_forms::Rect content) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     NSWindow* nativeWindow = (*found).window;
     const NSSize minimum = [nativeWindow contentMinSize];
     if (content.width < static_cast<double>(minimum.width) ||
@@ -654,8 +694,12 @@ gui_forms::HostWindowAtResult MacApplicationRun::window_at_impl(gui_forms::Deskt
     const NSInteger number = [NSWindow windowNumberAtPoint:location belowWindowWithWindowNumber:0];
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
         MacRunSlot& candidate = *slots_[index];
-        if (!live(candidate.id) || candidate.window == nil) continue;
-        if (candidate.window.windowNumber != number) continue;
+        if (!live(candidate.id) || candidate.window == nil) {
+            continue;
+        }
+        if (candidate.window.windowNumber != number) {
+            continue;
+        }
         result.window = candidate.id;
         break;
     }
@@ -664,7 +708,9 @@ gui_forms::HostWindowAtResult MacApplicationRun::window_at_impl(gui_forms::Deskt
 
 HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId window) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     NSWindow* target = (*found).window;
     // orderedWindows: the application's windows from front to back.
     NSWindow* topmost = nil;
@@ -687,10 +733,14 @@ HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId
 
 HostServiceStatus MacApplicationRun::destroy_window_impl(gui_forms::HostWindowId window) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     NSWindow* nativeWindow = (*found).window;
     NSWindow* parent = nativeWindow.parentWindow;
-    if (parent != nil) [parent removeChildWindow:nativeWindow];
+    if (parent != nil) {
+        [parent removeChildWindow:nativeWindow];
+    }
     // windowWillClose: publishes the closed event and retires the identity
     // before this returns.
     [(*found).delegate closeWindowForApplication:nativeWindow];
@@ -699,7 +749,9 @@ HostServiceStatus MacApplicationRun::destroy_window_impl(gui_forms::HostWindowId
 
 HostServiceStatus MacApplicationRun::show_impl(gui_forms::HostWindowId window) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     // Shown without making the window key, through the first-frame show
     // (first_frame_show.hpp): at once for a window shown before, else once
     // its first frame is presented or at the ceiling. The show re-attaches
@@ -710,7 +762,9 @@ HostServiceStatus MacApplicationRun::show_impl(gui_forms::HostWindowId window) {
 
 HostServiceStatus MacApplicationRun::hide_impl(gui_forms::HostWindowId window) {
     MacRunSlot* found = slot(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     // A first show still waiting is cancelled: the window stays off screen.
     [(*found).view cancelFirstShow];
     [(*found).window orderOut:nil];
@@ -733,7 +787,9 @@ void MacApplicationRun::query_monitors_into_impl(HostMonitorResult& result) {
     NSScreen* primaryScreen = screens.firstObject;
     std::size_t count = 0U;
     for (NSScreen* screen in screens) {
-        if (count == result.monitors.size()) result.monitors.emplace_back();
+        if (count == result.monitors.size()) {
+            result.monitors.emplace_back();
+        }
         HostMonitor& monitor = result.monitors[count];
         NSNumber* number = screen.deviceDescription[@"NSScreenNumber"];
         char identifier[48]{};
@@ -748,16 +804,22 @@ void MacApplicationRun::query_monitors_into_impl(HostMonitorResult& result) {
         ++count;
     }
     result.monitors.resize(count);
-    if (result.monitors.empty()) result.status.error = HostServiceError::backend_failure;
+    if (result.monitors.empty()) {
+        result.status.error = HostServiceError::backend_failure;
+    }
 }
 
 void mac_run_report_frame(MacApplicationRun* run, gui_forms::HostWindowId window) {
-    if (run == nullptr) return;
+    if (run == nullptr) {
+        return;
+    }
     (*run).report_native_frame(window);
 }
 
 void mac_run_retire(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept {
-    if (run == nullptr) return;
+    if (run == nullptr) {
+        return;
+    }
     (*run).retire(window);
 }
 
@@ -768,17 +830,23 @@ void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId wind
 
 void mac_run_report_minimized(MacApplicationRun* run, gui_forms::HostWindowId window,
                               bool minimized) {
-    if (run == nullptr) return;
+    if (run == nullptr) {
+        return;
+    }
     (*run).report_minimized(window, minimized);
 }
 
 void mac_run_hidden_on_close(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept {
-    if (run == nullptr) return;
+    if (run == nullptr) {
+        return;
+    }
     (*run).report_hidden_on_close(window);
 }
 
 void mac_run_report_active(MacApplicationRun* run, bool active) {
-    if (run == nullptr) return;
+    if (run == nullptr) {
+        return;
+    }
     (*run).report_application_active(active);
 }
 
@@ -827,7 +895,9 @@ void end_application_run(void* context) {
     // closed callback during shutdown cannot open another window.
     (*end.open_state).run = nullptr;
     [end.activation stopObserving];
-    if (end.windowing_published && (*end.application).windowing_ended) (*end.application).windowing_ended();
+    if (end.windowing_published && (*end.application).windowing_ended) {
+        (*end.application).windowing_ended();
+    }
     run.shutdown();
 
     // Closing the primary terminates the application session. Close any
@@ -853,7 +923,9 @@ void end_application_run(void* context) {
             static_cast<void>(std::fprintf(stdout, "{\"stable_id\":\"%s\",\"window\":%s,\"host\":%s}\n",
                                            slot.stable_id.c_str(), metrics.c_str(), host.c_str()));
         }
-        if (slot.final_snapshot) slot.final_snapshot(metrics, host);
+        if (slot.final_snapshot) {
+            slot.final_snapshot(metrics, host);
+        }
         if (slot.capture_requested && [slot.view frameCaptureSaved] == NO) {
             *end.exit_code = 6;
         }
@@ -869,7 +941,9 @@ void end_application_run(void* context) {
 
 int run_macos_application(std::vector<MacApplicationWindow> windows,
                           MacApplicationOptions application) {
-    if (windows.empty() || windows.size() > gui_forms::HostWindowing::maximum_windows) return 2;
+    if (windows.empty() || windows.size() > gui_forms::HostWindowing::maximum_windows) {
+        return 2;
+    }
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A program that calls this entry itself (Explore) gets the automation as
     // Application::run starts it, each window joining under its stable id once
@@ -887,7 +961,9 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
     std::deque<gui_forms::detail::DirectRunWindow> direct_windows;
     if (automation.outermost()) {
         for (MacApplicationWindow &entry : windows) {
-            if (!entry.model) continue;
+            if (!entry.model) {
+                continue;
+            }
             direct_windows.emplace_back();
             entry.options.host_ready = direct_windows.back().wrap(*entry.model, entry.stable_id,
                                                                   std::move(entry.options.host_ready));
@@ -917,18 +993,28 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
         }
     }
     for (const MacApplicationWindow& entry : windows) {
-        if (!entry.owner_id.empty() && !identities.contains(entry.owner_id)) return 2;
-        if (!valid_drag_regions(entry)) return 2;
+        if (!entry.owner_id.empty() && !identities.contains(entry.owner_id)) {
+            return 2;
+        }
+        if (!valid_drag_regions(entry)) {
+            return 2;
+        }
         std::string_view owner = entry.owner_id;
         for (std::size_t depth = 0; !owner.empty(); ++depth) {
-            if (depth >= windows.size()) return 2;
+            if (depth >= windows.size()) {
+                return 2;
+            }
             const std::vector<MacApplicationWindow>::iterator parent =
                 std::find_if(windows.begin(), windows.end(), StableWindowIdEquals(owner));
             owner = (*parent).owner_id;
         }
     }
-    if (primary_count != 1U) return 2;
-    if (!window_server_reachable()) return 4;
+    if (primary_count != 1U) {
+        return 2;
+    }
+    if (!window_server_reachable()) {
+        return 4;
+    }
 
     @autoreleasepool {
         // Application::create has usually made these already
@@ -936,14 +1022,18 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
         // installed is left as it is.
         NSApplication* nativeApplication = [NSApplication sharedApplication];
         [nativeApplication setActivationPolicy:NSApplicationActivationPolicyRegular];
-        if (!macos_connected_menu_current()) detail::install_application_menu();
+        if (!macos_connected_menu_current()) {
+            detail::install_application_menu();
+        }
 
         MacApplicationRun run;
         GUIFormsActivationObserver* activation = [[GUIFormsActivationObserver alloc] initWithRun:&run];
         const std::shared_ptr<MacRunOpenState> openState = gui_forms::detail::make_library_shared<MacRunOpenState>();
         (*openState).run = &run;
         const bool windowingPublished = static_cast<bool>(application.windowing_ready);
-        if (windowingPublished) application.windowing_ready(run, MacRunOpen{openState});
+        if (windowingPublished) {
+            application.windowing_ready(run, MacRunOpen{openState});
+        }
 
         // Owners first; validation above excluded cycles and unknown owners.
         std::vector<bool> opened(windows.size(), false);
@@ -951,9 +1041,13 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
         int failure = 0;
         while (remaining > 0U && failure == 0) {
             for (std::size_t index = 0U; index < windows.size() && failure == 0; ++index) {
-                if (opened[index]) continue;
+                if (opened[index]) {
+                    continue;
+                }
                 if (!windows[index].owner_id.empty() &&
-                    run.find(windows[index].owner_id).absent()) continue;
+                    run.find(windows[index].owner_id).absent()) {
+                    continue;
+                }
                 const MacApplicationRun::OpenOutcome outcome =
                     run.open(std::move(windows[index]), false);
                 if (!outcome.admission.status.accepted()) {
@@ -981,7 +1075,9 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
             // closed callback during shutdown cannot open another window.
             (*openState).run = nullptr;
             [activation stopObserving];
-            if (windowingPublished && application.windowing_ended) application.windowing_ended();
+            if (windowingPublished && application.windowing_ended) {
+                application.windowing_ended();
+            }
             run.shutdown();
             // As before: a failed start releases the created windows without
             // running their close notifications.

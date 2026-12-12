@@ -17,7 +17,9 @@ namespace {
 
 // Valid UTF-8 without NUL: what every help field must be.
 [[nodiscard]] bool valid_help_text(std::string_view text) noexcept {
-    if (text.find('\0') != std::string_view::npos) return false;
+    if (text.find('\0') != std::string_view::npos) {
+        return false;
+    }
     const Utf8ValidationResult validation = validate_utf8(text);
     return validation.valid();
 }
@@ -25,8 +27,12 @@ namespace {
 [[nodiscard]] std::string_view trim_spaces(std::string_view text) noexcept {
     std::size_t begin = 0U;
     std::size_t end = text.size();
-    while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) ++begin;
-    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) --end;
+    while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) {
+        ++begin;
+    }
+    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) {
+        --end;
+    }
     return text_slice(text, begin, end - begin);
 }
 
@@ -226,13 +232,19 @@ std::size_t HelpRecordLayer::lower_bound(std::string_view stable_id) const noexc
 
 const HelpRecordEntry* HelpRecordLayer::find(std::string_view stable_id) const& noexcept {
     const std::size_t position = lower_bound(stable_id);
-    if (position < entries_.size() && entries_[position].stable_id == stable_id) return &entries_[position];
+    if (position < entries_.size() && entries_[position].stable_id == stable_id) {
+        return &entries_[position];
+    }
     return nullptr;
 }
 
 void HelpRecordLayer::set(std::string_view stable_id, HelpField field, std::string value) {
-    if (!valid_stable_id(stable_id)) throw std::invalid_argument("GUI.Forms help record ID must be a stable ID");
-    if (!valid_help_text(value)) throw std::invalid_argument("GUI.Forms help text must be valid UTF-8 without NUL");
+    if (!valid_stable_id(stable_id)) {
+        throw std::invalid_argument("GUI.Forms help record ID must be a stable ID");
+    }
+    if (!valid_help_text(value)) {
+        throw std::invalid_argument("GUI.Forms help text must be valid UTF-8 without NUL");
+    }
     const std::size_t position = lower_bound(stable_id);
     if (position < entries_.size() && entries_[position].stable_id == stable_id) {
         help_entry_field(entries_[position], field).set(std::move(value));
@@ -246,14 +258,20 @@ void HelpRecordLayer::set(std::string_view stable_id, HelpField field, std::stri
 
 bool HelpRecordLayer::reset(std::string_view stable_id, HelpField field) {
     const std::size_t position = lower_bound(stable_id);
-    if (position >= entries_.size() || entries_[position].stable_id != stable_id) return false;
+    if (position >= entries_.size() || entries_[position].stable_id != stable_id) {
+        return false;
+    }
     HelpRecordEntry& entry = entries_[position];
     stxlib::Optional<gui_forms::String>& value = help_entry_field(entry, field);
-    if (value.absent()) return false;
+    if (value.absent()) {
+        return false;
+    }
     value.reset();
     const bool empty = entry.title.absent() && entry.help_line.absent() && entry.help.absent() &&
                        entry.keywords.absent();
-    if (empty) entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(position));
+    if (empty) {
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(position));
+    }
     return true;
 }
 
@@ -274,10 +292,18 @@ void HelpRecordLayer::merge_over(const HelpRecordLayer& over) {
         const std::size_t position = lower_bound(incoming.stable_id);
         if (position < entries_.size() && entries_[position].stable_id == incoming.stable_id) {
             HelpRecordEntry& existing = entries_[position];
-            if (incoming.title.present()) existing.title = incoming.title;
-            if (incoming.help_line.present()) existing.help_line = incoming.help_line;
-            if (incoming.help.present()) existing.help = incoming.help;
-            if (incoming.keywords.present()) existing.keywords = incoming.keywords;
+            if (incoming.title.present()) {
+                existing.title = incoming.title;
+            }
+            if (incoming.help_line.present()) {
+                existing.help_line = incoming.help_line;
+            }
+            if (incoming.help.present()) {
+                existing.help = incoming.help;
+            }
+            if (incoming.keywords.present()) {
+                existing.keywords = incoming.keywords;
+            }
             continue;
         }
         entries_.insert(entries_.begin() + static_cast<std::ptrdiff_t>(position), incoming);
@@ -288,11 +314,15 @@ void HelpRecordLayer::merge_over(const HelpRecordLayer& over) {
 
 bool parse_help_keywords(std::string_view field, std::vector<HelpKeyword>& keywords) {
     keywords.clear();
-    if (trim_spaces(field).empty()) return true;
+    if (trim_spaces(field).empty()) {
+        return true;
+    }
     std::size_t begin = 0U;
     while (begin <= field.size()) {
         std::size_t end = field.find(';', begin);
-        if (end == std::string_view::npos) end = field.size();
+        if (end == std::string_view::npos) {
+            end = field.size();
+        }
         const std::string_view item = trim_spaces(field.substr(begin, end - begin));
         const std::size_t comma = item.find(',');
         if (item.empty() || (comma != std::string_view::npos && item.find(',', comma + 1U) != std::string_view::npos)) {
@@ -311,7 +341,9 @@ bool parse_help_keywords(std::string_view field, std::vector<HelpKeyword>& keywo
             }
         }
         keywords.push_back(std::move(keyword));
-        if (end == field.size()) break;
+        if (end == field.size()) {
+            break;
+        }
         begin = end + 1U;
     }
     return true;
@@ -333,7 +365,9 @@ void project_help_fields(const LocaleLayer& source, HelpRecordLayer& target) {
         const bool any = entry.title.present() || entry.help_line.present() || entry.help.present() ||
                          entry.keywords.present();
         // The source is sorted with each ID once, so each put appends.
-        if (any) target.put(std::move(entry));
+        if (any) {
+            target.put(std::move(entry));
+        }
     }
 }
 
@@ -364,7 +398,9 @@ HelpLocaleReadResult read_help_locale(std::string_view utf8, const HelpFieldLimi
     project_help_fields(read.records, result.records);
     for (const LocaleRejection& rejection : read.rejections) {
         const std::optional<HelpField> field = help_field_of(rejection.field);
-        if (!field.has_value()) continue;
+        if (!field.has_value()) {
+            continue;
+        }
         HelpEntryRejection kept{};
         kept.stable_id = rejection.stable_id;
         kept.field = *field;
@@ -439,7 +475,9 @@ void HelpCatalog::adopt_locale(const LocaleCatalog& locale) {
 }
 
 void HelpCatalog::set_built_in_only(bool built_in_only) noexcept {
-    if (built_in_only_ == built_in_only) return;
+    if (built_in_only_ == built_in_only) {
+        return;
+    }
     built_in_only_ = built_in_only;
     ++revision_;
 }
@@ -488,10 +526,16 @@ HelpResolvedRecord HelpCatalog::resolve(std::string_view stable_id) const {
 
 void HelpCatalog::collect_ids(std::vector<std::string>& ids) const {
     ids.clear();
-    for (const HelpRecordEntry& entry : built_in_.entries()) ids.push_back(entry.stable_id);
+    for (const HelpRecordEntry& entry : built_in_.entries()) {
+        ids.push_back(entry.stable_id);
+    }
     if (!built_in_only_) {
-        for (const HelpRecordEntry& entry : translation_.entries()) ids.push_back(entry.stable_id);
-        for (const HelpRecordEntry& entry : user_.entries()) ids.push_back(entry.stable_id);
+        for (const HelpRecordEntry& entry : translation_.entries()) {
+            ids.push_back(entry.stable_id);
+        }
+        for (const HelpRecordEntry& entry : user_.entries()) {
+            ids.push_back(entry.stable_id);
+        }
     }
     std::sort(ids.begin(), ids.end());
     const std::vector<std::string>::iterator last = std::unique(ids.begin(), ids.end());

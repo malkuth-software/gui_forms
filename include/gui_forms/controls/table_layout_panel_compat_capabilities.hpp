@@ -33,7 +33,9 @@ struct TableLayoutGrowCapability {
     static void assign(TableLayoutGrowCapability& capability, TableLayoutGrowStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.grow_style), incoming);
-        if (!capability.grow_style.replace(std::move(incoming))) return;
+        if (!capability.grow_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.grow_style));
     }
 };
@@ -46,7 +48,9 @@ struct TableLayoutCellBorderCapability {
     static void assign(TableLayoutCellBorderCapability& capability, TableCellBorderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.cell_border_style), incoming);
-        if (!capability.cell_border_style.replace(std::move(incoming))) return;
+        if (!capability.cell_border_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.cell_border_style));
     }
 };
@@ -59,7 +63,9 @@ struct TableLayoutTrackSpacingCapability {
     static void assign(TableLayoutTrackSpacingCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.track_spacing), incoming);
-        if (!capability.track_spacing.replace(std::move(incoming))) return;
+        if (!capability.track_spacing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.track_spacing));
     }
 };

@@ -33,7 +33,9 @@ private:
 } // namespace
 
 bool raise_item_content_paint(Event<ItemContentPaint&>& event, ItemContentPaint& item) {
-    if (item.content.empty() || !item.content.finite()) return false;
+    if (item.content.empty() || !item.content.finite()) {
+        return false;
+    }
     item.draw_default = false;
     {
         const PainterStateScope scope(item.painter);

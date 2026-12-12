@@ -41,7 +41,9 @@ ResolvedLength resolve_length(const LengthPercentage& length, const GridAvailabl
         resolved.definite = true;
         return resolved;
     }
-    if (extent.kind != GridSizingKind::definite) return resolved;
+    if (extent.kind != GridSizingKind::definite) {
+        return resolved;
+    }
     resolved.value = length.length.value() + length.percent * extent.extent / 100.0;
     resolved.definite = true;
     return resolved;
@@ -171,7 +173,9 @@ TrackRange item_range(const GridItemArea& area, GridAxis axis) noexcept {
 double inner_gaps(const std::vector<GridTrack>& tracks, TrackRange range, double gap) noexcept {
     std::uint32_t visible = 0U;
     for (std::uint32_t index = range.start; index < range.end; ++index) {
-        if (!tracks[index].collapsed) ++visible;
+        if (!tracks[index].collapsed) {
+            ++visible;
+        }
     }
     return visible > 1U ? gap * static_cast<double>(visible - 1U) : 0.0;
 }
@@ -183,7 +187,9 @@ double all_gaps(const std::vector<GridTrack>& tracks, double gap) noexcept {
 
 double base_sum(const std::vector<GridTrack>& tracks) noexcept {
     double sum = 0.0;
-    for (const GridTrack& track : tracks) sum += track.base;
+    for (const GridTrack& track : tracks) {
+        sum += track.base;
+    }
     return sum;
 }
 
@@ -239,8 +245,12 @@ SpanFacts span_facts(const std::vector<TrackFunction>& functions, TrackRange ran
     SpanFacts facts{};
     for (std::uint32_t index = range.start; index < range.end; ++index) {
         const TrackFunction& function = functions[index];
-        if (function.minimum == Breadth::automatic) facts.spans_automatic_minimum = true;
-        if (flexible(function)) facts.spans_flexible = true;
+        if (function.minimum == Breadth::automatic) {
+            facts.spans_automatic_minimum = true;
+        }
+        if (flexible(function)) {
+            facts.spans_flexible = true;
+        }
         if (fixed_maximum(function)) {
             facts.fixed_maximum_sum += function.maximum_value;
         } else {
@@ -261,10 +271,14 @@ SpanFacts span_facts(const std::vector<TrackFunction>& functions, TrackRange ran
 // of fixed maximums.
 double applied_minimum(const GridItemContribution& contribution, const SpanFacts& facts, TrackRange range,
                        const std::vector<GridTrack>& tracks, double gap, double margins) noexcept {
-    if (!contribution.automatic_minimum) return contribution.minimum;
+    if (!contribution.automatic_minimum) {
+        return contribution.minimum;
+    }
     const std::uint32_t span = range.end - range.start;
     const bool content_based = facts.spans_automatic_minimum && (span == 1U || !facts.spans_flexible);
-    if (!content_based) return margins;
+    if (!content_based) {
+        return margins;
+    }
     double minimum = contribution.minimum;
     if (facts.all_fixed_maximum) {
         const double area = facts.fixed_maximum_sum + inner_gaps(tracks, range, gap);
@@ -301,7 +315,9 @@ enum class AffectedTracks : std::uint8_t {
 };
 
 bool affected(AffectedTracks which, const TrackFunction& function, bool flexible_only) noexcept {
-    if (flexible_only && !flexible(function)) return false;
+    if (flexible_only && !flexible(function)) {
+        return false;
+    }
     switch (which) {
     case AffectedTracks::intrinsic_minimum:
         return function.minimum == Breadth::min_content || function.minimum == Breadth::max_content ||
@@ -341,7 +357,9 @@ struct DistributionScratch final {
 };
 
 double affected_size(const GridTrack& track, SizeTarget target) noexcept {
-    if (target == SizeTarget::base) return track.base;
+    if (target == SizeTarget::base) {
+        return track.base;
+    }
     return std::isinf(track.growth_limit) ? track.base : track.growth_limit;
 }
 
@@ -354,7 +372,9 @@ double distribution_limit(const GridTrack& track, const TrackFunction& function,
     } else if (!growable && !std::isinf(track.growth_limit)) {
         limit = track.growth_limit;
     }
-    if (function.maximum == Breadth::fit_content) limit = std::min(limit, function.maximum_value);
+    if (function.maximum == Breadth::fit_content) {
+        limit = std::min(limit, function.maximum_value);
+    }
     return limit;
 }
 
@@ -364,8 +384,12 @@ bool beyond_limit_candidate(const SpanningStep& step, const GridTrack& track, co
                             double incurred) noexcept {
     const bool reached_fit_limit = function.maximum == Breadth::fit_content &&
                                    affected_size(track, step.target) + incurred >= function.maximum_value;
-    if (step.target == SizeTarget::growth) return !reached_fit_limit;
-    if (reached_fit_limit) return false;
+    if (step.target == SizeTarget::growth) {
+        return !reached_fit_limit;
+    }
+    if (reached_fit_limit) {
+        return false;
+    }
     if (step.contribution == ContributionKind::max_content) {
         return function.maximum == Breadth::max_content || function.maximum == Breadth::automatic ||
                function.maximum == Breadth::fit_content;
@@ -398,7 +422,9 @@ double share_equally(const SpanningStep& step, const std::vector<GridTrack>& tra
         bool froze = false;
         if (limited) {
             for (std::uint32_t index = range.start; index < range.end; ++index) {
-                if (frozen[index] != 0U) continue;
+                if (frozen[index] != 0U) {
+                    continue;
+                }
                 const double limit =
                     distribution_limit(track_list[index], function_list[index], target, growable[index] != 0U);
                 const double room =
@@ -411,9 +437,13 @@ double share_equally(const SpanningStep& step, const std::vector<GridTrack>& tra
                 }
             }
         }
-        if (froze) continue;
+        if (froze) {
+            continue;
+        }
         for (std::uint32_t index = range.start; index < range.end; ++index) {
-            if (frozen[index] == 0U) incurred[index] += share;
+            if (frozen[index] == 0U) {
+                incurred[index] += share;
+            }
         }
         remaining = 0.0;
     }
@@ -429,15 +459,21 @@ void share_by_fraction(const std::vector<TrackFunction>& functions, TrackRange r
     double fractions = 0.0;
     std::uint32_t count = 0U;
     for (std::uint32_t index = range.start; index < range.end; ++index) {
-        if (frozen[index] != 0U) continue;
+        if (frozen[index] != 0U) {
+            continue;
+        }
         fractions += functions[index].maximum_value;
         ++count;
     }
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     const double proportional = fractions >= 1.0 ? space : space * fractions;
     const double equal = (space - proportional) / static_cast<double>(count);
     for (std::uint32_t index = range.start; index < range.end; ++index) {
-        if (frozen[index] != 0U) continue;
+        if (frozen[index] != 0U) {
+            continue;
+        }
         const double ratio = fractions > 0.0 ? functions[index].maximum_value / fractions : 0.0;
         incurred[index] += proportional * ratio + equal;
     }
@@ -457,8 +493,12 @@ double step_contribution(const SpanningStep& step, const ItemContributionView& v
                          double gap) noexcept {
     const GridItemContribution& contribution = view.contributions[item];
     const TrackRange range = item_range((*view.results)[item].area, view.axis);
-    if (step.contribution == ContributionKind::min_content) return contribution.min_content;
-    if (step.contribution == ContributionKind::max_content) return contribution.max_content;
+    if (step.contribution == ContributionKind::min_content) {
+        return contribution.min_content;
+    }
+    if (step.contribution == ContributionKind::max_content) {
+        return contribution.max_content;
+    }
     const SpanFacts facts = span_facts(functions, range);
     const double margins = fixed_margins(axis_margins(view.items[item], view.axis, view.right_to_left));
     const double minimum = applied_minimum(contribution, facts, range, tracks, gap, margins);
@@ -504,7 +544,9 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
         if (affected_count == 0U) continue;
         const double contribution = step_contribution(step, view, item, tracks, functions, gap);
         const double space = contribution - spanned - inner_gaps(tracks, range, gap);
-        if (space <= distribution_tolerance) continue;
+        if (space <= distribution_tolerance) {
+            continue;
+        }
         if (flexible_only) {
             share_by_fraction(functions, range, space, scratch);
         } else {
@@ -514,7 +556,9 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
                 // every affected track.
                 std::uint32_t candidates = 0U;
                 for (std::uint32_t index = range.start; index < range.end; ++index) {
-                    if (!affected(which, function_list[index], false)) continue;
+                    if (!affected(which, function_list[index], false)) {
+                        continue;
+                    }
                     if (beyond_limit_candidate(step, track_list[index], function_list[index], incurred[index])) {
                         ++candidates;
                     }
@@ -533,18 +577,24 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
             }
         }
         for (std::uint32_t index = range.start; index < range.end; ++index) {
-            if (!affected(which, function_list[index], flexible_only)) continue;
+            if (!affected(which, function_list[index], flexible_only)) {
+                continue;
+            }
             planned[index] = std::max(planned[index], incurred[index]);
         }
     }
     for (std::size_t index = 0U; index < track_list.size(); ++index) {
-        if (planned[index] <= 0.0) continue;
+        if (planned[index] <= 0.0) {
+            continue;
+        }
         GridTrack& track = track_list[index];
         if (target == SizeTarget::base) {
             track.base += planned[index];
         } else if (std::isinf(track.growth_limit)) {
             track.growth_limit = track.base + planned[index];
-            if (marks_growable) growable[index] = 1U;
+            if (marks_growable) {
+                growable[index] = 1U;
+            }
         } else {
             track.growth_limit += planned[index];
         }
@@ -553,7 +603,9 @@ void run_spanning_step(const SpanningStep& step, const ItemContributionView& vie
 
 void raise_growth_limits_to_bases(std::vector<GridTrack>& tracks) noexcept {
     for (GridTrack& track : tracks) {
-        if (track.growth_limit < track.base) track.growth_limit = track.base;
+        if (track.growth_limit < track.base) {
+            track.growth_limit = track.base;
+        }
     }
 }
 
@@ -567,7 +619,9 @@ struct SpanBefore final {
         const TrackRange right_range = item_range((*results)[right].area, axis);
         const std::uint32_t left_span = left_range.end - left_range.start;
         const std::uint32_t right_span = right_range.end - right_range.start;
-        if (left_span != right_span) return left_span < right_span;
+        if (left_span != right_span) {
+            return left_span < right_span;
+        }
         return left < right;
     }
 };
@@ -593,7 +647,9 @@ double fraction_size(const std::vector<GridTrack>& tracks, const std::vector<Tra
         }
         hypothetical = leftover / std::max(1.0, fractions);
         for (std::uint32_t index = range.start; index < range.end; ++index) {
-            if (inflexible[index] != 0U) continue;
+            if (inflexible[index] != 0U) {
+                continue;
+            }
             if (hypothetical * functions[index].maximum_value < tracks[index].base) {
                 inflexible[index] = 1U;
                 restart = true;
@@ -645,7 +701,9 @@ Distribution distribute(Packing packing, double free, std::size_t count) noexcep
         distribution.offset = free * 0.5;
         return distribution;
     case Packing::space_between:
-        if (free > 0.0 && count > 1U) distribution.spacing = free / static_cast<double>(count - 1U);
+        if (free > 0.0 && count > 1U) {
+            distribution.spacing = free / static_cast<double>(count - 1U);
+        }
         return distribution;
     case Packing::space_around:
         if (free > 0.0 && count > 0U) {
@@ -667,7 +725,9 @@ void position_tracks(std::vector<GridTrack>& tracks, const GridAvailableExtent& 
                      LayoutAlignment alignment, double content) noexcept {
     std::size_t visible = 0U;
     for (const GridTrack& track : tracks) {
-        if (!track.collapsed) ++visible;
+        if (!track.collapsed) {
+            ++visible;
+        }
     }
     const double free = extent.kind == GridSizingKind::definite ? extent.extent - content : 0.0;
     const Distribution distribution = distribute(content_packing(alignment), free, visible);
@@ -678,7 +738,9 @@ void position_tracks(std::vector<GridTrack>& tracks, const GridAvailableExtent& 
             track.position = position;
             continue;
         }
-        if (seen) position += gap + distribution.spacing;
+        if (seen) {
+            position += gap + distribution.spacing;
+        }
         track.position = position;
         position += track.size;
         seen = true;
@@ -690,7 +752,9 @@ enum class SelfPacking : std::uint8_t { start, end, center, stretch, baseline };
 SelfPacking self_packing(LayoutAlignment self, LayoutAlignment items, bool definite_size, bool automatic_margin,
                          bool row_axis) noexcept {
     LayoutAlignment used = self == LayoutAlignment::automatic ? items : self;
-    if (used == LayoutAlignment::automatic) used = LayoutAlignment::normal;
+    if (used == LayoutAlignment::automatic) {
+        used = LayoutAlignment::normal;
+    }
     switch (used) {
     case LayoutAlignment::normal:
     case LayoutAlignment::stretch:
@@ -727,7 +791,9 @@ bool baseline_aligned(const GridContainerInput& container, const GridItemInput& 
 }
 
 double resolve_size(const SizeValue& size, double basis, double fallback) noexcept {
-    if (size.kind != SizeKind::length_percentage) return fallback;
+    if (size.kind != SizeKind::length_percentage) {
+        return fallback;
+    }
     return size.value.length.value() + size.value.percent * basis / 100.0;
 }
 
@@ -837,7 +903,9 @@ PlacedSpan place_in_area(const SelfPlacementInput& input) noexcept {
 double inner_automatic_minimum(const GridItemContribution& contribution, const std::vector<TrackFunction>& functions,
                                const std::vector<GridTrack>& tracks, TrackRange range, double gap,
                                double margins) noexcept {
-    if (!contribution.automatic_minimum) return 0.0;
+    if (!contribution.automatic_minimum) {
+        return 0.0;
+    }
     const SpanFacts facts = span_facts(functions, range);
     const double outer = applied_minimum(contribution, facts, range, tracks, gap, margins);
     return std::max(0.0, outer - margins);
@@ -851,12 +919,18 @@ double inner_automatic_minimum(const GridItemContribution& contribution, const s
 std::int64_t line_index(const GridLine& line, std::uint32_t explicit_count, const GridTemplateAreas& areas,
                         GridAxis axis, bool start_side) noexcept {
     if (line.kind == GridLineKind::line) {
-        if (line.number > 0) return static_cast<std::int64_t>(line.number) - 1;
+        if (line.number > 0) {
+            return static_cast<std::int64_t>(line.number) - 1;
+        }
         return static_cast<std::int64_t>(explicit_count) + 1 + static_cast<std::int64_t>(line.number);
     }
     for (const GridNamedArea& area : areas.areas) {
-        if (area.name != line.area) continue;
-        if (axis == GridAxis::columns) return start_side ? area.column_start : area.column_end;
+        if (area.name != line.area) {
+            continue;
+        }
+        if (axis == GridAxis::columns) {
+            return start_side ? area.column_start : area.column_end;
+        }
         return start_side ? area.row_start : area.row_end;
     }
     // No such area: every implicit line bears the name, so the first one
@@ -880,8 +954,12 @@ AxisPlacement resolve_axis(const GridLine& start, const GridLine& end, std::uint
     if (start_named && end_named) {
         std::int64_t first = line_index(start, explicit_count, areas, axis, true);
         std::int64_t last = line_index(end, explicit_count, areas, axis, false);
-        if (last < first) std::swap(first, last);
-        if (last == first) last = first + 1;
+        if (last < first) {
+            std::swap(first, last);
+        }
+        if (last == first) {
+            last = first + 1;
+        }
         placement.start = first;
         placement.span = static_cast<std::uint32_t>(std::min<std::int64_t>(last - first, 0x7fffffff));
         placement.definite = true;
@@ -905,8 +983,12 @@ AxisPlacement resolve_axis(const GridLine& start, const GridLine& end, std::uint
 
 // The number of repetitions of the list's automatic repeat (7.2.3.2).
 std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& extent, double gap) noexcept {
-    if (list.auto_repeat == AutoRepeatKind::none || list.auto_repeat_tracks.empty()) return 0U;
-    if (extent.kind != GridSizingKind::definite) return 1U;
+    if (list.auto_repeat == AutoRepeatKind::none || list.auto_repeat_tracks.empty()) {
+        return 0U;
+    }
+    if (extent.kind != GridSizingKind::definite) {
+        return 1U;
+    }
     double fixed_sum = 0.0;
     for (const GridTrackSize& size : list.tracks) {
         const TrackFunction function = track_function(size, extent);
@@ -926,12 +1008,16 @@ std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& ex
         }
     }
     const double per_repetition = repeat_sum + gap * static_cast<double>(list.auto_repeat_tracks.size());
-    if (per_repetition <= 0.0) return 1U;
+    if (per_repetition <= 0.0) {
+        return 1U;
+    }
     // total(n) = fixed_sum + n * per_repetition + gap * (fixed tracks - 1).
     const double fixed_gaps = gap * (static_cast<double>(list.tracks.size()) - 1.0);
     const double room = extent.extent - fixed_sum - fixed_gaps;
     const double count = std::floor(room / per_repetition + 1.0e-9);
-    if (!(count >= 1.0)) return 1U;
+    if (!(count >= 1.0)) {
+        return 1U;
+    }
     return static_cast<std::size_t>(std::min(count, static_cast<double>(maximum_grid_repetitions)));
 }
 
@@ -950,8 +1036,12 @@ struct ExpandedList final {
 bool expansion_too_large(const GridTrackList& list, std::size_t count) noexcept {
     const std::size_t written = list.tracks.size();
     const std::size_t repeated = list.auto_repeat_tracks.size();
-    if (written > maximum_grid_cells) return true;
-    if (repeated == 0U || count == 0U) return false;
+    if (written > maximum_grid_cells) {
+        return true;
+    }
+    if (repeated == 0U || count == 0U) {
+        return false;
+    }
     const bool too_large = count > (maximum_grid_cells - written) / repeated;
     return too_large;
 }
@@ -963,15 +1053,21 @@ ExpandedList expand_track_list(const GridTrackList& list, std::size_t count, std
     expanded.clear();
     expanded.reserve(list.tracks.size() + count * list.auto_repeat_tracks.size());
     const std::size_t insert_at = std::min<std::size_t>(list.auto_repeat_index, list.tracks.size());
-    for (std::size_t index = 0U; index < insert_at; ++index) expanded.push_back(list.tracks[index]);
+    for (std::size_t index = 0U; index < insert_at; ++index) {
+        expanded.push_back(list.tracks[index]);
+    }
     ExpandedList result{};
     result.fit_first = static_cast<std::uint32_t>(expanded.size());
     for (std::size_t repeat = 0U; repeat < count; ++repeat) {
-        for (const GridTrackSize& size : list.auto_repeat_tracks) expanded.push_back(size);
+        for (const GridTrackSize& size : list.auto_repeat_tracks) {
+            expanded.push_back(size);
+        }
     }
     result.fit_end = list.auto_repeat == AutoRepeatKind::auto_fit ? static_cast<std::uint32_t>(expanded.size())
                                                                   : result.fit_first;
-    for (std::size_t index = insert_at; index < list.tracks.size(); ++index) expanded.push_back(list.tracks[index]);
+    for (std::size_t index = insert_at; index < list.tracks.size(); ++index) {
+        expanded.push_back(list.tracks[index]);
+    }
     return result;
 }
 
@@ -987,16 +1083,24 @@ public:
 
     // Makes room for `wanted` lanes; false when that exceeds the cell limit.
     bool reserve_lanes(std::size_t wanted) {
-        if (wanted <= lanes()) return true;
-        if (across_ != 0U && wanted > maximum_grid_cells / across_) return false;
+        if (wanted <= lanes()) {
+            return true;
+        }
+        if (across_ != 0U && wanted > maximum_grid_cells / across_) {
+            return false;
+        }
         cells_.resize(wanted * across_, 0U);
         return true;
     }
 
     bool widen(std::size_t across) {
-        if (across <= across_) return true;
+        if (across <= across_) {
+            return true;
+        }
         const std::size_t stored = lanes();
-        if (stored != 0U && across > maximum_grid_cells / stored) return false;
+        if (stored != 0U && across > maximum_grid_cells / stored) {
+            return false;
+        }
         std::vector<std::uint8_t> wider(stored * across, 0U);
         for (std::size_t lane = 0U; lane < stored; ++lane) {
             for (std::size_t cell = 0U; cell < across_; ++cell) {
@@ -1013,7 +1117,9 @@ public:
         const std::size_t stored = lanes();
         for (std::size_t row = lane; row < lane + lane_span && row < stored; ++row) {
             for (std::size_t column = cell; column < cell + cell_span && column < across_; ++column) {
-                if (cells_[row * across_ + column] != 0U) return false;
+                if (cells_[row * across_ + column] != 0U) {
+                    return false;
+                }
             }
         }
         return true;
@@ -1047,7 +1153,9 @@ void build_tracks(std::vector<GridTrack>& tracks, std::size_t count, std::uint32
             continue;
         }
         track.implicit = position < 0 || position >= static_cast<std::int64_t>(explicit_count);
-        if (pattern == 0) continue;
+        if (pattern == 0) {
+            continue;
+        }
         std::int64_t entry = 0;
         if (position < 0) {
             const std::int64_t before = -position;
@@ -1091,11 +1199,15 @@ void GridLayoutWorkspace::reserve(std::size_t count) {
 
 double GridLayoutWorkspace::area_extent(std::size_t index, GridAxis axis) const noexcept {
     const bool sized = axis == GridAxis::columns ? columns_sized_ : rows_sized_;
-    if (!sized || index >= items_.size()) return 0.0;
+    if (!sized || index >= items_.size()) {
+        return 0.0;
+    }
     const std::vector<GridTrack>& tracks = axis == GridAxis::columns ? columns_ : rows_;
     const TrackRange range = item_range(items_[index].area, axis);
     double extent = 0.0;
-    for (std::uint32_t track = range.start; track < range.end; ++track) extent += tracks[track].size;
+    for (std::uint32_t track = range.start; track < range.end; ++track) {
+        extent += tracks[track].size;
+    }
     extent += inner_gaps(tracks, range, axis == GridAxis::columns ? column_gap_ : row_gap_);
     return extent;
 }
@@ -1114,7 +1226,9 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
         return GridSolveOutcome::refused_too_many_items;
     }
     for (const GridItemInput& item : items) {
-        if (item.placement == nullptr) return GridSolveOutcome::refused_mismatched_input;
+        if (item.placement == nullptr) {
+            return GridSolveOutcome::refused_mismatched_input;
+        }
     }
     workspace.column_gap_ = container.column_gap;
     workspace.row_gap_ = container.row_gap;
@@ -1154,8 +1268,12 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
                               GridAxis::columns);
         row = resolve_axis(placement.row_start, placement.row_end, explicit_rows, style.template_areas,
                            GridAxis::rows);
-        if (column.definite) lowest_column = std::min(lowest_column, column.start);
-        if (row.definite) lowest_row = std::min(lowest_row, row.start);
+        if (column.definite) {
+            lowest_column = std::min(lowest_column, column.start);
+        }
+        if (row.definite) {
+            lowest_row = std::min(lowest_row, row.start);
+        }
     }
     const std::int64_t cell_limit = static_cast<std::int64_t>(maximum_grid_cells);
     if (-lowest_column > cell_limit || -lowest_row > cell_limit) {
@@ -1207,7 +1325,9 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
     for (std::size_t index = 0U; index < count; ++index) {
         const AxisPlacement& across = across_placements[index];
         const AxisPlacement& lane = lane_placements[index];
-        if (!across.definite || !lane.definite) continue;
+        if (!across.definite || !lane.definite) {
+            continue;
+        }
         occupancy.mark(static_cast<std::size_t>(lane.start), lane.span, static_cast<std::size_t>(across.start),
                        across.span);
     }
@@ -1217,10 +1337,14 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
     for (std::size_t index = 0U; index < count; ++index) {
         AxisPlacement& across = across_placements[index];
         const AxisPlacement& lane = lane_placements[index];
-        if (across.definite || !lane.definite) continue;
+        if (across.definite || !lane.definite) {
+            continue;
+        }
         const std::size_t lane_start = static_cast<std::size_t>(lane.start);
         std::size_t cell = dense ? 0U : workspace.lane_cursors_[lane_start];
-        while (!occupancy.free(lane_start, lane.span, cell, across.span)) ++cell;
+        while (!occupancy.free(lane_start, lane.span, cell, across.span)) {
+            ++cell;
+        }
         if (cell + across.span > occupancy.across() && !occupancy.widen(cell + across.span)) {
             clear_layout(workspace.items_, workspace.columns_, workspace.rows_);
             return GridSolveOutcome::refused_too_many_cells;
@@ -1236,7 +1360,9 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
     for (std::size_t index = 0U; index < count; ++index) {
         AxisPlacement& across = across_placements[index];
         AxisPlacement& lane = lane_placements[index];
-        if (lane.definite) continue;
+        if (lane.definite) {
+            continue;
+        }
         const std::size_t width = occupancy.across();
         if (across.definite) {
             const std::size_t cell = static_cast<std::size_t>(across.start);
@@ -1246,7 +1372,9 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
                 ++cursor_lane;
             }
             cursor_cell = cell;
-            while (!occupancy.free(cursor_lane, lane.span, cell, across.span)) ++cursor_lane;
+            while (!occupancy.free(cursor_lane, lane.span, cell, across.span)) {
+                ++cursor_lane;
+            }
         } else {
             if (dense) {
                 cursor_lane = 0U;
@@ -1258,7 +1386,9 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
                     cursor_cell = 0U;
                     continue;
                 }
-                if (occupancy.free(cursor_lane, lane.span, cursor_cell, across.span)) break;
+                if (occupancy.free(cursor_lane, lane.span, cursor_cell, across.span)) {
+                    break;
+                }
                 ++cursor_cell;
             }
             across.start = static_cast<std::int64_t>(cursor_cell);
@@ -1330,7 +1460,9 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
     if (!workspace.placed_ || items.size() != workspace.items_.size() || contributions.size() != items.size()) {
         return GridSolveOutcome::refused_mismatched_input;
     }
-    if (axis == GridAxis::rows && !workspace.columns_sized_) return GridSolveOutcome::refused_mismatched_input;
+    if (axis == GridAxis::rows && !workspace.columns_sized_) {
+        return GridSolveOutcome::refused_mismatched_input;
+    }
     const AxisView view = axis_view(axis, container, workspace.columns_, workspace.rows_, workspace.column_functions_,
                                     workspace.row_functions_);
     std::vector<GridTrack>& tracks = *view.tracks;
@@ -1350,13 +1482,17 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
         workspace.baseline_shims_.assign(count, 0.0);
         workspace.group_ascents_.assign(track_count, 0.0);
         for (std::size_t index = 0U; index < count; ++index) {
-            if (!baseline_aligned(container, items[index])) continue;
+            if (!baseline_aligned(container, items[index])) {
+                continue;
+            }
             const double ascent = baseline_ascent(items[index], contributions[index]);
             double& group = workspace.group_ascents_[workspace.items_[index].area.row_start];
             group = std::max(group, ascent);
         }
         for (std::size_t index = 0U; index < count; ++index) {
-            if (!baseline_aligned(container, items[index])) continue;
+            if (!baseline_aligned(container, items[index])) {
+                continue;
+            }
             const double ascent = baseline_ascent(items[index], contributions[index]);
             const double shim = workspace.group_ascents_[workspace.items_[index].area.row_start] - ascent;
             workspace.baseline_shims_[index] = shim;
@@ -1380,7 +1516,9 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
         }
         track.base = function.minimum == Breadth::fixed ? function.minimum_value : 0.0;
         track.growth_limit = function.maximum == Breadth::fixed ? function.maximum_value : infinity;
-        if (track.growth_limit < track.base) track.growth_limit = track.base;
+        if (track.growth_limit < track.base) {
+            track.growth_limit = track.base;
+        }
     }
     workspace.planned_.assign(track_count, 0.0);
     workspace.incurred_.assign(track_count, 0.0);
@@ -1395,10 +1533,14 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
     std::fill(growth.begin(), growth.end(), -1.0);
     for (std::size_t index = 0U; index < count; ++index) {
         const TrackRange range = item_range(workspace.items_[index].area, axis);
-        if (range.end - range.start != 1U) continue;
+        if (range.end - range.start != 1U) {
+            continue;
+        }
         const std::uint32_t track_index = range.start;
         const TrackFunction& function = functions[track_index];
-        if (flexible(function)) continue;
+        if (flexible(function)) {
+            continue;
+        }
         GridTrack& track = tracks[track_index];
         const GridItemContribution& contribution = used[index];
         // A fixed minimum is already the base; only the intrinsic minima grow it.
@@ -1424,10 +1566,14 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
         GridTrack& track = tracks[index];
         if (growth[index] >= 0.0 && intrinsic_breadth(function.maximum)) {
             double limit = growth[index];
-            if (function.maximum == Breadth::fit_content) limit = std::min(limit, function.maximum_value);
+            if (function.maximum == Breadth::fit_content) {
+                limit = std::min(limit, function.maximum_value);
+            }
             track.growth_limit = std::max(limit, track.base);
         }
-        if (track.growth_limit < track.base) track.growth_limit = track.base;
+        if (track.growth_limit < track.base) {
+            track.growth_limit = track.base;
+        }
     }
     std::fill(growth.begin(), growth.end(), 0.0);
 
@@ -1436,8 +1582,12 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
     workspace.span_order_.clear();
     for (std::size_t index = 0U; index < count; ++index) {
         const TrackRange range = item_range(workspace.items_[index].area, axis);
-        if (range.end - range.start < 2U) continue;
-        if (span_facts(functions, range).spans_flexible) continue;
+        if (range.end - range.start < 2U) {
+            continue;
+        }
+        if (span_facts(functions, range).spans_flexible) {
+            continue;
+        }
         workspace.span_order_.push_back(static_cast<std::uint32_t>(index));
     }
     const SpanBefore span_before{&workspace.items_, axis};
@@ -1450,7 +1600,9 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
         std::size_t group_end = group_start + 1U;
         while (group_end < spanning) {
             const TrackRange next = item_range(workspace.items_[workspace.span_order_[group_end]].area, axis);
-            if (next.end - next.start != span) break;
+            if (next.end - next.start != span) {
+                break;
+            }
             ++group_end;
         }
         const std::span<const std::uint32_t> group(workspace.span_order_.data() + group_start, group_end - group_start);
@@ -1494,13 +1646,17 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
     }
     // 12.5 step 5: growth limits still unbounded become the base size.
     for (GridTrack& track : tracks) {
-        if (std::isinf(track.growth_limit)) track.growth_limit = track.base;
+        if (std::isinf(track.growth_limit)) {
+            track.growth_limit = track.base;
+        }
     }
 
     const double gaps = all_gaps(tracks, gap);
     // 12.6: maximize the tracks.
     if (view.extent.kind == GridSizingKind::max_content) {
-        for (GridTrack& track : tracks) track.base = track.growth_limit;
+        for (GridTrack& track : tracks) {
+            track.base = track.growth_limit;
+        }
     } else if (view.extent.kind == GridSizingKind::definite) {
         const double free = view.extent.extent - base_sum(tracks) - gaps;
         if (free > distribution_tolerance) {
@@ -1511,14 +1667,18 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
                                         false, false};
             const TrackRange everything{0U, static_cast<std::uint32_t>(track_count)};
             static_cast<void>(share_equally(maximize, tracks, functions, everything, free, true, scratch));
-            for (std::size_t index = 0U; index < track_count; ++index) tracks[index].base += workspace.incurred_[index];
+            for (std::size_t index = 0U; index < track_count; ++index) {
+                tracks[index].base += workspace.incurred_[index];
+            }
         }
     }
 
     // 12.7: expand the flexible tracks.
     bool any_flexible = false;
     for (const TrackFunction& function : functions) {
-        if (flexible(function)) any_flexible = true;
+        if (flexible(function)) {
+            any_flexible = true;
+        }
     }
     if (any_flexible && view.extent.kind != GridSizingKind::min_content) {
         double fraction = 0.0;
@@ -1530,20 +1690,26 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
             }
         } else {
             for (std::size_t index = 0U; index < track_count; ++index) {
-                if (!flexible(functions[index])) continue;
+                if (!flexible(functions[index])) {
+                    continue;
+                }
                 const double factor = functions[index].maximum_value;
                 const double base = tracks[index].base;
                 fraction = std::max(fraction, factor > 1.0 ? base / factor : base);
             }
             for (std::size_t index = 0U; index < count; ++index) {
                 const TrackRange range = item_range(workspace.items_[index].area, axis);
-                if (!span_facts(functions, range).spans_flexible) continue;
+                if (!span_facts(functions, range).spans_flexible) {
+                    continue;
+                }
                 const double space = used[index].max_content - inner_gaps(tracks, range, gap);
                 fraction = std::max(fraction, fraction_size(tracks, functions, range, space, workspace.frozen_));
             }
         }
         for (std::size_t index = 0U; index < track_count; ++index) {
-            if (!flexible(functions[index])) continue;
+            if (!flexible(functions[index])) {
+                continue;
+            }
             tracks[index].base = std::max(tracks[index].base, fraction * functions[index].maximum_value);
         }
     }
@@ -1555,7 +1721,9 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
         const double free = view.extent.extent - base_sum(tracks) - gaps;
         std::size_t automatic = 0U;
         for (std::size_t index = 0U; index < track_count; ++index) {
-            if (functions[index].maximum == Breadth::automatic && !tracks[index].collapsed) ++automatic;
+            if (functions[index].maximum == Breadth::automatic && !tracks[index].collapsed) {
+                ++automatic;
+            }
         }
         if (free > distribution_tolerance && automatic != 0U) {
             const double share = free / static_cast<double>(automatic);
@@ -1569,7 +1737,9 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
 
     for (GridTrack& track : tracks) {
         track.size = track.base;
-        if (track.growth_limit < track.base) track.growth_limit = track.base;
+        if (track.growth_limit < track.base) {
+            track.growth_limit = track.base;
+        }
     }
     const double extent = base_sum(tracks) + gaps;
     if (axis == GridAxis::columns) {
@@ -1586,7 +1756,9 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
 double grid_item_column_size(const GridContainerInput& container, const GridItemInput& item,
                              const GridItemContribution& column_contribution, const GridLayoutWorkspace& workspace,
                              std::size_t index) {
-    if (!workspace.columns_sized_ || index >= workspace.items_.size()) return 0.0;
+    if (!workspace.columns_sized_ || index >= workspace.items_.size()) {
+        return 0.0;
+    }
     const TrackRange range = item_range(workspace.items_[index].area, GridAxis::columns);
     const MarginPair margins = axis_margins(item, GridAxis::columns, right_to_left(container));
     SelfPlacementInput input{};
@@ -1663,7 +1835,9 @@ GridSolveOutcome arrange_grid_items(const GridContainerInput& container, std::sp
         const PlacedSpan vertical = place_in_area(row_input);
 
         double x = area_x + horizontal.offset;
-        if (mirrored) x = mirror_width - (x + horizontal.size);
+        if (mirrored) {
+            x = mirror_width - (x + horizontal.size);
+        }
         result.bounds = Rect{x, area_y + vertical.offset, horizontal.size, vertical.size};
     }
     return GridSolveOutcome::solved;

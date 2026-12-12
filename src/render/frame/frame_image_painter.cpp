@@ -234,7 +234,9 @@ void cover_edge_row(std::uint8_t* const out, const std::uint16_t* const fraction
 [[nodiscard]] bool consecutive_block(const std::uint32_t* const taps) noexcept {
     const std::uint32_t* const before = taps - 1;
     std::uint32_t breaks = 0U;
-    for (std::size_t offset = 0U; offset < 16U; ++offset) breaks |= taps[offset] ^ (before[offset] + 1U);
+    for (std::size_t offset = 0U; offset < 16U; ++offset) {
+        breaks |= taps[offset] ^ (before[offset] + 1U);
+    }
     return breaks == 0U;
 }
 
@@ -242,7 +244,9 @@ void consecutive_runs(const std::vector<std::uint32_t>& taps, std::vector<std::s
     starts.clear();
     const std::uint32_t* const data = taps.data();
     const std::size_t count = taps.size();
-    if (count != 0U) starts.push_back(0U);
+    if (count != 0U) {
+        starts.push_back(0U);
+    }
     // A one-to-one axis is long runs with few breaks: whole blocks of 16 consecutive taps are
     // passed over at once, and only a block holding a break is walked tap by tap. A scaled axis
     // breaks every few taps, so the block test is tried only after a walk with at most one
@@ -251,12 +255,16 @@ void consecutive_runs(const std::vector<std::uint32_t>& taps, std::vector<std::s
     bool sparse = true;
     while (index < count) {
         if (sparse) {
-            while (index + 16U <= count && consecutive_block(data + index)) index += 16U;
+            while (index + 16U <= count && consecutive_block(data + index)) {
+                index += 16U;
+            }
         }
         const std::size_t stop = std::min(index + 16U, count);
         const std::size_t before = starts.size();
         for (; index < stop; ++index) {
-            if (data[index] != data[index - 1U] + 1U) starts.push_back(index);
+            if (data[index] != data[index - 1U] + 1U) {
+                starts.push_back(index);
+            }
         }
         sparse = starts.size() - before <= 1U;
     }
@@ -283,7 +291,9 @@ void consecutive_runs(const std::vector<std::uint32_t>& taps, std::vector<std::s
     kept.right = std::clamp<std::int64_t>(interior.right - column, 0, width);
     kept.top = std::clamp<std::int64_t>(interior.top - row, 0, height);
     kept.bottom = std::clamp<std::int64_t>(interior.bottom - row, 0, height);
-    if (kept.left >= kept.right || kept.top >= kept.bottom) return stx_skia::blit::PixelRect{};
+    if (kept.left >= kept.right || kept.top >= kept.bottom) {
+        return stx_skia::blit::PixelRect{};
+    }
     return kept;
 }
 
@@ -298,7 +308,9 @@ bool blit_blocks(const FrameImageView& source, const AxisSpan columns, const Axi
     consecutive_runs(scratch.column_first, column_runs);
     consecutive_runs(scratch.row_first, row_runs);
     const std::size_t blocks = (column_runs.size() - 1U) * (row_runs.size() - 1U);
-    if (blocks > maximum_frame_image_blocks) return false;
+    if (blocks > maximum_frame_image_blocks) {
+        return false;
+    }
     scratch.blocks.clear();
     scratch.copies.clear();
     for (std::size_t down = 0U; down + 1U < row_runs.size(); ++down) {
@@ -352,7 +364,9 @@ void clip_reach(const stx_skia::blit::BlitTarget& target, const stx_skia::blit::
         source.height > stx_skia::blit::maximum_extent) {
         return false;
     }
-    if (source.row_bytes < static_cast<std::size_t>(source.width) * 4U) return false;
+    if (source.row_bytes < static_cast<std::size_t>(source.width) * 4U) {
+        return false;
+    }
     const std::size_t needed = static_cast<std::size_t>(source.height - 1U) * source.row_bytes +
                                static_cast<std::size_t>(source.width) * 4U;
     return source.pixels.size() >= needed;
@@ -362,7 +376,9 @@ void clip_reach(const stx_skia::blit::BlitTarget& target, const stx_skia::blit::
     const double values[] = {plan.scale_x, plan.scale_y, plan.origin_x, plan.origin_y,
                              plan.left,    plan.top,     plan.right,    plan.bottom};
     for (const double value : values) {
-        if (!std::isfinite(value) || std::fabs(value) > stx_skia::blit::coordinate_limit) return false;
+        if (!std::isfinite(value) || std::fabs(value) > stx_skia::blit::coordinate_limit) {
+            return false;
+        }
     }
     return plan.scale_x > 0.0 && plan.scale_y > 0.0 && static_cast<std::size_t>(plan.wrap) < frame_image_wrap_count &&
            static_cast<std::size_t>(plan.edges) < frame_image_edges_count;
@@ -383,8 +399,12 @@ std::int64_t frame_image_dot8(const double value) noexcept {
 bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan, const std::uint8_t opacity,
                        const bool replaces, const stx_skia::blit::BlitTarget& target,
                        const stx_skia::blit::BlitClip& clip, FrameImageScratch& scratch) {
-    if (!plan.planned || !readable(source) || !finite_plan(plan)) return false;
-    if (opacity == 0U && !replaces) return true;
+    if (!plan.planned || !readable(source) || !finite_plan(plan)) {
+        return false;
+    }
+    if (opacity == 0U && !replaces) {
+        return true;
+    }
     // The device rectangle, by its edges' treatment.
     const bool antialiased = plan.edges == FrameImageEdges::antialiased;
     std::int64_t left_dot8 = 0;
@@ -398,7 +418,9 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
         top_dot8 = frame_image_dot8(plan.top);
         right_dot8 = frame_image_dot8(plan.right);
         bottom_dot8 = frame_image_dot8(plan.bottom);
-        if (left_dot8 >= right_dot8 || top_dot8 >= bottom_dot8) return true;
+        if (left_dot8 >= right_dot8 || top_dot8 >= bottom_dot8) {
+            return true;
+        }
         columns = AxisSpan{floor_div(left_dot8, 256), floor_div(right_dot8 + 255, 256)};
         rows = AxisSpan{floor_div(top_dot8, 256), floor_div(bottom_dot8 + 255, 256)};
     } else {
@@ -410,9 +432,13 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
     clip_reach(target, clip, reach_columns, reach_rows);
     columns = AxisSpan{std::max(columns.first, reach_columns.first), std::min(columns.last, reach_columns.last)};
     rows = AxisSpan{std::max(rows.first, reach_rows.first), std::min(rows.last, reach_rows.last)};
-    if (columns.last <= columns.first || rows.last <= rows.first) return true;
+    if (columns.last <= columns.first || rows.last <= rows.first) {
+        return true;
+    }
     const std::int64_t limit = static_cast<std::int64_t>(stx_skia::blit::maximum_extent);
-    if (columns.last - columns.first > limit || rows.last - rows.first > limit) return false;
+    if (columns.last - columns.first > limit || rows.last - rows.first > limit) {
+        return false;
+    }
     const std::size_t width = static_cast<std::size_t>(columns.last - columns.first);
     const std::size_t height = static_cast<std::size_t>(rows.last - rows.first);
 
@@ -426,10 +452,14 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
                                               dot8_fraction(right_dot8) == 0 && dot8_fraction(bottom_dot8) == 0);
     if (exact_x && exact_y && whole_edges) {
         bool drawn = false;
-        if (blit_blocks(source, columns, rows, opacity, replaces, target, clip, scratch, drawn)) return drawn;
+        if (blit_blocks(source, columns, rows, opacity, replaces, target, clip, scratch, drawn)) {
+            return drawn;
+        }
     }
     const bool covered = antialiased && !whole_edges;
-    if (covered) edge_coverage(left_dot8, top_dot8, right_dot8, bottom_dot8, columns, rows, scratch);
+    if (covered) {
+        edge_coverage(left_dot8, top_dot8, right_dot8, bottom_dot8, columns, rows, scratch);
+    }
 
     // The columns the taps reach, and each tap as an offset into the
     // vertical row.
@@ -451,7 +481,9 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
     STXLIB_REQUIRE(row_bytes != 0U, "paint_frame_image: an empty row past the span test");
     const std::size_t band_rows = std::max<std::size_t>(1U, std::min(height, band_bytes / row_bytes));
     std::size_t band_size = 0U;
-    if (__builtin_mul_overflow(band_rows, row_bytes, &band_size)) return false;
+    if (__builtin_mul_overflow(band_rows, row_bytes, &band_size)) {
+        return false;
+    }
     scratch.band.resize(band_size);
     const std::uint8_t* const pixels = source.pixels.data() + static_cast<std::size_t>(first_column) * 4U;
     const bool copy = replaces && !covered;
@@ -470,7 +502,9 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
                 filter_columns(scratch.vertical.data(), scratch.column_first.data(), scratch.column_second.data(),
                                scratch.column_weight.data(), width, out);
             }
-            if (!covered) continue;
+            if (!covered) {
+                continue;
+            }
             const std::uint32_t alpha = scratch.row_alpha[y];
             if (alpha >= 256U) {
                 // A whole row: only its end columns can be partial.
@@ -497,7 +531,9 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
             row.solid = source.solid && !covered;
             status = stx_skia::blit::blend_pixels(target, clip, std::span<const stx_skia::blit::PixelsRow>(&row, 1U));
         }
-        if (status != stx_skia::blit::BlitStatus::success) return false;
+        if (status != stx_skia::blit::BlitStatus::success) {
+            return false;
+        }
     }
     return true;
 }

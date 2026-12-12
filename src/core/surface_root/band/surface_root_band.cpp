@@ -96,10 +96,18 @@ Insets snapped_band_edges(const Insets& asked, double scale) noexcept {
 // Each edge that has a width widened to `minimum`.
 Insets widened_band_edges(const Insets& asked, double minimum) noexcept {
     Insets widened = asked;
-    if (widened.left > 0.0) widened.left = std::max(widened.left, minimum);
-    if (widened.top > 0.0) widened.top = std::max(widened.top, minimum);
-    if (widened.right > 0.0) widened.right = std::max(widened.right, minimum);
-    if (widened.bottom > 0.0) widened.bottom = std::max(widened.bottom, minimum);
+    if (widened.left > 0.0) {
+        widened.left = std::max(widened.left, minimum);
+    }
+    if (widened.top > 0.0) {
+        widened.top = std::max(widened.top, minimum);
+    }
+    if (widened.right > 0.0) {
+        widened.right = std::max(widened.right, minimum);
+    }
+    if (widened.bottom > 0.0) {
+        widened.bottom = std::max(widened.bottom, minimum);
+    }
     return widened;
 }
 
@@ -234,7 +242,9 @@ void fill_band_outline(Rect rect, PaintCornerRadii radii, BandOutline& outline) 
 // the line's shorter side; all 0 when the corners are not rounded.
 PaintCornerRadii band_centre_radii(const WindowCornerReport& corners, double width, Size line) noexcept {
     PaintCornerRadii radii{};
-    if (corners.shape != WindowCornerShape::rounded || corners.radius <= 0.0) return radii;
+    if (corners.shape != WindowCornerShape::rounded || corners.radius <= 0.0) {
+        return radii;
+    }
     const double limit = std::max(std::min(line.width, line.height) * 0.5, 0.0);
     const double radius = std::min(std::max(corners.radius - width * 0.5, 0.0), limit);
     radii.bottom_right = radius;
@@ -296,7 +306,9 @@ void write_band_pattern(detail::PaintListWriter& writer, const detail::PaintPlac
     base.join = StrokeJoin::round;
     if (!moving) {
         base.color = mixed_colour(rest, lit, band_still_tint);
-        if (base.color.alpha != 0U) emit_band_stroke(writer, placement, outline, base);
+        if (base.color.alpha != 0U) {
+            emit_band_stroke(writer, placement, outline, base);
+        }
         return;
     }
     if (rest.alpha != 0U) {
@@ -318,7 +330,9 @@ void write_band_pattern(detail::PaintListWriter& writer, const detail::PaintPlac
 } // namespace
 
 double snapped_band_width(double width, double scale) noexcept {
-    if (!std::isfinite(width) || width <= 0.0 || !std::isfinite(scale) || scale <= 0.0) return 0.0;
+    if (!std::isfinite(width) || width <= 0.0 || !std::isfinite(scale) || scale <= 0.0) {
+        return 0.0;
+    }
     const double device = std::max(std::round(width * scale), 1.0);
     const double snapped = device / scale;
     return snapped;
@@ -335,7 +349,9 @@ Rect SurfaceRoot::content_rect() const noexcept {
 }
 
 bool SurfaceRoot::band_contains(Point position) const noexcept {
-    if (!any_edge(band_.reserved)) return false;
+    if (!any_edge(band_.reserved)) {
+        return false;
+    }
     const Rect client{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     const bool in_client = client.contains(position);
     const bool in_content = content_rect().contains(position);
@@ -359,19 +375,25 @@ void SurfaceRoot::damage_band_strips(Insets widths) {
     // Every change of what the strips draw passes here: the rendered strips
     // are stale.
     ++band_generation_;
-    if (!any_edge(widths)) return;
+    if (!any_edge(widths)) {
+        return;
+    }
     const std::array<Rect, 4> strips = band_reach_strips(widths);
     if (band_composed_at_present()) {
         // Composed at present time (owner ruling, 2026-12-04): nothing is
         // painted; the host presents the strips again from its raster.
         for (const Rect& strip : strips) {
-            if (!strip.empty()) band_presentation_.add(strip);
+            if (!strip.empty()) {
+                band_presentation_.add(strip);
+            }
         }
         request_paint_wake();
         return;
     }
     for (const Rect& strip : strips) {
-        if (!strip.empty()) add_damage(strip, PaintPlane::overlay);
+        if (!strip.empty()) {
+            add_damage(strip, PaintPlane::overlay);
+        }
     }
     touch_paint();
 }
@@ -381,7 +403,9 @@ void SurfaceRoot::refresh_band() {
     // strips rendered for present time are stale.
     ++band_generation_;
     const Window* const window = root_ ? (*root_).attached_window() : nullptr;
-    if (window == nullptr || theme_ == nullptr) return;
+    if (window == nullptr || theme_ == nullptr) {
+        return;
+    }
     ResolvedBand resolved{};
     const bool hidden = band_.full_screen && band_.options.full_screen == WindowBandFullScreen::hides;
     if (band_.declared && !hidden) {
@@ -397,8 +421,12 @@ void SurfaceRoot::refresh_band() {
         } else {
             double uniform = default_band_width;
             const double* const themed_width = themed.width.value();
-            if (themed_width != nullptr && *themed_width > 0.0) uniform = *themed_width;
-            if (band_.options.width > 0.0) uniform = band_.options.width;
+            if (themed_width != nullptr && *themed_width > 0.0) {
+                uniform = *themed_width;
+            }
+            if (band_.options.width > 0.0) {
+                uniform = band_.options.width;
+            }
             asked = Insets{uniform, uniform, uniform, uniform};
         }
         const WindowBandAppearance& appearance = band_.appearance;
@@ -427,7 +455,9 @@ void SurfaceRoot::refresh_band() {
                                                                   motion_clock_.ambient_suppressed());
                 resolved.flashing = pose.motion == ActiveBorderMotion::flashing;
                 resolved.cycling = pose.motion == ActiveBorderMotion::cycling;
-                if (resolved.flashing || resolved.cycling) resolved.frequency = pose.frequency;
+                if (resolved.flashing || resolved.cycling) {
+                    resolved.frequency = pose.frequency;
+                }
             }
             resolved.textured = appearance.texture.present();
             resolved.drawn_state = appearance.state == WindowBandState::rest ? WindowBandState::rest
@@ -439,10 +469,14 @@ void SurfaceRoot::refresh_band() {
                 // still where the limiter rests motion.
                 const double frequency = std::min(appearance.frequency, maximum_band_frequency);
                 const bool patterned = uniform_edges(asked) && !resolved.textured;
-                if (patterned) resolved.drawn_state = appearance.state;
+                if (patterned) {
+                    resolved.drawn_state = appearance.state;
+                }
                 resolved.moving = patterned && !motion_clock_.ambient_suppressed() &&
                                   frequency >= minimum_active_border_frequency;
-                if (resolved.moving) resolved.frequency = frequency;
+                if (resolved.moving) {
+                    resolved.frequency = frequency;
+                }
             }
         }
         resolved.reserved = snapped_band_edges(asked, scale_);
@@ -460,10 +494,16 @@ void SurfaceRoot::refresh_band() {
         const std::chrono::duration<double> into(band_.motion_phase / resolved.frequency);
         band_.motion_start = motion_clock_.now() - std::chrono::duration_cast<FrameInterval>(into);
     }
-    if (!resolved.flashing) band_.lit_phase = true;
+    if (!resolved.flashing) {
+        band_.lit_phase = true;
+    }
     Color drawn = resolved.lit;
-    if (band_.appearance.state == WindowBandState::rest) drawn = resolved.rest;
-    if (resolved.flashing && !band_.lit_phase) drawn = resolved.rest;
+    if (band_.appearance.state == WindowBandState::rest) {
+        drawn = resolved.rest;
+    }
+    if (resolved.flashing && !band_.lit_phase) {
+        drawn = resolved.rest;
+    }
     if (resolved.cycling && was_cycling && band_.frequency == resolved.frequency) {
         // A running cycle keeps its phase.
         const std::chrono::duration<double> elapsed = motion_clock_.now() - band_.cycle_start;
@@ -477,7 +517,9 @@ void SurfaceRoot::refresh_band() {
         // A cycle starts lit, now.
         band_.cycle_start = motion_clock_.now();
     }
-    if (!any_edge(resolved.reserved)) drawn = transparent_colour;
+    if (!any_edge(resolved.reserved)) {
+        drawn = transparent_colour;
+    }
 
     const Insets previous_widths = band_.reserved;
     const Color previous_drawn = band_.drawn;
@@ -513,8 +555,12 @@ void SurfaceRoot::refresh_band() {
         return;
     }
     // A motion that changed kind waits a whole step of the new kind.
-    if (band_.cycling != was_cycling || band_.moving != was_moving) band_.flash_wake.disconnect();
-    if (band_.flash_wake.connected()) return;
+    if (band_.cycling != was_cycling || band_.moving != was_moving) {
+        band_.flash_wake.disconnect();
+    }
+    if (band_.flash_wake.connected()) {
+        return;
+    }
     const FrameInterval step =
         band_.cycling || band_.moving ? band_cycle_interval() : band_flash_half_period(band_.frequency);
     const FrameTime next = motion_clock_.now() + step;
@@ -525,7 +571,9 @@ void SurfaceRoot::refresh_band() {
 
 void SurfaceRoot::band_flash_due(FrameTime now) {
     band_.flash_wake.disconnect();
-    if ((!band_.flashing && !band_.cycling && !band_.moving) || !any_edge(band_.reserved)) return;
+    if ((!band_.flashing && !band_.cycling && !band_.moving) || !any_edge(band_.reserved)) {
+        return;
+    }
     if (band_.moving) {
         // The pattern's place on the motion clock: a fraction of a cycle.
         const std::chrono::duration<double> elapsed = now - band_.motion_start;
@@ -565,7 +613,9 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
 void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) {
     const Insets& widths = band_.reserved;
     const bool coloured = band_.drawn.alpha != 0U;
-    if (!any_edge(widths) || (!coloured && !band_.textured)) return;
+    if (!any_edge(widths) || (!coloured && !band_.textured)) {
+        return;
+    }
     const Rect client{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     // One stroke along the outline (rounded where the host rounds the
     // window, the pattern of a march or a sweep) needs one width on every
@@ -579,14 +629,20 @@ void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) 
     const bool patterned = stroked && moving_state(band_.drawn_state);
     const bool rounded = stroked && any_radius(radii);
     BandOutline outline{};
-    if (patterned) fill_band_outline(line, radii, outline);
+    if (patterned) {
+        fill_band_outline(line, radii, outline);
+    }
     const std::array<Rect, 4> strips = band_strips(client_extent_.size(), widths);
     const Rect content = content_rect();
     std::optional<SurfaceMaterial> texture{};
-    if (band_.textured && band_.appearance.texture.present()) texture = band_texture_material((*band_.appearance.texture.value()));
+    if (band_.textured && band_.appearance.texture.present()) {
+        texture = band_texture_material((*band_.appearance.texture.value()));
+    }
     for (const Rect& rectangle : painted) {
         // A painted rectangle wholly inside the content draws no band.
-        if (content.contains(rectangle)) continue;
+        if (content.contains(rectangle)) {
+            continue;
+        }
         candidate.save();
         candidate.clip_rect(rectangle);
         if (patterned) {
@@ -598,10 +654,16 @@ void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) 
         } else {
             for (const Rect& strip : strips) {
                 const Rect touched = Rect::intersection(strip, rectangle);
-                if (touched.empty()) continue;
+                if (touched.empty()) {
+                    continue;
+                }
                 // The texture beneath, the colour over it.
-                if (texture) paint_surface_material(candidate, strip, *texture);
-                if (coloured) candidate.fill_rect(strip, band_.drawn);
+                if (texture) {
+                    paint_surface_material(candidate, strip, *texture);
+                }
+                if (coloured) {
+                    candidate.fill_rect(strip, band_.drawn);
+                }
             }
         }
         candidate.restore();
@@ -614,7 +676,9 @@ void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) 
 // material through the recorder: null, and emit_band records it.
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const std::span<const Rect> painted) {
     const Insets& widths = band_.reserved;
-    if (band_.textured) return std::shared_ptr<const detail::DisplayChunk>{};
+    if (band_.textured) {
+        return std::shared_ptr<const detail::DisplayChunk>{};
+    }
     const bool coloured = band_.drawn.alpha != 0U;
     const double scale = window_recording_scale();
     const Rect client{0.0, 0.0, client_extent_.width(), client_extent_.height()};
@@ -630,11 +694,15 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const 
         const bool patterned = stroked && moving_state(band_.drawn_state);
         const bool rounded = stroked && any_radius(radii);
         BandOutline outline{};
-        if (patterned) fill_band_outline(line, radii, outline);
+        if (patterned) {
+            fill_band_outline(line, radii, outline);
+        }
         const std::array<Rect, 4> strips = band_strips(client_extent_.size(), widths);
         const Rect content = content_rect();
         for (const Rect& rectangle : painted) {
-            if (content.contains(rectangle)) continue;
+            if (content.contains(rectangle)) {
+                continue;
+            }
             const detail::PaintPlacement placement = detail::picture_placement(scale, Point{}, true, rectangle);
             if (patterned) {
                 write_band_pattern(writer, placement, outline.view(), width, band_.rest, band_.lit, band_.moving,
@@ -654,7 +722,9 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const 
             } else {
                 for (const Rect& strip : strips) {
                     const Rect touched = Rect::intersection(strip, rectangle);
-                    if (touched.empty()) continue;
+                    if (touched.empty()) {
+                        continue;
+                    }
                     static_cast<void>(writer.emit_fill(placement, strip, band_.drawn));
                 }
             }
@@ -678,7 +748,9 @@ void SurfaceRoot::paint_band_pattern(Painter& candidate, PaintPathView outline, 
         // Motion stilled (reduced motion, ambient motion off, occluded):
         // a tint change in place of the glint.
         base.color = mixed_colour(band_.rest, band_.lit, band_still_tint);
-        if (base.color.alpha != 0U) candidate.stroke_path(outline, base);
+        if (base.color.alpha != 0U) {
+            candidate.stroke_path(outline, base);
+        }
         return;
     }
     if (band_.rest.alpha != 0U) {
@@ -722,16 +794,24 @@ bool device_empty(const DevicePixelRect& rect) noexcept {
 DevicePixelRect device_intersection(const DevicePixelRect& first, const DevicePixelRect& second) noexcept {
     DevicePixelRect result{std::max(first.left, second.left), std::max(first.top, second.top),
                            std::min(first.right, second.right), std::min(first.bottom, second.bottom)};
-    if (result.right < result.left) result.right = result.left;
-    if (result.bottom < result.top) result.bottom = result.top;
+    if (result.right < result.left) {
+        result.right = result.left;
+    }
+    if (result.bottom < result.top) {
+        result.bottom = result.top;
+    }
     return result;
 }
 
 // A logical length in whole device pixels, outward, within [0, limit].
 std::int32_t device_extent(double logical, double scale, std::int32_t limit) noexcept {
     const double device = std::ceil(logical * scale - 1.0e-6);
-    if (!std::isfinite(device) || device <= 0.0) return 0;
-    if (device >= static_cast<double>(limit)) return limit;
+    if (!std::isfinite(device) || device <= 0.0) {
+        return 0;
+    }
+    if (device >= static_cast<double>(limit)) {
+        return limit;
+    }
     return gui_forms::detail::saturating_cast<std::int32_t>(device);
 }
 
@@ -743,31 +823,43 @@ bool SurfaceRoot::band_composed_at_present() const noexcept {
 }
 
 bool SurfaceRoot::band_presented() const noexcept {
-    if (!band_composed_at_present() || !any_edge(band_.reserved)) return false;
+    if (!band_composed_at_present() || !any_edge(band_.reserved)) {
+        return false;
+    }
     // As paint_band: a band of no colour and no texture draws nothing.
     const bool draws = band_.drawn.alpha != 0U || band_.textured;
     return draws;
 }
 
 void SurfaceRoot::repaint_band_strips() {
-    for (std::unique_ptr<PaintFramebuffer>& strip : band_strip_framebuffers_) strip.reset();
+    for (std::unique_ptr<PaintFramebuffer>& strip : band_strip_framebuffers_) {
+        strip.reset();
+    }
     band_strips_generation_ = 0U;
     band_presentation_.clear();
     ++band_generation_;
-    if (!any_edge(band_.reserved)) return;
+    if (!any_edge(band_.reserved)) {
+        return;
+    }
     const std::array<Rect, 4> strips = band_reach_strips(band_.reserved);
     for (const Rect& strip : strips) {
-        if (!strip.empty()) add_damage(strip, PaintPlane::overlay);
+        if (!strip.empty()) {
+            add_damage(strip, PaintPlane::overlay);
+        }
     }
     touch_paint();
 }
 
 void SurfaceRoot::set_band_presented(const bool presented) {
     require_root_thread("set_band_presented");
-    if (band_presented_requested_ == presented) return;
+    if (band_presented_requested_ == presented) {
+        return;
+    }
     const bool composed_before = band_composed_at_present();
     band_presented_requested_ = presented;
-    if (composed_before != band_composed_at_present()) repaint_band_strips();
+    if (composed_before != band_composed_at_present()) {
+        repaint_band_strips();
+    }
 }
 
 DamageRegion SurfaceRoot::take_band_presentation() {
@@ -782,7 +874,9 @@ DamageRegion SurfaceRoot::take_band_presentation() {
 std::array<DevicePixelRect, 4> SurfaceRoot::band_device_strips(const double scale, const std::uint32_t width,
                                                                const std::uint32_t height) const noexcept {
     std::array<DevicePixelRect, 4> devices{};
-    if (!band_presented() || !(scale > 0.0) || !std::isfinite(scale) || width == 0U || height == 0U) return devices;
+    if (!band_presented() || !(scale > 0.0) || !std::isfinite(scale) || width == 0U || height == 0U) {
+        return devices;
+    }
     // The client in device pixels, within the frame.
     const std::int32_t frame_width = static_cast<std::int32_t>(std::min<std::uint32_t>(width, 1U << 20U));
     const std::int32_t frame_height = static_cast<std::int32_t>(std::min<std::uint32_t>(height, 1U << 20U));
@@ -800,13 +894,17 @@ std::array<DevicePixelRect, 4> SurfaceRoot::band_device_strips(const double scal
     devices[2] = DevicePixelRect{0, top, left, client_height - bottom};
     devices[3] = DevicePixelRect{client_width - right, top, client_width, client_height - bottom};
     for (DevicePixelRect& device : devices) {
-        if (device_empty(device)) device = DevicePixelRect{};
+        if (device_empty(device)) {
+            device = DevicePixelRect{};
+        }
     }
     return devices;
 }
 
 bool SurfaceRoot::render_band_strips(const std::array<DevicePixelRect, 4>& devices, const double scale) {
-    if (framebuffer_painter_ == nullptr) return false;
+    if (framebuffer_painter_ == nullptr) {
+        return false;
+    }
     if (band_strips_generation_ == band_generation_ && band_strips_scale_ == scale && band_strip_devices_ == devices) {
         return true;
     }
@@ -825,7 +923,9 @@ bool SurfaceRoot::render_band_strips(const std::array<DevicePixelRect, 4>& devic
         const Size logical{(static_cast<double>(width) - 0.25) / scale, (static_cast<double>(height) - 0.25) / scale};
         const bool reusable = framebuffer && band_strips_scale_ == scale && (*framebuffer).width() == width &&
                               (*framebuffer).height() == height;
-        if (!reusable) framebuffer = (*framebuffer_painter_).create_framebuffer(logical, scale);
+        if (!reusable) {
+            framebuffer = (*framebuffer_painter_).create_framebuffer(logical, scale);
+        }
         if (!framebuffer || (*framebuffer).width() != width || (*framebuffer).height() != height ||
             (*framebuffer).row_bytes() < static_cast<std::size_t>(width) * 4U) {
             framebuffer.reset();
@@ -875,11 +975,15 @@ void SurfaceRoot::compose_band_region(const InvalidationOverlayTarget& region, c
                                       const std::uint32_t frame_width, const std::uint32_t frame_height,
                                       const double scale) {
     require_root_thread("compose_band_region");
-    if (frame_width == 0U || frame_height == 0U || device_empty(placed)) return;
+    if (frame_width == 0U || frame_height == 0U || device_empty(placed)) {
+        return;
+    }
     const DevicePixelRect frame{0, 0, static_cast<std::int32_t>(std::min<std::uint32_t>(frame_width, 1U << 20U)),
                                 static_cast<std::int32_t>(std::min<std::uint32_t>(frame_height, 1U << 20U))};
     const DevicePixelRect bounded = device_intersection(placed, frame);
-    if (device_empty(bounded) || bounded.left != placed.left || bounded.top != placed.top) return;
+    if (device_empty(bounded) || bounded.left != placed.left || bounded.top != placed.top) {
+        return;
+    }
     // The region must hold every row and column of `placed` it is said to.
     const std::uint32_t columns = static_cast<std::uint32_t>(bounded.right - bounded.left);
     const std::uint32_t rows = static_cast<std::uint32_t>(bounded.bottom - bounded.top);
@@ -897,13 +1001,19 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
                                     const DevicePixelRect clip) {
     const std::array<DevicePixelRect, 4> devices = band_device_strips(scale, frame_width, frame_height);
     bool any = false;
-    for (const DevicePixelRect& device : devices) any = any || !device_empty(device);
-    if (!any || !render_band_strips(devices, scale)) return;
+    for (const DevicePixelRect& device : devices) {
+        any = any || !device_empty(device);
+    }
+    if (!any || !render_band_strips(devices, scale)) {
+        return;
+    }
     for (std::size_t index = 0; index < devices.size(); ++index) {
         const DevicePixelRect& device = devices[index];
         const DevicePixelRect area = device_intersection(device, clip);
         const std::unique_ptr<PaintFramebuffer>& framebuffer = band_strip_framebuffers_[index];
-        if (device_empty(area) || !framebuffer) continue;
+        if (device_empty(area) || !framebuffer) {
+            continue;
+        }
         const std::span<std::byte> source = (*framebuffer).pixels();
         const std::size_t source_row = (*framebuffer).row_bytes();
         for (std::int32_t y = area.top; y < area.bottom; ++y) {

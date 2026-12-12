@@ -22,14 +22,18 @@ bool valid_item_id(std::string_view item_id) {
 } // namespace
 
 GalleryCommand::GalleryCommand(std::shared_ptr<Command> command) : command_(std::move(command)) {
-    if (!command_) throw std::invalid_argument("GalleryCommand requires a Command");
+    if (!command_) {
+        throw std::invalid_argument("GalleryCommand requires a Command");
+    }
 }
 
 void GalleryCommand::set_value(stxlib::Optional<gui_forms::String> item_id) {
     if (item_id.present() && !valid_item_id((*item_id.value()))) {
         throw std::invalid_argument("GalleryCommand values are non-empty, valid UTF-8 item IDs");
     }
-    if (value_ == item_id) return;
+    if (value_ == item_id) {
+        return;
+    }
     value_ = std::move(item_id);
     gui_forms::detail::call_out_last(value_changed_, platform::standard_optional_text(value_));
 }
@@ -45,13 +49,17 @@ bool GalleryCommand::commit_routed(std::string item_id, Window& window, std::str
 }
 
 bool GalleryCommand::commit_into(std::string item_id, Window* window, std::string_view source_id) {
-    if (!is_alive() || !(*command_).state().enabled || !valid_item_id(item_id)) return false;
+    if (!is_alive() || !(*command_).state().enabled || !valid_item_id(item_id)) {
+        return false;
+    }
     // The committed value replaces the preview: no cancellation is raised.
     previewing_.reset();
     if (!(value_.present() && (*value_.value()) == item_id)) {
         value_.set(std::move(item_id));
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         value_changed_, platform::standard_optional_text(value_))) return false;
+                                         value_changed_, platform::standard_optional_text(value_))) {
+            return false;
+        }
     }
     // The Command is shared and may outlive a handler's changes; hold it.
     const std::shared_ptr<Command> command = command_;
@@ -64,8 +72,12 @@ bool GalleryCommand::commit_into(std::string item_id, Window* window, std::strin
 }
 
 bool GalleryCommand::preview(std::string item_id, std::string_view source_id) {
-    if (!is_alive() || !(*command_).state().enabled || !valid_item_id(item_id)) return false;
-    if (previewing_.present() && (*previewing_.value()) == item_id) return false;
+    if (!is_alive() || !(*command_).state().enabled || !valid_item_id(item_id)) {
+        return false;
+    }
+    if (previewing_.present() && (*previewing_.value()) == item_id) {
+        return false;
+    }
     previewing_.set(item_id);
     const GalleryPreview requested{std::move(item_id), std::string(source_id)};
     gui_forms::detail::call_out_last(preview_requested_, requested);
@@ -73,7 +85,9 @@ bool GalleryCommand::preview(std::string item_id, std::string_view source_id) {
 }
 
 void GalleryCommand::cancel_preview(std::string_view source_id) {
-    if (previewing_.absent()) return;
+    if (previewing_.absent()) {
+        return;
+    }
     const GalleryPreview cancelled{std::move((*previewing_.value())), std::string(source_id)};
     previewing_.reset();
     gui_forms::detail::call_out_last(preview_cancelled_, cancelled);

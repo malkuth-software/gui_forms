@@ -63,7 +63,9 @@ void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& frameb
 // an effect's backdrop reaches maximum_effect_backdrop_margin (8 units).
 std::uint32_t backplane_image_pad(const DeviceScale scale) noexcept {
     const double widest = std::ceil(12.0 * scale.value);
-    if (!(widest >= 0.0) || widest > 4096.0) return 4096U;
+    if (!(widest >= 0.0) || widest > 4096.0) {
+        return 4096U;
+    }
     return gui_forms::detail::saturating_cast<std::uint32_t>(widest) + 2U;
 }
 
@@ -102,7 +104,9 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     // window with no reader never bakes its backplane.
     const bool wanted = backplane_wanted_;
     backplane_wanted_ = false;
-    if (engine_parts_.backplane_reader_slots().empty() && !wanted) return;
+    if (engine_parts_.backplane_reader_slots().empty() && !wanted) {
+        return;
+    }
     // The client area grown on every side by the widest margin a reader
     // asks (backplane_image_pad), so that no shown pixel's sample falls
     // past the image.
@@ -131,13 +135,17 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     const bool same_region = held.image && held.region == region;
     if (same_region && !backplane_inputs_changed_ && !backplane_content_changed_ && facts == backplane_facts_) {
         backplane_dirty_ = DamageRegion{};
-        if (held.generation == backplane_generation_) return;
+        if (held.generation == backplane_generation_) {
+            return;
+        }
         // The generation moved for a reason that changed no pixel.
         engine_parts_.restamp_window_backplane(backplane_generation_);
         return;
     }
     // A new image: a new generation, unless one has moved since it was held.
-    if (held.image && held.generation == backplane_generation_) backplane_generation_ = backplane_generation_ + 1U;
+    if (held.image && held.generation == backplane_generation_) {
+        backplane_generation_ = backplane_generation_ + 1U;
+    }
     // Readers it damages are presented after it, in this frame
     // (queue_backplane_readers).
     class Making final {
@@ -157,7 +165,9 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     // when its inputs stand; anything else is made whole.
     if (same_region && !backplane_inputs_changed_ && facts == backplane_facts_ && !backplane_dirty_.empty() &&
         remake_backplane_bands(region)) {
-        for (const Rect& band : backplane_dirty_.rectangles()) queue_backplane_readers(&band);
+        for (const Rect& band : backplane_dirty_.rectangles()) {
+            queue_backplane_readers(&band);
+        }
     } else {
         // The old image goes first, so that two are never held at once.
         engine_parts_.drop_window_backplane();
@@ -165,7 +175,9 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
         std::uint64_t skipped = 0U;
         bool replayed = false;
         const std::shared_ptr<PartRaster> made = make_backplane_image(region, skipped, replayed);
-        if (!made) return;
+        if (!made) {
+            return;
+        }
         backplane_image_writable_ = made;
         engine_parts_.hold_window_backplane(region, backplane_generation_, made, skipped, replayed);
         queue_backplane_readers(nullptr);
@@ -185,12 +197,16 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
     std::shared_ptr<PartRaster> image = alone ? backplane_image_writable_ : nullptr;
     if (!image) {
         image = PartRaster::create(region.extent, region.scale);
-        if (!image || !held.image) return false;
+        if (!image || !held.image) {
+            return false;
+        }
         const PartRasterView to = (*image).view();
         const std::span<const std::uint8_t> from = (*held.image).pixels();
         const std::size_t from_row = (*held.image).row_bytes();
         const std::size_t length = static_cast<std::size_t>(region.extent.width) * 4U;
-        if (to.row_bytes < length || from_row < length) return false;
+        if (to.row_bytes < length || from_row < length) {
+            return false;
+        }
         for (std::size_t row = 0U; row < region.extent.height; ++row) {
             std::memcpy(to.pixels.data() + row * to.row_bytes, from.data() + row * from_row, length);
         }
@@ -207,7 +223,9 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
         const double rows = static_cast<double>(region.extent.height);
         const double first = std::clamp(top, 0.0, rows);
         const double last = std::clamp(bottom, 0.0, rows);
-        if (!(last > first)) continue;
+        if (!(last > first)) {
+            continue;
+        }
         const std::size_t row = static_cast<std::size_t>(first);
         const std::size_t count = static_cast<std::size_t>(last) - row;
         PartRasterView rows_view{};
@@ -222,7 +240,9 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
         bool band_replayed = false;
         // Replayed through the framebuffer of the whole region, so that a
         // band reuses it (a framebuffer of the band's extent is a new one).
-        if (!paint_backplane_into(part, region, rows_view, band_skipped, band_replayed)) return false;
+        if (!paint_backplane_into(part, region, rows_view, band_skipped, band_replayed)) {
+            return false;
+        }
         skipped = skipped + band_skipped;
         replayed = replayed && band_replayed;
     }
@@ -266,14 +286,20 @@ void SurfaceRoot::mix_backplane_signature(std::uint64_t& hash, const std::uint64
 std::shared_ptr<PartRaster> SurfaceRoot::make_backplane_image(const BackplaneRegion& region, std::uint64_t& skipped,
                                                               bool& replayed) {
     std::shared_ptr<PartRaster> made = PartRaster::create(region.extent, region.scale);
-    if (!made || theme_ == nullptr) return nullptr;
-    if (!paint_backplane_into(region, region, (*made).view(), skipped, replayed)) return nullptr;
+    if (!made || theme_ == nullptr) {
+        return nullptr;
+    }
+    if (!paint_backplane_into(region, region, (*made).view(), skipped, replayed)) {
+        return nullptr;
+    }
     return made;
 }
 
 bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const BackplaneRegion& whole,
                                        const PartRasterView& image, std::uint64_t& skipped, bool& replayed) {
-    if (theme_ == nullptr) return false;
+    if (theme_ == nullptr) {
+        return false;
+    }
     const DeviceScale scale = region.scale;
     // The window's backplane base for its grant, as the presentation
     // paints it.
@@ -286,8 +312,12 @@ bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const Back
     engine_parts_.bake_backplane_material(material, client_extent_.size(), region, &image_resources(), image,
                                           frame_.paint_leases_completed);
     // The backplane drew a ground awaiting a pattern (invalidation study C7).
-    if (engine_parts_.unrecorded_awaits() != awaits) backplane_awaits_pattern_ = true;
-    if (engine_parts_.patterns_waiting()) arm_engine_idle();
+    if (engine_parts_.unrecorded_awaits() != awaits) {
+        backplane_awaits_pattern_ = true;
+    }
+    if (engine_parts_.patterns_waiting()) {
+        arm_engine_idle();
+    }
     // Then the backplane plane over it: replayed whole by the window's
     // renderer when it can (C6), else its engine part rasters alone.
     skipped = 0U;
@@ -295,14 +325,18 @@ bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const Back
     const double height = static_cast<double>(region.extent.height) / scale.value;
     const Rect covered{region.origin.x / scale.value, region.origin.y / scale.value, width, height};
     replayed = replay_backplane(covered, region, whole, image);
-    if (!replayed && root_) composite_backplane_subtree(root_, covered, region, image, skipped);
+    if (!replayed && root_) {
+        composite_backplane_subtree(root_, covered, region, image, skipped);
+    }
     metrics_.set_backplane_replay(replayed);
     return true;
 }
 
 bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, const BackplaneRegion& whole,
                                    const PartRasterView& image) {
-    if (framebuffer_painter_ == nullptr || !root_) return false;
+    if (framebuffer_painter_ == nullptr || !root_) {
+        return false;
+    }
     const DeviceExtent extent = region.extent;
     const DeviceExtent full = whole.extent;
     if (extent.width == 0U || extent.height == 0U || full.width != extent.width || full.height == 0U ||
@@ -349,7 +383,9 @@ bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, 
     copy_framebuffer_rows(image, *framebuffer, extent.width, extent.height, first_row,
                           FramebufferCopy::into_framebuffer);
     const Rect band{0.0, offset / scale, logical.width, static_cast<double>(extent.height) / scale};
-    if (!(*framebuffer).begin(image_resources(), band)) return false;
+    if (!(*framebuffer).begin(image_resources(), band)) {
+        return false;
+    }
     Painter& painter = (*framebuffer).painter();
     painter.save();
     painter.translate(Point{-whole.origin.x / scale, -whole.origin.y / scale});
@@ -371,7 +407,9 @@ void SurfaceRoot::keep_offscreen_live_frames(PaintFramebuffer& framebuffer) {
 // recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
 void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect clip, Painter& painter) const {
     const Control& node = *control;
-    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(node)) return;
+    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(node)) {
+        return;
+    }
     const Rect bounds = absolute_bounds_of(node);
     const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
@@ -389,9 +427,13 @@ void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect cli
     const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(node);
     const Rect children_clip =
         Rect::intersection(Rect{bounds.x + viewport.x, bounds.y + viewport.y, viewport.width, viewport.height}, clip);
-    if (children_clip.empty()) return;
+    if (children_clip.empty()) {
+        return;
+    }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(node)) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         replay_backplane_subtree(child, children_clip, painter);
     }
 }
@@ -402,7 +444,9 @@ void SurfaceRoot::replay_backplane_subtree(const Control::Ptr& control, Rect cli
 void SurfaceRoot::composite_backplane_subtree(const Control::Ptr& control, Rect clip, const BackplaneRegion& region,
                                          const PartRasterView& image, std::uint64_t& skipped) const {
     const Control& node = *control;
-    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(node)) return;
+    if (!node.is_alive() || !detail::ControlTreeAccess::indexed_by(node, segment()) || !node.visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(node)) {
+        return;
+    }
     const Rect bounds = absolute_bounds_of(node);
     const Rect visual = visual_bounds_of(node, detail::ControlTreeAccess::effective_visual_outsets(node));
     const Rect drawn = Rect::intersection(visual, clip);
@@ -414,9 +458,13 @@ void SurfaceRoot::composite_backplane_subtree(const Control::Ptr& control, Rect 
     const Rect viewport = detail::ControlTreeAccess::child_viewport_rectangle(node);
     const Rect children_clip =
         Rect::intersection(Rect{bounds.x + viewport.x, bounds.y + viewport.y, viewport.width, viewport.height}, clip);
-    if (children_clip.empty()) return;
+    if (children_clip.empty()) {
+        return;
+    }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(node)) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         composite_backplane_subtree(child, children_clip, region, image, skipped);
     }
 }

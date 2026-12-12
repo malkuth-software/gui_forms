@@ -97,7 +97,9 @@ std::vector<detail::LcdScaleMark> scale_marks(std::vector<double> ratios, double
             major = true;
         } else {
             major = major || index % 10U == 0U;
-            if (!major && index % 5U == 0U) mark.weight = detail::LcdMarkWeight::middle;
+            if (!major && index % 5U == 0U) {
+                mark.weight = detail::LcdMarkWeight::middle;
+            }
         }
         if (major) {
             mark.weight = detail::LcdMarkWeight::major;
@@ -175,7 +177,9 @@ double LcdGauge::needle_angle() const {
 }
 
 void LcdGauge::note_activity() {
-    if (backlight.read() != LcdBacklight::timed) return;
+    if (backlight.read() != LcdBacklight::timed) {
+        return;
+    }
     restart_lamp();
 }
 
@@ -203,20 +207,26 @@ void LcdGauge::restart_lamp() {
 }
 
 AnimationTickResult LcdGauge::advance(FrameTime now) {
-    if (lamp_since_.absent()) lamp_since_.set(now);
+    if (lamp_since_.absent()) {
+        lamp_since_.set(now);
+    }
     const FrameTime started = lamp_since_.value_or(now);
     const double seconds = std::chrono::duration<double>(now - started).count();
     const LcdBacklight mode = backlight.read();
     const bool reduced = detail::lcd_reduced_motion(*this);
     const double level = lcd_lamp_level(mode, seconds, reduced, timing_);
     const bool runs = lcd_lamp_changes(mode, seconds, reduced, timing_);
-    if (!runs) lamp_timer_.stop();
+    if (!runs) {
+        lamp_timer_.stop();
+    }
     // A lamp that stops stepping (a fade's end) is painted once more at
     // rest, so its face is kept and shared and its memo let go.
     const bool moving = runs && detail::lcd_lamp_moving(mode, seconds, reduced, timing_);
     const bool settled = moving != lamp_moving_;
     lamp_moving_ = moving;
-    if (level == level_ && !settled) return AnimationTickResult::unchanged;
+    if (level == level_ && !settled) {
+        return AnimationTickResult::unchanged;
+    }
     level_ = level;
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
@@ -224,7 +234,9 @@ AnimationTickResult LcdGauge::advance(FrameTime now) {
 
 AnimationTickResult LcdGauge::LampTick::operator()(FrameTime now) const {
     const std::shared_ptr<LcdGauge> live = gauge.lock();
-    if (!live) return AnimationTickResult::unchanged;
+    if (!live) {
+        return AnimationTickResult::unchanged;
+    }
     const AnimationTickResult result = (*live).advance(now);
     return result;
 }
@@ -237,7 +249,9 @@ void LcdGauge::release_scale() noexcept {
 }
 
 bool LcdGauge::refresh_scale(const ScaleKey& key) {
-    if (scale_content_ && same_scale(key, scale_key_)) return true;
+    if (scale_content_ && same_scale(key, scale_key_)) {
+        return true;
+    }
     try {
         const engine_lcd::LcdGaugeGeometry geometry = engine_lcd::lcd_gauge_geometry(key.extent, key.sweep);
         std::vector<detail::LcdScaleMark> marks{};
@@ -297,8 +311,12 @@ Size LcdGauge::measure(Size available) {
 void LcdGauge::on_paint(Painter& painter, Rect) {
     lamp_timer_.note_painted();
     const Rect client = client_rectangle();
-    if (client.empty()) return;
-    if (attached_surface_root() == nullptr) return;
+    if (client.empty()) {
+        return;
+    }
+    if (attached_surface_root() == nullptr) {
+        return;
+    }
     if (part_visual_context(*this, base_anatomy_states()).high_contrast) {
         paint_plain(painter, client);
         return;
@@ -309,10 +327,14 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
     // off) starts them again; a timed lamp waits for activity.
     const LcdBacklight mode = backlight.read();
     const bool steady_now = !lamp_timer_.started() && mode != LcdBacklight::timed;
-    if (steady_now && lcd_lamp_changes(mode, 0.0, detail::lcd_reduced_motion(*this), timing_)) restart_lamp();
+    if (steady_now && lcd_lamp_changes(mode, 0.0, detail::lcd_reduced_motion(*this), timing_)) {
+        restart_lamp();
+    }
     const double scale = surface_scale();
     const DeviceExtent extent = detail::lcd_device_extent(Size{client.width, client.height}, scale);
-    if (extent.width == 0U || extent.height == 0U) return;
+    if (extent.width == 0U || extent.height == 0U) {
+        return;
+    }
     if (!settings.themed || !refresh_scale(scale_key(extent, scale, settings))) {
         paint_plain(painter, client);
         return;
@@ -338,7 +360,9 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
     face_inputs.content = stack_content_;
     detail::paint_lcd_layer(painter, *this, PartRole::plot, "face", declared.face.bounds, declared.face.drawn_state_set(),
                             face_inputs);
-    if (box.width == 0U || box.height == 0U) return;
+    if (box.width == 0U || box.height == 0U) {
+        return;
+    }
     PartGeneratorInputs needle_inputs =
         detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), ratio, lamp_moving_);
     needle_inputs.content = needle_placement_;
@@ -414,7 +438,9 @@ void LcdGauge::on_detached_from_window() noexcept {
 
 void LcdGauge::prepare_write(const decltype(backlight)&, LcdBacklight& incoming) {
     require_mutable();
-    if (!lcd_detail::lcd_backlight_known(incoming)) throw std::invalid_argument("LcdGauge backlight is outside LcdBacklight");
+    if (!lcd_detail::lcd_backlight_known(incoming)) {
+        throw std::invalid_argument("LcdGauge backlight is outside LcdBacklight");
+    }
 }
 
 void LcdGauge::written(const decltype(backlight)&) {

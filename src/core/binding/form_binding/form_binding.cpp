@@ -48,24 +48,32 @@ std::optional<T> scalar_reading(const BindingValue& value);
 template <>
 std::optional<bool> scalar_reading<bool>(const BindingValue& value) {
     const bool* flag = std::get_if<bool>(&value);
-    if (flag == nullptr) return std::nullopt;
+    if (flag == nullptr) {
+        return std::nullopt;
+    }
     return *flag;
 }
 
 template <>
 std::optional<std::int32_t> scalar_reading<std::int32_t>(const BindingValue& value) {
     const std::int64_t* integer = std::get_if<std::int64_t>(&value);
-    if (integer == nullptr) return std::nullopt;
+    if (integer == nullptr) {
+        return std::nullopt;
+    }
     const bool in_range =
         *integer >= std::numeric_limits<std::int32_t>::min() && *integer <= std::numeric_limits<std::int32_t>::max();
-    if (!in_range) return std::nullopt;
+    if (!in_range) {
+        return std::nullopt;
+    }
     return static_cast<std::int32_t>(*integer);
 }
 
 template <>
 std::optional<double> scalar_reading<double>(const BindingValue& value) {
     const double* number = std::get_if<double>(&value);
-    if (number == nullptr) return std::nullopt;
+    if (number == nullptr) {
+        return std::nullopt;
+    }
     return *number;
 }
 
@@ -124,11 +132,17 @@ public:
     // The property's current value, written to the source while the
     // source lives; a value the source's type cannot hold is not written.
     void publish() {
-        if (!source_changed_.connected()) return;
+        if (!source_changed_.connected()) {
+            return;
+        }
         const std::optional<BindingValue> current = target_.property_value(property_);
-        if (!current) return;
+        if (!current) {
+            return;
+        }
         const std::optional<T> reading = scalar_reading<T>(*current);
-        if (!reading) return;
+        if (!reading) {
+            return;
+        }
         // Last operation: a notification may destroy the link or control.
         source_.set(*reading);
     }
@@ -138,7 +152,9 @@ private:
         const std::optional<BindingValue> current = target_.property_value(property_);
         if (current) {
             const std::optional<T> reading = scalar_reading<T>(*current);
-            if (reading && *reading == value) return;
+            if (reading && *reading == value) {
+                return;
+            }
         }
         // Last operation: a notification may destroy the link or control.
         target_.set_property_value(property_, scalar_value(value));
@@ -158,7 +174,9 @@ void FormValuePublish<T>::operator()() const {
 
 template <typename T>
 void bind_scalar(Control& target, std::string_view property, Value<T>& source, PropertyBindingDirection direction) {
-    if (!source.is_alive()) throw std::invalid_argument("a form binding's Value is disposed");
+    if (!source.is_alive()) {
+        throw std::invalid_argument("a form binding's Value is disposed");
+    }
     static_cast<void>(checked_target(target, property, form_value_kind<T>, direction));
     std::unique_ptr<FormValueLink<T>> link =
         std::make_unique<FormValueLink<T>>(target, std::string(property), source, direction);
@@ -184,7 +202,9 @@ void bind_form_value(Control& target, std::string_view property, Value<double>& 
 
 void bind_form_field(Control& target, std::string_view property, const std::shared_ptr<BindingSource>& source,
                      std::string field, PropertyBindingDirection direction, FormUpdateTrigger trigger) {
-    if (!source || !(*source).is_alive()) throw std::invalid_argument("a form binding's BindingSource is disposed");
+    if (!source || !(*source).is_alive()) {
+        throw std::invalid_argument("a form binding's BindingSource is disposed");
+    }
     const std::optional<PropertyDescriptor> descriptor = target.property_descriptor(property);
     if (!descriptor || !(*descriptor).bindable || !(*descriptor).writable) {
         throw std::invalid_argument("a form binding's property is not a bindable, writable property of its control");

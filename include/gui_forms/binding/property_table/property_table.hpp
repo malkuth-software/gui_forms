@@ -79,7 +79,9 @@ template <typename Entry, std::size_t Count>
 [[nodiscard]] consteval bool property_names_distinct(const std::array<Entry, Count>& entries) {
     for (std::size_t first = 0U; first < Count; ++first) {
         for (std::size_t second = first + 1U; second < Count; ++second) {
-            if (entries[first].name == entries[second].name) return false;
+            if (entries[first].name == entries[second].name) {
+                return false;
+            }
         }
     }
     return true;
@@ -92,8 +94,12 @@ template <typename Entry, std::size_t BaseCount, std::size_t OwnCount>
 [[nodiscard]] constexpr std::array<Entry, BaseCount + OwnCount> join_property_tables(
     const std::array<Entry, BaseCount>& base, const std::array<Entry, OwnCount>& own) {
     std::array<Entry, BaseCount + OwnCount> joined{};
-    for (std::size_t index = 0U; index < BaseCount; ++index) joined[index] = base[index];
-    for (std::size_t index = 0U; index < OwnCount; ++index) joined[BaseCount + index] = own[index];
+    for (std::size_t index = 0U; index < BaseCount; ++index) {
+        joined[index] = base[index];
+    }
+    for (std::size_t index = 0U; index < OwnCount; ++index) {
+        joined[BaseCount + index] = own[index];
+    }
     return joined;
 }
 
@@ -121,11 +127,15 @@ template <typename Entry, std::size_t BaseCount, std::size_t OverrideCount>
     for (std::size_t replacing = 0U; replacing < OverrideCount; ++replacing) {
         bool replaced = false;
         for (std::size_t slot = 0U; slot < BaseCount; ++slot) {
-            if (result[slot].name != overrides[replacing].name) continue;
+            if (result[slot].name != overrides[replacing].name) {
+                continue;
+            }
             result[slot] = overrides[replacing];
             replaced = true;
         }
-        if (!replaced) detail::fail_property_override();
+        if (!replaced) {
+            detail::fail_property_override();
+        }
     }
     return result;
 }

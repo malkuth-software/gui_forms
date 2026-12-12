@@ -83,7 +83,9 @@ engine_lcd::DotBuffer bar_and_battery(std::uint32_t columns, std::uint32_t rows,
         const std::uint32_t left = 2U + index * (block + gap);
         // An unlit block keeps its outline's foot, so the scale reads.
         dots.fill(left, bar_row + 4U, block, 1U, true);
-        if (index < lit) dots.fill(left, bar_row, block, 4U, true);
+        if (index < lit) {
+            dots.fill(left, bar_row, block, 4U, true);
+        }
     }
     constexpr std::uint32_t battery_left = 100U;
     constexpr std::uint32_t battery_width = 16U;
@@ -116,10 +118,14 @@ public:
             std::shared_ptr<LcdPane> pane = make_control<LcdPane>(StableId(id));
             (*pane).text = std::string(sample.text);
             (*pane).backlight = sample.backlight;
-            if (sample.green) (*pane).lamp_color = stxlib::Optional<Color>::of(engine_lcd::green_lamp);
+            if (sample.green) {
+                (*pane).lamp_color = stxlib::Optional<Color>::of(engine_lcd::green_lamp);
+            }
             (*pane).set_theme_override(material);
             body.add_at(pane, {x, y + caption_gap, pane_width, pane_height});
-            if (sample.backlight == LcdBacklight::timed) timed_ = pane;
+            if (sample.backlight == LcdBacklight::timed) {
+                timed_ = pane;
+            }
         }
         const double tall_y = first_row + row_step * 2.0;
         caption(body, "bar", "Dots under the text: a level bar and a battery", pane_columns[0], tall_y);
@@ -160,7 +166,9 @@ private:
     }
 
     void on_activity() {
-        if (timed_) (*timed_).note_activity();
+        if (timed_) {
+            (*timed_).note_activity();
+        }
     }
 
     std::shared_ptr<Surface> body_;

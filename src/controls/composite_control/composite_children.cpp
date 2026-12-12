@@ -92,7 +92,9 @@ std::optional<BindingValue> binding_value_of(const CompositeValue& value) {
 std::string instance_stable_id(const std::string& written, std::string_view own) {
     const std::string_view prefix = control_language::composite_child_prefix;
     std::string made(own);
-    if (written == prefix) return made;
+    if (written == prefix) {
+        return made;
+    }
     made.append(std::string_view(written).substr(prefix.size()));
     return made;
 }
@@ -103,19 +105,25 @@ std::string instance_stable_id(const std::string& written, std::string_view own)
 
 Control::Ptr CompositeControl::child(const std::string_view local_id) const {
     for (const MadeChild& made : children_) {
-        if (made.local_id == local_id) return made.control;
+        if (made.local_id == local_id) {
+            return made.control;
+        }
     }
     return nullptr;
 }
 
 Control::Ptr CompositeControl::slot() const {
-    if ((*definition_).slot.empty()) return nullptr;
+    if ((*definition_).slot.empty()) {
+        return nullptr;
+    }
     return child((*definition_).slot);
 }
 
 void CompositeControl::make_children() {
     const CompositeDefinition& definition = *definition_;
-    if (definition.children.objects.empty()) return;
+    if (definition.children.objects.empty()) {
+        return;
+    }
     // The definition's model under this instance's stable IDs: object 0 is
     // the wrapper (`composite`), the rest `composite.<local>`.
     form_language::FormModel model = definition.children;
@@ -142,7 +150,9 @@ void CompositeControl::make_children() {
         // A component child (one that is not a control) has no place in
         // the tree; phase 2 makes controls only.
         Control::Ptr control = std::dynamic_pointer_cast<Control>(loaded.objects[index]);
-        if (local.empty() || control == nullptr) continue;
+        if (local.empty() || control == nullptr) {
+            continue;
+        }
         MadeChild made{};
         made.local_id = local;
         made.control = std::move(control);
@@ -155,22 +165,32 @@ void CompositeControl::make_children() {
     for (const Control::Ptr& held : (*loaded.root).children()) top.push_back(held);
     for (const Control::Ptr& moved : top) {
         const Control::Ptr released = (*loaded.root).remove_child((*moved).runtime_id());
-        if (released) add_child(released);
+        if (released) {
+            add_child(released);
+        }
     }
     // Two-way bindings write back; command bindings wait for bind_command.
     for (std::size_t index = 0U; index < definition.child_bindings.size(); ++index) {
         const CompositeChildBinding& binding = definition.child_bindings[index];
-        if (!binding.two_way || definition.properties[binding.source].command) continue;
+        if (!binding.two_way || definition.properties[binding.source].command) {
+            continue;
+        }
         const Control::Ptr target = child(binding.child);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         child_subscriptions_.push_back(
             (*target).subscribe_property_changed(binding.property, *this, CompositeChildChanged{this, index}));
     }
     for (std::size_t index = 0U; index < definition.rules.size(); ++index) {
         const CompositeRuleDefinition& rule = definition.rules[index];
-        if (rule.trigger != CompositeTrigger::child_property_changed) continue;
+        if (rule.trigger != CompositeTrigger::child_property_changed) {
+            continue;
+        }
         const Control::Ptr target = child(rule.child);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         child_subscriptions_.push_back(
             (*target).subscribe_property_changed(rule.child_property, *this, CompositeChildRule{this, index}));
     }
@@ -195,17 +215,27 @@ void CompositeControl::make_children() {
 }
 
 void CompositeControl::write_bound_children(const stxlib::Optional<std::size_t> changed) {
-    if (writing_children_) return;
+    if (writing_children_) {
+        return;
+    }
     const FlagScope writing(writing_children_);
     const CompositeDefinition& definition = *definition_;
     for (std::size_t index = 0U; index < definition.child_bindings.size(); ++index) {
         const CompositeChildBinding& binding = definition.child_bindings[index];
-        if (changed.present() && binding.source != (*changed.value())) continue;
+        if (changed.present() && binding.source != (*changed.value())) {
+            continue;
+        }
         // The child being read back already holds the value.
-        if (reading_binding_.present() && (*reading_binding_.value()) == index) continue;
-        if (definition.properties[binding.source].command) continue;
+        if (reading_binding_.present() && (*reading_binding_.value()) == index) {
+            continue;
+        }
+        if (definition.properties[binding.source].command) {
+            continue;
+        }
         const Control::Ptr target = child(binding.child);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         // The child's own conversion decides; a refusal (its kind does not
         // take the value) changes nothing and is counted.
         try {
@@ -214,34 +244,48 @@ void CompositeControl::write_bound_children(const stxlib::Optional<std::size_t> 
             // std::invalid_argument (no conversion) or a read-only property.
             ++statistics_.refused_writes;
         }
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     // Expressions over self are evaluated again on every change: which
     // properties they read is not recorded.
     for (const CompositeChildExpression& expression : definition.child_expressions) {
         const Control::Ptr target = child(expression.child);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         const CompositeEvaluator evaluator(*this, CompositeFiring{});
         const std::optional<BindingValue> value = binding_value_of(evaluator.first(expression.expression));
-        if (!value) continue;
+        if (!value) {
+            continue;
+        }
         try {
             (*target).set_property_value(expression.property, *value);
         } catch (const std::logic_error&) {
             // std::invalid_argument (no conversion) or a read-only property.
             ++statistics_.refused_writes;
         }
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
 }
 
 void CompositeControl::child_changed(const std::size_t binding) {
     // A change the composite wrote does not flow back.
-    if (writing_children_) return;
+    if (writing_children_) {
+        return;
+    }
     const CompositeChildBinding& declared = (*definition_).child_bindings[binding];
     const Control::Ptr target = child(declared.child);
-    if (!target) return;
+    if (!target) {
+        return;
+    }
     const std::optional<BindingValue> value = (*target).property_value(declared.property);
-    if (!value) return;
+    if (!value) {
+        return;
+    }
     // Only this binding is kept from writing back; the property's other
     // children, its expressions and what its rules set still follow
     // (A-gf-controls-02-F3).
@@ -250,7 +294,9 @@ void CompositeControl::child_changed(const std::size_t binding) {
 }
 
 void CompositeControl::child_activated(const std::size_t child_index) {
-    if (child_index >= children_.size()) return;
+    if (child_index >= children_.size()) {
+        return;
+    }
     const std::string local = children_[child_index].local_id;
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::activated, local, std::nullopt, 0.0);
 }
@@ -285,7 +331,9 @@ CompositeLoadResult load_composite_definition(const std::string_view file, const
             throw std::invalid_argument("load_composite_definition: a child type without a name or a creator");
         }
         const Component::Ptr prototype = (*type.create)(StableId(std::string("prototype")));
-        if (prototype == nullptr) throw std::invalid_argument("load_composite_definition: a creator made nothing");
+        if (prototype == nullptr) {
+            throw std::invalid_argument("load_composite_definition: a creator made nothing");
+        }
         form_language::FormSchemaType described = form_language::describe_form_type(std::string(type.name), *prototype);
         described.create = type.create;
         // A composite child (a generated class) takes the definition's

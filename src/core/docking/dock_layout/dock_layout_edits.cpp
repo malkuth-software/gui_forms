@@ -36,9 +36,13 @@ namespace {
 [[nodiscard]] bool group_lists(const std::vector<DockGroupDescriptor>& groups, const DockGroupId& owner,
                                const DockGroupId& other) noexcept {
     for (const DockGroupDescriptor& group : groups) {
-        if (!(group.id == owner)) continue;
+        if (!(group.id == owner)) {
+            continue;
+        }
         for (const DockGroupId& admitted : group.admits) {
-            if (admitted == other) return true;
+            if (admitted == other) {
+                return true;
+            }
         }
     }
     return false;
@@ -46,7 +50,9 @@ namespace {
 
 [[nodiscard]] bool groups_admit(const std::vector<DockGroupDescriptor>& groups, const DockGroupId& left,
                                 const DockGroupId& right) noexcept {
-    if (left == right) return true;
+    if (left == right) {
+        return true;
+    }
     const bool admitted = group_lists(groups, left, right) || group_lists(groups, right, left);
     return admitted;
 }
@@ -62,9 +68,13 @@ struct StackSurroundings final {
 [[nodiscard]] StackSurroundings surroundings_of(const DockLayoutState& state, DockNodeId stack) noexcept {
     StackSurroundings surroundings{};
     const DockNode* node = find_dock_node(state, stack);
-    if (node == nullptr) return surroundings;
+    if (node == nullptr) {
+        return surroundings;
+    }
     const DockNode* parent = find_dock_node(state, (*node).parent);
-    if (parent == nullptr || (*parent).kind != DockNodeKind::split) return surroundings;
+    if (parent == nullptr || (*parent).kind != DockNodeKind::split) {
+        return surroundings;
+    }
     const bool first = (*parent).first == stack;
     const bool across = (*parent).axis == DockAxis::horizontal;
     surroundings.neighbour = first ? (*parent).second : (*parent).first;
@@ -126,7 +136,9 @@ public:
     // Removes a panel from its stack, remembering its place; prunes.
     void detach_panel(const DockPanelId& panel) {
         const DockPanelLocation location = locate_dock_panel(state_, panel);
-        if (location.stack == DockNodeId{}) return;
+        if (location.stack == DockNodeId{}) {
+            return;
+        }
         remember(location.stack);
         DockNode& stack = *find_dock_node(state_, location.stack);
         stack.panels.erase(stack.panels.begin() + static_cast<std::ptrdiff_t>(location.index));
@@ -183,7 +195,9 @@ private:
                           DockNodeId& id) {
         DockNode node{};
         const DockRefusal assigned = new_node_id(node.id);
-        if (is_refusal(assigned)) return assigned;
+        if (is_refusal(assigned)) {
+            return assigned;
+        }
         node.kind = kind;
         node.panels = std::move(panels);
         node.selected = selected;
@@ -241,7 +255,9 @@ private:
             const DockAutoHideMemory memory{.stack = stack_id, .edge = (*entry).edge, .extent = (*entry).extent};
             for (const DockPanelId& panel : stack.panels) {
                 DockPanelRecord* record = find_dock_record(state_, panel);
-                if (record == nullptr) continue;
+                if (record == nullptr) {
+                    continue;
+                }
                 (*record).auto_hidden.set(memory);
                 (*record).last_placement = DockPlacementKind::auto_hidden;
             }
@@ -254,17 +270,23 @@ private:
             memory.monitor_id = (*site).monitor_id;
             for (const DockPanelId& panel : stack.panels) {
                 DockPanelRecord* record = find_dock_record(state_, panel);
-                if (record == nullptr) continue;
+                if (record == nullptr) {
+                    continue;
+                }
                 (*record).floating.set(memory);
                 (*record).last_placement = DockPlacementKind::floating;
             }
             return;
         }
-        if (place.region != DockRegion::main_tools && place.region != DockRegion::document_area) return;
+        if (place.region != DockRegion::main_tools && place.region != DockRegion::document_area) {
+            return;
+        }
         // A docked panel also remembers its index in the stack.
         for (std::size_t index = 0; index < stack.panels.size(); ++index) {
             DockPanelRecord* record = find_dock_record(state_, stack.panels[index]);
-            if (record == nullptr) continue;
+            if (record == nullptr) {
+                continue;
+            }
             const DockDockedMemory memory{.stack = stack_id,
                                           .index = static_cast<std::uint32_t>(index),
                                           .neighbour = surroundings.neighbour,
@@ -317,7 +339,9 @@ private:
         const double split_ratio = item_first ? ratio : 1.0 - ratio;
         DockNodeId split_identity{};
         const DockRefusal assigned = new_node_id(split_identity);
-        if (is_refusal(assigned)) return assigned;
+        if (is_refusal(assigned)) {
+            return assigned;
+        }
         attach_in_split(target_id, side, item, split_identity, split_ratio);
         return accepted();
     }
@@ -325,8 +349,12 @@ private:
     // Whether no node or floating site uses an identity that was assigned
     // before (node and site IDs share one count).
     [[nodiscard]] bool identity_free(DockNodeId id) const noexcept {
-        if (id == DockNodeId{} || id.value >= state_.next_id) return false;
-        if (find_dock_node(state_, id) != nullptr) return false;
+        if (id == DockNodeId{} || id.value >= state_.next_id) {
+            return false;
+        }
+        if (find_dock_node(state_, id) != nullptr) {
+            return false;
+        }
         const DockSiteId as_site{id.value};
         const bool free = find_dock_site(state_, as_site) == nullptr;
         return free;
@@ -355,7 +383,9 @@ private:
     // Restrictions ------------------------------------------------------
 
     [[nodiscard]] const DockSiteRestrictions& site_rules(DockRegion region) const noexcept {
-        if (region == DockRegion::floating) return rules_.floating_site;
+        if (region == DockRegion::floating) {
+            return rules_.floating_site;
+        }
         return rules_.main_site;
     }
 
@@ -365,7 +395,9 @@ private:
                                           const DockNodePlace& place) const {
         const DockRegion region = place.region;
         const DockPanelDescriptor* descriptor = find_dock_descriptor(rules_.descriptors, panel_id);
-        if (descriptor == nullptr) return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        if (descriptor == nullptr) {
+            return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        }
         const DockPanelDescriptor& panel = *descriptor;
         const bool is_tool = panel.kind == DockPanelKind::tool;
         if (stack_kind == DockNodeKind::tool_stack && !is_tool) {
@@ -375,16 +407,30 @@ private:
             return refuse(DockRefusalReason::kind_mismatch, DockRefusalLayer::panel, panel_id);
         }
         bool allowed = true;
-        if (region == DockRegion::main_tools) allowed = panel.allowed.docked;
-        if (region == DockRegion::document_area) allowed = panel.allowed.document_area;
-        if (region == DockRegion::floating) allowed = panel.allowed.floating;
-        if (region == DockRegion::auto_hidden) allowed = panel.allowed.auto_hidden;
+        if (region == DockRegion::main_tools) {
+            allowed = panel.allowed.docked;
+        }
+        if (region == DockRegion::document_area) {
+            allowed = panel.allowed.document_area;
+        }
+        if (region == DockRegion::floating) {
+            allowed = panel.allowed.floating;
+        }
+        if (region == DockRegion::auto_hidden) {
+            allowed = panel.allowed.auto_hidden;
+        }
         const bool sided = region == DockRegion::main_tools || region == DockRegion::auto_hidden;
-        if (allowed && sided && place.side && !panel.allowed.allows_side(*place.side)) allowed = false;
-        if (!allowed) return refuse(DockRefusalReason::placement_not_allowed, DockRefusalLayer::panel, panel_id);
+        if (allowed && sided && place.side && !panel.allowed.allows_side(*place.side)) {
+            allowed = false;
+        }
+        if (!allowed) {
+            return refuse(DockRefusalReason::placement_not_allowed, DockRefusalLayer::panel, panel_id);
+        }
         const DockSiteRestrictions& site = site_rules(region);
         const bool kind_accepted = is_tool ? site.accepts_tools : site.accepts_documents;
-        if (!kind_accepted) return refuse(DockRefusalReason::site_refuses_kind, DockRefusalLayer::site, panel_id);
+        if (!kind_accepted) {
+            return refuse(DockRefusalReason::site_refuses_kind, DockRefusalLayer::site, panel_id);
+        }
         if (!site.admitted_groups.empty()) {
             const std::vector<DockGroupId>::const_iterator found =
                 std::find(site.admitted_groups.begin(), site.admitted_groups.end(), panel.group);
@@ -399,17 +445,23 @@ private:
     // layer) and every pair's groups admit each other (group layer).
     [[nodiscard]] DockRefusal admit_members(DockNodeId stack_id) const {
         const DockNode& stack = *find_dock_node(state_, stack_id);
-        if (stack.panels.size() < 2U) return accepted();
+        if (stack.panels.size() < 2U) {
+            return accepted();
+        }
         for (std::size_t index = 0; index < stack.panels.size(); ++index) {
             const DockPanelDescriptor* panel = find_dock_descriptor(rules_.descriptors, stack.panels[index]);
-            if (panel == nullptr) continue;
+            if (panel == nullptr) {
+                continue;
+            }
             if (!(*panel).allowed.tabbed) {
                 return refuse(DockRefusalReason::tabbing_not_allowed, DockRefusalLayer::panel, (*panel).id);
             }
             for (std::size_t other = 0; other < index; ++other) {
                 const DockPanelDescriptor* earlier =
                     find_dock_descriptor(rules_.descriptors, stack.panels[other]);
-                if (earlier == nullptr) continue;
+                if (earlier == nullptr) {
+                    continue;
+                }
                 if (!groups_admit(rules_.groups, (*panel).group, (*earlier).group)) {
                     return refuse(DockRefusalReason::group_not_admitted, DockRefusalLayer::group, (*panel).id);
                 }
@@ -422,7 +474,9 @@ private:
         const DockNode& stack = *find_dock_node(state_, stack_id);
         for (const DockPanelId& panel : stack.panels) {
             const DockRefusal panel_refusal = admit_panel(panel, stack.kind, place);
-            if (is_refusal(panel_refusal)) return panel_refusal;
+            if (is_refusal(panel_refusal)) {
+                return panel_refusal;
+            }
         }
         const DockRefusal members = admit_members(stack_id);
         return members;
@@ -434,8 +488,12 @@ private:
     [[nodiscard]] DockRefusal check_subject(const DockSubject& subject) const {
         if (subject.kind == DockSubjectKind::stack) {
             const DockNode* stack = find_dock_node(state_, subject.stack);
-            if (stack == nullptr) return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
-            if (!is_dock_stack((*stack).kind)) return refuse(DockRefusalReason::not_a_stack, DockRefusalLayer::model);
+            if (stack == nullptr) {
+                return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
+            }
+            if (!is_dock_stack((*stack).kind)) {
+                return refuse(DockRefusalReason::not_a_stack, DockRefusalLayer::model);
+            }
             return accepted();
         }
         if (find_dock_descriptor(rules_.descriptors, subject.panel) == nullptr) {
@@ -446,7 +504,9 @@ private:
 
     // Ensures a record for a panel entering the layout.
     void ensure_record(const DockPanelId& panel_id) {
-        if (find_dock_record(state_, panel_id) != nullptr) return;
+        if (find_dock_record(state_, panel_id) != nullptr) {
+            return;
+        }
         const DockPanelDescriptor& descriptor = *find_dock_descriptor(rules_.descriptors, panel_id);
         DockPanelRecord record{};
         record.id = panel_id;
@@ -468,7 +528,9 @@ private:
 
     // The kind of stack a panel forms on its own in a region.
     [[nodiscard]] DockNodeKind stack_kind_for(const DockPanelId& panel_id, DockRegion region) const {
-        if (region == DockRegion::document_area) return DockNodeKind::document_stack;
+        if (region == DockRegion::document_area) {
+            return DockNodeKind::document_stack;
+        }
         if (region == DockRegion::floating) {
             const DockPanelDescriptor& descriptor = *find_dock_descriptor(rules_.descriptors, panel_id);
             const DockNodeKind kind = descriptor.kind == DockPanelKind::document
@@ -496,7 +558,9 @@ private:
             const DockNodeKind kind = stack_kind_for(subject.panel, region);
             std::vector<DockPanelId> panels{subject.panel};
             const DockRefusal added = add_stack(kind, std::move(panels), 0, item);
-            if (is_refusal(added)) return added;
+            if (is_refusal(added)) {
+                return added;
+            }
         }
         const DockNodePlace checked_place{.region = region, .site = {}, .side = std::nullopt};
         const DockRefusal admitted = admit_stack(item, checked_place);
@@ -510,17 +574,25 @@ private:
         std::vector<DockNodeId> order{};
         collect_dock_subtree(state_, root, order);
         for (const DockNodeId id : order) {
-            if (is_dock_stack((*find_dock_node(state_, id)).kind)) return id;
+            if (is_dock_stack((*find_dock_node(state_, id)).kind)) {
+                return id;
+            }
         }
         return DockNodeId{};
     }
 
     DockRefusal dock_into(const DockSubject& subject, DockNodeId target_id, std::uint32_t index) {
         const DockRefusal subject_refusal = check_subject(subject);
-        if (is_refusal(subject_refusal)) return subject_refusal;
+        if (is_refusal(subject_refusal)) {
+            return subject_refusal;
+        }
         const DockNode* target = find_dock_node(state_, target_id);
-        if (target == nullptr) return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
-        if ((*target).kind == DockNodeKind::split) return refuse(DockRefusalReason::not_a_stack, DockRefusalLayer::model);
+        if (target == nullptr) {
+            return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
+        }
+        if ((*target).kind == DockNodeKind::split) {
+            return refuse(DockRefusalReason::not_a_stack, DockRefusalLayer::model);
+        }
         if (subject.kind == DockSubjectKind::stack && subject.stack == target_id) {
             return refuse(DockRefusalReason::target_is_subject, DockRefusalLayer::model);
         }
@@ -541,7 +613,9 @@ private:
             selected_panel = subject.panel;
         }
         take_subject(subject);
-        if (subject.kind == DockSubjectKind::stack) erase_node(subject.stack);
+        if (subject.kind == DockSubjectKind::stack) {
+            erase_node(subject.stack);
+        }
         // The target is pruned when the subject was its only panel (a panel
         // docked into its own stack): that is docking into itself.
         if (find_dock_node(state_, target_id) == nullptr) {
@@ -554,7 +628,9 @@ private:
             stack_id = content == DockNodeId{} ? DockNodeId{} : first_stack_in(content);
             if (stack_id == DockNodeId{}) {
                 const DockRefusal added = add_stack(DockNodeKind::document_stack, {}, 0, stack_id);
-                if (is_refusal(added)) return added;
+                if (is_refusal(added)) {
+                    return added;
+                }
                 DockNode& area = *find_dock_node(state_, target_id);
                 area.first = stack_id;
                 (*find_dock_node(state_, stack_id)).parent = target_id;
@@ -564,7 +640,9 @@ private:
         const DockNodeKind stack_kind = (*find_dock_node(state_, stack_id)).kind;
         for (const DockPanelId& panel : incoming) {
             const DockRefusal admitted = admit_panel(panel, stack_kind, place);
-            if (is_refusal(admitted)) return admitted;
+            if (is_refusal(admitted)) {
+                return admitted;
+            }
         }
         DockNode& stack = *find_dock_node(state_, stack_id);
         const std::size_t at = std::min<std::size_t>(index, stack.panels.size());
@@ -580,8 +658,12 @@ private:
     DockRefusal dock_beside(const DockSubject& subject, DockNodeId target_id, DockSide side, double ratio,
                             bool at_main_edge) {
         const DockRefusal subject_refusal = check_subject(subject);
-        if (is_refusal(subject_refusal)) return subject_refusal;
-        if (!valid_ratio(ratio)) return refuse(DockRefusalReason::invalid_ratio, DockRefusalLayer::model);
+        if (is_refusal(subject_refusal)) {
+            return subject_refusal;
+        }
+        if (!valid_ratio(ratio)) {
+            return refuse(DockRefusalReason::invalid_ratio, DockRefusalLayer::model);
+        }
         if (!at_main_edge) {
             if (find_dock_node(state_, target_id) == nullptr) {
                 return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
@@ -590,13 +672,17 @@ private:
             const bool in_site = target_place.region == DockRegion::main_tools ||
                                  target_place.region == DockRegion::document_area ||
                                  target_place.region == DockRegion::floating;
-            if (!in_site) return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
+            if (!in_site) {
+                return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
+            }
             if (subject.kind == DockSubjectKind::stack && subject.stack == target_id) {
                 return refuse(DockRefusalReason::target_is_subject, DockRefusalLayer::model);
             }
         }
         take_subject(subject);
-        if (at_main_edge) target_id = state_.main_root;
+        if (at_main_edge) {
+            target_id = state_.main_root;
+        }
         // Taking the subject out prunes the target when the subject was all
         // it held (its only panel, or a split's side): beside itself.
         if (find_dock_node(state_, target_id) == nullptr) {
@@ -605,25 +691,35 @@ private:
         const DockNodePlace place = dock_place_of(state_, target_id);
         DockNodeId item{};
         const DockRefusal admitted = stack_for_region(subject, place.region, item);
-        if (is_refusal(admitted)) return admitted;
+        if (is_refusal(admitted)) {
+            return admitted;
+        }
         const DockRefusal attached = attach_beside(target_id, side, ratio, item);
         return attached;
     }
 
     DockRefusal float_subject(const DockSubject& subject, Rect frame, const std::string& monitor_id) {
         const DockRefusal subject_refusal = check_subject(subject);
-        if (is_refusal(subject_refusal)) return subject_refusal;
-        if (!valid_frame(frame)) return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model);
+        if (is_refusal(subject_refusal)) {
+            return subject_refusal;
+        }
+        if (!valid_frame(frame)) {
+            return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model);
+        }
         take_subject(subject);
         if (state_.floating_sites.size() >= dock_maximum_floating_sites) {
             return refuse(DockRefusalReason::floating_site_limit, DockRefusalLayer::model);
         }
         DockNodeId item{};
         const DockRefusal admitted = stack_for_region(subject, DockRegion::floating, item);
-        if (is_refusal(admitted)) return admitted;
+        if (is_refusal(admitted)) {
+            return admitted;
+        }
         DockNodeId site_identity{};
         const DockRefusal assigned = new_node_id(site_identity);
-        if (is_refusal(assigned)) return assigned;
+        if (is_refusal(assigned)) {
+            return assigned;
+        }
         DockFloatingSite site{};
         site.id = DockSiteId{site_identity.value};
         site.root = item;
@@ -635,7 +731,9 @@ private:
 
     DockRefusal auto_hide(const DockSubject& subject, DockSide edge, double extent) {
         const DockRefusal subject_refusal = check_subject(subject);
-        if (is_refusal(subject_refusal)) return subject_refusal;
+        if (is_refusal(subject_refusal)) {
+            return subject_refusal;
+        }
         if (!(std::isfinite(extent) && extent > 0.0)) {
             return refuse(DockRefusalReason::invalid_extent, DockRefusalLayer::model);
         }
@@ -658,7 +756,9 @@ private:
         }
         const DockNodePlace checked_place{.region = DockRegion::auto_hidden, .site = {}, .side = edge};
         const DockRefusal admitted = admit_stack(stack_id, checked_place);
-        if (is_refusal(admitted)) return admitted;
+        if (is_refusal(admitted)) {
+            return admitted;
+        }
         const StackSurroundings surroundings = surroundings_of(state_, stack_id);
         DockAutoHideEntry entry{};
         entry.stack = stack_id;
@@ -682,11 +782,15 @@ private:
 
     DockRefusal unpin(DockNodeId stack_id) {
         const DockAutoHideEntry* found = find_dock_auto_hidden(state_, stack_id);
-        if (found == nullptr) return refuse(DockRefusalReason::not_auto_hidden, DockRefusalLayer::model);
+        if (found == nullptr) {
+            return refuse(DockRefusalReason::not_auto_hidden, DockRefusalLayer::model);
+        }
         const DockAutoHideEntry entry = *found;
         const DockNodePlace checked_place{.region = DockRegion::main_tools, .site = {}, .side = std::nullopt};
         const DockRefusal admitted = admit_stack(stack_id, checked_place);
-        if (is_refusal(admitted)) return admitted;
+        if (is_refusal(admitted)) {
+            return admitted;
+        }
         unlink_stack(stack_id);
         DockNodeId target = entry.neighbour;
         DockSide side = entry.side;
@@ -709,9 +813,13 @@ private:
 
     DockRefusal hide(const DockPanelId& panel_id) {
         const DockPanelDescriptor* descriptor = find_dock_descriptor(rules_.descriptors, panel_id);
-        if (descriptor == nullptr) return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        if (descriptor == nullptr) {
+            return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        }
         const DockPanelLocation location = locate_dock_panel(state_, panel_id);
-        if (location.stack == DockNodeId{}) return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
+        if (location.stack == DockNodeId{}) {
+            return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
+        }
         if (!(*descriptor).allowed.hidden) {
             return refuse(DockRefusalReason::placement_not_allowed, DockRefusalLayer::panel, panel_id);
         }
@@ -721,7 +829,9 @@ private:
 
     DockRefusal close(const DockPanelId& panel_id) {
         const DockPanelDescriptor* descriptor = find_dock_descriptor(rules_.descriptors, panel_id);
-        if (descriptor == nullptr) return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        if (descriptor == nullptr) {
+            return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        }
         const DockPanelLocation location = locate_dock_panel(state_, panel_id);
         if (location.placement == DockPlacementKind::absent) {
             return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
@@ -732,13 +842,17 @@ private:
         detach_panel(panel_id);
         // A closed document is gone; a closed tool panel keeps its
         // placeholder so it reopens where it was.
-        if ((*descriptor).kind == DockPanelKind::document) erase_dock_record(state_, panel_id);
+        if ((*descriptor).kind == DockPanelKind::document) {
+            erase_dock_record(state_, panel_id);
+        }
         return accepted();
     }
 
     DockRefusal move(const DockPanelId& panel_id, std::uint32_t index) {
         const DockPanelLocation location = locate_dock_panel(state_, panel_id);
-        if (location.stack == DockNodeId{}) return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
+        if (location.stack == DockNodeId{}) {
+            return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
+        }
         DockNode& stack = *find_dock_node(state_, location.stack);
         const DockPanelId selected_panel = stack.panels[stack.selected];
         stack.panels.erase(stack.panels.begin() + static_cast<std::ptrdiff_t>(location.index));
@@ -752,28 +866,42 @@ private:
 
     DockRefusal select(const DockPanelId& panel_id) {
         const DockPanelLocation location = locate_dock_panel(state_, panel_id);
-        if (location.stack == DockNodeId{}) return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
+        if (location.stack == DockNodeId{}) {
+            return refuse(DockRefusalReason::not_placed, DockRefusalLayer::model, panel_id);
+        }
         (*find_dock_node(state_, location.stack)).selected = location.index;
         // A selected document's frame comes to the front (the orders are
         // numbered again once the transaction's edits are done).
         DockPanelRecord* const record = find_dock_record(state_, panel_id);
-        if (record != nullptr && (*record).frame.present()) (*(*record).frame.value()).order = top_frame_order(state_) + 1U;
+        if (record != nullptr && (*record).frame.present()) {
+            (*(*record).frame.value()).order = top_frame_order(state_) + 1U;
+        }
         return accepted();
     }
 
     DockRefusal set_ratio(DockNodeId split_id, double ratio) {
         DockNode* split = find_dock_node(state_, split_id);
-        if (split == nullptr) return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
-        if ((*split).kind != DockNodeKind::split) return refuse(DockRefusalReason::not_a_split, DockRefusalLayer::model);
-        if (!valid_ratio(ratio)) return refuse(DockRefusalReason::invalid_ratio, DockRefusalLayer::model);
+        if (split == nullptr) {
+            return refuse(DockRefusalReason::unknown_node, DockRefusalLayer::model);
+        }
+        if ((*split).kind != DockNodeKind::split) {
+            return refuse(DockRefusalReason::not_a_split, DockRefusalLayer::model);
+        }
+        if (!valid_ratio(ratio)) {
+            return refuse(DockRefusalReason::invalid_ratio, DockRefusalLayer::model);
+        }
         (*split).ratio = ratio;
         return accepted();
     }
 
     DockRefusal set_floating_frame(DockSiteId site_id, Rect frame, const std::string& monitor_id) {
         DockFloatingSite* site = find_dock_site(state_, site_id);
-        if (site == nullptr) return refuse(DockRefusalReason::unknown_site, DockRefusalLayer::model);
-        if (!valid_frame(frame)) return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model);
+        if (site == nullptr) {
+            return refuse(DockRefusalReason::unknown_site, DockRefusalLayer::model);
+        }
+        if (!valid_frame(frame)) {
+            return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model);
+        }
         (*site).frame = frame;
         (*site).monitor_id = monitor_id;
         return accepted();
@@ -802,17 +930,25 @@ private:
             return refuse(DockRefusalReason::not_in_main_site, DockRefusalLayer::model, panel_id);
         }
         DockPanelRecord* const record = find_dock_record(state_, panel_id);
-        if (record == nullptr) return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
-        if ((*record).frame.absent()) (*record).frame.set(default_frame_memory(state_));
+        if (record == nullptr) {
+            return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        }
+        if ((*record).frame.absent()) {
+            (*record).frame.set(default_frame_memory(state_));
+        }
         frame = (*record).frame.value();
         return accepted();
     }
 
     DockRefusal set_frame_bounds(const DockPanelId& panel_id, Rect bounds) {
-        if (!valid_frame(bounds)) return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model, panel_id);
+        if (!valid_frame(bounds)) {
+            return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model, panel_id);
+        }
         DockFrameMemory* frame = nullptr;
         const DockRefusal found = area_frame(panel_id, frame);
-        if (is_refusal(found)) return found;
+        if (is_refusal(found)) {
+            return found;
+        }
         (*frame).bounds = bounds;
         return accepted();
     }
@@ -820,10 +956,14 @@ private:
     DockRefusal set_frame_state(const DockPanelId& panel_id, DockFrameState frame_state) {
         const bool known = frame_state == DockFrameState::normal || frame_state == DockFrameState::minimized ||
                            frame_state == DockFrameState::maximized;
-        if (!known) return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model, panel_id);
+        if (!known) {
+            return refuse(DockRefusalReason::invalid_frame, DockRefusalLayer::model, panel_id);
+        }
         DockFrameMemory* frame = nullptr;
         const DockRefusal found = area_frame(panel_id, frame);
-        if (is_refusal(found)) return found;
+        if (is_refusal(found)) {
+            return found;
+        }
         if (frame_state == DockFrameState::minimized && (*frame).state != DockFrameState::minimized) {
             // The slot is chosen with this frame not yet minimized, so it
             // never counts its own old slot as taken.
@@ -836,7 +976,9 @@ private:
     DockRefusal set_frame_icon_slot(const DockPanelId& panel_id, std::uint32_t slot) {
         DockFrameMemory* frame = nullptr;
         const DockRefusal found = area_frame(panel_id, frame);
-        if (is_refusal(found)) return found;
+        if (is_refusal(found)) {
+            return found;
+        }
         (*frame).icon_slot = slot;
         return accepted();
     }
@@ -865,10 +1007,14 @@ private:
         std::vector<DockPanelId> panels{panel_id};
         DockNodeId stack_id{};
         const DockRefusal added = add_stack(DockNodeKind::tool_stack, std::move(panels), 0, stack_id);
-        if (is_refusal(added)) return added;
+        if (is_refusal(added)) {
+            return added;
+        }
         const DockNodePlace checked_place{.region = DockRegion::auto_hidden, .site = {}, .side = edge};
         const DockRefusal admitted = admit_stack(stack_id, checked_place);
-        if (is_refusal(admitted)) return admitted;
+        if (is_refusal(admitted)) {
+            return admitted;
+        }
         DockAutoHideEntry entry{};
         entry.stack = stack_id;
         entry.edge = edge;
@@ -897,7 +1043,9 @@ private:
             const DockNode* stack = find_dock_node(state_, memory.stack);
             if (stack != nullptr && is_dock_stack((*stack).kind) &&
                 dock_place_of(state_, memory.stack).region != DockRegion::detached) {
-                if (try_edit(DockEdit::dock_into(subject, memory.stack, memory.index), last)) return true;
+                if (try_edit(DockEdit::dock_into(subject, memory.stack, memory.index), last)) {
+                    return true;
+                }
             }
             if (find_dock_node(state_, memory.neighbour) != nullptr) {
                 const double ratio = valid_ratio(memory.ratio) ? memory.ratio : 0.25;
@@ -946,14 +1094,18 @@ private:
 
     [[nodiscard]] DockNodeId document_area_id() const {
         for (const DockNode& node : state_.nodes) {
-            if (node.kind == DockNodeKind::document_area) return node.id;
+            if (node.kind == DockNodeKind::document_area) {
+                return node.id;
+            }
         }
         return DockNodeId{};
     }
 
     DockRefusal show(const DockPanelId& panel_id) {
         const DockPanelDescriptor* descriptor = find_dock_descriptor(rules_.descriptors, panel_id);
-        if (descriptor == nullptr) return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        if (descriptor == nullptr) {
+            return refuse(DockRefusalReason::unknown_panel, DockRefusalLayer::model, panel_id);
+        }
         const DockPanelLocation location = locate_dock_panel(state_, panel_id);
         if (!(location.stack == DockNodeId{})) {
             return refuse(DockRefusalReason::already_placed, DockRefusalLayer::model, panel_id);

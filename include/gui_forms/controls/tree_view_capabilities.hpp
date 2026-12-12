@@ -51,7 +51,9 @@ struct TreeViewItemHeightCapability {
     static void assign(TreeViewItemHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_height), incoming);
-        if (!capability.item_height.replace(std::move(incoming))) return;
+        if (!capability.item_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_height));
     }
 };
@@ -64,7 +66,9 @@ struct TreeViewIndentationCapability {
     static void assign(TreeViewIndentationCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.indentation), incoming);
-        if (!capability.indentation.replace(std::move(incoming))) return;
+        if (!capability.indentation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.indentation));
     }
 };
@@ -77,7 +81,9 @@ struct TreeViewShowExpandersCapability {
     static void assign(TreeViewShowExpandersCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_expanders), incoming);
-        if (!capability.show_expanders.replace(std::move(incoming))) return;
+        if (!capability.show_expanders.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_expanders));
     }
 };
@@ -90,7 +96,9 @@ struct TreeViewImageListCapability {
     static void assign(TreeViewImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_list), incoming);
-        if (!capability.image_list.replace(std::move(incoming))) return;
+        if (!capability.image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_list));
     }
 };

@@ -18,7 +18,9 @@ namespace gui_forms::detail {
 // (rounded to the nearest 65536th, halves away from zero). 0 for an angle
 // that is not finite.
 [[nodiscard]] inline std::int64_t text_turn_degrees_16_16(const double degrees) noexcept {
-    if (!std::isfinite(degrees)) return 0;
+    if (!std::isfinite(degrees)) {
+        return 0;
+    }
     const double reduced = std::fmod(degrees, 360.0);
     const long long fixed = std::llround(reduced * 65536.0);
     const std::int64_t result = static_cast<std::int64_t>(fixed);

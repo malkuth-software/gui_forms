@@ -76,7 +76,9 @@ std::string spec_text(const ResponsiveTrackSpec& spec) {
         text.append(" weight ");
         append_number(text, spec.remaining_weight);
     }
-    if (spec.hidden) text.append(" hidden");
+    if (spec.hidden) {
+        text.append(" hidden");
+    }
     if (spec.collapse_priority.present()) {
         text.append(" priority ");
         text.append(std::to_string((*spec.collapse_priority.value())));
@@ -183,7 +185,9 @@ constexpr double maximum_track_extent = 1'000'000.0;
 // arrange, which run inside host event delivery (A-gf-controls-12-F2).
 // Extents within the limit pass through unchanged; NaN becomes 0.
 [[nodiscard]] double solver_extent(const double extent) noexcept {
-    if (!(extent > 0.0)) return 0.0;
+    if (!(extent > 0.0)) {
+        return 0.0;
+    }
     const double bounded = std::min(extent, maximum_track_extent);
     return bounded;
 }
@@ -239,11 +243,15 @@ void validate_track_specs(std::span<const ResponsiveTrackSpec> specs) {
     double extent = 0.0;
     std::size_t count = 0U;
     for (std::size_t index = 0U; index < tracks.size(); ++index) {
-        if (!active[index]) continue;
+        if (!active[index]) {
+            continue;
+        }
         extent += desired ? tracks[index].desired : tracks[index].minimum;
         ++count;
     }
-    if (count > 1U) extent += gap * static_cast<double>(count - 1U);
+    if (count > 1U) {
+        extent += gap * static_cast<double>(count - 1U);
+    }
     return extent;
 }
 
@@ -284,12 +292,16 @@ void shrink_to_available(std::span<ResponsiveTrackResult> tracks,
     double minimum_sum = 0.0;
     double desired_sum = 0.0;
     for (std::size_t index = 0U; index < tracks.size(); ++index) {
-        if (!active[index]) continue;
+        if (!active[index]) {
+            continue;
+        }
         minimum_sum += tracks[index].minimum;
         desired_sum += tracks[index].desired;
         tracks[index].allocated = tracks[index].desired;
     }
-    if (available >= desired_sum) return;
+    if (available >= desired_sum) {
+        return;
+    }
     if (available < minimum_sum) {
         const double factor = minimum_sum > 0.0
             ? std::max(0.0, available) / minimum_sum : 0.0;
@@ -303,7 +315,9 @@ void shrink_to_available(std::span<ResponsiveTrackResult> tracks,
     const double capacity = desired_sum - minimum_sum;
     const double reduction = desired_sum - available;
     for (std::size_t index = 0U; index < tracks.size(); ++index) {
-        if (!active[index]) continue;
+        if (!active[index]) {
+            continue;
+        }
         const double own_capacity =
             tracks[index].desired - tracks[index].minimum;
         tracks[index].allocated = tracks[index].desired -
@@ -335,7 +349,9 @@ void distribute_remaining_parts(
         for (const std::size_t index : open) {
             weight += specs[index].remaining_weight;
         }
-        if (weight <= 0.0) break;
+        if (weight <= 0.0) {
+            break;
+        }
         double consumed = 0.0;
         std::vector<std::size_t> next;
         for (const std::size_t index : open) {
@@ -442,7 +458,9 @@ ResponsiveTrackResolution resolve_responsive_tracks(
     for (const std::size_t index : candidates) {
         const double minimum = extent_with_gaps(
             active, result.tracks, gap, false);
-        if (minimum <= available_extent + 1e-9) break;
+        if (minimum <= available_extent + 1e-9) {
+            break;
+        }
         result.tracks[index].collapse_threshold = minimum;
         result.tracks[index].collapse_reason =
             ResponsiveTrackCollapseReason::insufficient_extent;
@@ -463,7 +481,9 @@ ResponsiveTrackResolution resolve_responsive_tracks(
     shrink_to_available(result.tracks, active, track_extent);
     double allocated_tracks = 0.0;
     for (std::size_t index = 0U; index < specs.size(); ++index) {
-        if (active[index]) allocated_tracks += result.tracks[index].allocated;
+        if (active[index]) {
+            allocated_tracks += result.tracks[index].allocated;
+        }
     }
     if (track_extent > allocated_tracks) {
         distribute_remaining(specs, result.tracks, active,
@@ -482,7 +502,9 @@ ResponsiveTrackResolution resolve_responsive_tracks(
             track.device_end = track.device_start;
             continue;
         }
-        if (!first) cursor += gap;
+        if (!first) {
+            cursor += gap;
+        }
         first = false;
         track.logical_start = cursor;
         track.logical_end = cursor + track.allocated;
@@ -504,7 +526,9 @@ ResponsiveTrackPanel::ResponsiveTrackPanel(StableId stable_id)
 BindingValue ResponsiveTrackPanel::track_specs_property() const {
     std::vector<std::string> items{};
     items.reserve(track_specs_.size());
-    for (const ResponsiveTrackSpec& spec : track_specs_) items.push_back(spec_text(spec));
+    for (const ResponsiveTrackSpec& spec : track_specs_) {
+        items.push_back(spec_text(spec));
+    }
     BindingValue value = text_collection_property::value_of(items);
     return value;
 }
@@ -513,7 +537,9 @@ void ResponsiveTrackPanel::set_track_specs_property(const BindingValue& value) {
     const std::vector<std::string> items = text_collection_property::items_of(value, "ResponsiveTrackPanel.track_specs");
     std::vector<ResponsiveTrackSpec> specs{};
     specs.reserve(items.size());
-    for (const std::string& item : items) specs.push_back(spec_from_text(item));
+    for (const std::string& item : items) {
+        specs.push_back(spec_from_text(item));
+    }
     set_track_specs(std::move(specs));
 }
 
@@ -540,22 +566,33 @@ void ResponsiveTrackPanel::set_track_specs(
     std::vector<ResponsiveTrackSpec> specs) {
     require_mutable();
     validate_specs(specs);
-    if (track_specs_ == specs) return;
+    if (track_specs_ == specs) {
+        return;
+    }
     track_specs_ = std::move(specs);
     for (ChildTrackMap::iterator entry = child_tracks_.begin();
          entry != child_tracks_.end();) {
-        if ((*entry).second >= track_specs_.size()) entry = child_tracks_.erase(entry);
-        else ++entry;
+        if ((*entry).second >= track_specs_.size()) {
+            entry = child_tracks_.erase(entry);
+        } else {
+            ++entry;
+        }
     }
     for (FocusFallbackMap::iterator entry = focus_fallbacks_.begin();
          entry != focus_fallbacks_.end();) {
-        if ((*entry).first >= track_specs_.size()) entry = focus_fallbacks_.erase(entry);
-        else ++entry;
+        if ((*entry).first >= track_specs_.size()) {
+            entry = focus_fallbacks_.erase(entry);
+        } else {
+            ++entry;
+        }
     }
     for (std::unordered_set<std::size_t>::iterator entry = revealed_tracks_.begin();
          entry != revealed_tracks_.end();) {
-        if (*entry >= track_specs_.size()) entry = revealed_tracks_.erase(entry);
-        else ++entry;
+        if (*entry >= track_specs_.size()) {
+            entry = revealed_tracks_.erase(entry);
+        } else {
+            ++entry;
+        }
     }
     invalidate(invalidation::bounds);
 }
@@ -569,7 +606,9 @@ void ResponsiveTrackPanel::set_track_spec(
     std::vector<ResponsiveTrackSpec> candidate = track_specs_;
     candidate[track] = spec;
     validate_specs(candidate);
-    if (track_specs_[track] == spec) return;
+    if (track_specs_[track] == spec) {
+        return;
+    }
     track_specs_ = std::move(candidate);
     invalidate(invalidation::bounds);
 }
@@ -594,11 +633,15 @@ bool ResponsiveTrackPanel::replace_child_track(const Control& child, stxlib::Opt
     const ChildTrackMap::iterator found = child_tracks_.find(id);
     const std::uint32_t* track = value.value();
     if (track == nullptr) {
-        if (found == child_tracks_.end()) return false;
+        if (found == child_tracks_.end()) {
+            return false;
+        }
         child_tracks_.erase(found);
         return true;
     }
-    if (found != child_tracks_.end() && (*found).second == *track) return false;
+    if (found != child_tracks_.end() && (*found).second == *track) {
+        return false;
+    }
     child_tracks_[id] = *track;
     return true;
 }
@@ -606,7 +649,9 @@ bool ResponsiveTrackPanel::replace_child_track(const Control& child, stxlib::Opt
 stxlib::Optional<std::uint32_t> ResponsiveTrackPanel::stored_child_track(const Control& child) const {
     require_direct_child(child);
     const ChildTrackMap::const_iterator found = child_tracks_.find(child.runtime_id().value);
-    if (found == child_tracks_.end()) return stxlib::Optional<std::uint32_t>::none();
+    if (found == child_tracks_.end()) {
+        return stxlib::Optional<std::uint32_t>::none();
+    }
     const stxlib::Optional<std::uint32_t> value = stxlib::Optional<std::uint32_t>::of(static_cast<std::uint32_t>((*found).second));
     return value;
 }
@@ -622,9 +667,14 @@ void ResponsiveTrackPanel::set_track_revealed(
         throw std::out_of_range("ResponsiveTrackPanel reveal track index");
     }
     const bool previous = revealed_tracks_.contains(track);
-    if (previous == revealed) return;
-    if (revealed) revealed_tracks_.insert(track);
-    else revealed_tracks_.erase(track);
+    if (previous == revealed) {
+        return;
+    }
+    if (revealed) {
+        revealed_tracks_.insert(track);
+    } else {
+        revealed_tracks_.erase(track);
+    }
     invalidate(invalidation::bounds);
 }
 
@@ -656,7 +706,9 @@ void ResponsiveTrackPanel::clear_track_focus_fallback(std::size_t track) {
 }
 
 ResponsiveLayoutSnapshot ResponsiveTrackPanel::layout_snapshot() const {
-    if (attached_window() != nullptr) static_cast<void>(arranged_bounds());
+    if (attached_window() != nullptr) {
+        static_cast<void>(arranged_bounds());
+    }
     return {orientation.read(), committed_resolution_, layout_transaction_state(),
             committed_resolution_revision_};
 }
@@ -670,8 +722,11 @@ void ResponsiveTrackPanel::reconcile_metadata() {
     }
     for (ChildTrackMap::iterator entry = child_tracks_.begin();
          entry != child_tracks_.end();) {
-        if (!live.contains((*entry).first)) entry = child_tracks_.erase(entry);
-        else ++entry;
+        if (!live.contains((*entry).first)) {
+            entry = child_tracks_.erase(entry);
+        } else {
+            ++entry;
+        }
     }
     for (FocusFallbackMap::iterator entry = focus_fallbacks_.begin();
          entry != focus_fallbacks_.end();) {
@@ -710,7 +765,9 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
     std::size_t automatic_track = 0U;
     const std::vector<Control::Ptr> retained = snapshot_layout_children();
     for (const Control::Ptr& child : retained) {
-        if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         std::size_t track = track_specs_.size();
         const ChildTrackMap::const_iterator authored =
             child_tracks_.find((*child).runtime_id().value);
@@ -725,8 +782,12 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
         }
         if (track >= track_specs_.size()) continue;
         const Size desired = preferred_child_size(child, inner);
-        if (!is_alive()) return {};
-        if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!is_alive()) {
+            return {};
+        }
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         const Insets margin = (*child).margin.read();
         const double demand = horizontal
             ? desired.width + horizontal_extent(margin)
@@ -790,7 +851,9 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
             // window, which detaches its tree first).
             const Control::Ptr pinned = weak_from_this().lock();
             const bool moved = (*owner).request_focus(fallback);
-            if (!is_alive() || attached_window() != owner) return resolution;
+            if (!is_alive() || attached_window() != owner) {
+                return resolution;
+            }
             if (moved) {
                 resolution = std::move(alternative);
             }
@@ -988,7 +1051,9 @@ std::span<const PropertyEntry> ResponsiveTrackPanel::property_table() const noex
 
 void ResponsiveTrackPanel::prepare_write(const decltype(orientation)&, ResponsiveTrackOrientation& incoming) {
     require_mutable();
-    if (incoming > ResponsiveTrackOrientation::vertical) throw std::invalid_argument("ResponsiveTrackPanel orientation is unknown");
+    if (incoming > ResponsiveTrackOrientation::vertical) {
+        throw std::invalid_argument("ResponsiveTrackPanel orientation is unknown");
+    }
 }
 
 void ResponsiveTrackPanel::written(const decltype(orientation)&) {
@@ -997,7 +1062,9 @@ void ResponsiveTrackPanel::written(const decltype(orientation)&) {
 
 void ResponsiveTrackPanel::prepare_write(const decltype(track_gap)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_track_gap(incoming)) throw std::invalid_argument("ResponsiveTrackPanel gap must be finite and between zero and 256");
+    if (!ic::admits_track_gap(incoming)) {
+        throw std::invalid_argument("ResponsiveTrackPanel gap must be finite and between zero and 256");
+    }
 }
 
 void ResponsiveTrackPanel::written(const decltype(track_gap)&) {

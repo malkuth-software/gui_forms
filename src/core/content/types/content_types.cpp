@@ -40,43 +40,61 @@ std::string_view content_surface_status_name(ContentSurfaceStatus status) noexce
 }
 
 std::uint64_t content_frame_extent_bytes(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes) noexcept {
-    if (width == 0U || height == 0U) return 0U;
+    if (width == 0U || height == 0U) {
+        return 0U;
+    }
     const std::uint64_t maximum = std::numeric_limits<std::uint64_t>::max();
     const std::uint64_t full_rows = static_cast<std::uint64_t>(height) - 1U;
     // row_bytes * full_rows, refusing an overflow.
-    if (full_rows != 0U && row_bytes > maximum / full_rows) return 0U;
+    if (full_rows != 0U && row_bytes > maximum / full_rows) {
+        return 0U;
+    }
     const std::uint64_t leading = row_bytes * full_rows;
     const std::uint64_t last_row = static_cast<std::uint64_t>(width) * content_frame_pixel_bytes;
-    if (leading > maximum - last_row) return 0U;
+    if (leading > maximum - last_row) {
+        return 0U;
+    }
     const std::uint64_t extent = leading + last_row;
     return extent;
 }
 
 ContentPublishResult validate_content_frame(const ContentFrame& frame) noexcept {
-    if (frame.width == 0U || frame.height == 0U) return ContentPublishResult::refused_empty;
+    if (frame.width == 0U || frame.height == 0U) {
+        return ContentPublishResult::refused_empty;
+    }
     if (frame.width > maximum_content_frame_extent || frame.height > maximum_content_frame_extent) {
         return ContentPublishResult::refused_too_large;
     }
     // Both axes are at most 2^14, so the product and the byte count fit.
     const std::uint64_t pixel_count = static_cast<std::uint64_t>(frame.width) * static_cast<std::uint64_t>(frame.height);
     const std::uint64_t pixel_bytes = pixel_count * content_frame_pixel_bytes;
-    if (pixel_bytes > maximum_content_frame_bytes) return ContentPublishResult::refused_too_large;
+    if (pixel_bytes > maximum_content_frame_bytes) {
+        return ContentPublishResult::refused_too_large;
+    }
     if (frame.pixel_format != LiveSurfacePixelFormat::bgra32_premultiplied_srgb) {
         return ContentPublishResult::refused_format;
     }
     const std::uint64_t row_minimum = static_cast<std::uint64_t>(frame.width) * content_frame_pixel_bytes;
-    if (frame.row_bytes < row_minimum) return ContentPublishResult::refused_row_bytes;
+    if (frame.row_bytes < row_minimum) {
+        return ContentPublishResult::refused_row_bytes;
+    }
     const std::uint64_t extent = content_frame_extent_bytes(frame.width, frame.height, frame.row_bytes);
-    if (extent == 0U) return ContentPublishResult::refused_extent;
+    if (extent == 0U) {
+        return ContentPublishResult::refused_extent;
+    }
     // The span's size is what the consumer's memory holds; the sink reads no
     // byte past it.
     const std::uint64_t available = static_cast<std::uint64_t>(frame.pixels.size());
-    if (frame.pixels.data() == nullptr || available < extent) return ContentPublishResult::refused_extent;
+    if (frame.pixels.data() == nullptr || available < extent) {
+        return ContentPublishResult::refused_extent;
+    }
     if (!frame.damage.empty()) {
         // x + width and y + height in 64 bits: no 32-bit wrap.
         const std::uint64_t right = static_cast<std::uint64_t>(frame.damage.x) + frame.damage.width;
         const std::uint64_t bottom = static_cast<std::uint64_t>(frame.damage.y) + frame.damage.height;
-        if (right > frame.width || bottom > frame.height) return ContentPublishResult::refused_damage;
+        if (right > frame.width || bottom > frame.height) {
+            return ContentPublishResult::refused_damage;
+        }
     }
     return ContentPublishResult::published;
 }

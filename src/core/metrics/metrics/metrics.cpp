@@ -149,7 +149,9 @@ void Metrics::record_activation() noexcept { ++values_.activations; }
 void Metrics::record_disposal(std::uint64_t count) noexcept { values_.disposals += count; }
 
 void Metrics::record_engine_part_created(bool index_fallback, std::uint64_t live) noexcept {
-    if (index_fallback) values_.engine_part_index_fallbacks = values_.engine_part_index_fallbacks + 1U;
+    if (index_fallback) {
+        values_.engine_part_index_fallbacks = values_.engine_part_index_fallbacks + 1U;
+    }
     values_.engine_part_records = live;
 }
 
@@ -207,7 +209,9 @@ void Metrics::record_flush(bool read_barrier) noexcept {
 void Metrics::record_pass_limit_hit() noexcept { ++values_.bounded_pass_limit_hits; }
 void Metrics::record_callback_arbitration_retry(bool limit_hit) noexcept {
     ++values_.callback_arbitration_retries;
-    if (limit_hit) ++values_.callback_arbitration_limit_hits;
+    if (limit_hit) {
+        ++values_.callback_arbitration_limit_hits;
+    }
 }
 void Metrics::record_frame_request() noexcept { ++values_.scheduled_frame_requests; }
 void Metrics::record_internal_wake_refused() noexcept { ++values_.internal_wakes_refused; }
@@ -293,7 +297,9 @@ bool reached_power_of_two(std::uint64_t before, std::uint64_t after) noexcept {
 void Metrics::record_layout_arrange_refusal(std::string_view arranged, std::string_view arranging) noexcept {
     const std::uint64_t before = values_.layout_arrange_refusals;
     values_.layout_arrange_refusals = before + 1U;
-    if (!reached_power_of_two(before, values_.layout_arrange_refusals)) return;
+    if (!reached_power_of_two(before, values_.layout_arrange_refusals)) {
+        return;
+    }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-diagnostic=arrange_outside_slot|arranged:%.*s|arranging:%.*s|refusals:%llu|"
@@ -316,15 +322,21 @@ void Metrics::record_overflow(OverflowAnswer answer, bool answered) noexcept {
         carried_out = false;
         break;
     }
-    if (!carried_out) ++values_.overflow_unanswered;
+    if (!carried_out) {
+        ++values_.overflow_unanswered;
+    }
 }
 
 void Metrics::record_stale_image_refusals(std::string_view operation, std::uint64_t image,
                                           std::uint64_t refusals) noexcept {
-    if (refusals == 0U) return;
+    if (refusals == 0U) {
+        return;
+    }
     const std::uint64_t before = values_.stale_image_refusals;
     values_.stale_image_refusals = before + refusals;
-    if (!reached_power_of_two(before, values_.stale_image_refusals)) return;
+    if (!reached_power_of_two(before, values_.stale_image_refusals)) {
+        return;
+    }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
                                    "gui-forms-diagnostic=stale_image_id|operation:%.*s|image:%llu|refusals:%llu|"
@@ -395,7 +407,9 @@ void Metrics::record_expectation_miss(HousekeepingExpectation expectation, std::
         break;
     }
     *misses = *misses + 1U;
-    if (!reported_miss(*misses)) return;
+    if (!reported_miss(*misses)) {
+        return;
+    }
     values_.expectation_telemetry_records = values_.expectation_telemetry_records + 1U;
     const char* const unit = expectation_unit(expectation);
     // Nowhere to report a failed write to standard error.

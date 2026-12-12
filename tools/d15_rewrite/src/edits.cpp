@@ -40,13 +40,23 @@ namespace {
 }
 
 [[nodiscard]] bool edit_less(const Edit& left, const Edit& right) noexcept {
-    if (left.offset != right.offset) return left.offset < right.offset;
+    if (left.offset != right.offset) {
+        return left.offset < right.offset;
+    }
     const unsigned left_rank = role_rank(left.role);
     const unsigned right_rank = role_rank(right.role);
-    if (left_rank != right_rank) return left_rank < right_rank;
-    if (left.role == EditRole::close && left.span != right.span) return left.span < right.span;
-    if (left.role == EditRole::open && left.span != right.span) return left.span > right.span;
-    if (left.length != right.length) return left.length < right.length;
+    if (left_rank != right_rank) {
+        return left_rank < right_rank;
+    }
+    if (left.role == EditRole::close && left.span != right.span) {
+        return left.span < right.span;
+    }
+    if (left.role == EditRole::open && left.span != right.span) {
+        return left.span > right.span;
+    }
+    if (left.length != right.length) {
+        return left.length < right.length;
+    }
     return left.text < right.text;
 }
 
@@ -74,7 +84,9 @@ namespace {
          part != llvm::sys::path::end(relative); ++part) {
         from.push_back(std::string(*part));
     }
-    if (!from.empty()) from.pop_back();
+    if (!from.empty()) {
+        from.pop_back();
+    }
     std::vector<std::string> to;
     for (llvm::sys::path::const_iterator part = llvm::sys::path::begin(gui_forms);
          !gui_forms.empty() && part != llvm::sys::path::end(gui_forms); ++part) {
@@ -84,12 +96,18 @@ namespace {
     to.push_back("platform");
     to.push_back(header);
     std::size_t common = 0U;
-    while (common < from.size() && common + 1U < to.size() && from[common] == to[common]) ++common;
+    while (common < from.size() && common + 1U < to.size() && from[common] == to[common]) {
+        ++common;
+    }
     std::string spelled;
-    for (std::size_t index = common; index < from.size(); ++index) spelled += "../";
+    for (std::size_t index = common; index < from.size(); ++index) {
+        spelled += "../";
+    }
     for (std::size_t index = common; index < to.size(); ++index) {
         spelled += to[index];
-        if (index + 1U < to.size()) spelled += "/";
+        if (index + 1U < to.size()) {
+            spelled += "/";
+        }
     }
     const std::string result = "#include \"" + spelled + "\"\n";
     return result;
@@ -118,16 +136,22 @@ void lines_starting_with(const std::string& text, llvm::StringRef prefix, std::v
     std::size_t line_start = 0U;
     while (line_start < text.size()) {
         const llvm::StringRef line = llvm::StringRef(text).substr(line_start);
-        if (line.starts_with(prefix)) starts.push_back(line_start);
+        if (line.starts_with(prefix)) {
+            starts.push_back(line_start);
+        }
         const std::size_t newline = text.find('\n', line_start);
-        if (newline == std::string::npos) break;
+        if (newline == std::string::npos) {
+            break;
+        }
         line_start = newline + 1U;
     }
 }
 
 [[nodiscard]] std::size_t line_end_after(const std::string& text, std::size_t line_start) {
     const std::size_t newline = text.find('\n', line_start);
-    if (newline == std::string::npos) return text.size();
+    if (newline == std::string::npos) {
+        return text.size();
+    }
     return newline + 1U;
 }
 
@@ -137,7 +161,9 @@ void lines_starting_with(const std::string& text, llvm::StringRef prefix, std::v
     const std::size_t open = text.find('<', start);
     const std::size_t close = text.find('>', start);
     const std::size_t end = line_end_after(text, start);
-    if (open == std::string::npos || close == std::string::npos || close > end || open > close) return false;
+    if (open == std::string::npos || close == std::string::npos || close > end || open > close) {
+        return false;
+    }
     const std::string name = text.substr(open + 1U, close - open - 1U);
     const bool result = name.find('/') == std::string::npos && name.find('.') == std::string::npos;
     return result;
@@ -159,11 +185,15 @@ void leading_include_lines(const std::string& text, llvm::StringRef prefix, std:
         const std::size_t line_end = line_end_after(text, line_start);
         const llvm::StringRef line = llvm::StringRef(text).slice(line_start, line_end).trim();
         if (in_comment) {
-            if (line.contains("*/")) in_comment = false;
+            if (line.contains("*/")) {
+                in_comment = false;
+            }
         } else if (line.empty() || line.starts_with("//")) {
             // Blank or a line comment: still the leading block.
         } else if (line.starts_with("/*")) {
-            if (!line.contains("*/")) in_comment = true;
+            if (!line.contains("*/")) {
+                in_comment = true;
+            }
         } else if (line.starts_with("#")) {
             const llvm::StringRef directive = line.drop_front(1U).ltrim();
             // An include guard (`#ifndef NAME` then `#define NAME`) holds the
@@ -177,9 +207,13 @@ void leading_include_lines(const std::string& text, llvm::StringRef prefix, std:
                 guard = !name.empty() && next.starts_with(define);
             }
             if (directive.starts_with("if")) {
-                if (!guard) ++depth;
+                if (!guard) {
+                    ++depth;
+                }
             } else if (directive.starts_with("endif")) {
-                if (depth > 0U) --depth;
+                if (depth > 0U) {
+                    --depth;
+                }
             } else if (depth == 0U && llvm::StringRef(text).substr(line_start).starts_with(prefix)) {
                 starts.push_back(line_start);
             }
@@ -197,18 +231,26 @@ void leading_include_lines(const std::string& text, llvm::StringRef prefix, std:
 [[nodiscard]] std::size_t angle_include_position(const std::string& text) {
     std::vector<std::size_t> owned;
     leading_include_lines(text, "#include <stxlib/", owned);
-    if (!owned.empty()) return line_end_after(text, owned.back());
+    if (!owned.empty()) {
+        return line_end_after(text, owned.back());
+    }
     std::vector<std::size_t> system;
     leading_include_lines(text, "#include <", system);
     for (const std::size_t start : system) {
-        if (standard_header_line(text, start)) return start;
+        if (standard_header_line(text, start)) {
+            return start;
+        }
     }
     std::vector<std::size_t> any;
     leading_include_lines(text, "#include", any);
-    if (!any.empty()) return line_end_after(text, any.back());
+    if (!any.empty()) {
+        return line_end_after(text, any.back());
+    }
     std::vector<std::size_t> pragma;
     lines_starting_with(text, "#pragma once", pragma);
-    if (!pragma.empty()) return line_end_after(text, pragma.front());
+    if (!pragma.empty()) {
+        return line_end_after(text, pragma.front());
+    }
     return 0U;
 }
 
@@ -218,10 +260,14 @@ void leading_include_lines(const std::string& text, llvm::StringRef prefix, std:
 [[nodiscard]] std::size_t quoted_include_position(const std::string& text) {
     std::vector<std::size_t> quoted;
     leading_include_lines(text, "#include \"", quoted);
-    if (!quoted.empty()) return line_end_after(text, quoted.back());
+    if (!quoted.empty()) {
+        return line_end_after(text, quoted.back());
+    }
     std::vector<std::size_t> any;
     leading_include_lines(text, "#include", any);
-    if (!any.empty()) return line_end_after(text, any.back());
+    if (!any.empty()) {
+        return line_end_after(text, any.back());
+    }
     const std::size_t result = angle_include_position(text);
     return result;
 }
@@ -243,10 +289,14 @@ const StandardHeader standard_headers[] = {
 
 void drop_unused_standard_includes(std::string& text, const Stage stage) {
     for (const StandardHeader& header : standard_headers) {
-        if (header.stage != stage) continue;
+        if (header.stage != stage) {
+            continue;
+        }
         std::vector<std::size_t> starts;
         lines_starting_with(text, header.line, starts);
-        if (starts.empty()) continue;
+        if (starts.empty()) {
+            continue;
+        }
         bool used = false;
         for (const char* token : header.tokens) {
             if (token == nullptr) break;
@@ -264,8 +314,12 @@ void drop_unused_standard_includes(std::string& text, const Stage stage) {
 [[nodiscard]] std::string default_group(const Edit& edit) {
     std::uint64_t begin = edit.offset;
     std::uint64_t end = edit.offset + edit.length;
-    if (edit.role == EditRole::open) end = edit.offset + edit.span;
-    if (edit.role == EditRole::close) begin = edit.offset >= edit.span ? edit.offset - edit.span : 0U;
+    if (edit.role == EditRole::open) {
+        end = edit.offset + edit.span;
+    }
+    if (edit.role == EditRole::close) {
+        begin = edit.offset >= edit.span ? edit.offset - edit.span : 0U;
+    }
     const std::string result = std::string(edit.role == EditRole::replace ? "edit:" : "wrap:") +
         std::to_string(begin) + ":" + std::to_string(end);
     return result;
@@ -282,13 +336,19 @@ public:
 
     [[nodiscard]] std::string root(const std::string& group) {
         std::map<std::string, std::string>::iterator found = parents_.find(group);
-        if (found == parents_.end()) return group;
+        if (found == parents_.end()) {
+            return group;
+        }
         std::string current = group;
         for (unsigned guard = 0U; guard < 4096U; ++guard) {
             std::map<std::string, std::string>::iterator node = parents_.find(current);
-            if (node == parents_.end() || (*node).second == current) break;
+            if (node == parents_.end() || (*node).second == current) {
+                break;
+            }
             std::map<std::string, std::string>::iterator parent = parents_.find((*node).second);
-            if (parent != parents_.end()) (*node).second = (*parent).second;
+            if (parent != parents_.end()) {
+                (*node).second = (*parent).second;
+            }
             current = (*node).second;
         }
         return current;
@@ -299,7 +359,9 @@ public:
         add(second);
         const std::string first_root = root(first);
         const std::string second_root = root(second);
-        if (first_root == second_root) return;
+        if (first_root == second_root) {
+            return;
+        }
         if (first_root < second_root) {
             parents_[second_root] = first_root;
         } else {
@@ -320,8 +382,12 @@ struct EditRange final {
 };
 
 [[nodiscard]] bool range_less(const EditRange& left, const EditRange& right) noexcept {
-    if (left.begin != right.begin) return left.begin < right.begin;
-    if (left.end != right.end) return left.end > right.end;
+    if (left.begin != right.begin) {
+        return left.begin < right.begin;
+    }
+    if (left.end != right.end) {
+        return left.end > right.end;
+    }
     return left.edit < right.edit;
 }
 
@@ -344,7 +410,9 @@ void ranges_of(const std::vector<Edit>& edits, std::vector<EditRange>& ranges) {
             range.begin = edit.offset >= edit.span ? edit.offset - edit.span : 0U;
             range.end = edit.offset;
         }
-        if (range.end <= range.begin) continue;
+        if (range.end <= range.begin) {
+            continue;
+        }
         ranges.push_back(range);
     }
     std::sort(ranges.begin(), ranges.end(), range_less);
@@ -368,7 +436,9 @@ void line_and_column(const std::string& text, const std::uint64_t offset, unsign
 
 bool read_file(const std::string& path, std::string& text) {
     llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> buffer = llvm::MemoryBuffer::getFile(path);
-    if (!buffer) return false;
+    if (!buffer) {
+        return false;
+    }
     text = std::string((*(*buffer)).getBuffer());
     return true;
 }
@@ -391,8 +461,12 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
         std::vector<Edit> live;
         live.reserve(edits.size());
         for (Edit& edit : edits) {
-            if (edit.length == 0U && edit.text.empty()) continue;
-            if (edit.group.empty()) edit.group = default_group(edit);
+            if (edit.length == 0U && edit.text.empty()) {
+                continue;
+            }
+            if (edit.group.empty()) {
+                edit.group = default_group(edit);
+            }
             live.push_back(edit);
         }
         std::sort(live.begin(), live.end(), edit_less);
@@ -423,11 +497,19 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
         std::vector<bool> dropped(merged.size(), false);
         std::vector<std::string> doubled;
         for (std::size_t first = 0U; first < merged.size(); ++first) {
-            if (merged[first].role != EditRole::open || dropped[first]) continue;
+            if (merged[first].role != EditRole::open || dropped[first]) {
+                continue;
+            }
             for (std::size_t second = first + 1U; second < merged.size(); ++second) {
-                if (merged[second].offset != merged[first].offset) break;
-                if (merged[second].role != EditRole::open || merged[second].span != merged[first].span) continue;
-                if (dropped[second]) continue;
+                if (merged[second].offset != merged[first].offset) {
+                    break;
+                }
+                if (merged[second].role != EditRole::open || merged[second].span != merged[first].span) {
+                    continue;
+                }
+                if (dropped[second]) {
+                    continue;
+                }
                 std::size_t closers = 0U;
                 const std::uint64_t closing = merged[first].offset + merged[first].span;
                 for (const Edit& edit : merged) {
@@ -435,7 +517,9 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
                         ++closers;
                     }
                 }
-                if (closers >= 2U) continue;
+                if (closers >= 2U) {
+                    continue;
+                }
                 const bool first_copy = merged[first].text == copy_opener && merged[second].text == view_opener;
                 const bool second_copy = merged[second].text == copy_opener && merged[first].text == view_opener;
                 if (first_copy || second_copy) {
@@ -450,7 +534,9 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
         std::vector<Edit> single;
         single.reserve(merged.size());
         for (std::size_t index = 0U; index < merged.size(); ++index) {
-            if (!dropped[index]) single.push_back(merged[index]);
+            if (!dropped[index]) {
+                single.push_back(merged[index]);
+            }
         }
         merged = single;
 
@@ -461,13 +547,17 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
         // dropped: a site is applied whole or not at all.
         std::vector<bool> conflicting(merged.size(), false);
         for (std::size_t first = 0U; first < merged.size(); ++first) {
-            if (merged[first].role != EditRole::replace) continue;
+            if (merged[first].role != EditRole::replace) {
+                continue;
+            }
             const std::uint64_t first_end = merged[first].offset + merged[first].length;
             for (std::size_t second = first + 1U; second < merged.size(); ++second) {
                 const Edit& other = merged[second];
                 const bool same_point = merged[first].length == 0U && other.length == 0U &&
                     other.role == EditRole::replace && other.offset == merged[first].offset;
-                if (!same_point && other.offset >= first_end) break;
+                if (!same_point && other.offset >= first_end) {
+                    break;
+                }
                 const bool overlapping_replace = other.role == EditRole::replace;
                 const bool inside = other.offset > merged[first].offset;
                 if (overlapping_replace || inside) {
@@ -480,10 +570,14 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
         ranges_of(merged, ranges);
         for (std::size_t first = 0U; first < ranges.size(); ++first) {
             for (std::size_t second = first + 1U; second < ranges.size(); ++second) {
-                if (ranges[second].begin >= ranges[first].end) break;
+                if (ranges[second].begin >= ranges[first].end) {
+                    break;
+                }
                 const bool crossing = ranges[second].begin > ranges[first].begin &&
                     ranges[second].end > ranges[first].end;
-                if (!crossing) continue;
+                if (!crossing) {
+                    continue;
+                }
                 conflicting[ranges[first].edit] = true;
                 conflicting[ranges[second].edit] = true;
             }
@@ -511,7 +605,9 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
             if (found == reported.end()) {
                 Residue item;
                 item.path = file.first;
-                if (readable) line_and_column(text, edit.offset, item.line, item.column);
+                if (readable) {
+                    line_and_column(text, edit.offset, item.line, item.column);
+                }
                 item.reason = "conflicting edits from different rules or configurations; this site was left unchanged";
                 item.snippet = edit.text;
                 reported.emplace(root, item);
@@ -519,14 +615,18 @@ void EditPlan::resolve(const std::string& source_root, std::vector<Residue>& res
             }
             (*found).second.snippet += " ... " + edit.text;
         }
-        for (const std::pair<const std::string, Residue>& item : reported) residue.push_back(item.second);
+        for (const std::pair<const std::string, Residue>& item : reported) {
+            residue.push_back(item.second);
+        }
         edits = kept;
     }
 }
 
 std::size_t EditPlan::pending_edits() const noexcept {
     std::size_t count = 0U;
-    for (const std::pair<const std::string, std::vector<Edit>>& file : edits_) count += file.second.size();
+    for (const std::pair<const std::string, std::vector<Edit>>& file : edits_) {
+        count += file.second.size();
+    }
     return count;
 }
 
@@ -534,7 +634,9 @@ bool EditPlan::save(const std::string& path, const std::vector<Residue>& residue
                     const std::set<std::string>& files_seen) const {
     std::error_code error;
     llvm::raw_fd_ostream output(path, error);
-    if (error) return false;
+    if (error) {
+        return false;
+    }
     llvm::json::Array file_records;
     for (const std::pair<const std::string, std::vector<Edit>>& file : edits_) {
         llvm::json::Array edit_records;
@@ -571,7 +673,9 @@ bool EditPlan::save(const std::string& path, const std::vector<Residue>& residue
         residue_records.push_back(llvm::json::Value(std::move(record)));
     }
     llvm::json::Array seen_records;
-    for (const std::string& seen : files_seen) seen_records.push_back(seen);
+    for (const std::string& seen : files_seen) {
+        seen_records.push_back(seen);
+    }
     llvm::json::Object root;
     root["schema"] = "gui.forms.d15-rewrite-edits/v1";
     root["files"] = std::move(file_records);
@@ -603,14 +707,20 @@ bool EditPlan::load(const std::string& path, std::vector<Residue>& residue, std:
     if (files != nullptr) {
         for (const llvm::json::Value& value : *files) {
             const llvm::json::Object* const record = value.getAsObject();
-            if (record == nullptr) continue;
+            if (record == nullptr) {
+                continue;
+            }
             const std::string file((*record).getString("path").value_or(""));
             const llvm::json::Array* const edits = (*record).getArray("edits");
-            if (file.empty() || edits == nullptr) continue;
+            if (file.empty() || edits == nullptr) {
+                continue;
+            }
             std::vector<Edit>& target = edits_[file];
             for (const llvm::json::Value& edit_value : *edits) {
                 const llvm::json::Object* const edit_record = edit_value.getAsObject();
-                if (edit_record == nullptr) continue;
+                if (edit_record == nullptr) {
+                    continue;
+                }
                 Edit edit;
                 edit.offset = static_cast<std::uint64_t>((*edit_record).getInteger("offset").value_or(0));
                 edit.length = static_cast<std::uint64_t>((*edit_record).getInteger("length").value_or(0));
@@ -627,7 +737,9 @@ bool EditPlan::load(const std::string& path, std::vector<Residue>& residue, std:
     if (includes != nullptr) {
         for (const llvm::json::Value& value : *includes) {
             const llvm::json::Object* const record = value.getAsObject();
-            if (record == nullptr) continue;
+            if (record == nullptr) {
+                continue;
+            }
             const std::string file((*record).getString("path").value_or(""));
             includes_[file] |= static_cast<std::uint32_t>((*record).getInteger("needs").value_or(0));
         }
@@ -636,7 +748,9 @@ bool EditPlan::load(const std::string& path, std::vector<Residue>& residue, std:
     if (residue_records != nullptr) {
         for (const llvm::json::Value& value : *residue_records) {
             const llvm::json::Object* const record = value.getAsObject();
-            if (record == nullptr) continue;
+            if (record == nullptr) {
+                continue;
+            }
             Residue item;
             item.path = std::string((*record).getString("path").value_or(""));
             item.line = static_cast<unsigned>((*record).getInteger("line").value_or(0));
@@ -650,7 +764,9 @@ bool EditPlan::load(const std::string& path, std::vector<Residue>& residue, std:
     if (seen != nullptr) {
         for (const llvm::json::Value& value : *seen) {
             const std::optional<llvm::StringRef> file = value.getAsString();
-            if (file) files_seen.insert(std::string(*file));
+            if (file) {
+                files_seen.insert(std::string(*file));
+            }
         }
     }
     return true;
@@ -659,7 +775,9 @@ bool EditPlan::load(const std::string& path, std::vector<Residue>& residue, std:
 void EditPlan::apply(const Options& options, const bool write, std::vector<FileOutcome>& outcomes,
                      std::vector<Residue>& residue) const {
     for (const std::pair<const std::string, std::vector<Edit>>& file : edits_) {
-        if (file.second.empty()) continue;
+        if (file.second.empty()) {
+            continue;
+        }
         const std::string absolute = join_path(options.source_root, file.first);
         std::string original;
         if (!read_file(absolute, original)) {
@@ -675,8 +793,12 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
         std::map<std::string, std::uint32_t>::const_iterator needed = includes_.find(file.first);
         const std::uint32_t needs = needed == includes_.end() ? include_none : (*needed).second;
         for (const HeaderLine& header : owned_headers) {
-            if ((needs & header.need) == 0U) continue;
-            if (original.find(header.probe) != std::string::npos) continue;
+            if ((needs & header.need) == 0U) {
+                continue;
+            }
+            if (original.find(header.probe) != std::string::npos) {
+                continue;
+            }
             Edit insertion;
             insertion.offset = angle_include_position(original);
             insertion.text = header.line;
@@ -735,7 +857,9 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
             continue;
         }
         rewritten.append(original, static_cast<std::size_t>(cursor), std::string::npos);
-        if (options.drop_standard_includes) drop_unused_standard_includes(rewritten, options.stage);
+        if (options.drop_standard_includes) {
+            drop_unused_standard_includes(rewritten, options.stage);
+        }
 
         FileOutcome outcome;
         outcome.path = file.first;
@@ -749,10 +873,14 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
                 if (!error) {
                     stream << rewritten;
                     stream.close();
-                    if (stream.has_error()) error = stream.error();
+                    if (stream.has_error()) {
+                        error = stream.error();
+                    }
                 }
             }
-            if (!error) error = llvm::sys::fs::rename(temporary, absolute);
+            if (!error) {
+                error = llvm::sys::fs::rename(temporary, absolute);
+            }
             if (error) {
                 Residue item;
                 item.path = file.first;
@@ -771,7 +899,9 @@ void EditPlan::apply(const Options& options, const bool write, std::vector<FileO
                 if (!error) {
                     stream << rewritten;
                     stream.close();
-                    if (stream.has_error()) error = stream.error();
+                    if (stream.has_error()) {
+                        error = stream.error();
+                    }
                 }
             }
             if (error) {

@@ -31,7 +31,9 @@ struct SparklineCapacityCapability {
     static void assign(SparklineCapacityCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.capacity), incoming);
-        if (!capability.capacity.replace(std::move(incoming))) return;
+        if (!capability.capacity.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.capacity));
     }
 };
@@ -44,7 +46,9 @@ struct SparklineFillCapability {
     static void assign(SparklineFillCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.fill), incoming);
-        if (!capability.fill.replace(std::move(incoming))) return;
+        if (!capability.fill.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.fill));
     }
 };

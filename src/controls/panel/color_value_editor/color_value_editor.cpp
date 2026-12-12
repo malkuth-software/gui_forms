@@ -31,7 +31,9 @@ ColorValueEditor::ColorValueEditor(StableId stable_id, Color initial_value)
 }
 
 void ColorValueEditor::initialize_control_tree() {
-    if (editor_) return;
+    if (editor_) {
+        return;
+    }
     editor_ = make_control<TextBox>(
         StableId(std::string(stable_id().value()) + ".text"),
         format_value(value_));
@@ -66,7 +68,9 @@ std::string ColorValueEditor::format_value(Color colour) {
 stxlib::Optional<Color> ColorValueEditor::parse_value(std::string_view text) {
     const std::string_view::size_type first =
         text.find_first_not_of(" \t\r\n");
-    if (first == std::string_view::npos) return stxlib::Optional<Color>::none();
+    if (first == std::string_view::npos) {
+        return stxlib::Optional<Color>::none();
+    }
     const std::string_view::size_type last =
         text.find_last_not_of(" \t\r\n");
     text = text.substr(first, last - first + 1U);
@@ -80,7 +84,9 @@ stxlib::Optional<Color> ColorValueEditor::parse_value(std::string_view text) {
             parse_nibble(text[1U + index * 2U]);
         const stxlib::Optional<std::uint8_t> low =
             parse_nibble(text[2U + index * 2U]);
-        if (high.absent() || low.absent()) return stxlib::Optional<Color>::none();
+        if (high.absent() || low.absent()) {
+            return stxlib::Optional<Color>::none();
+        }
         channels[index] = static_cast<std::uint8_t>(((*high.value()) << 4U) | (*low.value()));
     }
     const Color parsed = Color::rgba(channels[0], channels[1], channels[2], channels[3]);
@@ -118,7 +124,9 @@ void ColorValueEditor::write_view(const decltype(value)&, Color incoming) {
             (*editor_).text = format_value(incoming);
             synchronizing_ = false;
         }
-        if (editor_) (*editor_).set_visual_status(ControlVisualStatus::normal);
+        if (editor_) {
+            (*editor_).set_visual_status(ControlVisualStatus::normal);
+        }
         set_visual_status(ControlVisualStatus::normal);
         invalidate(Dirty::paint | Dirty::semantics);
         return;
@@ -135,11 +143,15 @@ void ColorValueEditor::write_view(const decltype(value)&, Color incoming) {
 }
 
 void ColorValueEditor::commit(std::string_view text) {
-    if (synchronizing_) return;
+    if (synchronizing_) {
+        return;
+    }
     const stxlib::Optional<Color> parsed = parse_value(text);
     if (parsed.absent()) {
         set_visual_status(ControlVisualStatus::invalid);
-        if (editor_) (*editor_).set_visual_status(ControlVisualStatus::invalid);
+        if (editor_) {
+            (*editor_).set_visual_status(ControlVisualStatus::invalid);
+        }
         const PropertyEditorInputError failure{
             std::string(text), "Color must be #RRGGBB or #RRGGBBAA"};
         gui_forms::detail::call_out_last(edit_failed_, failure);
@@ -164,7 +176,9 @@ void ColorValueEditor::accept_colour(Color incoming) {
         synchronizing_ = false;
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    if (changed) publish_change(value_changed_, value_);
+    if (changed) {
+        publish_change(value_changed_, value_);
+    }
 }
 
 // -- drop-down picker -----------------------------------------------------------
@@ -179,7 +193,9 @@ Rect ColorValueEditor::swatch_bounds() const noexcept {
 bool ColorValueEditor::open_picker() {
     require_mutable();
     Window* const window = attached_window();
-    if (!presentation_.is_closed() || window == nullptr || !effectively_enabled()) return false;
+    if (!presentation_.is_closed() || window == nullptr || !effectively_enabled()) {
+        return false;
+    }
     const Control::Ptr self = shared_from_this();
     AnchoredOverlayPlacement placement;
     placement.horizontal_alignment = OverlayHorizontalAlignment::start;
@@ -224,7 +240,9 @@ bool ColorValueEditor::open_picker() {
     }
     if (!presentation_.settle_open()) {
         Window* const still = attached_window();
-        if (started && still != nullptr) static_cast<void>((*still).end_focus_scope(started));
+        if (started && still != nullptr) {
+            static_cast<void>((*still).end_focus_scope(started));
+        }
         return true;
     }
     (*presentation_.open_state()).lease.scope = started;
@@ -236,7 +254,9 @@ bool ColorValueEditor::open_picker() {
 void ColorValueEditor::close_picker() noexcept {
     // Closing from here on: a handler the steps run can neither close nor
     // open the picker again until it is closed.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     OverlayLease& closing = (*presentation_.closing_state()).lease;
     Window* const window = attached_window();
     if (window != nullptr && closing.scope) {
@@ -249,7 +269,9 @@ void ColorValueEditor::close_picker() noexcept {
     closing.overlay_closed.disconnect();
     closing.overlay.disconnect();
     presentation_.finish_closing();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     try {
         invalidate(Dirty::semantics);
         invalidate_states();
@@ -258,7 +280,9 @@ void ColorValueEditor::close_picker() noexcept {
 }
 
 void ColorValueEditor::on_picker_changed(Color colour) {
-    if (synchronizing_ || !presentation_.is_shown()) return;
+    if (synchronizing_ || !presentation_.is_shown()) {
+        return;
+    }
     accept_colour(colour);
 }
 
@@ -269,7 +293,9 @@ void ColorValueEditor::on_layer_dismissed(OverlayDismissReason) {
 // The window closed the overlay (it closed, or the editor left it): the
 // lease and scope are gone with it.
 void ColorValueEditor::on_overlay_revoked() {
-    if (!presentation_.is_shown()) return;
+    if (!presentation_.is_shown()) {
+        return;
+    }
     presentation_.finish_closing();
     invalidate(Dirty::semantics);
     invalidate_states();
@@ -289,14 +315,22 @@ void ColorValueEditor::on_mouse_down(MouseEventArgs& arguments) {
 
 void ColorValueEditor::on_key_down(KeyEventArgs& arguments) {
     Panel::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     const bool alt_down = arguments.physical_key == PhysicalKey::down && has_modifier(arguments.modifiers, Modifier::alt);
-    if (!alt_down && arguments.physical_key != PhysicalKey::f4) return;
-    if (open_picker()) arguments.handled = true;
+    if (!alt_down && arguments.physical_key != PhysicalKey::f4) {
+        return;
+    }
+    if (open_picker()) {
+        arguments.handled = true;
+    }
 }
 
 void ColorValueEditor::cancel() {
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     synchronizing_ = true;
     (*editor_).text = format_value(value_);
     (*editor_).set_visual_status(ControlVisualStatus::normal);

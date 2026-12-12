@@ -46,7 +46,9 @@ class ButtonBase::CommandConnection final
 public:
     CommandConnection(ButtonBase& button, Command& command)
         : button_(button), command_(command) {
-        if (!command.is_alive()) throw std::invalid_argument("cannot bind a disposed Command");
+        if (!command.is_alive()) {
+            throw std::invalid_argument("cannot bind a disposed Command");
+        }
         const Delegate<const CommandState&> changed =
             Delegate<const CommandState&>::bind<CommandConnection,
                 &CommandConnection::apply>(*this);
@@ -84,24 +86,36 @@ private:
         ButtonBase& button = button_;
         button.enabled = enabled;
         // set_enabled may remove this connection; use only the retained control.
-        if (!button.is_alive() || !state_.connected()) return;
-        if (command_.state().generation != generation) return;
+        if (!button.is_alive() || !state_.connected()) {
+            return;
+        }
+        if (command_.state().generation != generation) {
+            return;
+        }
         CheckBox* const check_box = dynamic_cast<CheckBox*>(&button);
         if (check_box != nullptr && checkable) {
-            if ((*check_box).checked.read() != checked) (*check_box).checked = checked;
+            if ((*check_box).checked.read() != checked) {
+                (*check_box).checked = checked;
+            }
             return;
         }
         Button* const push_button = dynamic_cast<Button*>(&button);
-        if (push_button != nullptr) (*push_button).selected = checkable && checked;
+        if (push_button != nullptr) {
+            (*push_button).selected = checkable && checked;
+        }
     }
     void publish_checked(const bool checked) {
-        if (!state_.connected()) return;
+        if (!state_.connected()) {
+            return;
+        }
         command_.set_checked(checked);
     }
     // Through the window's command chain when the button has a window
     // (owner decision DK-47); a detached button executes the command.
     void invoke(ButtonBase& source) {
-        if (!state_.connected()) return;
+        if (!state_.connected()) {
+            return;
+        }
         Window* const window = source.attached_window();
         if (window != nullptr) {
             static_cast<void>(command_.execute_routed(*window, source.stable_id().value()));
@@ -134,7 +148,9 @@ bool ButtonBase::command_connected() const noexcept {
 }
 
 void ButtonBase::unbind_command() noexcept {
-    if (command_connection_) (*command_connection_).disconnect();
+    if (command_connection_) {
+        (*command_connection_).disconnect();
+    }
     command_connection_.reset();
 }
 
@@ -146,7 +162,9 @@ namespace {
 // baseline on or below the bottom edge of a short button (sweep defect D6).
 [[nodiscard]] Rect aligned_text_block(Rect content, Size size, ContentAlignment alignment) noexcept {
     Rect placed = aligned_rect(content, size, alignment);
-    if (!(size.height > content.height)) return placed;
+    if (!(size.height > content.height)) {
+        return placed;
+    }
     double share = 0.5;
     switch (alignment) {
     case ContentAlignment::top_left:
@@ -187,14 +205,20 @@ std::shared_ptr<const PropertyEnumDescriptor> content_alignment_enum() {
 
 std::vector<std::string_view> button_text_lines(std::string_view text) {
     std::vector<std::string_view> result;
-    if (text.empty()) return result;
+    if (text.empty()) {
+        return result;
+    }
     std::size_t start = 0;
     for (;;) {
         const std::size_t end = text.find('\n', start);
         std::string_view line = text.substr(start, end == std::string_view::npos ? end : end - start);
-        if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
+        if (!line.empty() && line.back() == '\r') {
+            line.remove_suffix(1);
+        }
         result.push_back(line);
-        if (end == std::string_view::npos) break;
+        if (end == std::string_view::npos) {
+            break;
+        }
         start = end + 1;
     }
     return result;
@@ -253,13 +277,17 @@ void ButtonBase::set_style(BasicControlStyle style) {
 
 const BasicControlStyle& ButtonBase::style() const noexcept {
     const BasicControlStyle* const own = style_override_.value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     return product::basic_style(*this);
 }
 
 void ButtonBase::clear_style() {
     require_mutable();
-    if (style_override_.absent()) return;
+    if (style_override_.absent()) {
+        return;
+    }
     style_override_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -278,7 +306,9 @@ void ButtonBase::set_visual_recipes(ControlStateRecipes recipes) {
 
 void ButtonBase::clear_visual_recipes() {
     require_mutable();
-    if (!visual_recipes_override_) return;
+    if (!visual_recipes_override_) {
+        return;
+    }
     visual_recipes_override_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -291,7 +321,9 @@ void ButtonBase::set_connection_topology(
         throw std::invalid_argument(
             "ButtonBase connection topology requires count >= 2 and index < count");
     }
-    if (connection_topology_ == topology) return;
+    if (connection_topology_ == topology) {
+        return;
+    }
     connection_topology_ = topology;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -302,7 +334,9 @@ namespace {
 // toolbar and menu icon size), at which the nearest variant is shown.
 Size stock_button_image_size(ImageId image) noexcept {
     const stxlib::Optional<StockIconImage> icon = stock_icon_image_parts(image);
-    if (icon.absent()) return {};
+    if (icon.absent()) {
+        return {};
+    }
     const double side = ((*icon.value())).size.present() ? static_cast<double>((*((*icon.value())).size.value())) : 16.0;
     return {side, side};
 }
@@ -317,7 +351,9 @@ void ButtonBase::write_view(const decltype(image)&, ImageId incoming) {
         (*window()).image_resources().find(incoming).absent()) {
         throw std::invalid_argument("Button image ID is not live in its Window");
     }
-    if (image_ == incoming && image_index_ == -1 && image_key_.empty()) return;
+    if (image_ == incoming && image_index_ == -1 && image_key_.empty()) {
+        return;
+    }
     image_ = incoming;
     image_index_ = -1;
     image_key_.clear();
@@ -347,7 +383,9 @@ void ButtonBase::set_image_list(std::shared_ptr<ImageList> image_list) {
         throw std::out_of_range(
             "Button image index is outside the assigned ImageList");
     }
-    if (image_list_ == image_list) return;
+    if (image_list_ == image_list) {
+        return;
+    }
     image_list_changed_.disconnect();
     image_list_ = std::move(image_list);
     if (image_list_) {
@@ -406,7 +444,9 @@ std::string ButtonBase::display_text() const {
 
 bool ButtonBase::perform_click() {
     const Control::Ptr retained = weak_from_this().lock();
-    if (!prepare_command_activation()) return false;
+    if (!prepare_command_activation()) {
+        return false;
+    }
     detail::call_out_last_to(&ButtonBase::on_activate, *this);
     return true;
 }
@@ -477,7 +517,9 @@ bool ButtonBase::focus_cue_visible() const noexcept {
     // The surface's facts, from the segment that indexes the button: in a
     // window or a sub-surface alike. Only the surface's focused control
     // shows the cue, and only while the surface shows cues.
-    if (!focused_in_surface()) return false;
+    if (!focused_in_surface()) {
+        return false;
+    }
     const bool shown = surface_focus_cue_visible();
     return shown;
 }
@@ -503,7 +545,9 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
     }
     if (image_.value != 0U && window() != nullptr) {
         const stxlib::Optional<ImageResourceView> resource = (*window()).image_resources().find(image_);
-        if (resource.absent()) return result;
+        if (resource.absent()) {
+            return result;
+        }
         result.image = image_;
         result.source_size = {static_cast<double>(((*resource.value())).metadata.width),
                               static_cast<double>(((*resource.value())).metadata.height)};
@@ -512,7 +556,9 @@ ImageListResolution ButtonBase::resolved_button_image(bool selected) const noexc
         return result;
     }
     if (!image_list_ || !(*image_list_).is_alive() || window() == nullptr ||
-        !(*image_list_).belongs_to(*window())) return result;
+        !(*image_list_).belongs_to(*window())) {
+        return result;
+    }
     if (!image_key_.empty()) {
         return (*image_list_).resolve(image_key_, state, surface_scale());
     }
@@ -549,9 +595,13 @@ ButtonBase::FaceLayer ButtonBase::face_layer() const noexcept {
 // content_box has already narrowed past it.
 void ButtonBase::paint_leading_mark(Painter& painter, Rect face, PartMark mark, bool command_alignment,
                                     ControlVisualRole family, AnatomyStateSet states, Point offset) const {
-    if (mark == PartMark::none) return;
+    if (mark == PartMark::none) {
+        return;
+    }
     const Rect content = content_box(face, command_alignment);
-    if (content.height <= 0.0) return;
+    if (content.height <= 0.0) {
+        return;
+    }
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     const double column_left = mirrored ? content.x + content.width : content.x - leading_mark_column;
     const double side = std::min(leading_mark_side, content.height);
@@ -638,8 +688,12 @@ ButtonBase::ContentLayout ButtonBase::layout_content(
                                   text_y, text_size.width, text_size.height});
         }
     } else {
-        if (has_image) layout.image.set(aligned_rect(content, image_size, placed_image_alignment));
-        if (has_text) layout.text.set(aligned_text_block(content, text_size, group_alignment));
+        if (has_image) {
+            layout.image.set(aligned_rect(content, image_size, placed_image_alignment));
+        }
+        if (has_text) {
+            layout.text.set(aligned_text_block(content, text_size, group_alignment));
+        }
     }
     return layout;
 }
@@ -683,7 +737,9 @@ void ButtonBase::paint_button_content(Painter& painter, const PartGeometry& icon
     const Rect image_rect = icon_part.drawn_bounds();
     const Rect text_rect = label_part.drawn_bounds();
     double line_height = resolved_font.size * text_line_spacing.read();
-    for (const Size& size : line_sizes) line_height = std::max(line_height, size.height);
+    for (const Size& size : line_sizes) {
+        line_height = std::max(line_height, size.height);
+    }
 
     if (!image_rect.empty()) {
         const ImageListResolution image = resolved_button_image(selected);
@@ -833,16 +889,32 @@ void ButtonBase::declare_themed_drawn(Parts& record, ControlVisualRole role, boo
     };
     const bool engine_drawn = !visual_recipes_override_ && connection_topology_.absent();
     AnatomyStateSet states;
-    if (hovered_visual()) states.insert(AnatomyState::hot);
-    if (pressed_visual()) states.insert(AnatomyState::pressed);
-    if (selected) states.insert(AnatomyState::selected);
-    if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
-    if (default_cue) states.insert(AnatomyState::preselect);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (hovered_visual()) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_visual()) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (selected) {
+        states.insert(AnatomyState::selected);
+    }
+    if (focus_cue_visible()) {
+        states.insert(AnatomyState::focus_visible);
+    }
+    if (default_cue) {
+        states.insert(AnatomyState::preselect);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     const FaceLayer layer = face_layer();
-    if (!engine_drawn && layer.state.present()) states.insert(*layer.state.value());
+    if (!engine_drawn && layer.state.present()) {
+        states.insert(*layer.state.value());
+    }
     AnatomyStateSet cue_states = states;
-    if (layer.state.present()) cue_states.insert(*layer.state.value());
+    if (layer.state.present()) {
+        cue_states.insert(*layer.state.value());
+    }
     const Point offset = context.surface == ControlSurfaceState::pressed
         ? recipe.pressed_content_offset : Point{};
     record.face.drawn.set(visual_bounds);
@@ -859,14 +931,24 @@ void ButtonBase::declare_themed_drawn(Parts& record, ControlVisualRole role, boo
 void ButtonBase::declare_flat_drawn(Parts& record) const {
     const Rect bounds = local_bounds();
     AnatomyStateSet states;
-    if (hovered_visual()) states.insert(AnatomyState::hot);
-    if (pressed_visual()) states.insert(AnatomyState::pressed);
-    if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (hovered_visual()) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_visual()) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (focus_cue_visible()) {
+        states.insert(AnatomyState::focus_visible);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     record.focus.drawn_states.set(states);
     AnatomyStateSet content_states = states;
     const FaceLayer layer = face_layer();
-    if (layer.state.present()) content_states.insert(*layer.state.value());
+    if (layer.state.present()) {
+        content_states.insert(*layer.state.value());
+    }
     declare_content_drawn(record.icon, record.label, bounds, false, false, Point{}, content_states);
 }
 
@@ -881,7 +963,9 @@ void ButtonBase::declare_content_drawn(PartGeometry& icon, PartGeometry& label, 
     icon.drawn.set(drawn_image);
     label.drawn.set(drawn_text);
     AnatomyStateSet icon_states;
-    if (!effectively_enabled()) icon_states.insert(AnatomyState::disabled);
+    if (!effectively_enabled()) {
+        icon_states.insert(AnatomyState::disabled);
+    }
     icon.drawn_states.set(icon_states);
     label.drawn_states.set(label_states);
 }
@@ -997,7 +1081,9 @@ void ButtonBase::paint_themed_button(Painter& painter,
         // the program's own recipes when it set them, else as parts.
         if (visual_recipes_override_) {
             ControlVisualRecipe cue_recipe = recipe;
-            if (connection_topology_.present()) cue_recipe.material.corner_radius = 0.0;
+            if (connection_topology_.present()) {
+                cue_recipe.material.corner_radius = 0.0;
+            }
             paint_theme_cues(painter, visual_bounds, cue_recipe, context);
         } else {
             PartPaint cue;
@@ -1065,10 +1151,18 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
         painter.stroke_rect(stroke, edge, border_width);
     }
     AnatomyStateSet states;
-    if (hovered_visual()) states.insert(AnatomyState::hot);
-    if (pressed_visual()) states.insert(AnatomyState::pressed);
-    if (focus_cue_visible()) states.insert(AnatomyState::focus_visible);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (hovered_visual()) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_visual()) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (focus_cue_visible()) {
+        states.insert(AnatomyState::focus_visible);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     PartPaint cue;
     cue.family = ControlVisualRole::button;
     cue.bounds = declared.focus.drawn_bounds();
@@ -1090,11 +1184,15 @@ void ButtonBase::paint_flat_button(Painter& painter, Rect bounds, double border_
     ButtonContentInk content_ink;
     content_ink.family = ink_family;
     content_ink.states = states;
-    if ((own_ink != nullptr) || authored) content_ink.authored.set(ink);
+    if ((own_ink != nullptr) || authored) {
+        content_ink.authored.set(ink);
+    }
     // A flat button draws no face to light; its content and mark still
     // take the layer's state.
     const FaceLayer layer = face_layer();
-    if (layer.state.present()) content_ink.states.insert(*layer.state.value());
+    if (layer.state.present()) {
+        content_ink.states.insert(*layer.state.value());
+    }
     paint_leading_mark(painter, bounds, layer.leading_mark, false, ink_family, content_ink.states, Point{});
     const std::string display = display_text();
     paint_button_content(painter, declared.icon, declared.label, display, content_ink, false);
@@ -1186,18 +1284,24 @@ void ButtonBase::on_mouse_up(MouseEventArgs& arguments) {
 
 void ButtonBase::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (!arguments.handled) activation_key_down(arguments);
+    if (!arguments.handled) {
+        activation_key_down(arguments);
+    }
 }
 
 void ButtonBase::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (!arguments.handled && !arguments.released_by_deactivation) activation_key_up(arguments);
+    if (!arguments.handled && !arguments.released_by_deactivation) {
+        activation_key_up(arguments);
+    }
 }
 
 void ButtonBase::activation_key_down(KeyEventArgs& arguments) {
     const bool activation_key = arguments.physical_key == PhysicalKey::space ||
                                 arguments.physical_key == PhysicalKey::enter;
-    if (!activation_key || arguments.repeat || keyboard_pressed_) return;
+    if (!activation_key || arguments.repeat || keyboard_pressed_) {
+        return;
+    }
     keyboard_key_ = arguments.physical_key;
     keyboard_pressed_ = true;
     invalidate_states();
@@ -1207,7 +1311,9 @@ void ButtonBase::activation_key_down(KeyEventArgs& arguments) {
 // keyboard_key_ holds Space or Enter while pressed, so the release of that
 // key is an activation key's.
 void ButtonBase::activation_key_up(KeyEventArgs& arguments) {
-    if (!keyboard_pressed_ || keyboard_key_ != arguments.physical_key) return;
+    if (!keyboard_pressed_ || keyboard_key_ != arguments.physical_key) {
+        return;
+    }
     keyboard_key_ = 0;
     keyboard_pressed_ = false;
     invalidate_states();
@@ -1220,7 +1326,9 @@ bool ButtonBase::mnemonic_matches(char32_t character) const noexcept {
 }
 
 bool ButtonBase::process_mnemonic_self(char32_t character) {
-    if (!mnemonic_matches(character)) return false;
+    if (!mnemonic_matches(character)) {
+        return false;
+    }
     // WinForms treats a recognized mnemonic as owned even when validation
     // prevents the resulting command from firing.
     static_cast<void>(perform_click());
@@ -1239,7 +1347,9 @@ void ButtonBase::on_focus_changed(bool focused) {
         keyboard_pressed_ = false;
     }
     invalidate(Dirty::semantics);
-    if (released && is_alive()) invalidate_states();
+    if (released && is_alive()) {
+        invalidate_states();
+    }
 }
 
 void ButtonBase::on_activate() {
@@ -1251,7 +1361,9 @@ SemanticDescriptor ButtonBase::semantic_descriptor() const {
     descriptor.role = SemanticRole::button;
     descriptor.name = accessible_name.read().empty() ? display_text() : accessible_name.read();
     descriptor.description = accessible_description.read();
-    if (use_mnemonic.read()) descriptor.access_key = mnemonic_access_key(text.read());
+    if (use_mnemonic.read()) {
+        descriptor.access_key = mnemonic_access_key(text.read());
+    }
     descriptor.actions = {SemanticAction::focus, SemanticAction::press};
     if (visual_status() == ControlVisualStatus::pending) {
         descriptor.states |= SemanticState::busy;
@@ -1262,7 +1374,9 @@ SemanticDescriptor ButtonBase::semantic_descriptor() const {
     }
     const bool* expanded = expanded_state.read().value();
     if (expanded != nullptr) {
-        if (*expanded) descriptor.states |= SemanticState::expanded;
+        if (*expanded) {
+            descriptor.states |= SemanticState::expanded;
+        }
         descriptor.actions.push_back(*expanded ? SemanticAction::collapse : SemanticAction::expand);
     }
     descriptor.exposed = true;
@@ -1434,7 +1548,9 @@ void ButtonBase::on_text_changed() {
 
 void ButtonBase::prepare_write(const decltype(text_alignment)&, ContentAlignment& incoming) {
     require_mutable();
-    if (!valid_content_alignment(incoming)) throw std::invalid_argument("invalid Button text alignment");
+    if (!valid_content_alignment(incoming)) {
+        throw std::invalid_argument("invalid Button text alignment");
+    }
 }
 
 void ButtonBase::written(const decltype(text_alignment)&) {
@@ -1443,7 +1559,9 @@ void ButtonBase::written(const decltype(text_alignment)&) {
 
 void ButtonBase::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("Button font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("Button font specification is invalid");
+    }
     set_font_from_code(true);
 }
 
@@ -1481,7 +1599,9 @@ void ButtonBase::written(const decltype(text_line_spacing)&) {
 
 void ButtonBase::prepare_write(const decltype(image_alignment)&, ContentAlignment& incoming) {
     require_mutable();
-    if (!valid_content_alignment(incoming)) throw std::invalid_argument("invalid Button image alignment");
+    if (!valid_content_alignment(incoming)) {
+        throw std::invalid_argument("invalid Button image alignment");
+    }
 }
 
 void ButtonBase::written(const decltype(image_alignment)&) {
@@ -1490,7 +1610,9 @@ void ButtonBase::written(const decltype(image_alignment)&) {
 
 void ButtonBase::prepare_write(const decltype(text_image_relation)&, TextImageRelation& incoming) {
     require_mutable();
-    if (!valid_text_image_relation(incoming)) throw std::invalid_argument("invalid Button text/image relation");
+    if (!valid_text_image_relation(incoming)) {
+        throw std::invalid_argument("invalid Button text/image relation");
+    }
 }
 
 void ButtonBase::written(const decltype(text_image_relation)&) {

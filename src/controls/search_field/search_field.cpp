@@ -86,7 +86,9 @@ struct SearchField::SearchDelayCallback final {
 
     void operator()(FrameTime) const {
         const std::shared_ptr<SearchField> retained = field.lock();
-        if (!retained) return;
+        if (!retained) {
+            return;
+        }
         (*retained).raise_search();
     }
 };
@@ -110,7 +112,9 @@ SearchField::~SearchField() {
 // It accepts Enter, which searches now, and accepts Escape only while it
 // has text, so that Escape in an empty field goes on to the window.
 void SearchField::initialize_control_tree() {
-    if (editor_) return;
+    if (editor_) {
+        return;
+    }
     std::string id(stable_id().value());
     id += ".editor";
     editor_ = make_control<TextBox>(StableId(id));
@@ -137,13 +141,19 @@ void SearchField::search_now() {
 // delay this drops); cleared and the empty query are raised after it.
 bool SearchField::clear() {
     require_mutable();
-    if (!editor_ || text.read().empty()) return false;
+    if (!editor_ || text.read().empty()) {
+        return false;
+    }
     const Control::Ptr retained = shared_from_this();
     text = std::string{};
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     search_timer_.disconnect();
     publish_change(cleared_);
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     raise_search();
     return true;
 }
@@ -171,14 +181,18 @@ void SearchField::schedule_search() {
 void SearchField::editor_text_changed(const std::string& value) {
     const Control::Ptr retained = shared_from_this();
     const bool has_text = !value.empty();
-    if ((*editor_).accepts_escape.read() != has_text) (*editor_).accepts_escape = has_text;
+    if ((*editor_).accepts_escape.read() != has_text) {
+        (*editor_).accepts_escape = has_text;
+    }
     if (!has_text) {
         hot_clear_ = false;
         pressed_clear_ = false;
     }
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
     on_text_changed();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     schedule_search();
 }
 
@@ -197,7 +211,9 @@ void SearchField::editor_focus_changed(bool focused) {
 
 void SearchField::on_detached_from_window() noexcept {
     search_timer_.disconnect();
-    if (window() != nullptr) (*window()).motion_clock().withdraw_control_ambient(*this);
+    if (window() != nullptr) {
+        (*window()).motion_clock().withdraw_control_ambient(*this);
+    }
     busy_phase_ = 0.0;
     editor_focused_ = false;
     hot_clear_ = false;
@@ -206,24 +222,32 @@ void SearchField::on_detached_from_window() noexcept {
 
 bool SearchField::busy_moves() const noexcept {
     const Window* const host = window();
-    if (host == nullptr || !busy.read()) return false;
+    if (host == nullptr || !busy.read()) {
+        return false;
+    }
     const bool moves = !(*host).motion_clock().ambient_suppressed();
     return moves;
 }
 
 void SearchField::update_busy_ambient(bool painting) {
-    if (window() == nullptr) return;
+    if (window() == nullptr) {
+        return;
+    }
     MotionClock& clock = (*window()).motion_clock();
     if (!busy_moves()) {
         clock.withdraw_control_ambient(*this);
         return;
     }
-    if (!painting && !clock.control_ambient(*this)) return;
+    if (!painting && !clock.control_ambient(*this)) {
+        return;
+    }
     // A frame per 60 Hz refresh: the segment moves about a pixel a frame
     // across a field of ordinary width.
     const FrameInterval interval = std::chrono::ceil<FrameInterval>(std::chrono::duration<double>(1.0 / 60.0));
     const bool started = clock.enlist_control_ambient(*this, interval);
-    if (!started) return;
+    if (!started) {
+        return;
+    }
     // The sweep starts or resumes from the strip's start, with no catch-up
     // for a pause.
     busy_start_ = clock.now();
@@ -232,7 +256,9 @@ void SearchField::update_busy_ambient(bool painting) {
 }
 
 bool SearchField::on_ambient_frame(FrameTime now) {
-    if (busy_paints_ == busy_paints_seen_) return false;
+    if (busy_paints_ == busy_paints_seen_) {
+        return false;
+    }
     busy_paints_seen_ = busy_paints_;
     const double elapsed = std::chrono::duration<double>(now - busy_start_).count();
     const double period = std::chrono::duration<double>(busy_sweep_period).count();
@@ -257,7 +283,9 @@ SearchField::Placement SearchField::placement(Size size) const {
     const double mark_y = std::floor(centre - mark_side * 0.5);
     placed.icon = Rect{inset, mark_y, mark_side, mark_side};
     const double clear_x = std::max(placed.icon.x + mark_side, size.width - inset - mark_side);
-    if (!text.read().empty()) placed.clear = Rect{clear_x, mark_y, mark_side, mark_side};
+    if (!text.read().empty()) {
+        placed.clear = Rect{clear_x, mark_y, mark_side, mark_side};
+    }
     const double content_x = placed.icon.x + mark_side + gap;
     const double content_width = std::max(0.0, clear_x - gap - content_x);
     const double inner_height = std::max(0.0, size.height - well_frame * 2.0);
@@ -295,8 +323,12 @@ Size SearchField::measure(Size available) {
     double width = natural_width;
     double height = std::max(minimum_height, std::ceil(editor_height) + 4.0);
     const Rect requested = requested_bounds();
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -306,7 +338,9 @@ Size SearchField::measure(Size available) {
 void SearchField::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr retained = editor_;
-    if (!retained || !is_current_layout_child(retained)) return;
+    if (!retained || !is_current_layout_child(retained)) {
+        return;
+    }
     const Rect client = client_rectangle();
     Size desired{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
@@ -364,7 +398,9 @@ void SearchField::on_mouse_leave() {
 }
 
 void SearchField::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input()) set_hot_clear(over_clear(arguments.window_position));
+    if (eligible_for_input()) {
+        set_hot_clear(over_clear(arguments.window_position));
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -372,8 +408,12 @@ void SearchField::on_mouse_down(MouseEventArgs& arguments) {
     if (eligible_for_input() && arguments.button == PointerButton::primary) {
         const bool over = over_clear(arguments.window_position);
         Window* const host = window();
-        if (host != nullptr && editor_) static_cast<void>((*host).request_focus(editor_));
-        if (!is_alive()) return;
+        if (host != nullptr && editor_) {
+            static_cast<void>((*host).request_focus(editor_));
+        }
+        if (!is_alive()) {
+            return;
+        }
         arguments.handled = true;
         if (over) {
             pressed_clear_ = true;
@@ -390,7 +430,9 @@ void SearchField::on_mouse_up(MouseEventArgs& arguments) {
         set_pointer_capture(false);
         invalidate(Dirty::paint);
         arguments.handled = true;
-        if (over_clear(arguments.window_position)) static_cast<void>(clear());
+        if (over_clear(arguments.window_position)) {
+            static_cast<void>(clear());
+        }
     }
     Control::on_mouse_up(arguments);
 }
@@ -399,7 +441,9 @@ void SearchField::on_mouse_up(MouseEventArgs& arguments) {
 // press has already ended; any other loss forgets it (A-gf-controls-13-F3).
 void SearchField::on_mouse_capture_changed() {
     Control::on_mouse_capture_changed();
-    if (!pressed_clear_) return;
+    if (!pressed_clear_) {
+        return;
+    }
     pressed_clear_ = false;
     invalidate(Dirty::paint);
 }
@@ -407,12 +451,16 @@ void SearchField::on_mouse_capture_changed() {
 // Whether a window point lies on the clear button, which shows only while
 // there is text.
 bool SearchField::over_clear(Point window_position) const {
-    if (text.read().empty()) return false;
+    if (text.read().empty()) {
+        return false;
+    }
     // The placement is in the control's own coordinates: the window point
     // is mapped into them first (it was compared as it came, so the mark
     // hit-tested right only for a field at the window's origin).
     const stxlib::Optional<Point> local = hit_point_from_window(window_position);
-    if (local.absent()) return false;
+    if (local.absent()) {
+        return false;
+    }
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
     const bool over = placed.clear.contains(*local.value());
@@ -420,7 +468,9 @@ bool SearchField::over_clear(Point window_position) const {
 }
 
 void SearchField::set_hot_clear(bool hot) {
-    if (hot == hot_clear_) return;
+    if (hot == hot_clear_) {
+        return;
+    }
     hot_clear_ = hot;
     invalidate(Dirty::paint);
 }
@@ -433,8 +483,12 @@ SemanticDescriptor SearchField::semantic_descriptor() const {
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
     descriptor.value = text.read();
     // The editor shows the value, so its selection and caret index it.
-    if (editor_) descriptor.text_selection = (*editor_).semantic_descriptor().text_selection;
-    if (busy.read()) descriptor.states |= SemanticState::busy;
+    if (editor_) {
+        descriptor.text_selection = (*editor_).semantic_descriptor().text_selection;
+    }
+    if (busy.read()) {
+        descriptor.states |= SemanticState::busy;
+    }
     descriptor.actions = {SemanticAction::focus, SemanticAction::set_value};
     descriptor.exposed = true;
     // One node (coordinator ruling): the editor is the field's
@@ -446,12 +500,16 @@ SemanticDescriptor SearchField::semantic_descriptor() const {
 // The text requests of the one published node reach the editor, whose
 // text is the published value.
 SemanticTextResult SearchField::on_semantic_text_layout(SemanticTextLayout& layout) {
-    if (!editor_) return SemanticTextResult::no_text;
+    if (!editor_) {
+        return SemanticTextResult::no_text;
+    }
     return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult SearchField::on_set_semantic_text_selection(SemanticTextSelection selection) {
-    if (!editor_) return SemanticTextResult::no_text;
+    if (!editor_) {
+        return SemanticTextResult::no_text;
+    }
     return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
@@ -466,7 +524,9 @@ bool SearchField::on_semantic_action(SemanticAction action, std::string_view val
         return focused;
     }
     if (action == SemanticAction::set_value && editor_ && eligible_for_input()) {
-        if (!validate_utf8(value).valid()) return false;
+        if (!validate_utf8(value).valid()) {
+            return false;
+        }
         text = std::string(value);
         return true;
     }
@@ -480,9 +540,15 @@ const ControlAnatomy& SearchField::anatomy() const noexcept {
 
 AnatomyStateSet SearchField::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (editor_focused_) states.insert(AnatomyState::focused);
-    if (focus_visible()) states.insert(AnatomyState::focus_visible);
-    if (busy.read()) states.insert(AnatomyState::pending);
+    if (editor_focused_) {
+        states.insert(AnatomyState::focused);
+    }
+    if (focus_visible()) {
+        states.insert(AnatomyState::focus_visible);
+    }
+    if (busy.read()) {
+        states.insert(AnatomyState::pending);
+    }
     return states;
 }
 
@@ -495,8 +561,12 @@ void SearchField::publish_part_geometry(std::span<PartGeometry> geometry) const 
     record.icon = PartGeometry::from_bounds(placed.icon);
     record.content = PartGeometry::from_bounds(placed.content);
     record.actuator = PartGeometry::from_bounds(placed.clear);
-    if (hot_clear_) record.actuator.states.insert(AnatomyState::hot);
-    if (pressed_clear_) record.actuator.states.insert(AnatomyState::pressed);
+    if (hot_clear_) {
+        record.actuator.states.insert(AnatomyState::hot);
+    }
+    if (pressed_clear_) {
+        record.actuator.states.insert(AnatomyState::pressed);
+    }
     record.activity = PartGeometry::from_bounds(placed.activity);
     record.focus = PartGeometry::from_bounds(placed.well);
     const AnatomyStateSet drawn_states = anatomy_states();
@@ -505,8 +575,12 @@ void SearchField::publish_part_geometry(std::span<PartGeometry> geometry) const 
     record.activity.drawn_states.set(drawn_states);
     record.focus.drawn_states.set(drawn_states);
     AnatomyStateSet clear_states = drawn_states;
-    if (hot_clear_) clear_states.insert(AnatomyState::hot);
-    if (pressed_clear_) clear_states.insert(AnatomyState::pressed);
+    if (hot_clear_) {
+        clear_states.insert(AnatomyState::hot);
+    }
+    if (pressed_clear_) {
+        clear_states.insert(AnatomyState::pressed);
+    }
     record.actuator.drawn_states.set(clear_states);
     write_parts(anatomy(), search_field_part_fields, record, geometry);
 }
@@ -528,25 +602,33 @@ void SearchField::append_interactions(std::vector<InteractionDeclaration>& inter
 // empty and a write is refused.
 void SearchField::write_view(const decltype(text)&, std::string incoming) {
     require_mutable();
-    if (!editor_) throw std::logic_error("SearchField has no editor yet");
+    if (!editor_) {
+        throw std::logic_error("SearchField has no editor yet");
+    }
     (*editor_).text = std::move(incoming);
 }
 
 std::string SearchField::read_view(const decltype(text)&) const {
-    if (!editor_) return std::string{};
+    if (!editor_) {
+        return std::string{};
+    }
     std::string value = (*editor_).text.read();
     return value;
 }
 
 void SearchField::write_view(const decltype(placeholder_text)&, std::string incoming) {
     require_mutable();
-    if (!editor_) throw std::logic_error("SearchField has no editor yet");
+    if (!editor_) {
+        throw std::logic_error("SearchField has no editor yet");
+    }
     (*editor_).placeholder_text = std::move(incoming);
     invalidate(Dirty::semantics);
 }
 
 std::string SearchField::read_view(const decltype(placeholder_text)&) const {
-    if (!editor_) return std::string{};
+    if (!editor_) {
+        return std::string{};
+    }
     std::string value = (*editor_).placeholder_text.read();
     return value;
 }
@@ -559,7 +641,9 @@ void SearchField::prepare_write(const decltype(busy)&, bool&) {
 // turning it off withdraws the field from the motion clock.
 void SearchField::written(const decltype(busy)&) {
     invalidate(Dirty::paint | Dirty::semantics);
-    if (busy.read()) return;
+    if (busy.read()) {
+        return;
+    }
     busy_phase_ = 0.0;
     update_busy_ambient(false);
 }

@@ -34,7 +34,9 @@ std::size_t first_image_chunk(std::span<const std::byte> encoded) noexcept {
             const std::size_t data_offset = offset + 8U;
             return data_offset;
         }
-        if (length > encoded.size() - offset - 12U) break;
+        if (length > encoded.size() - offset - 12U) {
+            break;
+        }
         offset += static_cast<std::size_t>(length) + 12U;
     }
     return encoded.size();
@@ -64,8 +66,12 @@ PngColorResolution resolve_png_color(std::span<const std::byte> encoded,
         // Records come from a successful decode of encoded; one that does not
         // fit is the one defined failure, never a read outside the span.
         std::size_t required = 0U;
-        if (record.type == gama) required = 4U;
-        if (record.type == chrm) required = 32U;
+        if (record.type == gama) {
+            required = 4U;
+        }
+        if (record.type == chrm) {
+            required = 32U;
+        }
         if (!record_fits(encoded, record, required)) {
             result.error = PngColorError::invalid_color_metadata;
             return result;

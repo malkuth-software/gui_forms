@@ -15,7 +15,9 @@ void touch_cache(std::array<MaskCacheEntry, 700>& cache, const std::size_t selec
     const std::size_t previous = cache[selected].rank;
     for (std::size_t index = 0; index < cache.size(); ++index) {
         MaskCacheEntry& entry = cache[index];
-        if (entry.value && entry.rank < previous) ++entry.rank;
+        if (entry.value && entry.rank < previous) {
+            ++entry.rank;
+        }
     }
     cache[selected].rank = 0;
 }
@@ -31,10 +33,14 @@ void MaskSlot::retire() noexcept {
 }
 std::shared_ptr<const MaskFontOwner> TextMaskSessionState::find_bank(const EncodedFontLease& fonts) const {
     const std::shared_ptr<const PreparedFontBank>& candidate = PreparedTextAccess::fonts(fonts);
-    if (!candidate) return {};
+    if (!candidate) {
+        return {};
+    }
     for (std::size_t index = 0; index < banks.size(); ++index) {
         std::shared_ptr<const MaskFontOwner> bank = banks[index].lock();
-        if (bank && &(*bank).bank == candidate.get()) return bank;
+        if (bank && &(*bank).bank == candidate.get()) {
+            return bank;
+        }
     }
     return {};
 }
@@ -42,10 +48,16 @@ std::shared_ptr<const TextMaskStorage> TextMaskSessionState::cache_lookup_locked
     const MaskFontOwner& fonts, const MaskOptions& options, const std::string_view text) {
     for (std::size_t index = 0; index < cache.size(); ++index) {
         const std::shared_ptr<const TextMaskStorage>& value = cache[index].value;
-        if (!value) continue;
+        if (!value) {
+            continue;
+        }
         const MaskKey& key = *(*value).key;
-        if (key.fonts.get() != &fonts || !same_options(key.options, options) || key.text.size() != text.size()) continue;
-        if (!text.empty() && std::memcmp(key.text.data(), text.data(), text.size()) != 0) continue;
+        if (key.fonts.get() != &fonts || !same_options(key.options, options) || key.text.size() != text.size()) {
+            continue;
+        }
+        if (!text.empty() && std::memcmp(key.text.data(), text.data(), text.size()) != 0) {
+            continue;
+        }
         touch_cache(cache, index);
         return value;
     }
@@ -54,20 +66,30 @@ std::shared_ptr<const TextMaskStorage> TextMaskSessionState::cache_lookup_locked
 void TextMaskSessionState::cache_insert_locked(const std::shared_ptr<const TextMaskStorage>& value) {
     const MaskKey& key = *(*value).key;
     std::string_view text{};
-    if (!key.text.empty()) text = std::string_view(key.text.data(), key.text.size());
+    if (!key.text.empty()) {
+        text = std::string_view(key.text.data(), key.text.size());
+    }
     const std::shared_ptr<const TextMaskStorage> existing = cache_lookup_locked(*key.fonts, key.options, text);
-    if (existing) return;
+    if (existing) {
+        return;
+    }
     std::size_t selected = 0;
     for (std::size_t index = 0; index < cache.size(); ++index) {
         if (!cache[index].value) { selected = index; break; }
-        if (cache[index].rank > cache[selected].rank) selected = index;
+        if (cache[index].rank > cache[selected].rank) {
+            selected = index;
+        }
     }
     MaskCacheEntry& target = cache[selected];
-    if (!target.value) target.charge.acquire(ledger, MaskResource::cache, 1);
+    if (!target.value) {
+        target.charge.acquire(ledger, MaskResource::cache, 1);
+    }
     target.value = value;
     // Existing ranks are at most 699. Exclude replacement before incrementing.
     for (std::size_t index = 0; index < cache.size(); ++index) {
-        if (index != selected && cache[index].value) ++cache[index].rank;
+        if (index != selected && cache[index].value) {
+            ++cache[index].rank;
+        }
     }
     target.rank = 0;
 }
@@ -85,8 +107,11 @@ void TextMaskSessionState::close() {
     clear_cache_locked();
     for (std::size_t index = 0; index < slots.size(); ++index) {
         MaskSlot& slot = slots[index];
-        if (slot.state == TextMaskSlot::running || slot.state == TextMaskSlot::retiring) slot.state = TextMaskSlot::retiring;
-        else slot.retire();
+        if (slot.state == TextMaskSlot::running || slot.state == TextMaskSlot::retiring) {
+            slot.state = TextMaskSlot::retiring;
+        } else {
+            slot.retire();
+        }
     }
     condition.notify_all();
 }
@@ -109,9 +134,13 @@ void TextMaskSessionState::thread_main(const stxlib::StopSignal& stop, void* con
 
 bool TextMaskSessionState::work_waiting(const void* const context) noexcept {
     const TextMaskSessionState& state = *static_cast<const TextMaskSessionState*>(context);
-    if (state.closing || state.wake_requested) return true;
+    if (state.closing || state.wake_requested) {
+        return true;
+    }
     for (const MaskSlot& slot : state.slots) {
-        if (slot.state == TextMaskSlot::dispatched || slot.state == TextMaskSlot::queued) return true;
+        if (slot.state == TextMaskSlot::dispatched || slot.state == TextMaskSlot::queued) {
+            return true;
+        }
     }
     return false;
 }
@@ -125,7 +154,9 @@ void TextMaskSessionState::run() noexcept {
         {
             stxlib::ScopedLock lock(mutex);
             condition.wait(lock, &TextMaskSessionState::work_waiting, this);
-            if (closing) return;
+            if (closing) {
+                return;
+            }
             if (wake_requested) {
                 wake_requested = false;
                 notification = wake;
@@ -133,26 +164,36 @@ void TextMaskSessionState::run() noexcept {
             } else {
                 for (std::size_t index = 0; index < slots.size(); ++index) {
                     const MaskSlot& slot = slots[index];
-                    if (slot.state != TextMaskSlot::dispatched && slot.state != TextMaskSlot::queued) continue;
-                    if (selected == slots.size() || slot.id.serial < slots[selected].id.serial) selected = index;
+                    if (slot.state != TextMaskSlot::dispatched && slot.state != TextMaskSlot::queued) {
+                        continue;
+                    }
+                    if (selected == slots.size() || slot.id.serial < slots[selected].id.serial) {
+                        selected = index;
+                    }
                 }
             }
             if (!wake_only) {
                 for (std::size_t index = 0; index < slots.size(); ++index) {
-                    if (slots[index].state == TextMaskSlot::dispatched) slots[index].state = TextMaskSlot::queued;
+                    if (slots[index].state == TextMaskSlot::dispatched) {
+                        slots[index].state = TextMaskSlot::queued;
+                    }
                 }
                 slots[selected].state = TextMaskSlot::running;
                 key = slots[selected].key;
             }
         }
         if (wake_only) {
-            if (notification != nullptr) (*notification).post_prepared_text_wake();
+            if (notification != nullptr) {
+                (*notification).post_prepared_text_wake();
+            }
             continue;
         }
         TextMaskResult result{TextMaskStatus::unsupported_profile};
         std::shared_ptr<const TextMaskStorage> candidate{};
         try {
-            if (backend != nullptr) result = (*backend).execute(ledger, key, candidate);
+            if (backend != nullptr) {
+                result = (*backend).execute(ledger, key, candidate);
+            }
             if (result.status == TextMaskStatus::success && (!candidate || (*candidate).key != key)) {
                 result = {TextMaskStatus::native_failure};
             }
@@ -184,7 +225,9 @@ void TextMaskSessionState::run() noexcept {
         }
         // close may revoke the slot after publication; the payload-free posted
         // wake can then observe closing. join waits until this borrow is idle.
-        if (notification != nullptr) (*notification).post_prepared_text_wake();
+        if (notification != nullptr) {
+            (*notification).post_prepared_text_wake();
+        }
     }
 }
 } // namespace gui_forms::detail

@@ -18,7 +18,9 @@ public:
                   const Getter getter, const Setter setter,
                   const Validator validator = nullptr)
         : owner_(owner), model_(model), getter_(getter), setter_(setter), validator_(validator) {
-        if (!model.is_alive()) throw std::invalid_argument("cannot bind a disposed Value");
+        if (!model.is_alive()) {
+            throw std::invalid_argument("cannot bind a disposed Value");
+        }
         validate(model.get());
         if (validator != nullptr) {
             const Delegate<T> validation = Delegate<T>::template bind<
@@ -35,22 +37,30 @@ public:
 
     void synchronize() { apply(model_.get()); }
     void validate_update(const T value) const {
-        if (!model_changed_.connected()) return;
+        if (!model_changed_.connected()) {
+            return;
+        }
         model_.validate_candidate(value);
     }
 
 private:
     void validate(const T value) const {
-        if (validator_ != nullptr) (owner_.*validator_)(value);
+        if (validator_ != nullptr) {
+            (owner_.*validator_)(value);
+        }
     }
     void apply(const T value) {
         const T current = (owner_.*getter_)();
-        if (current == value) return;
+        if (current == value) {
+            return;
+        }
         // Last operation: a notification may destroy the binding or control.
         (owner_.*setter_)(value);
     }
     void publish(const T value) {
-        if (!model_changed_.connected()) return;
+        if (!model_changed_.connected()) {
+            return;
+        }
         model_.set(value);
     }
     Owner& owner_;

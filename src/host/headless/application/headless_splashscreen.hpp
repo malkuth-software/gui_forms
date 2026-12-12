@@ -30,7 +30,9 @@ public:
     explicit HeadlessSplashscreenSurface(std::shared_ptr<HeadlessSplashscreenRecord> record) noexcept
         : record_(std::move(record)) {}
     ~HeadlessSplashscreenSurface() override {
-        if (record_) (*record_).closed = true;
+        if (record_) {
+            (*record_).closed = true;
+        }
     }
     HeadlessSplashscreenSurface(const HeadlessSplashscreenSurface&) = delete;
     HeadlessSplashscreenSurface& operator=(const HeadlessSplashscreenSurface&) = delete;

@@ -26,7 +26,9 @@ struct StartsAfter final {
                                             char32_t scalar) noexcept {
     const std::span<const CodepointRange>::iterator after =
         std::upper_bound(ranges.begin(), ranges.end(), scalar, StartsAfter{});
-    if (after == ranges.begin()) return false;
+    if (after == ranges.begin()) {
+        return false;
+    }
     const CodepointRange& candidate = *(after - 1);
     const bool contained = scalar <= candidate.last;
     return contained;

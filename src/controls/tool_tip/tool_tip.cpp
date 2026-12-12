@@ -77,9 +77,13 @@ std::string ToolTip::tool_tip(const Control& target) const {
 
 bool ToolTip::remove_tool_tip(Control& target) {
     static_cast<void>(require_access("ToolTip mapping removal"));
-    if (!owns(target)) return false;
+    if (!owns(target)) {
+        return false;
+    }
     targets_.erase(std::string(target.stable_id().value()));
-    if (target.is_alive()) target.tool_tip_text = std::string{};
+    if (target.is_alive()) {
+        target.tool_tip_text = std::string{};
+    }
     return true;
 }
 
@@ -91,7 +95,9 @@ void ToolTip::clear() {
     targets_.clear();
     for (const std::pair<const std::string, std::weak_ptr<Control>>& entry : cleared) {
         const std::shared_ptr<Control> target = entry.second.lock();
-        if (target && (*target).is_alive()) (*target).tool_tip_text = std::string{};
+        if (target && (*target).is_alive()) {
+            (*target).tool_tip_text = std::string{};
+        }
     }
 }
 
@@ -205,7 +211,9 @@ void ToolTip::show(const std::shared_ptr<Control>& target, std::chrono::millisec
 void ToolTip::hide() {
     Window& owner = require_access("ToolTip hide");
     const std::shared_ptr<Control> shown = owner.tool_tip_target();
-    if (shown && owner.tool_tip_item_id().empty() && owns(*shown)) owner.hide_tool_tip();
+    if (shown && owner.tool_tip_item_id().empty() && owns(*shown)) {
+        owner.hide_tool_tip();
+    }
 }
 
 bool ToolTip::visible() const {
@@ -214,25 +222,37 @@ bool ToolTip::visible() const {
 }
 
 std::shared_ptr<Control> ToolTip::active_control() const {
-    if (!is_alive()) return {};
+    if (!is_alive()) {
+        return {};
+    }
     Window* owner = bound_window();
-    if (owner == nullptr) return {};
+    if (owner == nullptr) {
+        return {};
+    }
     const std::shared_ptr<Control> shown = (*owner).tool_tip_target();
-    if (!shown || !(*owner).tool_tip_item_id().empty() || !owns(*shown)) return {};
+    if (!shown || !(*owner).tool_tip_item_id().empty() || !owns(*shown)) {
+        return {};
+    }
     return shown;
 }
 
 // Forwards the window's event for this ToolTip's targets only; a part's
 // tooltip (a strip item's) is never one of them.
 void ToolTip::window_tool_tip_changed(const ToolTipEvent& change) {
-    if (!change.item_id.empty()) return;
+    if (!change.item_id.empty()) {
+        return;
+    }
     const TargetMap::const_iterator found = targets_.find(change.target_stable_id);
-    if (found == targets_.end()) return;
+    if (found == targets_.end()) {
+        return;
+    }
     gui_forms::detail::call_out_last(visibility_changed_, change);
 }
 
 void ToolTip::verify_dispose_thread() {
-    if (Window* owner = bound_window()) (*owner).verify_access("ToolTip disposal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("ToolTip disposal");
+    }
 }
 
 void ToolTip::on_dispose() noexcept {
@@ -241,7 +261,9 @@ void ToolTip::on_dispose() noexcept {
     targets_.clear();
     for (const std::pair<const std::string, std::weak_ptr<Control>>& entry : cleared) {
         const std::shared_ptr<Control> target = entry.second.lock();
-        if (!target || !(*target).is_alive() || bound_window() == nullptr) continue;
+        if (!target || !(*target).is_alive() || bound_window() == nullptr) {
+            continue;
+        }
         try {
             (*target).tool_tip_text = std::string{};
         } catch (...) {

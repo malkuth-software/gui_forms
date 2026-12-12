@@ -33,24 +33,38 @@ void InteractionState::note_pointer(const PointerEvent& event) noexcept {
     const bool up = event.action == PointerAction::up;
     // Only a press or release changes button state; one naming no button
     // changes none.
-    if (!down && !up) return;
-    if (down) last_click_count_ = event.click_count;
-    if (event.button == PointerButton::primary) primary_down_ = down;
-    if (event.button == PointerButton::secondary) secondary_down_ = down;
-    if (event.button == PointerButton::middle) middle_down_ = down;
+    if (!down && !up) {
+        return;
+    }
+    if (down) {
+        last_click_count_ = event.click_count;
+    }
+    if (event.button == PointerButton::primary) {
+        primary_down_ = down;
+    }
+    if (event.button == PointerButton::secondary) {
+        secondary_down_ = down;
+    }
+    if (event.button == PointerButton::middle) {
+        middle_down_ = down;
+    }
 }
 
 bool InteractionState::note_key(const KeyEvent& event, FrameTime now) noexcept {
     modifiers_ = event.modifiers;
     // A key the host could not name is not tracked.
-    if (event.physical_key == 0U) return false;
+    if (event.physical_key == 0U) {
+        return false;
+    }
     std::size_t index = 0U;
     while (index < held_key_count_ && held_keys_[index].physical_key != event.physical_key) {
         ++index;
     }
     const bool held = index < held_key_count_;
     if (event.action == KeyAction::down) {
-        if (held || event.repeat) return false;
+        if (held || event.repeat) {
+            return false;
+        }
         if (held_key_count_ == held_keys_.size()) {
             ++untracked_key_presses_;
             return false;
@@ -59,7 +73,9 @@ bool InteractionState::note_key(const KeyEvent& event, FrameTime now) noexcept {
         ++held_key_count_;
         return true;
     }
-    if (!held) return false;
+    if (!held) {
+        return false;
+    }
     // Keep press order: close the gap.
     for (std::size_t later = index + 1U; later < held_key_count_; ++later) {
         held_keys_[later - 1U] = held_keys_[later];
@@ -70,9 +86,13 @@ bool InteractionState::note_key(const KeyEvent& event, FrameTime now) noexcept {
 }
 
 bool InteractionState::holds(std::uint32_t physical_key) const noexcept {
-    if (physical_key == 0U) return false;
+    if (physical_key == 0U) {
+        return false;
+    }
     for (std::size_t index = 0U; index < held_key_count_; ++index) {
-        if (held_keys_[index].physical_key == physical_key) return true;
+        if (held_keys_[index].physical_key == physical_key) {
+            return true;
+        }
     }
     return false;
 }
@@ -93,7 +113,9 @@ void InteractionState::hover_entered(const Control::Ptr& control, Point position
 }
 
 void InteractionState::hover_moved(Point position, FrameTime now, const PointerSettings& settings) noexcept {
-    if (hover_raised_ || within_hover(position, hover_anchor_, settings)) return;
+    if (hover_raised_ || within_hover(position, hover_anchor_, settings)) {
+        return;
+    }
     hover_anchor_ = position;
     hover_deadline_ = now + milliseconds(settings.hover_milliseconds);
 }
@@ -103,10 +125,16 @@ bool InteractionState::hover_pending() const noexcept {
 }
 
 Control::Ptr InteractionState::take_hover(FrameTime now, bool native) noexcept {
-    if (hover_raised_) return {};
-    if (!native && now < hover_deadline_) return {};
+    if (hover_raised_) {
+        return {};
+    }
+    if (!native && now < hover_deadline_) {
+        return {};
+    }
     Control::Ptr control = hover_control_.lock();
-    if (control) hover_raised_ = true;
+    if (control) {
+        hover_raised_ = true;
+    }
     return control;
 }
 

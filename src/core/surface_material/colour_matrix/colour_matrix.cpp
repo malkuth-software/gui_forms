@@ -23,7 +23,9 @@ namespace gui_forms {
 namespace {
 
 double finite_amount(double amount) {
-    if (!std::isfinite(amount)) throw std::invalid_argument("a color filter's amount must be finite");
+    if (!std::isfinite(amount)) {
+        throw std::invalid_argument("a color filter's amount must be finite");
+    }
     return amount;
 }
 
@@ -187,7 +189,9 @@ MaterialColourMatrix MaterialColourMatrix::luminance() noexcept {
 bool MaterialColourMatrix::per_channel() const noexcept {
     for (std::size_t row = 0U; row < rows; ++row) {
         for (std::size_t column = 0U; column < rows; ++column) {
-            if (column != row && values[row * columns + column] != 0.0) return false;
+            if (column != row && values[row * columns + column] != 0.0) {
+                return false;
+            }
         }
     }
     return true;
@@ -245,8 +249,12 @@ double transferred(const MaterialTransferFunction& function, double c) noexcept 
 bool valid_transfer_function(const MaterialTransferFunction& function) noexcept {
     const std::array<double, 5> numbers{function.slope, function.intercept, function.amplitude, function.exponent,
                                         function.offset};
-    if (!std::all_of(numbers.begin(), numbers.end(), &bounded_number)) return false;
-    if (!std::all_of(function.values.begin(), function.values.end(), &bounded_number)) return false;
+    if (!std::all_of(numbers.begin(), numbers.end(), &bounded_number)) {
+        return false;
+    }
+    if (!std::all_of(function.values.begin(), function.values.end(), &bounded_number)) {
+        return false;
+    }
     const std::size_t count = function.values.size();
     switch (function.kind) {
     case MaterialTransferKind::identity:
@@ -264,7 +272,9 @@ MaterialColourTable MaterialColourTable::transfer(const MaterialTransferFunction
                                                   const MaterialTransferFunction& alpha) {
     const std::array<const MaterialTransferFunction*, channels> functions{&red, &green, &blue, &alpha};
     for (const MaterialTransferFunction* function : functions) {
-        if (!valid_transfer_function(*function)) throw std::invalid_argument("an invalid color transfer function");
+        if (!valid_transfer_function(*function)) {
+            throw std::invalid_argument("an invalid color transfer function");
+        }
     }
     MaterialColourTable table{};
     for (std::size_t channel = 0U; channel < channels; ++channel) {
@@ -352,7 +362,9 @@ MaterialColourFilter::MaterialColourFilter(const MaterialColourMatrix& matrix, c
     : stages_{new MaterialColourStages{matrix, stxlib::Optional<MaterialColourTable>::of(table)}} {}
 
 MaterialColourFilter::MaterialColourFilter(const MaterialColourFilter& other) : stages_{} {
-    if (other.stages_ != nullptr) stages_ = new MaterialColourStages(*other.stages_);
+    if (other.stages_ != nullptr) {
+        stages_ = new MaterialColourStages(*other.stages_);
+    }
 }
 
 MaterialColourFilter::MaterialColourFilter(MaterialColourFilter&& other) noexcept : stages_{other.stages_} {
@@ -360,17 +372,23 @@ MaterialColourFilter::MaterialColourFilter(MaterialColourFilter&& other) noexcep
 }
 
 MaterialColourFilter& MaterialColourFilter::operator=(const MaterialColourFilter& other) {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     // The copy is made first: a failed allocation leaves this filter as it was.
     MaterialColourStages* copy = nullptr;
-    if (other.stages_ != nullptr) copy = new MaterialColourStages(*other.stages_);
+    if (other.stages_ != nullptr) {
+        copy = new MaterialColourStages(*other.stages_);
+    }
     delete stages_;
     stages_ = copy;
     return *this;
 }
 
 MaterialColourFilter& MaterialColourFilter::operator=(MaterialColourFilter&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     delete stages_;
     stages_ = other.stages_;
     other.stages_ = nullptr;
@@ -396,7 +414,9 @@ const MaterialColourMatrix& MaterialColourFilter::operator*() const noexcept {
 }
 
 const MaterialColourTable* MaterialColourFilter::table() const noexcept {
-    if (stages_ == nullptr) return nullptr;
+    if (stages_ == nullptr) {
+        return nullptr;
+    }
     const MaterialColourTable* const held = (*stages_).table.value();
     return held;
 }

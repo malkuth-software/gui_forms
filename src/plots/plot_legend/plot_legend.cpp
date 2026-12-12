@@ -39,7 +39,9 @@ LegendLayout layout_legend(const LegendStyle& style, Rect plot, std::span<const 
                            std::span<LegendEntryLayout> entries) noexcept {
     LegendLayout layout{};
     const std::size_t count = std::min(label_widths.size(), entries.size());
-    if (count == 0U) return layout;
+    if (count == 0U) {
+        return layout;
+    }
     // The frame's size from the entries.
     double width = 0.0;
     double height = 0.0;
@@ -111,7 +113,9 @@ LegendLayout layout_legend(const LegendStyle& style, Rect plot, std::span<const 
 
 std::size_t legend_entry_at(std::span<const LegendEntryLayout> entries, Point point) noexcept {
     for (std::size_t index = 0U; index < entries.size(); ++index) {
-        if (entries[index].bounds.contains(point)) return index;
+        if (entries[index].bounds.contains(point)) {
+            return index;
+        }
     }
     return entries.size();
 }
@@ -141,7 +145,9 @@ std::size_t layout_annotations(Rect plot, std::span<const AnnotationRequest> req
                     break;
                 }
             }
-            if (!clear) continue;
+            if (!clear) {
+                continue;
+            }
             chosen = clamped;
             break;
         }

@@ -323,10 +323,14 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 // outside its rectangle is warped back to the nearest point inside. YES
 // when the absolute move is not to be dispatched (confined and locked).
 - (BOOL)dispatchRelativeMotion:(NSEvent*)event {
-    if (_hostServices == nullptr) return NO;
+    if (_hostServices == nullptr) {
+        return NO;
+    }
     const gui_forms::host::detail::MacRelativePointerState relative =
         gui_forms::host::detail::macos_relative_pointer_state(*_hostServices);
-    if (!relative.active) return NO;
+    if (!relative.active) {
+        return NO;
+    }
     HostRelativeMotionEvent motion{};
     motion.delta = GFPoint{event.deltaX, event.deltaY};
     motion.unaccelerated = false;
@@ -352,7 +356,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)dispatchPointerEvent:(NSEvent*)event action:(PointerAction)action {
-    if (action == PointerAction::move && [self dispatchRelativeMotion:event]) return;
+    if (action == PointerAction::move && [self dispatchRelativeMotion:event]) {
+        return;
+    }
     PointerEvent input;
     input.action = action;
     input.button = button_for(event.buttonNumber);
@@ -394,7 +400,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)answerMouseExited:(NSEvent*)event {
-    if (_model && (*_model).captured_control()) return;
+    if (_model && (*_model).captured_control()) {
+        return;
+    }
     if (_hostServices != nullptr) {
         static_cast<void>((*_hostServices).set_cursor(CursorKind::arrow));
     }
@@ -443,7 +451,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 // Control-click, reported to the window as a pointer HostContextRequestEvent.
 // GUI.Forms shows its own menus, so AppKit is given none.
 - (NSMenu*)answerMenuForEvent:(NSEvent*)event {
-    if (!_model) return nil;
+    if (!_model) {
+        return nil;
+    }
     HostContextRequestEvent request{};
     request.origin = ContextRequestOrigin::pointer;
     request.position = [self modelPointForEvent:event];
@@ -454,7 +464,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (BOOL)dispatchKeyboardContextRequest {
-    if (!_model) return NO;
+    if (!_model) {
+        return NO;
+    }
     HostContextRequestEvent request{};
     request.origin = ContextRequestOrigin::keyboard;
     const HostDispatchResult result = [self dispatchHostPayload:std::move(request)
@@ -480,7 +492,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)answerMouseDragged:(NSEvent*)event {
-    if (_controlClickInProgress) return;
+    if (_controlClickInProgress) {
+        return;
+    }
     [self dispatchPointerEvent:event action:PointerAction::move];
 }
 

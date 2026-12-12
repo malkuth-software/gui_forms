@@ -54,7 +54,9 @@ void reverse_range(std::span<Element> values,
                    std::size_t last) {
     while (first < last) {
         --last;
-        if (first >= last) return;
+        if (first >= last) {
+            return;
+        }
         using std::swap;
         swap(values[first], values[last]);
         ++first;
@@ -96,7 +98,9 @@ template <typename Element, typename Less>
 std::size_t collect_run(std::span<Element> values,
                         std::size_t first,
                         const Less& less) {
-    if (first + 1U >= values.size()) return values.size();
+    if (first + 1U >= values.size()) {
+        return values.size();
+    }
     std::size_t last = first + 2U;
     if (less(values[first + 1U], values[first])) {
         while (last < values.size() &&
@@ -128,7 +132,9 @@ void sift_down(std::span<Element> values,
             less(values[first + child], values[first + right])) {
             child = right;
         }
-        if (!less(values[first + root], values[first + child])) return;
+        if (!less(values[first + root], values[first + child])) {
+            return;
+        }
         using std::swap;
         swap(values[first + root], values[first + child]);
         root = child;
@@ -173,9 +179,15 @@ std::size_t partition_range(std::span<Element> values,
     std::size_t left = first;
     std::size_t right = final;
     for (;;) {
-        while (less(values[left], pivot)) ++left;
-        while (less(pivot, values[right])) --right;
-        if (left >= right) return left;
+        while (less(values[left], pivot)) {
+            ++left;
+        }
+        while (less(pivot, values[right])) {
+            --right;
+        }
+        if (left >= right) {
+            return left;
+        }
         swap(values[left], values[right]);
         ++left;
         --right;
@@ -205,7 +217,9 @@ struct Partition final {
 template <typename Element, typename Less>
 void adaptive_stable_sort(std::span<Element> values, const Less& less) {
     constexpr std::size_t minimum_run = 24U;
-    if (values.size() < 2U) return;
+    if (values.size() < 2U) {
+        return;
+    }
 
     std::vector<sort_implementation::Run> runs;
     runs.reserve(values.size() / minimum_run + 1U);
@@ -224,7 +238,9 @@ void adaptive_stable_sort(std::span<Element> values, const Less& less) {
         runs.push_back({first, last});
         first = last;
     }
-    if (runs.size() == 1U) return;
+    if (runs.size() == 1U) {
+        return;
+    }
 
     std::vector<Element> scratch;
     scratch.reserve(values.size());
@@ -240,7 +256,9 @@ void adaptive_stable_sort(std::span<Element> values, const Less& less) {
                 values, left, right, less, scratch);
             merged.push_back({left.first, right.last});
         }
-        if (run_index < runs.size()) merged.push_back(runs[run_index]);
+        if (run_index < runs.size()) {
+            merged.push_back(runs[run_index]);
+        }
         runs.swap(merged);
     }
 }
@@ -258,7 +276,9 @@ void explicit_stack_introsort(std::span<Element> values, const Less& less) {
     constexpr std::size_t insertion_threshold = 24U;
     constexpr std::size_t stack_capacity =
         std::numeric_limits<std::size_t>::digits * 2U + 1U;
-    if (values.size() < 2U) return;
+    if (values.size() < 2U) {
+        return;
+    }
 
     std::array<sort_implementation::Partition, stack_capacity> stack{};
     std::size_t stack_size = 1U;

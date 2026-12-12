@@ -11,7 +11,9 @@
 namespace gui_forms::detail {
 
 HostClipboardImageResult decode_clipboard_png(std::span<const std::byte> bytes, std::uint64_t generation) {
-    if (bytes.empty()) return HostClipboardImageResult::failed(HostServiceError::invalid_argument);
+    if (bytes.empty()) {
+        return HostClipboardImageResult::failed(HostServiceError::invalid_argument);
+    }
     image::PngPixelRequest request{};
     request.limits = image::png_limits_for_pixels(HostImage::maximum_pixels, bytes.size());
     request.target = {image::PixelOrder::bgra, image::PixelAlpha::premultiplied};
@@ -49,7 +51,9 @@ HostClipboardImageResult decode_clipboard_png(std::span<const std::byte> bytes, 
 
 std::vector<std::byte> encode_clipboard_png(HostImageView source) {
     std::vector<std::byte> png;
-    if (validate_host_image(source) != HostImageError::none) return png;
+    if (validate_host_image(source) != HostImageError::none) {
+        return png;
+    }
     image::PngEncodeInput input{};
     input.width = source.width;
     input.height = source.height;
@@ -57,7 +61,9 @@ std::vector<std::byte> encode_clipboard_png(HostImageView source) {
     input.pixels = source.pixels;
     input.order = image::PngChannelOrder::bgra;
     input.alpha = image::PngSourceAlpha::premultiplied;
-    if (!image::encode_png(input, png)) png.clear();
+    if (!image::encode_png(input, png)) {
+        png.clear();
+    }
     return png;
 }
 

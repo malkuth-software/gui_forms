@@ -221,25 +221,33 @@ SweepScope::States SweepScope::states() const {
 // -- motion --------------------------------------------------------------------
 
 bool SweepScope::sweep_moves() const noexcept {
-    if (window() == nullptr || effect_instance_.entry() == nullptr) return false;
+    if (window() == nullptr || effect_instance_.entry() == nullptr) {
+        return false;
+    }
     const PresentationSettings settings = surface_presentation();
     const bool moves = !settings.reduced_motion && settings.ambient_motion;
     return moves;
 }
 
 void SweepScope::update_sweep_ambient(bool painting) {
-    if (window() == nullptr) return;
+    if (window() == nullptr) {
+        return;
+    }
     MotionClock& clock = (*window()).motion_clock();
     if (!sweep_moves()) {
         clock.withdraw_control_ambient(*this);
         return;
     }
-    if (!painting && !clock.control_ambient(*this)) return;
+    if (!painting && !clock.control_ambient(*this)) {
+        return;
+    }
     const double rate = (*(*effect_instance_.entry()).declaration).frames_per_second;
     const FrameInterval interval =
         std::chrono::ceil<FrameInterval>(std::chrono::duration<double>(1.0 / rate));
     const bool started = clock.enlist_control_ambient(*this, interval);
-    if (!started) return;
+    if (!started) {
+        return;
+    }
     // Motion starts or resumes: the sweep's time restarts, with no catch-up
     // for the pause.
     effect_instance_.rebase(clock.now());
@@ -247,7 +255,9 @@ void SweepScope::update_sweep_ambient(bool painting) {
 }
 
 bool SweepScope::on_ambient_frame(FrameTime now) {
-    if (effect_paints_ == effect_paints_seen_) return false;
+    if (effect_paints_ == effect_paints_seen_) {
+        return false;
+    }
     effect_paints_seen_ = effect_paints_;
     static_cast<void>(effect_instance_.advance(now));
     invalidate(plot_bounds());
@@ -271,7 +281,9 @@ void SweepScope::on_presentation_changed(const PresentationSettings&) {
 
 void SweepScope::on_detached_from_window() noexcept {
     presentation_subscription_.disconnect();
-    if (window() != nullptr) (*window()).motion_clock().withdraw_control_ambient(*this);
+    if (window() != nullptr) {
+        (*window()).motion_clock().withdraw_control_ambient(*this);
+    }
     RangeControl::on_detached_from_window();
 }
 
@@ -319,7 +331,9 @@ void SweepScope::on_paint(Painter& painter, Rect) {
     // The trace and the sweep (effect programs, design note section 8),
     // drawn in the plot; still while motion is reduced or off.
     const EffectEntry* const entry = scope_sweep_entry();
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     if (effect_instance_.entry() != entry) {
         effect_instance_.attach(*entry, effect_default_seed(stable_id().value(), ScopeSweep::declaration.name),
                                 FrameClock::now());

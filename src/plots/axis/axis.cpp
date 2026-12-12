@@ -17,15 +17,23 @@ Scale axis_scale(const Axis& axis, double device_low, double device_high) noexce
 }
 
 bool admissible_range(const Axis& axis, PlotRange range) noexcept {
-    if (!range.valid()) return false;
-    if (axis.kind == ScaleKind::log10 && !(range.minimum > 0.0)) return false;
+    if (!range.valid()) {
+        return false;
+    }
+    if (axis.kind == ScaleKind::log10 && !(range.minimum > 0.0)) {
+        return false;
+    }
     const double magnitude = std::fmax(std::fabs(range.minimum), std::fabs(range.maximum));
-    if (range.extent() < magnitude * minimum_relative_extent) return false;
+    if (range.extent() < magnitude * minimum_relative_extent) {
+        return false;
+    }
     return true;
 }
 
 bool AxisLink::set_range(PlotRange range) noexcept {
-    if (!range.valid() || range == range_) return false;
+    if (!range.valid() || range == range_) {
+        return false;
+    }
     range_ = range;
     revision_ = revision_ + 1U;
     return true;

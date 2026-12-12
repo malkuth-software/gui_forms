@@ -124,7 +124,9 @@ enum class Packing : std::uint8_t {
 // reverses the writing mode and the flow alike, so it cancels).
 Packing writing_mode_packing(LayoutAlignment alignment, bool axis_reversed) noexcept {
     const bool start = alignment == LayoutAlignment::start;
-    if (start != axis_reversed) return Packing::start;
+    if (start != axis_reversed) {
+        return Packing::start;
+    }
     return Packing::end;
 }
 
@@ -233,7 +235,9 @@ Distribution distribute(Packing packing, double free, std::size_t count) noexcep
         distribution.offset = free * 0.5;
         return distribution;
     case Packing::space_between:
-        if (spreads) distribution.spacing = free / static_cast<double>(count - 1U);
+        if (spreads) {
+            distribution.spacing = free / static_cast<double>(count - 1U);
+        }
         return distribution;
     case Packing::space_around:
         if (free > 0.0 && count > 0U) {
@@ -259,14 +263,18 @@ struct FlexOrderBefore final {
     bool operator()(std::uint32_t left, std::uint32_t right) const noexcept {
         const std::int32_t left_order = items[left].order;
         const std::int32_t right_order = items[right].order;
-        if (left_order != right_order) return left_order < right_order;
+        if (left_order != right_order) {
+            return left_order < right_order;
+        }
         return left < right;
     }
 };
 
 bool has_nonzero_order(std::span<const FlexItemInput> items) noexcept {
     for (const FlexItemInput& item : items) {
-        if (item.order != 0) return true;
+        if (item.order != 0) {
+            return true;
+        }
     }
     return false;
 }
@@ -377,7 +385,9 @@ FlexSolveOutcome resolve_flex_main_sizes(const FlexContainerInput& container, st
             workspace.frozen_[index] = inflexible ? 1U : 0U;
             result.main_size = result.hypothetical_main;
             result.freeze_reason = inflexible ? FlexFreezeReason::inflexible : FlexFreezeReason::flexed;
-            if (!inflexible) ++unfrozen;
+            if (!inflexible) {
+                ++unfrozen;
+            }
         }
         // The space left with frozen items at their sizes and the others at
         // their base sizes.
@@ -405,12 +415,16 @@ FlexSolveOutcome resolve_flex_main_sizes(const FlexContainerInput& container, st
             }
             if (factors < 1.0) {
                 const double limited = initial_free * factors;
-                if (std::abs(limited) < std::abs(remaining)) remaining = limited;
+                if (std::abs(limited) < std::abs(remaining)) {
+                    remaining = limited;
+                }
             }
             double violation = 0.0;
             for (std::size_t position = first; position < last; ++position) {
                 const std::uint32_t index = workspace.order_[position];
-                if (workspace.frozen_[index] != 0U) continue;
+                if (workspace.frozen_[index] != 0U) {
+                    continue;
+                }
                 const FlexItemInput& item = items[index];
                 const FlexItemResult& result = workspace.items_[index];
                 double target = result.flex_base_size;
@@ -430,19 +444,31 @@ FlexSolveOutcome resolve_flex_main_sizes(const FlexContainerInput& container, st
             const std::size_t unfrozen_before = unfrozen;
             for (std::size_t position = first; position < last; ++position) {
                 const std::uint32_t index = workspace.order_[position];
-                if (workspace.frozen_[index] != 0U) continue;
+                if (workspace.frozen_[index] != 0U) {
+                    continue;
+                }
                 FlexItemResult& result = workspace.items_[index];
                 const double unclamped = workspace.unclamped_[index];
                 const bool minimum = result.main_size > unclamped;
                 const bool maximum = result.main_size < unclamped;
                 bool freeze = violation == 0.0;
-                if (violation > 0.0 && minimum) freeze = true;
-                if (violation < 0.0 && maximum) freeze = true;
-                if (!freeze) continue;
+                if (violation > 0.0 && minimum) {
+                    freeze = true;
+                }
+                if (violation < 0.0 && maximum) {
+                    freeze = true;
+                }
+                if (!freeze) {
+                    continue;
+                }
                 workspace.frozen_[index] = 1U;
                 --unfrozen;
-                if (minimum) result.freeze_reason = FlexFreezeReason::minimum_violation;
-                if (maximum) result.freeze_reason = FlexFreezeReason::maximum_violation;
+                if (minimum) {
+                    result.freeze_reason = FlexFreezeReason::minimum_violation;
+                }
+                if (maximum) {
+                    result.freeze_reason = FlexFreezeReason::maximum_violation;
+                }
             }
             // Audit N41: a round that froze nothing (a NaN violation, from a
             // non-finite extent, gap, margin or factor) freezes the rest at
@@ -450,7 +476,9 @@ FlexSolveOutcome resolve_flex_main_sizes(const FlexContainerInput& container, st
             if (unfrozen == unfrozen_before) {
                 for (std::size_t position = first; position < last; ++position) {
                     const std::uint32_t index = workspace.order_[position];
-                    if (workspace.frozen_[index] != 0U) continue;
+                    if (workspace.frozen_[index] != 0U) {
+                        continue;
+                    }
                     workspace.frozen_[index] = 1U;
                     --unfrozen;
                 }
@@ -471,7 +499,9 @@ FlexSolveOutcome resolve_flex_main_sizes(const FlexContainerInput& container, st
 FlexSolveOutcome place_flex_items(const FlexContainerInput& container, std::span<const FlexItemInput> items,
                                   std::span<const FlexItemCross> crosses, FlexLayoutWorkspace& workspace) {
     const std::size_t count = items.size();
-    if (count > maximum_flex_items) return FlexSolveOutcome::refused_too_many_items;
+    if (count > maximum_flex_items) {
+        return FlexSolveOutcome::refused_too_many_items;
+    }
     if (crosses.size() != count || workspace.items_.size() != count || workspace.order_.size() != count) {
         return FlexSolveOutcome::refused_mismatched_input;
     }
@@ -523,14 +553,18 @@ FlexSolveOutcome place_flex_items(const FlexContainerInput& container, std::span
     // align-content (9.4.15, 9.6.17): a multi-line container stretches its
     // lines into positive free space, then places them.
     double lines_extent = line_count == 0U ? 0.0 : line_gap * static_cast<double>(line_count - 1U);
-    for (const FlexLine& line : workspace.lines_) lines_extent += line.cross_size;
+    for (const FlexLine& line : workspace.lines_) {
+        lines_extent += line.cross_size;
+    }
     const double cross_extent = cross_space.definite ? cross_space.extent : lines_extent;
     double free_cross = cross_extent - lines_extent;
     const Packing content_packing = single_line ? Packing::start
                                                 : align_content_packing(container.align_content, wrap_reverse);
     if (content_packing == Packing::stretch && free_cross > 0.0 && line_count != 0U) {
         const double share = free_cross / static_cast<double>(line_count);
-        for (FlexLine& line : workspace.lines_) line.cross_size += share;
+        for (FlexLine& line : workspace.lines_) {
+            line.cross_size += share;
+        }
         free_cross = 0.0;
     }
     const Distribution line_distribution = distribute(content_packing, free_cross, line_count);
@@ -554,8 +588,12 @@ FlexSolveOutcome place_flex_items(const FlexContainerInput& container, std::span
         std::size_t auto_margins = 0U;
         for (std::size_t position = first; position < last; ++position) {
             const FlowMargins margins = flow_margins(container, items[workspace.order_[position]].margin);
-            if (margins.main_start.automatic) ++auto_margins;
-            if (margins.main_end.automatic) ++auto_margins;
+            if (margins.main_start.automatic) {
+                ++auto_margins;
+            }
+            if (margins.main_end.automatic) {
+                ++auto_margins;
+            }
         }
         double auto_share = 0.0;
         if (free_main > 0.0 && auto_margins != 0U) {
@@ -571,7 +609,9 @@ FlexSolveOutcome place_flex_items(const FlexContainerInput& container, std::span
             const FlexItemInput& item = items[index];
             const FlowMargins margins = flow_margins(container, item.margin);
             const Packing packing = self_packing(item.align_self, container.align_items, wrap_reverse, horizontal);
-            if (packing != Packing::baseline || margins.cross_start.automatic || margins.cross_end.automatic) continue;
+            if (packing != Packing::baseline || margins.cross_start.automatic || margins.cross_end.automatic) {
+                continue;
+            }
             const double cross = workspace.items_[index].cross_size;
             const double baseline = std::isnan(crosses[index].baseline) ? cross : crosses[index].baseline;
             line_ascent = std::max(line_ascent, baseline + fixed_length(margins.cross_start));

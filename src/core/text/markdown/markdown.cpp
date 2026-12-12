@@ -65,13 +65,17 @@ bool MarkdownParseResult::succeeded() const noexcept {
 
 stxlib::Optional<MarkdownParseError> MarkdownParseResult::error() const noexcept {
     const Failed* failure = std::get_if<Failed>(&state_);
-    if (failure == nullptr) return stxlib::Optional<MarkdownParseError>::none();
+    if (failure == nullptr) {
+        return stxlib::Optional<MarkdownParseError>::none();
+    }
     return stxlib::Optional<MarkdownParseError>::of((*failure).error);
 }
 
 Utf8Offset MarkdownParseResult::offset() const noexcept {
     const Failed* failure = std::get_if<Failed>(&state_);
-    if (failure == nullptr) return Utf8Offset(0U);
+    if (failure == nullptr) {
+        return Utf8Offset(0U);
+    }
     return (*failure).offset;
 }
 
@@ -140,7 +144,9 @@ struct SpanPair final {
 // Orders pairs outer first: by opening position, the longer first.
 struct OuterFirst final {
     bool operator()(const SpanPair& left, const SpanPair& right) const noexcept {
-        if (left.open != right.open) return left.open < right.open;
+        if (left.open != right.open) {
+            return left.open < right.open;
+        }
         return left.end > right.end;
     }
 };
@@ -168,9 +174,15 @@ struct ByteStyle final {
 }
 
 [[nodiscard]] std::uint32_t hex_digit(char character) noexcept {
-    if (character >= '0' && character <= '9') return static_cast<std::uint32_t>(character - '0');
-    if (character >= 'a' && character <= 'f') return static_cast<std::uint32_t>(character - 'a') + 10U;
-    if (character >= 'A' && character <= 'F') return static_cast<std::uint32_t>(character - 'A') + 10U;
+    if (character >= '0' && character <= '9') {
+        return static_cast<std::uint32_t>(character - '0');
+    }
+    if (character >= 'a' && character <= 'f') {
+        return static_cast<std::uint32_t>(character - 'a') + 10U;
+    }
+    if (character >= 'A' && character <= 'F') {
+        return static_cast<std::uint32_t>(character - 'A') + 10U;
+    }
     return 16U;
 }
 
@@ -207,7 +219,9 @@ struct ByteStyle final {
             continue;
         }
         std::size_t end = list.find(' ', start);
-        if (end == std::string_view::npos) end = list.size();
+        if (end == std::string_view::npos) {
+            end = list.size();
+        }
         const std::string_view item = text_slice(list, start, end - start);
         start = end;
         any = true;
@@ -228,12 +242,16 @@ struct ByteStyle final {
             attributes.strikethrough = true;
         } else if (item.starts_with("color=") && !seen_colour) {
             MarkdownRgb colour{};
-            if (!parse_colour(text_slice(item, 6U), colour)) return false;
+            if (!parse_colour(text_slice(item, 6U), colour)) {
+                return false;
+            }
             seen_colour = true;
             attributes.colour.set(colour);
         } else if (item.starts_with("bg=") && !seen_background) {
             MarkdownRgb colour{};
-            if (!parse_colour(text_slice(item, 3U), colour)) return false;
+            if (!parse_colour(text_slice(item, 3U), colour)) {
+                return false;
+            }
             seen_background = true;
             attributes.background.set(colour);
         } else if (item.size() == 7U && item.starts_with("size=") && !seen_size) {
@@ -241,7 +259,9 @@ struct ByteStyle final {
             const char digit = item[6];
             const bool raise = sign == '+' && digit >= '1' && digit <= '4';
             const bool lower = sign == '-' && digit >= '1' && digit <= '2';
-            if (!raise && !lower) return false;
+            if (!raise && !lower) {
+                return false;
+            }
             seen_size = true;
             const std::int8_t step = static_cast<std::int8_t>(digit - '0');
             attributes.size_step = raise ? step : static_cast<std::int8_t>(-step);
@@ -259,10 +279,18 @@ void add_attributes(SpanAttributes& style, const SpanAttributes& own) noexcept {
     style.bold = style.bold || own.bold;
     style.italic = style.italic || own.italic;
     style.strikethrough = style.strikethrough || own.strikethrough;
-    if (own.baseline != MarkdownBaseline::normal) style.baseline = own.baseline;
-    if (own.colour.present()) style.colour = own.colour;
-    if (own.background.present()) style.background = own.background;
-    if (own.size_step != 0) style.size_step = own.size_step;
+    if (own.baseline != MarkdownBaseline::normal) {
+        style.baseline = own.baseline;
+    }
+    if (own.colour.present()) {
+        style.colour = own.colour;
+    }
+    if (own.background.present()) {
+        style.background = own.background;
+    }
+    if (own.size_step != 0) {
+        style.size_step = own.size_step;
+    }
 }
 
 // The list a list item belongs to, while the tape is inside it.
@@ -313,7 +341,9 @@ struct MarkdownParser final {
     std::size_t text_bytes{};
 
     [[nodiscard]] bool stop(MarkdownParseError error) noexcept {
-        if (!failure.has_value()) failure = error;
+        if (!failure.has_value()) {
+            failure = error;
+        }
         return false;
     }
 
@@ -329,7 +359,9 @@ struct MarkdownParser final {
     [[nodiscard]] Utf8Range line_ending_within(Utf8Range range) const noexcept {
         std::size_t position = range.start.value();
         const std::size_t end = range.end.value();
-        while (position < end && source[position] != '\n' && source[position] != '\r') ++position;
+        while (position < end && source[position] != '\n' && source[position] != '\r') {
+            ++position;
+        }
         const Utf8Range ending{Utf8Offset(position), Utf8Offset(end)};
         return ending;
     }
@@ -346,8 +378,12 @@ struct MarkdownParser final {
     // Starts a block of kind. A paragraph that is the first block of a list
     // item becomes the list item.
     [[nodiscard]] bool begin(MarkdownBlockKind kind, std::size_t level) {
-        if (!finish()) return false;
-        if ((*document).blocks.size() >= (*limits).blocks) return stop(MarkdownParseError::limit_exceeded);
+        if (!finish()) {
+            return false;
+        }
+        if ((*document).blocks.size() >= (*limits).blocks) {
+            return stop(MarkdownParseError::limit_exceeded);
+        }
         block = MarkdownBlock{};
         block.kind = kind;
         block.level = level;
@@ -357,7 +393,9 @@ struct MarkdownParser final {
                 block.kind = MarkdownBlockKind::list_item;
                 block.level = (*pending_item).level;
                 block.marker = (*pending_item).marker;
-                if (block.marker == MarkdownListMarker::ordered) block.ordinal = (*pending_item).counted;
+                if (block.marker == MarkdownListMarker::ordered) {
+                    block.ordinal = (*pending_item).counted;
+                }
             }
             pending_item.reset();
         }
@@ -368,16 +406,24 @@ struct MarkdownParser final {
     // Adds one text event's text to the block being built, starting a
     // paragraph when there is none (a tight list item's text).
     [[nodiscard]] bool append(PieceOrigin origin, MarkdownSpanKind kind, std::string&& text, Utf8Range range) {
-        if (!building && !begin(MarkdownBlockKind::paragraph, 0U)) return false;
-        if (pieces.size() >= (*limits).spans) return stop(MarkdownParseError::limit_exceeded);
+        if (!building && !begin(MarkdownBlockKind::paragraph, 0U)) {
+            return false;
+        }
+        if (pieces.size() >= (*limits).spans) {
+            return stop(MarkdownParseError::limit_exceeded);
+        }
         Piece piece{};
         piece.origin = origin;
         piece.kind = kind;
         piece.text = std::move(text);
         piece.source = range;
         piece.style = current_style();
-        if (!open_links.empty()) piece.link.set(open_links.back());
-        if (!open_images.empty()) piece.image.set(open_images.back());
+        if (!open_links.empty()) {
+            piece.link.set(open_links.back());
+        }
+        if (!open_images.empty()) {
+            piece.image.set(open_images.back());
+        }
         joined_bytes += piece.text.size();
         pieces.push_back(std::move(piece));
         cursor = std::max(cursor, range.end.value());
@@ -390,14 +436,22 @@ struct MarkdownParser final {
         const std::size_t size = range.end.value() - start;
         const std::size_t base = joined_bytes;
         std::string text(source.substr(start, size));
-        if (!append(PieceOrigin::literal, MarkdownSpanKind::text, std::move(text), range)) return false;
-        if (!markable) return true;
+        if (!append(PieceOrigin::literal, MarkdownSpanKind::text, std::move(text), range)) {
+            return false;
+        }
+        if (!markable) {
+            return true;
+        }
         for (std::size_t index = 0U; index < size; ++index) {
             const char character = source[start + index];
             if (character != '[' && character != ']' && character != '{' && character != '}') continue;
             std::size_t backslashes = 0U;
-            while (backslashes < start + index && source[start + index - backslashes - 1U] == '\\') ++backslashes;
-            if (backslashes % 2U != 0U) continue;
+            while (backslashes < start + index && source[start + index - backslashes - 1U] == '\\') {
+                ++backslashes;
+            }
+            if (backslashes % 2U != 0U) {
+                continue;
+            }
             const Mark mark{base + index, start + index, character};
             marks.push_back(mark);
         }
@@ -407,9 +461,15 @@ struct MarkdownParser final {
     [[nodiscard]] bool append_line_ending(MarkdownSpanKind kind, bool soft, Utf8Range range) {
         const std::size_t position = joined_bytes;
         std::string text{};
-        if (soft) text = " ";
-        if (kind == MarkdownSpanKind::text && !soft) text = "\n";
-        if (!append(PieceOrigin::line_ending, kind, std::move(text), range)) return false;
+        if (soft) {
+            text = " ";
+        }
+        if (kind == MarkdownSpanKind::text && !soft) {
+            text = "\n";
+        }
+        if (!append(PieceOrigin::line_ending, kind, std::move(text), range)) {
+            return false;
+        }
         if (soft) {
             const Mark mark{position, range.start.value(), '\n'};
             marks.push_back(mark);
@@ -430,7 +490,9 @@ struct MarkdownParser final {
     // (or, alone, the next block's), and each [content]{list} span styles
     // its content and makes its brackets and list markup.
     [[nodiscard]] bool finish() {
-        if (!building) return true;
+        if (!building) {
+            return true;
+        }
         building = false;
         if (block.kind == MarkdownBlockKind::code_block && !pieces.empty() &&
             pieces.back().origin == PieceOrigin::line_ending) {
@@ -451,7 +513,9 @@ struct MarkdownParser final {
                                block.kind == MarkdownBlockKind::heading ||
                                block.kind == MarkdownBlockKind::list_item;
         if (pending_alignment.has_value()) {
-            if (alignable) block.alignment = *pending_alignment;
+            if (alignable) {
+                block.alignment = *pending_alignment;
+            }
             pending_alignment.reset();
         }
         if (marks.size() >= 2U && marks[0].character == '{' && marks[0].position == 0U &&
@@ -473,7 +537,9 @@ struct MarkdownParser final {
             }
             if (alignment.has_value() && line_ends && alignable) {
                 block.alignment = *alignment;
-                for (std::size_t index = 0U; index <= marks[2].position; ++index) styles[index].removed = true;
+                for (std::size_t index = 0U; index <= marks[2].position; ++index) {
+                    styles[index].removed = true;
+                }
                 first_mark = 3U;
             }
         }
@@ -492,11 +558,15 @@ struct MarkdownParser final {
                                marks[index + 1U].position == marks[index].position + 1U &&
                                marks[index + 2U].character == '}' &&
                                source_adjacent(marks[index], marks[index + 2U]);
-            if (!brace || marks[open].position + 1U == marks[index].position) continue;
+            if (!brace || marks[open].position + 1U == marks[index].position) {
+                continue;
+            }
             const std::size_t list_start = marks[index].position + 2U;
             const std::string_view list(joined.data() + list_start, marks[index + 2U].position - list_start);
             SpanAttributes attributes{};
-            if (!parse_attributes(list, attributes)) continue;
+            if (!parse_attributes(list, attributes)) {
+                continue;
+            }
             const SpanPair pair{marks[open].position, marks[index].position, marks[index + 2U].position, attributes};
             pairs.push_back(pair);
             index += 2U;
@@ -507,7 +577,9 @@ struct MarkdownParser final {
         // markup is linear in the text.
         for (const SpanPair& pair : pairs) {
             styles[pair.open].removed = true;
-            for (std::size_t index = pair.close; index <= pair.end; ++index) styles[index].removed = true;
+            for (std::size_t index = pair.close; index <= pair.end; ++index) {
+                styles[index].removed = true;
+            }
         }
         // A content byte takes every enclosing span's attributes added outer
         // first. One sweep keeps the open spans on a stack, each frame
@@ -518,7 +590,9 @@ struct MarkdownParser final {
         open_spans.reserve(pairs.size());
         std::size_t next_pair = 0U;
         for (std::size_t index = 0U; index < styles.size(); ++index) {
-            while (!open_spans.empty() && open_spans.back().close == index) open_spans.pop_back();
+            while (!open_spans.empty() && open_spans.back().close == index) {
+                open_spans.pop_back();
+            }
             if (next_pair < pairs.size() && pairs[next_pair].open + 1U == index) {
                 SpanAttributes sum = open_spans.empty() ? SpanAttributes{} : open_spans.back().attributes;
                 add_attributes(sum, pairs[next_pair].attributes);
@@ -526,7 +600,9 @@ struct MarkdownParser final {
                 open_spans.push_back(opened);
                 next_pair = next_pair + 1U;
             }
-            if (!open_spans.empty()) styles[index].attributes = open_spans.back().attributes;
+            if (!open_spans.empty()) {
+                styles[index].attributes = open_spans.back().attributes;
+            }
         }
         marks.clear();
         const bool kept = publish(joined, starts, styles);
@@ -564,15 +640,21 @@ struct MarkdownParser final {
                                    last.style == style && last.link == piece.link && last.image == piece.image &&
                                    last.source.end == range.start;
             if (continues) {
-                if (text.size() > (*limits).text_bytes - text_bytes) return stop(MarkdownParseError::limit_exceeded);
+                if (text.size() > (*limits).text_bytes - text_bytes) {
+                    return stop(MarkdownParseError::limit_exceeded);
+                }
                 last.text.append(text);
                 last.source.end = range.end;
                 text_bytes += text.size();
                 return true;
             }
         }
-        if (spans.size() >= (*limits).spans) return stop(MarkdownParseError::limit_exceeded);
-        if (text.size() > (*limits).text_bytes - text_bytes) return stop(MarkdownParseError::limit_exceeded);
+        if (spans.size() >= (*limits).spans) {
+            return stop(MarkdownParseError::limit_exceeded);
+        }
+        if (text.size() > (*limits).text_bytes - text_bytes) {
+            return stop(MarkdownParseError::limit_exceeded);
+        }
         MarkdownSpan span{};
         span.kind = piece.kind;
         span.text.assign(text);
@@ -595,16 +677,22 @@ struct MarkdownParser final {
             const std::size_t end = starts[index + 1U];
             if (piece.origin != PieceOrigin::literal) {
                 const bool removed = start < end && styles[start].removed;
-                if (removed) continue;
+                if (removed) {
+                    continue;
+                }
                 const ByteStyle plain{};
                 const ByteStyle& style = start < end ? styles[start] : plain;
                 const MarkdownSpanStyle span_style = byte_style(piece, style);
                 const std::string_view text(joined.data() + start, end - start);
-                if (!add_unit(piece, text, piece.source, span_style, block_first)) return false;
+                if (!add_unit(piece, text, piece.source, span_style, block_first)) {
+                    return false;
+                }
                 continue;
             }
             for (std::size_t byte = start; byte < end; ++byte) {
-                if (styles[byte].removed) continue;
+                if (styles[byte].removed) {
+                    continue;
+                }
                 // A run of bytes in one style is one unit, so the span texts
                 // are appended a run at a time.
                 std::size_t run_end = byte + 1U;
@@ -616,7 +704,9 @@ struct MarkdownParser final {
                 const Utf8Range range{Utf8Offset(source_start), Utf8Offset(source_start + (run_end - byte))};
                 const std::string_view text(joined.data() + byte, run_end - byte);
                 const MarkdownSpanStyle span_style = byte_style(piece, styles[byte]);
-                if (!add_unit(piece, text, range, span_style, block_first)) return false;
+                if (!add_unit(piece, text, range, span_style, block_first)) {
+                    return false;
+                }
                 byte = run_end - 1U;
             }
         }
@@ -632,30 +722,40 @@ struct MarkdownParser final {
         case stxlib::markdown::BlockType::document:
             return true;
         case stxlib::markdown::BlockType::quote:
-            if (!finish()) return false;
+            if (!finish()) {
+                return false;
+            }
             ++quotes;
             return true;
         case stxlib::markdown::BlockType::bullet_list: {
-            if (!finish()) return false;
+            if (!finish()) {
+                return false;
+            }
             const ListState list{MarkdownListMarker::bullet, 1U};
             lists.push_back(list);
             return true;
         }
         case stxlib::markdown::BlockType::ordered_list: {
-            if (!finish()) return false;
+            if (!finish()) {
+                return false;
+            }
             // Event::detail is the first item's number.
             const ListState list{MarkdownListMarker::ordered, event.detail};
             lists.push_back(list);
             return true;
         }
         case stxlib::markdown::BlockType::list_item: {
-            if (!finish()) return false;
+            if (!finish()) {
+                return false;
+            }
             PendingItem item{};
             if (!lists.empty()) {
                 item.marker = lists.back().marker;
                 item.level = lists.size() - 1U;
                 item.counted = lists.back().next;
-                if (lists.back().next < UINT32_MAX) ++lists.back().next;
+                if (lists.back().next < UINT32_MAX) {
+                    ++lists.back().next;
+                }
             }
             pending_item = item;
             return true;
@@ -680,13 +780,21 @@ struct MarkdownParser final {
         const stxlib::markdown::BlockType type = static_cast<stxlib::markdown::BlockType>(event.type);
         switch (type) {
         case stxlib::markdown::BlockType::quote:
-            if (!finish()) return false;
-            if (quotes > 0U) --quotes;
+            if (!finish()) {
+                return false;
+            }
+            if (quotes > 0U) {
+                --quotes;
+            }
             return true;
         case stxlib::markdown::BlockType::bullet_list:
         case stxlib::markdown::BlockType::ordered_list:
-            if (!finish()) return false;
-            if (!lists.empty()) lists.pop_back();
+            if (!finish()) {
+                return false;
+            }
+            if (!lists.empty()) {
+                lists.pop_back();
+            }
             return true;
         case stxlib::markdown::BlockType::list_item:
             pending_item.reset();
@@ -704,7 +812,9 @@ struct MarkdownParser final {
 
     // Counts a link's or image's decoded strings against the text limit.
     [[nodiscard]] bool count_attribute_bytes(std::size_t bytes) noexcept {
-        if (bytes > (*limits).text_bytes - text_bytes) return stop(MarkdownParseError::limit_exceeded);
+        if (bytes > (*limits).text_bytes - text_bytes) {
+            return stop(MarkdownParseError::limit_exceeded);
+        }
         text_bytes += bytes;
         return true;
     }
@@ -734,10 +844,14 @@ struct MarkdownParser final {
             // link target keeps the "mailto:" scheme a reader opens it by
             // (MD4C wrote it into the destination).
             const bool mail = (event.flags & stxlib::markdown::event_flags::mail_address) != 0;
-            if (mail) entry.target = "mailto:";
+            if (mail) {
+                entry.target = "mailto:";
+            }
             entry.target.append(target.data(), target.count());
             entry.title.assign(title.data(), title.count());
-            if (!count_attribute_bytes(entry.target.size() + entry.title.size())) return false;
+            if (!count_attribute_bytes(entry.target.size() + entry.title.size())) {
+                return false;
+            }
             open_links.push_back((*document).links.size());
             (*document).links.push_back(std::move(entry));
             return true;
@@ -750,7 +864,9 @@ struct MarkdownParser final {
             MarkdownImage entry{};
             entry.source.assign(image_source.data(), image_source.count());
             entry.title.assign(title.data(), title.count());
-            if (!count_attribute_bytes(entry.source.size() + entry.title.size())) return false;
+            if (!count_attribute_bytes(entry.source.size() + entry.title.size())) {
+                return false;
+            }
             open_images.push_back((*document).images.size());
             (*document).images.push_back(std::move(entry));
             return true;
@@ -766,22 +882,34 @@ struct MarkdownParser final {
         const stxlib::markdown::SpanType type = static_cast<stxlib::markdown::SpanType>(event.type);
         switch (type) {
         case stxlib::markdown::SpanType::strong:
-            if (strong > 0U) --strong;
+            if (strong > 0U) {
+                --strong;
+            }
             return true;
         case stxlib::markdown::SpanType::emphasis:
-            if (emphasis > 0U) --emphasis;
+            if (emphasis > 0U) {
+                --emphasis;
+            }
             return true;
         case stxlib::markdown::SpanType::code:
-            if (code > 0U) --code;
+            if (code > 0U) {
+                --code;
+            }
             return true;
         case stxlib::markdown::SpanType::strikethrough:
-            if (strike > 0U) --strike;
+            if (strike > 0U) {
+                --strike;
+            }
             return true;
         case stxlib::markdown::SpanType::link:
-            if (!open_links.empty()) open_links.pop_back();
+            if (!open_links.empty()) {
+                open_links.pop_back();
+            }
             return true;
         case stxlib::markdown::SpanType::image:
-            if (!open_images.empty()) open_images.pop_back();
+            if (!open_images.empty()) {
+                open_images.pop_back();
+            }
             return true;
         default:
             return true;
@@ -795,7 +923,9 @@ struct MarkdownParser final {
         switch (type) {
         case stxlib::markdown::TextType::literal:
         case stxlib::markdown::TextType::code: {
-            if (range.empty()) return true;
+            if (range.empty()) {
+                return true;
+            }
             const bool markable = type == stxlib::markdown::TextType::literal && code == 0U;
             return append_literal(range, markable);
         }
@@ -837,7 +967,9 @@ struct MarkdownParser final {
     [[nodiscard]] bool read_event(const stxlib::markdown::Event& event, const stxlib::markdown::Document& tape) {
         switch (event.kind) {
         case stxlib::markdown::EventKind::enter_block:
-            if (cancelled()) return stop(MarkdownParseError::cancelled);
+            if (cancelled()) {
+                return stop(MarkdownParseError::cancelled);
+            }
             return enter_block(event);
         case stxlib::markdown::EventKind::leave_block:
             return leave_block(event);
@@ -857,7 +989,9 @@ struct MarkdownParser final {
         const stxlib::usize count = tape.events.count();
         for (stxlib::usize index = 0U; index < count; ++index) {
             const stxlib::markdown::Event& event = tape.events[index];
-            if (!read_event(event, tape)) return false;
+            if (!read_event(event, tape)) {
+                return false;
+            }
         }
         const bool finished = finish();
         return finished;
@@ -878,8 +1012,12 @@ void line_starts(std::string_view source, std::vector<std::size_t>& starts) {
     starts.push_back(0U);
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const char character = source[index];
-        if (character == '\r' && index + 1U < source.size() && source[index + 1U] == '\n') continue;
-        if (character == '\n' || character == '\r') starts.push_back(index + 1U);
+        if (character == '\r' && index + 1U < source.size() && source[index + 1U] == '\n') {
+            continue;
+        }
+        if (character == '\n' || character == '\r') {
+            starts.push_back(index + 1U);
+        }
     }
 }
 
@@ -894,8 +1032,12 @@ void line_starts(std::string_view source, std::vector<std::size_t>& starts) {
 [[nodiscard]] std::size_t line_end(std::string_view source, const std::vector<std::size_t>& starts,
                                    std::size_t line) noexcept {
     std::size_t end = line + 1U < starts.size() ? starts[line + 1U] : source.size();
-    if (end > starts[line] && source[end - 1U] == '\n') --end;
-    if (end > starts[line] && source[end - 1U] == '\r') --end;
+    if (end > starts[line] && source[end - 1U] == '\n') {
+        --end;
+    }
+    if (end > starts[line] && source[end - 1U] == '\r') {
+        --end;
+    }
     return end;
 }
 
@@ -911,8 +1053,12 @@ void place_blocks(std::string_view source, MarkdownDocument& document) {
         std::size_t last = 0U;
         for (std::size_t index = 0U; index < block.span_count; ++index) {
             const MarkdownSpan& span = document.spans[block.first_span + index];
-            if (span.source.empty()) continue;
-            if (!found) first = span.source.start.value();
+            if (span.source.empty()) {
+                continue;
+            }
+            if (!found) {
+                first = span.source.start.value();
+            }
             found = true;
             last = span.source.end.value() - 1U;
         }
@@ -925,28 +1071,38 @@ void place_blocks(std::string_view source, MarkdownDocument& document) {
         const std::size_t end = std::max(line_end(source, starts, last_line), first);
         block.source = Utf8Range{Utf8Offset(starts[first_line]), Utf8Offset(end)};
         previous_end = end;
-        if (block.kind != MarkdownBlockKind::list_item || block.marker != MarkdownListMarker::ordered) continue;
+        if (block.kind != MarkdownBlockKind::list_item || block.marker != MarkdownListMarker::ordered) {
+            continue;
+        }
         // The marker is the digits and delimiter before the first content
         // byte, past the spaces between them.
         std::size_t position = first;
         while (position > starts[first_line] && (source[position - 1U] == ' ' || source[position - 1U] == '\t')) {
             --position;
         }
-        if (position == starts[first_line]) continue;
+        if (position == starts[first_line]) {
+            continue;
+        }
         const char delimiter = source[position - 1U];
-        if (delimiter != '.' && delimiter != ')') continue;
+        if (delimiter != '.' && delimiter != ')') {
+            continue;
+        }
         const std::size_t digits_end = position - 1U;
         std::size_t digits_start = digits_end;
         while (digits_start > starts[first_line] && source[digits_start - 1U] >= '0' &&
                source[digits_start - 1U] <= '9' && digits_end - digits_start < 9U) {
             --digits_start;
         }
-        if (digits_start == digits_end) continue;
+        if (digits_start == digits_end) {
+            continue;
+        }
         std::uint32_t ordinal = 0U;
         const char* digits_first = source.data() + digits_start;
         const char* digits_last = source.data() + digits_end;
         const std::from_chars_result read = std::from_chars(digits_first, digits_last, ordinal);
-        if (read.ec == std::errc() && read.ptr == digits_last) block.ordinal = ordinal;
+        if (read.ec == std::errc() && read.ptr == digits_last) {
+            block.ordinal = ordinal;
+        }
     }
 }
 
@@ -955,12 +1111,16 @@ void place_blocks(std::string_view source, MarkdownDocument& document) {
 MarkdownParseResult parse_markdown(std::string_view source, MarkdownDocument& document, const MarkdownLimits& limits,
                                    stxlib::StopToken cancellation) {
     document.clear();
-    if (cancellation.stop_requested()) return MarkdownParseResult::failed(MarkdownParseError::cancelled, Utf8Offset(0U));
+    if (cancellation.stop_requested()) {
+        return MarkdownParseResult::failed(MarkdownParseError::cancelled, Utf8Offset(0U));
+    }
     if (source.size() > limits.source_bytes || source.size() > stxlib::markdown::largest_source_bytes) {
         return MarkdownParseResult::failed(MarkdownParseError::limit_exceeded, Utf8Offset(0U));
     }
     const Utf8ValidationResult valid = validate_utf8(source);
-    if (!valid.valid()) return MarkdownParseResult::failed(MarkdownParseError::invalid_utf8, valid.error_offset);
+    if (!valid.valid()) {
+        return MarkdownParseResult::failed(MarkdownParseError::invalid_utf8, valid.error_offset);
+    }
     // The tape. Tables and task lists are read as text; raw HTML is text.
     // Its own tables keep the reader's default limits; the source limit is
     // the caller's, checked above. The stop signal is read once per block;
@@ -989,7 +1149,9 @@ MarkdownParseResult parse_markdown(std::string_view source, MarkdownDocument& do
     bool finished = false;
     try {
         finished = state.read_tape(tape);
-        if (finished) place_blocks(source, document);
+        if (finished) {
+            place_blocks(source, document);
+        }
     } catch (const std::bad_alloc&) {
         static_cast<void>(state.stop(MarkdownParseError::limit_exceeded));
         finished = false;
@@ -1008,7 +1170,9 @@ MarkdownParseResult parse_markdown(std::string_view source, MarkdownDocument& do
 void markdown_plain_text(const MarkdownDocument& document, std::string& text) {
     text.clear();
     for (std::size_t block = 0U; block < document.blocks.size(); ++block) {
-        if (block > 0U) text.push_back('\n');
+        if (block > 0U) {
+            text.push_back('\n');
+        }
         const MarkdownBlock& entry = document.blocks[block];
         for (std::size_t index = 0U; index < entry.span_count; ++index) {
             const MarkdownSpan& span = document.spans[entry.first_span + index];

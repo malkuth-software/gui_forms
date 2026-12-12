@@ -25,7 +25,9 @@ constexpr std::string_view quit_id = "quit";
 // refuses page text that is not UTF-8; the reporter must show the error,
 // not throw a second one (A-gf-controls-14-F1). Valid text is copied as is.
 std::string valid_report_text(const std::string_view text) {
-    if (validate_utf8(text).valid()) return std::string(text);
+    if (validate_utf8(text).valid()) {
+        return std::string(text);
+    }
     constexpr std::string_view replacement = "\xEF\xBF\xBD";
     std::string repaired;
     repaired.reserve(text.size() + text.size() / 2U);
@@ -61,7 +63,9 @@ TaskDialogPage report_page(const ThreadExceptionReport& report) {
         page.buttons.push_back({.stable_id = std::string(quit_id), .text = "Quit"});
     }
     page.default_button = std::string(continue_id);
-    if (!report.details.empty()) page.expander = TaskDialogExpander{.text = valid_report_text(report.details)};
+    if (!report.details.empty()) {
+        page.expander = TaskDialogExpander{.text = valid_report_text(report.details)};
+    }
     // Escape continues, as the Windows Forms dialog's cancel button does.
     page.allow_cancel = true;
     return page;
@@ -71,7 +75,9 @@ TaskDialogPage report_page(const ThreadExceptionReport& report) {
 
 ThreadExceptionReport describe_exception(const std::exception_ptr& error) {
     ThreadExceptionReport report;
-    if (!error) return report;
+    if (!error) {
+        return report;
+    }
     try {
         std::rethrow_exception(error);
     } catch (const std::exception& exception) {
@@ -115,7 +121,9 @@ void ThreadExceptionDialog::close(DialogResult result) {
     if (result == DialogResult::abort && report_.warning) {
         throw std::invalid_argument("A warning ThreadExceptionDialog has no Quit button");
     }
-    if (!shown()) return;
+    if (!shown()) {
+        return;
+    }
     const std::string_view button_id = result == DialogResult::abort ? quit_id : continue_id;
     (*task_dialog_).close(button_id);
 }
@@ -130,7 +138,9 @@ void ThreadExceptionDialog::on_task_dialog_closed(const TaskDialogResult& outcom
 void ThreadExceptionDialog::release_task_dialog() noexcept {
     const std::shared_ptr<TaskDialog> dialog = std::move(task_dialog_);
     task_dialog_.reset();
-    if (!dialog) return;
+    if (!dialog) {
+        return;
+    }
     try {
         (*dialog).dispose();
     } catch (...) {

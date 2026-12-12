@@ -46,10 +46,15 @@ void DropDownButton::write_view(const decltype(drop_down_width)&, double incomin
         throw std::invalid_argument(
             "drop-down button width must be finite and between 12 and 64");
     }
-    if (same_value(drop_down_width_, incoming)) return;
+    if (same_value(drop_down_width_, incoming)) {
+        return;
+    }
     Insets padding = content_padding.read();
-    if (edge_ == DropDownButtonEdge::bottom) padding.bottom = std::max(0.0, padding.bottom - drop_down_width_) + incoming;
-    else padding.right = std::max(0.0, padding.right - drop_down_width_) + incoming;
+    if (edge_ == DropDownButtonEdge::bottom) {
+        padding.bottom = std::max(0.0, padding.bottom - drop_down_width_) + incoming;
+    } else {
+        padding.right = std::max(0.0, padding.right - drop_down_width_) + incoming;
+    }
     content_padding = padding;
     drop_down_width_ = incoming;
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
@@ -64,7 +69,9 @@ void DropDownButton::write_view(const decltype(drop_down_edge)&, DropDownButtonE
     if (incoming != DropDownButtonEdge::right && incoming != DropDownButtonEdge::bottom) {
         throw std::invalid_argument("drop-down button edge is unknown");
     }
-    if (edge_ == incoming) return;
+    if (edge_ == incoming) {
+        return;
+    }
     Insets padding = content_padding.read();
     if (edge_ == DropDownButtonEdge::right) {
         padding.right = std::max(0.0, padding.right - drop_down_width_);
@@ -85,7 +92,9 @@ DropDownButtonEdge DropDownButton::read_view(const decltype(drop_down_edge)&) co
 
 void DropDownButton::set_drop_down_open(const bool open) {
     require_mutable();
-    if (drop_down_open_ == open) return;
+    if (drop_down_open_ == open) {
+        return;
+    }
     drop_down_open_ = open;
     // State-only (stage C, 2.6): the routines read it in step with the
     // published open and closed states.
@@ -94,7 +103,9 @@ void DropDownButton::set_drop_down_open(const bool open) {
 }
 
 bool DropDownButton::perform_drop_down() {
-    if (!prepare_command_activation()) return false;
+    if (!prepare_command_activation()) {
+        return false;
+    }
     gui_forms::detail::call_out_last(drop_down_requested_, *this);
     return true;
 }
@@ -236,7 +247,9 @@ DropDownButton::States DropDownButton::states() const {
 void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
     Button::on_paint(painter, local_damage);
     const Rect bounds = local_bounds();
-    if (bounds.width <= 0.0 || bounds.height <= 0.0) return;
+    if (bounds.width <= 0.0 || bounds.height <= 0.0) {
+        return;
+    }
     const DropDownButton::Parts declared = parts();
 
     const bool bottom = edge_ == DropDownButtonEdge::bottom;
@@ -247,7 +260,9 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
     // arrow (T4-1).
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ink{};
-    if (has_style_override()) ink.set(style().text);
+    if (has_style_override()) {
+        ink.set(style().text);
+    }
     if (drop_down_mode.read() == DropDownButtonMode::split && start > 0.0 &&
         (hovered_visual() || pressed_visual() || drop_down_open_)) {
         PartPaint divider;
@@ -283,9 +298,13 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
 }
 
 bool DropDownButton::point_in_drop_down(const Point window_point) const noexcept {
-    if (drop_down_mode.read() == DropDownButtonMode::menu) return true;
+    if (drop_down_mode.read() == DropDownButtonMode::menu) {
+        return true;
+    }
     const stxlib::Optional<Point> mapped = hit_point_from_window(window_point);
-    if (mapped.absent()) return false;
+    if (mapped.absent()) {
+        return false;
+    }
     const Point local = (*mapped.value());
     const Rect bounds = local_bounds();
     if (edge_ == DropDownButtonEdge::bottom) {
@@ -304,7 +323,9 @@ void DropDownButton::on_mouse_down(MouseEventArgs& arguments) {
 }
 
 void DropDownButton::on_mouse_leave() {
-    if (!pressed_visual()) pointer_drop_down_ = false;
+    if (!pressed_visual()) {
+        pointer_drop_down_ = false;
+    }
     Button::on_mouse_leave();
 }
 
@@ -312,7 +333,9 @@ void DropDownButton::on_mouse_leave() {
 // keys, after the subscribers (Control's raise, below ButtonBase's own).
 void DropDownButton::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     if (!arguments.repeat && arguments.physical_key == PhysicalKey::down &&
         has_modifier(arguments.modifiers, Modifier::alt)) {
         arguments.handled = perform_drop_down();
@@ -324,7 +347,9 @@ void DropDownButton::on_key_down(KeyEventArgs& arguments) {
 
 void DropDownButton::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (arguments.handled || arguments.released_by_deactivation) return;
+    if (arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
     pointer_drop_down_ = false;
     activation_key_up(arguments);
 }
@@ -339,7 +364,9 @@ SemanticDescriptor DropDownButton::semantic_descriptor() const {
     descriptor.actions.push_back(SemanticAction::show_menu);
     descriptor.actions.push_back(drop_down_open_ ? SemanticAction::collapse
                                                  : SemanticAction::expand);
-    if (drop_down_open_) descriptor.states |= SemanticState::expanded;
+    if (drop_down_open_) {
+        descriptor.states |= SemanticState::expanded;
+    }
     return descriptor;
 }
 

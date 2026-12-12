@@ -375,7 +375,9 @@ public:
     }
     // The call and the state it was recorded in, or null (source_command).
     [[nodiscard]] const PaintSourceCall* source_call(std::size_t index) const noexcept {
-        if (index >= sources_.size() || sources_[index] == no_paint_index) return nullptr;
+        if (index >= sources_.size() || sources_[index] == no_paint_index) {
+            return nullptr;
+        }
         return &source_calls_[sources_[index]];
     }
 

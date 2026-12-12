@@ -85,7 +85,9 @@ public:
         body.add_at(chooser_, {24.0, 90.0, 520.0, 28.0});
         roots_ = {sign_in_.gallery_templates_sign_in_document, settings_.gallery_templates_settings_document,
                   record_.gallery_templates_record_document, dashboard_.gallery_templates_dashboard_document};
-        for (const Control::Ptr& root : roots_) body.add_at(root, {24.0, 128.0, 640.0, 460.0});
+        for (const Control::Ptr& root : roots_) {
+            body.add_at(root, {24.0, 128.0, 640.0, 460.0});
+        }
         note_ = label("gallery.templates.note", "", 11.0, 400, "ink");
         (*note_).text_wrapping = TextWrapping::word;
         body.add_at(note_, {688.0, 128.0, 288.0, 180.0});
@@ -119,7 +121,9 @@ public:
 
 private:
     void show_template(std::int32_t index) {
-        if (index < 0 || static_cast<std::size_t>(index) >= roots_.size()) return;
+        if (index < 0 || static_cast<std::size_t>(index) >= roots_.size()) {
+            return;
+        }
         for (std::size_t root = 0; root < roots_.size(); ++root) {
             (*roots_[root]).visible = root == static_cast<std::size_t>(index);
         }
@@ -131,8 +135,12 @@ private:
         const std::string email = (*sign_in_.gallery_templates_sign_in_email).text.read();
         const std::string password = (*sign_in_.gallery_templates_sign_in_password).text.read();
         std::string message = "Signed in as " + email + " (nothing is sent anywhere)";
-        if (email.find('@') == std::string::npos) message = "Enter an email address";
-        if (email.find('@') != std::string::npos && password.empty()) message = "Enter your password";
+        if (email.find('@') == std::string::npos) {
+            message = "Enter an email address";
+        }
+        if (email.find('@') != std::string::npos && password.empty()) {
+            message = "Enter your password";
+        }
         (*sign_in_.gallery_templates_sign_in_message).text = message;
     }
 
@@ -167,13 +175,17 @@ private:
     }
 
     void on_record_previous() {
-        if (record_index_ == 0U) return;
+        if (record_index_ == 0U) {
+            return;
+        }
         --record_index_;
         show_record();
     }
 
     void on_record_next() {
-        if (record_index_ + 1U >= records.size()) return;
+        if (record_index_ + 1U >= records.size()) {
+            return;
+        }
         ++record_index_;
         show_record();
     }

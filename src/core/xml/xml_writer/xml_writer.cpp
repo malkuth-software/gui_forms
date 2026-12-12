@@ -36,7 +36,9 @@ void open_element(stxlib::xml::Writer& writer, const XmlElement& element) {
         writer.attribute(detail::library_bytes(attribute.name), detail::library_bytes(attribute.value));
     }
     writer.text(detail::library_bytes(element.text));
-    if (element.children.empty()) writer.end_element();
+    if (element.children.empty()) {
+        writer.end_element();
+    }
 }
 
 } // namespace

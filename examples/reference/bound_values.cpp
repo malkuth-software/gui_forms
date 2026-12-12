@@ -19,7 +19,9 @@ public:
 int main() {
     // The program's application first: the window joins it.
     gf::ApplicationCreateResult created = gf::Application::create(gf::ApplicationConfig{});
-    if (!created) return 1;
+    if (!created) {
+        return 1;
+    }
     gf::Application& application = *created.application;
     reference::SettingsWindow window(application);   // binds nothing, so it takes no model
     Settings settings{};                  // declared after the window, so it ends first
@@ -28,8 +30,12 @@ int main() {
     gf::on((*window.tile).clicked(), settings, &Settings::choose, 2, 4);
     (*window.back).perform_click();
     (*window.option).perform_click();
-    if (settings.calls != 1 || settings.selected != 3) return 1;
+    if (settings.calls != 1 || settings.selected != 3) {
+        return 1;
+    }
     (*window.tile).perform_click();
-    if (settings.selected != 24) return 1;
+    if (settings.selected != 24) {
+        return 1;
+    }
     return 0;
 }

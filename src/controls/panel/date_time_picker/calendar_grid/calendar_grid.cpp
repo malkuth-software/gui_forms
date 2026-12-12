@@ -83,7 +83,9 @@ std::optional<std::size_t> month_page_cell(DateTimeValue month_start, std::uint8
     const std::int64_t start = date_time_detail::days_from_civil(month_start.year, month_start.month,
                                                                  month_start.day) - leading;
     const std::int64_t offset = date_time_detail::days_from_civil(date.year, date.month, date.day) - start;
-    if (offset < 0 || offset >= static_cast<std::int64_t>(grid_cells)) return std::nullopt;
+    if (offset < 0 || offset >= static_cast<std::int64_t>(grid_cells)) {
+        return std::nullopt;
+    }
     return static_cast<std::size_t>(offset);
 }
 
@@ -102,12 +104,16 @@ std::optional<std::size_t> month_grid_cell_at(const MonthGridMetrics& metrics, P
     const double top = metrics.cell_top * scale;
     const double right = (metrics.cell_left + metrics.column_pitch * static_cast<double>(grid_columns)) * scale;
     const double bottom = (metrics.cell_top + metrics.row_pitch * static_cast<double>(grid_rows)) * scale;
-    if (point.x < left || point.y < top || point.x >= right || point.y >= bottom) return std::nullopt;
+    if (point.x < left || point.y < top || point.x >= right || point.y >= bottom) {
+        return std::nullopt;
+    }
     const std::size_t column =
         gui_forms::detail::saturating_cast<std::size_t>((point.x - left) / (metrics.column_pitch * scale));
     const std::size_t row =
         gui_forms::detail::saturating_cast<std::size_t>((point.y - top) / (metrics.row_pitch * scale));
-    if (column >= grid_columns || row >= grid_rows) return std::nullopt;
+    if (column >= grid_columns || row >= grid_rows) {
+        return std::nullopt;
+    }
     return row * grid_columns + column;
 }
 

@@ -48,12 +48,16 @@ constinit std::atomic<bool> reference_matching{false};
 constexpr std::size_t maximum_indexed_rules = 0xFFFF'FFFEU;
 
 void note_name(std::vector<std::string>& names, const std::string& name) {
-    if (!name.empty()) names.push_back(name);
+    if (!name.empty()) {
+        names.push_back(name);
+    }
 }
 
 [[nodiscard]] bool holds_number(const std::span<const std::uint32_t> held, const std::uint32_t wanted) noexcept {
     for (const std::uint32_t number : held) {
-        if (number == wanted) return true;
+        if (number == wanted) {
+            return true;
+        }
     }
     return false;
 }
@@ -66,7 +70,9 @@ template <std::size_t Capacity>
                               std::size_t& count) noexcept {
     const std::size_t first = filed_begin[number];
     const std::size_t end = filed_begin[static_cast<std::size_t>(number) + 1U];
-    if (end - first > Capacity - count) return false;
+    if (end - first > Capacity - count) {
+        return false;
+    }
     for (std::size_t position = first; position < end; ++position) {
         candidates[count] = filed[position];
         count = count + 1U;
@@ -87,7 +93,9 @@ CompiledThemeRules::NameNumber CompiledThemeRules::name_number(const std::string
     while (first < end) {
         const std::size_t middle = first + (end - first) / 2U;
         const std::int32_t order = std::string_view(index_names_[middle]).compare(name);
-        if (order == 0) return static_cast<NameNumber>(middle + 1U);
+        if (order == 0) {
+            return static_cast<NameNumber>(middle + 1U);
+        }
         if (order < 0) {
             first = middle + 1U;
         } else {
@@ -106,7 +114,9 @@ void CompiledThemeRules::index_rules() {
     // numbering holds whether or not the rest is indexed.
     ancestor_rule_count_ = 0U;
     for (CompiledRule& rule : rules_) {
-        if (rule.selector.ancestors.empty()) continue;
+        if (rule.selector.ancestors.empty()) {
+            continue;
+        }
         rule.ancestor_ordinal = static_cast<std::uint32_t>(ancestor_rule_count_);
         ancestor_rule_count_ = ancestor_rule_count_ + 1U;
     }
@@ -117,7 +127,9 @@ void CompiledThemeRules::index_rules() {
     index_filed_begin_.clear();
     index_filed_.clear();
     // Too many rules to number: every cascade scans (pick_matches).
-    if (rules_.size() > maximum_indexed_rules) return;
+    if (rules_.size() > maximum_indexed_rules) {
+        return;
+    }
 
     // The names, sorted and distinct.
     std::vector<std::string> names{};
@@ -128,18 +140,26 @@ void CompiledThemeRules::index_rules() {
         note_name(names, selector.part);
         note_name(names, selector.family);
         note_name(names, selector.item_id);
-        for (const std::string& name : selector.classes) note_name(names, name);
-        for (const std::string& name : selector.item_classes) note_name(names, name);
+        for (const std::string& name : selector.classes) {
+            note_name(names, name);
+        }
+        for (const std::string& name : selector.item_classes) {
+            note_name(names, name);
+        }
         for (const RuleExclusion& exclusion : selector.excluded) {
             note_name(names, exclusion.control_type);
             note_name(names, exclusion.stable_id);
             note_name(names, exclusion.family);
-            for (const std::string& name : exclusion.classes) note_name(names, name);
+            for (const std::string& name : exclusion.classes) {
+                note_name(names, name);
+            }
         }
     }
     std::sort(names.begin(), names.end());
     names.erase(std::unique(names.begin(), names.end()), names.end());
-    if (names.size() > maximum_indexed_rules) return;
+    if (names.size() > maximum_indexed_rules) {
+        return;
+    }
     index_names_ = std::move(names);
 
     // Each rule's selector in numbers. A selector's empty name is no
@@ -157,8 +177,12 @@ void CompiledThemeRules::index_rules() {
         indexed.classes_begin = static_cast<std::uint32_t>(index_classes_.size());
         indexed.class_count = static_cast<std::uint32_t>(selector.classes.size());
         indexed.item_class_count = static_cast<std::uint32_t>(selector.item_classes.size());
-        for (const std::string& name : selector.classes) index_classes_.push_back(name_number(name));
-        for (const std::string& name : selector.item_classes) index_classes_.push_back(name_number(name));
+        for (const std::string& name : selector.classes) {
+            index_classes_.push_back(name_number(name));
+        }
+        for (const std::string& name : selector.item_classes) {
+            index_classes_.push_back(name_number(name));
+        }
         indexed.exclusions_begin = static_cast<std::uint32_t>(index_exclusions_.size());
         indexed.exclusion_count = static_cast<std::uint32_t>(selector.excluded.size());
         for (const RuleExclusion& exclusion : selector.excluded) {
@@ -167,19 +191,25 @@ void CompiledThemeRules::index_rules() {
             excluded.stable_id = name_number(exclusion.stable_id);
             excluded.family = name_number(exclusion.family);
             AnatomyStateSet states{};
-            for (const AnatomyState state : exclusion.states) states.insert(state);
+            for (const AnatomyState state : exclusion.states) {
+                states.insert(state);
+            }
             for (const CustomStateIndex state : exclusion.custom_states) {
                 // A custom state the set cannot hold is never present
                 // (AnatomyStateSet::contains), so the argument never
                 // matches; inserting it would drop the condition.
                 states.insert(state);
-                if (!states.contains(state)) excluded.never = true;
+                if (!states.contains(state)) {
+                    excluded.never = true;
+                }
             }
             excluded.standard_states = states.standard_bits();
             excluded.custom_states = states.custom_bits();
             excluded.classes_begin = static_cast<std::uint32_t>(index_classes_.size());
             excluded.class_count = static_cast<std::uint32_t>(exclusion.classes.size());
-            for (const std::string& name : exclusion.classes) index_classes_.push_back(name_number(name));
+            for (const std::string& name : exclusion.classes) {
+                index_classes_.push_back(name_number(name));
+            }
             index_exclusions_.push_back(excluded);
         }
         selectors.push_back(indexed);
@@ -198,11 +228,21 @@ void CompiledThemeRules::index_rules() {
     filed_under.reserve(rules_.size());
     for (const IndexedSelector& indexed : selectors) {
         NameNumber under = indexed.stable_id;
-        if (under == 0U) under = indexed.control_type;
-        if (under == 0U) under = indexed.part;
-        if (under == 0U && indexed.class_count != 0U) under = index_classes_[indexed.classes_begin];
-        if (under == 0U) under = indexed.family;
-        if (under == 0U) under = indexed.item_id;
+        if (under == 0U) {
+            under = indexed.control_type;
+        }
+        if (under == 0U) {
+            under = indexed.part;
+        }
+        if (under == 0U && indexed.class_count != 0U) {
+            under = index_classes_[indexed.classes_begin];
+        }
+        if (under == 0U) {
+            under = indexed.family;
+        }
+        if (under == 0U) {
+            under = indexed.item_id;
+        }
         if (under == 0U && indexed.item_class_count != 0U) {
             under = index_classes_[static_cast<std::size_t>(indexed.classes_begin) + indexed.class_count];
         }
@@ -235,16 +275,24 @@ bool CompiledThemeRules::index_facts(const PartFacts& facts, IndexedFacts& index
     indexed.class_count = 0U;
     for (const std::string& name : facts.classes) {
         const NameNumber number = name_number(name);
-        if (number == 0U) continue;
-        if (indexed.class_count == IndexedFacts::maximum_classes) return false;
+        if (number == 0U) {
+            continue;
+        }
+        if (indexed.class_count == IndexedFacts::maximum_classes) {
+            return false;
+        }
         indexed.classes[indexed.class_count] = number;
         indexed.class_count = indexed.class_count + 1U;
     }
     indexed.item_class_count = 0U;
     for (const std::string& name : facts.item_classes) {
         const NameNumber number = name_number(name);
-        if (number == 0U) continue;
-        if (indexed.item_class_count == IndexedFacts::maximum_classes) return false;
+        if (number == 0U) {
+            continue;
+        }
+        if (indexed.item_class_count == IndexedFacts::maximum_classes) {
+            return false;
+        }
         indexed.item_classes[indexed.item_class_count] = number;
         indexed.item_class_count = indexed.item_class_count + 1U;
     }
@@ -253,18 +301,32 @@ bool CompiledThemeRules::index_facts(const PartFacts& facts, IndexedFacts& index
 
 bool CompiledThemeRules::indexed_exclusion_matches(const IndexedExclusion& exclusion, const IndexedFacts& indexed,
                                                    const PartFacts& facts) const noexcept {
-    if (exclusion.never) return false;
-    if (exclusion.control_type != 0U && exclusion.control_type != indexed.control_type) return false;
-    if (exclusion.stable_id != 0U && exclusion.stable_id != indexed.stable_id) return false;
-    if (exclusion.family != 0U && exclusion.family != indexed.family) return false;
-    if ((facts.states.standard_bits() & exclusion.standard_states) != exclusion.standard_states) return false;
-    if ((facts.states.custom_bits() & exclusion.custom_states) != exclusion.custom_states) return false;
+    if (exclusion.never) {
+        return false;
+    }
+    if (exclusion.control_type != 0U && exclusion.control_type != indexed.control_type) {
+        return false;
+    }
+    if (exclusion.stable_id != 0U && exclusion.stable_id != indexed.stable_id) {
+        return false;
+    }
+    if (exclusion.family != 0U && exclusion.family != indexed.family) {
+        return false;
+    }
+    if ((facts.states.standard_bits() & exclusion.standard_states) != exclusion.standard_states) {
+        return false;
+    }
+    if ((facts.states.custom_bits() & exclusion.custom_states) != exclusion.custom_states) {
+        return false;
+    }
     const std::span<const NameNumber> held(indexed.classes.data(), indexed.class_count);
     for (std::size_t offset = 0U; offset < exclusion.class_count; ++offset) {
         const NameNumber wanted = index_classes_[static_cast<std::size_t>(exclusion.classes_begin) + offset];
         // A class with no number is one no rule writes; an exclusion's
         // own classes all have numbers.
-        if (!holds_number(held, wanted)) return false;
+        if (!holds_number(held, wanted)) {
+            return false;
+        }
     }
     return true;
 }
@@ -278,17 +340,33 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
     const CompiledRule& rule = rules_[position];
     const RuleSelector& selector = rule.selector;
     const IndexedSelector& numbers = index_selectors_[position];
-    if (!media_condition_holds(rule.media, facts.media)) return false;
-    if (selector.surface != facts.surface) return false;
-    if (numbers.control_type != 0U && numbers.control_type != indexed.control_type) return false;
-    if (numbers.stable_id != 0U && numbers.stable_id != indexed.stable_id) return false;
-    if (numbers.part != 0U && numbers.part != indexed.part) return false;
-    if (selector.role.present() && *selector.role.value() != facts.role) return false;
+    if (!media_condition_holds(rule.media, facts.media)) {
+        return false;
+    }
+    if (selector.surface != facts.surface) {
+        return false;
+    }
+    if (numbers.control_type != 0U && numbers.control_type != indexed.control_type) {
+        return false;
+    }
+    if (numbers.stable_id != 0U && numbers.stable_id != indexed.stable_id) {
+        return false;
+    }
+    if (numbers.part != 0U && numbers.part != indexed.part) {
+        return false;
+    }
+    if (selector.role.present() && *selector.role.value() != facts.role) {
+        return false;
+    }
     if (states) {
         const std::uint64_t needed = rule.states.standard_bits();
-        if ((facts.states.standard_bits() & needed) != needed) return false;
+        if ((facts.states.standard_bits() & needed) != needed) {
+            return false;
+        }
         const std::uint16_t needed_custom = rule.states.custom_bits();
-        if ((facts.states.custom_bits() & needed_custom) != needed_custom) return false;
+        if ((facts.states.custom_bits() & needed_custom) != needed_custom) {
+            return false;
+        }
     }
     const std::span<const NameNumber> held(indexed.classes.data(), indexed.class_count);
     for (std::size_t offset = 0U; offset < numbers.class_count; ++offset) {
@@ -300,7 +378,9 @@ bool CompiledThemeRules::indexed_match(const std::size_t position, const Indexed
     const std::span<const NameNumber> item_held(indexed.item_classes.data(), indexed.item_class_count);
     const std::size_t item_classes_begin = static_cast<std::size_t>(numbers.classes_begin) + numbers.class_count;
     for (std::size_t offset = 0U; offset < numbers.item_class_count; ++offset) {
-        if (!holds_number(item_held, index_classes_[item_classes_begin + offset])) return false;
+        if (!holds_number(item_held, index_classes_[item_classes_begin + offset])) {
+            return false;
+        }
     }
     for (std::size_t offset = 0U; offset < numbers.exclusion_count; ++offset) {
         const std::size_t place = static_cast<std::size_t>(numbers.exclusions_begin) + offset;
@@ -329,10 +409,14 @@ bool CompiledThemeRules::gather_candidates(const IndexedFacts& indexed,
         if (!take_filed(index_filed_begin_, index_filed_, number, candidates, count)) return false;
     }
     for (std::size_t index = 0U; index < indexed.class_count; ++index) {
-        if (!take_filed(index_filed_begin_, index_filed_, indexed.classes[index], candidates, count)) return false;
+        if (!take_filed(index_filed_begin_, index_filed_, indexed.classes[index], candidates, count)) {
+            return false;
+        }
     }
     for (std::size_t index = 0U; index < indexed.item_class_count; ++index) {
-        if (!take_filed(index_filed_begin_, index_filed_, indexed.item_classes[index], candidates, count)) return false;
+        if (!take_filed(index_filed_begin_, index_filed_, indexed.item_classes[index], candidates, count)) {
+            return false;
+        }
     }
     std::sort(candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(count));
     return true;
@@ -344,7 +428,9 @@ void CompiledThemeRules::add_tested_states(const PartFacts& facts, TestedStates&
         tested.complete = false;
         return;
     }
-    if (rules_.empty()) return;
+    if (rules_.empty()) {
+        return;
+    }
     IndexedFacts indexed{};
     std::array<std::uint32_t, candidate_capacity> candidates{};
     std::size_t count = 0U;
@@ -355,7 +441,9 @@ void CompiledThemeRules::add_tested_states(const PartFacts& facts, TestedStates&
     // A repeated position adds the same bits twice.
     for (std::size_t index = 0U; index < count; ++index) {
         const std::size_t position = candidates[index];
-        if (!indexed_match(position, indexed, facts, false, source)) continue;
+        if (!indexed_match(position, indexed, facts, false, source)) {
+            continue;
+        }
         tested.standard = tested.standard | rules_[position].states.standard_bits();
         tested.custom = static_cast<std::uint16_t>(tested.custom | rules_[position].states.custom_bits());
         const IndexedSelector& numbers = index_selectors_[position];
@@ -371,8 +459,12 @@ void CompiledThemeRules::add_tested_states(const PartFacts& facts, TestedStates&
 CompiledThemeRules::TestedStates CompiledThemeRules::tested_states(const PartFacts& facts) const noexcept {
     TestedStates tested{};
     add_tested_states(facts, tested, RuleSource::theme);
-    if (facts.user_rules != nullptr) (*facts.user_rules).add_tested_states(facts, tested, RuleSource::user);
-    if (facts.look_rules != nullptr) (*facts.look_rules).add_tested_states(facts, tested, RuleSource::look);
+    if (facts.user_rules != nullptr) {
+        (*facts.user_rules).add_tested_states(facts, tested, RuleSource::user);
+    }
+    if (facts.look_rules != nullptr) {
+        (*facts.look_rules).add_tested_states(facts, tested, RuleSource::look);
+    }
     if (facts.inline_rules != nullptr) {
         (*facts.inline_rules).add_tested_states(facts, tested, RuleSource::inline_style);
     }
@@ -384,26 +476,36 @@ void CompiledThemeRules::pick_matches(const PartFacts& facts, SetMatches& picked
     picked.count = 0U;
     picked.scan = true;
     // Unindexed (index_rules gave up): the reference.
-    if (index_selectors_.size() != rules_.size()) return;
+    if (index_selectors_.size() != rules_.size()) {
+        return;
+    }
     if (rules_.empty()) {
         picked.scan = false;
         return;
     }
     IndexedFacts indexed{};
-    if (!index_facts(facts, indexed)) return;
+    if (!index_facts(facts, indexed)) {
+        return;
+    }
 
     std::array<std::uint32_t, candidate_capacity> candidates{};
     std::size_t count = 0U;
-    if (!gather_candidates(indexed, candidates, count)) return;
+    if (!gather_candidates(indexed, candidates, count)) {
+        return;
+    }
 
     std::uint32_t previous = 0U;
     bool first = true;
     for (std::size_t index = 0U; index < count; ++index) {
         const std::uint32_t position = candidates[index];
-        if (!first && position == previous) continue;
+        if (!first && position == previous) {
+            continue;
+        }
         first = false;
         previous = position;
-        if (!indexed_match(position, indexed, facts, true, source)) continue;
+        if (!indexed_match(position, indexed, facts, true, source)) {
+            continue;
+        }
         if (picked.count == SetMatches::capacity) {
             picked.count = 0U;
             return;
@@ -419,7 +521,9 @@ void CompiledThemeRules::match(const PartFacts& facts, Matches& found) const noe
         set.count = 0U;
         set.scan = true;
     }
-    if (reference_matching.load(std::memory_order_relaxed)) return;
+    if (reference_matching.load(std::memory_order_relaxed)) {
+        return;
+    }
     pick_matches(facts, found.sets[static_cast<std::size_t>(RuleSource::theme)], RuleSource::theme);
     if (facts.user_rules != nullptr) {
         (*facts.user_rules)
@@ -440,12 +544,16 @@ bool CompiledThemeRules::index_agrees(const PartFacts& facts) const noexcept {
                                                                       facts.inline_rules};
     for (std::size_t source_index = 0U; source_index < rule_source_count; ++source_index) {
         const CompiledThemeRules* const set = sets[source_index];
-        if (set == nullptr) continue;
+        if (set == nullptr) {
+            continue;
+        }
         const RuleSource source = static_cast<RuleSource>(source_index);
         SetMatches picked{};
         (*set).pick_matches(facts, picked, source);
         // A set past a bound is scanned by the reference itself.
-        if (picked.scan) continue;
+        if (picked.scan) {
+            continue;
+        }
         std::size_t next = 0U;
         for (std::size_t position = 0U; position < (*set).rules_.size(); ++position) {
             const bool by_reference = matches((*set).rules_[position], facts, source);
@@ -459,16 +567,24 @@ bool CompiledThemeRules::index_agrees(const PartFacts& facts) const noexcept {
 }
 
 bool CompiledThemeRules::ancestor_states_agree(const PartFacts& facts) const noexcept {
-    if (facts.ancestor_states == nullptr) return true;
+    if (facts.ancestor_states == nullptr) {
+        return true;
+    }
     const std::array<const CompiledThemeRules*, rule_source_count> sets{this, facts.user_rules, facts.look_rules,
                                                                       facts.inline_rules};
     for (std::size_t source_index = 0U; source_index < rule_source_count; ++source_index) {
         const CompiledThemeRules* const set = sets[source_index];
-        if (set == nullptr || !(*facts.ancestor_states).given[source_index]) continue;
+        if (set == nullptr || !(*facts.ancestor_states).given[source_index]) {
+            continue;
+        }
         const RuleSource source = static_cast<RuleSource>(source_index);
         for (const CompiledRule& rule : (*set).rules_) {
-            if (rule.selector.ancestors.empty()) continue;
-            if (ancestors_hold(rule, facts, source) != ancestors_match(rule, facts)) return false;
+            if (rule.selector.ancestors.empty()) {
+                continue;
+            }
+            if (ancestors_hold(rule, facts, source) != ancestors_match(rule, facts)) {
+                return false;
+            }
         }
     }
     return true;

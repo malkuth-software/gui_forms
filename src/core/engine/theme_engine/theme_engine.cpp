@@ -76,7 +76,9 @@ bool derives_dark(const Theme& theme) noexcept {
 
 bool animated(const PrimitiveDescriptor& descriptor) noexcept {
     for (const PrimitiveParameterDeclaration& parameter : descriptor.parameters) {
-        if (parameter.animated) return true;
+        if (parameter.animated) {
+            return true;
+        }
     }
     return false;
 }
@@ -89,7 +91,9 @@ namespace {
 // zero when it does not fit maximum_part_raster_side.
 std::uint32_t device_side(double logical, double scale) noexcept {
     const double device = std::ceil(logical * scale);
-    if (!(device > 0.0) || device > static_cast<double>(maximum_part_raster_side)) return 0U;
+    if (!(device > 0.0) || device > static_cast<double>(maximum_part_raster_side)) {
+        return 0U;
+    }
     const std::uint32_t side = static_cast<std::uint32_t>(device);
     return side;
 }
@@ -154,7 +158,9 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
     const SurfaceRoot& window = *sources.window;
     inputs[input_slot(EngineInput::display_scale)] = window.scale();
     inputs[input_slot(EngineInput::text_scale)] = window.presentation_settings().text_scale;
-    if (sources.record == nullptr) return;
+    if (sources.record == nullptr) {
+        return;
+    }
     const EnginePartRecord& record = *sources.record;
     const FrameTime now = window.motion_clock().now();
     const double in_state = std::chrono::duration<double>(now - record.state_entered).count();
@@ -169,9 +175,13 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
     const std::vector<std::string>& names = rules.published_values();
     for (std::size_t value = 0; value < names.size(); ++value) {
         const ExpressionInputIndex position = published_value_position(value);
-        if ((read & expression_input_bit(position)) == 0U) continue;
+        if ((read & expression_input_bit(position)) == 0U) {
+            continue;
+        }
         const stxlib::Optional<double> published = window.published_value(names[value]);
-        if (published.present()) inputs[position.value] = *published.value();
+        if (published.present()) {
+            inputs[position.value] = *published.value();
+        }
     }
 }
 
@@ -194,7 +204,9 @@ void evaluate_expressions(const CompiledThemeRules::Resolution& resolution, std:
     environment.parameters = std::span<const double>(numbers.data(), parameters.count);
     for (std::size_t index = 0; index < parameters.count; ++index) {
         const EngineExpression* const expression = resolution.expressions[index];
-        if (expression == nullptr) continue;
+        if (expression == nullptr) {
+            continue;
+        }
         const ExpressionResult result = (*expression).evaluate(environment);
         const PrimitiveParameterDeclaration& declared = descriptor.parameters[index];
         const double raised = std::max(result.value, declared.minimum);
@@ -223,7 +235,9 @@ struct PartTransitionSources final {
 // Whether a resolved transition's value is in em (P8c).
 bool transitions_read_em(const CompiledThemeRules::Resolution& resolution) noexcept {
     for (std::size_t index = 0; index < resolution.transition_count; ++index) {
-        if ((*resolution.transitions[index]).reads_em) return true;
+        if ((*resolution.transitions[index]).reads_em) {
+            return true;
+        }
     }
     return false;
 }
@@ -235,7 +249,9 @@ using CompiledTransition = CompiledThemeRules::CompiledTransition;
 stxlib::Optional<std::size_t> machine_state(const CompiledTransition& transition, AnatomyStateSet states) noexcept {
     for (std::size_t index = 0; index < transition.states.size(); ++index) {
         const std::uint64_t needed = transition.states[index].when.standard_bits();
-        if ((states.standard_bits() & needed) == needed) return stxlib::Optional<std::size_t>::of(index);
+        if ((states.standard_bits() & needed) == needed) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -281,8 +297,12 @@ PropertyRange property_range(const CompiledTransition& transition, const Primiti
 // state: its cascade value, 0 for a translation, or 1 for opacity and
 // scale.
 double rest_value(const CompiledTransition& transition, const PrimitiveParameterBlock& parameters) noexcept {
-    if (translates(transition.property)) return 0.0;
-    if (transition.property != PresentationProperty::parameter) return 1.0;
+    if (translates(transition.property)) {
+        return 0.0;
+    }
+    if (transition.property != PresentationProperty::parameter) {
+        return 1.0;
+    }
     const double value = parameters.values[transition.parameter].number;
     return value;
 }
@@ -341,7 +361,9 @@ void show_value(const CompiledTransition& transition, double value, PropertyRang
 // units, so one unit spans one logical unit: it settles within half a
 // device pixel.
 double settle_extent(const CompiledTransition& transition, PropertyRange range, double scale) noexcept {
-    if (translates(transition.property)) return 1.0;
+    if (translates(transition.property)) {
+        return 1.0;
+    }
     const double span = range.maximum - range.minimum;
     const double extent = 255.0 / (span * scale);
     return extent;
@@ -361,15 +383,21 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
     EnginePartRecord* const record = sources.owner ? sources.record : nullptr;
     PartMotion* motion = nullptr;
     if (record != nullptr && resolution.transition_count > 0U) {
-        if (!(*record).motion) (*record).motion = std::make_unique<PartMotion>(*sources.window, sources.handle);
+        if (!(*record).motion) {
+            (*record).motion = std::make_unique<PartMotion>(*sources.window, sources.handle);
+        }
         motion = (*record).motion.get();
     }
     std::array<bool, maximum_part_transitions> used{};
     for (std::size_t index = 0; index < resolution.transition_count; ++index) {
         const CompiledTransition& transition = *resolution.transitions[index];
-        if (transition.property == PresentationProperty::parameter && descriptor == nullptr) continue;
+        if (transition.property == PresentationProperty::parameter && descriptor == nullptr) {
+            continue;
+        }
         // Without a record a face has nothing to fade from.
-        if (transition.property == PresentationProperty::face && motion == nullptr) continue;
+        if (transition.property == PresentationProperty::face && motion == nullptr) {
+            continue;
+        }
         const PropertyRange range = property_range(transition, descriptor);
         const stxlib::Optional<std::size_t> state = machine_state(transition, sources.states);
         // A value in em is taken at the part's em (P8c).
@@ -387,7 +415,9 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
         std::size_t chosen = maximum_part_transitions;
         for (std::size_t channel = 0; channel < maximum_part_transitions; ++channel) {
             const PartTransitionChannel& running = (*motion).channels[channel];
-            if (!running.value || used[channel]) continue;
+            if (!running.value || used[channel]) {
+                continue;
+            }
             if (running.property == transition.property && running.parameter == transition.parameter) {
                 chosen = channel;
             }
@@ -421,7 +451,9 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
         // state_index (above) still names the machine's state.
         if (state_index != nullptr) {
             const CompiledThemeRules::CompiledPresentationState& held = transition.states[*state_index];
-            if (held.enter_from.present()) entry = *held.enter_from.value() + sources.em * held.enter_from_em;
+            if (held.enter_from.present()) {
+                entry = *held.enter_from.value() + sources.em * held.enter_from_em;
+            }
             const std::size_t count = std::min(held.stops.size(), maximum_motion_stops);
             for (std::size_t stop = 0; stop < count; ++stop) {
                 taken[stop] = held.stops[stop];
@@ -456,7 +488,9 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
                 channel.rules_serial == sources.rules_serial && channel.machine != transition.machine;
             if (channel.state != state || other_machine) {
                 channel.state = state;
-                if (entry) (*channel.value).jump_to(*entry);
+                if (entry) {
+                    (*channel.value).jump_to(*entry);
+                }
                 entering = true;
             }
             channel.rules_serial = sources.rules_serial;
@@ -469,16 +503,22 @@ PresentedProperties run_transitions(const CompiledThemeRules::Resolution& resolu
             static_cast<void>(value.animate_to(target));
         }
         show_value(transition, value.current(), range, parameters, presented);
-        if (transition.property == PresentationProperty::scale && !value.settled()) presented.scale_moving = true;
+        if (transition.property == PresentationProperty::scale && !value.settled()) {
+            presented.scale_moving = true;
+        }
         if (transition.property == PresentationProperty::parameter) {
             const std::uint32_t bit = parameter_bit(transition.parameter);
             presented.transitioned_parameters = presented.transitioned_parameters | bit;
-            if (!value.settled()) presented.moving_parameters = presented.moving_parameters | bit;
+            if (!value.settled()) {
+                presented.moving_parameters = presented.moving_parameters | bit;
+            }
         }
     }
     if (motion != nullptr) {
         for (std::size_t channel = 0; channel < maximum_part_transitions; ++channel) {
-            if (used[channel]) continue;
+            if (used[channel]) {
+                continue;
+            }
             (*motion).channels[channel].value.reset();
             (*motion).channels[channel].state.reset();
         }
@@ -527,7 +567,9 @@ std::shared_ptr<const PartRaster> note_face(EnginePartRecord& part, MotionValue*
     }
     part.shown_face = raster;
     part.face_states = states;
-    if (value.settled()) part.fading_face.reset();
+    if (value.settled()) {
+        part.fading_face.reset();
+    }
     std::shared_ptr<const PartRaster> from = part.fading_face;
     return from;
 }
@@ -536,7 +578,9 @@ std::shared_ptr<const PartRaster> note_face(EnginePartRecord& part, MotionValue*
 
 // Keyframe level `level` of a parameter's declared range, its ends exact.
 double keyframe_value(const PrimitiveParameterDeclaration& declared, std::size_t level) noexcept {
-    if (level + 1U >= animated_keyframe_levels) return declared.maximum;
+    if (level + 1U >= animated_keyframe_levels) {
+        return declared.maximum;
+    }
     const double span = declared.maximum - declared.minimum;
     const double steps = static_cast<double>(animated_keyframe_levels - 1U);
     const double value = declared.minimum + span * static_cast<double>(level) / steps;
@@ -546,7 +590,9 @@ double keyframe_value(const PrimitiveParameterDeclaration& declared, std::size_t
 // The keyframe level nearest `value`.
 std::size_t nearest_keyframe(const PrimitiveParameterDeclaration& declared, double value) noexcept {
     const double span = declared.maximum - declared.minimum;
-    if (!(span > 0.0)) return 0U;
+    if (!(span > 0.0)) {
+        return 0U;
+    }
     const double steps = static_cast<double>(animated_keyframe_levels - 1U);
     const double position = std::clamp((value - declared.minimum) / span * steps, 0.0, steps);
     const std::size_t level = static_cast<std::size_t>(std::round(position));
@@ -568,8 +614,12 @@ std::uint32_t pointer_driven(const CompiledThemeRules::Resolution& resolution,
     std::uint32_t driven = 0U;
     for (std::size_t index = 0; index < resolution.parameters.count; ++index) {
         const EngineExpression* const expression = resolution.expressions[index];
-        if (!descriptor.parameters[index].animated || expression == nullptr) continue;
-        if (((*expression).dependencies().inputs & pointer_inputs()) == 0U) continue;
+        if (!descriptor.parameters[index].animated || expression == nullptr) {
+            continue;
+        }
+        if (((*expression).dependencies().inputs & pointer_inputs()) == 0U) {
+            continue;
+        }
         driven = driven | parameter_bit(index);
     }
     return driven;
@@ -589,13 +639,19 @@ bool step_to_keyframes(const PrimitiveDescriptor& descriptor, std::uint32_t step
     bool all_at_levels = true;
     for (std::size_t index = 0; index < parameters.count; ++index) {
         const PrimitiveParameterDeclaration& declared = descriptor.parameters[index];
-        if (!declared.animated) continue;
+        if (!declared.animated) {
+            continue;
+        }
         any = true;
         const bool moving = (stepped & parameter_bit(index)) != 0U;
         double& value = parameters.values[index].number;
         const double level = keyframe_value(declared, nearest_keyframe(declared, value));
-        if (moving) value = level;
-        if (value != level) all_at_levels = false;
+        if (moving) {
+            value = level;
+        }
+        if (value != level) {
+            all_at_levels = false;
+        }
     }
     const bool shared = any && all_at_levels;
     return shared;
@@ -606,7 +662,9 @@ bool step_to_keyframes(const PrimitiveDescriptor& descriptor, std::uint32_t step
 bool draws_in_overflow(const CompiledThemeRules::Resolution& resolution) noexcept {
     for (std::size_t index = 0; index < resolution.transition_count; ++index) {
         const PresentationProperty property = (*resolution.transitions[index]).property;
-        if (property == PresentationProperty::scale || translates(property)) return true;
+        if (property == PresentationProperty::scale || translates(property)) {
+            return true;
+        }
     }
     return false;
 }
@@ -641,7 +699,9 @@ Rect scaled_about_centre(Rect bounds, double scale) noexcept {
 PartPaint scaled_part(const PartPaint& part, double scale) noexcept {
     PartPaint shown = part;
     const double granted = std::min(scale, granted_scale(part.bounds, part.granted_overflow));
-    if (granted != 1.0) shown.bounds = scaled_about_centre(part.bounds, granted);
+    if (granted != 1.0) {
+        shown.bounds = scaled_about_centre(part.bounds, granted);
+    }
     return shown;
 }
 
@@ -671,7 +731,9 @@ Rect moved_by(Rect bounds, Point offset) noexcept {
 // follows the pointer: not under reduced motion, where its overlay rests.
 bool follows_pointer(const CompiledThemeRules::Resolution& resolution, const PartPaint& part,
                      bool reduced_motion) noexcept {
-    if (reduced_motion) return false;
+    if (reduced_motion) {
+        return false;
+    }
     const Size size{part.bounds.width, part.bounds.height};
     const bool follows = (*resolution.primitive).pointer_overlay(resolution.parameters, size).present();
     return follows;
@@ -700,13 +762,19 @@ void paint_pointer_overlay(Painter& painter, const Control& control, const PartP
                            const std::shared_ptr<const PartRaster>& raster, double opacity) {
     const Rect& face = placement.face;
     double centre = face.x + overlay.rest * face.width;
-    if (!placement.reduced_motion && std::isfinite(placement.pointer_x)) centre = part.bounds.x + placement.pointer_x;
+    if (!placement.reduced_motion && std::isfinite(placement.pointer_x)) {
+        centre = part.bounds.x + placement.pointer_x;
+    }
     const double width = overlay.size.width * placement.granted;
     const ControlVisualContext context = part_visual_context(control, part.states);
     const ControlVisualRecipe& recipe = control.effective_theme().resolve(part.family, context);
     double radius = recipe.material.corner_radius;
-    if (part.corner_radius.present()) radius = std::max(0.0, *part.corner_radius.value());
-    if (placement.stretched) radius = radius * placement.granted;
+    if (part.corner_radius.present()) {
+        radius = std::max(0.0, *part.corner_radius.value());
+    }
+    if (placement.stretched) {
+        radius = radius * placement.granted;
+    }
     painter.save();
     painter.clip_rounded_rect(face, radius);
     if (placement.stretched) {
@@ -734,12 +802,24 @@ constexpr double built_in_group_margin = 4.0;
 bool same_assembly(const AssembledPartMaterial& assembled, std::uint64_t rules_serial, const SurfaceMaterial& floor,
                    Size box, MaterialAssemblyContext context,
                    const CompiledThemeRules::Resolution& resolution) noexcept {
-    if (assembled.rules_serial != rules_serial || assembled.inline_serial != resolution.inline_serial) return false;
-    if (assembled.user_serial != resolution.user_serial) return false;
-    if (assembled.look_serial != resolution.look_serial) return false;
-    if (assembled.fields != resolution.materials) return false;
-    if (!(assembled.box == box) || assembled.em != context.em) return false;
-    if (!(assembled.current_colour == context.current_colour)) return false;
+    if (assembled.rules_serial != rules_serial || assembled.inline_serial != resolution.inline_serial) {
+        return false;
+    }
+    if (assembled.user_serial != resolution.user_serial) {
+        return false;
+    }
+    if (assembled.look_serial != resolution.look_serial) {
+        return false;
+    }
+    if (assembled.fields != resolution.materials) {
+        return false;
+    }
+    if (!(assembled.box == box) || assembled.em != context.em) {
+        return false;
+    }
+    if (!(assembled.current_colour == context.current_colour)) {
+        return false;
+    }
     const bool same_floor = assembled.floor == floor;
     return same_floor;
 }
@@ -767,7 +847,9 @@ const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t r
     const Size keyed = material_fields_read_box(resolution.materials) ? size : Size{};
     std::array<UnkeptPartAssembly, unkept_part_assembly_count>& entries = window.entries;
     for (UnkeptPartAssembly& entry : entries) {
-        if (!entry.filled || entry.darkened != darkened) continue;
+        if (!entry.filled || entry.darkened != darkened) {
+            continue;
+        }
         if (same_assembly(entry.assembled, rules_serial, floor, keyed, context, resolution)) {
             return entry.assembled.material;
         }
@@ -787,7 +869,9 @@ const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t r
     held.floor = floor;
     assemble_material(floor, resolution.materials, size, context, held.material);
     const ControlVisualRole* const darkened_role = darkened.value();
-    if (darkened_role != nullptr) detail::darken_material(held.material, *darkened_role);
+    if (darkened_role != nullptr) {
+        detail::darken_material(held.material, *darkened_role);
+    }
     entry.darkened = darkened;
     entry.filled = true;
     window.metrics.record_engine_material_assembly();
@@ -815,7 +899,9 @@ const SurfaceMaterial& authored_material(UnkeptAssemblies& window, EnginePartRec
     if (held != nullptr && same_assembly(*held, rules_serial, floor, keyed, context, resolution)) {
         return (*held).material;
     }
-    if (held == nullptr) held = std::make_unique<AssembledPartMaterial>();
+    if (held == nullptr) {
+        held = std::make_unique<AssembledPartMaterial>();
+    }
     (*held).rules_serial = rules_serial;
     (*held).inline_serial = resolution.inline_serial;
     (*held).user_serial = resolution.user_serial;
@@ -835,13 +921,17 @@ const SurfaceMaterial& authored_material(UnkeptAssemblies& window, EnginePartRec
 // (paint_part_with_built_in_recipe).
 void paint_built_in(Painter& painter, const Control& control, const PartPaint& part, double opacity,
                     const SurfaceMaterial* resolved_material) {
-    if (opacity <= 0.0) return;
+    if (opacity <= 0.0) {
+        return;
+    }
     if (opacity >= 1.0) {
         paint_part_with_built_in_recipe(painter, control, part, resolved_material);
         return;
     }
     Insets reach{built_in_group_margin, built_in_group_margin, built_in_group_margin, built_in_group_margin};
-    if (part.role == PartRole::shadow) reach = overlay_shadow_outsets(control);
+    if (part.role == PartRole::shadow) {
+        reach = overlay_shadow_outsets(control);
+    }
     PaintGroup group{};
     group.bounds = Rect{part.bounds.x - reach.left, part.bounds.y - reach.top,
                         part.bounds.width + reach.left + reach.right, part.bounds.height + reach.top + reach.bottom};
@@ -883,10 +973,14 @@ namespace {
 bool show_content_in_high_contrast(const Control& control, const PartPaint& part,
                                    const ThemeEngine::PartPlan& plan, std::uint64_t rules_serial,
                                    UnkeptAssemblies& unkept, SurfaceMaterial& framed) {
-    if (!part.content_color.present() || !plan.content_materials_authored) return false;
+    if (!part.content_color.present() || !plan.content_materials_authored) {
+        return false;
+    }
     const bool fills = plan.content_materials[static_cast<std::size_t>(MaterialField::fills)] != nullptr ||
                        plan.content_materials[static_cast<std::size_t>(MaterialField::background_colour)] != nullptr;
-    if (!fills) return false;
+    if (!fills) {
+        return false;
+    }
     // The plan's resolution with the content fields standing in its own,
     // as the assembly's identity reads them (same_assembly).
     CompiledThemeRules::Resolution resolution = plan.resolution;
@@ -929,7 +1023,9 @@ ThemeEngine::ThemeEngine(const ThemeRuleSheet& sheet) : ThemeEngine(sheet, Theme
 namespace {
 // `sheet` compiled as `set`.
 CompiledThemeRules compiled_as(const ThemeRuleSheet& sheet, ThemeRuleSet set, const PrimitiveRegistry& registry) {
-    if (set == ThemeRuleSet::user) return CompiledThemeRules::compile_user(sheet, registry);
+    if (set == ThemeRuleSet::user) {
+        return CompiledThemeRules::compile_user(sheet, registry);
+    }
     return CompiledThemeRules::compile_with_built_in(sheet, registry);
 }
 } // namespace
@@ -1029,8 +1125,12 @@ void css_gradient_line(const double angle_degrees, const Rect box, Point& start,
     double cosine = 1.0;
     stxlib::math::sincosd(angle_degrees, across, cosine);
     double down = -cosine;
-    if (std::abs(across) < 1e-12) across = 0.0;
-    if (std::abs(down) < 1e-12) down = 0.0;
+    if (std::abs(across) < 1e-12) {
+        across = 0.0;
+    }
+    if (std::abs(down) < 1e-12) {
+        down = 0.0;
+    }
     const Point centre{box.x + box.width * 0.5, box.y + box.height * 0.5};
     const double half = (std::abs(across) * box.width + std::abs(down) * box.height) * 0.5;
     start = Point{centre.x - across * half, centre.y - down * half};
@@ -1043,7 +1143,9 @@ void css_gradient_line(const double angle_degrees, const Rect box, Point& start,
 // raster the washless material baked. Nothing without a wash.
 void paint_lifted_wash(Painter& painter, const std::optional<SurfaceMaterial>& wash, const Rect box,
                        const stxlib::Optional<double>& part_radius, const double opacity) {
-    if (!wash.has_value() || !(opacity > 0.0) || !part_bounds_paintable(box)) return;
+    if (!wash.has_value() || !(opacity > 0.0) || !part_bounds_paintable(box)) {
+        return;
+    }
     const SurfaceMaterial& material = *wash;
     painter.save();
     clip_to_outline(painter, material, box, part_radius);
@@ -1067,7 +1169,9 @@ void paint_lifted_wash(Painter& painter, const std::optional<SurfaceMaterial>& w
             painter.fill_linear_gradient_spread(box, start, end, layer.stops, layer.spread);
         }
     }
-    if (grouped) painter.end_group();
+    if (grouped) {
+        painter.end_group();
+    }
     painter.restore();
 }
 
@@ -1080,7 +1184,9 @@ void paint_lifted_wash(Painter& painter, const std::optional<SurfaceMaterial>& w
 // itself where it has no variants.
 ImageId overlay_variant(const MaterialOverlay& overlay, const Control& control) {
     const std::vector<ImageId> variants = detail::bundled_image_variants(overlay.image);
-    if (variants.size() <= 1U) return overlay.image;
+    if (variants.size() <= 1U) {
+        return overlay.image;
+    }
     std::uint64_t hash = 14695981039346656037ULL;
     const std::string_view stable = control.stable_id().value();
     if (!stable.empty()) {
@@ -1103,8 +1209,12 @@ ImageId overlay_variant(const MaterialOverlay& overlay, const Control& control) 
 // box that cannot be painted, or an image wholly outside the box).
 bool overlay_placement(const SurfaceMaterial* const material, const Rect box, const double opacity,
                        Rect& destination, Rect& lit) {
-    if (material == nullptr || !(*material).overlay.has_value() || !(opacity > 0.0)) return false;
-    if (!part_bounds_paintable(box)) return false;
+    if (material == nullptr || !(*material).overlay.has_value() || !(opacity > 0.0)) {
+        return false;
+    }
+    if (!part_bounds_paintable(box)) {
+        return false;
+    }
     const MaterialOverlay& overlay = *(*material).overlay;
     destination = box;
     if (!overlay.stretch) {
@@ -1124,7 +1234,9 @@ bool overlay_placement(const SurfaceMaterial* const material, const Rect box, co
 // no writer when it must be drawn through `painter` (another painter, a
 // specification running, a backplane-plane picture).
 detail::DirectPaintTarget part_item_target(SurfaceRoot* window, const Control& control, const Painter& painter) {
-    if (window == nullptr) return detail::DirectPaintTarget{};
+    if (window == nullptr) {
+        return detail::DirectPaintTarget{};
+    }
     const detail::DirectPaintTarget target = detail::SurfaceEngineAccess::direct_target(*window, control, painter);
     return target;
 }
@@ -1138,9 +1250,13 @@ void draw_raster_or_item(Painter& painter, SurfaceRoot* window, const Control& c
                          const Point origin) {
     const bool written = target.open() && detail::emit_part_raster(*target.writer, target.placement,
                                                                    detail::PixelSource::part_raster, raster, origin, 1.0);
-    if (written) return;
+    if (written) {
+        return;
+    }
     painter.draw_part_raster(raster, origin, 1.0);
-    if (target.open()) target = part_item_target(window, control, painter);
+    if (target.open()) {
+        target = part_item_target(window, control, painter);
+    }
 }
 
 // One face of a cross-fade as an item: stretched over `bounds`, or in place
@@ -1168,7 +1284,9 @@ bool write_fade_items(detail::PaintListWriter& writer, const detail::PaintPlacem
                       const PaintGroup& added, const std::shared_ptr<const PartRaster>& old_face,
                       const std::shared_ptr<const PartRaster>& new_face, const Rect bounds, const bool stretched,
                       const double fade) {
-    if (!writer.begin_group(placement, detail::paint_group_payload(whole))) return false;
+    if (!writer.begin_group(placement, detail::paint_group_payload(whole))) {
+        return false;
+    }
     write_fade_face(writer, placement, old_face, bounds, stretched, 1.0 - fade);
     if (writer.begin_group(placement, detail::paint_group_payload(added))) {
         write_fade_face(writer, placement, new_face, bounds, stretched, 1.0);
@@ -1183,14 +1301,20 @@ bool write_fade_items(detail::PaintListWriter& writer, const detail::PaintPlacem
 bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control,
                                         const MaterialBlocks& blocks) const {
     SurfaceRoot* const window = control.attached_surface_root();
-    if (window == nullptr || blocks.material == nullptr) return false;
+    if (window == nullptr || blocks.material == nullptr) {
+        return false;
+    }
     const Rect area = blocks.area;
     const bool periodic = std::isfinite(blocks.period) && blocks.period >= minimum_procedural_tile &&
                           blocks.period <= maximum_procedural_tile;
     const bool anchored = std::isfinite(blocks.anchor.x) && std::isfinite(blocks.anchor.y);
-    if (!part_bounds_paintable(area) || !periodic || !anchored) return false;
+    if (!part_bounds_paintable(area) || !periodic || !anchored) {
+        return false;
+    }
     const EnginePrimitive* const primitive = (*registry_).find("material");
-    if (primitive == nullptr) return false;
+    if (primitive == nullptr) {
+        return false;
+    }
     // The block: whole periods, as many as fit the side bound, at least one.
     const double scale = (*window).scale();
     const double period_pixels = blocks.period * scale;
@@ -1207,19 +1331,27 @@ bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control
     request.target.material = blocks.material;
     request.target.images = &(*window).image_resources();
     request.extent = detail::raster_extent(block, outsets, scale);
-    if (request.extent.width == 0U || request.extent.height == 0U) return false;
-    if (!(*primitive).admits(request.parameters, request.target)) return false;
+    if (request.extent.width == 0U || request.extent.height == 0U) {
+        return false;
+    }
+    if (!(*primitive).admits(request.parameters, request.target)) {
+        return false;
+    }
     // The record, and where the area was drawn: the window repaints that
     // extent when a pattern the bake awaits is made.
     const stxlib::Optional<PartRecordHandle> record =
         detail::SurfaceEngineAccess::note_part(*window, control, blocks.key, AnatomyStateSet{});
-    if (record.absent()) return false;
+    if (record.absent()) {
+        return false;
+    }
     const detail::SurfaceEngineAccess::PaintPlace place =
         detail::SurfaceEngineAccess::paint_place(*window, control, painter);
     const Rect extent = part_extent(area, place.origin, Insets{});
     detail::SurfaceEngineAccess::note_paint(*window, *record.value(), 0U, *place.painted_by, extent);
     const PartRasterResult drawn = detail::SurfaceEngineAccess::part_raster(*window, *record.value(), request);
-    if (!drawn.raster) return false;
+    if (!drawn.raster) {
+        return false;
+    }
     // The lattice corner at or before the area's, then whole blocks to the
     // area's far edges. The corner comes from the area's offset reduced
     // modulo the side (A-gf-core-13-F1): rebuilt from a far anchor as
@@ -1229,15 +1361,21 @@ bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control
     // the area over the side; a count past the stated bound still draws
     // nothing, as paint_finish_tiles refuses.
     double column_phase = std::fmod(area.x - blocks.anchor.x, side);
-    if (column_phase < 0.0) column_phase = column_phase + side;
+    if (column_phase < 0.0) {
+        column_phase = column_phase + side;
+    }
     double row_phase = std::fmod(area.y - blocks.anchor.y, side);
-    if (row_phase < 0.0) row_phase = row_phase + side;
+    if (row_phase < 0.0) {
+        row_phase = row_phase + side;
+    }
     const double left = area.x - column_phase;
     const double top = area.y - row_phase;
     const double column_span = std::ceil((area.right() - left) / side);
     const double row_span = std::ceil((area.bottom() - top) / side);
     const double most = static_cast<double>(maximum_material_blocks_per_paint);
-    if (!(column_span > 0.0 && row_span > 0.0 && column_span * row_span <= most)) return false;
+    if (!(column_span > 0.0 && row_span > 0.0 && column_span * row_span <= most)) {
+        return false;
+    }
     const std::size_t columns = static_cast<std::size_t>(column_span);
     const std::size_t rows = static_cast<std::size_t>(row_span);
     painter.save();
@@ -1266,11 +1404,17 @@ constexpr std::uint64_t maximum_finish_tiles_per_paint = 4096U;
 // material's only fill, when that is a finish at full opacity, and the
 // part has a record for the tiles to wake; null otherwise.
 const FinishFill* tiled_finish_of(const SurfaceMaterial* material, bool recorded) noexcept {
-    if (material == nullptr || !recorded) return nullptr;
-    if ((*material).fills.size() != 1U) return nullptr;
+    if (material == nullptr || !recorded) {
+        return nullptr;
+    }
+    if ((*material).fills.size() != 1U) {
+        return nullptr;
+    }
     const MaterialFillLayer& layer = (*material).fills.front();
     const bool whole = layer.kind == MaterialFillKind::finish && layer.opacity >= 1.0;
-    if (!whole) return nullptr;
+    if (!whole) {
+        return nullptr;
+    }
     return &layer.finish;
 }
 
@@ -1278,17 +1422,25 @@ const FinishFill* tiled_finish_of(const SurfaceMaterial* material, bool recorded
 
 bool ThemeEngine::paint_finish_tiles(Painter& painter, const Control& control, const FinishTiles& tiles) const {
     SurfaceRoot* const window = control.attached_surface_root();
-    if (window == nullptr || tiles.finish == nullptr) return false;
+    if (window == nullptr || tiles.finish == nullptr) {
+        return false;
+    }
     const Rect area = tiles.area;
     const bool anchored = std::isfinite(tiles.anchor.x) && std::isfinite(tiles.anchor.y);
     const bool zoomed = std::isfinite(tiles.zoom) && tiles.zoom > 0.0;
-    if (!part_bounds_paintable(area) || !anchored || !zoomed) return false;
+    if (!part_bounds_paintable(area) || !anchored || !zoomed) {
+        return false;
+    }
     const double display_scale = (*window).scale();
     const double kernel_scale = display_scale * tiles.zoom;
-    if (!(std::isfinite(kernel_scale) && kernel_scale > 0.0)) return false;
+    if (!(std::isfinite(kernel_scale) && kernel_scale > 0.0)) {
+        return false;
+    }
     const stxlib::Optional<PartRecordHandle> record =
         detail::SurfaceEngineAccess::note_part(*window, control, tiles.key, AnatomyStateSet{});
-    if (record.absent()) return false;
+    if (record.absent()) {
+        return false;
+    }
     const detail::SurfaceEngineAccess::PaintPlace place =
         detail::SurfaceEngineAccess::paint_place(*window, control, painter);
     const Rect extent = part_extent(area, place.origin, Insets{});
@@ -1311,7 +1463,9 @@ bool ThemeEngine::paint_finish_tiles(Painter& painter, const Control& control, c
     const double column_span = std::ceil((area.right() - anchor_x) / side) - first_column;
     const double row_span = std::ceil((area.bottom() - anchor_y) / side) - first_row;
     const double most = static_cast<double>(maximum_finish_tiles_per_paint);
-    if (!(column_span > 0.0 && row_span > 0.0 && column_span * row_span <= most)) return false;
+    if (!(column_span > 0.0 && row_span > 0.0 && column_span * row_span <= most)) {
+        return false;
+    }
     const std::int64_t columns = static_cast<std::int64_t>(column_span);
     const std::int64_t rows = static_cast<std::int64_t>(row_span);
     const std::int64_t column_start = static_cast<std::int64_t>(first_column);
@@ -1419,14 +1573,20 @@ struct ThemeEngine::PartPaintRun final {
 // budget refused. Until the tiles are made the built-in recipe shows.
 void ThemeEngine::paint_tiled_finish(Painter& painter, const Control& control, const PartPaint& part,
                                      const PartPaintRun& run) const {
-    if (run.opacity <= 0.0) return;
+    if (run.opacity <= 0.0) {
+        return;
+    }
     const SurfaceMaterial& material = *run.request.target.material;
     double inset = 0.0;
-    if (material.border.present()) inset = std::max(0.0, (*material.border.value()).width);
+    if (material.border.present()) {
+        inset = std::max(0.0, (*material.border.value()).width);
+    }
     const Rect bounds = run.shown.bounds;
     const Rect inside{bounds.x + inset, bounds.y + inset, std::max(0.0, bounds.width - 2.0 * inset),
                       std::max(0.0, bounds.height - 2.0 * inset)};
-    if (!part_bounds_paintable(inside)) return;
+    if (!part_bounds_paintable(inside)) {
+        return;
+    }
     FinishTiles tiles{};
     tiles.key = *part.key.value();
     tiles.finish = run.tiled_finish;
@@ -1457,7 +1617,9 @@ void ThemeEngine::paint_planned(Painter& painter, const Control& control, const 
         borrow_part_backplane(part, run);
         bake_part(part, run);
     }
-    if (run.outcome == PartPaintRun::Outcome::nothing) return;
+    if (run.outcome == PartPaintRun::Outcome::nothing) {
+        return;
+    }
     // N91: what the stages above resolved and baked once is drawn under
     // each clip, as a paint of the whole part per clip would draw it.
     // A material's transform or clip path (owner 2026-11-16) wraps the
@@ -1470,21 +1632,37 @@ void ThemeEngine::paint_planned(Painter& painter, const Control& control, const 
     const SurfaceMaterial* const shaped = shape_drawn ? run.resolved_material : nullptr;
     PaintPath shape_clip;
     if (clips.empty()) {
-        if (group != nullptr) painter.begin_group(*group);
-        if (shaped != nullptr) begin_surface_material_shape(painter, part.bounds, *shaped, shape_clip);
+        if (group != nullptr) {
+            painter.begin_group(*group);
+        }
+        if (shaped != nullptr) {
+            begin_surface_material_shape(painter, part.bounds, *shaped, shape_clip);
+        }
         draw_part_paint(painter, control, part, run);
-        if (shaped != nullptr) end_surface_material_shape(painter, *shaped);
-        if (group != nullptr) painter.end_group();
+        if (shaped != nullptr) {
+            end_surface_material_shape(painter, *shaped);
+        }
+        if (group != nullptr) {
+            painter.end_group();
+        }
         return;
     }
     for (const Rect clip : clips) {
         painter.save();
         painter.clip_rect(clip);
-        if (group != nullptr) painter.begin_group(*group);
-        if (shaped != nullptr) begin_surface_material_shape(painter, part.bounds, *shaped, shape_clip);
+        if (group != nullptr) {
+            painter.begin_group(*group);
+        }
+        if (shaped != nullptr) {
+            begin_surface_material_shape(painter, part.bounds, *shaped, shape_clip);
+        }
         draw_part_paint(painter, control, part, run);
-        if (shaped != nullptr) end_surface_material_shape(painter, *shaped);
-        if (group != nullptr) painter.end_group();
+        if (shaped != nullptr) {
+            end_surface_material_shape(painter, *shaped);
+        }
+        if (group != nullptr) {
+            painter.end_group();
+        }
         painter.restore();
     }
 }
@@ -1532,7 +1710,9 @@ void ThemeEngine::note_part_paint(Painter& painter, const Control& control, cons
             // An overlay that follows the pointer (E9-A) is repainted when
             // the pointer moves within the part, though its raster never
             // reads it.
-            if (follows_pointer(resolution, part, run.reduced_motion)) inputs_read = inputs_read | pointer_inputs();
+            if (follows_pointer(resolution, part, run.reduced_motion)) {
+                inputs_read = inputs_read | pointer_inputs();
+            }
         }
         // A part that scales or translates may draw anywhere in its granted
         // overflow.
@@ -1552,12 +1732,18 @@ void ThemeEngine::note_part_paint(Painter& painter, const Control& control, cons
         // What the part resolved as, for inspection (EnginePartRecord::family).
         (*run.kept).family = part.family;
         (*run.kept).role = part.role;
-        if ((*run.kept).control_type != part.control_type) (*run.kept).control_type.assign(part.control_type);
+        if ((*run.kept).control_type != part.control_type) {
+            (*run.kept).control_type.assign(part.control_type);
+        }
     }
     run.transitions.window = window;
     run.transitions.record = run.kept;
-    if (run.record.present()) run.transitions.handle = *run.record.value();
-    if (run.kept != nullptr) run.transitions.owner = (*window).find(control.stable_id().value());
+    if (run.record.present()) {
+        run.transitions.handle = *run.record.value();
+    }
+    if (run.kept != nullptr) {
+        run.transitions.owner = (*window).find(control.stable_id().value());
+    }
     run.transitions.states = part.states;
     run.transitions.rules_serial = rules_.serial();
     if (transitions_read_em(resolution)) {
@@ -1569,7 +1755,9 @@ void ThemeEngine::note_part_paint(Painter& painter, const Control& control, cons
 // its presented scale, translation and opacity, in the material its rules
 // author.
 void ThemeEngine::paint_without_primitive(const Control& control, const PartPaint& part, PartPaintRun& run) const {
-    if (run.kept != nullptr) stop_ambient(*run.window, *run.kept, *run.record.value());
+    if (run.kept != nullptr) {
+        stop_ambient(*run.window, *run.kept, *run.record.value());
+    }
     // A part whose rule chose a primitive the plan put over the animated
     // frame budget falls back as a refused one does, and is counted so.
     if (run.decided.drawing == PartDrawing::over_frame_budget && run.window != nullptr) {
@@ -1599,7 +1787,9 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
                                                            PartPaintRun& run) const {
     const CompiledThemeRules::Resolution& resolution = run.decided.resolution;
     SurfaceRoot* const window = run.window;
-    if (window == nullptr) return nullptr;
+    if (window == nullptr) {
+        return nullptr;
+    }
     const ControlVisualContext context = part_visual_context(control, part.states);
     // Under forced high contrast the pass leaves the plan's own fields
     // empty unless an important inline style sets them; a content part's
@@ -1607,7 +1797,9 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
     if (context.high_contrast) {
         // High contrast keeps the built-in recipe's own records, except
         // that a content part shows its colours (W-7, ruling 9).
-        if (!part.content_color.present()) return nullptr;
+        if (!part.content_color.present()) {
+            return nullptr;
+        }
         const Theme& contrast_theme = control.effective_theme();
         const std::string_view contrast_part = part.key.present() ? (*part.key.value()).part : std::string_view{};
         const ResolvedControlRecipe contrast =
@@ -1621,13 +1813,17 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
         }
         return &framed;
     }
-    if (!resolution.materials_authored) return nullptr;
+    if (!resolution.materials_authored) {
+        return nullptr;
+    }
     const Theme& theme = control.effective_theme();
     // A part showing a content colour (W-7) draws its gradients as written:
     // the dark variant's rule does not darken data.
     const bool darkened = context.dark && detail::derives_dark(theme) && !part.content_color.present();
     ControlVisualContext floor_context = context;
-    if (darkened) floor_context.dark = false;
+    if (darkened) {
+        floor_context.dark = false;
+    }
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
     const ResolvedControlRecipe floor =
         theme.resolve(control, part.family, floor_context, part.states, part_name, part.control_type);
@@ -1683,7 +1879,9 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
     sources.record = run.kept;
     sources.time_in_state = run.ambient_time;
     gather_inputs(rules_, resolution.inputs_read, sources, run.inputs);
-    for (std::size_t index = 0; index < engine_input_count; ++index) request.target.inputs[index] = run.inputs[index];
+    for (std::size_t index = 0; index < engine_input_count; ++index) {
+        request.target.inputs[index] = run.inputs[index];
+    }
     evaluate_expressions(resolution, run.inputs, part.states, request.parameters);
     const PrimitiveDescriptor& descriptor = (*request.primitive).descriptor();
     run.presented = run_transitions(resolution, run.transitions, &descriptor, request.parameters);
@@ -1733,7 +1931,9 @@ bool ThemeEngine::prepare_part_request(const Control& control, const PartPaint& 
         const Size baked{((*run.placed.value())).size.width * baked_scale, ((*run.placed.value())).size.height * baked_scale};
         request.target.logical_size = baked;
         request.extent = detail::raster_extent(baked, Insets{}, run.decided.scale.value);
-        if (request.extent.width == 0U || request.extent.height == 0U) return false;
+        if (request.extent.width == 0U || request.extent.height == 0U) {
+            return false;
+        }
     }
     if (run.placed.absent() && run.shown.bounds != part.bounds && !run.stretched) {
         const double scale = run.decided.scale.value;
@@ -1857,7 +2057,9 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             // rather than a well (owner 2026-11-29: opening a drop-down relit
             // the scene, the light and rim drawn on its clear layer).
             (*run.authored_ground).overlay.reset();
-            if ((*part.authored_background.value()).alpha < 255U) (*run.authored_ground).rim_relief.reset();
+            if ((*part.authored_background.value()).alpha < 255U) {
+                (*run.authored_ground).rim_relief.reset();
+            }
             request.target.material = &*run.authored_ground;
         }
         // A reflection is omitted under high contrast and under reduced
@@ -1921,13 +2123,17 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         const ControlVisualContext context = part_visual_context(control, part.states);
         const Theme& theme = control.effective_theme();
         const std::vector<MaterialShadow>& layers = theme.overlay_shadow(context.high_contrast);
-        if (layers.empty()) return false;
+        if (layers.empty()) {
+            return false;
+        }
         const ControlVisualRecipe& recipe = theme.resolve(part.family, context);
         run.overlay.emplace();
         (*run.overlay).fills.assign(1U, MaterialFillLayer::solid(Color::rgba(0, 0, 0, 0)));
         (*run.overlay).shadows = layers;
         (*run.overlay).corner_radius = recipe.material.corner_radius;
-        if (part.corner_radius.present()) (*run.overlay).corner_radius = std::max(0.0, *part.corner_radius.value());
+        if (part.corner_radius.present()) {
+            (*run.overlay).corner_radius = std::max(0.0, *part.corner_radius.value());
+        }
         request.target.material = &*run.overlay;
         request.target.images = &(*window).image_resources();
     }
@@ -1941,14 +2147,24 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
 // paint only. Any other part is left as it was lent.
 void ThemeEngine::lend_washless(PartPaintRun& run) const {
     PartRasterRequest& request = run.request;
-    if (request.primitive == nullptr || request.target.material == nullptr) return;
-    if ((*request.primitive).descriptor().name != std::string_view{"material"}) return;
-    if ((*request.primitive).accepts(request.parameters, request.target)) return;
+    if (request.primitive == nullptr || request.target.material == nullptr) {
+        return;
+    }
+    if ((*request.primitive).descriptor().name != std::string_view{"material"}) {
+        return;
+    }
+    if ((*request.primitive).accepts(request.parameters, request.target)) {
+        return;
+    }
     SurfaceMaterial washless{};
-    if (!engine_primitives::lift_material_wash(*request.target.material, washless)) return;
+    if (!engine_primitives::lift_material_wash(*request.target.material, washless)) {
+        return;
+    }
     PrimitiveTarget lifted = request.target;
     lifted.material = &washless;
-    if (!(*request.primitive).accepts(request.parameters, lifted)) return;
+    if (!(*request.primitive).accepts(request.parameters, lifted)) {
+        return;
+    }
     run.wash.emplace(*request.target.material);
     run.washless.emplace(std::move(washless));
     request.target.material = &*run.washless;
@@ -1969,12 +2185,18 @@ void ThemeEngine::borrow_part_backplane(const PartPaint& part, PartPaintRun& run
         run.primitive_draws && !run.samples_backplane && lent != nullptr && (*lent).reflection.present() &&
         (*(*lent).reflection.value()).source == MaterialReflectionSource::backplane &&
         (*run.place.painted_by).paint_plane() != PaintPlane::backplane;
-    if (run.record.present() && reflects_backplane) detail::SurfaceEngineAccess::note_backplane_reader(*window, *run.record.value(), true);
+    if (run.record.present() && reflects_backplane) {
+        detail::SurfaceEngineAccess::note_backplane_reader(*window, *run.record.value(), true);
+    }
     if (run.samples_backplane) {
         run.margin = (*request.primitive).backplane_margin(request.parameters, run.decided.scale);
     }
-    if (reflects_backplane) run.margin.set(0U);
-    if (run.margin.absent()) return;
+    if (reflects_backplane) {
+        run.margin.set(0U);
+    }
+    if (run.margin.absent()) {
+        return;
+    }
     const Point raster_origin{run.place.window_origin.x + run.shown.bounds.x - descriptor.outsets.left,
                               run.place.window_origin.y + run.shown.bounds.y - descriptor.outsets.top};
     run.backplane = detail::SurfaceEngineAccess::backplane(*window, raster_origin, request.extent, run.decided.scale,
@@ -2008,11 +2230,17 @@ void ThemeEngine::bake_part(const PartPaint& part, PartPaintRun& run) const {
         (*run.kept).keyframe_states.set(part.states);
         queue_keyframes(*window, request, run.movable);
     }
-    if (run.invisible) return;
+    if (run.invisible) {
+        return;
+    }
     const bool newly_refused = run.kept == nullptr || !(*run.kept).primitive_refused;
-    if (run.kept != nullptr) (*run.kept).primitive_refused = !accepted;
+    if (run.kept != nullptr) {
+        (*run.kept).primitive_refused = !accepted;
+    }
     if (!accepted) {
-        if (newly_refused) (*window).metrics().record_engine_primitive_refusal();
+        if (newly_refused) {
+            (*window).metrics().record_engine_primitive_refusal();
+        }
         (*window).metrics().record_engine_built_in_fallback();
         run.outcome = PartPaintRun::Outcome::built_in;
         run.tiled_finish = tiled_finish_of(request.target.material, run.record.present());
@@ -2111,7 +2339,9 @@ void ThemeEngine::draw_part_paint(Painter& painter, const Control& control, cons
 // moves (a press or a pop, stretched), those bounds scaled about the part's
 // centre as its raster is, so the light follows the face.
 Rect ThemeEngine::overlay_box(const PartPaint& part, const PartPaintRun& run) const {
-    if (!run.stretched || run.outcome == PartPaintRun::Outcome::built_in) return run.shown.bounds;
+    if (!run.stretched || run.outcome == PartPaintRun::Outcome::built_in) {
+        return run.shown.bounds;
+    }
     const double granted = std::min(run.presented.scale, granted_scale(part.bounds, part.granted_overflow));
     const Point centre{part.bounds.x + part.bounds.width * 0.5, part.bounds.y + part.bounds.height * 0.5};
     const Rect stretched{centre.x + (part.bounds.x - centre.x) * granted + run.moved.x,
@@ -2128,7 +2358,9 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
                                  const PartPaintRun& run) const {
     if (run.outcome == PartPaintRun::Outcome::built_in) {
         paint_built_in(painter, control, run.shown, run.opacity, run.resolved_material);
-        if (run.tiled_finish != nullptr) paint_tiled_finish(painter, control, part, run);
+        if (run.tiled_finish != nullptr) {
+            paint_tiled_finish(painter, control, part, run);
+        }
         return;
     }
     const std::shared_ptr<const PartRaster>& raster = run.raster;
@@ -2141,7 +2373,9 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
     const Insets outsets = (*run.request.primitive).descriptor().outsets;
     // A lifted wash under the raster, over the part's own box (a stretched
     // part draws it over the box stretched as the raster is, below).
-    if (!run.stretched) paint_lifted_wash(painter, run.wash, run.shown.bounds, part.corner_radius, run.opacity);
+    if (!run.stretched) {
+        paint_lifted_wash(painter, run.wash, run.shown.bounds, part.corner_radius, run.opacity);
+    }
     Rect stretched_to{};
     if (run.stretched) {
         const Rect covered{part.bounds.x - outsets.left, part.bounds.y - outsets.top,
@@ -2163,7 +2397,9 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
         const double device_scale = (*raster).scale().value;
         Rect bounds{origin.x, origin.y, static_cast<double>(covered.width) / device_scale,
                     static_cast<double>(covered.height) / device_scale};
-        if (run.stretched) bounds = stretched_to;
+        if (run.stretched) {
+            bounds = stretched_to;
+        }
         PaintGroup whole{};
         whole.bounds = bounds;
         whole.opacity = run.opacity;
@@ -2205,7 +2441,9 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
                                                             run.opacity)
                           : detail::emit_part_raster(*target.writer, target.placement, detail::PixelSource::part_raster,
                                                      raster, origin, run.opacity);
-        if (written) return;
+        if (written) {
+            return;
+        }
     }
     if (run.stretched) {
         painter.draw_part_raster_scaled(raster, stretched_to, run.opacity);
@@ -2236,7 +2474,9 @@ void ThemeEngine::paint_part_overlay(Painter& painter, const Control& control, c
     const Rect box = overlay_box(part, run);
     Rect destination{};
     Rect lit{};
-    if (!overlay_placement(material, box, run.opacity, destination, lit)) return;
+    if (!overlay_placement(material, box, run.opacity, destination, lit)) {
+        return;
+    }
     const MaterialOverlay& overlay = *(*material).overlay;
     const double shown = std::min(1.0, run.opacity);
     painter.save();
@@ -2269,19 +2509,29 @@ void ThemeEngine::queue_keyframes(SurfaceRoot& window, const PartRasterRequest& 
     const PrimitiveDescriptor& descriptor = primitive.descriptor();
     for (std::size_t index = 0; index < request.parameters.count; ++index) {
         const PrimitiveParameterDeclaration& declared = descriptor.parameters[index];
-        if (!declared.animated || (movable & parameter_bit(index)) == 0U) continue;
+        if (!declared.animated || (movable & parameter_bit(index)) == 0U) {
+            continue;
+        }
         const std::size_t shown = nearest_keyframe(declared, request.parameters.values[index].number);
         PartRasterRequest keyframe = request;
         keyframe.shared = true;
         // Outward from the level shown: shown, shown + 1, shown - 1, ...
         for (std::size_t distance = 0U; distance < animated_keyframe_levels; ++distance) {
             for (std::size_t side = 0U; side < 2U; ++side) {
-                if (distance == 0U && side == 1U) continue;
-                if (side == 1U && distance > shown) continue;
+                if (distance == 0U && side == 1U) {
+                    continue;
+                }
+                if (side == 1U && distance > shown) {
+                    continue;
+                }
                 const std::size_t level = side == 0U ? shown + distance : shown - distance;
-                if (level >= animated_keyframe_levels) continue;
+                if (level >= animated_keyframe_levels) {
+                    continue;
+                }
                 keyframe.parameters.values[index].number = keyframe_value(declared, level);
-                if (primitive.blank(keyframe.parameters)) continue;
+                if (primitive.blank(keyframe.parameters)) {
+                    continue;
+                }
                 detail::SurfaceEngineAccess::queue_keyframe(window, keyframe);
             }
         }
@@ -2293,10 +2543,14 @@ double ThemeEngine::ambient_seconds(SurfaceRoot& window, EnginePartRecord* recor
                                     bool area_ok) {
     const double pose = std::chrono::duration<double>(ambient.pose).count();
     // A part without a record is drawn statically, at its pose.
-    if (record == nullptr || handle.absent()) return pose;
+    if (record == nullptr || handle.absent()) {
+        return pose;
+    }
     EnginePartRecord& part = *record;
     part.ambient = true;
-    if (!area_ok && !part.ambient_refused) window.metrics().record_engine_ambient_refusal();
+    if (!area_ok && !part.ambient_refused) {
+        window.metrics().record_engine_ambient_refusal();
+    }
     part.ambient_refused = !area_ok;
     if (!area_ok || window.motion_clock().ambient_suppressed()) {
         detail::SurfaceEngineAccess::stop_ambient(window, *handle.value());
@@ -2317,13 +2571,17 @@ double ThemeEngine::ambient_seconds(SurfaceRoot& window, EnginePartRecord* recor
     const double frames = std::clamp(frames_in_period, 1.0, static_cast<double>(maximum_ambient_loop_frames));
     const FrameInterval::rep frame_ticks = ambient.period.count() / static_cast<FrameInterval::rep>(frames);
     FrameInterval stepped = within;
-    if (frame_ticks > 0) stepped = FrameInterval(within.count() / frame_ticks * frame_ticks);
+    if (frame_ticks > 0) {
+        stepped = FrameInterval(within.count() / frame_ticks * frame_ticks);
+    }
     const double seconds = std::chrono::duration<double>(stepped).count();
     return seconds;
 }
 
 void ThemeEngine::stop_ambient(SurfaceRoot& window, EnginePartRecord& record, PartRecordHandle handle) noexcept {
-    if (!record.ambient) return;
+    if (!record.ambient) {
+        return;
+    }
     record.ambient = false;
     record.ambient_refused = false;
     detail::SurfaceEngineAccess::stop_ambient(window, handle);

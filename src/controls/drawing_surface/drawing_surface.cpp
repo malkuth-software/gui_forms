@@ -23,7 +23,9 @@ void DrawingSurface::on_paint(Painter& painter, Rect local_damage) {
     painter.fill_rect(bounds, background.read());
     // The paint callback is application code, called behind the fail-fast
     // gate.
-    if (paint_callback_) detail::call_out_last_gated("drawing_surface.paint", paint_callback_, painter, bounds, local_damage);
+    if (paint_callback_) {
+        detail::call_out_last_gated("drawing_surface.paint", paint_callback_, painter, bounds, local_damage);
+    }
 }
 
 bool DrawingSurface::hit_test_local(Point local_point) const {

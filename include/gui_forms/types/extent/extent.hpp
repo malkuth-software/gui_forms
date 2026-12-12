@@ -23,14 +23,18 @@ public:
     constexpr Extent() noexcept = default;
 
     [[nodiscard]] static std::optional<Extent> of(const double value) noexcept {
-        if (!std::isfinite(value) || value < 0.0) return std::nullopt;
+        if (!std::isfinite(value) || value < 0.0) {
+            return std::nullopt;
+        }
         return Extent(value);
     }
     // The extent of `value`, or 0 where it has none (negative or NaN); an
     // infinity is refused as `of` refuses it, by 0 (what is left of a slot
     // narrower than its insets, root_slot).
     [[nodiscard]] static Extent saturating(const double value) noexcept {
-        if (!std::isfinite(value) || !(value > 0.0)) return Extent();
+        if (!std::isfinite(value) || !(value > 0.0)) {
+            return Extent();
+        }
         return Extent(value);
     }
 
@@ -55,7 +59,9 @@ public:
     [[nodiscard]] static std::optional<ExtentSize> of(const Size size) noexcept {
         const std::optional<Extent> width = Extent::of(size.width);
         const std::optional<Extent> height = Extent::of(size.height);
-        if (!width || !height) return std::nullopt;
+        if (!width || !height) {
+            return std::nullopt;
+        }
         return ExtentSize(*width, *height);
     }
 
@@ -79,7 +85,9 @@ public:
     constexpr PositiveFiniteScale() noexcept = default;
 
     [[nodiscard]] static std::optional<PositiveFiniteScale> of(const double value) noexcept {
-        if (!std::isfinite(value) || !(value > 0.0)) return std::nullopt;
+        if (!std::isfinite(value) || !(value > 0.0)) {
+            return std::nullopt;
+        }
         return PositiveFiniteScale(value);
     }
 

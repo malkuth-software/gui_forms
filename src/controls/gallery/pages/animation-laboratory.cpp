@@ -73,14 +73,18 @@ void AnimationPage::mount_document(const std::shared_ptr<Surface>& body) {
 
 void AnimationPage::on_pause() {
     const std::shared_ptr<PageContext> context = context_.lock();
-    if (!context || !(*context).live_motion) return;
+    if (!context || !(*context).live_motion) {
+        return;
+    }
     (*context).user_paused = !(*context).user_paused;
     (*context).apply_motion_policy();
 }
 
 void AnimationPage::on_reduced_changed(const bool reduced) {
     const std::shared_ptr<PageContext> context = context_.lock();
-    if (!context) return;
+    if (!context) {
+        return;
+    }
     (*context).reduced_motion = reduced;
     (*context).apply_motion_policy();
 }

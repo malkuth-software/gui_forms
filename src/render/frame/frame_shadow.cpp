@@ -44,7 +44,9 @@ DeviceShadow device_shadow(const ShadowGeometry& shadow, const SkMatrix& matrix,
             return device;
         }
         const std::optional<SkRRect> shape = shadow_rrect(grown, shadow.radii, spread).transform(matrix);
-        if (!shape.has_value()) return device;
+        if (!shape.has_value()) {
+            return device;
+        }
         device.form = DeviceShadowForm::outer;
         device.outer = kernels::OuterShadow{*shape, sigma, colour};
         return device;
@@ -62,8 +64,12 @@ DeviceShadow device_shadow(const ShadowGeometry& shadow, const SkMatrix& matrix,
                                             static_cast<float>(rect.height + reach * 2.0));
     const std::optional<SkRRect> device_clip = shadow_rrect(rect, shadow.radii, 0.0).transform(matrix);
     std::optional<SkRRect> device_hole = SkRRect{};
-    if (!hole.empty()) device_hole = shadow_rrect(hole, shadow.radii, -spread).transform(matrix);
-    if (!device_clip.has_value() || !device_hole.has_value()) return device;
+    if (!hole.empty()) {
+        device_hole = shadow_rrect(hole, shadow.radii, -spread).transform(matrix);
+    }
+    if (!device_clip.has_value() || !device_hole.has_value()) {
+        return device;
+    }
     device.form = DeviceShadowForm::inset;
     device.inset = kernels::InsetShadow{*device_clip, *device_hole, matrix.mapRect(outside), sigma, colour};
     return device;

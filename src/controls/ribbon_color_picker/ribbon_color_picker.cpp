@@ -55,7 +55,9 @@ std::vector<Color> standard_colors() {
 }
 
 Rect centred_square(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect square{std::floor(area.x + (area.width - side) * 0.5),
                       std::floor(area.y + (area.height - side) * 0.5), side, side};
     return square;
@@ -66,7 +68,9 @@ constexpr double sample_frame = 1.0;
 
 // The fill inside `well`, `frame` units in from each side.
 Rect inset_by(Rect well, double frame) noexcept {
-    if (well.width <= frame * 2.0 || well.height <= frame * 2.0) return {};
+    if (well.width <= frame * 2.0 || well.height <= frame * 2.0) {
+        return {};
+    }
     const Rect inner{well.x + frame, well.y + frame, well.width - frame * 2.0, well.height - frame * 2.0};
     return inner;
 }
@@ -92,14 +96,18 @@ RibbonColorPicker::RibbonColorPicker(StableId stable_id) : Control(std::move(sta
 }
 
 RibbonColorPicker::~RibbonColorPicker() {
-    if (palette_overlay_) (*palette_overlay_).detach();
+    if (palette_overlay_) {
+        (*palette_overlay_).detach();
+    }
 }
 
 void RibbonColorPicker::on_dispose() noexcept {
     close_palette();
     command_value_.disconnect();
     command_state_.disconnect();
-    if (palette_overlay_) (*palette_overlay_).detach();
+    if (palette_overlay_) {
+        (*palette_overlay_).detach();
+    }
     // A part that cannot be disposed (wrong thread, no memory) is a defect,
     // reported and stopped at the gate.
     if (layer_) {
@@ -111,22 +119,32 @@ void RibbonColorPicker::on_dispose() noexcept {
 // -- model ---------------------------------------------------------------------
 
 void RibbonColorPicker::CommandValueChanged::operator()(const stxlib::Optional<Color>& value) const {
-    if (picker == nullptr || !(*picker).is_alive()) return;
+    if (picker == nullptr || !(*picker).is_alive()) {
+        return;
+    }
     (*picker).invalidate(Dirty::paint | Dirty::semantics);
-    if ((*picker).palette_overlay_) (*(*picker).palette_overlay_).invalidate(Dirty::arrange | Dirty::paint);
+    if ((*picker).palette_overlay_) {
+        (*(*picker).palette_overlay_).invalidate(Dirty::arrange | Dirty::paint);
+    }
     gui_forms::detail::call_out_last((*picker).value_changed_, value);
 }
 
 void RibbonColorPicker::CommandStateChanged::operator()(const CommandState&) const {
-    if (picker == nullptr || !(*picker).is_alive()) return;
-    if (!(*picker).enabled_to_use()) (*picker).close_palette();
+    if (picker == nullptr || !(*picker).is_alive()) {
+        return;
+    }
+    if (!(*picker).enabled_to_use()) {
+        (*picker).close_palette();
+    }
     (*picker).invalidate(Dirty::paint | Dirty::semantics);
 }
 
 // A changed command first drops the old one's subscriptions.
 void RibbonColorPicker::prepare_write(const decltype(command)&, std::shared_ptr<ColorCommand>& incoming) {
     require_mutable();
-    if (command.read() == incoming) return;
+    if (command.read() == incoming) {
+        return;
+    }
     command_value_.disconnect();
     command_state_.disconnect();
 }
@@ -144,7 +162,9 @@ void RibbonColorPicker::written(const decltype(command)&) {
 // picker's own.
 stxlib::Optional<Color> RibbonColorPicker::read_view(const decltype(value)&) const {
     const std::shared_ptr<ColorCommand>& bound = command.read();
-    if (bound) return (*bound).value();
+    if (bound) {
+        return (*bound).value();
+    }
     return own_value_;
 }
 
@@ -156,7 +176,9 @@ void RibbonColorPicker::write_view(const decltype(value)&, stxlib::Optional<Colo
         (*bound).set_value(incoming);
         return;
     }
-    if (own_value_ == incoming) return;
+    if (own_value_ == incoming) {
+        return;
+    }
     own_value_ = incoming;
     invalidate(Dirty::paint | Dirty::semantics);
     gui_forms::detail::call_out_last(value_changed_, own_value_);
@@ -169,7 +191,9 @@ void RibbonColorPicker::set_palette(std::vector<Color> palette) {
     }
     for (std::size_t index = 0; index < palette.size(); ++index) {
         for (std::size_t other = 0; other < index; ++other) {
-            if (palette[other] == palette[index]) throw std::invalid_argument("RibbonColorPicker palette repeats a color");
+            if (palette[other] == palette[index]) {
+                throw std::invalid_argument("RibbonColorPicker palette repeats a color");
+            }
         }
     }
     close_palette();
@@ -178,7 +202,9 @@ void RibbonColorPicker::set_palette(std::vector<Color> palette) {
 
 void RibbonColorPicker::prepare_write(const decltype(text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("RibbonColorPicker text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("RibbonColorPicker text must be valid UTF-8");
+    }
 }
 
 void RibbonColorPicker::written(const decltype(text)&) {
@@ -193,14 +219,18 @@ bool RibbonColorPicker::enabled_to_use() const {
 // The user chose a colour (or Automatic): it commits to the command, or
 // becomes the picker's value; the palette closes.
 void RibbonColorPicker::commit(stxlib::Optional<Color> color) {
-    if (!enabled_to_use()) return;
+    if (!enabled_to_use()) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     close_palette();
     if (command.read()) {
         static_cast<void>((*command.read()).commit(color, stable_id().value()));
         return;
     }
-    if (own_value_ == color) return;
+    if (own_value_ == color) {
+        return;
+    }
     own_value_ = color;
     invalidate(Dirty::paint | Dirty::semantics);
     gui_forms::detail::call_out_last(value_changed_, own_value_);
@@ -230,7 +260,9 @@ RibbonColorPicker::Geometry RibbonColorPicker::geometry() const {
     const double side = icon_side * scale;
     const double inset = icon_inset * scale;
     const double top = std::floor((client.height - side - bar_height * scale) * 0.5);
-    if (image.read().value != 0U) placed.icon = {inset, top, side, side - bar_height * scale * 0.5};
+    if (image.read().value != 0U) {
+        placed.icon = {inset, top, side, side - bar_height * scale * 0.5};
+    }
     placed.bar = {inset, top + side - bar_height * scale * 0.5, side, bar_height * scale};
     placed.sample = inset_by(placed.bar, sample_frame * scale);
     placed.glyph = centred_square(placed.arrow, arrow_glyph * scale);
@@ -239,8 +271,12 @@ RibbonColorPicker::Geometry RibbonColorPicker::geometry() const {
 
 RibbonColorPicker::Zone RibbonColorPicker::zone_at(Point local) const {
     const Geometry placed = geometry();
-    if (placed.face.contains(local)) return Zone::face;
-    if (placed.arrow.contains(local)) return Zone::arrow;
+    if (placed.face.contains(local)) {
+        return Zone::face;
+    }
+    if (placed.arrow.contains(local)) {
+        return Zone::arrow;
+    }
     return Zone::none;
 }
 
@@ -253,13 +289,19 @@ RibbonColorPicker::Parts RibbonColorPicker::own_parts() const {
             face.insert(AnatomyState::hot);
             arrow.insert(AnatomyState::hot);
         }
-        if (pressed_ == Zone::face) face.insert(AnatomyState::pressed);
-        if (pressed_ == Zone::arrow) arrow.insert(AnatomyState::pressed);
+        if (pressed_ == Zone::face) {
+            face.insert(AnatomyState::pressed);
+        }
+        if (pressed_ == Zone::arrow) {
+            arrow.insert(AnatomyState::pressed);
+        }
     } else {
         face.insert(AnatomyState::disabled);
         arrow.insert(AnatomyState::disabled);
     }
-    if (presentation_.is_shown()) arrow.insert(AnatomyState::open);
+    if (presentation_.is_shown()) {
+        arrow.insert(AnatomyState::open);
+    }
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
     record.face = PartGeometry::from_bounds(placed.face);
@@ -281,7 +323,9 @@ RibbonColorPicker::Parts RibbonColorPicker::own_parts() const {
     record.focus = PartGeometry::from_bounds(client_rectangle());
     // The focus cue shows while focused with the cue.
     AnatomyStateSet focus_states;
-    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) {
+        focus_states.insert(AnatomyState::focus_visible);
+    }
     record.focus.drawn_states.set(focus_states);
     return record;
 }
@@ -296,7 +340,9 @@ std::vector<RibbonColorPicker::Cell> RibbonColorPicker::cells() const {
     const double width = static_cast<double>(palette_columns) * (cell + gap) - gap;
     std::vector<Cell> all;
     std::span<const Color> recent{};
-    if (command.read()) recent = (*command.read()).recent_colors();
+    if (command.read()) {
+        recent = (*command.read()).recent_colors();
+    }
     all.reserve(1U + palette_.size() + recent.size());
     all.push_back(Cell{RibbonPaletteEntryKind::automatic, stxlib::Optional<Color>::none(), {margin, margin, width, automatic_extent * scale}});
     const double grid_top = margin + automatic_extent * scale + section_gap * scale * 0.5;
@@ -333,9 +379,13 @@ Size RibbonColorPicker::palette_size() const {
 // offered.
 stxlib::Optional<std::size_t> RibbonColorPicker::current_entry(const std::vector<Cell>& all) const {
     const stxlib::Optional<Color> shown = value.read();
-    if (shown.absent()) return stxlib::Optional<std::size_t>::of(0U);
+    if (shown.absent()) {
+        return stxlib::Optional<std::size_t>::of(0U);
+    }
     for (std::size_t entry = 1; entry < all.size(); ++entry) {
-        if (all[entry].color == shown) return stxlib::Optional<std::size_t>::of(entry);
+        if (all[entry].color == shown) {
+            return stxlib::Optional<std::size_t>::of(entry);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -374,8 +424,12 @@ RibbonColorPicker::PaletteEntryParts RibbonColorPicker::entry_parts(const std::v
 
 AnatomyStateSet RibbonColorPicker::entry_states(const std::vector<Cell>& all, std::size_t entry) const {
     AnatomyStateSet states;
-    if (hot_entry_ == stxlib::Optional<std::size_t>::of(entry)) states.insert(AnatomyState::hot);
-    if (current_entry(all) == stxlib::Optional<std::size_t>::of(entry)) states.insert(AnatomyState::selected);
+    if (hot_entry_ == stxlib::Optional<std::size_t>::of(entry)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (current_entry(all) == stxlib::Optional<std::size_t>::of(entry)) {
+        states.insert(AnatomyState::selected);
+    }
     if (palette_focused_ && focus_entry_ == stxlib::Optional<std::size_t>::of(entry) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -494,12 +548,16 @@ void RibbonColorPicker::set_hot_zone(Zone zone) {
 // The hot zone follows the pointer's moves (the move that enters the
 // picker sets it).
 void RibbonColorPicker::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input()) set_hot_zone(zone_at(arguments.location));
+    if (eligible_for_input()) {
+        set_hot_zone(zone_at(arguments.location));
+    }
     Control::on_mouse_move(arguments);
 }
 
 void RibbonColorPicker::on_mouse_leave() {
-    if (eligible_for_input()) set_hot_zone(Zone::none);
+    if (eligible_for_input()) {
+        set_hot_zone(Zone::none);
+    }
     Control::on_mouse_leave();
 }
 
@@ -540,7 +598,9 @@ void RibbonColorPicker::on_mouse_up(MouseEventArgs& arguments) {
 
 void RibbonColorPicker::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !enabled_to_use()) return;
+    if (arguments.handled || !enabled_to_use()) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     if (key == PhysicalKey::enter || key == PhysicalKey::space) {
         commit(value.read());
@@ -558,7 +618,9 @@ void RibbonColorPicker::on_focus_changed(bool focused) {
 }
 
 void RibbonColorPicker::palette_pointer(PointerEvent& event) {
-    if (!presentation_.is_shown() || !palette_overlay_) return;
+    if (!presentation_.is_shown() || !palette_overlay_) {
+        return;
+    }
     const ScaleFrame local_frame = (*palette_overlay_).window_frame();
     const Point local = frame_to_inner(local_frame, event.position);
     const std::vector<Cell> all = cells();
@@ -575,17 +637,23 @@ void RibbonColorPicker::palette_pointer(PointerEvent& event) {
         }
         return;
     }
-    if (event.button != PointerButton::primary) return;
+    if (event.button != PointerButton::primary) {
+        return;
+    }
     event.handled = hit.present();
     // A click is a release over an entry, as in a menu.
-    if (event.action == PointerAction::up && hit.present()) commit(all[(*hit.value())].color);
+    if (event.action == PointerAction::up && hit.present()) {
+        commit(all[(*hit.value())].color);
+    }
 }
 
 // Arrows move through the entries (Up and Down to the nearest entry in the
 // row above or below), Enter and Space commit, Home and End go to the first
 // and last; Escape reaches the layer, which closes the palette.
 void RibbonColorPicker::palette_key(KeyEvent& event) {
-    if (event.action != KeyAction::down || !presentation_.is_shown()) return;
+    if (event.action != KeyAction::down || !presentation_.is_shown()) {
+        return;
+    }
     // Automatic is always an entry, so `all` is never empty. The keyboard's
     // entry can lie past the end when the recent colours shrank while the
     // palette was open; it then counts as the last entry.
@@ -598,10 +666,18 @@ void RibbonColorPicker::palette_key(KeyEvent& event) {
         commit(all[current].color);
         return;
     }
-    if (key == PhysicalKey::right) next.set(std::min(current + 1U, all.size() - 1U));
-    if (key == PhysicalKey::left) next.set(current == 0U ? 0U : current - 1U);
-    if (key == PhysicalKey::home) next.set(0U);
-    if (key == PhysicalKey::end) next.set(all.size() - 1U);
+    if (key == PhysicalKey::right) {
+        next.set(std::min(current + 1U, all.size() - 1U));
+    }
+    if (key == PhysicalKey::left) {
+        next.set(current == 0U ? 0U : current - 1U);
+    }
+    if (key == PhysicalKey::home) {
+        next.set(0U);
+    }
+    if (key == PhysicalKey::end) {
+        next.set(all.size() - 1U);
+    }
     if (key == PhysicalKey::up || key == PhysicalKey::down) {
         const Rect from = all[current].bounds;
         const double centre = from.x + from.width * 0.5;
@@ -611,7 +687,9 @@ void RibbonColorPicker::palette_key(KeyEvent& event) {
         for (std::size_t entry = 0; entry < all.size(); ++entry) {
             const Rect bounds = all[entry].bounds;
             const bool beyond = key == PhysicalKey::down ? bounds.y > from.y + 0.5 : bounds.y < from.y - 0.5;
-            if (!beyond) continue;
+            if (!beyond) {
+                continue;
+            }
             const bool nearer_row = key == PhysicalKey::down ? bounds.y < best_row - 0.5 : bounds.y > best_row + 0.5;
             const double distance = std::fabs(bounds.x + bounds.width * 0.5 - centre);
             const bool same_row = std::fabs(bounds.y - best_row) <= 0.5;
@@ -634,7 +712,9 @@ void RibbonColorPicker::palette_key(KeyEvent& event) {
 bool RibbonColorPicker::open_palette(MenuOpenMode mode) {
     require_mutable();
     Window* const window = attached_window();
-    if (!presentation_.is_closed() || window == nullptr || !enabled_to_use()) return false;
+    if (!presentation_.is_closed() || window == nullptr || !enabled_to_use()) {
+        return false;
+    }
     const Control::Ptr self = shared_from_this();
     AnchoredOverlayPlacement placement;
     placement.horizontal_alignment = OverlayHorizontalAlignment::start;
@@ -682,7 +762,9 @@ bool RibbonColorPicker::open_palette(MenuOpenMode mode) {
         throw;
     }
     if (!is_alive() || !presentation_.settle_open()) {
-        if (started) static_cast<void>((*window).end_focus_scope(started));
+        if (started) {
+            static_cast<void>((*window).end_focus_scope(started));
+        }
         return false;
     }
     (*presentation_.open_state()).lease.scope = started;
@@ -706,7 +788,9 @@ FocusScopeId RibbonColorPicker::begin_palette_scope(Window& host, const Anchored
     if (face.present()) {
         (*layer_).clear_content();
         lifted = lift_.lift(*window, palette_overlay_, (*face.value()));
-        if (!lifted) (*layer_).set_content(palette_overlay_);
+        if (!lifted) {
+            (*layer_).set_content(palette_overlay_);
+        }
     }
     (*layer_).focusable = lifted;
     AnchoredOpening* const lifting = presentation_.opening_state();
@@ -725,14 +809,18 @@ FocusScopeId RibbonColorPicker::begin_palette_scope(Window& host, const Anchored
 bool RibbonColorPicker::agrees_with_itself() const noexcept {
     // Open, its overlay is in the window; closed, nothing is lifted.
     const AnchoredOpening* const open = presentation_.open_state();
-    if (open != nullptr) return (*open).lease.overlay.connected();
+    if (open != nullptr) {
+        return (*open).lease.overlay.connected();
+    }
     return !presentation_.is_closed() || !lift_.lifted();
 }
 
 // An opening whose lift or scope was refused: its record is dismantled
 // with nothing reported (no opening was reported either).
 void RibbonColorPicker::abandon_opening() noexcept {
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     AnchoredOpening& closing = *presentation_.closing_state();
     closing.popup_closed.disconnect();
     lift_.release();
@@ -746,7 +834,9 @@ void RibbonColorPicker::abandon_opening() noexcept {
 void RibbonColorPicker::close_palette() noexcept {
     // Closing from here on: a handler the steps run can neither close nor
     // open the palette again until it is closed.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     AnchoredOpening& closing = *presentation_.closing_state();
     closing.popup_closed.disconnect();
     lift_.release();
@@ -763,12 +853,16 @@ void RibbonColorPicker::close_palette() noexcept {
     presentation_.finish_closing();
     hot_entry_.reset();
     palette_focused_ = false;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     try {
         invalidate(Dirty::semantics);
         invalidate_states();
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         palette_open_changed_, false)) return;
+                                         palette_open_changed_, false)) {
+            return;
+        }
     } catch (...) {
     }
 }
@@ -779,7 +873,9 @@ void RibbonColorPicker::on_layer_dismissed(OverlayDismissReason) {
 
 void RibbonColorPicker::on_overlay_revoked() {
     // The window closed the overlay: the lease and scope are gone with it.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     (*presentation_.closing_state()).popup_closed.disconnect();
     lift_.release();
     presentation_.finish_closing();
@@ -791,7 +887,9 @@ void RibbonColorPicker::on_overlay_revoked() {
 }
 
 void RibbonColorPicker::on_popup_window_closed(const std::size_t slot) {
-    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) return;
+    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) {
+        return;
+    }
     close_palette();
 }
 
@@ -801,7 +899,9 @@ Control::Ptr RibbonColorPicker::palette_overlay() const noexcept {
 
 std::vector<RibbonColorPicker::PaletteEntry> RibbonColorPicker::realized_entries() const {
     std::vector<PaletteEntry> records;
-    if (!presentation_.is_shown()) return records;
+    if (!presentation_.is_shown()) {
+        return records;
+    }
     const std::vector<Cell> all = cells();
     const std::string prefix(stable_id().value());
     records.reserve(all.size());
@@ -831,7 +931,9 @@ SemanticDescriptor RibbonColorPicker::semantic_descriptor() const {
     descriptor.value = shown.present() ? color_name(*shown.value()) : std::string("Automatic");
     descriptor.description = accessible_description.read();
     descriptor.has_popup = true;
-    if (presentation_.is_shown()) descriptor.states |= SemanticState::expanded;
+    if (presentation_.is_shown()) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.actions = {SemanticAction::focus, SemanticAction::press, SemanticAction::show_menu,
                           SemanticAction::expand, SemanticAction::collapse};
     descriptor.exposed = true;
@@ -840,7 +942,9 @@ SemanticDescriptor RibbonColorPicker::semantic_descriptor() const {
 
 bool RibbonColorPicker::on_semantic_action(SemanticAction action, std::string_view) {
     if (action == SemanticAction::press) {
-        if (!enabled_to_use()) return false;
+        if (!enabled_to_use()) {
+            return false;
+        }
         commit(value.read());
         return true;
     }
@@ -859,7 +963,9 @@ bool RibbonColorPicker::on_semantic_action(SemanticAction action, std::string_vi
 
 std::vector<SemanticNode> RibbonColorPicker::palette_semantic_children() const {
     std::vector<SemanticNode> nodes;
-    if (!presentation_.is_shown() || !palette_overlay_) return nodes;
+    if (!presentation_.is_shown() || !palette_overlay_) {
+        return nodes;
+    }
     const std::vector<Cell> all = cells();
     const ScaleFrame local_frame = (*palette_overlay_).window_frame();
     const stxlib::Optional<std::size_t> current = current_entry(all);
@@ -869,14 +975,20 @@ std::vector<SemanticNode> RibbonColorPicker::palette_semantic_children() const {
         node.stable_id = prefix + ".entry." + std::to_string(entry);
         node.role = SemanticRole::button;
         node.name = all[entry].color.present() ? color_name(*all[entry].color.value()) : std::string("Automatic");
-        if (all[entry].kind == RibbonPaletteEntryKind::recent) node.description = "Recent color";
+        if (all[entry].kind == RibbonPaletteEntryKind::recent) {
+            node.description = "Recent color";
+        }
         node.position_in_set.set(entry + 1U);
         node.set_size.set(all.size());
         const Rect bounds = all[entry].bounds;
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible | SemanticState::enabled | SemanticState::focusable;
-        if (current == stxlib::Optional<std::size_t>::of(entry)) node.states |= SemanticState::selected;
-        if (palette_focused_ && focus_entry_ == stxlib::Optional<std::size_t>::of(entry)) node.states |= SemanticState::focused;
+        if (current == stxlib::Optional<std::size_t>::of(entry)) {
+            node.states |= SemanticState::selected;
+        }
+        if (palette_focused_ && focus_entry_ == stxlib::Optional<std::size_t>::of(entry)) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::press};
         nodes.push_back(std::move(node));
     }
@@ -884,11 +996,15 @@ std::vector<SemanticNode> RibbonColorPicker::palette_semantic_children() const {
 }
 
 bool RibbonColorPicker::palette_semantic_action(std::string_view id, SemanticAction action) {
-    if (action != SemanticAction::press || !presentation_.is_shown()) return false;
+    if (action != SemanticAction::press || !presentation_.is_shown()) {
+        return false;
+    }
     const std::vector<Cell> all = cells();
     const std::string prefix = std::string(stable_id().value()) + ".entry.";
     for (std::size_t entry = 0; entry < all.size(); ++entry) {
-        if (id != prefix + std::to_string(entry)) continue;
+        if (id != prefix + std::to_string(entry)) {
+            continue;
+        }
         commit(all[entry].color);
         return true;
     }
@@ -969,7 +1085,9 @@ const ControlAnatomy& RibbonColorPicker::anatomy() const noexcept {
 
 AnatomyStateSet RibbonColorPicker::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (presentation_.is_shown()) states.insert(AnatomyState::open);
+    if (presentation_.is_shown()) {
+        states.insert(AnatomyState::open);
+    }
     return states;
 }
 
@@ -1004,20 +1122,26 @@ bool RibbonColorPalette::picker_alive() const noexcept {
 }
 
 Size RibbonColorPalette::measure(Size available) {
-    if (!picker_alive()) return {};
+    if (!picker_alive()) {
+        return {};
+    }
     const Size size = (*picker_).palette_size();
     const Size result{std::min(size.width, available.width), std::min(size.height, available.height)};
     return result;
 }
 
 void RibbonColorPalette::on_paint(Painter& painter, Rect) {
-    if (picker_alive()) (*picker_).palette_paint(painter);
+    if (picker_alive()) {
+        (*picker_).palette_paint(painter);
+    }
 }
 
 // The palette's mouse and keys are the picker's (palette_pointer,
 // palette_key), before the events are raised.
 void RibbonColorPalette::forward_mouse(MouseEventArgs& arguments) {
-    if (!picker_alive()) return;
+    if (!picker_alive()) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     PointerEvent event = pointer_event_of(arguments);
     (*picker_).palette_pointer(event);
@@ -1066,7 +1190,9 @@ void RibbonColorPalette::on_key_up(KeyEventArgs& arguments) {
 
 // A key no subscriber handled.
 void RibbonColorPalette::forward_key(KeyEventArgs& arguments, KeyAction action) {
-    if (!picker_alive() || arguments.handled || arguments.released_by_deactivation) return;
+    if (!picker_alive() || arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     KeyEvent event = key_event_of(arguments, action);
     (*picker_).palette_key(event);
@@ -1074,7 +1200,9 @@ void RibbonColorPalette::forward_key(KeyEventArgs& arguments, KeyAction action) 
 }
 
 void RibbonColorPalette::on_focus_changed(bool focused) {
-    if (!picker_alive()) return;
+    if (!picker_alive()) {
+        return;
+    }
     (*picker_).palette_focused_ = focused;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1094,14 +1222,18 @@ SemanticDescriptor RibbonColorPalette::semantic_descriptor() const {
 }
 
 std::vector<SemanticNode> RibbonColorPalette::semantic_virtual_children() const {
-    if (!picker_alive()) return {};
+    if (!picker_alive()) {
+        return {};
+    }
     std::vector<SemanticNode> nodes = (*picker_).palette_semantic_children();
     return nodes;
 }
 
 bool RibbonColorPalette::on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                                   std::string_view) {
-    if (!picker_alive()) return false;
+    if (!picker_alive()) {
+        return false;
+    }
     const Control::Ptr lifetime = shared_from_this();
     const bool handled = (*picker_).palette_semantic_action(stable_id, action);
     return handled;

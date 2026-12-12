@@ -68,15 +68,25 @@ CursorKind cursor_for(std::uint8_t edges) noexcept {
     const bool right = has_edge(edges, edge_right);
     const bool top = has_edge(edges, edge_top);
     const bool bottom = has_edge(edges, edge_bottom);
-    if ((left && top) || (right && bottom)) return CursorKind::resize_diagonal_down;
-    if ((right && top) || (left && bottom)) return CursorKind::resize_diagonal_up;
-    if (left || right) return CursorKind::resize_horizontal;
-    if (top || bottom) return CursorKind::resize_vertical;
+    if ((left && top) || (right && bottom)) {
+        return CursorKind::resize_diagonal_down;
+    }
+    if ((right && top) || (left && bottom)) {
+        return CursorKind::resize_diagonal_up;
+    }
+    if (left || right) {
+        return CursorKind::resize_horizontal;
+    }
+    if (top || bottom) {
+        return CursorKind::resize_vertical;
+    }
     return CursorKind::arrow;
 }
 
 double clamped(double value, double low, double high) noexcept {
-    if (high < low) return low;
+    if (high < low) {
+        return low;
+    }
     const double result = std::min(std::max(value, low), high);
     return result;
 }
@@ -101,7 +111,9 @@ struct StackedFrame final {
 // Front first: the higher order, and on a tie the later in tree order.
 struct FrontFirst final {
     [[nodiscard]] bool operator()(const StackedFrame& left, const StackedFrame& right) const noexcept {
-        if (left.order != right.order) return left.order > right.order;
+        if (left.order != right.order) {
+            return left.order > right.order;
+        }
         const bool later = left.position > right.position;
         return later;
     }
@@ -112,7 +124,9 @@ struct FrontFirst final {
 // -- the public surface -------------------------------------------------------------
 
 bool DockSite::document_frames_shown() const noexcept {
-    if (workspace_ == nullptr || floating()) return false;
+    if (workspace_ == nullptr || floating()) {
+        return false;
+    }
     const bool frames =
         (*workspace_).layout().state().document_presentation == DockDocumentPresentation::frames;
     return frames;
@@ -120,13 +134,17 @@ bool DockSite::document_frames_shown() const noexcept {
 
 Control::Ptr DockSite::document_frame(const DockPanelId& document) const {
     const FrameSlot* const slot = frame_for(document);
-    if (slot == nullptr) return Control::Ptr{};
+    if (slot == nullptr) {
+        return Control::Ptr{};
+    }
     return (*slot).frame;
 }
 
 Rect DockSite::document_frame_bounds(const DockPanelId& document) const {
     const FrameSlot* const slot = frame_for(document);
-    if (slot == nullptr) return Rect{};
+    if (slot == nullptr) {
+        return Rect{};
+    }
     return (*slot).bounds;
 }
 
@@ -142,14 +160,18 @@ DockFrameMetrics DockSite::frame_metrics() const {
 
 DockSite::FrameSlot* DockSite::frame_for(const DockPanelId& panel) noexcept {
     for (FrameSlot& slot : frames_) {
-        if (slot.frame && slot.panel == panel) return &slot;
+        if (slot.frame && slot.panel == panel) {
+            return &slot;
+        }
     }
     return nullptr;
 }
 
 const DockSite::FrameSlot* DockSite::frame_for(const DockPanelId& panel) const noexcept {
     for (const FrameSlot& slot : frames_) {
-        if (slot.frame && slot.panel == panel) return &slot;
+        if (slot.frame && slot.panel == panel) {
+            return &slot;
+        }
     }
     return nullptr;
 }
@@ -157,8 +179,12 @@ const DockSite::FrameSlot* DockSite::frame_for(const DockPanelId& panel) const n
 std::size_t DockSite::frame_index_of(const Control& control) const {
     for (std::size_t index = 0; index < frames_.size(); ++index) {
         const Control::Ptr& frame = frames_[index].frame;
-        if (!frame) continue;
-        if ((*frame).runtime_id() == control.runtime_id() || (*frame).contains(control)) return index;
+        if (!frame) {
+            continue;
+        }
+        if ((*frame).runtime_id() == control.runtime_id() || (*frame).contains(control)) {
+            return index;
+        }
     }
     return frames_.size();
 }
@@ -196,9 +222,13 @@ void DockSite::realize_frames(std::size_t first_index) {
         next.back().state = frame != nullptr ? (*frame).state : DockFrameState::normal;
         next.back().order = frame != nullptr ? (*frame).order : 0U;
     }
-    for (FrameSlot& slot : frames_) remove_frame(slot);
+    for (FrameSlot& slot : frames_) {
+        remove_frame(slot);
+    }
     frames_ = std::move(next);
-    if (frame_gesture_.active && frame_for(frame_gesture_.panel) == nullptr) frame_gesture_ = FrameGesture{};
+    if (frame_gesture_.active && frame_for(frame_gesture_.panel) == nullptr) {
+        frame_gesture_ = FrameGesture{};
+    }
     std::vector<StackedFrame> stacking{};
     stacking.reserve(frames_.size());
     for (std::size_t position = 0; position < frames_.size(); ++position) {
@@ -213,13 +243,17 @@ void DockSite::realize_frames(std::size_t first_index) {
 }
 
 void DockSite::remove_frame(FrameSlot& slot) noexcept {
-    if (!slot.frame) return;
+    if (!slot.frame) {
+        return;
+    }
     DocumentFrame& frame = static_cast<DocumentFrame&>(*slot.frame);
     frame.release_site();
     try {
         static_cast<void>(frame.take_content());
         const Control::Ptr parent = frame.parent();
-        if (parent) static_cast<void>((*parent).remove_child(frame.runtime_id()));
+        if (parent) {
+            static_cast<void>((*parent).remove_child(frame.runtime_id()));
+        }
     } catch (...) {
     }
     slot.frame.reset();
@@ -227,7 +261,9 @@ void DockSite::remove_frame(FrameSlot& slot) noexcept {
 
 void DockSite::release_frames() noexcept {
     release_frame_buttons_on_strip();
-    for (FrameSlot& slot : frames_) remove_frame(slot);
+    for (FrameSlot& slot : frames_) {
+        remove_frame(slot);
+    }
     frames_.clear();
     frame_gesture_ = FrameGesture{};
     frame_hot_ = FrameButtonHit{};
@@ -238,20 +274,28 @@ void DockSite::release_frames() noexcept {
 // (kept inside the area; a frame being moved or resized at the gesture's),
 // its icon while minimized, the whole area while maximized.
 void DockSite::arrange_frames() {
-    if (frames_.empty() || workspace_ == nullptr) return;
+    if (frames_.empty() || workspace_ == nullptr) {
+        return;
+    }
     const DockFrameMetrics metrics = frame_metrics();
     const Size area{document_area_.width, document_area_.height};
     const Point origin{document_area_.x, document_area_.y};
     for (FrameSlot& slot : frames_) {
-        if (!slot.frame) continue;
+        if (!slot.frame) {
+            continue;
+        }
         const stxlib::Optional<DockFrameMemory> memory = (*workspace_).frame_memory(slot.panel);
         DockFrameMemory frame{};
-        if (memory.present()) frame = *memory.value();
+        if (memory.present()) {
+            frame = *memory.value();
+        }
         if (frame_gesture_.active && frame_gesture_.panel == slot.panel && frame.state == DockFrameState::normal) {
             frame.bounds = frame_gesture_.bounds;
         }
         Rect shown = dock_frame_shown_bounds(frame, area, metrics);
-        if (frame.state == DockFrameState::normal) shown = kept_inside(shown, area);
+        if (frame.state == DockFrameState::normal) {
+            shown = kept_inside(shown, area);
+        }
         slot.state = frame.state;
         slot.order = frame.order;
         slot.bounds = moved(shown, origin);
@@ -266,19 +310,29 @@ void DockSite::arrange_frames() {
 // Whether the site survived the panel's factory (DockSite::supply_content).
 bool DockSite::supply_frame_content(const DockPanelId& panel) {
     const FrameSlot* const slot = frame_for(panel);
-    if (workspace_ == nullptr || slot == nullptr || (*slot).state == DockFrameState::minimized) return true;
+    if (workspace_ == nullptr || slot == nullptr || (*slot).state == DockFrameState::minimized) {
+        return true;
+    }
     const Control::Ptr frame = (*slot).frame;
     Control::Ptr content = (*workspace_).panel_content(panel);
     if (!content) {
         const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
         content = (*workspace_).create_panel_content(panel);
-        if (!caller.survived()) return false;
-        if (!content) return true;
+        if (!caller.survived()) {
+            return false;
+        }
+        if (!content) {
+            return true;
+        }
         const FrameSlot* const after = frame_for(panel);
-        if (after == nullptr || (*after).frame != frame) return true;
+        if (after == nullptr || (*after).frame != frame) {
+            return true;
+        }
     }
     DocumentFrame& shown = static_cast<DocumentFrame&>(*frame);
-    if (shown.content() == content) return true;
+    if (shown.content() == content) {
+        return true;
+    }
     shown.show_content(content);
     return true;
 }
@@ -287,15 +341,23 @@ bool DockSite::supply_frame_content(const DockPanelId& panel) {
 // control that last had focus there, else its first focusable control.
 void DockSite::focus_frame(const DockPanelId& panel) {
     Window* const host = attached_window();
-    if (host == nullptr || workspace_ == nullptr) return;
+    if (host == nullptr || workspace_ == nullptr) {
+        return;
+    }
     raise_frame(panel, DockEditOrigin::program);
-    if (!supply_frame_content(panel)) return;
+    if (!supply_frame_content(panel)) {
+        return;
+    }
     const FrameSlot* const slot = frame_for(panel);
-    if (slot == nullptr || (*slot).state == DockFrameState::minimized) return;
+    if (slot == nullptr || (*slot).state == DockFrameState::minimized) {
+        return;
+    }
     const Control::Ptr frame = (*slot).frame;
     std::vector<Control::Ptr> remembered{};
     for (const RememberedFocus& entry : remembered_focus_) {
-        if (!(entry.panel == panel)) continue;
+        if (!(entry.panel == panel)) {
+            continue;
+        }
         Control::Ptr control = entry.control.lock();
         if (control) remembered.push_back(std::move(control));
     }
@@ -303,17 +365,25 @@ void DockSite::focus_frame(const DockPanelId& panel) {
         if (focus_candidate(*control) && (*frame).contains(*control) && (*host).request_focus(control)) return;
     }
     const Control::Ptr content = static_cast<DocumentFrame&>(*frame).content();
-    if (!content) return;
-    if (focus_candidate(*content) && (*host).request_focus(content)) return;
+    if (!content) {
+        return;
+    }
+    if (focus_candidate(*content) && (*host).request_focus(content)) {
+        return;
+    }
     const Control::Ptr inner = first_focusable(content);
-    if (inner) static_cast<void>((*host).request_focus(inner));
+    if (inner) {
+        static_cast<void>((*host).request_focus(inner));
+    }
 }
 
 // A select edit brings the frame to the front (its order rises above the
 // others'); nothing when it is in front alone already.
 void DockSite::raise_frame(const DockPanelId& panel, DockEditOrigin origin) {
     const FrameSlot* const slot = frame_for(panel);
-    if (workspace_ == nullptr || slot == nullptr) return;
+    if (workspace_ == nullptr || slot == nullptr) {
+        return;
+    }
     bool front = true;
     for (const FrameSlot& other : frames_) {
         if (!other.frame || other.panel == panel) continue;
@@ -331,26 +401,38 @@ void DockSite::raise_frame(const DockPanelId& panel, DockEditOrigin origin) {
 // and checked again across the handlers (as on_focus_moved does).
 bool DockSite::note_frame_focus(const Control::Ptr& focused) {
     const std::size_t index = frame_index_of(*focused);
-    if (index >= frames_.size()) return false;
+    if (index >= frames_.size()) {
+        return false;
+    }
     const DockPanelId panel = frames_[index].panel;
     const Control::Ptr frame = frames_[index].frame;
     const Control::Ptr retained = weak_from_this().lock();
     raise_frame(panel, DockEditOrigin::user);
-    if (workspace_ == nullptr || !is_alive()) return true;
+    if (workspace_ == nullptr || !is_alive()) {
+        return true;
+    }
     (*workspace_).note_active(panel, DockActivationCause::focus);
-    if (workspace_ == nullptr || !is_alive()) return true;
+    if (workspace_ == nullptr || !is_alive()) {
+        return true;
+    }
     const FrameSlot* const slot = frame_for(panel);
-    if (slot == nullptr || (*slot).frame != frame) return true;
+    if (slot == nullptr || (*slot).frame != frame) {
+        return true;
+    }
     const Control::Ptr content = static_cast<DocumentFrame&>(*frame).content();
     const bool in_content =
         content && ((*content).runtime_id() == (*focused).runtime_id() || (*content).contains(*focused));
-    if (in_content) remember_focus(panel, focused);
+    if (in_content) {
+        remember_focus(panel, focused);
+    }
     return true;
 }
 
 void DockSite::remember_focus(const DockPanelId& panel, const Control::Ptr& focused) {
     for (RememberedFocus& entry : remembered_focus_) {
-        if (!(entry.panel == panel)) continue;
+        if (!(entry.panel == panel)) {
+            continue;
+        }
         entry.control = focused;
         return;
     }
@@ -405,9 +487,15 @@ DockSite::FrameGeometry DockSite::frame_geometry(const FrameSlot& slot) const {
 DockSite::FramePart DockSite::frame_part_at(const FrameSlot& slot, Point local, std::uint8_t& edges) const {
     edges = 0U;
     const FrameGeometry placed = frame_geometry(slot);
-    if (placed.close.contains(local)) return FramePart::close;
-    if (placed.maximize.contains(local)) return FramePart::maximize;
-    if (placed.minimize.contains(local)) return FramePart::minimize;
+    if (placed.close.contains(local)) {
+        return FramePart::close;
+    }
+    if (placed.maximize.contains(local)) {
+        return FramePart::maximize;
+    }
+    if (placed.minimize.contains(local)) {
+        return FramePart::minimize;
+    }
     if (placed.border > 0.0) {
         const double grab = placed.border;
         if (local.x < grab) edges = static_cast<std::uint8_t>(edges | edge_left);
@@ -421,7 +509,9 @@ DockSite::FramePart DockSite::frame_part_at(const FrameSlot& slot, Point local, 
 }
 
 bool DockSite::frame_current(const FrameSlot& slot) const {
-    if (workspace_ == nullptr) return false;
+    if (workspace_ == nullptr) {
+        return false;
+    }
     const stxlib::Optional<DockPanelId> active = (*workspace_).area_active_document();
     const bool current = active.present() && *active.value() == slot.panel;
     return current;
@@ -429,11 +519,19 @@ bool DockSite::frame_current(const FrameSlot& slot) const {
 
 AnatomyStateSet DockSite::frame_button_states(const FrameSlot& slot, FramePart part) const {
     AnatomyStateSet states{};
-    if (frame_hot_.part == part && frame_hot_.panel == slot.panel) states.insert(AnatomyState::hot);
-    if (frame_pressed_.part == part && frame_pressed_.panel == slot.panel) states.insert(AnatomyState::pressed);
+    if (frame_hot_.part == part && frame_hot_.panel == slot.panel) {
+        states.insert(AnatomyState::hot);
+    }
+    if (frame_pressed_.part == part && frame_pressed_.panel == slot.panel) {
+        states.insert(AnatomyState::pressed);
+    }
     bool available = effectively_enabled();
-    if (part == FramePart::close) available = available && tab_closable(slot.panel);
-    if (!available) states.insert(AnatomyState::disabled);
+    if (part == FramePart::close) {
+        available = available && tab_closable(slot.panel);
+    }
+    if (!available) {
+        states.insert(AnatomyState::disabled);
+    }
     return states;
 }
 
@@ -442,7 +540,9 @@ AnatomyStateSet DockSite::frame_button_states(const FrameSlot& slot, FramePart p
 // maximized) and close.
 void DockSite::paint_frame(Painter& painter, const Control& frame, const DockPanelId& panel) const {
     const FrameSlot* const slot = frame_for(panel);
-    if (slot == nullptr || workspace_ == nullptr) return;
+    if (slot == nullptr || workspace_ == nullptr) {
+        return;
+    }
     const FrameGeometry placed = frame_geometry(*slot);
     const std::string title = (*workspace_).panel_title(panel);
     const bool current = frame_current(*slot);
@@ -453,12 +553,18 @@ void DockSite::paint_frame(Painter& painter, const Control& frame, const DockPan
     chrome.label = placed.label;
     chrome.title = title;
     chrome.font = caption_font();
-    if (current) chrome.caption_states.insert(AnatomyState::current);
-    if (!effectively_enabled()) chrome.caption_states.insert(AnatomyState::disabled);
+    if (current) {
+        chrome.caption_states.insert(AnatomyState::current);
+    }
+    if (!effectively_enabled()) {
+        chrome.caption_states.insert(AnatomyState::disabled);
+    }
     chrome.accent = current;
     chrome.accent_height = frame_accent_height * effective_text_scale();
     frame_chrome::paint_frame_chrome(painter, frame, chrome);
-    if (placed.caption.empty()) return;
+    if (placed.caption.empty()) {
+        return;
+    }
     const frame_chrome::FrameButtonGlyph first = (*slot).state == DockFrameState::minimized
                                                      ? frame_chrome::FrameButtonGlyph::restore
                                                      : frame_chrome::FrameButtonGlyph::minimize;
@@ -483,7 +589,9 @@ void DockSite::paint_frame(Painter& painter, const Control& frame, const DockPan
 // maximizes or restores; a press on the caption or border of a normal frame
 // moves or resizes it until the release, which commits one user edit.
 void DockSite::frame_mouse(const DockPanelId& panel, MouseEventArgs& arguments) {
-    if (workspace_ == nullptr) return;
+    if (workspace_ == nullptr) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     if (frame_gesture_.active) {
         if (arguments.action == PointerAction::move) {
@@ -498,7 +606,9 @@ void DockSite::frame_mouse(const DockPanelId& panel, MouseEventArgs& arguments) 
         }
     }
     const FrameSlot* const slot = frame_for(panel);
-    if (slot == nullptr) return;
+    if (slot == nullptr) {
+        return;
+    }
     std::uint8_t edges = 0U;
     const FramePart part = frame_part_at(*slot, arguments.location, edges);
     const bool button = part == FramePart::minimize || part == FramePart::maximize || part == FramePart::close;
@@ -516,21 +626,31 @@ void DockSite::frame_mouse(const DockPanelId& panel, MouseEventArgs& arguments) 
         }
         return;
     }
-    if (arguments.button != PointerButton::primary) return;
+    if (arguments.button != PointerButton::primary) {
+        return;
+    }
     if (arguments.action == PointerAction::up) {
         const FrameButtonHit pressed = frame_pressed_;
         frame_pressed_ = FrameButtonHit{};
-        if (pressed.part == FramePart::none) return;
+        if (pressed.part == FramePart::none) {
+            return;
+        }
         invalidate_frame(pressed.panel);
         arguments.handled = true;
-        if (!(pressed.panel == panel) || pressed.part != part) return;
+        if (!(pressed.panel == panel) || pressed.part != part) {
+            return;
+        }
         static_cast<void>(run_frame_button(panel, part));
         return;
     }
-    if (arguments.action != PointerAction::down || part == FramePart::none) return;
+    if (arguments.action != PointerAction::down || part == FramePart::none) {
+        return;
+    }
     arguments.handled = true;
     if (button) {
-        if (frame_button_states(*slot, part).contains(AnatomyState::disabled)) return;
+        if (frame_button_states(*slot, part).contains(AnatomyState::disabled)) {
+            return;
+        }
         frame_pressed_.panel = panel;
         frame_pressed_.part = part;
         invalidate_frame(panel);
@@ -542,16 +662,22 @@ void DockSite::frame_mouse(const DockPanelId& panel, MouseEventArgs& arguments) 
         static_cast<void>(run_frame_button(panel, toggle));
         return;
     }
-    if ((*slot).state != DockFrameState::normal) return;
+    if ((*slot).state != DockFrameState::normal) {
+        return;
+    }
     begin_frame_gesture(panel, part == FramePart::border ? edges : std::uint8_t{0U}, arguments.window_position);
 }
 
 void DockSite::frame_mouse_left(const DockPanelId& panel) {
-    if (frame_hot_.panel == panel) set_frame_hot(FrameButtonHit{});
+    if (frame_hot_.panel == panel) {
+        set_frame_hot(FrameButtonHit{});
+    }
 }
 
 void DockSite::set_frame_hot(const FrameButtonHit& hit) {
-    if (frame_hot_.part == hit.part && frame_hot_.panel == hit.panel) return;
+    if (frame_hot_.part == hit.part && frame_hot_.panel == hit.panel) {
+        return;
+    }
     const DockPanelId previous = frame_hot_.panel;
     frame_hot_ = hit;
     invalidate_frame(previous);
@@ -560,12 +686,16 @@ void DockSite::set_frame_hot(const FrameButtonHit& hit) {
 
 void DockSite::invalidate_frame(const DockPanelId& panel) {
     const FrameSlot* const slot = frame_for(panel);
-    if (slot != nullptr) (*(*slot).frame).invalidate(Dirty::paint | Dirty::semantics);
+    if (slot != nullptr) {
+        (*(*slot).frame).invalidate(Dirty::paint | Dirty::semantics);
+    }
 }
 
 void DockSite::begin_frame_gesture(const DockPanelId& panel, std::uint8_t edges, Point window_point) {
     const FrameSlot* const slot = frame_for(panel);
-    if (slot == nullptr) return;
+    if (slot == nullptr) {
+        return;
+    }
     FrameGesture gesture{};
     gesture.active = true;
     gesture.panel = panel;
@@ -580,7 +710,9 @@ void DockSite::begin_frame_gesture(const DockPanelId& panel, std::uint8_t edges,
 // moved by a border drag (no smaller than the smallest frame), and kept
 // inside the area either way.
 void DockSite::continue_frame_gesture(Point window_point) {
-    if (!frame_gesture_.active) return;
+    if (!frame_gesture_.active) {
+        return;
+    }
     const double scale = effective_text_scale();
     const double dx = window_point.x - frame_gesture_.press.x;
     const double dy = window_point.y - frame_gesture_.press.y;
@@ -598,26 +730,36 @@ void DockSite::continue_frame_gesture(Point window_point) {
             next.x = left;
             next.width = start.right() - left;
         }
-        if (has_edge(edges, edge_right)) next.width = std::max(minimum_width, start.width + dx);
+        if (has_edge(edges, edge_right)) {
+            next.width = std::max(minimum_width, start.width + dx);
+        }
         if (has_edge(edges, edge_top)) {
             const double top = std::min(start.y + dy, start.bottom() - minimum_height);
             next.y = top;
             next.height = start.bottom() - top;
         }
-        if (has_edge(edges, edge_bottom)) next.height = std::max(minimum_height, start.height + dy);
+        if (has_edge(edges, edge_bottom)) {
+            next.height = std::max(minimum_height, start.height + dy);
+        }
     }
     next = kept_inside(next, Size{document_area_.width, document_area_.height});
-    if (next == frame_gesture_.bounds) return;
+    if (next == frame_gesture_.bounds) {
+        return;
+    }
     frame_gesture_.bounds = next;
     invalidate(Dirty::arrange | Dirty::paint);
 }
 
 void DockSite::end_frame_gesture(bool cancelled) {
-    if (!frame_gesture_.active) return;
+    if (!frame_gesture_.active) {
+        return;
+    }
     FrameGesture gesture = std::move(frame_gesture_);
     frame_gesture_ = FrameGesture{};
     invalidate(Dirty::arrange | Dirty::paint);
-    if (cancelled || gesture.bounds == gesture.start || workspace_ == nullptr) return;
+    if (cancelled || gesture.bounds == gesture.start || workspace_ == nullptr) {
+        return;
+    }
     static_cast<void>((*workspace_).set_frame_bounds(gesture.panel, gesture.bounds, DockEditOrigin::user));
 }
 
@@ -625,12 +767,18 @@ void DockSite::end_frame_gesture(bool cancelled) {
 // is not minimized; restoring a minimized one activates it (maximizing
 // activates through the workspace), as WinForms' MDI does.
 bool DockSite::run_frame_button(const DockPanelId& panel, FramePart part) {
-    if (workspace_ == nullptr) return false;
+    if (workspace_ == nullptr) {
+        return false;
+    }
     const FrameSlot* const slot = frame_for(panel);
-    if (slot == nullptr) return false;
+    if (slot == nullptr) {
+        return false;
+    }
     const DockPanelId document = panel;
     if (part == FramePart::close) {
-        if (!tab_closable(document)) return false;
+        if (!tab_closable(document)) {
+            return false;
+        }
         const DockCloseOutcome outcome = (*workspace_).request_close(document);
         const bool ran = outcome != DockCloseOutcome::refused && outcome != DockCloseOutcome::busy;
         return ran;
@@ -647,7 +795,9 @@ bool DockSite::run_frame_button(const DockPanelId& panel, FramePart part) {
     const stxlib::Optional<DockPanelId> active = (*workspace_).area_active_document();
     const bool was_active = active.present() && *active.value() == document;
     const DockTransactionResult result = (*workspace_).set_frame_state(document, next, DockEditOrigin::user);
-    if (!result.applied || workspace_ == nullptr) return result.applied;
+    if (!result.applied || workspace_ == nullptr) {
+        return result.applied;
+    }
     if (next == DockFrameState::normal && state == DockFrameState::minimized) {
         static_cast<void>((*workspace_).activate_panel(document, DockActivationCause::pointer));
     } else if (next == DockFrameState::minimized && was_active) {
@@ -656,7 +806,9 @@ bool DockSite::run_frame_button(const DockPanelId& panel, FramePart part) {
         for (const FrameSlot& other : frames_) candidates.push_back(other.panel);
         for (const DockPanelId& candidate : candidates) {
             const FrameSlot* const other = frame_for(candidate);
-            if (other == nullptr || candidate == document || (*other).state == DockFrameState::minimized) continue;
+            if (other == nullptr || candidate == document || (*other).state == DockFrameState::minimized) {
+                continue;
+            }
             static_cast<void>((*workspace_).activate_panel(candidate, DockActivationCause::pointer));
             break;
         }
@@ -675,21 +827,31 @@ void DockSite::sync_frame_buttons_on_strip() {
     if (document_frames_shown()) {
         bool maximized = false;
         for (const FrameSlot& slot : frames_) {
-            if (slot.frame && slot.state == DockFrameState::maximized) maximized = true;
+            if (slot.frame && slot.state == DockFrameState::maximized) {
+                maximized = true;
+            }
         }
         Window* const host = attached_window();
-        if (maximized && host != nullptr) wanted = std::dynamic_pointer_cast<MenuStrip>((*host).main_menu_strip());
+        if (maximized && host != nullptr) {
+            wanted = std::dynamic_pointer_cast<MenuStrip>((*host).main_menu_strip());
+        }
     }
     const Control::Ptr held = frame_strip_.lock();
-    if (wanted && held == wanted) return;
+    if (wanted && held == wanted) {
+        return;
+    }
     release_frame_buttons_on_strip();
-    if (!wanted) return;
+    if (!wanted) {
+        return;
+    }
     (*wanted).set_document_frame_buttons(true);
     frame_strip_token_ = (*wanted).frame_button_pressed().subscribe(
         *this, Delegate<MenuStripFrameButton>::bind<DockSite, &DockSite::on_strip_frame_button>(*this));
     frame_strip_ = wanted;
     for (const FrameSlot& slot : frames_) {
-        if (slot.frame) (*slot.frame).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+        if (slot.frame) {
+            (*slot.frame).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+        }
     }
 }
 
@@ -697,11 +859,15 @@ void DockSite::release_frame_buttons_on_strip() noexcept {
     frame_strip_token_.disconnect();
     const Control::Ptr held = frame_strip_.lock();
     frame_strip_.reset();
-    if (!held) return;
+    if (!held) {
+        return;
+    }
     try {
         (*std::static_pointer_cast<MenuStrip>(held)).set_document_frame_buttons(false);
         for (const FrameSlot& slot : frames_) {
-            if (slot.frame) (*slot.frame).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+            if (slot.frame) {
+                (*slot.frame).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+            }
         }
     } catch (...) {
     }
@@ -711,11 +877,15 @@ void DockSite::on_strip_frame_button(MenuStripFrameButton button) {
     DockPanelId maximized{};
     bool found = false;
     for (const FrameSlot& slot : frames_) {
-        if (!slot.frame || slot.state != DockFrameState::maximized) continue;
+        if (!slot.frame || slot.state != DockFrameState::maximized) {
+            continue;
+        }
         maximized = slot.panel;
         found = true;
     }
-    if (!found) return;
+    if (!found) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     switch (button) {
     case MenuStripFrameButton::minimize:
@@ -736,32 +906,48 @@ void DockSite::on_strip_frame_button(MenuStripFrameButton button) {
 // -- the window's document area --------------------------------------------------------
 
 void DockSite::bind_document_area() {
-    if (workspace_ == nullptr || floating() || (*workspace_).site() != this) return;
+    if (workspace_ == nullptr || floating() || (*workspace_).site() != this) {
+        return;
+    }
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     (*host).bind_document_area((*workspace_).document_area());
 }
 
 void DockSite::unbind_document_area() noexcept {
-    if (workspace_ == nullptr || floating() || (*workspace_).site() != this) return;
+    if (workspace_ == nullptr || floating() || (*workspace_).site() != this) {
+        return;
+    }
     WindowDocumentArea& area = (*workspace_).document_area();
     Window* const bound = area.bound_window();
-    if (bound != nullptr) (*bound).unbind_document_area(area);
+    if (bound != nullptr) {
+        (*bound).unbind_document_area(area);
+    }
 }
 
 // -- DocumentFrame ----------------------------------------------------------------------
 
 void DockSite::DocumentFrame::show_content(const Control::Ptr& content) {
     const Control::Ptr previous = content_.lock();
-    if (previous == content) return;
-    if (previous) static_cast<void>(remove_child((*previous).runtime_id()));
+    if (previous == content) {
+        return;
+    }
+    if (previous) {
+        static_cast<void>(remove_child((*previous).runtime_id()));
+    }
     content_.reset();
-    if (!content) return;
+    if (!content) {
+        return;
+    }
     const Control::Ptr parent = (*content).parent();
     if (parent && (*parent).runtime_id() != runtime_id()) {
         static_cast<void>((*parent).remove_child((*content).runtime_id()));
     }
-    if (!(*content).parent()) add_child(content);
+    if (!(*content).parent()) {
+        add_child(content);
+    }
     content_ = content;
     invalidate(Dirty::arrange | Dirty::paint);
 }
@@ -769,7 +955,9 @@ void DockSite::DocumentFrame::show_content(const Control::Ptr& content) {
 Control::Ptr DockSite::DocumentFrame::take_content() noexcept {
     const Control::Ptr content = content_.lock();
     content_.reset();
-    if (!content) return Control::Ptr{};
+    if (!content) {
+        return Control::Ptr{};
+    }
     try {
         Control::Ptr taken = remove_child((*content).runtime_id());
         return taken;
@@ -783,7 +971,9 @@ Control::Ptr DockSite::DocumentFrame::take_content() noexcept {
 void DockSite::DocumentFrame::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr content = content_.lock();
-    if (!content) return;
+    if (!content) {
+        return;
+    }
     const FrameSlot* const slot = site_ != nullptr ? (*site_).frame_for(panel_) : nullptr;
     if (slot == nullptr || (*slot).state == DockFrameState::minimized) {
         set_child_layout_collapsed(content, true);
@@ -797,7 +987,9 @@ void DockSite::DocumentFrame::arrange(Rect final_bounds) {
 SemanticDescriptor DockSite::DocumentFrame::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::pane;
-    if (site_ != nullptr && (*site_).workspace_ != nullptr) descriptor.name = (*(*site_).workspace_).panel_title(panel_);
+    if (site_ != nullptr && (*site_).workspace_ != nullptr) {
+        descriptor.name = (*(*site_).workspace_).panel_title(panel_);
+    }
     descriptor.exposed = true;
     descriptor.include_descendants = true;
     return descriptor;
@@ -812,11 +1004,17 @@ std::string DockSite::DocumentFrame::button_identity(std::string_view button) co
 // minimized), maximize (Restore while maximized) and close.
 std::vector<SemanticNode> DockSite::DocumentFrame::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes{};
-    if (site_ == nullptr) return nodes;
+    if (site_ == nullptr) {
+        return nodes;
+    }
     const FrameSlot* const slot = (*site_).frame_for(panel_);
-    if (slot == nullptr) return nodes;
+    if (slot == nullptr) {
+        return nodes;
+    }
     const FrameGeometry placed = (*site_).frame_geometry(*slot);
-    if (placed.caption.empty()) return nodes;
+    if (placed.caption.empty()) {
+        return nodes;
+    }
     const Rect absolute = absolute_bounds();
     const std::array<FramePart, 3> parts{FramePart::minimize, FramePart::maximize, FramePart::close};
     const std::array<Rect, 3> bounds{placed.minimize, placed.maximize, placed.close};
@@ -848,9 +1046,15 @@ bool DockSite::DocumentFrame::on_semantic_child_action(std::string_view stable_i
     if (site_ != nullptr && action == SemanticAction::press) {
         const Control::Ptr keep = shared_from_this();
         const DockPanelId panel = panel_;
-        if (stable_id == button_identity("minimize")) return (*site_).run_frame_button(panel, FramePart::minimize);
-        if (stable_id == button_identity("maximize")) return (*site_).run_frame_button(panel, FramePart::maximize);
-        if (stable_id == button_identity("close")) return (*site_).run_frame_button(panel, FramePart::close);
+        if (stable_id == button_identity("minimize")) {
+            return (*site_).run_frame_button(panel, FramePart::minimize);
+        }
+        if (stable_id == button_identity("maximize")) {
+            return (*site_).run_frame_button(panel, FramePart::maximize);
+        }
+        if (stable_id == button_identity("close")) {
+            return (*site_).run_frame_button(panel, FramePart::close);
+        }
     }
     const bool handled = Control::on_semantic_child_action(stable_id, action, value);
     return handled;
@@ -859,26 +1063,34 @@ bool DockSite::DocumentFrame::on_semantic_child_action(std::string_view stable_i
 void DockSite::DocumentFrame::on_mouse_down(MouseEventArgs& arguments) {
     const Control::Ptr keep = shared_from_this();
     const DockPanelId panel = panel_;
-    if (site_ != nullptr) (*site_).frame_mouse(panel, arguments);
+    if (site_ != nullptr) {
+        (*site_).frame_mouse(panel, arguments);
+    }
     Control::on_mouse_down(arguments);
 }
 
 void DockSite::DocumentFrame::on_mouse_up(MouseEventArgs& arguments) {
     const Control::Ptr keep = shared_from_this();
     const DockPanelId panel = panel_;
-    if (site_ != nullptr) (*site_).frame_mouse(panel, arguments);
+    if (site_ != nullptr) {
+        (*site_).frame_mouse(panel, arguments);
+    }
     Control::on_mouse_up(arguments);
 }
 
 void DockSite::DocumentFrame::on_mouse_move(MouseEventArgs& arguments) {
     const Control::Ptr keep = shared_from_this();
     const DockPanelId panel = panel_;
-    if (site_ != nullptr) (*site_).frame_mouse(panel, arguments);
+    if (site_ != nullptr) {
+        (*site_).frame_mouse(panel, arguments);
+    }
     Control::on_mouse_move(arguments);
 }
 
 void DockSite::DocumentFrame::on_mouse_leave() {
-    if (site_ != nullptr) (*site_).frame_mouse_left(panel_);
+    if (site_ != nullptr) {
+        (*site_).frame_mouse_left(panel_);
+    }
     Control::on_mouse_leave();
 }
 

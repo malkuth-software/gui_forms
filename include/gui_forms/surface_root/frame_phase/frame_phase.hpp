@@ -44,7 +44,9 @@ class GUI_FORMS_API FramePhaseStack final {
 public:
     [[nodiscard]] bool within(const FramePhase phase) const noexcept {
         for (std::size_t index = 0; index < depth_; ++index) {
-            if (phases_[index] == phase) return true;
+            if (phases_[index] == phase) {
+                return true;
+            }
         }
         return false;
     }
@@ -52,7 +54,9 @@ public:
     [[nodiscard]] bool idle() const noexcept { return depth_ == 0U; }
     // The innermost phase, when one is held (a fail-fast message names it).
     [[nodiscard]] bool innermost(FramePhase& phase) const noexcept {
-        if (depth_ == 0U) return false;
+        if (depth_ == 0U) {
+            return false;
+        }
         phase = phases_[depth_ - 1U];
         return true;
     }
@@ -116,7 +120,9 @@ public:
     // Leaves the phase now (a flush ends its layout before the work that
     // follows it); the destructor then does nothing.
     void end() noexcept {
-        if (stack_ == nullptr) return;
+        if (stack_ == nullptr) {
+            return;
+        }
         (*stack_).leave(phase_);
         stack_ = nullptr;
     }
@@ -173,8 +179,12 @@ enum class PaintPhase : std::uint8_t {
 
 // The phase once presenting ends: the pass or capture goes on.
 [[nodiscard]] constexpr PaintPhase paint_phase_unpresented(const PaintPhase phase) noexcept {
-    if (phase == PaintPhase::painting_presenting) return PaintPhase::painting;
-    if (phase == PaintPhase::capturing_presenting) return PaintPhase::capturing;
+    if (phase == PaintPhase::painting_presenting) {
+        return PaintPhase::painting;
+    }
+    if (phase == PaintPhase::capturing_presenting) {
+        return PaintPhase::capturing;
+    }
     return phase;
 }
 

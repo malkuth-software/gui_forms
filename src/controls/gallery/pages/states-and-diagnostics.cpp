@@ -80,7 +80,9 @@ private:
 
 void PostedStep::operator()() const {
     const std::shared_ptr<StatesPage> page = page_.lock();
-    if (page) (*page).run_step(step_);
+    if (page) {
+        (*page).run_step(step_);
+    }
 }
 
 StatesPage::StatesPage(const std::shared_ptr<Surface>& body,
@@ -141,7 +143,9 @@ void StatesPage::build_dispatcher() {
 
 DispatcherSnapshot StatesPage::dispatcher_snapshot() const {
     Window* const window = (*status_).attached_window();
-    if (window == nullptr) return {};
+    if (window == nullptr) {
+        return {};
+    }
     return (*window).dispatcher_snapshot();
 }
 

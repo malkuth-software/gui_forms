@@ -28,8 +28,12 @@ namespace {
     while (next < pending.size()) {
         const Control::Ptr current = pending[next];
         next = next + 1U;
-        if ((*current).stable_id().value() == stable_id) return current;
-        for (const Control::Ptr& child : (*current).children()) pending.push_back(child);
+        if ((*current).stable_id().value() == stable_id) {
+            return current;
+        }
+        for (const Control::Ptr& child : (*current).children()) {
+            pending.push_back(child);
+        }
     }
     return Control::Ptr();
 }
@@ -49,12 +53,18 @@ struct ControlSnapshot final {
 
 [[nodiscard]] ControlSnapshot snapshot_of(const Control& into) {
     ControlSnapshot taken{};
-    for (const Control::Ptr& child : into.children()) taken.children.push_back(child);
+    for (const Control::Ptr& child : into.children()) {
+        taken.children.push_back(child);
+    }
     for (const PropertyDescriptor& descriptor : into.property_descriptors()) {
-        if (!descriptor.writable) continue;
+        if (!descriptor.writable) {
+            continue;
+        }
         PropertySnapshot property{};
         property.name = descriptor.name;
-        if (into.should_serialize_property(descriptor.name)) property.local = into.property_value(descriptor.name);
+        if (into.should_serialize_property(descriptor.name)) {
+            property.local = into.property_value(descriptor.name);
+        }
         taken.properties.push_back(std::move(property));
     }
     return taken;
@@ -65,7 +75,9 @@ struct ControlSnapshot final {
 [[nodiscard]] bool restore(Control& into, const ControlSnapshot& snapshot) noexcept {
     try {
         into.clear_children();
-        for (const Control::Ptr& child : snapshot.children) into.add_child(child);
+        for (const Control::Ptr& child : snapshot.children) {
+            into.add_child(child);
+        }
         for (const PropertySnapshot& property : snapshot.properties) {
             if (property.local) {
                 into.set_property_value(property.name, *property.local);
@@ -95,9 +107,13 @@ void transplant(Control& into, Control& from, bool& restored) {
             into.add_child(std::move(taken));
         }
         for (const PropertyDescriptor& descriptor : from.property_descriptors()) {
-            if (!descriptor.writable || !from.should_serialize_property(descriptor.name)) continue;
+            if (!descriptor.writable || !from.should_serialize_property(descriptor.name)) {
+                continue;
+            }
             const std::optional<BindingValue> value = from.property_value(descriptor.name);
-            if (value) into.set_property_value(descriptor.name, *value);
+            if (value) {
+                into.set_property_value(descriptor.name, *value);
+            }
         }
     } catch (...) {
         restored = restore(into, before);
@@ -145,8 +161,12 @@ void FormExportRegistry::prune() noexcept {
         // ABI handle) must not load a candidate against members the program
         // may already have destroyed (state hunt S2).
         const Control::Ptr held = records_[index].root.lock();
-        if (held == nullptr || !(*held).is_alive()) continue;
-        if (kept != index) records_[kept] = std::move(records_[index]);
+        if (held == nullptr || !(*held).is_alive()) {
+            continue;
+        }
+        if (kept != index) {
+            records_[kept] = std::move(records_[index]);
+        }
         kept = kept + 1U;
     }
     shrink_to(records_, kept, "form_export.prune");
@@ -156,14 +176,18 @@ FormExportRegistry::Record* FormExportRegistry::find(const Control& root) {
     prune();
     for (Record& record : records_) {
         const Control::Ptr held = record.root.lock();
-        if (held.get() == &root) return &record;
+        if (held.get() == &root) {
+            return &record;
+        }
     }
     return nullptr;
 }
 
 bool FormExportRegistry::add(const Control::Ptr& root, std::string file, std::string document,
                              const FormSources& sources) {
-    if (root == nullptr) return false;
+    if (root == nullptr) {
+        return false;
+    }
     Record made{};
     made.root = root;
     made.file = std::move(file);
@@ -175,7 +199,9 @@ bool FormExportRegistry::add(const Control::Ptr& root, std::string file, std::st
         *existing = std::move(made);
         return true;
     }
-    if (records_.size() >= maximum_exported_windows) return false;
+    if (records_.size() >= maximum_exported_windows) {
+        return false;
+    }
     records_.push_back(std::move(made));
     return true;
 }
@@ -183,7 +209,9 @@ bool FormExportRegistry::add(const Control::Ptr& root, std::string file, std::st
 void FormExportRegistry::forget(const Control& root) noexcept {
     for (Record& record : records_) {
         const Control::Ptr held = record.root.lock();
-        if (held.get() == &root) record.root.reset();
+        if (held.get() == &root) {
+            record.root.reset();
+        }
     }
     prune();
 }
@@ -200,13 +228,17 @@ bool FormExportRegistry::replaced(const Control& root) {
 
 FormExportState FormExportRegistry::state(const Control& root) {
     const Record* const record = find(root);
-    if (record == nullptr) return FormExportState::registered;
+    if (record == nullptr) {
+        return FormExportState::registered;
+    }
     return (*record).state;
 }
 
 FormExportOutcome FormExportRegistry::export_document(const Control& root, std::string& document) {
     const Record* const record = find(root);
-    if (record == nullptr) return FormExportOutcome::not_registered;
+    if (record == nullptr) {
+        return FormExportOutcome::not_registered;
+    }
     document = (*record).current_document;
     return FormExportOutcome::done;
 }
@@ -215,7 +247,9 @@ FormExportOutcome FormExportRegistry::validate(const Control& root, const FormSc
                                                std::string_view candidate,
                                                theme_language::ThemeDiagnosticList& diagnostics) {
     const Record* const record = find(root);
-    if (record == nullptr) return FormExportOutcome::not_registered;
+    if (record == nullptr) {
+        return FormExportOutcome::not_registered;
+    }
     theme_language::ThemeSource source{};
     source.file = file;
     source.text = candidate;
@@ -226,8 +260,12 @@ FormExportOutcome FormExportRegistry::validate(const Control& root, const FormSc
     }
     bool sourced = true;
     for (const FormProperty& property : model.properties) {
-        if (!property.binding) continue;
-        if ((*(*record).sources).find((*property.binding).source) != nullptr) continue;
+        if (!property.binding) {
+            continue;
+        }
+        if ((*(*record).sources).find((*property.binding).source) != nullptr) {
+            continue;
+        }
         report(diagnostics, file,
                "`" + (*property.binding).source + "` is not a source the program exposes to this window");
         sourced = false;
@@ -240,14 +278,20 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
                                             theme_language::ThemeDiagnosticList& diagnostics) {
     // validate first: it prunes, so a record found before it could move.
     const FormExportOutcome checked = validate(root, schema, file, candidate, diagnostics);
-    if (checked != FormExportOutcome::done) return checked;
+    if (checked != FormExportOutcome::done) {
+        return checked;
+    }
     Record* const record = find(root);
-    if (record == nullptr) return FormExportOutcome::not_registered;
+    if (record == nullptr) {
+        return FormExportOutcome::not_registered;
+    }
     const Control::Ptr window_root = (*record).root.lock();
     Control::Ptr into = window_root;
     if (!target.empty()) {
         into = find_by_stable_id(window_root, target);
-        if (into == nullptr) return FormExportOutcome::target_not_found;
+        if (into == nullptr) {
+            return FormExportOutcome::target_not_found;
+        }
     }
     theme_language::ThemeSource source{};
     source.file = file;
@@ -278,7 +322,9 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
         // A handler run by the window may have ended it; the record is found
         // again (find prunes).
         Record* const refused = find(root);
-        if (!restored && refused != nullptr) (*refused).state = FormExportState::patched;
+        if (!restored && refused != nullptr) {
+            (*refused).state = FormExportState::patched;
+        }
         report(diagnostics, file,
                std::string(restored ? "the window refused the candidate and is as it was: "
                                     : "the window refused the candidate and could not be put back: ") +
@@ -287,7 +333,9 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
     }
     // Found again: the transplant ran the window's handlers.
     Record* const applied = find(root);
-    if (applied == nullptr) return FormExportOutcome::not_registered;
+    if (applied == nullptr) {
+        return FormExportOutcome::not_registered;
+    }
     (*applied).applied_objects = std::move(loaded.objects);
     if (!target.empty()) {
         (*applied).state = FormExportState::patched;
@@ -302,13 +350,17 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
 FormExportOutcome FormExportRegistry::revert(const Control& root, const FormSchema& schema,
                                              theme_language::ThemeDiagnosticList& diagnostics) {
     const Record* const record = find(root);
-    if (record == nullptr) return FormExportOutcome::not_registered;
+    if (record == nullptr) {
+        return FormExportOutcome::not_registered;
+    }
     const std::string original = (*record).registered_document;
     const std::string file = (*record).file;
     const FormExportOutcome outcome = apply(root, schema, file, original, std::string_view(), diagnostics);
     // Found again: apply prunes.
     Record* const reverted = find(root);
-    if (outcome == FormExportOutcome::done && reverted != nullptr) (*reverted).state = FormExportState::registered;
+    if (outcome == FormExportOutcome::done && reverted != nullptr) {
+        (*reverted).state = FormExportState::registered;
+    }
     return outcome;
 }
 

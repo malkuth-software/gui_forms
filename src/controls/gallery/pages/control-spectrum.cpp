@@ -121,7 +121,9 @@ private:
     }
 
     void on_radio_changed(const std::int32_t index, const bool checked) {
-        if (!checked) return;
+        if (!checked) {
+            return;
+        }
         (*status_).text = "Radio " + std::to_string(index + 1) +
                             " checked · its group mates unchecked themselves";
     }

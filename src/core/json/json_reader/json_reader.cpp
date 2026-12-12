@@ -230,7 +230,9 @@ JsonValue& JsonValue::operator=(const JsonValue& other) {
 }
 
 JsonValue::~JsonValue() {
-    if (!items.empty()) release_children_iteratively<JsonValue, &JsonValue::items>(items);
+    if (!items.empty()) {
+        release_children_iteratively<JsonValue, &JsonValue::items>(items);
+    }
 }
 
 bool operator==(const JsonValue& left, const JsonValue& right) {

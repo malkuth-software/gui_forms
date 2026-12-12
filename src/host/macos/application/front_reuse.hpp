@@ -56,7 +56,9 @@ struct FrontReuse final {
 // requested areas into one rectangle it draws. `drawn` is cut by each area
 // in turn (four bands round the overlap), and covered when nothing is left.
 [[nodiscard]] inline bool inside_overlay_fade(const Rect drawn, std::span<const Rect> areas) {
-    if (drawn.empty()) return true;
+    if (drawn.empty()) {
+        return true;
+    }
     std::vector<Rect> left{drawn};
     std::vector<Rect> next{};
     for (const Rect& area : areas) {
@@ -76,13 +78,23 @@ struct FrontReuse final {
             const Rect below{piece.x, overlap_bottom, piece.width, bottom - overlap_bottom};
             const Rect before{piece.x, overlap.y, overlap.x - piece.x, overlap.height};
             const Rect after{overlap_right, overlap.y, right - overlap_right, overlap.height};
-            if (!above.empty()) next.push_back(above);
-            if (!below.empty()) next.push_back(below);
-            if (!before.empty()) next.push_back(before);
-            if (!after.empty()) next.push_back(after);
+            if (!above.empty()) {
+                next.push_back(above);
+            }
+            if (!below.empty()) {
+                next.push_back(below);
+            }
+            if (!before.empty()) {
+                next.push_back(before);
+            }
+            if (!after.empty()) {
+                next.push_back(after);
+            }
         }
         left.swap(next);
-        if (left.empty()) return true;
+        if (left.empty()) {
+            return true;
+        }
     }
     return left.empty();
 }

@@ -31,7 +31,9 @@ Instrument::Instrument(StableId stable_id) : UserControl(std::move(stable_id)) {
 void Instrument::set_value(double value) {
     require_mutable();
     const double bounded = std::isfinite(value) ? std::clamp(value, 0.0, 1.0) : 0.0;
-    if (bounded == value_) return;
+    if (bounded == value_) {
+        return;
+    }
     value_ = bounded;
     invalidate(Dirty::paint | Dirty::semantics);
 }

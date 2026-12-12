@@ -33,8 +33,12 @@ bool is_virtual_semantic_runtime_id(std::uint64_t runtime_id) noexcept {
 }
 
 bool semantic_announcement_due(const SemanticNode* previous, const SemanticNode& current) noexcept {
-    if (current.role != SemanticRole::live_region || current.name.empty()) return false;
-    if (previous == nullptr) return current.announces_on_appearance;
+    if (current.role != SemanticRole::live_region || current.name.empty()) {
+        return false;
+    }
+    if (previous == nullptr) {
+        return current.announces_on_appearance;
+    }
     const bool renamed = (*previous).name != current.name;
     return renamed;
 }

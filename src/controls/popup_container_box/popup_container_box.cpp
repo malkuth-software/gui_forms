@@ -33,7 +33,9 @@ struct PopupContainerBox::State final {
 
 stxlib::Unique<PopupContainerBox::State> PopupContainerBox::make_state() {
     stxlib::OperationResult<stxlib::Unique<State>> made = stxlib::Unique<State>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<State> state = std::move(made).take_value();
     return state;
 }
@@ -113,7 +115,9 @@ PopupContainerBox::~PopupContainerBox() {
 
 void PopupContainerBox::set_popup_content(Control::Ptr content) {
     require_mutable();
-    if (shown_) throw std::logic_error("PopupContainerBox content cannot change while the popup is open");
+    if (shown_) {
+        throw std::logic_error("PopupContainerBox content cannot change while the popup is open");
+    }
     if (content && ((*content).parent() || (*content).attached() || content.get() == this)) {
         throw std::invalid_argument("PopupContainerBox content must be a control outside any window");
     }
@@ -137,7 +141,9 @@ bool PopupContainerBox::show_popup() {
     State& state = *state_;
     require_mutable();
     Window* const host = attached_window();
-    if (shown_ || host == nullptr || !content_ || !effectively_enabled()) return false;
+    if (shown_ || host == nullptr || !content_ || !effectively_enabled()) {
+        return false;
+    }
     const Control::Ptr retained = shared_from_this();
     const Rect field = absolute_bounds();
     Size size = popup_size_;
@@ -148,8 +154,12 @@ bool PopupContainerBox::show_popup() {
             !is_alive()) {
             return false;
         }
-        if (size.width <= 0.0) size.width = std::min(maximum_popup_extent, std::ceil(desired.width));
-        if (size.height <= 0.0) size.height = std::min(maximum_popup_extent, std::ceil(desired.height));
+        if (size.width <= 0.0) {
+            size.width = std::min(maximum_popup_extent, std::ceil(desired.width));
+        }
+        if (size.height <= 0.0) {
+            size.height = std::min(maximum_popup_extent, std::ceil(desired.height));
+        }
     }
     size.width = std::max(size.width, field.width);
     AnchoredOverlayPlacement placement{};
@@ -171,13 +181,17 @@ bool PopupContainerBox::show_popup() {
     // The content takes the focus when it can (its focus target, or
     // itself); otherwise the field keeps it.
     static_cast<void>((*host).request_focus(content_));
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     publish_change(popup_opened_);
     return true;
 }
 
 bool PopupContainerBox::close_popup(PopupCloseReason reason) {
-    if (!shown_) return false;
+    if (!shown_) {
+        return false;
+    }
     const Control::Ptr retained = shared_from_this();
     const bool return_focus = focus_within_popup();
     shown_ = false;
@@ -185,8 +199,12 @@ bool PopupContainerBox::close_popup(PopupCloseReason reason) {
     invalidate(Dirty::semantics);
     invalidate_states();
     Window* const host = attached_window();
-    if (return_focus && host != nullptr) static_cast<void>((*host).request_focus(retained));
-    if (!is_alive()) return true;
+    if (return_focus && host != nullptr) {
+        static_cast<void>((*host).request_focus(retained));
+    }
+    if (!is_alive()) {
+        return true;
+    }
     const PopupClosed closed{reason};
     publish_change(popup_closed_, closed);
     return true;
@@ -196,9 +214,13 @@ bool PopupContainerBox::close_popup(PopupCloseReason reason) {
 // it.
 bool PopupContainerBox::focus_within_popup() const {
     const Window* const host = window();
-    if (host == nullptr || !(*state_).layer_) return false;
+    if (host == nullptr || !(*state_).layer_) {
+        return false;
+    }
     for (Control::Ptr at = (*host).focused_control(); at; at = (*at).parent()) {
-        if (at.get() == (*state_).layer_.get()) return true;
+        if (at.get() == (*state_).layer_.get()) {
+            return true;
+        }
     }
     return false;
 }
@@ -227,11 +249,15 @@ void PopupContainerBox::on_dismiss(OverlayDismissReason reason) {
 // cancelled.
 void PopupContainerBox::on_overlay_revoked() {
     State& state = *state_;
-    if (!shown_) return;
+    if (!shown_) {
+        return;
+    }
     shown_ = false;
     dismissal_.disconnect();
     overlay_revoked_.disconnect();
-    if (state.layer_) (*state.layer_).clear_content();
+    if (state.layer_) {
+        (*state.layer_).clear_content();
+    }
     state.layer_.reset();
     invalidate(Dirty::semantics);
     invalidate_states();
@@ -332,14 +358,20 @@ void PopupContainerBox::on_mouse_down(MouseEventArgs& arguments) {
         arguments.handled = true;
         const Control::Ptr retained = shared_from_this();
         Window* const host = attached_window();
-        if (host != nullptr && !shown_) static_cast<void>((*host).request_focus(retained));
-        if (!is_alive()) return;
+        if (host != nullptr && !shown_) {
+            static_cast<void>((*host).request_focus(retained));
+        }
+        if (!is_alive()) {
+            return;
+        }
         if (shown_) {
             static_cast<void>(close_popup(PopupCloseReason::cancelled));
         } else {
             static_cast<void>(show_popup());
         }
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     Control::on_mouse_down(arguments);
 }
@@ -347,7 +379,9 @@ void PopupContainerBox::on_mouse_down(MouseEventArgs& arguments) {
 // The release of the press that opened or closed the popup is the field's
 // too: the press captured it, and the click is complete (as ComboBox).
 void PopupContainerBox::on_mouse_up(MouseEventArgs& arguments) {
-    if (eligible_for_input() && arguments.button == PointerButton::primary) arguments.handled = true;
+    if (eligible_for_input() && arguments.button == PointerButton::primary) {
+        arguments.handled = true;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -355,7 +389,9 @@ void PopupContainerBox::on_mouse_up(MouseEventArgs& arguments) {
 // closes it.
 void PopupContainerBox::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !eligible_for_input()) return;
+    if (arguments.handled || !eligible_for_input()) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     const bool alt = arguments.modifiers == Modifier::alt;
     const bool plain = arguments.modifiers == Modifier::none;
@@ -385,8 +421,12 @@ SemanticDescriptor PopupContainerBox::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     descriptor.value = text.read();
     descriptor.has_popup = true;
-    if (content_) descriptor.controlled_panel = std::string((*content_).stable_id().value());
-    if (shown_) descriptor.states |= SemanticState::expanded;
+    if (content_) {
+        descriptor.controlled_panel = std::string((*content_).stable_id().value());
+    }
+    if (shown_) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.states |= SemanticState::read_only;
     descriptor.actions = {SemanticAction::focus, shown_ ? SemanticAction::collapse : SemanticAction::expand};
     descriptor.exposed = true;
@@ -415,7 +455,9 @@ const ControlAnatomy& PopupContainerBox::anatomy() const noexcept {
 AnatomyStateSet PopupContainerBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
     states.insert(shown_ ? AnatomyState::open : AnatomyState::closed);
-    if (shown_) states.insert(AnatomyState::pressed);
+    if (shown_) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -500,7 +542,9 @@ std::span<const PropertyEntry> PopupContainerBox::property_table() const noexcep
 
 void PopupContainerBox::prepare_write(const decltype(text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("PopupContainerBox text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("PopupContainerBox text must be valid UTF-8");
+    }
 }
 
 void PopupContainerBox::written(const decltype(text)&) {

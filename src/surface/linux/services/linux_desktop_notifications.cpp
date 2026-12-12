@@ -85,14 +85,20 @@ void answer_notify_replied(GObject* source, GAsyncResult* result, gpointer data)
     std::unique_ptr<NotifyCall> call(static_cast<NotifyCall*>(data));
     GError* error = nullptr;
     GVariant* const reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, &error);
-    if (error != nullptr) g_error_free(error);
+    if (error != nullptr) {
+        g_error_free(error);
+    }
     LinuxDesktopNotifications::Impl* const impl = (*(*call).anchor).impl;
     if (impl == nullptr) {
-        if (reply != nullptr) g_variant_unref(reply);
+        if (reply != nullptr) {
+            g_variant_unref(reply);
+        }
         return;
     }
     (*impl).replied((*call).id, reply);
-    if (reply != nullptr) g_variant_unref(reply);
+    if (reply != nullptr) {
+        g_variant_unref(reply);
+    }
 }
 
 void notify_replied(GObject* source, GAsyncResult* result, gpointer data) {
@@ -103,7 +109,9 @@ void notify_replied(GObject* source, GAsyncResult* result, gpointer data) {
 void answer_action_invoked(GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*,
                            GVariant* parameters, gpointer data) {
     LinuxDesktopNotifications::Impl* const impl = (*(*static_cast<SignalContext*>(data)).anchor).impl;
-    if (impl != nullptr) (*impl).action_invoked(parameters);
+    if (impl != nullptr) {
+        (*impl).action_invoked(parameters);
+    }
 }
 
 void action_invoked_signal(GDBusConnection* unnamed_0, const gchar* unnamed_1, const gchar* unnamed_2,
@@ -115,7 +123,9 @@ void action_invoked_signal(GDBusConnection* unnamed_0, const gchar* unnamed_1, c
 void answer_notification_closed(GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*,
                                 GVariant* parameters, gpointer data) {
     LinuxDesktopNotifications::Impl* const impl = (*(*static_cast<SignalContext*>(data)).anchor).impl;
-    if (impl != nullptr) (*impl).closed(parameters);
+    if (impl != nullptr) {
+        (*impl).closed(parameters);
+    }
 }
 
 void notification_closed_signal(GDBusConnection* unnamed_0, const gchar* unnamed_1, const gchar* unnamed_2,
@@ -143,7 +153,9 @@ bool probe_service() noexcept {
     GError* error = nullptr;
     GDBusConnection* const connection = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
     if (connection == nullptr) {
-        if (error != nullptr) g_error_free(error);
+        if (error != nullptr) {
+            g_error_free(error);
+        }
         return false;
     }
     bool present = false;
@@ -223,11 +235,15 @@ LinuxDesktopNotifications::~LinuxDesktopNotifications() {
 
 // The session bus and the two signals, on the first show.
 bool LinuxDesktopNotifications::Impl::connect() {
-    if (connection != nullptr) return true;
+    if (connection != nullptr) {
+        return true;
+    }
     GError* error = nullptr;
     GDBusConnection* const bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
     if (bus == nullptr) {
-        if (error != nullptr) g_error_free(error);
+        if (error != nullptr) {
+            g_error_free(error);
+        }
         return false;
     }
     connection = bus;
@@ -246,7 +262,9 @@ bool LinuxDesktopNotifications::Impl::connect() {
 LinuxDesktopNotifications::Impl::Entry* LinuxDesktopNotifications::Impl::find_id(
     HostDesktopNotificationId id) noexcept {
     for (Entry& entry : entries) {
-        if (entry.id == id) return &entry;
+        if (entry.id == id) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -254,7 +272,9 @@ LinuxDesktopNotifications::Impl::Entry* LinuxDesktopNotifications::Impl::find_id
 LinuxDesktopNotifications::Impl::Entry* LinuxDesktopNotifications::Impl::find_server(
     std::uint32_t server_id) noexcept {
     for (Entry& entry : entries) {
-        if (!entry.pending && entry.server_id == server_id) return &entry;
+        if (!entry.pending && entry.server_id == server_id) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -265,7 +285,9 @@ void LinuxDesktopNotifications::Impl::erase(const Entry* entry) noexcept {
 }
 
 void LinuxDesktopNotifications::Impl::close_on_server(std::uint32_t server_id) noexcept {
-    if (connection == nullptr) return;
+    if (connection == nullptr) {
+        return;
+    }
     // Nothing waits for the answer: a service that already closed it
     // answers with an error, which is dropped.
     g_dbus_connection_call(connection, service_name, service_path, service_interface, "CloseNotification",
@@ -282,11 +304,15 @@ void LinuxDesktopNotifications::Impl::report(HostDesktopNotificationId id, HostD
 
 void LinuxDesktopNotifications::Impl::replied(HostDesktopNotificationId id, GVariant* reply) {
     Entry* const entry = find_id(id);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     if (reply == nullptr) {
         const bool withdrawn = (*entry).withdrawn;
         erase(entry);
-        if (!withdrawn) report(id, HostDesktopNotificationAction::failed);
+        if (!withdrawn) {
+            report(id, HostDesktopNotificationAction::failed);
+        }
         return;
     }
     guint32 server_id = 0U;
@@ -305,9 +331,13 @@ void LinuxDesktopNotifications::Impl::action_invoked(GVariant* parameters) {
     guint32 server_id = 0U;
     const gchar* key = nullptr;
     g_variant_get(parameters, "(u&s)", &server_id, &key);
-    if (g_strcmp0(key, default_action) != 0) return;
+    if (g_strcmp0(key, default_action) != 0) {
+        return;
+    }
     Entry* const entry = find_server(server_id);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     const HostDesktopNotificationId id = (*entry).id;
     erase(entry);
     report(id, HostDesktopNotificationAction::activated);
@@ -322,7 +352,9 @@ void LinuxDesktopNotifications::Impl::closed(GVariant* parameters) {
     guint32 reason = 0U;
     g_variant_get(parameters, "(uu)", &server_id, &reason);
     Entry* const entry = find_server(server_id);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     const HostDesktopNotificationId id = (*entry).id;
     erase(entry);
     report(id, HostDesktopNotificationAction::dismissed);
@@ -331,7 +363,9 @@ void LinuxDesktopNotifications::Impl::closed(GVariant* parameters) {
 HostServiceStatus LinuxDesktopNotifications::show(HostDesktopNotificationId notification_id,
                                                   const HostDesktopNotificationRequest& request) {
     Impl& impl = *impl_;
-    if (!impl.connect()) return {HostServiceError::backend_failure};
+    if (!impl.connect()) {
+        return {HostServiceError::backend_failure};
+    }
     // The specification's summary is required: without a title the text is
     // the summary. The body may be read as markup, so it is escaped.
     const std::string& summary = request.title.empty() ? request.text : request.title;
@@ -364,7 +398,9 @@ HostServiceStatus LinuxDesktopNotifications::show(HostDesktopNotificationId noti
 void LinuxDesktopNotifications::withdraw(HostDesktopNotificationId notification_id) noexcept {
     Impl& impl = *impl_;
     Impl::Entry* const entry = impl.find_id(notification_id);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     if ((*entry).pending) {
         (*entry).withdrawn = true;
         return;

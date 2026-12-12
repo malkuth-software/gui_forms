@@ -165,11 +165,15 @@ public:
     void emit_delivering(Arguments... arguments) {
         std::exception_ptr delivered{};
         emit_through(&delivered, arguments...);
-        if (delivered) detail::rethrow_delivered(delivered);
+        if (delivered) {
+            detail::rethrow_delivered(delivered);
+        }
     }
 
     void disconnect_all() noexcept {
-        if (state_ == nullptr) return;
+        if (state_ == nullptr) {
+            return;
+        }
         const std::shared_ptr<State> state = state_;
         const std::size_t boundary = (*state).slots.size();
         EmissionScope emission(state);
@@ -181,7 +185,9 @@ public:
     }
 
     [[nodiscard]] EventStatistics statistics() const noexcept {
-        if (state_ == nullptr) return EventStatistics{};
+        if (state_ == nullptr) {
+            return EventStatistics{};
+        }
         const EventStatistics statistics = (*state_).statistics;
         return statistics;
     }
@@ -197,7 +203,9 @@ private:
     // One emission: every slot connected at its start, plainly, or keeping a
     // handler's std::exception in `*delivered` and stopping there.
     void emit_through(std::exception_ptr* const delivered, Arguments&... arguments) {
-        if (state_ == nullptr) return;
+        if (state_ == nullptr) {
+            return;
+        }
         const std::shared_ptr<State> state = state_;
         if (detail::nested_event_emissions >= maximum_nested_event_emissions) {
             ++(*state).statistics.emissions_refused;
@@ -215,7 +223,9 @@ private:
             }
             ++(*state).statistics.callbacks_emitted;
             (*slot).invoke(delivered, arguments...);
-            if (delivered != nullptr && *delivered) return;
+            if (delivered != nullptr && *delivered) {
+                return;
+            }
         }
     }
 
@@ -267,7 +277,9 @@ private:
             // persists between calls. The local holder keeps it alive if it
             // disposes its owner and revokes the slot while it is executing.
             const std::shared_ptr<Callback> local_callback = callback;
-            if (local_callback == nullptr) return;
+            if (local_callback == nullptr) {
+                return;
+            }
             if (delivered == nullptr) {
                 detail::call_object_failing_fast("event.handler", *local_callback, arguments...);
             } else {
@@ -409,7 +421,9 @@ private:
     // The state, made on first use. Throws std::bad_alloc and leaves the
     // event without state when it cannot be made.
     [[nodiscard]] const std::shared_ptr<State>& ensure_state() {
-        if (state_ == nullptr) state_ = gui_forms::detail::make_library_shared<State>();
+        if (state_ == nullptr) {
+            state_ = gui_forms::detail::make_library_shared<State>();
+        }
         return state_;
     }
 
@@ -433,7 +447,9 @@ private:
     };
 
     static void compact(State& state) noexcept {
-        if (state.emission_depth != 0U || state.pending_disconnects == 0U) return;
+        if (state.emission_depth != 0U || state.pending_disconnects == 0U) {
+            return;
+        }
         std::vector<std::shared_ptr<Slot>>& slots = state.slots;
         const typename std::vector<std::shared_ptr<Slot>>::iterator retained_end =
             std::remove_if(slots.begin(), slots.end(), SlotDisconnected{});

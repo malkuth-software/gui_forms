@@ -213,7 +213,9 @@ Token Parser::scan_number(std::size_t start) const noexcept {
     // A suffix may follow after spaces: a run of letters, a percent sign or
     // the degree sign.
     std::size_t suffix_start = number_end;
-    while (suffix_start < text_.size() && is_space(text_[suffix_start])) ++suffix_start;
+    while (suffix_start < text_.size() && is_space(text_[suffix_start])) {
+        ++suffix_start;
+    }
     std::size_t suffix_end = suffix_start;
     if (suffix_end < text_.size() && text_[suffix_end] == '%') {
         ++suffix_end;
@@ -226,7 +228,9 @@ Token Parser::scan_number(std::size_t start) const noexcept {
     if (suffix_end == suffix_start) return token;
     const std::string_view suffix = text_slice(text_, suffix_start, suffix_end - suffix_start);
     for (const UnitSuffix& candidate : (*format_).suffixes) {
-        if (candidate.suffix != suffix) continue;
+        if (candidate.suffix != suffix) {
+            continue;
+        }
         token.number = parsed * candidate.factor;
         token.suffixed = true;
         token.length = suffix_end - start;
@@ -241,10 +245,14 @@ Token Parser::scan_number(std::size_t start) const noexcept {
 
 Token Parser::scan(std::size_t from) const noexcept {
     std::size_t start = from;
-    while (start < text_.size() && is_space(text_[start])) ++start;
+    while (start < text_.size() && is_space(text_[start])) {
+        ++start;
+    }
     Token token{};
     token.position = start;
-    if (start >= text_.size()) return token;
+    if (start >= text_.size()) {
+        return token;
+    }
     const char character = text_[start];
     const bool fraction = character == '.' && start + 1U < text_.size() && is_digit(text_[start + 1U]);
     if (is_digit(character) || fraction) {
@@ -254,7 +262,9 @@ Token Parser::scan(std::size_t from) const noexcept {
     token.length = 1U;
     if (is_letter(character)) {
         std::size_t end = start + 1U;
-        while (end < text_.size() && (is_letter(text_[end]) || is_digit(text_[end]) || text_[end] == '_')) ++end;
+        while (end < text_.size() && (is_letter(text_[end]) || is_digit(text_[end]) || text_[end] == '_')) {
+            ++end;
+        }
         token.kind = TokenKind::name;
         token.length = end - start;
         return token;
@@ -284,14 +294,18 @@ bool Parser::fail(ValueTextDefect defect, std::size_t position) noexcept {
 }
 
 bool Parser::emit(ExpressionInstruction instruction) noexcept {
-    if (count_ >= program_.size()) return fail(ValueTextDefect::over_budget, current_.position);
+    if (count_ >= program_.size()) {
+        return fail(ValueTextDefect::over_budget, current_.position);
+    }
     program_[count_] = instruction;
     ++count_;
     return true;
 }
 
 bool Parser::enter() noexcept {
-    if (depth_ >= maximum_value_text_depth) return fail(ValueTextDefect::too_deep, current_.position);
+    if (depth_ >= maximum_value_text_depth) {
+        return fail(ValueTextDefect::too_deep, current_.position);
+    }
     ++depth_;
     return true;
 }
@@ -300,11 +314,17 @@ bool Parser::fold(std::size_t start, double& value) noexcept {
     const std::span<const ExpressionInstruction> code(program_.data() + start, count_ - start);
     EngineExpression program{};
     const ExpressionCompilation compiled = program.compile(code, 0.0, ExpressionLimits{});
-    if (compiled.defect == ExpressionDefect::over_budget) return fail(ValueTextDefect::over_budget, current_.position);
-    if (compiled.defect != ExpressionDefect::none) return fail(ValueTextDefect::missing_operand, current_.position);
+    if (compiled.defect == ExpressionDefect::over_budget) {
+        return fail(ValueTextDefect::over_budget, current_.position);
+    }
+    if (compiled.defect != ExpressionDefect::none) {
+        return fail(ValueTextDefect::missing_operand, current_.position);
+    }
     const ExpressionEnvironment environment{};
     const ExpressionResult result = program.evaluate(environment);
-    if (result.fallback != ExpressionFallback::none) return fail(ValueTextDefect::not_finite, current_.position);
+    if (result.fallback != ExpressionFallback::none) {
+        return fail(ValueTextDefect::not_finite, current_.position);
+    }
     count_ = start;
     value = result.value;
     return true;
@@ -314,37 +334,57 @@ bool Parser::fold(std::size_t start, double& value) noexcept {
 // they end within maximum_value_text_bytes passes.
 // recursion-bound: maximum_value_text_depth; stack 128 bytes per level
 bool Parser::expression() noexcept {
-    if (!term()) return false;
+    if (!term()) {
+        return false;
+    }
     for (std::size_t pass = 0U; pass < maximum_value_text_bytes; ++pass) {
         const TokenKind kind = current_.kind;
         if (kind == TokenKind::plus || kind == TokenKind::minus) {
             advance();
-            if (!term()) return false;
+            if (!term()) {
+                return false;
+            }
             const ExpressionOperation operation =
                 kind == TokenKind::plus ? ExpressionOperation::add : ExpressionOperation::subtract;
-            if (!emit(ExpressionInstruction::apply(operation))) return false;
+            if (!emit(ExpressionInstruction::apply(operation))) {
+                return false;
+            }
             continue;
         }
         // "1m 50cm": a suffixed number right after another adds to it.
         const bool joined = kind == TokenKind::number && current_.suffixed && last_suffixed_;
-        if (!joined) return true;
-        if (!term()) return false;
-        if (!emit(ExpressionInstruction::apply(ExpressionOperation::add))) return false;
+        if (!joined) {
+            return true;
+        }
+        if (!term()) {
+            return false;
+        }
+        if (!emit(ExpressionInstruction::apply(ExpressionOperation::add))) {
+            return false;
+        }
     }
     return true;
 }
 
 // recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::term() noexcept {
-    if (!signed_value()) return false;
+    if (!signed_value()) {
+        return false;
+    }
     for (std::size_t pass = 0U; pass < maximum_value_text_bytes; ++pass) {
         const TokenKind kind = current_.kind;
-        if (kind != TokenKind::star && kind != TokenKind::slash) return true;
+        if (kind != TokenKind::star && kind != TokenKind::slash) {
+            return true;
+        }
         advance();
-        if (!signed_value()) return false;
+        if (!signed_value()) {
+            return false;
+        }
         const ExpressionOperation operation =
             kind == TokenKind::star ? ExpressionOperation::multiply : ExpressionOperation::divide;
-        if (!emit(ExpressionInstruction::apply(operation))) return false;
+        if (!emit(ExpressionInstruction::apply(operation))) {
+            return false;
+        }
     }
     return true;
 }
@@ -357,11 +397,17 @@ bool Parser::signed_value() noexcept {
         return powered;
     }
     advance();
-    if (!enter()) return false;
+    if (!enter()) {
+        return false;
+    }
     const bool operand = signed_value();
     leave();
-    if (!operand) return false;
-    if (kind == TokenKind::plus) return true;
+    if (!operand) {
+        return false;
+    }
+    if (kind == TokenKind::plus) {
+        return true;
+    }
     const bool negated = emit(ExpressionInstruction::apply(ExpressionOperation::negate));
     return negated;
 }
@@ -369,39 +415,59 @@ bool Parser::signed_value() noexcept {
 // recursion-bound: maximum_value_text_depth; stack 0 bytes per level (inlined into its caller at -O3)
 bool Parser::power() noexcept {
     const std::size_t base_start = count_;
-    if (!primary()) return false;
-    if (current_.kind != TokenKind::caret) return true;
+    if (!primary()) {
+        return false;
+    }
+    if (current_.kind != TokenKind::caret) {
+        return true;
+    }
     const std::size_t caret_position = current_.position;
     advance();
     const std::size_t exponent_start = count_;
-    if (!enter()) return false;
+    if (!enter()) {
+        return false;
+    }
     const bool read = signed_value();
     leave();
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     // The exponent lies after the base in the program: fold it first.
     double exponent{};
-    if (!fold(exponent_start, exponent)) return false;
+    if (!fold(exponent_start, exponent)) {
+        return false;
+    }
     double base{};
-    if (!fold(base_start, base)) return false;
+    if (!fold(base_start, base)) {
+        return false;
+    }
     const double limit = static_cast<double>(maximum_value_text_exponent);
     if (exponent != std::floor(exponent) || std::abs(exponent) > limit) {
         return fail(ValueTextDefect::bad_operand, caret_position);
     }
     const std::int32_t steps = gui_forms::detail::saturating_cast<std::int32_t>(std::abs(exponent));
     double product = 1.0;
-    for (std::int32_t step = 0; step < steps; ++step) product = product * base;
+    for (std::int32_t step = 0; step < steps; ++step) {
+        product = product * base;
+    }
     if (exponent < 0.0) {
-        if (product == 0.0) return fail(ValueTextDefect::not_finite, caret_position);
+        if (product == 0.0) {
+            return fail(ValueTextDefect::not_finite, caret_position);
+        }
         product = 1.0 / product;
     }
-    if (!std::isfinite(product)) return fail(ValueTextDefect::not_finite, caret_position);
+    if (!std::isfinite(product)) {
+        return fail(ValueTextDefect::not_finite, caret_position);
+    }
     last_suffixed_ = false;
     const bool emitted = emit(ExpressionInstruction::number(product));
     return emitted;
 }
 
 bool Parser::close_parenthesis() noexcept {
-    if (current_.kind != TokenKind::close) return fail(ValueTextDefect::missing_operand, current_.position);
+    if (current_.kind != TokenKind::close) {
+        return fail(ValueTextDefect::missing_operand, current_.position);
+    }
     advance();
     last_suffixed_ = false;
     return true;
@@ -414,16 +480,22 @@ bool Parser::primary() noexcept {
     case TokenKind::number: {
         advance();
         last_suffixed_ = token.suffixed;
-        if (token.suffixed) named_unit_ = true;
+        if (token.suffixed) {
+            named_unit_ = true;
+        }
         const bool emitted = emit(ExpressionInstruction::number(token.number));
         return emitted;
     }
     case TokenKind::open: {
         advance();
-        if (!enter()) return false;
+        if (!enter()) {
+            return false;
+        }
         const bool inner = expression();
         leave();
-        if (!inner) return false;
+        if (!inner) {
+            return false;
+        }
         const bool closed = close_parenthesis();
         return closed;
     }
@@ -457,29 +529,45 @@ bool Parser::function(std::string_view name, std::size_t position) noexcept {
     const bool root = name == "sqrt";
     const bool smallest = name == "min";
     const bool largest = name == "max";
-    if (!root && !smallest && !largest) return fail(ValueTextDefect::unknown_name, position);
-    if (current_.kind != TokenKind::open) return fail(ValueTextDefect::missing_operand, current_.position);
+    if (!root && !smallest && !largest) {
+        return fail(ValueTextDefect::unknown_name, position);
+    }
+    if (current_.kind != TokenKind::open) {
+        return fail(ValueTextDefect::missing_operand, current_.position);
+    }
     advance();
-    if (!enter()) return false;
+    if (!enter()) {
+        return false;
+    }
     const std::size_t start = count_;
     bool read = expression();
     if (read && root) {
         double operand{};
         read = fold(start, operand);
-        if (read && operand < 0.0) read = fail(ValueTextDefect::bad_operand, position);
-        if (read) read = emit(ExpressionInstruction::number(std::sqrt(operand)));
+        if (read && operand < 0.0) {
+            read = fail(ValueTextDefect::bad_operand, position);
+        }
+        if (read) {
+            read = emit(ExpressionInstruction::number(std::sqrt(operand)));
+        }
     }
     if (read && !root) {
-        if (current_.kind != TokenKind::comma) read = fail(ValueTextDefect::missing_operand, current_.position);
+        if (current_.kind != TokenKind::comma) {
+            read = fail(ValueTextDefect::missing_operand, current_.position);
+        }
         const ExpressionOperation operation = smallest ? ExpressionOperation::minimum : ExpressionOperation::maximum;
         for (std::size_t pass = 0U; read && pass < maximum_value_text_bytes; ++pass) {
-            if (current_.kind != TokenKind::comma) break;
+            if (current_.kind != TokenKind::comma) {
+                break;
+            }
             advance();
             read = expression() && emit(ExpressionInstruction::apply(operation));
         }
     }
     leave();
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     const bool closed = close_parenthesis();
     return closed;
 }
@@ -498,11 +586,21 @@ ValueTextResult Parser::run() noexcept {
     }
     double value{};
     bool parsed = expression();
-    if (parsed && current_.kind == TokenKind::invalid) parsed = fail(current_.defect, current_.position);
-    if (parsed && current_.kind != TokenKind::end) parsed = fail(ValueTextDefect::unexpected_token, current_.position);
-    if (parsed) parsed = fold(0U, value);
-    if (parsed && !named_unit_) value = value * (*format_).display.factor;
-    if (parsed && !std::isfinite(value)) parsed = fail(ValueTextDefect::not_finite, text_.size());
+    if (parsed && current_.kind == TokenKind::invalid) {
+        parsed = fail(current_.defect, current_.position);
+    }
+    if (parsed && current_.kind != TokenKind::end) {
+        parsed = fail(ValueTextDefect::unexpected_token, current_.position);
+    }
+    if (parsed) {
+        parsed = fold(0U, value);
+    }
+    if (parsed && !named_unit_) {
+        value = value * (*format_).display.factor;
+    }
+    if (parsed && !std::isfinite(value)) {
+        parsed = fail(ValueTextDefect::not_finite, text_.size());
+    }
     if (!parsed) {
         result.defect = defect_;
         result.position = defect_position_;
@@ -530,7 +628,9 @@ std::size_t format_value_text(double value, ValueUnit unit, std::int32_t precisi
     char* const first = digits.data();
     char* const last = digits.data() + digits.size();
     std::to_chars_result written = std::to_chars(first, last, shown, std::chars_format::fixed, decimals);
-    if (written.ec != std::errc{}) written = std::to_chars(first, last, shown, std::chars_format::general);
+    if (written.ec != std::errc{}) {
+        written = std::to_chars(first, last, shown, std::chars_format::general);
+    }
     const std::size_t length = written.ec == std::errc{} ? static_cast<std::size_t>(written.ptr - first) : 0U;
     // A negative value that rounds to zero shows as zero, not "-0.00".
     std::size_t begin = 0U;
@@ -543,7 +643,9 @@ std::size_t format_value_text(double value, ValueUnit unit, std::int32_t precisi
     }
     const std::size_t separator = format.display.suffix.empty() || !format.space_before_suffix ? 0U : 1U;
     const std::size_t needed = length - begin + separator + format.display.suffix.size();
-    if (needed > out.size()) return 0U;
+    if (needed > out.size()) {
+        return 0U;
+    }
     std::size_t at = 0U;
     for (std::size_t index = begin; index < length; ++index) {
         out[at] = digits[index];

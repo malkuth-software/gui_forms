@@ -40,7 +40,9 @@ public:
     explicit Reader(std::span<const std::byte> bytes) noexcept : bytes_(bytes) {}
 
     [[nodiscard]] std::optional<std::uint32_t> u32() noexcept {
-        if (bytes_.size() - offset_ < 4U) return std::nullopt;
+        if (bytes_.size() - offset_ < 4U) {
+            return std::nullopt;
+        }
         std::uint32_t value = 0U;
         for (std::size_t index = 0U; index < 4U; ++index) {
             value |= static_cast<std::uint32_t>(std::to_integer<unsigned char>(bytes_[offset_ + index]))
@@ -52,7 +54,9 @@ public:
 
     [[nodiscard]] bool text(std::string& out) {
         const std::optional<std::uint32_t> size = u32();
-        if (!size || bytes_.size() - offset_ < *size) return false;
+        if (!size || bytes_.size() - offset_ < *size) {
+            return false;
+        }
         out.assign(stxlib::byte_view<const char>(bytes_.data() + offset_), *size);
         offset_ += *size;
         return true;
@@ -68,16 +72,24 @@ private:
 bool parse_description(std::span<const std::byte> description, std::vector<LocalizableLiteral>& out) {
     Reader reader(description);
     const std::optional<std::uint32_t> count = reader.u32();
-    if (!count || *count > reader.remaining() / minimum_record_size) return false;
+    if (!count || *count > reader.remaining() / minimum_record_size) {
+        return false;
+    }
     for (std::uint32_t index = 0U; index < *count; ++index) {
         LocalizableLiteral literal;
-        if (!reader.text(literal.property) || !reader.text(literal.name) || !reader.text(literal.file)) return false;
+        if (!reader.text(literal.property) || !reader.text(literal.name) || !reader.text(literal.file)) {
+            return false;
+        }
         const std::optional<std::uint32_t> line = reader.u32();
         const std::optional<std::uint32_t> column = reader.u32();
-        if (!line || !column) return false;
+        if (!line || !column) {
+            return false;
+        }
         literal.line = *line;
         literal.column = *column;
-        if (!reader.text(literal.function) || !reader.text(literal.text)) return false;
+        if (!reader.text(literal.function) || !reader.text(literal.text)) {
+            return false;
+        }
         out.push_back(std::move(literal));
     }
     return reader.remaining() == 0U;
@@ -107,7 +119,9 @@ bool parse_notes(std::span<const std::byte> bytes, std::size_t alignment, bool o
         if (!name_size || !description_size || !note_type) {
             // Trailing zero padding shorter than a header.
             for (std::size_t index = offset; index < bytes.size(); ++index) {
-                if (bytes[index] != std::byte{0}) return false;
+                if (bytes[index] != std::byte{0}) {
+                    return false;
+                }
             }
             break;
         }
@@ -137,7 +151,9 @@ bool parse_notes(std::span<const std::byte> bytes, std::size_t alignment, bool o
 void collect_notes(std::span<const std::byte> bytes, std::size_t alignment, bool others_allowed, std::uint32_t type,
                    std::vector<std::vector<std::byte>>& out) {
     std::vector<std::span<const std::byte>> found;
-    if (!parse_notes(bytes, alignment, others_allowed, type, found)) return;
+    if (!parse_notes(bytes, alignment, others_allowed, type, found)) {
+        return;
+    }
     for (const std::span<const std::byte> description : found) {
         out.emplace_back(description.begin(), description.end());
     }
@@ -215,16 +231,22 @@ std::vector<std::vector<std::byte>> gui_forms_note_descriptions(std::uint32_t ty
         const stxlib::OperationStatus visited = stxlib::visit_image_regions(note_regions, collect_region, &search);
         static_cast<void>(visited);
     }
-    if (search.exhausted) throw std::bad_alloc();
+    if (search.exhausted) {
+        throw std::bad_alloc();
+    }
     return out;
 }
 
 bool parse_localizable_tables(std::span<const std::byte> section, std::vector<LocalizableLiteral>& out) {
     std::vector<std::span<const std::byte>> descriptions;
-    if (!parse_gui_forms_notes(section, localizable_note_type, descriptions)) return false;
+    if (!parse_gui_forms_notes(section, localizable_note_type, descriptions)) {
+        return false;
+    }
     std::vector<LocalizableLiteral> found;
     for (const std::span<const std::byte> description : descriptions) {
-        if (!parse_description(description, found)) return false;
+        if (!parse_description(description, found)) {
+            return false;
+        }
     }
     out.insert(out.end(), std::make_move_iterator(found.begin()), std::make_move_iterator(found.end()));
     return true;

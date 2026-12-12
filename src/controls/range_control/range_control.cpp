@@ -65,13 +65,19 @@ double RangeControl::normalized_value() const noexcept {
 
 void RangeControl::require_sound_bounds() const noexcept {
     const bool sound = std::isfinite(minimum_) && std::isfinite(maximum_) && minimum_ < maximum_;
-    if (!sound) detail::fail_fast("range_control.bounds", "range bounds are not finite and ordered (corrupted storage)");
+    if (!sound) {
+        detail::fail_fast("range_control.bounds", "range bounds are not finite and ordered (corrupted storage)");
+    }
 }
 
 double RangeControl::checked_value() const noexcept {
     require_sound_bounds();
-    if (!(value_ >= minimum_)) return minimum_;
-    if (value_ > maximum_) return maximum_;
+    if (!(value_ >= minimum_)) {
+        return minimum_;
+    }
+    if (value_ > maximum_) {
+        return maximum_;
+    }
     return value_;
 }
 
@@ -97,8 +103,12 @@ void RangeControl::set_range(double minimum_value, double maximum_value) {
     // would keep it).
     const double held = std::isnan(value_) ? minimum_value : value_;
     const double next_value = std::clamp(held, minimum_value, maximum_value);
-    if (value_binding_) (*value_binding_).validate_update(next_value);
-    if (!is_alive()) return;
+    if (value_binding_) {
+        (*value_binding_).validate_update(next_value);
+    }
+    if (!is_alive()) {
+        return;
+    }
     minimum_ = minimum_value;
     maximum_ = maximum_value;
     value_ = next_value;
@@ -125,8 +135,12 @@ void RangeControl::write_view(const decltype(value)&, double incoming) {
     if (checked_value() == incoming && value_ == incoming) {
         return;
     }
-    if (value_binding_) (*value_binding_).validate_update(incoming);
-    if (!is_alive()) return;
+    if (value_binding_) {
+        (*value_binding_).validate_update(incoming);
+    }
+    if (!is_alive()) {
+        return;
+    }
     value_ = incoming;
     invalidate(Dirty::paint | Dirty::semantics);
     on_value_changed();
@@ -183,12 +197,18 @@ bool RangeControl::set_value_from_input(double requested, RangeAction action) {
     if (next == current && next == value_) {
         return false;
     }
-    if (value_binding_ && !bound_value_accepts(*value_binding_, next)) return false;
-    if (!is_alive()) return false;
+    if (value_binding_ && !bound_value_accepts(*value_binding_, next)) {
+        return false;
+    }
+    if (!is_alive()) {
+        return false;
+    }
     const RangeScrollEvent event{current, next, action};
     value_ = next;
     invalidate(Dirty::paint | Dirty::semantics);
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), scroll_, event)) return false;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), scroll_, event)) {
+        return false;
+    }
     if (is_alive()) {
         on_value_changed();
     }
@@ -349,7 +369,9 @@ void RangeControl::on_value_changed() {
 void RangeControl::prepare_write(const decltype(small_change)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "small change must be finite");
-    if (!ic::admits_small_change(incoming)) throw std::invalid_argument("small change must be positive");
+    if (!ic::admits_small_change(incoming)) {
+        throw std::invalid_argument("small change must be positive");
+    }
 }
 
 void RangeControl::written(const decltype(small_change)&) {
@@ -359,7 +381,9 @@ void RangeControl::written(const decltype(small_change)&) {
 void RangeControl::prepare_write(const decltype(large_change)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "large change must be finite");
-    if (!ic::admits_large_change(incoming)) throw std::invalid_argument("large change must be positive");
+    if (!ic::admits_large_change(incoming)) {
+        throw std::invalid_argument("large change must be positive");
+    }
 }
 
 void RangeControl::written(const decltype(large_change)&) {

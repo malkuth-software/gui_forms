@@ -14,10 +14,18 @@ namespace {
 enum class HeaderDescriptor : std::uint8_t { version, engine, author, provenance, unknown };
 
 HeaderDescriptor descriptor_named(std::string_view name) noexcept {
-    if (equals_ascii_folded(name, "version")) return HeaderDescriptor::version;
-    if (equals_ascii_folded(name, "engine")) return HeaderDescriptor::engine;
-    if (equals_ascii_folded(name, "author")) return HeaderDescriptor::author;
-    if (equals_ascii_folded(name, "provenance")) return HeaderDescriptor::provenance;
+    if (equals_ascii_folded(name, "version")) {
+        return HeaderDescriptor::version;
+    }
+    if (equals_ascii_folded(name, "engine")) {
+        return HeaderDescriptor::engine;
+    }
+    if (equals_ascii_folded(name, "author")) {
+        return HeaderDescriptor::author;
+    }
+    if (equals_ascii_folded(name, "provenance")) {
+        return HeaderDescriptor::provenance;
+    }
     return HeaderDescriptor::unknown;
 }
 
@@ -62,7 +70,9 @@ ThemeHeaderOutcome read_theme_header(const ThemeSource& source, const ThemeToken
     const std::vector<Token>& all = tokens.tokens;
     for (std::size_t index = at + 1U; index < nodes[at].subtree_end.value; index = nodes[index].subtree_end.value) {
         const SyntaxNode& node = nodes[index];
-        if (node.kind != SyntaxNodeKind::declaration) continue;
+        if (node.kind != SyntaxNodeKind::declaration) {
+            continue;
+        }
         const Token& name_token = all[node.tokens.first.value];
         const std::string_view name = text_of(source, name_token);
         const HeaderDescriptor descriptor = descriptor_named(name);
@@ -73,8 +83,12 @@ ThemeHeaderOutcome read_theme_header(const ThemeSource& source, const ThemeToken
         // The value: one string, with trivia around it.
         std::uint32_t value = node.content.first.value;
         std::uint32_t end = node.content.end.value;
-        while (value < end && trivia(all[value].kind)) ++value;
-        while (end > value && trivia(all[end - 1U].kind)) --end;
+        while (value < end && trivia(all[value].kind)) {
+            ++value;
+        }
+        while (end > value && trivia(all[end - 1U].kind)) {
+            --end;
+        }
         const bool one_string = end == value + 1U && all[value].kind == TokenKind::string &&
                                 (node.flags & syntax_flag_important) == 0U;
         if (!one_string) {

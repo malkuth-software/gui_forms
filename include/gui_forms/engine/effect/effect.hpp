@@ -202,7 +202,9 @@ private:
 // 2^52; 0 otherwise.
 GUI_FORMS_EFFECT_VOCABULARY(6, 0)
 [[nodiscard]] constexpr double effect_fraction(double x) noexcept {
-    if (!(x > -4503599627370496.0 && x < 4503599627370496.0)) return 0.0;
+    if (!(x > -4503599627370496.0 && x < 4503599627370496.0)) {
+        return 0.0;
+    }
     const double truncated = static_cast<double>(static_cast<std::int64_t>(x));
     const double floor = truncated > x ? truncated - 1.0 : truncated;
     const double fraction = x - floor;
@@ -225,7 +227,9 @@ GUI_FORMS_EFFECT_VOCABULARY(3, 0)
 // 0 below edge0, 1 above edge1, u²(3 − 2u) between; equal edges give 0.
 GUI_FORMS_EFFECT_VOCABULARY(10, 0)
 [[nodiscard]] constexpr double effect_smoothstep(double edge0, double edge1, double x) noexcept {
-    if (!(edge1 != edge0)) return 0.0;
+    if (!(edge1 != edge0)) {
+        return 0.0;
+    }
     const double u = effect_clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
     const double eased = u * u * (3.0 - 2.0 * u);
     return eased;

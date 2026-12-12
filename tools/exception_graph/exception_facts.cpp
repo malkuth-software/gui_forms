@@ -123,7 +123,9 @@ std::string gRoot;
 std::string clean(llvm::StringRef Text) {
     std::string Out;
     Out.reserve(Text.size());
-    for (char C : Text) Out.push_back((C == '\t' || C == '\n' || C == '\r') ? ' ' : C);
+    for (char C : Text) {
+        Out.push_back((C == '\t' || C == '\n' || C == '\r') ? ' ' : C);
+    }
     return Out;
 }
 
@@ -141,12 +143,18 @@ public:
         Location = SM.getExpansionLoc(Location);
         const FileID File = SM.getFileID(Location);
         const llvm::DenseMap<unsigned, std::string>::iterator Found = Files.find(File.getHashValue());
-        if (Found != Files.end()) return (*Found).second;
+        if (Found != Files.end()) {
+            return (*Found).second;
+        }
         std::string Name;
         if (const OptionalFileEntryRef Entry = SM.getFileEntryRefForID(File)) {
             Name = std::string((*Entry).getFileEntry().tryGetRealPathName());
-            if (Name.empty()) Name = std::string((*Entry).getName());
-            if (!gRoot.empty() && llvm::StringRef(Name).starts_with(gRoot)) Name = Name.substr(gRoot.size());
+            if (Name.empty()) {
+                Name = std::string((*Entry).getName());
+            }
+            if (!gRoot.empty() && llvm::StringRef(Name).starts_with(gRoot)) {
+                Name = Name.substr(gRoot.size());
+            }
         }
         Files[File.getHashValue()] = Name;
         return Name;
@@ -155,15 +163,21 @@ public:
     // The function's id: its USR, with the file for internal linkage; empty
     // when it has none.
     std::string idOf(const FunctionDecl *Function) {
-        if (Function == nullptr) return {};
+        if (Function == nullptr) {
+            return {};
+        }
         const Decl *Key = (*Function).getCanonicalDecl();
         const llvm::DenseMap<const Decl *, std::string>::iterator Found = Ids.find(Key);
-        if (Found != Ids.end()) return (*Found).second;
+        if (Found != Ids.end()) {
+            return (*Found).second;
+        }
         llvm::SmallString<256> Usr;
         std::string Id;
         if (!index::generateUSRForDecl(Function, Usr) && !Usr.empty()) {
             Id = clean(Usr);
-            if (!(*Function).isExternallyVisible() || (*Function).isMain()) Id += "@@" + fileOf((*Function).getLocation());
+            if (!(*Function).isExternallyVisible() || (*Function).isMain()) {
+                Id += "@@" + fileOf((*Function).getLocation());
+            }
         }
         Ids[Key] = Id;
         return Id;
@@ -174,9 +188,13 @@ public:
     // QualType (catch (...)'s caught type, an unresolved expression) or a
     // dependent one.
     std::string typeName(QualType Type) {
-        if (Type.isNull() || (*Type).isDependentType()) return "...";
+        if (Type.isNull() || (*Type).isDependentType()) {
+            return "...";
+        }
         Type = Type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
-        if (Type.isNull()) return "...";
+        if (Type.isNull()) {
+            return "...";
+        }
         return clean(Type.getAsString(*Policy));
     }
 
@@ -185,19 +203,33 @@ public:
     // qualifiers, without the exception specification (a noexcept function
     // converts to a pointer without it). Empty when there is none to read.
     std::string signatureOf(QualType Type, const bool MethodQualifiers = true) {
-        if (Type.isNull() || (*Type).isDependentType()) return {};
+        if (Type.isNull() || (*Type).isDependentType()) {
+            return {};
+        }
         const FunctionProtoType *Prototype = (*Type.getCanonicalType()).getAs<FunctionProtoType>();
-        if (Prototype == nullptr) return {};
+        if (Prototype == nullptr) {
+            return {};
+        }
         std::string Text = clean((*Prototype).getReturnType().getCanonicalType().getAsString(*Policy)) + " (";
         for (unsigned Index = 0; Index < (*Prototype).getNumParams(); ++Index) {
-            if (Index != 0) Text += ", ";
+            if (Index != 0) {
+                Text += ", ";
+            }
             Text += clean((*Prototype).getParamType(Index).getCanonicalType().getAsString(*Policy));
         }
-        if ((*Prototype).isVariadic()) Text += (*Prototype).getNumParams() == 0 ? "..." : ", ...";
+        if ((*Prototype).isVariadic()) {
+            Text += (*Prototype).getNumParams() == 0 ? "..." : ", ...";
+        }
         Text += ")";
-        if (MethodQualifiers && (*Prototype).getMethodQuals().hasConst()) Text += " const";
-        if (MethodQualifiers && (*Prototype).getRefQualifier() == RQ_LValue) Text += " &";
-        if (MethodQualifiers && (*Prototype).getRefQualifier() == RQ_RValue) Text += " &&";
+        if (MethodQualifiers && (*Prototype).getMethodQuals().hasConst()) {
+            Text += " const";
+        }
+        if (MethodQualifiers && (*Prototype).getRefQualifier() == RQ_LValue) {
+            Text += " &";
+        }
+        if (MethodQualifiers && (*Prototype).getRefQualifier() == RQ_RValue) {
+            Text += " &&";
+        }
         return Text;
     }
 
@@ -205,25 +237,39 @@ public:
     // lambda's call operator stands in a table as a plain function pointer
     // (its conversion), so its signature drops the operator's const.
     void tableEntry(const FunctionDecl *Function, const bool MethodQualifiers = true) {
-        if (Function == nullptr || !TableEntries.insert((*Function).getCanonicalDecl()).second) return;
+        if (Function == nullptr || !TableEntries.insert((*Function).getCanonicalDecl()).second) {
+            return;
+        }
         const std::string To = idOf(Function);
         const std::string Signature = signatureOf((*Function).getType(), MethodQualifiers);
-        if (!To.empty() && !Signature.empty()) Out << "P\t" << To << '\t' << Signature << '\n';
+        if (!To.empty() && !Signature.empty()) {
+            Out << "P\t" << To << '\t' << Signature << '\n';
+        }
     }
 
     // Writes the bases of the class `Type` names, once per unit. Nothing for
     // a null type (catch (...): every unit with one crashed here on a null
     // QualType, 197 of 827 in round 4), a dependent one or a non-class.
     void bases(QualType Type) {
-        if (Type.isNull() || (*Type).isDependentType()) return;
+        if (Type.isNull() || (*Type).isDependentType()) {
+            return;
+        }
         Type = Type.getNonReferenceType().getCanonicalType().getUnqualifiedType();
-        if (Type.isNull()) return;
+        if (Type.isNull()) {
+            return;
+        }
         const CXXRecordDecl *Record = (*Type).getAsCXXRecordDecl();
-        if (Record == nullptr || !(*Record).hasDefinition()) return;
+        if (Record == nullptr || !(*Record).hasDefinition()) {
+            return;
+        }
         Record = (*Record).getDefinition();
-        if (!BasesWritten.insert(Record).second) return;
+        if (!BasesWritten.insert(Record).second) {
+            return;
+        }
         for (const CXXBaseSpecifier &Base : (*Record).bases()) {
-            if (Base.getType().isNull()) continue;
+            if (Base.getType().isNull()) {
+                continue;
+            }
             Out << "B\t" << typeName(Type) << '\t' << typeName(Base.getType()) << '\n';
             bases(Base.getType());
         }
@@ -245,7 +291,9 @@ private:
 // of static storage duration (a namespace-scope, class-static or local
 // static table). A function named there is a table entry, not a call.
 bool constantInitializer(const VarDecl *Var) {
-    if (Var == nullptr || (*Var).getInit() == nullptr) return false;
+    if (Var == nullptr || (*Var).getInit() == nullptr) {
+        return false;
+    }
     const bool Result = (*Var).isConstexpr() || (*Var).hasGlobalStorage();
     return Result;
 }
@@ -254,7 +302,9 @@ bool constantInitializer(const VarDecl *Var) {
 // pointee of a function pointer or reference, or of the member function
 // pointer on the right of .* or ->*. A null type when the callee is neither.
 QualType pointerCallType(const Expr *Callee) {
-    if (Callee == nullptr) return QualType();
+    if (Callee == nullptr) {
+        return QualType();
+    }
     const Expr *Bare = (*Callee).IgnoreParens();
     if (const BinaryOperator *Member = dyn_cast<BinaryOperator>(Bare)) {
         if ((*Member).isPtrMemOp()) {
@@ -263,17 +313,27 @@ QualType pointerCallType(const Expr *Callee) {
         }
     }
     const QualType Type = (*Callee).getType();
-    if (Type.isNull()) return QualType();
-    if (const PointerType *Pointer = (*Type).getAs<PointerType>()) return (*Pointer).getPointeeType();
-    if ((*Type).isFunctionType()) return Type;
+    if (Type.isNull()) {
+        return QualType();
+    }
+    if (const PointerType *Pointer = (*Type).getAs<PointerType>()) {
+        return (*Pointer).getPointeeType();
+    }
+    if ((*Type).isFunctionType()) {
+        return Type;
+    }
     return QualType();
 }
 
 bool isStdFunctionCall(const FunctionDecl *Callee) {
     const CXXMethodDecl *Method = dyn_cast_or_null<CXXMethodDecl>(Callee);
-    if (Method == nullptr || (*Method).getOverloadedOperator() != OO_Call) return false;
+    if (Method == nullptr || (*Method).getOverloadedOperator() != OO_Call) {
+        return false;
+    }
     const CXXRecordDecl *Record = (*Method).getParent();
-    if (Record == nullptr || (*Record).getName() != "function") return false;
+    if (Record == nullptr || (*Record).getName() != "function") {
+        return false;
+    }
     return (*Record).isInStdNamespace();
 }
 
@@ -284,13 +344,21 @@ bool isStdFunctionCall(const FunctionDecl *Callee) {
 // indirect call of its own, as std::function's is.
 bool isUniqueCallbackCall(const FunctionDecl *Callee) {
     const CXXMethodDecl *Method = dyn_cast_or_null<CXXMethodDecl>(Callee);
-    if (Method == nullptr || (*Method).getOverloadedOperator() != OO_Call) return false;
+    if (Method == nullptr || (*Method).getOverloadedOperator() != OO_Call) {
+        return false;
+    }
     const CXXRecordDecl *Record = (*Method).getParent();
-    if (Record == nullptr || (*Record).getName() != "UniqueCallbackOf") return false;
+    if (Record == nullptr || (*Record).getName() != "UniqueCallbackOf") {
+        return false;
+    }
     const NamespaceDecl *Detail = dyn_cast<NamespaceDecl>((*Record).getDeclContext());
-    if (Detail == nullptr || (*Detail).getName() != "detail") return false;
+    if (Detail == nullptr || (*Detail).getName() != "detail") {
+        return false;
+    }
     const NamespaceDecl *Library = dyn_cast<NamespaceDecl>((*Detail).getDeclContext());
-    if (Library == nullptr || (*Library).getName() != "stxlib") return false;
+    if (Library == nullptr || (*Library).getName() != "stxlib") {
+        return false;
+    }
     return (*(*Library).getDeclContext()).isTranslationUnit();
 }
 
@@ -307,15 +375,20 @@ public:
     // A lambda's body is its call operator's, which the unit visitor
     // writes as a function of its own; the lambda's captures run here.
     bool TraverseLambdaExpr(LambdaExpr *Lambda) {
-        for (Expr *Init : (*Lambda).capture_inits())
-            if (Init != nullptr) TraverseStmt(Init);
+        for (Expr *Init : (*Lambda).capture_inits()) {
+            if (Init != nullptr) {
+                TraverseStmt(Init);
+            }
+        }
         return true;
     }
 
     // A static or constexpr table inside a body: the functions it names are
     // table entries (UnitVisitor writes them as P), not calls from here.
     bool TraverseVarDecl(VarDecl *Var) {
-        if (!constantInitializer(Var)) return Base::TraverseVarDecl(Var);
+        if (!constantInitializer(Var)) {
+            return Base::TraverseVarDecl(Var);
+        }
         ConstantDepth = ConstantDepth + 1;
         const bool Result = Base::TraverseVarDecl(Var);
         ConstantDepth = ConstantDepth - 1;
@@ -347,7 +420,9 @@ public:
         std::string Types;
         for (unsigned Index = 0; Index < (*Try).getNumHandlers(); ++Index) {
             const CXXCatchStmt *Handler = (*Try).getHandler(Index);
-            if (!Types.empty()) Types += '|';
+            if (!Types.empty()) {
+                Types += '|';
+            }
             Types += F.typeName((*Handler).getCaughtType());
             F.bases((*Handler).getCaughtType());
         }
@@ -376,16 +451,22 @@ public:
             // handlers: ^R names the region, so the gate passes on those
             // types instead of "any type".
             std::string Rethrown = HandlerTypes.empty() ? std::string("...") : HandlerTypes.back();
-            if (!HandlerTypes.empty() && Rethrown == "...") Rethrown = "^" + std::to_string(HandlerRegions.back());
+            if (!HandlerTypes.empty() && Rethrown == "...") {
+                Rethrown = "^" + std::to_string(HandlerRegions.back());
+            }
             F.out() << "T\t" << Id << '\t' << current() << '\t' << Rethrown << '\n';
         }
         return true;
     }
 
     bool VisitCallExpr(CallExpr *Call) {
-        if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
+        if (const Expr *Callee = (*Call).getCallee()) {
+            Callees.insert((*Callee).IgnoreParenImpCasts());
+        }
         const FunctionDecl *Target = (*Call).getDirectCallee();
-        if (Target != nullptr) passedNames(Call, Target);
+        if (Target != nullptr) {
+            passedNames(Call, Target);
+        }
         if (Target == nullptr) {
             // A call through a pointer or a member pointer reaches what the
             // pointer holds: functions whose name was taken at run time (A
@@ -399,7 +480,9 @@ public:
                 return true;
             }
             const std::string Signature = F.signatureOf(pointerCallType(Callee));
-            if (!Signature.empty()) F.out() << "X\t" << Id << '\t' << current() << '\t' << Signature << '\n';
+            if (!Signature.empty()) {
+                F.out() << "X\t" << Id << '\t' << current() << '\t' << Signature << '\n';
+            }
             return true;
         }
         if (isStdFunctionCall(Target)) {
@@ -426,9 +509,13 @@ public:
 
     bool VisitCXXNewExpr(CXXNewExpr *New) {
         // No operator new resolved: an allocation that may fail like any.
-        if ((*New).getOperatorNew() == nullptr) F.out() << "T\t" << Id << '\t' << current() << "\tstd::bad_alloc\n";
+        if ((*New).getOperatorNew() == nullptr) {
+            F.out() << "T\t" << Id << '\t' << current() << "\tstd::bad_alloc\n";
+        }
         allocation((*New).getOperatorNew());
-        if (const CXXConstructExpr *Construct = (*New).getConstructExpr()) call((*Construct).getConstructor());
+        if (const CXXConstructExpr *Construct = (*New).getConstructExpr()) {
+            call((*Construct).getConstructor());
+        }
         return true;
     }
 
@@ -439,10 +526,13 @@ public:
 
     bool VisitDeclRefExpr(DeclRefExpr *Reference) {
         const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Reference).getDecl());
-        if (Target == nullptr || Callees.contains(Reference) || ConstantDepth != 0 || TemplateArgumentDepth != 0)
+        if (Target == nullptr || Callees.contains(Reference) || ConstantDepth != 0 || TemplateArgumentDepth != 0) {
             return true;
+        }
         const std::string To = F.idOf(Target);
-        if (To.empty()) return true;
+        if (To.empty()) {
+            return true;
+        }
         const llvm::DenseMap<const DeclRefExpr *, std::string>::iterator Passed = PassedTo.find(Reference);
         if (Passed != PassedTo.end()) {
             F.out() << "G\t" << Id << '\t' << current() << '\t' << To << '\t' << (*Passed).second << '\n';
@@ -454,10 +544,13 @@ public:
 
     bool VisitMemberExpr(MemberExpr *Member) {
         const FunctionDecl *Target = dyn_cast<FunctionDecl>((*Member).getMemberDecl());
-        if (Target == nullptr || Callees.contains(Member) || ConstantDepth != 0 || TemplateArgumentDepth != 0)
+        if (Target == nullptr || Callees.contains(Member) || ConstantDepth != 0 || TemplateArgumentDepth != 0) {
             return true;
+        }
         const std::string To = F.idOf(Target);
-        if (!To.empty()) F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
+        if (!To.empty()) {
+            F.out() << "A\t" << Id << '\t' << current() << '\t' << To << '\n';
+        }
         return true;
     }
 
@@ -470,7 +563,9 @@ private:
     // arguments).
     void passedNames(const CallExpr *Call, const FunctionDecl *Target) {
         const std::string Callee = F.idOf(Target);
-        if (Callee.empty()) return;
+        if (Callee.empty()) {
+            return;
+        }
         for (const Expr *Argument : (*Call).arguments()) {
             const DeclRefExpr *Named = namedFunction(Argument);
             if (Named != nullptr) {
@@ -485,27 +580,41 @@ private:
     // call_object_relaying("site", open)): one H record per call operator of
     // its class, instantiated ones of a call operator template included.
     void handedCallable(const Expr *Argument, const std::string &Callee) {
-        if (Argument == nullptr) return;
+        if (Argument == nullptr) {
+            return;
+        }
         const Expr *Bare = (*Argument).IgnoreParenImpCasts();
         const QualType Type = (*Bare).getType();
-        if (Type.isNull() || (*Bare).isTypeDependent()) return;
+        if (Type.isNull() || (*Bare).isTypeDependent()) {
+            return;
+        }
         const CXXRecordDecl *Record = (*Type.getNonReferenceType()).getAsCXXRecordDecl();
-        if (Record == nullptr || !(*Record).hasDefinition()) return;
+        if (Record == nullptr || !(*Record).hasDefinition()) {
+            return;
+        }
         Record = (*Record).getDefinition();
         for (const Decl *Member : (*Record).decls()) {
             if (const CXXMethodDecl *Method = dyn_cast<CXXMethodDecl>(Member)) {
-                if ((*Method).getOverloadedOperator() == OO_Call) handed(Method, Callee);
+                if ((*Method).getOverloadedOperator() == OO_Call) {
+                    handed(Method, Callee);
+                }
             } else if (const FunctionTemplateDecl *Template = dyn_cast<FunctionTemplateDecl>(Member)) {
                 const FunctionDecl *Pattern = (*Template).getTemplatedDecl();
-                if (Pattern == nullptr || (*Pattern).getOverloadedOperator() != OO_Call) continue;
-                for (const FunctionDecl *Specialization : (*Template).specializations()) handed(Specialization, Callee);
+                if (Pattern == nullptr || (*Pattern).getOverloadedOperator() != OO_Call) {
+                    continue;
+                }
+                for (const FunctionDecl *Specialization : (*Template).specializations()) {
+                    handed(Specialization, Callee);
+                }
             }
         }
     }
 
     void handed(const FunctionDecl *Target, const std::string &Callee) {
         const std::string To = F.idOf(Target);
-        if (!To.empty()) F.out() << "H\t" << Id << '\t' << current() << '\t' << To << '\t' << Callee << '\n';
+        if (!To.empty()) {
+            F.out() << "H\t" << Id << '\t' << current() << '\t' << To << '\t' << Callee << '\n';
+        }
     }
 
     static const DeclRefExpr *namedFunction(const Expr *Argument) {
@@ -517,7 +626,9 @@ private:
                 continue;
             }
             if (const UnaryOperator *Unary = dyn_cast<UnaryOperator>(Current)) {
-                if ((*Unary).getOpcode() != UO_AddrOf) return nullptr;
+                if ((*Unary).getOpcode() != UO_AddrOf) {
+                    return nullptr;
+                }
                 Current = (*Unary).getSubExpr();
                 continue;
             }
@@ -526,7 +637,9 @@ private:
                 continue;
             }
             const DeclRefExpr *Reference = dyn_cast<DeclRefExpr>(Current);
-            if (Reference == nullptr || !isa<FunctionDecl>((*Reference).getDecl())) return nullptr;
+            if (Reference == nullptr || !isa<FunctionDecl>((*Reference).getDecl())) {
+                return nullptr;
+            }
             return Reference;
         }
         return nullptr;
@@ -534,12 +647,15 @@ private:
 
     // A call to a function with no id (no USR) is not dropped: it may throw anything.
     void call(const FunctionDecl *Target) {
-        if (Target == nullptr) return;
+        if (Target == nullptr) {
+            return;
+        }
         const std::string To = F.idOf(Target);
-        if (!To.empty())
+        if (!To.empty()) {
             F.out() << "C\t" << Id << '\t' << current() << '\t' << To << '\n';
-        else
+        } else {
             unknown();
+        }
     }
 
     // A site whose target or type cannot be resolved: conservatively, any type may leave it.
@@ -548,7 +664,9 @@ private:
     // The replaceable operator new (not its nothrow form) and the builtin
     // libc++ reaches it through throw std::bad_alloc without a body here.
     void allocation(const FunctionDecl *Target) {
-        if (Target == nullptr) return;
+        if (Target == nullptr) {
+            return;
+        }
         const bool Builtin = (*Target).getBuiltinID() == Builtin::BI__builtin_operator_new;
         const bool Replaceable = (*Target).isReplaceableGlobalAllocationFunction() &&
                                  ((*Target).getOverloadedOperator() == OO_New ||
@@ -556,8 +674,9 @@ private:
         const QualType TargetType = (*Target).getType();
         const FunctionProtoType *Prototype = TargetType.isNull() ? nullptr : (*TargetType).getAs<FunctionProtoType>();
         const bool Nothrow = Prototype != nullptr && (*Prototype).isNothrow();
-        if ((Builtin || Replaceable) && !Nothrow)
+        if ((Builtin || Replaceable) && !Nothrow) {
             F.out() << "T\t" << Id << '\t' << current() << "\tstd::bad_alloc\n";
+        }
     }
 
     Facts &F;
@@ -581,17 +700,23 @@ public:
     bool shouldVisitImplicitCode() const { return true; }
 
     bool VisitCallExpr(CallExpr *Call) {
-        if (const Expr *Callee = (*Call).getCallee()) Callees.insert((*Callee).IgnoreParenImpCasts());
+        if (const Expr *Callee = (*Call).getCallee()) {
+            Callees.insert((*Callee).IgnoreParenImpCasts());
+        }
         return true;
     }
 
     bool VisitDeclRefExpr(DeclRefExpr *Reference) {
-        if (!Callees.contains(Reference)) F.tableEntry(dyn_cast<FunctionDecl>((*Reference).getDecl()));
+        if (!Callees.contains(Reference)) {
+            F.tableEntry(dyn_cast<FunctionDecl>((*Reference).getDecl()));
+        }
         return true;
     }
 
     bool VisitMemberExpr(MemberExpr *Member) {
-        if (!Callees.contains(Member)) F.tableEntry(dyn_cast<FunctionDecl>((*Member).getMemberDecl()));
+        if (!Callees.contains(Member)) {
+            F.tableEntry(dyn_cast<FunctionDecl>((*Member).getMemberDecl()));
+        }
         return true;
     }
 
@@ -616,29 +741,41 @@ public:
     bool shouldVisitLambdaBody() const { return true; }
 
     bool VisitFunctionDecl(FunctionDecl *Function) {
-        if (const CXXMethodDecl *Method = dyn_cast<CXXMethodDecl>(Function)) overrides(Method);
-        if (!(*Function).doesThisDeclarationHaveABody() || (*Function).isDependentContext()) return true;
-        if ((*Function).isInvalidDecl() || (*Function).getBody() == nullptr) return true;
+        if (const CXXMethodDecl *Method = dyn_cast<CXXMethodDecl>(Function)) {
+            overrides(Method);
+        }
+        if (!(*Function).doesThisDeclarationHaveABody() || (*Function).isDependentContext()) {
+            return true;
+        }
+        if ((*Function).isInvalidDecl() || (*Function).getBody() == nullptr) {
+            return true;
+        }
         const std::string Id = F.idOf(Function);
-        if (Id.empty() || !Written.insert((*Function).getCanonicalDecl()).second) return true;
+        if (Id.empty() || !Written.insert((*Function).getCanonicalDecl()).second) {
+            return true;
+        }
         const QualType FunctionType = (*Function).getType();
         const FunctionProtoType *Prototype = FunctionType.isNull() ? nullptr : (*FunctionType).getAs<FunctionProtoType>();
         const char *Noexcept = "0"; // no prototype: assumed to throw
         if (Prototype != nullptr) {
             const ExceptionSpecificationType Specification = (*Prototype).getExceptionSpecType();
             if (isa<CXXDestructorDecl>(Function) &&
-                (Specification == EST_Unevaluated || Specification == EST_Uninstantiated))
+                (Specification == EST_Unevaluated || Specification == EST_Uninstantiated)) {
                 Noexcept = "d";
-            else if ((*Prototype).canThrow() == CT_Cannot)
+            } else if ((*Prototype).canThrow() == CT_Cannot) {
                 Noexcept = "1";
+            }
         }
         F.out() << "N\t" << Id << '\t' << Noexcept << '\t' << F.fileOf((*Function).getLocation()) << '\t'
                 << F.SM.getExpansionLineNumber((*Function).getLocation()) << '\t'
                 << clean((*Function).getQualifiedNameAsString()) << '\n';
         BodyWalker Walker(F, Id);
         if (const CXXConstructorDecl *Constructor = dyn_cast<CXXConstructorDecl>(Function)) {
-            for (const CXXCtorInitializer *Init : (*Constructor).inits())
-                if ((*Init).getInit() != nullptr) Walker.TraverseStmt((*Init).getInit());
+            for (const CXXCtorInitializer *Init : (*Constructor).inits()) {
+                if ((*Init).getInit() != nullptr) {
+                    Walker.TraverseStmt((*Init).getInit());
+                }
+            }
         }
         Walker.TraverseStmt((*Function).getBody());
         return true;
@@ -647,10 +784,13 @@ public:
     // A static or constexpr table, at namespace or class scope or inside a
     // body: the functions it names are table entries (P).
     bool VisitVarDecl(VarDecl *Var) {
-        if (!constantInitializer(Var) || (*Var).isInvalidDecl()) return true;
-        const DeclContext *Context = (*Var).getDeclContext();
-        if ((Context != nullptr && (*Context).isDependentContext()) || (*(*Var).getInit()).isValueDependent())
+        if (!constantInitializer(Var) || (*Var).isInvalidDecl()) {
             return true;
+        }
+        const DeclContext *Context = (*Var).getDeclContext();
+        if ((Context != nullptr && (*Context).isDependentContext()) || (*(*Var).getInit()).isValueDependent()) {
+            return true;
+        }
         TableWalker Walker(F);
         Walker.TraverseStmt((*Var).getInit());
         return true;
@@ -659,18 +799,26 @@ public:
     // A lambda's call operator, which the traversal reaches only as the
     // lambda's body.
     bool VisitLambdaExpr(LambdaExpr *Lambda) {
-        if (CXXMethodDecl *Operator = (*Lambda).getCallOperator()) VisitFunctionDecl(Operator);
+        if (CXXMethodDecl *Operator = (*Lambda).getCallOperator()) {
+            VisitFunctionDecl(Operator);
+        }
         return true;
     }
 
 private:
     void overrides(const CXXMethodDecl *Method) {
-        if (!(*Method).isVirtual() || !OverridesWritten.insert((*Method).getCanonicalDecl()).second) return;
+        if (!(*Method).isVirtual() || !OverridesWritten.insert((*Method).getCanonicalDecl()).second) {
+            return;
+        }
         const std::string Id = F.idOf(Method);
-        if (Id.empty()) return;
+        if (Id.empty()) {
+            return;
+        }
         for (const CXXMethodDecl *Overridden : (*Method).overridden_methods()) {
             const std::string Base = F.idOf(Overridden);
-            if (!Base.empty()) F.out() << "O\t" << Base << '\t' << Id << '\n';
+            if (!Base.empty()) {
+                F.out() << "O\t" << Base << '\t' << Id << '\n';
+            }
         }
     }
 
@@ -725,7 +873,9 @@ tooling::CommandLineArguments adjust_command(const tooling::CommandLineArguments
     for (std::size_t Index = 0; Index < Arguments.size(); ++Index) {
         const std::string &Argument = Arguments[Index];
         const llvm::StringRef Text(Argument);
-        if (plugin_argument(Argument) || Text.starts_with("-Werror")) continue;
+        if (plugin_argument(Argument) || Text.starts_with("-Werror")) {
+            continue;
+        }
         // -Xclang -load -Xclang <plugin>, -Xclang -add-plugin -Xclang <name>, -Xclang -plugin-arg-<name> -Xclang <value>
         if (Argument == "-Xclang" && Index + 1 < Arguments.size()) {
             const llvm::StringRef Next(Arguments[Index + 1]);
@@ -737,7 +887,9 @@ tooling::CommandLineArguments adjust_command(const tooling::CommandLineArguments
         Result.push_back(Argument);
     }
     // A launcher recorded before the compiler (ccache): the compiler is the command.
-    if (!Result.empty() && llvm::sys::path::stem(Result[0]) == "ccache") Result.erase(Result.begin());
+    if (!Result.empty() && llvm::sys::path::stem(Result[0]) == "ccache") {
+        Result.erase(Result.begin());
+    }
 #ifdef EXCEPTION_FACTS_RESOURCE_DIR
     Result.push_back(std::string("-resource-dir=") + EXCEPTION_FACTS_RESOURCE_DIR);
 #endif
@@ -757,8 +909,12 @@ int main(int argc, const char **argv) {
     if (!RootPath.empty()) {
         llvm::SmallString<256> Real;
         gRoot = RootPath;
-        if (!llvm::sys::fs::real_path(RootPath, Real)) gRoot = std::string(Real);
-        if (!gRoot.empty() && gRoot.back() != '/') gRoot += '/';
+        if (!llvm::sys::fs::real_path(RootPath, Real)) {
+            gRoot = std::string(Real);
+        }
+        if (!gRoot.empty() && gRoot.back() != '/') {
+            gRoot += '/';
+        }
     }
     tooling::ClangTool Tool((*Parser).getCompilations(), (*Parser).getSourcePathList());
     Tool.appendArgumentsAdjuster(adjust_command);

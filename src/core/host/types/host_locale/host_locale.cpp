@@ -26,7 +26,9 @@ bool valid_named(std::string_view text) {
 template <std::size_t Count>
 bool all_named(const std::array<std::string, Count>& names) {
     for (const std::string& name : names) {
-        if (!valid_named(name)) return false;
+        if (!valid_named(name)) {
+            return false;
+        }
     }
     return true;
 }
@@ -53,7 +55,9 @@ template <std::size_t Count>
 void append_json_names(std::ostringstream& output, const std::array<std::string, Count>& names) {
     output << '[';
     for (std::size_t index = 0U; index < Count; ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         append_json_text(output, names[index]);
     }
     output << ']';
@@ -84,7 +88,9 @@ std::vector<std::string_view> subtags_of(std::string_view tag) {
     while (start <= tag.size()) {
         const std::size_t end = std::min(tag.find('-', start), tag.size());
         subtags.push_back(tag.substr(start, end - start));
-        if (end == tag.size()) break;
+        if (end == tag.size()) {
+            break;
+        }
         start = end + 1U;
     }
     return subtags;
@@ -92,7 +98,9 @@ std::vector<std::string_view> subtags_of(std::string_view tag) {
 
 bool all_of_kind(std::string_view text, bool (*kind)(char) noexcept) noexcept {
     for (const char character : text) {
-        if (!kind(character)) return false;
+        if (!kind(character)) {
+            return false;
+        }
     }
     return true;
 }
@@ -114,8 +122,12 @@ bool region_subtag(std::string_view subtag) noexcept {
 // after it (variants, extensions) is ignored.
 std::string_view region_of(const std::vector<std::string_view>& subtags) noexcept {
     for (std::size_t index = 1U; index < subtags.size() && index < 3U; ++index) {
-        if (region_subtag(subtags[index])) return subtags[index];
-        if (!script_subtag(subtags[index])) break;
+        if (region_subtag(subtags[index])) {
+            return subtags[index];
+        }
+        if (!script_subtag(subtags[index])) {
+            break;
+        }
     }
     return {};
 }
@@ -128,12 +140,18 @@ bool valid_region(std::string_view region) noexcept {
 }
 
 bool valid_languages(const std::vector<std::string>& languages) {
-    if (languages.size() > maximum_host_languages) return false;
+    if (languages.size() > maximum_host_languages) {
+        return false;
+    }
     for (std::size_t index = 0U; index < languages.size(); ++index) {
         const std::string& tag = languages[index];
-        if (tag.empty() || normalize_language_tag(tag) != tag) return false;
+        if (tag.empty() || normalize_language_tag(tag) != tag) {
+            return false;
+        }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (languages[earlier] == tag) return false;
+            if (languages[earlier] == tag) {
+                return false;
+            }
         }
     }
     return true;
@@ -144,7 +162,9 @@ bool valid_languages(const std::vector<std::string>& languages) {
 std::string normalize_language_tag(std::string_view tag) {
     const std::string_view spelled = tag.substr(0U, tag.find_first_of(".@"));
     std::string result;
-    if (spelled.size() > maximum_language_tag_bytes) return result;
+    if (spelled.size() > maximum_language_tag_bytes) {
+        return result;
+    }
     for (const char character : spelled) {
         if (character == '_' || character == '-') {
             result.push_back('-');
@@ -159,8 +179,12 @@ std::string normalize_language_tag(std::string_view tag) {
         result.clear();
         return result;
     }
-    if (result == "iw" || result.starts_with("iw-")) result.replace(0U, 2U, "he");
-    if (result == "in" || result.starts_with("in-")) result.replace(0U, 2U, "id");
+    if (result == "iw" || result.starts_with("iw-")) {
+        result.replace(0U, 2U, "he");
+    }
+    if (result == "in" || result.starts_with("in-")) {
+        result.replace(0U, 2U, "id");
+    }
     const bool empty_subtag = result.empty() || result.front() == '-' || result.back() == '-' ||
                               result.find("--") != std::string::npos;
     if (empty_subtag) {
@@ -168,14 +192,18 @@ std::string normalize_language_tag(std::string_view tag) {
         return result;
     }
     const std::string_view primary = std::string_view(result).substr(0U, result.find('-'));
-    if (primary.size() < 2U || primary.size() > 8U || !all_of_kind(primary, ascii_letter)) result.clear();
+    if (primary.size() < 2U || primary.size() > 8U || !all_of_kind(primary, ascii_letter)) {
+        result.clear();
+    }
     return result;
 }
 
 std::string language_tag_script(std::string_view tag) {
     const std::string normalized = normalize_language_tag(tag);
     std::string script;
-    if (normalized.empty()) return script;
+    if (normalized.empty()) {
+        return script;
+    }
     const std::vector<std::string_view> subtags = subtags_of(normalized);
     if (subtags.size() > 1U && script_subtag(subtags[1])) {
         script = std::string(subtags[1]);
@@ -196,15 +224,21 @@ std::string language_tag_script(std::string_view tag) {
 std::string language_tag_region(std::string_view tag) {
     const std::string normalized = normalize_language_tag(tag);
     std::string region;
-    if (normalized.empty()) return region;
+    if (normalized.empty()) {
+        return region;
+    }
     const std::vector<std::string_view> subtags = subtags_of(normalized);
-    for (const char character : region_of(subtags)) region.push_back(ascii_upper(character));
+    for (const char character : region_of(subtags)) {
+        region.push_back(ascii_upper(character));
+    }
     return region;
 }
 
 HostTextDirection language_text_direction(std::string_view tag) {
     const std::string normalized = normalize_language_tag(tag);
-    if (normalized.empty()) return HostTextDirection::left_to_right;
+    if (normalized.empty()) {
+        return HostTextDirection::left_to_right;
+    }
     const std::string script = language_tag_script(normalized);
     static constexpr std::array<std::string_view, 7> right_to_left_scripts{"arab", "hebr", "thaa", "syrc",
                                                                             "nkoo", "adlm", "rohg"};
@@ -223,10 +257,16 @@ HostTextDirection language_text_direction(std::string_view tag) {
 
 std::vector<std::string> host_preferred_languages(const HostLocale& locale) {
     std::vector<std::string> preferred = locale.languages;
-    if (!preferred.empty()) return preferred;
-    if (locale.name == "und") return preferred;
+    if (!preferred.empty()) {
+        return preferred;
+    }
+    if (locale.name == "und") {
+        return preferred;
+    }
     std::string named = normalize_language_tag(locale.name);
-    if (!named.empty()) preferred.push_back(std::move(named));
+    if (!named.empty()) {
+        preferred.push_back(std::move(named));
+    }
     return preferred;
 }
 
@@ -234,11 +274,15 @@ void set_host_languages(HostLocale& locale, std::span<const std::string> tags) {
     std::vector<std::string> languages;
     for (std::size_t index = 0U; index < tags.size() && languages.size() < maximum_host_languages; ++index) {
         std::string tag = normalize_language_tag(tags[index]);
-        if (tag.empty() || std::find(languages.begin(), languages.end(), tag) != languages.end()) continue;
+        if (tag.empty() || std::find(languages.begin(), languages.end(), tag) != languages.end()) {
+            continue;
+        }
         languages.push_back(std::move(tag));
     }
     locale.languages = std::move(languages);
-    if (locale.region.empty()) locale.region = language_tag_region(locale.name);
+    if (locale.region.empty()) {
+        locale.region = language_tag_region(locale.name);
+    }
     for (std::size_t index = 0U; index < locale.languages.size() && locale.region.empty(); ++index) {
         locale.region = language_tag_region(locale.languages[index]);
     }
@@ -300,7 +344,9 @@ std::string host_locale_json(const HostLocale& locale) {
     output << ",\"first_day_of_week\":" << static_cast<std::uint32_t>(locale.first_day_of_week);
     output << ",\"languages\":[";
     for (std::size_t index = 0U; index < locale.languages.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         append_json_text(output, locale.languages[index]);
     }
     output << "],\"region\":";

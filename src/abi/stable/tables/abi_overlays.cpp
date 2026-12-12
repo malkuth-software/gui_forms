@@ -327,7 +327,9 @@ void close_anchored_session(const std::shared_ptr<AnchoredSession>& session) noe
     static_cast<void>(emit_anchored(held, "closed"));
     // Released now unless an invoke of it is still running (N24); the
     // outermost one releases it as it returns.
-    if (held.invoking == 0U) held.events.reset();
+    if (held.invoking == 0U) {
+        held.events.reset();
+    }
     std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>& sessions = anchored_overlays();
     const std::unordered_map<gf_object, std::shared_ptr<AnchoredSession>>::iterator entry =
         sessions.find(held.content);
@@ -464,7 +466,9 @@ gf_status open_anchored_overlay(gf_object anchor, gf_object content, const gf_an
         anchored_overlays().insert_or_assign(content, session);
     } catch (...) {
         // Nothing stays open, and the caller keeps its callback.
-        if (held.events) (*held.events).disarm();
+        if (held.events) {
+            (*held.events).disarm();
+        }
         held.events.reset();
         held.closed = true;
         Window* const still_open = held.window.get();
@@ -561,7 +565,9 @@ gf_status overlays_set_tool_tips_shown_body(gf_object window, gf_tool_tips_setti
         return found;
     }
     stxlib::Optional<bool> shown{};
-    if (setting != GF_TOOL_TIPS_FOLLOW) shown.set(setting == GF_TOOL_TIPS_SHOWN);
+    if (setting != GF_TOOL_TIPS_FOLLOW) {
+        shown.set(setting == GF_TOOL_TIPS_SHOWN);
+    }
     (*target).set_tool_tips_shown(shown);
     return GF_STATUS_OK;
 }
@@ -582,7 +588,9 @@ gf_status overlays_tool_tips_shown_body(gf_object window, std::uint32_t* shown,
     if (window == 0U) {
         const Application* const application = Application::current();
         *shown = application == nullptr || (*application).tool_tips_shown() ? 1U : 0U;
-        if (setting != nullptr) *setting = GF_TOOL_TIPS_FOLLOW;
+        if (setting != nullptr) {
+            *setting = GF_TOOL_TIPS_FOLLOW;
+        }
         return GF_STATUS_OK;
     }
     Window* target = nullptr;

@@ -49,8 +49,12 @@ constexpr std::size_t legend_capacity = 32U;
 // The colour of the plot's rules (grid and axes): the panel's border, or its
 // top edge, else its text, for a theme that draws the panel unbordered.
 [[nodiscard]] Color rule_colour(const ControlVisualRecipe& recipe) noexcept {
-    if (recipe.material.border.present()) return (*recipe.material.border.value()).color;
-    if (recipe.material.border_edges.top.present()) return (*recipe.material.border_edges.top.value()).color;
+    if (recipe.material.border.present()) {
+        return (*recipe.material.border.value()).color;
+    }
+    if (recipe.material.border_edges.top.present()) {
+        return (*recipe.material.border_edges.top.value()).color;
+    }
     return recipe.text;
 }
 
@@ -102,11 +106,17 @@ void with_samples(const PlotEngineSeries& series, Operation& operation) {
         operation(series.columns);
         return;
     }
-    if (series.borrowed_x == nullptr || series.borrowed_y == nullptr) return;
-    if (!(*series.borrowed_x).lease() || !(*series.borrowed_y).lease()) return;
+    if (series.borrowed_x == nullptr || series.borrowed_y == nullptr) {
+        return;
+    }
+    if (!(*series.borrowed_x).lease() || !(*series.borrowed_y).lease()) {
+        return;
+    }
     const plots::SeriesPin x_pin((*series.borrowed_x).lease());
     const plots::SeriesPin y_pin((*series.borrowed_y).lease());
-    if (!x_pin.held() || !y_pin.held()) return;
+    if (!x_pin.held() || !y_pin.held()) {
+        return;
+    }
     plots::ViewSamples<double, double> samples{};
     samples.xs = (*series.borrowed_x).view();
     samples.ys = (*series.borrowed_y).view();
@@ -124,7 +134,9 @@ struct ExtentOperation final {
         for (std::size_t index = 0U; index < count; ++index) {
             const double x_value = source.x(index);
             const double y_value = source.y(index);
-            if (!std::isfinite(x_value) || !std::isfinite(y_value)) continue;
+            if (!std::isfinite(x_value) || !std::isfinite(y_value)) {
+                continue;
+            }
             x.minimum = std::min(x.minimum, x_value);
             x.maximum = std::max(x.maximum, x_value);
             y.minimum = std::min(y.minimum, y_value);
@@ -154,7 +166,9 @@ struct NewestOperation final {
         }
         for (std::size_t index = 0U; index < count; ++index) {
             const double value = source.x(index);
-            if (std::isfinite(value)) newest = std::max(newest, value);
+            if (std::isfinite(value)) {
+                newest = std::max(newest, value);
+            }
         }
     }
 };
@@ -177,7 +191,9 @@ struct PointOperation final {
 
     template <typename Source>
     void operator()(const Source& source) noexcept {
-        if (element >= source.size()) return;
+        if (element >= source.size()) {
+            return;
+        }
         x = source.x(element);
         y = source.y(element);
         found = true;
@@ -255,7 +271,9 @@ struct PaintOperation final {
             double width = 1.0;
             if (source.size() >= 2U) {
                 const double spacing = std::fabs(source.x(1U) - source.x(0U));
-                if (std::isfinite(spacing) && spacing > 0.0) width = spacing * bar_fraction;
+                if (std::isfinite(spacing) && spacing > 0.0) {
+                    width = spacing * bar_fraction;
+                }
             }
             static_cast<void>((*marks).paint_bars(*painter, source, *transform, width, 0.0, false, color));
             return;
@@ -289,7 +307,9 @@ struct PickOperation final {
         }
         // An unordered series larger than the picker's reservation is not
         // picked.
-        if (source.size() > prepared_points) return;
+        if (source.size() > prepared_points) {
+            return;
+        }
         static_cast<void>((*picker).nearest_unordered(source, identity, revision, *transform, device,
                                                       PlotEngine::pick_radius, *result));
     }
@@ -301,7 +321,9 @@ public:
     PainterLabelMetrics(Painter& painter, FontSpec font, bool horizontal) noexcept
         : painter_(painter), font_(font), horizontal_(horizontal) {}
     [[nodiscard]] double label_extent(std::string_view label) const override {
-        if (!horizontal_) return PlotEngine::tick_label_height;
+        if (!horizontal_) {
+            return PlotEngine::tick_label_height;
+        }
         const Size measured = painter_.measure_text_utf8(label, font_);
         return measured.width;
     }
@@ -372,8 +394,12 @@ void PlotEngine::set_axes(std::span<const PlotEngineAxis> x_axes, std::span<cons
         ys[index] = y_axes[index].axis;
         y_labels_[index] = std::string(y_axes[index].label);
     }
-    if (x_count == 0U) xs[0] = default_axis(true);
-    if (y_count == 0U) ys[0] = default_axis(false);
+    if (x_count == 0U) {
+        xs[0] = default_axis(true);
+    }
+    if (y_count == 0U) {
+        ys[0] = default_axis(false);
+    }
     const std::size_t x_used = x_count == 0U ? 1U : x_count;
     const std::size_t y_used = y_count == 0U ? 1U : y_count;
     model_.set_axes(std::span<const plots::Axis>(xs.data(), x_used), std::span<const plots::Axis>(ys.data(), y_used));
@@ -424,7 +450,9 @@ void PlotEngine::prepare(std::span<const PlotEngineSeries> series, double device
     std::size_t points = 4096U;
     for (std::size_t index = 0U; index < series.size(); ++index) {
         points = std::max(points, series_size(series[index]));
-        if (series[index].custom != nullptr) points = std::max(points, (*series[index].custom).mark_capacity());
+        if (series[index].custom != nullptr) {
+            points = std::max(points, (*series[index].custom).mark_capacity());
+        }
     }
     if (columns > prepared_columns_ || points > prepared_points_) {
         prepared_columns_ = std::max(columns, prepared_columns_);
@@ -448,17 +476,23 @@ plots::PlotDataBounds PlotEngine::data_bounds(std::span<const PlotEngineSeries> 
     const std::size_t y_count = model_.y_axes().size();
     for (std::size_t index = 0U; index < series.size(); ++index) {
         const PlotEngineSeries& one = series[index];
-        if (one.hidden) continue;
+        if (one.hidden) {
+            continue;
+        }
         ExtentOperation extent{};
         if (one.custom != nullptr) {
             const PlotCustomExtent covered = (*one.custom).extent();
-            if (!covered.x.valid() || !covered.y.valid()) continue;
+            if (!covered.x.valid() || !covered.y.valid()) {
+                continue;
+            }
             extent.x = covered.x;
             extent.y = covered.y;
         } else {
             with_samples(one, extent);
         }
-        if (!(extent.x.minimum <= extent.x.maximum)) continue;
+        if (!(extent.x.minimum <= extent.x.maximum)) {
+            continue;
+        }
         if (one.custom == nullptr && drawn_from_zero(one.kind)) {
             extent.y.minimum = std::min(extent.y.minimum, 0.0);
             extent.y.maximum = std::max(extent.y.maximum, 0.0);
@@ -474,8 +508,12 @@ plots::PlotDataBounds PlotEngine::data_bounds(std::span<const PlotEngineSeries> 
     for (std::size_t index = 0U; index < plots::maximum_axes_per_orientation; ++index) {
         // A single value is widened to a unit range about it; none is left
         // invalid (fit leaves its axis).
-        if (xs[index].minimum == xs[index].maximum) xs[index] = plots::PlotRange{xs[index].minimum - 0.5, xs[index].maximum + 0.5};
-        if (ys[index].minimum == ys[index].maximum) ys[index] = plots::PlotRange{ys[index].minimum - 0.5, ys[index].maximum + 0.5};
+        if (xs[index].minimum == xs[index].maximum) {
+            xs[index] = plots::PlotRange{xs[index].minimum - 0.5, xs[index].maximum + 0.5};
+        }
+        if (ys[index].minimum == ys[index].maximum) {
+            ys[index] = plots::PlotRange{ys[index].minimum - 0.5, ys[index].maximum + 0.5};
+        }
         bounds.x[index] = xs[index];
         bounds.y[index] = ys[index];
     }
@@ -496,7 +534,9 @@ bool PlotEngine::follow(std::span<const PlotEngineSeries> series) {
         with_samples(series[index], operation);
         newest = std::max(newest, operation.newest);
     }
-    if (!std::isfinite(newest)) return false;
+    if (!std::isfinite(newest)) {
+        return false;
+    }
     const bool changed = model_.follow_tail(newest);
     return changed;
 }
@@ -513,9 +553,13 @@ plots::PlotTransformResult PlotEngine::transform_for(const PlotEngineSeries& ser
 
 void PlotEngine::paint_handles(Painter& painter, const Control& owner, std::span<const PlotHandle> handles,
                                std::optional<std::uint32_t> dragged, double device_scale) const {
-    if (handles.empty()) return;
+    if (handles.empty()) {
+        return;
+    }
     const plots::PlotTransformResult made = first_axes_transform(device_scale);
-    if (made.check != plots::PlotTransformCheck::valid) return;
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return;
+    }
     const Rect plot = made.transform.plot();
     const PlotPalette palette = resolve_plot_palette(owner);
     painter.save();
@@ -596,7 +640,9 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     part.alignment = PartTextAlignment::start;
     part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, owner, part);
-    if (layout_.plot.width <= 0.0 || layout_.plot.height <= 0.0) return;
+    if (layout_.plot.width <= 0.0 || layout_.plot.height <= 0.0) {
+        return;
+    }
     prepare(series, device_scale);
 
     // Ticks for the drawn axes, then the grid of the primary ones under
@@ -608,11 +654,15 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     for (std::size_t slot = 0U; slot < 4U; ++slot) {
         const bool horizontal = slot < 2U;
         const std::size_t index = horizontal ? slot : slot - 2U;
-        if (index >= (horizontal ? xs.size() : ys.size())) continue;
+        if (index >= (horizontal ? xs.size() : ys.size())) {
+            continue;
+        }
         const plots::Axis& x_axis = horizontal ? xs[index] : xs[0];
         const plots::Axis& y_axis = horizontal ? ys[0] : ys[index];
         const plots::PlotTransformResult made = plots::PlotTransform::make(x_axis, y_axis, layout_.plot, device_scale);
-        if (made.check != plots::PlotTransformCheck::valid) continue;
+        if (made.check != plots::PlotTransformCheck::valid) {
+            continue;
+        }
         const PainterLabelMetrics metrics(painter, label_font, horizontal);
         plots::TickRequest request{};
         request.minimum_spacing = horizontal ? 64.0 : 32.0;
@@ -634,7 +684,9 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
         }
     }
     for (std::size_t index = 0U; index < series.size(); ++index) {
-        if (series[index].hidden) continue;
+        if (series[index].hidden) {
+            continue;
+        }
         paint_series(painter, owner, index, series[index], device_scale);
     }
 
@@ -723,7 +775,9 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     painter.restore();
 
     paint_axes(painter, owner, states, device_scale);
-    if (options.show_legend) paint_legend(painter, owner, states, series);
+    if (options.show_legend) {
+        paint_legend(painter, owner, states, series);
+    }
     if (states.contains(AnatomyState::focus_visible)) {
         part.family = ControlVisualRole::editor;
         part.role = PartRole::focus;
@@ -736,7 +790,9 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
 void PlotEngine::paint_series(Painter& painter, const Control& owner, std::size_t position, const PlotEngineSeries& series,
                               double device_scale) {
     const plots::PlotTransformResult made = transform_for(series, device_scale);
-    if (made.check != plots::PlotTransformCheck::valid) return;
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return;
+    }
     PaintOperation operation{};
     operation.painter = &painter;
     operation.marks = &marks_;
@@ -765,7 +821,9 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
     StrokeStyle stroke{};
     stroke.color = rule_colour(recipe);
     for (std::size_t slot = 0U; slot < 4U; ++slot) {
-        if (!ticks_valid_[slot]) continue;
+        if (!ticks_valid_[slot]) {
+            continue;
+        }
         const bool horizontal = slot < 2U;
         const std::size_t index = horizontal ? slot : slot - 2U;
         const plots::AxisSide side = horizontal ? (index == 0U ? plots::AxisSide::bottom : plots::AxisSide::top)
@@ -774,25 +832,43 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
         const plots::Axis& x_axis = horizontal ? xs[index] : xs[0];
         const plots::Axis& y_axis = horizontal ? ys[0] : ys[index];
         const plots::PlotTransformResult made = plots::PlotTransform::make(x_axis, y_axis, layout_.plot, device_scale);
-        if (made.check != plots::PlotTransformCheck::valid) continue;
+        if (made.check != plots::PlotTransformCheck::valid) {
+            continue;
+        }
         // The axis line along the plot's edge.
         part.role = PartRole::axis;
-        if (side == plots::AxisSide::bottom) part.bounds = Rect{layout_.plot.x, layout_.plot.y + layout_.plot.height - 1.0, layout_.plot.width, 1.0};
-        if (side == plots::AxisSide::top) part.bounds = Rect{layout_.plot.x, layout_.plot.y, layout_.plot.width, 1.0};
-        if (side == plots::AxisSide::left) part.bounds = Rect{layout_.plot.x, layout_.plot.y, 1.0, layout_.plot.height};
-        if (side == plots::AxisSide::right) part.bounds = Rect{layout_.plot.x + layout_.plot.width - 1.0, layout_.plot.y, 1.0, layout_.plot.height};
+        if (side == plots::AxisSide::bottom) {
+            part.bounds = Rect{layout_.plot.x, layout_.plot.y + layout_.plot.height - 1.0, layout_.plot.width, 1.0};
+        }
+        if (side == plots::AxisSide::top) {
+            part.bounds = Rect{layout_.plot.x, layout_.plot.y, layout_.plot.width, 1.0};
+        }
+        if (side == plots::AxisSide::left) {
+            part.bounds = Rect{layout_.plot.x, layout_.plot.y, 1.0, layout_.plot.height};
+        }
+        if (side == plots::AxisSide::right) {
+            part.bounds = Rect{layout_.plot.x + layout_.plot.width - 1.0, layout_.plot.y, 1.0, layout_.plot.height};
+        }
         // The primary axes (slots 0 and 2) are the x_axis and y_axis parts;
         // the secondary ones are no anatomy parts.
-        if (slot == 0U) part.key.set(PartKey{"x_axis", {}, {}});
-        if (slot == 2U) part.key.set(PartKey{"y_axis", {}, {}});
-        if (slot == 1U || slot == 3U) part.key.set(PartKey{"secondary_axis", horizontal ? "top" : "right", {}});
+        if (slot == 0U) {
+            part.key.set(PartKey{"x_axis", {}, {}});
+        }
+        if (slot == 2U) {
+            part.key.set(PartKey{"y_axis", {}, {}});
+        }
+        if (slot == 1U || slot == 3U) {
+            part.key.set(PartKey{"secondary_axis", horizontal ? "top" : "right", {}});
+        }
         paint_part(painter, owner, part);
         static_cast<void>(marks_.paint_ticks(painter, ticks_[slot], side, made.transform, tick_length, stroke));
         // The labels.
         part.role = PartRole::tick_label;
         const std::span<const plots::MajorTick> majors = ticks_[slot].majors();
         for (std::size_t tick = 0U; tick < majors.size(); ++tick) {
-            if (!majors[tick].labelled) continue;
+            if (!majors[tick].labelled) {
+                continue;
+            }
             const std::string_view text = majors[tick].label.text();
             part.text = lend_paint_text(text);
             if (horizontal) {
@@ -814,7 +890,9 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
         }
         // The axis title.
         const std::string& title = horizontal ? x_labels_[index] : y_labels_[index];
-        if (title.empty()) continue;
+        if (title.empty()) {
+            continue;
+        }
         part.role = PartRole::caption;
         part.text = lend_paint_text(title);
         part.alignment = PartTextAlignment::center;
@@ -837,17 +915,23 @@ void PlotEngine::lay_out_legend(Painter& painter, const Control& owner, std::spa
                                 const bool shown) {
     legend_count_ = 0U;
     legend_frame_ = Rect{};
-    if (!shown) return;
+    if (!shown) {
+        return;
+    }
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     std::array<double, legend_capacity> widths{};
     std::size_t count = 0U;
     for (std::size_t index = 0U; index < series.size() && count < legend_capacity; ++index) {
-        if (series[index].label.empty()) continue;
+        if (series[index].label.empty()) {
+            continue;
+        }
         widths[count] = painter.measure_text_utf8(series[index].label, label_font).width;
         legend_series_[count] = index;
         count = count + 1U;
     }
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     const plots::LegendStyle style{};
     const plots::LegendLayout laid = plots::layout_legend(style, layout_.plot, std::span<const double>(widths.data(), count),
                                                           std::span<plots::LegendEntryLayout>(legend_entries_.data(), count));
@@ -857,7 +941,9 @@ void PlotEngine::lay_out_legend(Painter& painter, const Control& owner, std::spa
 
 void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomyStateSet states,
                               std::span<const PlotEngineSeries> series) {
-    if (legend_count_ == 0U) return;
+    if (legend_count_ == 0U) {
+        return;
+    }
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     PartPaint part{};
     part.states = states;
@@ -908,9 +994,13 @@ plots::PlotZone PlotEngine::zone_at(Point local) const noexcept {
 plots::PickResult PlotEngine::pick(std::span<const PlotEngineSeries> series, Point local, double device_scale) {
     plots::PickResult result{};
     for (std::size_t index = 0U; index < series.size(); ++index) {
-        if (series[index].hidden) continue;
+        if (series[index].hidden) {
+            continue;
+        }
         const plots::PlotTransformResult made = transform_for(series[index], device_scale);
-        if (made.check != plots::PlotTransformCheck::valid) continue;
+        if (made.check != plots::PlotTransformCheck::valid) {
+            continue;
+        }
         if (series[index].custom != nullptr) {
             plots::PickResult own = (*series[index].custom).pick(local, made.transform);
             if (own.found && own.distance <= pick_radius && own.distance < result.distance) {
@@ -946,16 +1036,24 @@ PlotEngineOutcome PlotEngine::pointer(const PointerEvent& event, Point local, st
             outcome.legend_toggle = legend_series_[entry];
             return outcome;
         }
-        if (zone.kind == plots::PlotZoneKind::outside) return outcome;
+        if (zone.kind == plots::PlotZoneKind::outside) {
+            return outcome;
+        }
         if (event.button == PointerButton::primary && event.click_count >= 2U) {
             const plots::PlotViewChange change = model_.fit(data_bounds(series));
             outcome = outcome_of(change);
             return outcome;
         }
         plots::PlotPointerButton button = plots::PlotPointerButton::primary;
-        if (event.button == PointerButton::secondary) button = plots::PlotPointerButton::secondary;
-        if (event.button == PointerButton::middle) button = plots::PlotPointerButton::middle;
-        if (event.button == PointerButton::none) return outcome;
+        if (event.button == PointerButton::secondary) {
+            button = plots::PlotPointerButton::secondary;
+        }
+        if (event.button == PointerButton::middle) {
+            button = plots::PlotPointerButton::middle;
+        }
+        if (event.button == PointerButton::none) {
+            return outcome;
+        }
         const plots::PlotViewChange change = model_.pointer_pressed(local, button, plot_modifiers(event.modifiers), zone);
         outcome = outcome_of(change);
         outcome.capture = true;
@@ -967,7 +1065,9 @@ PlotEngineOutcome PlotEngine::pointer(const PointerEvent& event, Point local, st
         if (click_pending_) {
             const double dx = local.x - click_start_.x;
             const double dy = local.y - click_start_.y;
-            if (std::sqrt(dx * dx + dy * dy) >= plots::drag_threshold) click_pending_ = false;
+            if (std::sqrt(dx * dx + dy * dy) >= plots::drag_threshold) {
+                click_pending_ = false;
+            }
         }
         const plots::PlotViewChange change = model_.pointer_moved(local);
         outcome = outcome_of(change);
@@ -998,9 +1098,13 @@ PlotEngineOutcome PlotEngine::pointer(const PointerEvent& event, Point local, st
         return outcome;
     }
     case PointerAction::wheel: {
-        if (zone.kind == plots::PlotZoneKind::outside) return outcome;
+        if (zone.kind == plots::PlotZoneKind::outside) {
+            return outcome;
+        }
         const double notches = event.wheel_unit == WheelDeltaUnit::lines ? event.wheel_delta.y : event.wheel_delta.y / 40.0;
-        if (notches == 0.0 || !std::isfinite(notches)) return outcome;
+        if (notches == 0.0 || !std::isfinite(notches)) {
+            return outcome;
+        }
         const plots::PlotViewChange change = model_.wheel(local, notches, zone);
         outcome = outcome_of(change);
         return outcome;
@@ -1021,7 +1125,9 @@ PlotEngineOutcome PlotEngine::pointer(const PointerEvent& event, Point local, st
 
 PlotEngineOutcome PlotEngine::key(const KeyEvent& event, std::span<const PlotEngineSeries> series) {
     PlotEngineOutcome outcome{};
-    if (event.action != KeyAction::down) return outcome;
+    if (event.action != KeyAction::down) {
+        return outcome;
+    }
     const std::uint32_t code = event.physical_key;
     const bool control = has_modifier(event.modifiers, Modifier::control);
     const bool alt = has_modifier(event.modifiers, Modifier::alt);
@@ -1049,33 +1155,51 @@ PlotEngineOutcome PlotEngine::key(const KeyEvent& event, std::span<const PlotEng
         // The cursor outlives a series removed since the last pick (an item
         // removed, a live state with fewer series): a position past the list
         // is no cursor, rather than an index past `series` (A-gf-controls-10-F2).
-        if (cursor_.has_value() && (*cursor_).series >= series.size()) cursor_.reset();
-        if (series.empty()) return outcome;
+        if (cursor_.has_value() && (*cursor_).series >= series.size()) {
+            cursor_.reset();
+        }
+        if (series.empty()) {
+            return outcome;
+        }
         PlotCursor next = cursor_.value_or(PlotCursor{});
         if (!cursor_.has_value()) {
             while (next.series < series.size() && (series[next.series].hidden || series_size(series[next.series]) == 0U)) {
                 next.series = next.series + 1U;
             }
-            if (next.series == series.size()) return outcome;
+            if (next.series == series.size()) {
+                return outcome;
+            }
         } else if (code == PhysicalKey::left || code == PhysicalKey::right) {
             const std::size_t size = series_size(series[next.series]);
-            if (size == 0U) return outcome;
+            if (size == 0U) {
+                return outcome;
+            }
             const std::size_t step = shift ? 10U : 1U;
-            if (code == PhysicalKey::left) next.element = next.element > step ? next.element - step : 0U;
-            if (code == PhysicalKey::right) next.element = std::min(next.element + step, size - 1U);
+            if (code == PhysicalKey::left) {
+                next.element = next.element > step ? next.element - step : 0U;
+            }
+            if (code == PhysicalKey::right) {
+                next.element = std::min(next.element + step, size - 1U);
+            }
         } else {
             const bool forward = code == PhysicalKey::down;
             std::size_t candidate = next.series;
             for (std::size_t tried = 0U; tried < series.size(); ++tried) {
                 candidate = forward ? (candidate + 1U) % series.size() : (candidate + series.size() - 1U) % series.size();
-                if (!series[candidate].hidden && series_size(series[candidate]) != 0U) break;
+                if (!series[candidate].hidden && series_size(series[candidate]) != 0U) {
+                    break;
+                }
             }
             next.series = candidate;
             const std::size_t size = series_size(series[candidate]);
-            if (size == 0U) return outcome;
+            if (size == 0U) {
+                return outcome;
+            }
             next.element = std::min(next.element, size - 1U);
         }
-        if (!set_cursor(next, series)) return outcome;
+        if (!set_cursor(next, series)) {
+            return outcome;
+        }
         outcome.handled = true;
         outcome.repaint = true;
         outcome.pick = cursor_point(series);
@@ -1086,18 +1210,38 @@ PlotEngineOutcome PlotEngine::key(const KeyEvent& event, std::span<const PlotEng
     plots::PlotModifiers modifiers = plot_modifiers(event.modifiers);
     modifiers.alt = false;
     std::optional<plots::PlotKey> plot_key{};
-    if (code == PhysicalKey::left) plot_key = plots::PlotKey::left;
-    if (code == PhysicalKey::right) plot_key = plots::PlotKey::right;
-    if (code == PhysicalKey::up) plot_key = plots::PlotKey::up;
-    if (code == PhysicalKey::down) plot_key = plots::PlotKey::down;
-    if (code == PhysicalKey::equal || code == PhysicalKey::keypad_plus) plot_key = plots::PlotKey::zoom_in;
-    if (code == PhysicalKey::minus || code == PhysicalKey::keypad_minus) plot_key = plots::PlotKey::zoom_out;
-    if (code == PhysicalKey::home) plot_key = plots::PlotKey::home;
-    if (code == PhysicalKey::end) plot_key = plots::PlotKey::end;
-    if (!plot_key.has_value()) return outcome;
+    if (code == PhysicalKey::left) {
+        plot_key = plots::PlotKey::left;
+    }
+    if (code == PhysicalKey::right) {
+        plot_key = plots::PlotKey::right;
+    }
+    if (code == PhysicalKey::up) {
+        plot_key = plots::PlotKey::up;
+    }
+    if (code == PhysicalKey::down) {
+        plot_key = plots::PlotKey::down;
+    }
+    if (code == PhysicalKey::equal || code == PhysicalKey::keypad_plus) {
+        plot_key = plots::PlotKey::zoom_in;
+    }
+    if (code == PhysicalKey::minus || code == PhysicalKey::keypad_minus) {
+        plot_key = plots::PlotKey::zoom_out;
+    }
+    if (code == PhysicalKey::home) {
+        plot_key = plots::PlotKey::home;
+    }
+    if (code == PhysicalKey::end) {
+        plot_key = plots::PlotKey::end;
+    }
+    if (!plot_key.has_value()) {
+        return outcome;
+    }
     const plots::PlotViewChange change = model_.key(*plot_key, modifiers, data_bounds(series));
     outcome = outcome_of(change);
-    if (*plot_key == plots::PlotKey::end && follow(series)) outcome.view = true;
+    if (*plot_key == plots::PlotKey::end && follow(series)) {
+        outcome.view = true;
+    }
     outcome.repaint = outcome.repaint || outcome.view;
     return outcome;
 }
@@ -1105,18 +1249,26 @@ PlotEngineOutcome PlotEngine::key(const KeyEvent& event, std::span<const PlotEng
 // -- cursor, ranges and text -----------------------------------------------------
 
 std::optional<PlotPointPick> PlotEngine::cursor_point(std::span<const PlotEngineSeries> series) const {
-    if (!cursor_.has_value() || (*cursor_).series >= series.size()) return std::nullopt;
+    if (!cursor_.has_value() || (*cursor_).series >= series.size()) {
+        return std::nullopt;
+    }
     PointOperation operation{};
     operation.element = (*cursor_).element;
     with_samples(series[(*cursor_).series], operation);
-    if (!operation.found) return std::nullopt;
+    if (!operation.found) {
+        return std::nullopt;
+    }
     const PlotPointPick result = pick_of((*cursor_).series, (*cursor_).element, operation.x, operation.y);
     return result;
 }
 
 bool PlotEngine::set_cursor(PlotCursor cursor, std::span<const PlotEngineSeries> series) {
-    if (cursor.series >= series.size()) return false;
-    if (cursor.element >= series_size(series[cursor.series])) return false;
+    if (cursor.series >= series.size()) {
+        return false;
+    }
+    if (cursor.element >= series_size(series[cursor.series])) {
+        return false;
+    }
     cursor_ = cursor;
     return true;
 }
@@ -1135,7 +1287,9 @@ PlotViewRanges PlotEngine::ranges() const {
 PlotQuery PlotEngine::query() const {
     PlotQuery result{};
     const stxlib::Optional<plots::PlotSelection>& selection = model_.selection();
-    if (selection.absent()) return result;
+    if (selection.absent()) {
+        return result;
+    }
     result.present = true;
     result.x_minimum = ((*selection.value())).x.minimum;
     result.x_maximum = ((*selection.value())).x.maximum;
@@ -1156,7 +1310,9 @@ std::string PlotEngine::summary(std::span<const PlotEngineSeries> series) const 
         text += ", ";
         text += std::to_string(series_size(series[index]));
         text += " points";
-        if (series[index].hidden) text += ", hidden";
+        if (series[index].hidden) {
+            text += ", hidden";
+        }
         text += ")";
     }
     const PlotViewRanges shown = ranges();

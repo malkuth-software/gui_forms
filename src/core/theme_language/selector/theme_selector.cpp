@@ -98,21 +98,33 @@ template <std::size_t Count>
 // count (rule_specificity) for one of its kind.
 [[nodiscard]] RuleSpecificity specificity_of(SimpleKind kind) noexcept {
     RuleSpecificity one{};
-    if (kind == SimpleKind::stable_id || kind == SimpleKind::item_id) one.ids = 1U;
+    if (kind == SimpleKind::stable_id || kind == SimpleKind::item_id) {
+        one.ids = 1U;
+    }
     const bool pseudo_class = kind == SimpleKind::style_class || kind == SimpleKind::state ||
                               kind == SimpleKind::custom_state || kind == SimpleKind::family ||
                               kind == SimpleKind::item_class;
-    if (pseudo_class) one.classes = 1U;
-    if (kind == SimpleKind::control_type || kind == SimpleKind::surface) one.types = 1U;
-    if (kind == SimpleKind::part || kind == SimpleKind::role) one.types = 1U;
+    if (pseudo_class) {
+        one.classes = 1U;
+    }
+    if (kind == SimpleKind::control_type || kind == SimpleKind::surface) {
+        one.types = 1U;
+    }
+    if (kind == SimpleKind::part || kind == SimpleKind::role) {
+        one.types = 1U;
+    }
     return one;
 }
 
 // The surface a registered name selects, or none: `window` and `popup`
 // (owner decision 2026-11-04).
 [[nodiscard]] SurfaceKind surface_named(std::string_view registered) noexcept {
-    if (registered == "window") return SurfaceKind::window;
-    if (registered == "popup") return SurfaceKind::popup;
+    if (registered == "window") {
+        return SurfaceKind::window;
+    }
+    if (registered == "popup") {
+        return SurfaceKind::popup;
+    }
     return SurfaceKind::none;
 }
 
@@ -121,7 +133,9 @@ template <std::size_t Count>
 [[nodiscard]] const ControlAnatomy* find_control(const SelectorVocabulary& vocabulary,
                                                  std::string_view registered) noexcept {
     for (const ControlAnatomy& anatomy : vocabulary.controls) {
-        if (anatomy.control_id == registered) return &anatomy;
+        if (anatomy.control_id == registered) {
+            return &anatomy;
+        }
     }
     return nullptr;
 }
@@ -129,9 +143,13 @@ template <std::size_t Count>
 // Whether `anatomy` declares the part `registered` among its own parts or
 // its item systems'.
 [[nodiscard]] bool declares_part(const ControlAnatomy& anatomy, std::string_view registered) noexcept {
-    if (find_declared_part(anatomy.parts, registered).present()) return true;
+    if (find_declared_part(anatomy.parts, registered).present()) {
+        return true;
+    }
     for (const ItemSystemDeclaration& system : anatomy.item_systems) {
-        if (find_declared_part(system.parts, registered).present()) return true;
+        if (find_declared_part(system.parts, registered).present()) {
+            return true;
+        }
     }
     return false;
 }
@@ -141,9 +159,13 @@ template <std::size_t Count>
 // control type's own. A part of the control's own shares its states.
 [[nodiscard]] std::span<const CustomStateDeclaration> custom_state_scope(const ControlAnatomy& anatomy,
                                                                          std::string_view part) noexcept {
-    if (part.empty() || find_declared_part(anatomy.parts, part).present()) return anatomy.custom_states;
+    if (part.empty() || find_declared_part(anatomy.parts, part).present()) {
+        return anatomy.custom_states;
+    }
     for (const ItemSystemDeclaration& system : anatomy.item_systems) {
-        if (find_declared_part(system.parts, part).present()) return system.custom_states;
+        if (find_declared_part(system.parts, part).present()) {
+            return system.custom_states;
+        }
     }
     return anatomy.custom_states;
 }
@@ -152,7 +174,9 @@ template <std::size_t Count>
 [[nodiscard]] std::optional<CustomStateIndex> find_declared_custom_state(
     std::span<const CustomStateDeclaration> declared, std::string_view registered) noexcept {
     for (std::size_t index = 0U; index < declared.size(); ++index) {
-        if (declared[index].name != registered) continue;
+        if (declared[index].name != registered) {
+            continue;
+        }
         const CustomStateIndex found{static_cast<std::uint8_t>(index)};
         return found;
     }
@@ -285,11 +309,15 @@ SelectorOutcome SelectorPass::run() {
     workspace_.decoded_names.clear();
     std::size_t escaped_bytes = 0U;
     for (std::uint32_t token = index_; token < end_; ++token) {
-        if ((tokens_[token].flags & token_flag_escaped) != 0U) escaped_bytes += tokens_[token].length.value;
+        if ((tokens_[token].flags & token_flag_escaped) != 0U) {
+            escaped_bytes += tokens_[token].length.value;
+        }
     }
     workspace_.decoded.reserve(escaped_bytes);
     for (std::uint32_t token = index_; token < end_; ++token) {
-        if ((tokens_[token].flags & token_flag_escaped) == 0U) continue;
+        if ((tokens_[token].flags & token_flag_escaped) == 0U) {
+            continue;
+        }
         const std::size_t offset = workspace_.decoded.size();
         const Token& escaped = tokens_[token];
         const std::string_view written = input_.source.text.substr(escaped.offset.value, escaped.length.value);
@@ -309,17 +337,23 @@ SelectorOutcome SelectorPass::run() {
             continue;
         }
         if (kind == TokenKind::whitespace) {
-            if (frame.compound_started) frame.space_pending = true;
+            if (frame.compound_started) {
+                frame.space_pending = true;
+            }
             ++index_;
             continue;
         }
         if (kind == TokenKind::comma) {
-            if (!finish_compound(index_)) return SelectorOutcome::refused;
+            if (!finish_compound(index_)) {
+                return SelectorOutcome::refused;
+            }
             ++index_;
             continue;
         }
         if (kind == TokenKind::right_paren && depth_ != 0U) {
-            if (!close_group(index_)) return SelectorOutcome::refused;
+            if (!close_group(index_)) {
+                return SelectorOutcome::refused;
+            }
             ++index_;
             continue;
         }
@@ -327,23 +361,33 @@ SelectorOutcome SelectorPass::run() {
         // step 4): `>` a child, whitespace before a compound a descendant.
         const bool child = kind == TokenKind::delim && token_text(index_) == ">";
         if (child && depth_ == 0U) {
-            if (!push_ancestor(index_, AncestorCombinator::child)) return SelectorOutcome::refused;
+            if (!push_ancestor(index_, AncestorCombinator::child)) {
+                return SelectorOutcome::refused;
+            }
             ++index_;
             continue;
         }
         if (frame.space_pending && depth_ == 0U) {
-            if (!push_ancestor(index_, AncestorCombinator::descendant)) return SelectorOutcome::refused;
+            if (!push_ancestor(index_, AncestorCombinator::descendant)) {
+                return SelectorOutcome::refused;
+            }
         } else if (frame.space_pending) {
             report(DiagnosticCode::combinator_not_admitted, index_, "whitespace inside a group");
             return SelectorOutcome::refused;
         }
-        if (!read_simple()) return SelectorOutcome::refused;
+        if (!read_simple()) {
+            return SelectorOutcome::refused;
+        }
     }
     // The parser balanced every group, so no group is open here.
-    if (!finish_compound(end_)) return SelectorOutcome::refused;
+    if (!finish_compound(end_)) {
+        return SelectorOutcome::refused;
+    }
     // A list whose every selector named a part its type lacks appended
     // nothing, and is dropped as one unknown name drops a rule.
-    if (dropped_ || appended_ == 0U) return SelectorOutcome::dropped;
+    if (dropped_ || appended_ == 0U) {
+        return SelectorOutcome::dropped;
+    }
     return SelectorOutcome::lowered;
 }
 
@@ -404,7 +448,9 @@ bool SelectorPass::read_simple() {
         ++index_;
         return add_simple(simple);
     }
-    if (token.kind == TokenKind::colon) return read_pseudo();
+    if (token.kind == TokenKind::colon) {
+        return read_pseudo();
+    }
     if (token.kind == TokenKind::left_square) {
         report(DiagnosticCode::attribute_selector_not_admitted, index_, {});
         return false;
@@ -456,7 +502,9 @@ bool SelectorPass::read_pseudo() {
     }
     Frame& frame = workspace_.frames[depth_];
     const TokenKind kind = tokens_[next].kind;
-    if (kind == TokenKind::colon) return read_pseudo_element(next + 1U);
+    if (kind == TokenKind::colon) {
+        return read_pseudo_element(next + 1U);
+    }
     if (kind == TokenKind::ident) {
         const std::string_view name = token_text(next);
         frame.compound_started = true;
@@ -485,8 +533,12 @@ bool SelectorPass::read_pseudo() {
         return false;
     }
     const std::string_view name = function_name(next);
-    if (equals_ascii_folded(name, "is")) return open_group(next, GroupKind::is);
-    if (equals_ascii_folded(name, "where")) return open_group(next, GroupKind::where);
+    if (equals_ascii_folded(name, "is")) {
+        return open_group(next, GroupKind::is);
+    }
+    if (equals_ascii_folded(name, "where")) {
+        return open_group(next, GroupKind::where);
+    }
     if (equals_ascii_folded(name, "not")) {
         if (negations_open_ != 0U) {
             report(DiagnosticCode::pseudo_class_not_admitted, colon, "':not()' inside ':not()'");
@@ -494,8 +546,12 @@ bool SelectorPass::read_pseudo() {
         }
         return open_group(next, GroupKind::negation);
     }
-    if (equals_ascii_folded(name, "family")) return read_family(next);
-    if (equals_ascii_folded(name, "item")) return read_item(next);
+    if (equals_ascii_folded(name, "family")) {
+        return read_family(next);
+    }
+    if (equals_ascii_folded(name, "item")) {
+        return read_item(next);
+    }
     if (equals_ascii_folded(name, "state")) {
         const NameArgument argument = name_argument(next);
         if (!argument.found) {
@@ -615,14 +671,18 @@ bool SelectorPass::open_group(std::uint32_t function_token, GroupKind group) {
     frame.arguments_specificity = RuleSpecificity{};
     frame.argument_count = 0U;
     frame.group = group;
-    if (group == GroupKind::negation) ++negations_open_;
+    if (group == GroupKind::negation) {
+        ++negations_open_;
+    }
     reset_compound(frame);
     index_ = function_token + 1U;
     return true;
 }
 
 bool SelectorPass::close_group(std::uint32_t closer) {
-    if (!finish_compound(closer)) return false;
+    if (!finish_compound(closer)) {
+        return false;
+    }
     const Frame& arguments = workspace_.frames[depth_];
     --depth_;
     if (arguments.group == GroupKind::negation) {
@@ -694,7 +754,9 @@ bool SelectorPass::read_family(std::uint32_t function_token) {
         // The role names are static strings, so the simple selector may
         // keep one.
         const std::string_view name = control_visual_role_name(static_cast<ControlVisualRole>(index));
-        if (!registered.empty() && name == registered) family = name;
+        if (!registered.empty() && name == registered) {
+            family = name;
+        }
     }
     if (family.empty()) {
         note_unknown(argument.name, written);
@@ -729,13 +791,17 @@ bool SelectorPass::read_item(std::uint32_t function_token) {
             simple.kind = SimpleKind::item_id;
             simple.token = index;
             simple.name = token_text(index).substr(1U);
-            if (!add_simple(simple)) return false;
+            if (!add_simple(simple)) {
+                return false;
+            }
             read = read + 1U;
             ++index;
             continue;
         }
         const bool dot = token.kind == TokenKind::delim && token_text(index)[0] == '.';
-        if (!dot) break;
+        if (!dot) {
+            break;
+        }
         const std::uint32_t name_token = index + 1U;
         if (name_token >= end_ || tokens_[name_token].kind != TokenKind::ident) {
             report(DiagnosticCode::selector_syntax, index, "'.' without a class name");
@@ -750,7 +816,9 @@ bool SelectorPass::read_item(std::uint32_t function_token) {
         simple.kind = SimpleKind::item_class;
         simple.token = name_token;
         simple.name = name;
-        if (!add_simple(simple)) return false;
+        if (!add_simple(simple)) {
+            return false;
+        }
         read = read + 1U;
         index = name_token + 1U;
     }
@@ -784,7 +852,9 @@ bool SelectorPass::finish_compound(std::uint32_t at) {
         // CSS: every compound of a complex selector counts.
         const RuleSpecificity counted = added(frame.compound_specificity, workspace_.ancestors_specificity);
         for (const Alternative& alternative : frame.compound) {
-            if (!materialize(alternative, counted)) return false;
+            if (!materialize(alternative, counted)) {
+                return false;
+            }
         }
         workspace_.ancestors.clear();
         workspace_.ancestors_specificity = RuleSpecificity{};
@@ -906,14 +976,18 @@ bool SelectorPass::add_exclusion(const Alternative& argument, RuleSelector& sele
     const std::string_view scope_part = own_type ? std::string_view{} : std::string_view(selector.part);
     for (std::uint32_t position = 0U; position < argument.count; ++position) {
         const Simple& simple = workspace_.simples[argument.simples[position]];
-        if (simple.kind != SimpleKind::custom_state || !resolve) continue;
+        if (simple.kind != SimpleKind::custom_state || !resolve) {
+            continue;
+        }
         const std::optional<CustomStateIndex> found = resolve_custom_state(simple, scope_type, scope_part);
         if (!found) {
             declared = false;
             return true;
         }
         const std::vector<CustomStateIndex>& held = exclusion.custom_states;
-        if (std::find(held.begin(), held.end(), *found) == held.end()) exclusion.custom_states.push_back(*found);
+        if (std::find(held.begin(), held.end(), *found) == held.end()) {
+            exclusion.custom_states.push_back(*found);
+        }
     }
     if (std::find(selector.excluded.begin(), selector.excluded.end(), exclusion) == selector.excluded.end()) {
         selector.excluded.push_back(std::move(exclusion));
@@ -985,7 +1059,9 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
                 return false;
             }
             field = registered;
-            if (simple.kind == SimpleKind::part) part_token = simple.token;
+            if (simple.kind == SimpleKind::part) {
+                part_token = simple.token;
+            }
         } else if (simple.kind == SimpleKind::surface) {
             if (selector.surface != SurfaceKind::none && selector.surface != simple.surface) {
                 report(DiagnosticCode::selector_syntax, simple.token, "two surfaces");
@@ -1067,7 +1143,9 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
             declared = anatomy != nullptr && declares_part(*anatomy, selector.part);
         } else {
             for (const ControlAnatomy& anatomy : vocabulary_.controls) {
-                if (declares_part(anatomy, selector.part)) declared = true;
+                if (declares_part(anatomy, selector.part)) {
+                    declared = true;
+                }
             }
         }
         if (!declared) {
@@ -1086,11 +1164,15 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
         if (simple.kind == SimpleKind::negation) {
             for (std::uint32_t argument = 0U; argument < simple.negated_count; ++argument) {
                 const Alternative& negated = workspace_.negated[simple.negated_first + argument];
-                if (!add_exclusion(negated, selector, resolve && states_declared, states_declared)) return false;
+                if (!add_exclusion(negated, selector, resolve && states_declared, states_declared)) {
+                    return false;
+                }
             }
             continue;
         }
-        if (simple.kind != SimpleKind::custom_state || !resolve || !states_declared) continue;
+        if (simple.kind != SimpleKind::custom_state || !resolve || !states_declared) {
+            continue;
+        }
         const std::optional<CustomStateIndex> found =
             resolve_custom_state(simple, selector.control_type, selector.part);
         if (!found) {
@@ -1098,7 +1180,9 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
             continue;
         }
         const std::vector<CustomStateIndex>& held = selector.custom_states;
-        if (std::find(held.begin(), held.end(), *found) == held.end()) selector.custom_states.push_back(*found);
+        if (std::find(held.begin(), held.end(), *found) == held.end()) {
+            selector.custom_states.push_back(*found);
+        }
     }
     // A dropped rule's selectors count too: each was built.
     const std::size_t bytes = lowered_selector_bytes(selector);
@@ -1154,8 +1238,12 @@ std::uint32_t SelectorPass::after_matching_paren(std::uint32_t function_token) c
         const TokenKind kind = tokens_[index].kind;
         const bool opens = kind == TokenKind::function || kind == TokenKind::left_paren || kind == TokenKind::left_square;
         const bool closes = kind == TokenKind::right_paren || kind == TokenKind::right_square;
-        if (opens) ++open;
-        if (closes) --open;
+        if (opens) {
+            ++open;
+        }
+        if (closes) {
+            --open;
+        }
         ++index;
     }
     return index;
@@ -1166,7 +1254,9 @@ std::string_view SelectorPass::token_text(std::uint32_t index) const noexcept {
     if ((token.flags & token_flag_escaped) != 0U) {
         // The name it spells (run() decoded it).
         for (const DecodedName& name : workspace_.decoded_names) {
-            if (name.token != index) continue;
+            if (name.token != index) {
+                continue;
+            }
             const std::string_view decoded = text_slice(std::string_view(workspace_.decoded), name.offset, name.length);
             return decoded;
         }
@@ -1182,13 +1272,17 @@ std::string_view SelectorPass::function_name(std::uint32_t index) const noexcept
 }
 
 void SelectorPass::note_unknown(std::uint32_t token, std::string_view name) {
-    if (dropped_) return;
+    if (dropped_) {
+        return;
+    }
     dropped_ = true;
     report(DiagnosticCode::unknown_selector_name, token, clipped_theme_detail(name));
 }
 
 void SelectorPass::note_unknown_part(std::uint32_t token) {
-    if (reported_part_token_ == token) return;
+    if (reported_part_token_ == token) {
+        return;
+    }
     reported_part_token_ = token;
     report(DiagnosticCode::unknown_selector_name, token, clipped_theme_detail(token_text(token)));
 }
@@ -1209,16 +1303,24 @@ std::size_t lowered_selector_bytes(const RuleSelector& selector) noexcept {
     std::size_t bytes = lowered_record_bytes + selector.control_type.size() + selector.stable_id.size() +
                         selector.part.size() + selector.states.size() + selector.custom_states.size() +
                         selector.family.size() + selector.item_id.size();
-    for (const std::string& name : selector.classes) bytes += name.size();
-    for (const std::string& name : selector.item_classes) bytes += name.size();
+    for (const std::string& name : selector.classes) {
+        bytes += name.size();
+    }
+    for (const std::string& name : selector.item_classes) {
+        bytes += name.size();
+    }
     for (const RuleExclusion& exclusion : selector.excluded) {
         bytes += lowered_record_bytes + exclusion.control_type.size() + exclusion.stable_id.size() +
                  exclusion.states.size() + exclusion.custom_states.size() + exclusion.family.size();
-        for (const std::string& name : exclusion.classes) bytes += name.size();
+        for (const std::string& name : exclusion.classes) {
+            bytes += name.size();
+        }
     }
     for (const RuleAncestor& ancestor : selector.ancestors) {
         bytes += lowered_record_bytes + ancestor.control_type.size() + ancestor.stable_id.size();
-        for (const std::string& name : ancestor.classes) bytes += name.size();
+        for (const std::string& name : ancestor.classes) {
+            bytes += name.size();
+        }
     }
     return bytes;
 }

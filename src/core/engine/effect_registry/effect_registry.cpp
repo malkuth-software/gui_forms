@@ -35,13 +35,19 @@ namespace gui_forms {
 namespace {
 
 bool snake_case(std::string_view name) noexcept {
-    if (name.empty() || name.front() < 'a' || name.front() > 'z' || name.back() == '_') return false;
+    if (name.empty() || name.front() < 'a' || name.front() > 'z' || name.back() == '_') {
+        return false;
+    }
     char previous = '\0';
     for (const char character : name) {
         const bool lower = character >= 'a' && character <= 'z';
         const bool digit = character >= '0' && character <= '9';
-        if (!lower && !digit && character != '_') return false;
-        if (character == '_' && previous == '_') return false;
+        if (!lower && !digit && character != '_') {
+            return false;
+        }
+        if (character == '_' && previous == '_') {
+            return false;
+        }
         previous = character;
     }
     return true;
@@ -59,7 +65,9 @@ bool backdrop_margin_in_range(double margin) noexcept {
 // largest raster side.
 std::optional<std::uint32_t> device_side(double logical, double scale) noexcept {
     const double device = std::ceil(std::max(0.0, logical) * scale);
-    if (!(device <= static_cast<double>(maximum_part_raster_side))) return std::nullopt;
+    if (!(device <= static_cast<double>(maximum_part_raster_side))) {
+        return std::nullopt;
+    }
     const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(device);
     return side;
 }
@@ -70,7 +78,9 @@ public:
     explicit RecordReader(std::span<const std::byte> bytes) noexcept : bytes_(bytes) {}
 
     [[nodiscard]] std::optional<std::uint32_t> u32() noexcept {
-        if (bytes_.size() - offset_ < 4U) return std::nullopt;
+        if (bytes_.size() - offset_ < 4U) {
+            return std::nullopt;
+        }
         std::uint32_t value = 0U;
         for (std::size_t index = 0U; index < 4U; ++index) {
             const std::uint32_t byte = std::to_integer<std::uint32_t>(bytes_[offset_ + index]);
@@ -82,7 +92,9 @@ public:
 
     [[nodiscard]] std::optional<std::string_view> text() noexcept {
         const std::optional<std::uint32_t> size = u32();
-        if (!size || bytes_.size() - offset_ < *size) return std::nullopt;
+        if (!size || bytes_.size() - offset_ < *size) {
+            return std::nullopt;
+        }
         const std::string_view value(stxlib::byte_view<const char>(bytes_.data() + offset_), *size);
         offset_ = offset_ + *size;
         return value;
@@ -97,17 +109,23 @@ private:
 bool table_names(std::span<const std::byte> table, std::string_view name, std::size_t state_size) noexcept {
     RecordReader reader(table);
     const std::optional<std::uint32_t> count = reader.u32();
-    if (!count) return false;
+    if (!count) {
+        return false;
+    }
     for (std::uint32_t index = 0U; index < *count; ++index) {
         const std::optional<std::string_view> recorded = reader.text();
         const std::optional<std::uint32_t> bound = reader.u32();
         const std::optional<std::uint32_t> setup_bound = reader.u32();
         const std::optional<std::uint32_t> recorded_size = reader.u32();
-        if (!recorded || !bound || !setup_bound || !recorded_size) return false;
+        if (!recorded || !bound || !setup_bound || !recorded_size) {
+            return false;
+        }
         // The record's size against the effect's own (A-gf-core-05-F2: a
         // local of the parameter's name once shadowed it, so this compared
         // the record with itself).
-        if (*recorded == name && static_cast<std::size_t>(*recorded_size) == state_size) return true;
+        if (*recorded == name && static_cast<std::size_t>(*recorded_size) == state_size) {
+            return true;
+        }
     }
     return false;
 }
@@ -134,9 +152,13 @@ constexpr std::size_t maximum_reported_name_bytes = 256U;
 // writes the load diagnostic.
 void note_registration(std::string_view name, bool verified) noexcept {
     registered_effects.fetch_add(1U, std::memory_order_relaxed);
-    if (verified) return;
+    if (verified) {
+        return;
+    }
     const std::uint64_t before = unverified_effects.fetch_add(1U, std::memory_order_relaxed);
-    if (before != 0U) return;
+    if (before != 0U) {
+        return;
+    }
     const std::size_t reported_bytes =
         name.size() < maximum_reported_name_bytes ? name.size() : maximum_reported_name_bytes;
     // Nowhere to report a failed write to standard error.
@@ -158,7 +180,9 @@ EffectLoadDiagnostics effect_load_diagnostics() noexcept {
 }
 
 bool effect_name_valid(std::string_view name) noexcept {
-    if (name.size() > maximum_effect_name_length || name == effect_none_name) return false;
+    if (name.size() > maximum_effect_name_length || name == effect_none_name) {
+        return false;
+    }
     const bool valid = snake_case(name);
     return valid;
 }
@@ -192,10 +216,16 @@ EffectSelectionOutcome check_effect_selection(const EffectRegistry& registry, st
                                               EffectSelectionSource source, std::string_view parent, Size part,
                                               double scale, const EffectEntry*& entry) noexcept {
     entry = nullptr;
-    if (name.empty() || source == EffectSelectionSource::none) return EffectSelectionOutcome::none;
+    if (name.empty() || source == EffectSelectionSource::none) {
+        return EffectSelectionOutcome::none;
+    }
     const EffectEntry* const found = registry.find(name);
-    if (found == nullptr) return EffectSelectionOutcome::unknown_effect;
-    if ((*found).parent != parent) return EffectSelectionOutcome::parent_mismatch;
+    if (found == nullptr) {
+        return EffectSelectionOutcome::unknown_effect;
+    }
+    if ((*found).parent != parent) {
+        return EffectSelectionOutcome::parent_mismatch;
+    }
     const EffectDeclaration& declaration = *(*found).declaration;
     // The frame's cost over the part and its outsets in device pixels, in
     // double: a part's logical size and the scale are finite and bounded,
@@ -215,14 +245,18 @@ EffectSelectionOutcome check_effect_selection(const EffectRegistry& registry, st
     if (!(cost <= static_cast<double>(maximum_effect_operations_per_frame))) {
         return EffectSelectionOutcome::over_frame_budget;
     }
-    if (source == EffectSelectionSource::theme && !(*found).verified) return EffectSelectionOutcome::unverified;
+    if (source == EffectSelectionSource::theme && !(*found).verified) {
+        return EffectSelectionOutcome::unverified;
+    }
     entry = found;
     return EffectSelectionOutcome::selected;
 }
 
 void note_effect_refused(const EffectSelection& selection) noexcept {
     const std::uint64_t before = refused_effects.fetch_add(1U, std::memory_order_relaxed);
-    if (before != 0U) return;
+    if (before != 0U) {
+        return;
+    }
     const std::size_t reported_bytes = selection.name.size() < maximum_reported_name_bytes
                                            ? selection.name.size()
                                            : maximum_reported_name_bytes;
@@ -248,7 +282,9 @@ bool effect_verification_recorded(std::string_view name, std::size_t state_size,
         const std::vector<std::vector<std::byte>> tables =
             gui_forms_note_descriptions(effect_verification_note_type, run_thunk);
         for (const std::vector<std::byte>& table : tables) {
-            if (table_names(table, name, state_size)) return true;
+            if (table_names(table, name, state_size)) {
+                return true;
+            }
         }
         return false;
     } catch (...) {
@@ -285,8 +321,12 @@ EffectRegistrationOutcome EffectRegistry::add(const EffectEntry& entry) noexcept
     if (version == 0U || version > current_effect_vocabulary_version) {
         return EffectRegistrationOutcome::vocabulary_version_unknown;
     }
-    if (find((*declaration).name) != nullptr) return EffectRegistrationOutcome::duplicate_name;
-    if (count_ == entries_.size()) return EffectRegistrationOutcome::registry_full;
+    if (find((*declaration).name) != nullptr) {
+        return EffectRegistrationOutcome::duplicate_name;
+    }
+    if (count_ == entries_.size()) {
+        return EffectRegistrationOutcome::registry_full;
+    }
     EffectEntry registered = entry;
     const void* const thunk = stxlib::function_identity(entry.run);
     registered.verified = effect_verification_recorded((*declaration).name, entry.size, thunk);
@@ -298,7 +338,9 @@ EffectRegistrationOutcome EffectRegistry::add(const EffectEntry& entry) noexcept
 
 const EffectEntry* EffectRegistry::find(std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < count_; ++index) {
-        if ((*entries_[index].declaration).name == name) return &entries_[index];
+        if ((*entries_[index].declaration).name == name) {
+            return &entries_[index];
+        }
     }
     return nullptr;
 }
@@ -306,13 +348,17 @@ const EffectEntry* EffectRegistry::find(std::string_view name) const noexcept {
 std::size_t EffectRegistry::unverified_count() const noexcept {
     std::size_t unverified = 0U;
     for (std::size_t index = 0U; index < count_; ++index) {
-        if (!entries_[index].verified) unverified = unverified + 1U;
+        if (!entries_[index].verified) {
+            unverified = unverified + 1U;
+        }
     }
     return unverified;
 }
 
 void effect_detail::StorageRelease::operator()(std::byte* storage) const noexcept {
-    if (storage == nullptr) return;
+    if (storage == nullptr) {
+        return;
+    }
     // The library seam's release matches its allocation in attach().
     detail::library_release(static_cast<void*>(storage));
     detail::count_release(AllocationSubsystem::effects, size);
@@ -323,7 +369,9 @@ void effect_detail::BlurWorkRelease::operator()(engine_primitives::BoxBlurWork* 
 }
 
 std::uint32_t effect_backdrop_half(double margin, double scale) noexcept {
-    if (!backdrop_margin_in_range(margin) || !(scale > 0.0) || !std::isfinite(scale)) return 0U;
+    if (!backdrop_margin_in_range(margin) || !(scale > 0.0) || !std::isfinite(scale)) {
+        return 0U;
+    }
     const double device = std::floor(margin * scale);
     const std::uint32_t half = gui_forms::detail::saturating_cast<std::uint32_t>(device) / 3U;
     return half;
@@ -416,19 +464,27 @@ namespace {
 
 // How much input `kind` admits: 0 none, 1 pointer, 2 pointer and keys.
 std::uint32_t input_level(EffectInputKind kind) noexcept {
-    if (kind == EffectInputKind::pointer) return 1U;
-    if (kind == EffectInputKind::pointer_and_keys) return 2U;
+    if (kind == EffectInputKind::pointer) {
+        return 1U;
+    }
+    if (kind == EffectInputKind::pointer_and_keys) {
+        return 2U;
+    }
     return 0U;
 }
 
 } // namespace
 
 bool EffectInstance::queue_input(const EffectInputEvent& event, EffectInputKind granted) noexcept {
-    if (entry_ == nullptr) return false;
+    if (entry_ == nullptr) {
+        return false;
+    }
     const std::uint32_t declared = input_level((*(*entry_).declaration).input);
     const std::uint32_t admitted = declared < input_level(granted) ? declared : input_level(granted);
     const std::uint32_t needed = event.kind == EffectInputEventKind::key_pressed ? 2U : 1U;
-    if (admitted < needed) return false;
+    if (admitted < needed) {
+        return false;
+    }
     if (input_count_ == input_.size()) {
         counters_.dropped_input = counters_.dropped_input + 1U;
         return false;
@@ -441,7 +497,9 @@ bool EffectInstance::queue_input(const EffectInputEvent& event, EffectInputKind 
 void EffectInstance::set_input_grant(EffectInputKind grant) noexcept {
     input_grant_ = grant;
     // A withdrawn grant forgets where the pointer was.
-    if (grant == EffectInputKind::none) pointer_ = EffectPointer{};
+    if (grant == EffectInputKind::none) {
+        pointer_ = EffectPointer{};
+    }
 }
 
 bool EffectInstance::note_pointer(const PointerEvent& event, Point part_origin) noexcept {
@@ -499,10 +557,14 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     // The host's own surface root: a window, or a sub-surface, which samples
     // within its own surface (design note section 14).
     SurfaceRoot* const root = host.attached_surface_root();
-    if (root == nullptr) return {};
+    if (root == nullptr) {
+        return {};
+    }
     const detail::SurfaceEngineAccess::PaintPlace place = detail::SurfaceEngineAccess::paint_place(*root, host, painter);
     // A part recorded in the backplane plane would sample itself.
-    if (place.painted_by == nullptr || (*place.painted_by).paint_plane() == PaintPlane::backplane) return {};
+    if (place.painted_by == nullptr || (*place.painted_by).paint_plane() == PaintPlane::backplane) {
+        return {};
+    }
     const EffectDeclaration& declaration = *(*entry_).declaration;
     // An effect that is not ticked repaints only when told: the backplane's
     // damage under it tells it (EP-7), through a record of its own.
@@ -519,7 +581,9 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     }
     const std::optional<std::uint32_t> width = device_side(layer.width, scale);
     const std::optional<std::uint32_t> height = device_side(layer.height, scale);
-    if (!width || !height || *width == 0U || *height == 0U) return {};
+    if (!width || !height || *width == 0U || *height == 0U) {
+        return {};
+    }
     const DeviceExtent extent{*width, *height};
     // Under reduced transparency the backdrop is drawn unblurred.
     const bool flattened = (*root).presentation_settings().reduced_transparency;
@@ -528,21 +592,29 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     const Point raster_origin{place.window_origin.x + layer.x, place.window_origin.y + layer.y};
     const detail::SurfaceEngineAccess::Backplane lent =
         detail::SurfaceEngineAccess::backplane(*root, raster_origin, extent, DeviceScale{scale}, margin);
-    if (!lent.image || (*lent.image).extent().width == 0U || (*lent.image).extent().height == 0U) return {};
+    if (!lent.image || (*lent.image).extent().width == 0U || (*lent.image).extent().height == 0U) {
+        return {};
+    }
     BackdropKey key{};
     key.generation = lent.generation;
     key.origin = raster_origin;
     key.extent = extent;
     key.scale = scale;
     key.half = half;
-    if (backdrop_ && backdrop_key_.present() && (*backdrop_key_.value()) == key) return backdrop_;
+    if (backdrop_ && backdrop_key_.present() && (*backdrop_key_.value()) == key) {
+        return backdrop_;
+    }
     const DeviceExtent grown{extent.width + margin * 2U, extent.height + margin * 2U};
     backdrop_key_.reset();
     // Refilled in place only while no recorded command holds it.
     const bool reusable = backdrop_ && backdrop_.use_count() == 1 && (*backdrop_).extent() == extent &&
                           (*backdrop_).scale() == DeviceScale{scale};
-    if (!reusable) backdrop_ = PartRaster::create(extent, DeviceScale{scale});
-    if (!backdrop_) return {};
+    if (!reusable) {
+        backdrop_ = PartRaster::create(extent, DeviceScale{scale});
+    }
+    if (!backdrop_) {
+        return {};
+    }
     const std::size_t lanes = engine_primitives::box_blur_lanes;
     const std::size_t columns = grown.width;
     const std::size_t rows = grown.height;
@@ -568,7 +640,9 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     lent_at.backplane_column = lent.column;
     lent_at.backplane_row = lent.row;
     engine_primitives::copy_backplane_lanes(lent_at, columns, rows, std::span<std::uint32_t>(work.first), stride);
-    if (half > 0U) engine_primitives::blur_three_boxes(work, columns, rows, lanes, half);
+    if (half > 0U) {
+        engine_primitives::blur_three_boxes(work, columns, rows, lanes, half);
+    }
     const PartRasterView destination = (*backdrop_).view();
     const std::size_t shown = static_cast<std::size_t>(extent.width) * lanes;
     // Unblurred, the image keeps its grown edge: margin is 0 then, so the
@@ -596,7 +670,9 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
 void EffectInstance::paint_view(Painter& painter, Rect part, double scale, bool still, const void* view,
                                 PartShape shape, const Control* host) {
     const EffectDeclaration& declaration = *(*entry_).declaration;
-    if (!part.finite() || part.empty() || !(scale > 0.0) || !std::isfinite(scale)) return;
+    if (!part.finite() || part.empty() || !(scale > 0.0) || !std::isfinite(scale)) {
+        return;
+    }
     const Size size{part.width, part.height};
     const bool geometry_changed = setup_part_ != size || setup_scale_ != scale;
     if ((*entry_).setup != nullptr && (!set_up_ || (geometry_changed && declaration.setup_on_geometry))) {
@@ -626,14 +702,18 @@ void EffectInstance::paint_view(Painter& painter, Rect part, double scale, bool 
     // host grants it (section 8a(1)); otherwise zero.
     const bool pointer_granted =
         input_grant_ != EffectInputKind::none && declaration.input != EffectInputKind::none;
-    if (pointer_granted) frame.pointer = pointer_;
+    if (pointer_granted) {
+        frame.pointer = pointer_;
+    }
     input_count_ = 0U;
     const Insets outsets = declaration.outsets;
     const Rect layer{part.x - outsets.left, part.y - outsets.top, part.width + outsets.left + outsets.right,
                      part.height + outsets.top + outsets.bottom};
     // The backdrop, sampled before the painter moves (EP-7).
     std::shared_ptr<const PartRaster> backdrop{};
-    if (declaration.backdrop && host != nullptr) backdrop = sample_backdrop(painter, *host, layer, scale);
+    if (declaration.backdrop && host != nullptr) {
+        backdrop = sample_backdrop(painter, *host, layer, scale);
+    }
     painter.save();
     painter.clip_rect(layer);
     painter.translate(Point{part.x, part.y});
@@ -649,11 +729,15 @@ void EffectInstance::paint_view(Painter& painter, Rect part, double scale, bool 
     counters_.ticks = counters_.ticks + frame.ticks;
     counters_.frames = counters_.frames + 1U;
     counters_.refused_calls = counters_.refused_calls + last_meter_.refused;
-    if (!still) pending_ = 0U;
+    if (!still) {
+        pending_ = 0U;
+    }
 }
 
 std::uint64_t EffectInstance::state_checksum() const noexcept {
-    if (entry_ == nullptr) return 0U;
+    if (entry_ == nullptr) {
+        return 0U;
+    }
     const std::span<const std::byte> bytes(static_cast<const std::byte*>(state_), (*entry_).size);
     const std::uint64_t hash = fnv1a(bytes);
     return hash;

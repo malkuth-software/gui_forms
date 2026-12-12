@@ -33,7 +33,9 @@ struct InfoBannerSeverityCapability {
     static void assign(InfoBannerSeverityCapability& capability, NoticeSeverity incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.severity), incoming);
-        if (!capability.severity.replace(std::move(incoming))) return;
+        if (!capability.severity.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.severity));
     }
 };
@@ -46,7 +48,9 @@ struct InfoBannerTitleCapability {
     static void assign(InfoBannerTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -59,7 +63,9 @@ struct InfoBannerMessageCapability {
     static void assign(InfoBannerMessageCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.message), incoming);
-        if (!capability.message.replace(std::move(incoming))) return;
+        if (!capability.message.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.message));
     }
 };
@@ -72,7 +78,9 @@ struct InfoBannerClosableCapability {
     static void assign(InfoBannerClosableCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.closable), incoming);
-        if (!capability.closable.replace(std::move(incoming))) return;
+        if (!capability.closable.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.closable));
     }
 };

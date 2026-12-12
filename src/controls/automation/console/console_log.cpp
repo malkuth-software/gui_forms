@@ -27,7 +27,9 @@ constexpr std::size_t maximum_counter_bytes = 96U;
 // A timing line the console leaves out: the window settled, or a program
 // tool replied without waiting on it.
 bool quiet_timing(std::string_view line) noexcept {
-    if (text_slice(line, 0U, 8U) != "frames: ") return false;
+    if (text_slice(line, 0U, 8U) != "frames: ") {
+        return false;
+    }
     const bool quiet = line.find("; idle after ") != std::string_view::npos ||
                        line.find("; replied after ") != std::string_view::npos;
     return quiet;
@@ -62,13 +64,17 @@ std::string one_line(std::string_view text) {
 // than 48 bytes is not a word but a value, and so is all the text.
 void split_lead(std::string_view text, std::vector<ConsoleSpan>& spans) {
     std::size_t space = text.find(' ');
-    if (space == std::string_view::npos) space = text.size();
+    if (space == std::string_view::npos) {
+        space = text.size();
+    }
     if (space == 0U || space > 48U) {
         spans.push_back(ConsoleSpan{console_clip(text, ConsoleLog::maximum_value_bytes), ConsoleTone::value});
         return;
     }
     spans.push_back(ConsoleSpan{std::string(text.substr(0U, space)), ConsoleTone::instruction});
-    if (space == text.size()) return;
+    if (space == text.size()) {
+        return;
+    }
     spans.push_back(
         ConsoleSpan{console_clip(text.substr(space), ConsoleLog::maximum_value_bytes), ConsoleTone::value});
 }
@@ -90,9 +96,13 @@ bool starts_code_point(char byte) noexcept {
 } // namespace
 
 std::string console_clip(std::string_view text, std::size_t limit) {
-    if (text.size() <= limit) return std::string(text);
+    if (text.size() <= limit) {
+        return std::string(text);
+    }
     std::size_t cut = limit;
-    while (cut > 0U && (static_cast<unsigned char>(text[cut]) & 0xc0U) == 0x80U) --cut;
+    while (cut > 0U && (static_cast<unsigned char>(text[cut]) & 0xc0U) == 0x80U) {
+        --cut;
+    }
     std::string clipped(text.substr(0U, cut));
     clipped += ellipsis;
     return clipped;
@@ -119,7 +129,9 @@ void ConsoleLog::set_session(std::string label) {
 // The "[label] " a labelled session's call line begins with, or nothing.
 void ConsoleLog::label_span(std::vector<ConsoleSpan>& spans) const {
     const stxlib::ScopedLock lock(mutex_);
-    if (session_.empty()) return;
+    if (session_.empty()) {
+        return;
+    }
     spans.push_back(ConsoleSpan{"[" + session_ + "] ", ConsoleTone::label});
 }
 
@@ -193,7 +205,9 @@ void ConsoleLog::record_reply(const ToolReply& reply) {
                 ++shown;
             }
         }
-        if (end == text.size()) break;
+        if (end == text.size()) {
+            break;
+        }
         start = end + 1U;
     }
     if (total == 0U) {
@@ -278,7 +292,9 @@ ConsoleRgb console_formula(ConsoleShade shade) noexcept {
 ConsoleRgb console_glow(ConsoleShade shade, double glow) noexcept {
     const ConsoleRgb settled = console_formula(shade);
     const double amount = std::clamp(glow, 0.0, 1.0);
-    if (amount <= 0.0) return settled;
+    if (amount <= 0.0) {
+        return settled;
+    }
     const ConsoleRgb full = console_formula(ConsoleShade{shade.c, 1.0});
     // Lit: the hue at full brightness, lightened 45% of the way to white.
     const double lighten = 0.45;
@@ -318,7 +334,9 @@ void console_wrap(const ConsoleLine& line, std::size_t columns, std::vector<Cons
         std::size_t index = 0U;
         while (index < text.size()) {
             std::size_t end = index + 1U;
-            while (end < text.size() && !starts_code_point(text[end])) ++end;
+            while (end < text.size() && !starts_code_point(text[end])) {
+                ++end;
+            }
             if (column == width) {
                 rows.push_back(std::move(row));
                 row = ConsoleGlyphRow{};

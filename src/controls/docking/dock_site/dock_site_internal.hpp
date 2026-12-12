@@ -41,7 +41,9 @@ inline Rect moved(Rect bounds, Point offset) noexcept {
 
 inline bool contains_node(std::span<const DockNodeId> nodes, DockNodeId node) noexcept {
     for (const DockNodeId held : nodes) {
-        if (held == node) return true;
+        if (held == node) {
+            return true;
+        }
     }
     return false;
 }
@@ -55,8 +57,12 @@ inline bool focus_candidate(const Control& control) noexcept {
 // Whether `left` comes before `right` in keyboard order (tab_index; equal
 // indexes keep child order under a stable sort).
 inline bool tab_index_before(const Control::Ptr& left, const Control::Ptr& right) noexcept {
-    if (!left) return false;
-    if (!right) return true;
+    if (!left) {
+        return false;
+    }
+    if (!right) {
+        return true;
+    }
     return (*left).tab_index.read() < (*right).tab_index.read();
 }
 
@@ -68,7 +74,9 @@ inline bool tab_index_before(const Control::Ptr& left, const Control::Ptr& right
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
 inline Control::Ptr first_focusable(const Control::Ptr& root) {
-    if (!root) return {};
+    if (!root) {
+        return {};
+    }
     const Control::ChildView children = (*root).children();
     std::vector<Control::Ptr> ordered(children.begin(), children.end());
     std::stable_sort(ordered.begin(), ordered.end(), &tab_index_before);
@@ -76,7 +84,9 @@ inline Control::Ptr first_focusable(const Control::Ptr& root) {
         if (!child) continue;
         if (focus_candidate(*child)) return child;
         Control::Ptr nested = first_focusable(child);
-        if (nested) return nested;
+        if (nested) {
+            return nested;
+        }
     }
     return {};
 }

@@ -87,7 +87,9 @@ bool DataGridView::cells_on_region() const noexcept {
     // cells are drawn there too (the region draws text, checks and images).
     bool owner_drawn_column = false;
     for (const DataGridViewColumn& column : columns_) {
-        if (column.owner_draw || column.kind == DataGridViewColumnKind::sparkline) owner_drawn_column = true;
+        if (column.owner_draw || column.kind == DataGridViewColumnKind::sparkline) {
+            owner_drawn_column = true;
+        }
     }
     const bool on_region = cells_host_ && draw_mode.read() != ItemDrawMode::owner_draw && !owner_drawn_column;
     return on_region;
@@ -120,7 +122,9 @@ bool DataGridView::send_cells_snapshot(const GridLayout& layout, const Parts& gr
     // Virtual rows with a provider in the region: each row's identity once,
     // for the provided cells (the new row's values are the grid's own).
     const bool provides = cells_text_provided_ && row_source_ == DataGridViewRowSource::virtual_rows;
-    if (provides && rows.count() != 0U) snapshot.provided_rows.reserve(rows.count());
+    if (provides && rows.count() != 0U) {
+        snapshot.provided_rows.reserve(rows.count());
+    }
     for (std::size_t position = rows.start(); position < rows.end; position = rows.next(position)) {
         const DataGridViewRowPosition row{position};
         CellTextSource source{};
@@ -132,7 +136,9 @@ bool DataGridView::send_cells_snapshot(const GridLayout& layout, const Parts& gr
         for (std::size_t display = displays.start(); display < displays.end; display = displays.next(display)) {
             DataGridViewCellsCell cell{};
             const std::size_t column = shown_order_[display];
-            if (!resolve_cell(row, column, layout, offset, source, snapshot, cell)) return false;
+            if (!resolve_cell(row, column, layout, offset, source, snapshot, cell)) {
+                return false;
+            }
             if (panes) {
                 const Rect pane = cell_pane(row, column, layout);
                 cell.pane = Rect{pane.x + offset.x, pane.y + offset.y, pane.width, pane.height};
@@ -141,7 +147,9 @@ bool DataGridView::send_cells_snapshot(const GridLayout& layout, const Parts& gr
         }
     }
     // The rows' overlay parts, in the region's coordinates.
-    if (!gather_row_overlays(layout, offset)) return false;
+    if (!gather_row_overlays(layout, offset)) {
+        return false;
+    }
     snapshot.overlays.assign(row_overlays_.begin(), row_overlays_.end());
     static_cast<void>((*cells_host_).redraw_all(std::make_unique<DataGridViewCellsUpdate>(std::move(snapshot))));
     return true;

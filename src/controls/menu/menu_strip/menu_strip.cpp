@@ -69,7 +69,9 @@ std::string escaped_title(std::string_view title) {
     escaped.reserve(title.size());
     for (const char character : title) {
         escaped.push_back(character);
-        if (character == '&') escaped.push_back('&');
+        if (character == '&') {
+            escaped.push_back('&');
+        }
     }
     return escaped;
 }
@@ -84,7 +86,9 @@ struct MnemonicSpan final {
 
 stxlib::Optional<MnemonicSpan> displayed_mnemonic(std::string_view text) {
     const MnemonicText parsed = parse_mnemonic_text(text);
-    if (parsed.mnemonic.absent()) return stxlib::Optional<MnemonicSpan>::none();
+    if (parsed.mnemonic.absent()) {
+        return stxlib::Optional<MnemonicSpan>::none();
+    }
     // The display drops each single '&' and halves each '&&': walk both.
     std::size_t displayed = 0U;
     for (std::size_t offset = 0U; offset < text.size();) {
@@ -100,7 +104,9 @@ stxlib::Optional<MnemonicSpan> displayed_mnemonic(std::string_view text) {
             continue;
         }
         ++offset;
-        if (offset >= text.size()) break;
+        if (offset >= text.size()) {
+            break;
+        }
         const Utf8ScalarDecode decoded = decode_utf8_scalar(text, Utf8Offset(offset));
         const std::size_t length = std::max<std::size_t>(decoded.length, 1U);
         if (is_mnemonic(decoded.scalar, text) && decoded.scalar == *parsed.mnemonic.value()) {
@@ -118,7 +124,9 @@ stxlib::Optional<MnemonicSpan> displayed_mnemonic(std::string_view text) {
 // without children.
 void append_window_list(Window& window, std::vector<MenuItemSpec>& menu) {
     const BorrowedSpan<DockPanelId> children = window.mdi_children();
-    if (children.size() == 0U) return;
+    if (children.size() == 0U) {
+        return;
+    }
     WindowDocumentArea* const area = window.document_area();
     const stxlib::Optional<DockPanelId> active = window.active_mdi_child();
     if (!menu.empty()) {
@@ -130,7 +138,9 @@ void append_window_list(Window& window, std::vector<MenuItemSpec>& menu) {
         std::string title = child.value;
         if (area != nullptr) {
             const BorrowedText named = (*area).document_title(child);
-            if (!named.empty()) title = std::string(named.data(), named.size());
+            if (!named.empty()) {
+                title = std::string(named.data(), named.size());
+            }
         }
         const std::string number = std::to_string(index + 1U);
         MenuItemSpec row(std::string(window_list_prefix) + number, MenuItemKind::check, {},
@@ -152,7 +162,9 @@ stxlib::Optional<std::size_t> window_list_row(std::string_view item_id) noexcept
         return stxlib::Optional<std::size_t>::none();
     }
     const std::string_view number = text_slice(item_id, window_list_prefix.size());
-    if (number.size() != 1U || number[0] < '1' || number[0] > '9') return stxlib::Optional<std::size_t>::none();
+    if (number.size() != 1U || number[0] < '1' || number[0] > '9') {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(number[0] - '1'));
 }
 
@@ -186,14 +198,20 @@ MenuStrip::MenuStrip(StableId stable_id)
 void MenuStrip::on_overlay_item_invoked(
     const MenuItemInvocation& invocation) {
     const std::size_t* const active = active_index_.value();
-    if (active == nullptr || *active >= items_.size()) return;
+    if (active == nullptr || *active >= items_.size()) {
+        return;
+    }
     // A window list row activates its child instead.
     const stxlib::Optional<std::size_t> row = window_list_row(invocation.item_id);
     if (row.present() && items_[*active].window_list) {
         Window* const host = attached_window();
-        if (host == nullptr) return;
+        if (host == nullptr) {
+            return;
+        }
         const BorrowedSpan<DockPanelId> children = (*host).mdi_children();
-        if (*row.value() >= children.size()) return;
+        if (*row.value() >= children.size()) {
+            return;
+        }
         const DockPanelId child = children[*row.value()];
         static_cast<void>((*host).activate_mdi_child(child));
         return;
@@ -201,18 +219,26 @@ void MenuStrip::on_overlay_item_invoked(
     MenuStripInvocation forwarded{
         std::string(stable_id().value()),
         items_[*active].stable_id, invocation};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_invoked_, forwarded)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_invoked_, forwarded)) {
+        return;
+    }
     // A command chosen from a menu entered from the keyboard gives the
     // focus back, unless a handler moved it or dropped the strip.
-    if (is_alive() && focused_ && !focus_return_.expired()) leave_menu_bar();
+    if (is_alive() && focused_ && !focus_return_.expired()) {
+        leave_menu_bar();
+    }
 }
 
 void MenuStrip::on_overlay_open_changed(bool open_state) {
-    if (open_state || switching_ || active_index_.absent()) return;
+    if (open_state || switching_ || active_index_.absent()) {
+        return;
+    }
     active_index_.reset();
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(open_changed_, active_index_);
 }
@@ -250,7 +276,9 @@ void MenuStrip::apply_items(std::vector<MenuStripItemSpec> items, bool merged) {
             break;
         }
     }
-    if (!selection_retained) selected_item_id_.clear();
+    if (!selection_retained) {
+        selected_item_id_.clear();
+    }
     hot_index_.reset();
     invalidate(Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -276,7 +304,9 @@ void MenuStrip::write_view(const decltype(selected_item_id)&, std::string incomi
                 "MenuStrip selected item must identify a visible top-level item");
         }
     }
-    if (selected_item_id_ == stable_id) return;
+    if (selected_item_id_ == stable_id) {
+        return;
+    }
     selected_item_id_ = std::move(incoming);
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
 }
@@ -298,23 +328,34 @@ void MenuStrip::written(const decltype(item_padding)&) {
 
 bool MenuStrip::open(const std::size_t index, const MenuOpenMode mode) {
     require_mutable();
-    if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer)
+    if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer) {
         throw std::invalid_argument("MenuStrip opening mode is invalid");
+    }
     if (index >= items_.size() || !items_[index].visible ||
-        !items_[index].enabled || (attached_window() == nullptr)) return false;
-    if (holds(active_index_, index) && (*overlay_).is_open()) return true;
+        !items_[index].enabled || (attached_window() == nullptr)) {
+        return false;
+    }
+    if (holds(active_index_, index) && (*overlay_).is_open()) {
+        return true;
+    }
     // A merge may have left the menu empty, or holding only empty submenus.
     std::vector<MenuItemSpec> menu = menu_detail::prune_empty_submenus(items_[index].items);
     if (items_[index].window_list) {
         Window* const host = attached_window();
         append_window_list(*host, menu);
     }
-    if (menu.empty()) return false;
+    if (menu.empty()) {
+        return false;
+    }
     // A menu whose commands are all hidden would show nothing: refuse before
     // the strip changes (A-gf-controls-06-F3).
-    if (menu_detail::snapshot_items(menu).empty()) return false;
+    if (menu_detail::snapshot_items(menu).empty()) {
+        return false;
+    }
     switching_ = (*overlay_).is_open();
-    if (switching_) (*overlay_).close();
+    if (switching_) {
+        (*overlay_).close();
+    }
     active_index_.set(index);
     hot_index_.set(index);
     (*overlay_).set_items(std::move(menu));
@@ -347,7 +388,9 @@ void MenuStrip::written(const decltype(font)&) {
 }
 
 void MenuStrip::close() noexcept {
-    if (!overlay_) return;
+    if (!overlay_) {
+        return;
+    }
     (*overlay_).close();
 }
 
@@ -382,7 +425,9 @@ std::vector<Rect> MenuStrip::item_bounds() const {
     const double height = std::max(preferred_height(), committed_arranged_bounds().height);
     double x{};
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!items_[index].visible) continue;
+        if (!items_[index].visible) {
+            continue;
+        }
         const std::string display = use_mnemonic.read()
             ? menu_display_text(items_[index].text) : items_[index].text;
         const ResolvedTextLayout normal = resolve_text_layout_utf8(display, normal_font);
@@ -398,7 +443,9 @@ std::vector<Rect> MenuStrip::item_bounds() const {
     if (effective_layout_direction() == LayoutDirection::right_to_left) {
         const Rect frame{0.0, 0.0, committed_arranged_bounds().width, height};
         for (std::size_t index = 0; index < result.size(); ++index) {
-            if (items_[index].visible) result[index] = horizontally_mirrored(result[index], frame);
+            if (items_[index].visible) {
+                result[index] = horizontally_mirrored(result[index], frame);
+            }
         }
     }
     return result;
@@ -407,11 +454,15 @@ std::vector<Rect> MenuStrip::item_bounds() const {
 stxlib::Optional<std::size_t> MenuStrip::index_at(Point window_point) const {
     const ScaleFrame local_frame = window_frame();
     const Rect absolute = frame_to_outer(local_frame, client_rectangle());
-    if (!absolute.contains(window_point)) return stxlib::Optional<std::size_t>::none();
+    if (!absolute.contains(window_point)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const Point local = frame_to_inner(local_frame, window_point);
     const std::vector<Rect> bounds = item_bounds();
     for (std::size_t index = 0; index < bounds.size(); ++index) {
-        if (items_[index].visible && bounds[index].contains(local)) return stxlib::Optional<std::size_t>::of(index);
+        if (items_[index].visible && bounds[index].contains(local)) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -424,49 +475,66 @@ bool MenuStrip::holds(const stxlib::Optional<std::size_t>& held, std::size_t ind
 
 stxlib::Optional<std::size_t> MenuStrip::next_enabled(
     std::size_t start, std::int32_t direction) const {
-    if (items_.empty()) return stxlib::Optional<std::size_t>::none();
+    if (items_.empty()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t step = 1U; step <= items_.size(); ++step) {
         const std::ptrdiff_t raw = static_cast<std::ptrdiff_t>(start) +
             static_cast<std::ptrdiff_t>(direction) *
                 static_cast<std::ptrdiff_t>(step);
         const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(items_.size());
         const std::size_t index = static_cast<std::size_t>((raw % count + count) % count);
-        if (items_[index].visible && items_[index].enabled) return stxlib::Optional<std::size_t>::of(index);
+        if (items_[index].visible && items_[index].enabled) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 bool MenuStrip::navigate_root(std::int32_t direction) {
     const std::size_t* const active = active_index_.value();
-    if (active == nullptr) return false;
+    if (active == nullptr) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> found = next_enabled(*active, direction);
     const std::size_t* const next = found.value();
-    if (next == nullptr) return false;
+    if (next == nullptr) {
+        return false;
+    }
     const bool opened = open(*next);
     return opened;
 }
 
 bool MenuStrip::handle_overlay_pointer(const PointerEvent& event) {
     if (event.action != PointerAction::move &&
-        event.action != PointerAction::down) return false;
+        event.action != PointerAction::down) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> found = index_at(event.position);
     const std::size_t* const index = found.value();
-    if (index == nullptr || !items_[*index].enabled) return false;
+    if (index == nullptr || !items_[*index].enabled) {
+        return false;
+    }
     set_hot(found);
     if (event.action == PointerAction::move && !holds(active_index_, *index)) {
         const bool opened = open(*index, MenuOpenMode::pointer);
         return opened;
     }
     if (event.action == PointerAction::down) {
-        if (holds(active_index_, *index)) close();
-        else static_cast<void>(open(*index, MenuOpenMode::pointer));
+        if (holds(active_index_, *index)) {
+            close();
+        } else {
+            static_cast<void>(open(*index, MenuOpenMode::pointer));
+        }
         return true;
     }
     return true;
 }
 
 void MenuStrip::set_hot(stxlib::Optional<std::size_t> index) {
-    if (hot_index_ == index) return;
+    if (hot_index_ == index) {
+        return;
+    }
     hot_index_ = index;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -530,13 +598,19 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
         label.orientation = TextOrientation::horizontal;
         label.key.set(PartKey{"menu_label", items_[index].stable_id, item_index});
         // As paint_text_part_at, an empty text draws nothing.
-        if (!text.empty()) paint_part(painter, *this, label);
-        if (!cues || !use_mnemonic.read()) continue;
+        if (!text.empty()) {
+            paint_part(painter, *this, label);
+        }
+        if (!cues || !use_mnemonic.read()) {
+            continue;
+        }
         // The keyboard cue: the mnemonic's scalar underlined, in the
         // label's ink (the menu_item family's glyph colour).
         const stxlib::Optional<MnemonicSpan> marked = displayed_mnemonic(items_[index].text);
         const MnemonicSpan* const span = marked.value();
-        if (span == nullptr) continue;
+        if (span == nullptr) {
+            continue;
+        }
         const std::string_view shown(text);
         const double before = resolve_text_layout_utf8(shown.substr(0U, (*span).offset), item_font).logical_size.width;
         const double through =
@@ -554,7 +628,9 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
     const std::size_t* const hot_item = hot_index_.value();
     if (focused_ && active_index_.absent() && hot_item != nullptr) {
         for (const Item& entry : declared_items) {
-            if (entry.index != *hot_item) continue;
+            if (entry.index != *hot_item) {
+                continue;
+            }
             PartPaint ring;
             ring.family = ControlVisualRole::menu_item;
             ring.role = PartRole::focus;
@@ -565,7 +641,9 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
             paint_part(painter, *this, ring);
         }
     }
-    if (!frame_buttons_) return;
+    if (!frame_buttons_) {
+        return;
+    }
     // A maximized MDI child's buttons, in the in-window frames' shared
     // chrome (frame_chrome.hpp).
     const double glyph = frame_glyph_side * effective_text_scale();
@@ -588,14 +666,18 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
 
 stxlib::Optional<std::size_t> MenuStrip::mdi_window_list_item() const noexcept {
     for (std::size_t index = 0U; index < items_.size(); ++index) {
-        if (items_[index].visible && items_[index].window_list) return stxlib::Optional<std::size_t>::of(index);
+        if (items_[index].visible && items_[index].window_list) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 void MenuStrip::set_document_frame_buttons(bool shown) {
     require_mutable();
-    if (frame_buttons_ == shown) return;
+    if (frame_buttons_ == shown) {
+        return;
+    }
     frame_buttons_ = shown;
     frame_hot_ = 0U;
     frame_pressed_ = 0U;
@@ -605,7 +687,9 @@ void MenuStrip::set_document_frame_buttons(bool shown) {
 // The buttons sit at the strip's end, centred across it: minimize, restore,
 // close toward the end (mirrored right to left, at the start).
 Rect MenuStrip::document_frame_button_bounds(MenuStripFrameButton button) const {
-    if (!frame_buttons_) return Rect{};
+    if (!frame_buttons_) {
+        return Rect{};
+    }
     const double scale = effective_text_scale();
     const Rect frame{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
     const double side = std::min(frame_button_side * scale, frame.height);
@@ -614,7 +698,9 @@ Rect MenuStrip::document_frame_button_bounds(MenuStripFrameButton button) const 
     const std::size_t from_end = frame_buttons.size() - 1U - static_cast<std::size_t>(button);
     const double right = frame.width - frame_button_end_inset * scale - static_cast<double>(from_end) * (side + gap);
     Rect bounds{right - side, top, side, side};
-    if (effective_layout_direction() == LayoutDirection::right_to_left) bounds = horizontally_mirrored(bounds, frame);
+    if (effective_layout_direction() == LayoutDirection::right_to_left) {
+        bounds = horizontally_mirrored(bounds, frame);
+    }
     return bounds;
 }
 
@@ -627,7 +713,9 @@ std::uint8_t MenuStrip::frame_button_at(Point local) const {
 }
 
 void MenuStrip::set_frame_hot(std::uint8_t button) {
-    if (frame_hot_ == button) return;
+    if (frame_hot_ == button) {
+        return;
+    }
     frame_hot_ = button;
     invalidate(Dirty::paint);
 }
@@ -642,7 +730,9 @@ void MenuStrip::on_mouse_up(MouseEventArgs& arguments) {
             const Control::Ptr lifetime = shared_from_this();
             const MenuStripFrameButton button = static_cast<MenuStripFrameButton>(pressed - 1U);
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             frame_button_pressed_, button)) return;
+                                             frame_button_pressed_, button)) {
+                return;
+            }
         }
     }
     Control::on_mouse_up(arguments);
@@ -663,7 +753,9 @@ void MenuStrip::on_mouse_move(MouseEventArgs& arguments) {
 
 void MenuStrip::on_mouse_leave() {
     set_frame_hot(0U);
-    if (!is_open()) set_hot(stxlib::Optional<std::size_t>::none());
+    if (!is_open()) {
+        set_hot(stxlib::Optional<std::size_t>::none());
+    }
     Control::on_mouse_leave();
 }
 
@@ -679,8 +771,11 @@ void MenuStrip::on_mouse_down(MouseEventArgs& arguments) {
         const stxlib::Optional<std::size_t> found = index_at(arguments.window_position);
         const std::size_t* const index = found.value();
         if (index != nullptr && items_[*index].enabled) {
-            if (holds(active_index_, *index) && is_open()) close();
-            else static_cast<void>(open(*index, MenuOpenMode::pointer));
+            if (holds(active_index_, *index) && is_open()) {
+                close();
+            } else {
+                static_cast<void>(open(*index, MenuOpenMode::pointer));
+            }
             arguments.handled = true;
         }
     }
@@ -689,7 +784,9 @@ void MenuStrip::on_mouse_down(MouseEventArgs& arguments) {
 
 void MenuStrip::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !focused_) return;
+    if (arguments.handled || !focused_) {
+        return;
+    }
     stxlib::Optional<std::size_t> held = active_index_.present() ? active_index_ : hot_index_;
     if (held.absent()) {
         for (std::size_t index = 0; index < items_.size(); ++index) {
@@ -700,7 +797,9 @@ void MenuStrip::on_key_down(KeyEventArgs& arguments) {
         }
     }
     const std::size_t* const current = held.value();
-    if (current == nullptr) return;
+    if (current == nullptr) {
+        return;
+    }
     if (arguments.physical_key == PhysicalKey::left ||
         arguments.physical_key == PhysicalKey::right) {
         // Toward the reading end moves on.
@@ -710,8 +809,11 @@ void MenuStrip::on_key_down(KeyEventArgs& arguments) {
             arguments.physical_key == onward ? 1 : -1);
         const std::size_t* const next_index = next.value();
         if (next_index != nullptr) {
-            if (is_open()) static_cast<void>(open(*next_index));
-            else set_hot(next);
+            if (is_open()) {
+                static_cast<void>(open(*next_index));
+            } else {
+                set_hot(next);
+            }
         }
     } else if (arguments.physical_key == PhysicalKey::down ||
                arguments.physical_key == PhysicalKey::enter ||
@@ -719,8 +821,11 @@ void MenuStrip::on_key_down(KeyEventArgs& arguments) {
         static_cast<void>(open(*current));
     } else if (arguments.physical_key == PhysicalKey::escape) {
         // Escape closes an open menu, then leaves the menu bar.
-        if (is_open()) close();
-        else leave_menu_bar();
+        if (is_open()) {
+            close();
+        } else {
+            leave_menu_bar();
+        }
     } else {
         return;
     }
@@ -729,21 +834,31 @@ void MenuStrip::on_key_down(KeyEventArgs& arguments) {
 
 void MenuStrip::on_key_press(KeyPressEventArgs& arguments) {
     Control::on_key_press(arguments);
-    if (arguments.handled || !focused_ || is_open() || arguments.key_char == 0U) return;
+    if (arguments.handled || !focused_ || is_open() || arguments.key_char == 0U) {
+        return;
+    }
     const char32_t character = static_cast<char32_t>(arguments.key_char);
     stxlib::Optional<std::size_t> chosen{};
     for (std::size_t index = 0U; index < items_.size() && chosen.absent(); ++index) {
-        if (!items_[index].visible || !items_[index].enabled) continue;
-        if (use_mnemonic.read() && is_mnemonic(character, items_[index].text)) chosen.set(index);
+        if (!items_[index].visible || !items_[index].enabled) {
+            continue;
+        }
+        if (use_mnemonic.read() && is_mnemonic(character, items_[index].text)) {
+            chosen.set(index);
+        }
     }
     for (std::size_t index = 0U; index < items_.size() && chosen.absent(); ++index) {
-        if (!items_[index].visible || !items_[index].enabled) continue;
+        if (!items_[index].visible || !items_[index].enabled) {
+            continue;
+        }
         if (is_first_letter(character, use_mnemonic.read() ? items_[index].text : escaped_title(items_[index].text))) {
             chosen.set(index);
         }
     }
     const std::size_t* const index = chosen.value();
-    if (index == nullptr) return;
+    if (index == nullptr) {
+        return;
+    }
     set_hot(chosen);
     static_cast<void>(open(*index));
     arguments.handled = true;
@@ -752,7 +867,9 @@ void MenuStrip::on_key_press(KeyPressEventArgs& arguments) {
 void MenuStrip::on_attached_to_window() {
     Control::on_attached_to_window();
     Window* const host = window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     key_state_subscription_ = (*host).key_state_changed().subscribe(
         *this, Delegate<const KeyStateChange&>::bind<MenuStrip, &MenuStrip::on_window_key_state>(*this));
 }
@@ -766,9 +883,13 @@ void MenuStrip::on_detached_from_window() noexcept {
 
 bool MenuStrip::is_window_menu_bar() const {
     Window* const host = window();
-    if (host == nullptr || !effectively_visible() || !effectively_enabled()) return false;
+    if (host == nullptr || !effectively_visible() || !effectively_enabled()) {
+        return false;
+    }
     const Control::Ptr main = (*host).main_menu_strip();
-    if (main) return main.get() == this;
+    if (main) {
+        return main.get() == this;
+    }
     // The first visible strip in tree order, found with an explicit stack
     // (no recursion over the control tree).
     std::vector<Control::Ptr> pending{};
@@ -786,7 +907,9 @@ bool MenuStrip::is_window_menu_bar() const {
 }
 
 void MenuStrip::on_window_key_state(const KeyStateChange& change) {
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     const bool alt_key = change.physical_key == PhysicalKey::left_alt || change.physical_key == PhysicalKey::right_alt;
     if (change.down) {
         if (alt_key) {
@@ -798,49 +921,75 @@ void MenuStrip::on_window_key_state(const KeyStateChange& change) {
         }
         alt_tap_armed_ = false;
         if (change.physical_key == PhysicalKey::f10 && change.modifiers == Modifier::none && is_window_menu_bar()) {
-            if (focused_) leave_menu_bar();
-            else enter_menu_bar();
+            if (focused_) {
+                leave_menu_bar();
+            } else {
+                enter_menu_bar();
+            }
         }
         return;
     }
-    if (!alt_key) return;
+    if (!alt_key) {
+        return;
+    }
     const bool tapped = alt_tap_armed_ && !change.released_by_deactivation;
     alt_tap_armed_ = false;
     invalidate(Dirty::paint);
-    if (!tapped || !is_window_menu_bar()) return;
-    if (focused_) leave_menu_bar();
-    else enter_menu_bar();
+    if (!tapped || !is_window_menu_bar()) {
+        return;
+    }
+    if (focused_) {
+        leave_menu_bar();
+    } else {
+        enter_menu_bar();
+    }
 }
 
 void MenuStrip::enter_menu_bar() {
     Window* const host = window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     const Control::Ptr previous = (*host).focused_control();
     const Control::Ptr lifetime = shared_from_this();
-    if (!(*host).request_focus(lifetime)) return;
+    if (!(*host).request_focus(lifetime)) {
+        return;
+    }
     // A focus handler that dropped the strip or moved the focus on.
-    if (!is_alive() || !focused_) return;
-    if (previous.get() != this) focus_return_ = previous;
+    if (!is_alive() || !focused_) {
+        return;
+    }
+    if (previous.get() != this) {
+        focus_return_ = previous;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void MenuStrip::leave_menu_bar() {
-    if (is_open()) close();
+    if (is_open()) {
+        close();
+    }
     const Control::Ptr back = focus_return_.lock();
     focus_return_.reset();
     hot_index_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
     Window* const host = window();
-    if (host == nullptr || !focused_) return;
+    if (host == nullptr || !focused_) {
+        return;
+    }
     // request_focus refuses a control of another window (eligible).
-    if (back && back.get() != this && (*host).request_focus(back)) return;
+    if (back && back.get() != this && (*host).request_focus(back)) {
+        return;
+    }
     // Nothing to give the focus back to: the next tab stop takes it.
     static_cast<void>((*host).move_focus(true));
 }
 
 bool MenuStrip::keyboard_cues_shown() const {
     Window* const host = window();
-    if (host == nullptr) return false;
+    if (host == nullptr) {
+        return false;
+    }
     const bool alt_held = (*host).is_key_down(PhysicalKey::left_alt) || (*host).is_key_down(PhysicalKey::right_alt);
     const bool keyboard_focus = focused_ && surface_focus_cue_visible();
     return alt_held || keyboard_focus;
@@ -851,7 +1000,9 @@ void MenuStrip::on_focus_changed(bool focused) {
     // The focus moving into this strip's own menu (its rows take the
     // keyboard; active_index_ is set before the overlay shows) keeps the
     // control to give it back to; leaving elsewhere drops it.
-    if (!focused_ && active_index_.absent()) focus_return_.reset();
+    if (!focused_ && active_index_.absent()) {
+        focus_return_.reset();
+    }
     if (focused_ && hot_index_.absent()) {
         for (std::size_t index = 0; index < items_.size(); ++index) {
             if (items_[index].visible && items_[index].enabled) {
@@ -879,14 +1030,18 @@ std::vector<SemanticNode> MenuStrip::semantic_virtual_children() const {
     const ScaleFrame local_frame = window_frame();
     const std::vector<Rect> bounds = item_bounds();
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!items_[index].visible) continue;
+        if (!items_[index].visible) {
+            continue;
+        }
         SemanticNode node{};
         node.stable_id = items_[index].stable_id;
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
         node.role = SemanticRole::menu_bar_item;
         node.name = use_mnemonic.read()
             ? menu_display_text(items_[index].text) : items_[index].text;
-        if (use_mnemonic.read()) node.access_key = mnemonic_access_key(items_[index].text);
+        if (use_mnemonic.read()) {
+            node.access_key = mnemonic_access_key(items_[index].text);
+        }
         node.bounds = frame_to_outer(local_frame, bounds[index]);
         node.states = SemanticState::visible | SemanticState::focusable;
         if (effectively_enabled() && items_[index].enabled) {
@@ -898,12 +1053,16 @@ std::vector<SemanticNode> MenuStrip::semantic_virtual_children() const {
         if (holds(active_index_, index)) {
             node.states |= SemanticState::expanded;
         }
-        if (focused_ && holds(hot_index_, index)) node.states |= SemanticState::focused;
+        if (focused_ && holds(hot_index_, index)) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::press,
                         SemanticAction::expand, SemanticAction::collapse};
         nodes.push_back(std::move(node));
     }
-    if (!frame_buttons_) return nodes;
+    if (!frame_buttons_) {
+        return nodes;
+    }
     // A maximized MDI child's buttons.
     for (std::size_t index = 0U; index < frame_buttons.size(); ++index) {
         const Rect button = document_frame_button_bounds(frame_buttons[index]);
@@ -929,8 +1088,12 @@ namespace {
 stxlib::Optional<std::size_t> find_top_level(const std::vector<MenuStripItemSpec>& items, std::string_view id) {
     for (std::size_t index = 0U; index < items.size(); ++index) {
         const MenuStripItemSpec& item = items[index];
-        if (item.stable_id != id) continue;
-        if (!item.visible || !item.enabled) return stxlib::Optional<std::size_t>::none();
+        if (item.stable_id != id) {
+            continue;
+        }
+        if (!item.visible || !item.enabled) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return stxlib::Optional<std::size_t>::of(index);
     }
     return stxlib::Optional<std::size_t>::none();
@@ -951,15 +1114,21 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
         }
     }
     const stxlib::Optional<std::size_t> found = find_top_level(items_, id);
-    if (found.absent()) return false;
+    if (found.absent()) {
+        return false;
+    }
     const std::size_t index = *found.value();
     if (action == SemanticAction::collapse) {
-        if (!holds(active_index_, index)) return false;
+        if (!holds(active_index_, index)) {
+            return false;
+        }
         close();
         return true;
     }
     if (action != SemanticAction::focus && action != SemanticAction::press &&
-        action != SemanticAction::expand) return false;
+        action != SemanticAction::expand) {
+        return false;
+    }
     // Focus first: its handlers may replace the items or drop the strip, so
     // the menu is found again after it (commit, then notify; house style 5),
     // and `lifetime` keeps the strip alive across them.
@@ -967,10 +1136,16 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
     // taken, and nothing of the window it showed in is reached again.
     const Control::Ptr lifetime = shared_from_this();
     Window* const shown_in = window();
-    if (shown_in != nullptr) static_cast<void>((*shown_in).request_focus(lifetime));
-    if (!is_alive() || window() != shown_in) return true;
+    if (shown_in != nullptr) {
+        static_cast<void>((*shown_in).request_focus(lifetime));
+    }
+    if (!is_alive() || window() != shown_in) {
+        return true;
+    }
     const stxlib::Optional<std::size_t> again = find_top_level(items_, id);
-    if (again.absent()) return true;
+    if (again.absent()) {
+        return true;
+    }
     set_hot(again);
     if (action != SemanticAction::focus) {
         const bool opened = open(*again.value());
@@ -980,16 +1155,22 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
 }
 
 bool MenuStrip::mnemonic_matches(char32_t character) const noexcept {
-    if (!use_mnemonic.read()) return false;
+    if (!use_mnemonic.read()) {
+        return false;
+    }
     for (const MenuStripItemSpec& item : items_) {
         if (item.visible && item.enabled &&
-            is_mnemonic(character, item.text)) return true;
+            is_mnemonic(character, item.text)) {
+            return true;
+        }
     }
     return false;
 }
 
 bool MenuStrip::process_mnemonic_self(char32_t character) {
-    if (!mnemonic_matches(character)) return false;
+    if (!mnemonic_matches(character)) {
+        return false;
+    }
     std::vector<std::size_t> matches{};
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         if (items_[index].visible && items_[index].enabled &&
@@ -997,7 +1178,9 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
             matches.push_back(index);
         }
     }
-    if (matches.empty()) return false;
+    if (matches.empty()) {
+        return false;
+    }
     std::size_t selected = matches.front();
     const stxlib::Optional<std::size_t> held = active_index_.present() ? active_index_ : hot_index_;
     const std::size_t* const current = held.value();
@@ -1022,11 +1205,17 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
         return true;
     }
     // A handler that closed or left the window: the mnemonic was taken.
-    if (!is_alive() || window() != shown_in) return true;
+    if (!is_alive() || window() != shown_in) {
+        return true;
+    }
     // The command chosen gives the focus back (leave_menu_bar).
-    if (focused_ && previous && previous.get() != this && focus_return_.expired()) focus_return_ = previous;
+    if (focused_ && previous && previous.get() != this && focus_return_.expired()) {
+        focus_return_ = previous;
+    }
     const stxlib::Optional<std::size_t> again = find_top_level(items_, selected_id);
-    if (again.absent()) return true;
+    if (again.absent()) {
+        return true;
+    }
     set_hot(again);
     const bool opened = open(*again.value());
     return opened;
@@ -1137,8 +1326,12 @@ MenuStrip::Parts MenuStrip::parts() const {
 std::size_t MenuStrip::realized_item_index(std::size_t item) const {
     std::size_t seen = 0U;
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!items_[index].visible) continue;
-        if (seen == item) return index;
+        if (!items_[index].visible) {
+            continue;
+        }
+        if (seen == item) {
+            return index;
+        }
         ++seen;
     }
     throw std::out_of_range("MenuStrip realized item is past the realized items");
@@ -1147,7 +1340,9 @@ std::size_t MenuStrip::realized_item_index(std::size_t item) const {
 std::size_t MenuStrip::realized_item_count() const {
     std::size_t count = 0U;
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (items_[index].visible) ++count;
+        if (items_[index].visible) {
+            ++count;
+        }
     }
     return count;
 }
@@ -1189,11 +1384,21 @@ void MenuStrip::publish_realized_item_geometry(std::size_t item,
     const double label_width = std::max(0.0, bounds.x + bounds.width - text_x);
     record.menu_label.drawn.set(Rect{text_x, baseline - ascent, std::max(label_width, measured.width), line_height});
     AnatomyStateSet plate_states;
-    if (holds(hot_index_, index)) plate_states.insert(AnatomyState::hot);
-    if (holds(active_index_, index)) plate_states.insert(AnatomyState::pressed);
-    if (selected_item_id_ == items_[index].stable_id) plate_states.insert(AnatomyState::selected);
-    if (focused_ && holds(hot_index_, index)) plate_states.insert(AnatomyState::focus_visible);
-    if (!items_[index].enabled) plate_states.insert(AnatomyState::disabled);
+    if (holds(hot_index_, index)) {
+        plate_states.insert(AnatomyState::hot);
+    }
+    if (holds(active_index_, index)) {
+        plate_states.insert(AnatomyState::pressed);
+    }
+    if (selected_item_id_ == items_[index].stable_id) {
+        plate_states.insert(AnatomyState::selected);
+    }
+    if (focused_ && holds(hot_index_, index)) {
+        plate_states.insert(AnatomyState::focus_visible);
+    }
+    if (!items_[index].enabled) {
+        plate_states.insert(AnatomyState::disabled);
+    }
     record.menu_item.drawn_states.set(plate_states);
     record.menu_label.drawn_states.set(plate_states);
     record.menu_focus.drawn.set(Rect{bounds.x + 2.0, 2.0, std::max(0.0, bounds.width - 4.0),

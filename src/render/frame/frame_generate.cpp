@@ -84,42 +84,64 @@ void run_worker(void* const context) noexcept {
         } catch (...) {
             outcome = TaskOutcome::failed;
         }
-        if (outcome != TaskOutcome::drawn) ++worker.dropped;
+        if (outcome != TaskOutcome::drawn) {
+            ++worker.dropped;
+        }
     }
 }
 
 // Level, then order key, then batch order: Generate's order in a segment.
 struct TaskBefore final {
     [[nodiscard]] bool operator()(const FrameTask& first, const FrameTask& second) const noexcept {
-        if (first.level != second.level) return first.level < second.level;
-        if (first.order != second.order) return first.order < second.order;
+        if (first.level != second.level) {
+            return first.level < second.level;
+        }
+        if (first.order != second.order) {
+            return first.order < second.order;
+        }
         return first.index < second.index;
     }
 };
 
 [[nodiscard]] bool scope_begin(const FrameBatchItem& item) noexcept {
-    if (item.kind == FrameBatchItemKind::group_begin) return true;
-    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) return false;
+    if (item.kind == FrameBatchItemKind::group_begin) {
+        return true;
+    }
+    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) {
+        return false;
+    }
     const detail::PaintList& list = (*item.chunk).paint_list();
-    if (item.paint_index >= list.size()) return false;
+    if (item.paint_index >= list.size()) {
+        return false;
+    }
     const detail::PaintItemKind kind = list.item(item.paint_index).kind;
     return kind == detail::PaintItemKind::begin_group || kind == detail::PaintItemKind::begin_clip_shape;
 }
 
 [[nodiscard]] bool scope_end(const FrameBatchItem& item) noexcept {
-    if (item.kind == FrameBatchItemKind::group_end) return true;
-    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) return false;
+    if (item.kind == FrameBatchItemKind::group_end) {
+        return true;
+    }
+    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) {
+        return false;
+    }
     const detail::PaintList& list = (*item.chunk).paint_list();
-    if (item.paint_index >= list.size()) return false;
+    if (item.paint_index >= list.size()) {
+        return false;
+    }
     const detail::PaintItemKind kind = list.item(item.paint_index).kind;
     return kind == detail::PaintItemKind::end_group || kind == detail::PaintItemKind::end_clip_shape;
 }
 
 // Whether `item` opens a shaped clip (a begin_clip_shape paint item).
 [[nodiscard]] bool clip_scope_begin(const FrameBatchItem& item) noexcept {
-    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) return false;
+    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) {
+        return false;
+    }
     const detail::PaintList& list = (*item.chunk).paint_list();
-    if (item.paint_index >= list.size()) return false;
+    if (item.paint_index >= list.size()) {
+        return false;
+    }
     return list.item(item.paint_index).kind == detail::PaintItemKind::begin_clip_shape;
 }
 
@@ -130,10 +152,16 @@ struct TaskBefore final {
     std::size_t end = begin;
     std::size_t depth = 0U;
     while (end < count) {
-        if (scope_begin(batch.items[end])) ++depth;
-        if (scope_end(batch.items[end]) && depth > 0U) --depth;
+        if (scope_begin(batch.items[end])) {
+            ++depth;
+        }
+        if (scope_end(batch.items[end]) && depth > 0U) {
+            --depth;
+        }
         ++end;
-        if (depth == 0U) break;
+        if (depth == 0U) {
+            break;
+        }
     }
     return end;
 }
@@ -153,7 +181,9 @@ std::uint64_t draw_default(Painter& painter, const FrameBatch& batch, const std:
 // The rows of `area` (within the target) copied out of the target, or back.
 void read_area(const FrameTarget& target, const FramePixelRect area, std::vector<std::uint8_t>& pixels) {
     pixels.clear();
-    if (area.empty()) return;
+    if (area.empty()) {
+        return;
+    }
     const std::size_t row_bytes = static_cast<std::size_t>(area.right - area.left) * 4U;
     pixels.resize(row_bytes * static_cast<std::size_t>(area.bottom - area.top));
     for (std::int64_t row = area.top; row < area.bottom; ++row) {
@@ -164,9 +194,13 @@ void read_area(const FrameTarget& target, const FramePixelRect area, std::vector
 }
 
 void write_area(const FrameTarget& target, const FramePixelRect area, const std::vector<std::uint8_t>& pixels) {
-    if (area.empty()) return;
+    if (area.empty()) {
+        return;
+    }
     const std::size_t row_bytes = static_cast<std::size_t>(area.right - area.left) * 4U;
-    if (pixels.size() != row_bytes * static_cast<std::size_t>(area.bottom - area.top)) return;
+    if (pixels.size() != row_bytes * static_cast<std::size_t>(area.bottom - area.top)) {
+        return;
+    }
     for (std::int64_t row = area.top; row < area.bottom; ++row) {
         std::uint8_t* const to = target.pixels + static_cast<std::size_t>(row) * target.row_bytes +
                                  static_cast<std::size_t>(area.left) * 4U;
@@ -187,7 +221,9 @@ void write_area(const FrameTarget& target, const FramePixelRect area, const std:
 
 bool frame_kernel_item(const FrameBatchItem& item, const double device_scale) noexcept {
     FrameKernelInput input{};
-    if (!frame_kernel_input(item, device_scale, input)) return false;
+    if (!frame_kernel_input(item, device_scale, input)) {
+        return false;
+    }
     return frame_route(input.kind) == FrameRoute::kernel && frame_kernel_takes(input);
 }
 
@@ -203,14 +239,20 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
     const bool pixels = input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place;
     const bool image = pixels && input.image.value != 0U && input.source.empty() && input.axis_aligned &&
                        input.map_b == 0.0 && input.map_c == 0.0 && input.map_a > 0.0 && input.map_d > 0.0;
-    if (!image || image_source_ == nullptr) return;
+    if (!image || image_source_ == nullptr) {
+        return;
+    }
     FrameImagePixels whole{};
-    if (!image_source_(image_context_, input.image, 0U, 0U, whole) || whole.pixels.empty()) return;
+    if (!image_source_(image_context_, input.image, 0U, 0U, whole) || whole.pixels.empty()) {
+        return;
+    }
     FrameImagePixels read = whole;
     if (input.tiled) {
         // A pattern's tile shows the image's pixels as they are (its
         // recorded source size, in shown_width x shown_height).
-        if (whole.width != input.shown_width || whole.height != input.shown_height) return;
+        if (whole.width != input.shown_width || whole.height != input.shown_height) {
+            return;
+        }
     } else {
         // Skia's drawImageRect of it, linear: one to one where its
         // rectangle's device edges are whole pixels its own size apart
@@ -255,7 +297,9 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
     input.source_height = read.height;
     input.source_row_bytes = read.row_bytes;
     input.solid = read.solid;
-    if (!input.tiled) input.own_size = Size{input.rect.width, input.rect.height};
+    if (!input.tiled) {
+        input.own_size = Size{input.rect.width, input.rect.height};
+    }
     held_images_.push_back(read.owner);
     plan_frame_image(input);
 }
@@ -289,7 +333,9 @@ void FrameGenerator::resolve_live(FrameKernelInput& input) {
     const BorrowedSpan<std::byte> bytes = frame.pixels();
     const std::uint64_t needed =
         (static_cast<std::uint64_t>(frame.height()) - 1U) * frame.row_bytes() + static_cast<std::uint64_t>(frame.width()) * 4U;
-    if (bytes.size() < needed) return;
+    if (bytes.size() < needed) {
+        return;
+    }
     input.source = std::span<const std::uint8_t>(stxlib::byte_view<const std::uint8_t>(bytes.data()), bytes.size());
     input.source_width = frame.width();
     input.source_height = frame.height();
@@ -324,7 +370,9 @@ bool FrameGenerator::run_between_frames(const std::span<const AtomicTask> tasks)
 }
 
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {
-    while (workers_.size() <= slot) workers_.push_back(std::make_unique<FrameWorker>());
+    while (workers_.size() <= slot) {
+        workers_.push_back(std::make_unique<FrameWorker>());
+    }
     return *workers_[slot];
 }
 
@@ -335,10 +383,14 @@ void FrameGenerator::classify(const FrameBatch& batch) {
     inputs_.clear();
     FrameKernelInput input{};
     for (std::size_t index = 0U; index < count; ++index) {
-        if (!frame_kernel_input(batch.items[index], batch.scale, input)) continue;
+        if (!frame_kernel_input(batch.items[index], batch.scale, input)) {
+            continue;
+        }
         resolve_image(input);
         resolve_live(input);
-        if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) continue;
+        if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) {
+            continue;
+        }
         takes_[index] = 1U;
         input_of_[index] = inputs_.size();
         inputs_.push_back(input);
@@ -381,7 +433,9 @@ std::uint64_t FrameGenerator::draw_batch(const FrameBatch& batch, const FrameTar
             if (scope_end(batch.items[index]) && depth > 0U) --depth;
             ++index;
         }
-        if (index > start) replayed += draw_default(painter, batch, start, index);
+        if (index > start) {
+            replayed += draw_default(painter, batch, start, index);
+        }
         if (index < count && depth == 0U && takes_[index] == 0U) {
             // A shaped clip holding kernel items: those drawn by their
             // kernels under its coverage, the rest by the default under it.
@@ -394,8 +448,12 @@ std::uint64_t FrameGenerator::draw_batch(const FrameBatch& batch, const FrameTar
         // item of a later plane at a lower level is still drawn after).
         const std::size_t kernels = index;
         const PaintPlane plane = index < count ? inputs_[input_of_[index]].plane : PaintPlane::control;
-        while (index < count && takes_[index] != 0U && inputs_[input_of_[index]].plane == plane) ++index;
-        if (index > kernels) draw_segment(batch, kernels, index, target);
+        while (index < count && takes_[index] != 0U && inputs_[input_of_[index]].plane == plane) {
+            ++index;
+        }
+        if (index > kernels) {
+            draw_segment(batch, kernels, index, target);
+        }
     }
     return replayed;
 }
@@ -413,7 +471,9 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
     // the damage, and the target), not its whole box: a level's size, which
     // decides whether it goes to the workers, is what it draws.
     const FramePixelRect area = frame_kernel_area(input, target);
-    if (area.empty()) return;
+    if (area.empty()) {
+        return;
+    }
     const Rect box{static_cast<double>(area.left), static_cast<double>(area.top),
                    static_cast<double>(area.right - area.left), static_cast<double>(area.bottom - area.top)};
     task.pixels = static_cast<std::uint64_t>(box.area());
@@ -458,12 +518,16 @@ void FrameGenerator::draw_segment(const FrameBatch& batch, const std::size_t beg
         for (const Rect rect : target.clip_rects) {
             FrameKernelInput piece = whole;
             piece.clip = Rect::intersection(whole.clip, rect);
-            if (frame_kernel_area(piece, target).empty()) continue;
+            if (frame_kernel_area(piece, target).empty()) {
+                continue;
+            }
             inputs_.push_back(piece);
             push_tasks(inputs_.size() - 1U, item.level, index, target);
         }
     }
-    if (batch.generated != nullptr) (*batch.generated).kernel_items += end - begin;
+    if (batch.generated != nullptr) {
+        (*batch.generated).kernel_items += end - begin;
+    }
     std::stable_sort(tasks_.begin(), tasks_.end(), TaskBefore{});
     std::size_t level_begin = 0U;
     while (level_begin < tasks_.size()) {
@@ -484,7 +548,9 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
     // stay one run).
     std::uint64_t runs = 0U;
     for (std::size_t index = begin; index < end; ++index) {
-        if (index == begin || tasks_[index].kind != tasks_[index - 1U].kind) ++runs;
+        if (index == begin || tasks_[index].kind != tasks_[index - 1U].kind) {
+            ++runs;
+        }
     }
     const bool parallel = pixels >= minimum_parallel_frame_pixels && end - begin > 1U;
     const std::size_t slots = parallel ? std::min<std::size_t>(parallel_slots(), end - begin) : 1U;
@@ -508,10 +574,16 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
     } else {
         run_worker(workers_[0].get());
     }
-    if (counts == nullptr) return;
+    if (counts == nullptr) {
+        return;
+    }
     (*counts).runs += runs;
-    if (pooled) (*counts).runs_to_workers += runs;
-    for (std::size_t slot = 0U; slot < slots; ++slot) (*counts).dropped += (*workers_[slot]).dropped;
+    if (pooled) {
+        (*counts).runs_to_workers += runs;
+    }
+    for (std::size_t slot = 0U; slot < slots; ++slot) {
+        (*counts).dropped += (*workers_[slot]).dropped;
+    }
 }
 
 // The capture (frame_corpus.hpp): batch order, one item at a time; a
@@ -583,7 +655,9 @@ std::uint64_t FrameGenerator::capture_clip_scope(const FrameBatch& batch, const 
 
 bool FrameGenerator::holds_kernel_item(const std::size_t begin, const std::size_t end) const noexcept {
     for (std::size_t index = begin; index < end; ++index) {
-        if (takes_[index] != 0U) return true;
+        if (takes_[index] != 0U) {
+            return true;
+        }
     }
     return false;
 }
@@ -624,7 +698,9 @@ std::uint64_t FrameGenerator::draw_clip_scope(const FrameBatch& batch, const std
             // Kernel items of one plane, within one nesting of clips.
             const std::size_t kernels = index;
             const PaintPlane plane = inputs_[input_of_[index]].plane;
-            while (index < end && takes_[index] != 0U && inputs_[input_of_[index]].plane == plane) ++index;
+            while (index < end && takes_[index] != 0U && inputs_[input_of_[index]].plane == plane) {
+                ++index;
+            }
             draw_segment(batch, kernels, index, target);
             continue;
         }
@@ -642,11 +718,17 @@ std::uint64_t FrameGenerator::draw_clip_scope(const FrameBatch& batch, const std
 std::uint64_t FrameGenerator::draw_scoped(Painter& painter, const FrameBatch& batch, const std::size_t first,
                                           const std::size_t last) {
     scoped_items_.clear();
-    for (const std::size_t open : open_clips_) scoped_items_.push_back(batch.items[open]);
-    for (std::size_t index = first; index < last; ++index) scoped_items_.push_back(batch.items[index]);
+    for (const std::size_t open : open_clips_) {
+        scoped_items_.push_back(batch.items[open]);
+    }
+    for (std::size_t index = first; index < last; ++index) {
+        scoped_items_.push_back(batch.items[index]);
+    }
     for (std::size_t open = open_clip_ends_.size(); open > 0U; --open) {
         const std::size_t closing = open_clip_ends_[open - 1U];
-        if (closing != scope_none) scoped_items_.push_back(batch.items[closing]);
+        if (closing != scope_none) {
+            scoped_items_.push_back(batch.items[closing]);
+        }
     }
     scoped_stale_.assign(scoped_items_.size(), 0U);
     FrameBatch part = batch;
@@ -656,7 +738,9 @@ std::uint64_t FrameGenerator::draw_scoped(Painter& painter, const FrameBatch& ba
     // The drawn items' stale flags, back to the batch's.
     for (std::size_t index = first; index < last; ++index) {
         const std::uint8_t stale = scoped_stale_[open_clips_.size() + (index - first)];
-        if (stale != 0U && index < batch.stale.size()) batch.stale[index] = 1U;
+        if (stale != 0U && index < batch.stale.size()) {
+            batch.stale[index] = 1U;
+        }
     }
     return replayed;
 }
@@ -666,7 +750,9 @@ std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::s
     const FrameBatchItem& item = batch.items[index];
     FrameKernelInput input{};
     if (!frame_kernel_input(item, batch.scale, input)) {
-        if (scoped) return draw_scoped(painter, batch, index, index + 1U);
+        if (scoped) {
+            return draw_scoped(painter, batch, index, index + 1U);
+        }
         return draw_default(painter, batch, index, index + 1U);
     }
     resolve_image(input);
@@ -693,7 +779,9 @@ std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::s
             for (const Rect rect : target.clip_rects) {
                 FrameKernelInput piece = input;
                 piece.clip = Rect::intersection(input.clip, rect);
-                if (frame_kernel_area(piece, target).empty()) continue;
+                if (frame_kernel_area(piece, target).empty()) {
+                    continue;
+                }
                 if (!draw_frame_kernel_input(piece, target, 0.0, static_cast<double>(target.height),
                                              worker(0U).scratch)) {
                     drawn = false;
@@ -702,7 +790,9 @@ std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::s
         }
         if (batch.generated != nullptr) {
             ++(*batch.generated).kernel_items;
-            if (!drawn) ++(*batch.generated).dropped;
+            if (!drawn) {
+                ++(*batch.generated).dropped;
+            }
         }
     }
     FrameCorpusItem record{};

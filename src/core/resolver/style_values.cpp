@@ -86,7 +86,9 @@ StyleValue initial_value(const StylePropertyDeclaration& registered) noexcept {
 // property's, and the initial value stands.
 StyleValue declared_value(const Control& control, const StylePropertyDeclaration& registered,
                           const StyleDeclaration& declaration) noexcept {
-    if (declaration.kind != registered.kind) return initial_value(registered);
+    if (declaration.kind != registered.kind) {
+        return initial_value(registered);
+    }
     StyleValue value{};
     value.kind = registered.kind;
     value.authored = true;
@@ -96,7 +98,9 @@ StyleValue declared_value(const Control& control, const StylePropertyDeclaration
     case StylePropertyKind::integer: value.number = declaration.number; break;
     case StylePropertyKind::length: {
         double length = declaration.number;
-        if (declaration.em != 0.0) length += declaration.em * text_role_em(control, TextRole::ui);
+        if (declaration.em != 0.0) {
+            length += declaration.em * text_role_em(control, TextRole::ui);
+        }
         value.number = std::clamp(length, registered.minimum, registered.maximum);
         break;
     }
@@ -130,11 +134,17 @@ CompiledThemeRules::StyleResolution style_cascade(const Control& control, const 
     facts.look_rules = control.look_rules();
     facts.part = registered.part;
     const stxlib::Optional<PartIndex> part = find_part(anatomy, registered.part);
-    if (part.present()) facts.role = anatomy.parts[(*part.value()).value].role;
+    if (part.present()) {
+        facts.role = anatomy.parts[(*part.value()).value].role;
+    }
     facts.states = states;
     const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     const CompiledThemeRules& rules = theme.engine().rules();
     detail::attach_ancestor_facts(control, rules, ancestors, facts);
     const CompiledThemeRules::StyleResolution resolved = rules.resolve_style_value(facts, registered.name);
@@ -143,12 +153,24 @@ CompiledThemeRules::StyleResolution style_cascade(const Control& control, const 
 
 // The surface state forced high contrast draws a part in `states` with.
 ControlSurfaceState surface_state_of(const AnatomyStateSet states) noexcept {
-    if (states.contains(AnatomyState::disabled)) return ControlSurfaceState::disabled;
-    if (states.contains(AnatomyState::pressed)) return ControlSurfaceState::pressed;
-    if (states.contains(AnatomyState::hot)) return ControlSurfaceState::hot;
-    if (states.contains(AnatomyState::invalid)) return ControlSurfaceState::invalid;
-    if (states.contains(AnatomyState::pending)) return ControlSurfaceState::pending;
-    if (states.contains(AnatomyState::deactivated)) return ControlSurfaceState::deactivated;
+    if (states.contains(AnatomyState::disabled)) {
+        return ControlSurfaceState::disabled;
+    }
+    if (states.contains(AnatomyState::pressed)) {
+        return ControlSurfaceState::pressed;
+    }
+    if (states.contains(AnatomyState::hot)) {
+        return ControlSurfaceState::hot;
+    }
+    if (states.contains(AnatomyState::invalid)) {
+        return ControlSurfaceState::invalid;
+    }
+    if (states.contains(AnatomyState::pending)) {
+        return ControlSurfaceState::pending;
+    }
+    if (states.contains(AnatomyState::deactivated)) {
+        return ControlSurfaceState::deactivated;
+    }
     return ControlSurfaceState::normal;
 }
 
@@ -156,7 +178,9 @@ ControlSurfaceState surface_state_of(const AnatomyStateSet states) noexcept {
 // forced_colours).
 bool forced_colours_of(const Control& control) noexcept {
     const SurfaceRoot* const window = control.attached_surface_root();
-    if (window == nullptr) return false;
+    if (window == nullptr) {
+        return false;
+    }
     const bool forced = window_media_facts(*window).forced_colours;
     return forced;
 }
@@ -208,7 +232,9 @@ std::uint8_t channel_byte(const double value) noexcept {
 Color faded_colour(const Color from, const Color to, const double progress) noexcept {
     const double alpha = static_cast<double>(from.alpha) +
                          (static_cast<double>(to.alpha) - static_cast<double>(from.alpha)) * progress;
-    if (alpha <= 0.0) return Color::rgba(0U, 0U, 0U, 0U);
+    if (alpha <= 0.0) {
+        return Color::rgba(0U, 0U, 0U, 0U);
+    }
     const double red = faded_channel(from.red, from.alpha, to.red, to.alpha, progress) * 255.0 / alpha;
     const double green = faded_channel(from.green, from.alpha, to.green, to.alpha, progress) * 255.0 / alpha;
     const double blue = faded_channel(from.blue, from.alpha, to.blue, to.alpha, progress) * 255.0 / alpha;
@@ -231,7 +257,9 @@ StyleValue motion_value_at(const detail::StyleMotion& motion, const double progr
 // What `motion` shows now: `to` once settled (its motion value released,
 // so nothing more is asked of the clock), else the value between its ends.
 StyleValue shown_value(detail::StyleMotion& motion) {
-    if (!motion.progress) return motion.to;
+    if (!motion.progress) {
+        return motion.to;
+    }
     const MotionValue& progress = *motion.progress;
     if (progress.settled()) {
         motion.progress.reset();
@@ -255,11 +283,17 @@ stxlib::Optional<MotionCurve> transition_curve(const Control& control, const The
     facts.look_rules = control.look_rules();
     facts.part = registered.part;
     const stxlib::Optional<PartIndex> part = find_part(anatomy, registered.part);
-    if (part.present()) facts.role = anatomy.parts[(*part.value()).value].role;
+    if (part.present()) {
+        facts.role = anatomy.parts[(*part.value()).value].role;
+    }
     facts.states = states;
     const SurfaceRoot* const window = control.attached_surface_root();
-    if (window != nullptr) facts.media = window_media_facts(*window);
-    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    if (window != nullptr) {
+        facts.media = window_media_facts(*window);
+    }
+    if (window != nullptr) {
+        facts.user_rules = (*window).user_theme_rules();
+    }
     const CompiledThemeRules& rules = theme.engine().rules();
     std::vector<AncestorFacts> ancestors{};
     detail::attach_ancestor_facts(control, rules, ancestors, facts);
@@ -299,7 +333,9 @@ void start_motion(const Control& control, const StylePropertyDeclaration& regist
     // settles when its duration has elapsed.
     static_cast<void>((*motion.progress).set_extent(255.0 / (*window).scale()));
     const MotionStart start = (*motion.progress).animate_to(1.0);
-    if (start != MotionStart::started) motion.progress.reset();
+    if (start != MotionStart::started) {
+        motion.progress.reset();
+    }
 }
 
 // The value an animatable property shows for the published states, whose
@@ -310,7 +346,9 @@ StyleValue moving_value(const Control& control, const StylePropertyDeclaration& 
     detail::KeptResolutions& kept = detail::kept_storage_of(control);
     detail::StyleMotion* motion = nullptr;
     for (const std::unique_ptr<detail::StyleMotion>& held : kept.style_motions) {
-        if ((*held).part == registered.part && (*held).name == registered.name) motion = held.get();
+        if ((*held).part == registered.part && (*held).name == registered.name) {
+            motion = held.get();
+        }
     }
     if (motion == nullptr) {
         std::unique_ptr<detail::StyleMotion> made = std::make_unique<detail::StyleMotion>();
@@ -336,10 +374,14 @@ StyleValue moving_value(const Control& control, const StylePropertyDeclaration& 
 void note_arrangement_answer(detail::KeptResolutions& kept, const StylePropertyDeclaration& registered,
                              const StyleValue& value) {
     for (detail::AnsweredArrangement& answer : kept.arrangement_answers) {
-        if (answer.part != registered.part || answer.name != registered.name) continue;
+        if (answer.part != registered.part || answer.name != registered.name) {
+            continue;
+        }
         // A style write waiting for the settle keeps the answer from before
         // it (record_arrangement_write).
-        if (!kept.arrangement_write_recorded) answer.value = value;
+        if (!kept.arrangement_write_recorded) {
+            answer.value = value;
+        }
         return;
     }
     detail::AnsweredArrangement answer{std::string(registered.part), std::string(registered.name), value};
@@ -356,7 +398,9 @@ StyleValue kept_or_resolved(const Control& control, const StylePropertyDeclarati
     for (const detail::KeptStyleValue& entry : kept.style_values) {
         const bool same = entry.resolver == &theme && entry.placement == placement && entry.states == states &&
                           entry.part == registered.part && entry.name == registered.name;
-        if (!same) continue;
+        if (!same) {
+            continue;
+        }
         if (detail::published_checking()) {
             const StyleValue fresh = resolve_fresh(control, theme, registered, states);
             detail::check_kept_style_value(control, entry, fresh);
@@ -366,7 +410,9 @@ StyleValue kept_or_resolved(const Control& control, const StylePropertyDeclarati
     const StyleValue resolved = resolve_fresh(control, theme, registered, states);
     if (kept.style_values.size() >= detail::maximum_kept_style_values) {
         for (const detail::KeptStyleValue& entry : kept.style_values) {
-            if (entry.reads_activity) kept.cleared_reads_activity = true;
+            if (entry.reads_activity) {
+                kept.cleared_reads_activity = true;
+            }
         }
         kept.style_values.clear();
     }
@@ -391,7 +437,9 @@ ObservedStyleValue observe_value(const Control& control, const std::string_view 
     ObservedStyleValue observed{};
     const ControlAnatomy& anatomy = control.anatomy();
     const stxlib::Optional<std::size_t> found = find_style_property(anatomy, part, name);
-    if (found.absent()) return observed;
+    if (found.absent()) {
+        return observed;
+    }
     const StylePropertyDeclaration& registered = anatomy.style_properties[*found.value()];
     // One set of states for the value and its provenance: the published
     // ones part_value reads.
@@ -406,13 +454,19 @@ ObservedStyleValue observe_value(const Control& control, const std::string_view 
     // is the one it has reached; a settled one not yet released stands at
     // its end. A change the control has not read yet starts nothing here.
     const detail::KeptResolutions* const kept = detail::existing_kept_storage(control);
-    if (kept == nullptr || !registered.animatable) return observed;
+    if (kept == nullptr || !registered.animatable) {
+        return observed;
+    }
     for (const std::unique_ptr<detail::StyleMotion>& held : (*kept).style_motions) {
         const detail::StyleMotion& motion = *held;
-        if (motion.part != registered.part || motion.name != registered.name) continue;
+        if (motion.part != registered.part || motion.name != registered.name) {
+            continue;
+        }
         const bool moving = motion.progress && !(*motion.progress).settled();
         StyleValue shown = motion.to;
-        if (moving) shown = motion_value_at(motion, (*motion.progress).current());
+        if (moving) {
+            shown = motion_value_at(motion, (*motion.progress).current());
+        }
         observed.moving = moving;
         observed.pending = !(motion.to == observed.destination);
         observed.value = shown;
@@ -459,19 +513,27 @@ bool answers_moved(const Control& control) {
     }
     if (!registers) return false;
     KeptResolutions* const existing = writable_existing_kept_storage(control);
-    if (existing == nullptr) return false;
+    if (existing == nullptr) {
+        return false;
+    }
     KeptResolutions& kept = *existing;
     kept.arrangement_write_recorded = false;
-    if (kept.arrangement_answers.empty()) return false;
+    if (kept.arrangement_answers.empty()) {
+        return false;
+    }
     const Theme& theme = control.effective_theme();
     const AnatomyStateSet states = ControlTreeAccess::published_states(control);
     bool moved = false;
     for (AnsweredArrangement& answer : kept.arrangement_answers) {
         const stxlib::Optional<std::size_t> found = find_style_property(anatomy, answer.part, answer.name);
-        if (found.absent()) continue;
+        if (found.absent()) {
+            continue;
+        }
         const StylePropertyDeclaration& registered = anatomy.style_properties[*found.value()];
         const StyleValue fresh = resolve_fresh(control, theme, registered, states);
-        if (fresh == answer.value) continue;
+        if (fresh == answer.value) {
+            continue;
+        }
         answer.value = fresh;
         moved = true;
     }
@@ -482,7 +544,9 @@ bool answers_moved(const Control& control) {
 
 void record_arrangement_write(const Control& control) noexcept {
     KeptResolutions* const kept = writable_existing_kept_storage(control);
-    if (kept == nullptr || (*kept).arrangement_answers.empty()) return;
+    if (kept == nullptr || (*kept).arrangement_answers.empty()) {
+        return;
+    }
     (*kept).arrangement_write_recorded = true;
 }
 

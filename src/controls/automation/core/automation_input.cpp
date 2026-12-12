@@ -37,14 +37,20 @@ constexpr std::array<KeyName, 36> key_names{{
 }};
 
 char lower(char character) noexcept {
-    if (character >= 'A' && character <= 'Z') return static_cast<char>(character - 'A' + 'a');
+    if (character >= 'A' && character <= 'Z') {
+        return static_cast<char>(character - 'A' + 'a');
+    }
     return character;
 }
 
 bool same_name(std::string_view text, std::string_view name) noexcept {
-    if (text.size() != name.size()) return false;
+    if (text.size() != name.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < text.size(); ++index) {
-        if (lower(text[index]) != name[index]) return false;
+        if (lower(text[index]) != name[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -129,7 +135,9 @@ bool parse_key_chord(std::string_view text, KeyChord& chord) {
             return true;
         }
         Modifier modifier = Modifier::none;
-        if (!parse_modifier(part, modifier)) return false;
+        if (!parse_modifier(part, modifier)) {
+            return false;
+        }
         made.modifiers = made.modifiers | modifier;
         start = plus + 1U;
     }

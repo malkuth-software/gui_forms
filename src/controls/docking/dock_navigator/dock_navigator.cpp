@@ -69,23 +69,33 @@ void DockNavigator::set_entries(std::vector<DockNavigatorEntry> tools, std::vect
                                 DockNavigatorList list) {
     require_mutable();
     for (const DockNavigatorEntry& entry : tools) {
-        if (entry.panel.value.empty()) throw std::invalid_argument("DockNavigator entries need a panel identity");
+        if (entry.panel.value.empty()) {
+            throw std::invalid_argument("DockNavigator entries need a panel identity");
+        }
     }
     for (const DockNavigatorEntry& entry : documents) {
-        if (entry.panel.value.empty()) throw std::invalid_argument("DockNavigator entries need a panel identity");
+        if (entry.panel.value.empty()) {
+            throw std::invalid_argument("DockNavigator entries need a panel identity");
+        }
     }
     tools_ = std::move(tools);
     documents_ = std::move(documents);
     hot_.reset();
     list_ = list;
-    if (list_entries(list_).empty()) list_ = other_list(list_);
+    if (list_entries(list_).empty()) {
+        list_ = other_list(list_);
+    }
     current_.reset();
-    if (!list_entries(list_).empty()) current_.set(0U);
+    if (!list_entries(list_).empty()) {
+        current_.set(0U);
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 const std::vector<DockNavigatorEntry>& DockNavigator::list_entries(DockNavigatorList list) const noexcept {
-    if (list == DockNavigatorList::tools) return tools_;
+    if (list == DockNavigatorList::tools) {
+        return tools_;
+    }
     return documents_;
 }
 
@@ -96,14 +106,18 @@ std::span<const DockNavigatorEntry> DockNavigator::entries(DockNavigatorList lis
 }
 
 stxlib::Optional<DockPanelId> DockNavigator::current_panel() const {
-    if (current_.absent()) return stxlib::Optional<DockPanelId>::none();
+    if (current_.absent()) {
+        return stxlib::Optional<DockPanelId>::none();
+    }
     const DockPanelId panel = list_entries(list_)[(*current_.value())].panel;
     return stxlib::Optional<DockPanelId>::of(panel);
 }
 
 bool DockNavigator::select(DockNavigatorList list, std::size_t index) {
     require_mutable();
-    if (index >= list_entries(list).size()) return false;
+    if (index >= list_entries(list).size()) {
+        return false;
+    }
     list_ = list;
     current_.set(index);
     invalidate(Dirty::paint | Dirty::semantics);
@@ -113,7 +127,9 @@ bool DockNavigator::select(DockNavigatorList list, std::size_t index) {
 bool DockNavigator::step(std::int32_t direction) {
     require_mutable();
     const std::size_t count = list_entries(list_).size();
-    if (count == 0U || current_.absent()) return false;
+    if (count == 0U || current_.absent()) {
+        return false;
+    }
     const std::size_t index = direction >= 0 ? ((*current_.value()) + 1U) % count : ((*current_.value()) + count - 1U) % count;
     const bool selected = select(list_, index);
     return selected;
@@ -123,7 +139,9 @@ bool DockNavigator::switch_list() {
     require_mutable();
     const DockNavigatorList other = other_list(list_);
     const std::size_t count = list_entries(other).size();
-    if (count == 0U) return false;
+    if (count == 0U) {
+        return false;
+    }
     const std::size_t index = std::min(current_.value_or(0U), count - 1U);
     const bool selected = select(other, index);
     return selected;
@@ -131,7 +149,9 @@ bool DockNavigator::switch_list() {
 
 bool DockNavigator::choose() {
     const stxlib::Optional<DockPanelId> panel = current_panel();
-    if (panel.absent()) return false;
+    if (panel.absent()) {
+        return false;
+    }
     const DockNavigatorChoice choice{(*panel.value()), list_};
     const Control::Ptr keep = shared_from_this();
     gui_forms::detail::call_out_last(chosen_, choice);
@@ -203,7 +223,9 @@ Size DockNavigator::measure(Size available) {
         }
     }
     double width = (navigator_padding * 2.0 + column_gap) * scale + column * 2.0;
-    if (std::isfinite(available.width) && available.width > 0.0) width = std::min(width, available.width);
+    if (std::isfinite(available.width) && available.width > 0.0) {
+        width = std::min(width, available.width);
+    }
     const double height =
         (navigator_padding * 2.0 + heading_height + heading_gap) * scale + static_cast<double>(rows) * row_height * scale;
     const Size wanted{width, height};
@@ -218,8 +240,12 @@ void DockNavigator::arrange(Rect final_bounds) {
 
 AnatomyStateSet DockNavigator::row_states(DockNavigatorList list, std::size_t index) const {
     AnatomyStateSet states{};
-    if (hot_.present() && ((*hot_.value())).list == list && ((*hot_.value())).index == index) states.insert(AnatomyState::hot);
-    if (current_.present() && list_ == list && (*current_.value()) == index) states.insert(AnatomyState::selected);
+    if (hot_.present() && ((*hot_.value())).list == list && ((*hot_.value())).index == index) {
+        states.insert(AnatomyState::hot);
+    }
+    if (current_.present() && list_ == list && (*current_.value()) == index) {
+        states.insert(AnatomyState::selected);
+    }
     return states;
 }
 
@@ -286,7 +312,9 @@ stxlib::Optional<DockNavigator::Row> DockNavigator::row_at(Point local) const {
     for (const DockNavigatorList list : lists) {
         const std::size_t count = list_entries(list).size();
         for (std::size_t index = 0; index < count; ++index) {
-            if (!row_bounds(placed, list, index).contains(local)) continue;
+            if (!row_bounds(placed, list, index).contains(local)) {
+                continue;
+            }
             const Row row{list, index};
             return stxlib::Optional<DockNavigator::Row>::of(row);
         }
@@ -297,7 +325,9 @@ stxlib::Optional<DockNavigator::Row> DockNavigator::row_at(Point local) const {
 void DockNavigator::set_hot(stxlib::Optional<Row> row) {
     const bool same = hot_.present() == row.present() &&
                       (row.absent() || (((*hot_.value())).list == ((*row.value())).list && ((*hot_.value())).index == ((*row.value())).index));
-    if (same) return;
+    if (same) {
+        return;
+    }
     hot_ = row;
     invalidate(Dirty::paint);
 }
@@ -318,7 +348,9 @@ void DockNavigator::on_mouse_move(MouseEventArgs& arguments) {
 void DockNavigator::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
         const stxlib::Optional<Row> row = row_at(arguments.location);
-        if (row.present()) static_cast<void>(select(((*row.value())).list, ((*row.value())).index));
+        if (row.present()) {
+            static_cast<void>(select(((*row.value())).list, ((*row.value())).index));
+        }
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -328,7 +360,9 @@ void DockNavigator::on_mouse_up(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
         const stxlib::Optional<Row> row = row_at(arguments.location);
         arguments.handled = true;
-        if (row.present() && current_.present() && ((*row.value())).list == list_ && ((*row.value())).index == (*current_.value())) static_cast<void>(choose());
+        if (row.present() && current_.present() && ((*row.value())).list == list_ && ((*row.value())).index == (*current_.value())) {
+            static_cast<void>(choose());
+        }
     }
     Control::on_mouse_up(arguments);
 }
@@ -337,15 +371,23 @@ void DockNavigator::on_mouse_up(MouseEventArgs& arguments) {
 // modifiers no longer hold it.
 void DockNavigator::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (arguments.handled || arguments.released_by_deactivation) return;
-    if (release_modifier.read() == Modifier::none || has_modifier(arguments.modifiers, release_modifier.read())) return;
+    if (arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
+    if (release_modifier.read() == Modifier::none || has_modifier(arguments.modifiers, release_modifier.read())) {
+        return;
+    }
     arguments.handled = true;
-    if (!choose()) cancel();
+    if (!choose()) {
+        cancel();
+    }
 }
 
 void DockNavigator::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     const bool shifted = has_modifier(arguments.modifiers, Modifier::shift);
     if (arguments.physical_key == PhysicalKey::tab) {
         static_cast<void>(step(shifted ? -1 : 1));
@@ -354,11 +396,17 @@ void DockNavigator::on_key_down(KeyEventArgs& arguments) {
     } else if (arguments.physical_key == PhysicalKey::up) {
         static_cast<void>(step(-1));
     } else if (arguments.physical_key == PhysicalKey::left) {
-        if (list_ == DockNavigatorList::documents) static_cast<void>(switch_list());
+        if (list_ == DockNavigatorList::documents) {
+            static_cast<void>(switch_list());
+        }
     } else if (arguments.physical_key == PhysicalKey::right) {
-        if (list_ == DockNavigatorList::tools) static_cast<void>(switch_list());
+        if (list_ == DockNavigatorList::tools) {
+            static_cast<void>(switch_list());
+        }
     } else if (arguments.physical_key == PhysicalKey::enter) {
-        if (!choose()) cancel();
+        if (!choose()) {
+            cancel();
+        }
     } else if (arguments.physical_key == PhysicalKey::escape) {
         cancel();
     } else {
@@ -424,7 +472,9 @@ std::vector<SemanticNode> DockNavigator::semantic_virtual_children() const {
             row.set_size.set(held.size());
             row.bounds = to_window(absolute, row_bounds(placed, list, index));
             row.states = SemanticState::visible | SemanticState::enabled | SemanticState::focusable;
-            if (current_.present() && list_ == list && (*current_.value()) == index) row.states |= SemanticState::selected;
+            if (current_.present() && list_ == list && (*current_.value()) == index) {
+                row.states |= SemanticState::selected;
+            }
             row.actions = {SemanticAction::select, SemanticAction::press};
             node.children.push_back(std::move(row));
         }
@@ -439,9 +489,13 @@ bool DockNavigator::on_semantic_child_action(std::string_view stable_id, Semanti
     for (const DockNavigatorList list : kinds) {
         const std::vector<DockNavigatorEntry>& held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
-            if (entry_identity(list, held[index].panel) != stable_id) continue;
+            if (entry_identity(list, held[index].panel) != stable_id) {
+                continue;
+            }
             static_cast<void>(select(list, index));
-            if (action == SemanticAction::press) static_cast<void>(choose());
+            if (action == SemanticAction::press) {
+                static_cast<void>(choose());
+            }
             return true;
         }
     }
@@ -544,14 +598,18 @@ DockNavigator::Row DockNavigator::realized_row(std::size_t item) const {
 }
 
 std::string DockNavigator::realized_item_stable_id(std::size_t item) const {
-    if (item >= realized_item_count()) throw std::out_of_range("DockNavigator item is out of range");
+    if (item >= realized_item_count()) {
+        throw std::out_of_range("DockNavigator item is out of range");
+    }
     const Row row = realized_row(item);
     const std::string identity = entry_identity(row.list, list_entries(row.list)[row.index].panel);
     return identity;
 }
 
 AnatomyStateSet DockNavigator::realized_item_anatomy_states(std::size_t item) const {
-    if (item >= realized_item_count()) throw std::out_of_range("DockNavigator item is out of range");
+    if (item >= realized_item_count()) {
+        throw std::out_of_range("DockNavigator item is out of range");
+    }
     const Row row = realized_row(item);
     const AnatomyStateSet states = row_states(row.list, row.index);
     return states;
@@ -609,7 +667,9 @@ void DockNavigator::prepare_write(const decltype(release_modifier)&, Modifier& i
     require_mutable();
     const bool accepted = incoming == Modifier::none || incoming == Modifier::control ||
                           incoming == Modifier::alt || incoming == Modifier::meta;
-    if (!accepted) throw std::invalid_argument("DockNavigator release modifier must be one of control, alt and meta");
+    if (!accepted) {
+        throw std::invalid_argument("DockNavigator release modifier must be one of control, alt and meta");
+    }
 }
 
 void DockNavigator::written(const decltype(release_modifier)&) {}

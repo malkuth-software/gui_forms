@@ -60,7 +60,9 @@ void script_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
     ScriptRunner::State& state = *static_cast<ScriptRunner::State*>(argument);
     const FlagStop stop(state.stop);
     try {
-        if (!(*state.run).wait_for_window(&stop)) return;
+        if (!(*state.run).wait_for_window(&stop)) {
+            return;
+        }
         const ToolReply reply = (*state.run).drive("batch", state.batch_json, &stop);
         if (const ToolSuccess* const success = reply.success_value()) {
             // Nowhere to report a failed write to standard output; its reader sees the line missing.
@@ -86,7 +88,9 @@ void script_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
         }
         // Nowhere to report a failed write to standard output; its reader sees the line missing.
         static_cast<void>(std::fflush(stdout));
-        if (!state.stop.load()) (*state.run).post_close_all();
+        if (!state.stop.load()) {
+            (*state.run).post_close_all();
+        }
     } catch (const std::exception& failure) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script stopped: %s\n", failure.what()));
@@ -123,8 +127,12 @@ std::unique_ptr<ScriptRunner> ScriptRunner::start(AutomationRun& run, const std:
             return nullptr;
         }
         std::size_t first = 0U;
-        while (first < line.size() && (line[first] == ' ' || line[first] == '\t' || line[first] == '\r')) ++first;
-        if (first == line.size() || line[first] == '#') continue;
+        while (first < line.size() && (line[first] == ' ' || line[first] == '\t' || line[first] == '\r')) {
+            ++first;
+        }
+        if (first == line.size() || line[first] == '#') {
+            continue;
+        }
         if (line[first] != '{') {
             error = path + ":" + std::to_string(number) + " is not a JSON object";
             return nullptr;
@@ -133,7 +141,9 @@ std::unique_ptr<ScriptRunner> ScriptRunner::start(AutomationRun& run, const std:
         while (last > first && (line[last - 1U] == ' ' || line[last - 1U] == '\t' || line[last - 1U] == '\r')) {
             --last;
         }
-        if ((*state).steps != 0U) batch += ',';
+        if ((*state).steps != 0U) {
+            batch += ',';
+        }
         batch.append(line, first, last - first);
         ++(*state).steps;
     }
@@ -158,7 +168,9 @@ std::unique_ptr<ScriptRunner> ScriptRunner::start(AutomationRun& run, const std:
 ScriptRunner::ScriptRunner(std::unique_ptr<State> state) noexcept : state_(std::move(state)) {}
 
 ScriptRunner::~ScriptRunner() {
-    if (!state_ || !(*state_).joinable) return;
+    if (!state_ || !(*state_).joinable) {
+        return;
+    }
     (*state_).stop.store(true);
     static_cast<void>((*state_).thread.join());
     (*state_).joinable = false;

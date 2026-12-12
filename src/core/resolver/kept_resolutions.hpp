@@ -102,8 +102,12 @@ struct KeptPlacement final {
               left.text_scale == right.text_scale)) {
             return false;
         }
-        if (left.place.by_context != right.place.by_context) return false;
-        if (!left.place.by_context) return left.place.root_generation == right.place.root_generation;
+        if (left.place.by_context != right.place.by_context) {
+            return false;
+        }
+        if (!left.place.by_context) {
+            return left.place.root_generation == right.place.root_generation;
+        }
         return left.place.context == right.place.context &&
                left.place.context_generation == right.place.context_generation;
     }
@@ -245,7 +249,9 @@ public:
 template <typename Entries>
 void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
     for (const typename Entries::value_type& entry : entries) {
-        if (entry.reads_activity || entry.reads_ancestor_states) kept.cleared_reads_activity = true;
+        if (entry.reads_activity || entry.reads_ancestor_states) {
+            kept.cleared_reads_activity = true;
+        }
     }
     entries.clear();
 }

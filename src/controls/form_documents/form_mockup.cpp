@@ -130,7 +130,9 @@ public:
 
     // The handler at `index` of the generation was raised.
     void raised(std::uint32_t index) {
-        if (index >= (*handlers_).size()) return;
+        if (index >= (*handlers_).size()) {
+            return;
+        }
         (*state_).record((*handlers_)[index]);
     }
 
@@ -140,7 +142,9 @@ private:
 };
 
 void FormMockupState::record(const FormMockupHandlerEntry& entry) {
-    if (swapping) return;
+    if (swapping) {
+        return;
+    }
     ++event_total;
     FormMockupKeptEvent kept{};
     kept.sequence = event_total;
@@ -155,7 +159,9 @@ void FormMockupState::record(const FormMockupHandlerEntry& entry) {
         events[place] = std::move(kept);
         first_event = (first_event + 1U) % events.size();
     }
-    if (sink == nullptr) return;
+    if (sink == nullptr) {
+        return;
+    }
     const FormMockupKeptEvent& stored = events[place];
     FormMockupEvent event{};
     event.sequence = stored.sequence;
@@ -180,7 +186,9 @@ using theme_language::ThemeDiagnosticList;
 using theme_language::ThemeSource;
 
 [[nodiscard]] std::string_view text_of(stxlib::View<char> view) noexcept {
-    if (view.data() == nullptr) return std::string_view();
+    if (view.data() == nullptr) {
+        return std::string_view();
+    }
     const std::string_view text(view.data(), static_cast<std::size_t>(view.count()));
     return text;
 }
@@ -211,11 +219,21 @@ enum class BaseInteraction : std::uint8_t {
 };
 
 [[nodiscard]] BaseInteraction base_interaction(std::string_view name) noexcept {
-    if (name == "click") return BaseInteraction::click;
-    if (name == "double_click") return BaseInteraction::double_click;
-    if (name == "mouse_enter") return BaseInteraction::mouse_enter;
-    if (name == "mouse_hover") return BaseInteraction::mouse_hover;
-    if (name == "mouse_leave") return BaseInteraction::mouse_leave;
+    if (name == "click") {
+        return BaseInteraction::click;
+    }
+    if (name == "double_click") {
+        return BaseInteraction::double_click;
+    }
+    if (name == "mouse_enter") {
+        return BaseInteraction::mouse_enter;
+    }
+    if (name == "mouse_hover") {
+        return BaseInteraction::mouse_hover;
+    }
+    if (name == "mouse_leave") {
+        return BaseInteraction::mouse_leave;
+    }
     return BaseInteraction::none;
 }
 
@@ -287,13 +305,19 @@ bool MockupLoad::run(detail::FormMockupGeneration& generation) {
     generation.recorder = gui_forms::detail::make_library_shared<detail::FormMockupRecorder>(state_, generation.handlers);
     form_language::FormSources sources{};
     make_sources(generation, sources);
-    if (refused_) return false;
+    if (refused_) {
+        return false;
+    }
     form_language::LoadedForm loaded{};
     const form_language::FormLoadOutcome outcome =
         form_language::load_form(document_, schema_, model_, sources, loaded, diagnostics_);
-    if (outcome != form_language::FormLoadOutcome::loaded) return false;
+    if (outcome != form_language::FormLoadOutcome::loaded) {
+        return false;
+    }
     for (const form_language::FixtureRecords& records : fixture_.records) {
-        if (records.shown_in.empty()) continue;
+        if (records.shown_in.empty()) {
+            continue;
+        }
         const std::shared_ptr<BindingSource> source = record_source(generation, sources, records.name, {});
         if (source) show_records(records, source, loaded);
     }
@@ -308,7 +332,9 @@ bool MockupLoad::run(detail::FormMockupGeneration& generation) {
         generation.cancel_button = (*loaded.window).cancel_button;
     }
     for (Component::Ptr& object : loaded.objects) {
-        if (!object || std::dynamic_pointer_cast<Control>(object)) continue;
+        if (!object || std::dynamic_pointer_cast<Control>(object)) {
+            continue;
+        }
         generation.components.push_back(std::move(object));
     }
     return true;
@@ -316,7 +342,9 @@ bool MockupLoad::run(detail::FormMockupGeneration& generation) {
 
 void MockupLoad::make_sources(detail::FormMockupGeneration& generation, form_language::FormSources& sources) {
     for (const form_language::FormProperty& property : model_.properties) {
-        if (!property.binding) continue;
+        if (!property.binding) {
+            continue;
+        }
         const form_language::FormBinding& binding = *property.binding;
         const PropertyDescriptor& descriptor = form_language::form_property_descriptor(schema_, model_, property);
         const form_language::FormSchemaType& type = schema_.types[model_.objects[property.object.value].schema_type];
@@ -335,13 +363,17 @@ void MockupLoad::make_sources(detail::FormMockupGeneration& generation, form_lan
 void MockupLoad::add_scalar(detail::FormMockupGeneration& generation, form_language::FormSources& sources,
                             const std::string& name, BindingValueKind kind) {
     for (const std::string& added : added_) {
-        if (added == name) return;
+        if (added == name) {
+            return;
+        }
     }
     // The fixture's text, read as the property's kind through the one
     // conversion path (as_type); the kind's default without one.
     const form_language::FixtureValue* written = nullptr;
     for (const form_language::FixtureValue& value : fixture_.values) {
-        if (value.name == name) written = &value;
+        if (value.name == name) {
+            written = &value;
+        }
     }
     const BindingValue text = written != nullptr ? BindingValue{(*written).text} : BindingValue{};
     bool readable = true;
@@ -377,7 +409,9 @@ void MockupLoad::add_scalar(detail::FormMockupGeneration& generation, form_langu
 void MockupLoad::add_command(detail::FormMockupGeneration& generation, form_language::FormSources& sources,
                              const std::string& name) {
     for (const std::string& added : added_) {
-        if (added == name) return;
+        if (added == name) {
+            return;
+        }
     }
     const std::shared_ptr<Command> command = gui_forms::detail::make_library_shared<Command>(name, name);
     generation.commands.push_back(command);
@@ -397,17 +431,23 @@ std::shared_ptr<BindingSource> MockupLoad::record_source(detail::FormMockupGener
                                                          form_language::FormSources& sources,
                                                          const std::string& name, const std::string& field) {
     for (std::size_t index = 0U; index < added_.size(); ++index) {
-        if (added_[index] != name) continue;
+        if (added_[index] != name) {
+            continue;
+        }
         const form_language::FormSourceReference* found = sources.find(name);
         const std::shared_ptr<BindingSource>* records =
             found == nullptr ? nullptr : std::get_if<std::shared_ptr<BindingSource>>(found);
         // Another kind under this name: the loader reports the mismatch.
-        if (records == nullptr) return nullptr;
+        if (records == nullptr) {
+            return nullptr;
+        }
         return *records;
     }
     const form_language::FixtureRecords* written = nullptr;
     for (const form_language::FixtureRecords& records : fixture_.records) {
-        if (records.name == name) written = &records;
+        if (records.name == name) {
+            written = &records;
+        }
     }
     Window* const window = (*state_.host).attached_window();
     if (window == nullptr) {
@@ -417,17 +457,25 @@ std::shared_ptr<BindingSource> MockupLoad::record_source(detail::FormMockupGener
         return nullptr;
     }
     std::vector<BindingColumn> columns{};
-    if (written != nullptr) columns = (*written).columns;
+    if (written != nullptr) {
+        columns = (*written).columns;
+    }
     const std::shared_ptr<BindingTable> table =
         gui_forms::detail::make_library_shared<BindingTable>(BindingSchema(std::move(columns)));
-    if (written != nullptr) (*table).assign((*written).rows);
+    if (written != nullptr) {
+        (*table).assign((*written).rows);
+    }
     // Every field bound to the records, so a binding to a field the
     // fixture leaves out shows nothing instead of refusing.
     for (const form_language::FormProperty& property : model_.properties) {
-        if (!property.binding || (*property.binding).source != name || (*property.binding).field.empty()) continue;
+        if (!property.binding || (*property.binding).source != name || (*property.binding).field.empty()) {
+            continue;
+        }
         static_cast<void>((*table).find_or_add_column((*property.binding).field));
     }
-    if (!field.empty()) static_cast<void>((*table).find_or_add_column(field));
+    if (!field.empty()) {
+        static_cast<void>((*table).find_or_add_column(field));
+    }
     const std::shared_ptr<BindingSource> source = gui_forms::detail::make_library_shared<BindingSource>(*window);
     (*source).set_provider(table);
     generation.records.push_back(source);
@@ -439,9 +487,13 @@ std::shared_ptr<BindingSource> MockupLoad::record_source(detail::FormMockupGener
 Control::Ptr MockupLoad::fixture_target(const std::string& stable_id, SourcePosition position,
                                         const form_language::LoadedForm& loaded) {
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
-        if (model_.objects[index].stable_id != stable_id) continue;
+        if (model_.objects[index].stable_id != stable_id) {
+            continue;
+        }
         const Control::Ptr control = std::dynamic_pointer_cast<Control>(loaded.objects[index]);
-        if (control) return control;
+        if (control) {
+            return control;
+        }
     }
     report(DiagnosticCode::form_binding_source_refused, fixture_source_, position, stable_id, "shown-in",
            "shown-in names no control of the form");
@@ -452,7 +504,9 @@ void MockupLoad::show_records(const form_language::FixtureRecords& records,
                               const std::shared_ptr<BindingSource>& source, const form_language::LoadedForm& loaded) {
     for (const std::string& stable_id : records.shown_in) {
         const Control::Ptr target = fixture_target(stable_id, records.position, loaded);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         try {
             DataGridView* const grid = dynamic_cast<DataGridView*>(target.get());
             ListView* const list = dynamic_cast<ListView*>(target.get());
@@ -524,7 +578,9 @@ void MockupLoad::show_records(const form_language::FixtureRecords& records,
 void MockupLoad::show_tree(const form_language::FixtureTree& tree, const form_language::LoadedForm& loaded) {
     for (const std::string& stable_id : tree.shown_in) {
         const Control::Ptr target = fixture_target(stable_id, tree.position, loaded);
-        if (!target) continue;
+        if (!target) {
+            continue;
+        }
         TreeView* const view = dynamic_cast<TreeView*>(target.get());
         if (view == nullptr) {
             report(DiagnosticCode::form_binding_source_refused, fixture_source_, tree.position, stable_id,
@@ -562,7 +618,9 @@ void MockupLoad::subscribe_handlers(detail::FormMockupGeneration& generation,
         generation.handlers.push_back(std::move(entry));
         // A form root has no object of its own (LoadedForm::objects).
         const Component::Ptr& object = loaded.objects[declared.object.value];
-        if (!declared.raised || !object) continue;
+        if (!declared.raised || !object) {
+            continue;
+        }
         generation.handlers[index].observed = observe(generation, *object, declared.interaction, index);
     }
 }
@@ -571,7 +629,9 @@ bool MockupLoad::observe(detail::FormMockupGeneration& generation, Component& ob
                          std::uint32_t index) {
     detail::FormMockupRecorder& recorder = *generation.recorder;
     Control* const control = dynamic_cast<Control*>(&object);
-    if (control == nullptr) return false;
+    if (control == nullptr) {
+        return false;
+    }
     // A button's click is its clicked: raised by a pointer, the keyboard,
     // its access key and perform_click alike (the base click only by a
     // pointer), and recorded once.
@@ -601,14 +661,20 @@ bool MockupLoad::observe(detail::FormMockupGeneration& generation, Component& ob
     default:
         break;
     }
-    if (!interaction.ends_with(changed_suffix)) return false;
+    if (!interaction.ends_with(changed_suffix)) {
+        return false;
+    }
     const std::string property = interaction.substr(0U, interaction.size() - changed_suffix.size());
-    if (!(*control).property_descriptor(property)) return false;
+    if (!(*control).property_descriptor(property)) {
+        return false;
+    }
     PropertyChangeForwarder forwarder{};
     forwarder.recorder = &recorder;
     forwarder.index = index;
     SubscriptionToken token = (*control).subscribe_property_changed(property, recorder, forwarder);
-    if (!token.connected()) return false;
+    if (!token.connected()) {
+        return false;
+    }
     recorder.own_subscription(std::move(token));
     return true;
 }
@@ -637,7 +703,9 @@ void MockupLoad::report(DiagnosticCode code, const ThemeSource& source, SourcePo
     host.suspend_layout();
     bool shown = true;
     try {
-        if (old_root) static_cast<void>(host.remove_child((*old_root).runtime_id()));
+        if (old_root) {
+            static_cast<void>(host.remove_child((*old_root).runtime_id()));
+        }
         (*generation.root).dock = DockStyle::fill;
         host.add_child(generation.root);
     } catch (const std::exception& refusal) {
@@ -647,7 +715,9 @@ void MockupLoad::report(DiagnosticCode code, const ThemeSource& source, SourcePo
         diagnostic.file = std::string(document.file);
         diagnostic.detail = std::string("the host refused the tree: ") + refusal.what();
         diagnostics.add(std::move(diagnostic));
-        if (old_root && (*old_root).parent() == nullptr) host.add_child(old_root);
+        if (old_root && (*old_root).parent() == nullptr) {
+            host.add_child(old_root);
+        }
     }
     host.resume_layout(true);
     Window* const window = host.attached_window();
@@ -672,7 +742,9 @@ void MockupLoad::report(DiagnosticCode code, const ThemeSource& source, SourcePo
 FormMockup::FormMockup(Control& host) {
     stxlib::OperationResult<stxlib::Unique<detail::FormMockupState>> made =
         stxlib::Unique<detail::FormMockupState>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     state_ = std::move(made).take_value();
     (*state_).host = &host;
     (*state_).events.reserve(static_cast<std::size_t>(kept_events));
@@ -700,23 +772,31 @@ FormMockupLoadOutcome FormMockup::load(const FormDocumentSchema& schema, const F
     check_ = detail::FormDocumentAccess::make_check(detail::form_document_check_state(diagnostics, made));
     if (!made) {
         // The new generation ends here; its tree was never shown.
-        if ((*generation).root) (*(*generation).root).dispose();
+        if ((*generation).root) {
+            (*(*generation).root).dispose();
+        }
         return FormMockupLoadOutcome::refused;
     }
     std::unique_ptr<detail::FormMockupGeneration> previous = std::move((*state_).shown);
     (*state_).shown = std::move(generation);
     ++(*state_).generation;
-    if (previous && (*previous).root) (*(*previous).root).dispose();
+    if (previous && (*previous).root) {
+        (*(*previous).root).dispose();
+    }
     return FormMockupLoadOutcome::loaded;
 }
 
 void FormMockup::clear() {
-    if (!state_.present() || !(*state_).shown) return;
+    if (!state_.present() || !(*state_).shown) {
+        return;
+    }
     std::unique_ptr<detail::FormMockupGeneration> previous = std::move((*state_).shown);
     if ((*previous).root) {
         Control& host = *(*state_).host;
         (*state_).swapping = true;
-        if ((*(*previous).root).parent() != nullptr) static_cast<void>(host.remove_child((*(*previous).root).runtime_id()));
+        if ((*(*previous).root).parent() != nullptr) {
+            static_cast<void>(host.remove_child((*(*previous).root).runtime_id()));
+        }
         (*(*previous).root).dispose();
         (*state_).swapping = false;
     }
@@ -740,8 +820,12 @@ std::string mockup_theme_name(std::string_view file) {
             name += '-';
         }
     }
-    while (!name.empty() && name.back() == '-') name.pop_back();
-    if (name.empty() || name.size() > 64U) return std::string("mockup");
+    while (!name.empty() && name.back() == '-') {
+        name.pop_back();
+    }
+    if (name.empty() || name.size() > 64U) {
+        return std::string("mockup");
+    }
     return name;
 }
 
@@ -750,7 +834,9 @@ std::string mockup_theme_name(std::string_view file) {
 ThemeCompileResult FormMockup::set_theme(ThemeBase base, const FormMockupText& sheet) {
     Control& host = *(*state_).host;
     Window* const window = host.attached_window();
-    if (window == nullptr) throw std::logic_error("FormMockup::set_theme: the host is in no window");
+    if (window == nullptr) {
+        throw std::logic_error("FormMockup::set_theme: the host is in no window");
+    }
     ThemeCompileOptions options{};
     options.controls = stock_control_anatomies();
     options.effects = &built_in_effect_registry();
@@ -763,7 +849,9 @@ ThemeCompileResult FormMockup::set_theme(ThemeBase base, const FormMockupText& s
     }
     const std::span<const ThemePackage> listed(packages.data(), packages.size());
     ThemeCompileResult compiled = (*(*window).resources()).compile_theme_packages(listed, ThemeLibrary{}, options);
-    if (compiled.succeeded()) host.set_theme_override(compiled.theme());
+    if (compiled.succeeded()) {
+        host.set_theme_override(compiled.theme());
+    }
     return compiled;
 }
 
@@ -773,28 +861,38 @@ bool FormMockup::shown() const noexcept {
 }
 
 stxlib::u64 FormMockup::generation() const noexcept {
-    if (!state_.present()) return 0U;
+    if (!state_.present()) {
+        return 0U;
+    }
     return (*state_).generation;
 }
 
 stxlib::View<char> FormMockup::title() const& noexcept {
-    if (!shown()) return stxlib::View<char>();
+    if (!shown()) {
+        return stxlib::View<char>();
+    }
     return view_of((*(*state_).shown).title);
 }
 
 Size FormMockup::client_size() const noexcept {
-    if (!shown()) return Size{};
+    if (!shown()) {
+        return Size{};
+    }
     return (*(*state_).shown).client_size;
 }
 
 stxlib::usize FormMockup::handler_count() const noexcept {
-    if (!shown()) return 0U;
+    if (!shown()) {
+        return 0U;
+    }
     return static_cast<stxlib::usize>((*(*state_).shown).handlers.size());
 }
 
 FormMockupHandler FormMockup::handler(stxlib::usize index) const& noexcept {
     FormMockupHandler handler{};
-    if (index >= handler_count()) return handler;
+    if (index >= handler_count()) {
+        return handler;
+    }
     const detail::FormMockupHandlerEntry& entry = (*(*state_).shown).handlers[static_cast<std::size_t>(index)];
     handler.handler = view_of(entry.handler);
     handler.stable_id = view_of(entry.stable_id);
@@ -804,13 +902,17 @@ FormMockupHandler FormMockup::handler(stxlib::usize index) const& noexcept {
 }
 
 stxlib::usize FormMockup::event_count() const noexcept {
-    if (!state_.present()) return 0U;
+    if (!state_.present()) {
+        return 0U;
+    }
     return static_cast<stxlib::usize>((*state_).events.size());
 }
 
 FormMockupEvent FormMockup::event(stxlib::usize index) const& noexcept {
     FormMockupEvent event{};
-    if (index >= event_count()) return event;
+    if (index >= event_count()) {
+        return event;
+    }
     const std::vector<detail::FormMockupKeptEvent>& events = (*state_).events;
     const std::size_t place = ((*state_).first_event + static_cast<std::size_t>(index)) % events.size();
     const detail::FormMockupKeptEvent& kept = events[place];
@@ -822,13 +924,17 @@ FormMockupEvent FormMockup::event(stxlib::usize index) const& noexcept {
 }
 
 void FormMockup::clear_events() noexcept {
-    if (!state_.present()) return;
+    if (!state_.present()) {
+        return;
+    }
     (*state_).events.clear();
     (*state_).first_event = 0U;
 }
 
 void FormMockup::set_event_sink(FormMockupEventSink sink, void* context) noexcept {
-    if (!state_.present()) return;
+    if (!state_.present()) {
+        return;
+    }
     (*state_).sink = sink;
     (*state_).sink_context = sink == nullptr ? nullptr : context;
 }

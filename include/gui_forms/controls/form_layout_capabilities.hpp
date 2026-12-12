@@ -33,7 +33,9 @@ struct FormLayoutCaptionWidthCapability {
     static void assign(FormLayoutCaptionWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.caption_width), incoming);
-        if (!capability.caption_width.replace(std::move(incoming))) return;
+        if (!capability.caption_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.caption_width));
     }
 };
@@ -46,7 +48,9 @@ struct FormLayoutCaptionAlignmentCapability {
     static void assign(FormLayoutCaptionAlignmentCapability& capability, HorizontalAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.caption_alignment), incoming);
-        if (!capability.caption_alignment.replace(std::move(incoming))) return;
+        if (!capability.caption_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.caption_alignment));
     }
 };
@@ -59,7 +63,9 @@ struct FormLayoutRowSpacingCapability {
     static void assign(FormLayoutRowSpacingCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_spacing), incoming);
-        if (!capability.row_spacing.replace(std::move(incoming))) return;
+        if (!capability.row_spacing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_spacing));
     }
 };
@@ -72,7 +78,9 @@ struct FormLayoutColumnSpacingCapability {
     static void assign(FormLayoutColumnSpacingCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_spacing), incoming);
-        if (!capability.column_spacing.replace(std::move(incoming))) return;
+        if (!capability.column_spacing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_spacing));
     }
 };

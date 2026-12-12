@@ -48,17 +48,23 @@ bool reads_undefined_name(std::string_view look, std::span<const std::string> de
     std::size_t at = look.find("var(");
     while (at != std::string_view::npos) {
         std::size_t first = at + 4U;
-        while (first < look.size() && (look[first] == ' ' || look[first] == '\t' || look[first] == '\n')) ++first;
+        while (first < look.size() && (look[first] == ' ' || look[first] == '\t' || look[first] == '\n')) {
+            ++first;
+        }
         std::size_t last = first;
         while (last < look.size()) {
             const char character = look[last];
             const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
             const bool digit = character >= '0' && character <= '9';
-            if (!letter && !digit && character != '-' && character != '_') break;
+            if (!letter && !digit && character != '-' && character != '_') {
+                break;
+            }
             ++last;
         }
         const std::string name(look.substr(first, last - first));
-        if (!name.empty() && !std::binary_search(defined.begin(), defined.end(), name)) return true;
+        if (!name.empty() && !std::binary_search(defined.begin(), defined.end(), name)) {
+            return true;
+        }
         at = look.find("var(", last);
     }
     return false;
@@ -71,10 +77,14 @@ bool deferrable_to_theme(const theme_language::ThemeDiagnosticList& found) noexc
     for (const theme_language::ThemeDiagnostic& diagnostic : found.records()) {
         const bool error = theme_language::diagnostic_severity(diagnostic.code) ==
                            theme_language::DiagnosticSeverity::error;
-        if (!error) continue;
+        if (!error) {
+            continue;
+        }
         const bool deferrable = diagnostic.code == theme_language::DiagnosticCode::keyword_unknown ||
                                 diagnostic.code == theme_language::DiagnosticCode::variable_undefined;
-        if (!deferrable) return false;
+        if (!deferrable) {
+            return false;
+        }
     }
     return true;
 }
@@ -130,12 +140,16 @@ double number_of(const std::string_view text) noexcept {
     std::string_view rest = text_slice(text, first);
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
-        if (!rest.empty() && rest.front() == '-') return 0.0;
+        if (!rest.empty() && rest.front() == '-') {
+            return 0.0;
+        }
     }
     double value{};
     const std::from_chars_result result =
         std::from_chars(rest.data(), rest.data() + rest.size(), value, std::chars_format::general);
-    if (result.ec != std::errc{}) return 0.0;
+    if (result.ec != std::errc{}) {
+        return 0.0;
+    }
     return value;
 }
 
@@ -150,7 +164,9 @@ std::vector<std::string_view> words_of(const std::string_view text) {
         while (at < text.size() && text[at] != ' ' && text[at] != '\t' && text[at] != '\n' && text[at] != '\r') {
             ++at;
         }
-        if (at > start) words.push_back(text.substr(start, at - start));
+        if (at > start) {
+            words.push_back(text.substr(start, at - start));
+        }
     }
     return words;
 }
@@ -178,9 +194,15 @@ BindingValueKind binding_kind_of(const ControlPropertyKind kind) noexcept {
 
 // A hex digit's value, or 16 when character is not one.
 std::uint32_t hex_nibble(const char character) noexcept {
-    if (character >= '0' && character <= '9') return static_cast<std::uint32_t>(character - '0');
-    if (character >= 'a' && character <= 'f') return static_cast<std::uint32_t>(character - 'a') + 10U;
-    if (character >= 'A' && character <= 'F') return static_cast<std::uint32_t>(character - 'A') + 10U;
+    if (character >= '0' && character <= '9') {
+        return static_cast<std::uint32_t>(character - '0');
+    }
+    if (character >= 'a' && character <= 'f') {
+        return static_cast<std::uint32_t>(character - 'a') + 10U;
+    }
+    if (character >= 'A' && character <= 'F') {
+        return static_cast<std::uint32_t>(character - 'A') + 10U;
+    }
     return 16U;
 }
 
@@ -188,9 +210,13 @@ std::uint32_t hex_nibble(const char character) noexcept {
 // admits (A-gf-core-03-F3); none otherwise. A short form's digit d stands
 // for the channel dd, as in CSS.
 std::optional<Color> color_of(const std::string_view text) noexcept {
-    if (text.empty() || text.front() != '#') return std::nullopt;
+    if (text.empty() || text.front() != '#') {
+        return std::nullopt;
+    }
     const std::size_t digits = text.size() - 1U;
-    if (digits != 3U && digits != 4U && digits != 6U && digits != 8U) return std::nullopt;
+    if (digits != 3U && digits != 4U && digits != 6U && digits != 8U) {
+        return std::nullopt;
+    }
     const std::size_t per_channel = digits <= 4U ? 1U : 2U;
     const std::size_t channel_count = digits / per_channel;
     std::array<std::uint8_t, 4> channels{0U, 0U, 0U, 255U};
@@ -198,10 +224,14 @@ std::optional<Color> color_of(const std::string_view text) noexcept {
         std::uint32_t value = 0U;
         for (std::size_t digit = 0U; digit < per_channel; ++digit) {
             const std::uint32_t nibble = hex_nibble(text[1U + channel * per_channel + digit]);
-            if (nibble > 15U) return std::nullopt;
+            if (nibble > 15U) {
+                return std::nullopt;
+            }
             value = value * 16U + nibble;
         }
-        if (per_channel == 1U) value = value * 17U;
+        if (per_channel == 1U) {
+            value = value * 17U;
+        }
         channels[channel] = static_cast<std::uint8_t>(value);
     }
     const Color color{channels[0], channels[1], channels[2], channels[3]};
@@ -215,9 +245,13 @@ std::optional<Color> color_of(const std::string_view text) noexcept {
 std::int64_t signed_default(const std::string_view written) noexcept {
     std::int64_t exact = 0;
     const std::from_chars_result result = std::from_chars(written.data(), written.data() + written.size(), exact);
-    if (result.ec == std::errc{} && result.ptr == written.data() + written.size()) return exact;
+    if (result.ec == std::errc{} && result.ptr == written.data() + written.size()) {
+        return exact;
+    }
     const double number = number_of(written);
-    if (!(number >= -9223372036854775808.0 && number < 9223372036854775808.0)) return 0;
+    if (!(number >= -9223372036854775808.0 && number < 9223372036854775808.0)) {
+        return 0;
+    }
     const std::int64_t converted = static_cast<std::int64_t>(number);
     return converted;
 }
@@ -226,9 +260,13 @@ std::int64_t signed_default(const std::string_view written) noexcept {
 std::uint64_t unsigned_default(const std::string_view written) noexcept {
     std::uint64_t exact = 0U;
     const std::from_chars_result result = std::from_chars(written.data(), written.data() + written.size(), exact);
-    if (result.ec == std::errc{} && result.ptr == written.data() + written.size()) return exact;
+    if (result.ec == std::errc{} && result.ptr == written.data() + written.size()) {
+        return exact;
+    }
     const double number = number_of(written);
-    if (!(number >= 0.0 && number < 18446744073709551616.0)) return 0U;
+    if (!(number >= 0.0 && number < 18446744073709551616.0)) {
+        return 0U;
+    }
     const std::uint64_t converted = static_cast<std::uint64_t>(number);
     return converted;
 }
@@ -240,8 +278,12 @@ BindingValue initial_value(const ControlProperty& property, const ControlPropert
                            const std::shared_ptr<const PropertyEnumDescriptor>& enumeration) {
     const std::string_view written = property.default_value;
     const bool given = !written.empty();
-    if (kind == ControlPropertyKind::command) return BindingValue{};
-    if (property.presentational && !given) return BindingValue{};
+    if (kind == ControlPropertyKind::command) {
+        return BindingValue{};
+    }
+    if (property.presentational && !given) {
+        return BindingValue{};
+    }
     const std::vector<std::string_view> numbers = words_of(written);
     switch (kind) {
     case ControlPropertyKind::boolean: return BindingValue{written == "true"};
@@ -256,7 +298,9 @@ BindingValue initial_value(const ControlProperty& property, const ControlPropert
         const std::size_t count = (*enumeration).choices.size();
         std::size_t chosen = 0U;
         for (std::size_t index = 0U; index < count; ++index) {
-            if ((*enumeration).choices[index].name == written) chosen = index;
+            if ((*enumeration).choices[index].name == written) {
+                chosen = index;
+            }
         }
         choice.name = (*enumeration).choices[chosen].name;
         choice.value = (*enumeration).choices[chosen].value;
@@ -268,10 +312,14 @@ BindingValue initial_value(const ControlProperty& property, const ControlPropert
     }
     case ControlPropertyKind::image: return BindingValue{ImageId{}};
     case ControlPropertyKind::size:
-        if (numbers.size() == 2U) return BindingValue{Size{number_of(numbers[0]), number_of(numbers[1])}};
+        if (numbers.size() == 2U) {
+            return BindingValue{Size{number_of(numbers[0]), number_of(numbers[1])}};
+        }
         return BindingValue{Size{}};
     case ControlPropertyKind::point:
-        if (numbers.size() == 2U) return BindingValue{Point{number_of(numbers[0]), number_of(numbers[1])}};
+        if (numbers.size() == 2U) {
+            return BindingValue{Point{number_of(numbers[0]), number_of(numbers[1])}};
+        }
         return BindingValue{Point{}};
     case ControlPropertyKind::rectangle:
         if (numbers.size() == 4U) {
@@ -375,7 +423,9 @@ bool DefinitionCompiler::run() {
     compile_children();
     compile_rules();
     compile_focus_and_semantics();
-    if (refused_) return false;
+    if (refused_) {
+        return false;
+    }
     build_anatomy();
     compile_look();
     return !refused_;
@@ -450,10 +500,16 @@ void DefinitionCompiler::compile_properties() {
             descriptor.enumeration = std::move(enumeration);
         }
         made.initial = initial_value(written, kind, descriptor.enumeration);
-        if (!made.presentational && !made.command) descriptor.default_value = made.initial;
-        if (made.presentational) descriptor.nullable = true;
+        if (!made.presentational && !made.command) {
+            descriptor.default_value = made.initial;
+        }
+        if (made.presentational) {
+            descriptor.nullable = true;
+        }
         made.descriptor = std::move(descriptor);
-        if (!written.range.empty()) parse(written.range, made.range, written.source, written.name);
+        if (!written.range.empty()) {
+            parse(written.range, made.range, written.source, written.name);
+        }
     }
 }
 
@@ -467,7 +523,9 @@ void DefinitionCompiler::compile_events_and_commands() {
     }
     for (std::size_t index = 0U; index < model_.properties.size(); ++index) {
         const std::string& changed = model_.properties[index].changed;
-        if (!changed.empty()) definition_.properties[index].changed_event = event_index(changed);
+        if (!changed.empty()) {
+            definition_.properties[index].changed_event = event_index(changed);
+        }
     }
     for (const ControlCommand& written : model_.commands) {
         CompositeCommandDefinition made{};
@@ -530,7 +588,9 @@ void DefinitionCompiler::compile_parts() {
         parse(written.box, made.box, written.source, written.name);
         parse(written.present, made.present, written.source, written.name);
         parse(written.disabled_when, made.disabled_when, written.source, written.name);
-        if (!written.activates.empty()) made.activates = command_index(written.activates);
+        if (!written.activates.empty()) {
+            made.activates = command_index(written.activates);
+        }
         // The text a label shows: the property its box measures.
         for (const ExpressionNode& node : made.box.parsed.nodes) {
             if (node.kind != ExpressionNodeKind::call || node.text != "text-extent" || node.argument_count != 1U) {
@@ -590,12 +650,18 @@ DefinitionCompiler::OpenChild DefinitionCompiler::open_child(const stxlib::xml::
     OpenChild open{};
     open.depth = depth;
     for (std::size_t index = 0U; index < definition_.schema.types.size(); ++index) {
-        if (definition_.schema.types[index].name == registered_type) open.own_type = index;
+        if (definition_.schema.types[index].name == registered_type) {
+            open.own_type = index;
+        }
     }
     const std::optional<std::string_view> identity =
         detail::xml_find_attribute(document, element, form_language::form_identity_attribute);
-    if (identity.has_value() && (*identity).starts_with("@")) open.local_id = std::string((*identity).substr(1U));
-    if (slot) definition_.slot = open.local_id;
+    if (identity.has_value() && (*identity).starts_with("@")) {
+        open.local_id = std::string((*identity).substr(1U));
+    }
+    if (slot) {
+        definition_.slot = open.local_id;
+    }
     detail::xml_start(writer, made_name);
     const std::size_t attribute_count = document.attribute_count(element);
     for (std::size_t at = 0U; at < attribute_count; ++at) {
@@ -632,7 +698,9 @@ void DefinitionCompiler::compile_binding(const stxlib::xml::NodeRef element, con
         detail::xml_find_attribute(document, element, form_language::form_bind_source_attribute);
     const std::optional<std::string_view> written_mode =
         detail::xml_find_attribute(document, element, form_language::form_bind_mode_attribute);
-    if (!written_property.has_value() || !written_source.has_value()) return;
+    if (!written_property.has_value() || !written_source.has_value()) {
+        return;
+    }
     const std::string property = composite_registered_name(std::string(*written_property));
     const bool narrowed = written_mode.has_value() && *written_mode == "one-way";
     CompositeChildBinding binding{};
@@ -654,7 +722,9 @@ void DefinitionCompiler::compile_binding(const stxlib::xml::NodeRef element, con
     const PropertyDescriptor* descriptor = nullptr;
     if (own_type) {
         for (const PropertyDescriptor& candidate : definition_.schema.types[*own_type].properties) {
-            if (candidate.name == property) descriptor = &candidate;
+            if (candidate.name == property) {
+                descriptor = &candidate;
+            }
         }
     }
     binding.two_way =
@@ -685,7 +755,9 @@ void DefinitionCompiler::compile_children() {
     for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
          step = walk.next()) {
         if (step.event == stxlib::xml::WalkEvent::start_element) {
-            if (step.depth == 1U) continue;
+            if (step.depth == 1U) {
+                continue;
+            }
             const std::string_view name = detail::xml_name(document, step.node);
             // A binding is the composite's to make; the children's form
             // document holds none.
@@ -721,7 +793,9 @@ void DefinitionCompiler::compile_children() {
     form_language::FormSyntax children_syntax{};
     const form_language::FormModelOutcome built = form_language::read_form_model(
         children_source, children_syntax, definition_.schema, definition_.children, diagnostics_);
-    if (built != form_language::FormModelOutcome::model_built) refused_ = true;
+    if (built != form_language::FormModelOutcome::model_built) {
+        refused_ = true;
+    }
     const std::string prefix = std::string(composite_child_prefix) + ".";
     for (const form_language::FormObject& object : definition_.children.objects) {
         const std::string& stable_id = object.stable_id;
@@ -748,14 +822,20 @@ void DefinitionCompiler::compile_rules() {
         } else {
             CompositeExpression trigger{};
             parse(written.trigger, trigger, written.source, written.trigger);
-            if (trigger.empty()) continue;
+            if (trigger.empty()) {
+                continue;
+            }
             const ExpressionNode& term = trigger.parsed.nodes[trigger.parsed.terms[0].value];
             std::string subject{};
             std::string argument_word{};
             if (term.kind == ExpressionNodeKind::call && term.argument_count == 1U) {
                 const ExpressionNode& argument = trigger.parsed.nodes[trigger.parsed.arguments[term.first_argument].value];
-                if (argument.kind == ExpressionNodeKind::local_reference) subject = argument.text;
-                if (argument.kind == ExpressionNodeKind::word && argument.text != "self") argument_word = argument.text;
+                if (argument.kind == ExpressionNodeKind::local_reference) {
+                    subject = argument.text;
+                }
+                if (argument.kind == ExpressionNodeKind::word && argument.text != "self") {
+                    argument_word = argument.text;
+                }
             }
             const std::string& name = term.text;
             if (name == "click") {
@@ -800,20 +880,30 @@ void DefinitionCompiler::compile_rules() {
                 // name the composite does not declare, is refused rather
                 // than compiled to index 0 (A-gf-core-03-F1).
                 found = property_index(action.target);
-                if (!found) refuse(action.source, written.trigger, "the action's property is not one the composite declares");
+                if (!found) {
+                    refuse(action.source, written.trigger, "the action's property is not one the composite declares");
+                }
                 break;
             case ControlActionKind::run:
                 found = command_index(action.target);
-                if (!found) refuse(action.source, written.trigger, "the action's command is not one the composite declares");
+                if (!found) {
+                    refuse(action.source, written.trigger, "the action's command is not one the composite declares");
+                }
                 break;
             case ControlActionKind::raise:
                 found = event_index(action.target);
-                if (!found) refuse(action.source, written.trigger, "the action's event is not one the composite declares");
+                if (!found) {
+                    refuse(action.source, written.trigger, "the action's event is not one the composite declares");
+                }
                 break;
             case ControlActionKind::focus: {
                 std::string_view target = action.target;
-                if (target.starts_with("child(")) target = target.substr(6U, target.size() - 7U);
-                if (target.starts_with("@")) compiled.child = std::string(target.substr(1U));
+                if (target.starts_with("child(")) {
+                    target = target.substr(6U, target.size() - 7U);
+                }
+                if (target.starts_with("@")) {
+                    compiled.child = std::string(target.substr(1U));
+                }
                 break;
             }
             case ControlActionKind::open:
@@ -822,7 +912,9 @@ void DefinitionCompiler::compile_rules() {
                 refuse(action.source, written.trigger, "open and close wait for overlays in composites");
                 break;
             }
-            if (found) compiled.target = *found;
+            if (found) {
+                compiled.target = *found;
+            }
             definition_.actions.push_back(std::move(compiled));
         }
         made.action_count = definition_.actions.size() - made.first_action;
@@ -836,14 +928,18 @@ void DefinitionCompiler::compile_focus_and_semantics() {
         definition_.focus.target = written.target;
         definition_.focus.child = written.child;
         definition_.focus.tab_stop = written.tab_stop || written.target == ControlFocusTarget::self;
-        if (!written.visible_cue.empty()) definition_.focus.visible_cue = part_index(written.visible_cue);
+        if (!written.visible_cue.empty()) {
+            definition_.focus.visible_cue = part_index(written.visible_cue);
+        }
         if (written.mnemonic.starts_with("property(") && written.mnemonic.ends_with(")")) {
             const std::string_view inside =
                 std::string_view(written.mnemonic).substr(9U, written.mnemonic.size() - 10U);
             definition_.focus.mnemonic = property_index(inside);
         }
     }
-    if (!model_.semantics) return;
+    if (!model_.semantics) {
+        return;
+    }
     const ControlSemantics& written = *model_.semantics;
     CompositeSemanticsDefinition made{};
     made.role = written.role;
@@ -855,10 +951,14 @@ void DefinitionCompiler::compile_focus_and_semantics() {
     parse(written.states, made.states_expression, written.source, "semantics");
     for (const ExpressionNodeIndex term : made.states_expression.parsed.terms) {
         const ExpressionNode& node = made.states_expression.parsed.nodes[term.value];
-        if (node.kind != ExpressionNodeKind::call || node.argument_count != 1U) continue;
+        if (node.kind != ExpressionNodeKind::call || node.argument_count != 1U) {
+            continue;
+        }
         const std::string state = composite_registered_name(node.text);
         for (const SemanticState candidate : semantic_states) {
-            if (state != semantic_state_name(candidate)) continue;
+            if (state != semantic_state_name(candidate)) {
+                continue;
+            }
             CompositeSemanticState entry{};
             entry.state = candidate;
             entry.condition = made.states_expression.parsed.arguments[node.first_argument];
@@ -869,16 +969,22 @@ void DefinitionCompiler::compile_focus_and_semantics() {
     parse(written.actions, actions, written.source, "semantics");
     for (const ExpressionNodeIndex term : actions.parsed.terms) {
         const ExpressionNode& node = actions.parsed.nodes[term.value];
-        if (node.kind != ExpressionNodeKind::call || node.argument_count != 1U) continue;
+        if (node.kind != ExpressionNodeKind::call || node.argument_count != 1U) {
+            continue;
+        }
         const ExpressionNode& argument = actions.parsed.nodes[actions.parsed.arguments[node.first_argument].value];
         const std::string action = composite_registered_name(node.text);
         for (std::size_t index = 0U; index < semantic_action_count; ++index) {
             const SemanticAction candidate = static_cast<SemanticAction>(index);
-            if (action != semantic_action_name(candidate)) continue;
+            if (action != semantic_action_name(candidate)) {
+                continue;
+            }
             CompositeSemanticAction entry{};
             entry.action = candidate;
             entry.command = command_index(argument.text);
-            if (!entry.command) entry.property = property_index(argument.text);
+            if (!entry.command) {
+                entry.property = property_index(argument.text);
+            }
             made.actions.push_back(entry);
         }
     }
@@ -896,14 +1002,20 @@ void DefinitionCompiler::build_anatomy() {
         definition_.anatomy_states.push_back(state);
     }
     for (const CompositeStateDefinition& state : definition_.states) {
-        if (!state.standard) continue;
+        if (!state.standard) {
+            continue;
+        }
         const bool listed =
             std::find(definition_.anatomy_states.begin(), definition_.anatomy_states.end(), *state.standard) !=
             definition_.anatomy_states.end();
-        if (!listed) definition_.anatomy_states.push_back(*state.standard);
+        if (!listed) {
+            definition_.anatomy_states.push_back(*state.standard);
+        }
     }
     for (const CompositeStateDefinition& state : definition_.states) {
-        if (!state.custom_index) continue;
+        if (!state.custom_index) {
+            continue;
+        }
         CustomStateDeclaration declaration{};
         declaration.name = state.registered;
         definition_.custom_states.push_back(declaration);
@@ -968,7 +1080,9 @@ void DefinitionCompiler::build_anatomy() {
 //   (detail::CompositeLook).
 // - Any other error refuses the definition.
 void DefinitionCompiler::compile_look() {
-    if (definition_.look.empty()) return;
+    if (definition_.look.empty()) {
+        return;
+    }
     std::vector<ControlAnatomy> controls{};
     const std::span<const ControlAnatomy> stock = stock_control_anatomies();
     controls.reserve(stock.size() + 1U);
@@ -994,7 +1108,9 @@ void DefinitionCompiler::compile_look() {
     std::sort(defined.begin(), defined.end());
     const bool compiled = outcome == theme_language::CompileOutcome::compiled;
     if (compiled && !reads_undefined_name(definition_.look, defined)) {
-        for (const theme_language::ThemeDiagnostic& diagnostic : found.records()) diagnostics_.add(diagnostic);
+        for (const theme_language::ThemeDiagnostic& diagnostic : found.records()) {
+            diagnostics_.add(diagnostic);
+        }
         std::shared_ptr<const CompiledThemeRules> rules =
             gui_forms::detail::make_library_shared<const CompiledThemeRules>(CompiledThemeRules::compile_look(sheet, registry));
         definition_.compiled_look =
@@ -1002,7 +1118,9 @@ void DefinitionCompiler::compile_look() {
         return;
     }
     if (!compiled && !deferrable_to_theme(found)) {
-        for (const theme_language::ThemeDiagnostic& diagnostic : found.records()) diagnostics_.add(diagnostic);
+        for (const theme_language::ThemeDiagnostic& diagnostic : found.records()) {
+            diagnostics_.add(diagnostic);
+        }
         refused_ = true;
         return;
     }
@@ -1015,7 +1133,9 @@ void DefinitionCompiler::parse(const std::string& text, CompositeExpression& exp
                                const std::string& rule) {
     expression.text = text;
     const ExpressionParseResult result = parse_expressions(text, expression.parsed);
-    if (result.valid) return;
+    if (result.valid) {
+        return;
+    }
     // The model parsed every expression; one refused here is an internal
     // mismatch, reported rather than run.
     expression.parsed.clear();
@@ -1024,28 +1144,36 @@ void DefinitionCompiler::parse(const std::string& text, CompositeExpression& exp
 
 std::optional<std::size_t> DefinitionCompiler::property_index(const std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < definition_.properties.size(); ++index) {
-        if (definition_.properties[index].name == name) return index;
+        if (definition_.properties[index].name == name) {
+            return index;
+        }
     }
     return std::nullopt;
 }
 
 std::optional<std::size_t> DefinitionCompiler::command_index(const std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < model_.commands.size(); ++index) {
-        if (model_.commands[index].name == name) return index;
+        if (model_.commands[index].name == name) {
+            return index;
+        }
     }
     return std::nullopt;
 }
 
 std::optional<std::size_t> DefinitionCompiler::event_index(const std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < model_.events.size(); ++index) {
-        if (model_.events[index].name == name) return index;
+        if (model_.events[index].name == name) {
+            return index;
+        }
     }
     return std::nullopt;
 }
 
 std::optional<std::size_t> DefinitionCompiler::part_index(const std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < definition_.parts.size(); ++index) {
-        if (definition_.parts[index].name == name) return index;
+        if (definition_.parts[index].name == name) {
+            return index;
+        }
     }
     return std::nullopt;
 }
@@ -1053,9 +1181,13 @@ std::optional<std::size_t> DefinitionCompiler::part_index(const std::string_view
 const PropertyDescriptor* DefinitionCompiler::child_descriptor(const std::string_view local_id,
                                                                const std::string_view property) const noexcept {
     for (const ControlChild& child : model_.children) {
-        if (child.local_id != local_id || !child.schema_type) continue;
+        if (child.local_id != local_id || !child.schema_type) {
+            continue;
+        }
         for (const PropertyDescriptor& candidate : definition_.schema.types[*child.schema_type].properties) {
-            if (candidate.name == property) return &candidate;
+            if (candidate.name == property) {
+                return &candidate;
+            }
         }
     }
     return nullptr;
@@ -1121,7 +1253,9 @@ std::optional<CompositeKeyGesture> composite_key_gesture(const std::string_view 
     if (rest.size() >= 2U && rest.size() <= 3U && rest[0] == 'f') {
         std::uint32_t number = 0U;
         for (std::size_t index = 1U; index < rest.size(); ++index) {
-            if (rest[index] < '0' || rest[index] > '9') return std::nullopt;
+            if (rest[index] < '0' || rest[index] > '9') {
+                return std::nullopt;
+            }
             number = number * 10U + static_cast<std::uint32_t>(rest[index] - '0');
         }
         if (number >= 1U && number <= 12U) {
@@ -1142,7 +1276,9 @@ std::shared_ptr<const CompositeDefinition> compile_composite_definition(
     std::shared_ptr<CompositeDefinition> definition = gui_forms::detail::make_library_shared<CompositeDefinition>();
     (*definition).schema = std::move(schema);
     DefinitionCompiler compiler(source, syntax, model, *definition, diagnostics);
-    if (!compiler.run()) return nullptr;
+    if (!compiler.run()) {
+        return nullptr;
+    }
     std::shared_ptr<const CompositeDefinition> compiled = std::move(definition);
     return compiled;
 }
@@ -1162,18 +1298,26 @@ CompositeLook::CompositeLook(std::string text, std::string file, std::vector<Con
 CompositeLook::~CompositeLook() = default;
 
 void CompositeLook::prepare(const Theme& theme, std::uint64_t& held) {
-    if (!theme_bound_) return;
+    if (!theme_bound_) {
+        return;
+    }
     const std::uint64_t serial = theme.engine().rules().serial();
     use_clock_ = use_clock_ + 1U;
-    if (held != serial) release(held);
+    if (held != serial) {
+        release(held);
+    }
     for (ThemeEntry& entry : entries_) {
-        if (entry.theme_serial != serial) continue;
+        if (entry.theme_serial != serial) {
+            continue;
+        }
         entry.used = use_clock_;
         if (held != serial) {
             entry.holders = entry.holders + 1U;
             held = serial;
         }
-        if (last_serial_ != 0U && last_serial_ != serial) theme_reuses_ = theme_reuses_ + 1U;
+        if (last_serial_ != 0U && last_serial_ != serial) {
+            theme_reuses_ = theme_reuses_ + 1U;
+        }
         last_serial_ = serial;
         return;
     }
@@ -1185,7 +1329,9 @@ void CompositeLook::prepare(const Theme& theme, std::uint64_t& held) {
         theme_refusals_ = theme_refusals_ + 1U;
         // Kept as refused, with one log line naming the first error.
         for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
-            if (diagnostic.severity != ThemeDiagnosticSeverity::error) continue;
+            if (diagnostic.severity != ThemeDiagnosticSeverity::error) {
+                continue;
+            }
             const std::string line = format_theme_diagnostic(diagnostic);
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr, "%s: look refused under theme %.*s: %s\n", file_.c_str(),
@@ -1205,9 +1351,13 @@ void CompositeLook::prepare(const Theme& theme, std::uint64_t& held) {
 }
 
 void CompositeLook::release(std::uint64_t& held) noexcept {
-    if (held == 0U) return;
+    if (held == 0U) {
+        return;
+    }
     for (ThemeEntry& entry : entries_) {
-        if (entry.theme_serial != held || entry.holders == 0U) continue;
+        if (entry.theme_serial != held || entry.holders == 0U) {
+            continue;
+        }
         entry.holders = entry.holders - 1U;
         break;
     }
@@ -1218,13 +1368,19 @@ void CompositeLook::release(std::uint64_t& held) noexcept {
 void CompositeLook::evict_unheld() noexcept {
     std::size_t unheld = 0U;
     for (const ThemeEntry& entry : entries_) {
-        if (entry.holders == 0U) unheld = unheld + 1U;
+        if (entry.holders == 0U) {
+            unheld = unheld + 1U;
+        }
     }
     while (unheld > maximum_composite_look_entries) {
         std::size_t oldest = entries_.size();
         for (std::size_t index = 0U; index < entries_.size(); ++index) {
-            if (entries_[index].holders != 0U) continue;
-            if (oldest == entries_.size() || entries_[index].used < entries_[oldest].used) oldest = index;
+            if (entries_[index].holders != 0U) {
+                continue;
+            }
+            if (oldest == entries_.size() || entries_[index].used < entries_[oldest].used) {
+                oldest = index;
+            }
         }
         entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(oldest));
         unheld = unheld - 1U;
@@ -1234,16 +1390,22 @@ void CompositeLook::evict_unheld() noexcept {
 std::size_t CompositeLook::held_count() const noexcept {
     std::size_t held = 0U;
     for (const ThemeEntry& entry : entries_) {
-        if (entry.holders != 0U) held = held + 1U;
+        if (entry.holders != 0U) {
+            held = held + 1U;
+        }
     }
     return held;
 }
 
 const CompiledThemeRules* CompositeLook::rules_for(const Theme& theme) noexcept {
-    if (!theme_bound_) return independent_.get();
+    if (!theme_bound_) {
+        return independent_.get();
+    }
     const std::uint64_t serial = theme.engine().rules().serial();
     for (const ThemeEntry& entry : entries_) {
-        if (entry.theme_serial == serial) return entry.rules.get();
+        if (entry.theme_serial == serial) {
+            return entry.rules.get();
+        }
     }
     // A defect: no fixed point prepared this theme. Nothing is compiled
     // here; the look draws nothing for the part.

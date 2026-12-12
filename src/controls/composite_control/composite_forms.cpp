@@ -25,7 +25,9 @@ Component::Ptr create_composite_form_object(const std::shared_ptr<const Composit
 
 Control::Ptr find_composite_slot(Control& owner) {
     CompositeControl* const composite = dynamic_cast<CompositeControl*>(&owner);
-    if (composite == nullptr) return nullptr;
+    if (composite == nullptr) {
+        return nullptr;
+    }
     Control::Ptr found = (*composite).slot();
     return found;
 }

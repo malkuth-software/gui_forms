@@ -41,13 +41,17 @@ std::string GaugeBase::value_text() const {
     text.imbue(std::locale::classic());
     text << std::fixed << std::setprecision(static_cast<std::int32_t>(decimal_places.read())) << value.read();
     const std::string& unit = units.read();
-    if (!unit.empty()) text << ' ' << unit;
+    if (!unit.empty()) {
+        text << ' ' << unit;
+    }
     return text.str();
 }
 
 double GaugeBase::ratio_of(double candidate) const noexcept {
     const double span = maximum.read() - minimum.read();
-    if (!(span > 0.0)) return 0.0;
+    if (!(span > 0.0)) {
+        return 0.0;
+    }
     const double ratio = (candidate - minimum.read()) / span;
     const double clamped = std::clamp(ratio, 0.0, 1.0);
     return clamped;
@@ -88,7 +92,9 @@ FontSpec GaugeBase::value_font(double size) const noexcept {
 
 AnatomyStateSet GaugeBase::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (in_alarm()) states.insert(AnatomyState::invalid);
+    if (in_alarm()) {
+        states.insert(AnatomyState::invalid);
+    }
     return states;
 }
 
@@ -207,7 +213,9 @@ std::span<const PropertyEntry> GaugeBase::property_table() const noexcept {
 
 void GaugeBase::prepare_write(const decltype(tick_frequency)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_tick_frequency(incoming)) throw std::invalid_argument("gauge tick frequency must be finite and not negative");
+    if (!ic::admits_tick_frequency(incoming)) {
+        throw std::invalid_argument("gauge tick frequency must be finite and not negative");
+    }
 }
 
 void GaugeBase::written(const decltype(tick_frequency)&) {
@@ -216,7 +224,9 @@ void GaugeBase::written(const decltype(tick_frequency)&) {
 
 void GaugeBase::prepare_write(const decltype(units)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("gauge units must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("gauge units must be valid UTF-8");
+    }
 }
 
 void GaugeBase::written(const decltype(units)&) {
@@ -225,7 +235,9 @@ void GaugeBase::written(const decltype(units)&) {
 
 void GaugeBase::prepare_write(const decltype(decimal_places)&, std::uint32_t& incoming) {
     require_mutable();
-    if (!ic::admits_decimal_places(incoming)) throw std::invalid_argument("gauge decimal places must be at most 6");
+    if (!ic::admits_decimal_places(incoming)) {
+        throw std::invalid_argument("gauge decimal places must be at most 6");
+    }
 }
 
 void GaugeBase::written(const decltype(decimal_places)&) {
@@ -243,7 +255,9 @@ void GaugeBase::written(const decltype(show_value)&) {
 void GaugeBase::prepare_write(const decltype(low_alarm)&, stxlib::Optional<double>& incoming) {
     require_mutable();
     const double* incoming_value = incoming.value();
-    if (incoming_value != nullptr && !std::isfinite(*incoming_value)) throw std::invalid_argument("gauge alarm must be finite");
+    if (incoming_value != nullptr && !std::isfinite(*incoming_value)) {
+        throw std::invalid_argument("gauge alarm must be finite");
+    }
 }
 
 void GaugeBase::written(const decltype(low_alarm)&) {
@@ -253,7 +267,9 @@ void GaugeBase::written(const decltype(low_alarm)&) {
 void GaugeBase::prepare_write(const decltype(high_alarm)&, stxlib::Optional<double>& incoming) {
     require_mutable();
     const double* incoming_value = incoming.value();
-    if (incoming_value != nullptr && !std::isfinite(*incoming_value)) throw std::invalid_argument("gauge alarm must be finite");
+    if (incoming_value != nullptr && !std::isfinite(*incoming_value)) {
+        throw std::invalid_argument("gauge alarm must be finite");
+    }
 }
 
 void GaugeBase::written(const decltype(high_alarm)&) {

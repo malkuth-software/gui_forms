@@ -100,12 +100,18 @@ private:
     }
 
     void publish_status() {
-        if (shared_) (*shared_).text = level_text_ + input_text_;
+        if (shared_) {
+            (*shared_).text = level_text_ + input_text_;
+        }
     }
 
     [[nodiscard]] static std::string source_name(const std::int32_t source) {
-        if (source == horizontal_source) return "horizontal ScrollBar";
-        if (source == vertical_source) return "vertical ScrollBar";
+        if (source == horizontal_source) {
+            return "horizontal ScrollBar";
+        }
+        if (source == vertical_source) {
+            return "vertical ScrollBar";
+        }
         if (source >= 0 && static_cast<std::size_t>(source) < track_names.size()) {
             return std::string(track_names[static_cast<std::size_t>(source)]);
         }

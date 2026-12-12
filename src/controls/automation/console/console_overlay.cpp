@@ -93,7 +93,9 @@ public:
     // by row), or null before prepare made it.
     [[nodiscard]] const std::vector<float>* mask(const std::string& glyph) const {
         const std::map<std::string, std::vector<float>>::const_iterator found = masks_.find(glyph);
-        if (found == masks_.end()) return nullptr;
+        if (found == masks_.end()) {
+            return nullptr;
+        }
         return &(*found).second;
     }
 
@@ -104,11 +106,17 @@ public:
     void prepare(SurfaceRoot& root, const std::vector<std::string>& wanted) {
         std::vector<std::string> missing{};
         for (const std::string& glyph : wanted) {
-            if (masks_.find(glyph) != masks_.end()) continue;
-            if (std::find(missing.begin(), missing.end(), glyph) != missing.end()) continue;
+            if (masks_.find(glyph) != masks_.end()) {
+                continue;
+            }
+            if (std::find(missing.begin(), missing.end(), glyph) != missing.end()) {
+                continue;
+            }
             missing.push_back(glyph);
         }
-        if (missing.empty() || cell_width_ == 0U || cell_height_ == 0U) return;
+        if (missing.empty() || cell_width_ == 0U || cell_height_ == 0U) {
+            return;
+        }
         const std::size_t per_row = 32U;
         const std::size_t rows = (missing.size() + per_row - 1U) / per_row;
         const double cell_w = static_cast<double>(cell_width_) / density_;
@@ -122,11 +130,15 @@ public:
         }
         const std::vector<float> empty(static_cast<std::size_t>(cell_width_) * cell_height_, 0.0F);
         if (!frame) {
-            for (const std::string& glyph : missing) masks_[glyph] = empty;
+            for (const std::string& glyph : missing) {
+                masks_[glyph] = empty;
+            }
             return;
         }
         BorrowedMutableSpan<std::byte> clearing = (*frame).pixels();
-        for (std::size_t index = 0U; index < clearing.size(); ++index) clearing[index] = std::byte{0};
+        for (std::size_t index = 0U; index < clearing.size(); ++index) {
+            clearing[index] = std::byte{0};
+        }
         if ((*frame).begin(root.image_resources(), Rect{0.0, 0.0, size.width, size.height})) {
             Painter& painter = (*frame).painter();
             const FontSpec font = ConsoleOverlay::console_font();
@@ -148,7 +160,9 @@ public:
             for (std::size_t y = 0U; y < cell_height_ && top + y < frame_height; ++y) {
                 for (std::size_t x = 0U; x < cell_width_ && left + x < frame_width; ++x) {
                     const std::size_t at = (top + y) * row_bytes + (left + x) * 4U + 3U;
-                    if (at >= pixels.size()) continue;
+                    if (at >= pixels.size()) {
+                        continue;
+                    }
                     mask[y * cell_width_ + x] = static_cast<float>(std::to_integer<std::uint32_t>(pixels[at])) / 255.0F;
                 }
             }
@@ -220,7 +234,9 @@ public:
     // Where the text begins (below a button inside the client area) and
     // the button's rectangle, in the surface's own units.
     void set_frame(double text_top, Rect button) {
-        if (text_top != text_top_) invalidate(Dirty::arrange | Dirty::paint);
+        if (text_top != text_top_) {
+            invalidate(Dirty::arrange | Dirty::paint);
+        }
         text_top_ = text_top;
         button_ = button;
     }
@@ -265,8 +281,12 @@ public:
         const SurfaceRoot* const root = attached_surface_root();
         const bool clear = root != nullptr && (*root).backdrop_grant().granted != WindowBackdrop::opaque;
         painter.fill_rect(bounds, clear ? console_background : Color{0U, 0U, 0U, 255U});
-        if (screen_.busy()) keep_moving();
-        if (!atlas_ || glyphs_.cell_height() == 0U) return;
+        if (screen_.busy()) {
+            keep_moving();
+        }
+        if (!atlas_ || glyphs_.cell_height() == 0U) {
+            return;
+        }
         const double density = glyphs_.density();
         const double row_height = static_cast<double>(glyphs_.cell_height()) / density;
         const double slot_width = static_cast<double>((*atlas_).layout().slot_width) / density;
@@ -276,10 +296,14 @@ public:
         const std::deque<ConsoleScreenRow>& rows = screen_.rows();
         for (std::size_t index = 0U; index < rows.size(); ++index) {
             const double y = text_top_ + (static_cast<double>(index) - first + screen_.scroll()) * row_height;
-            if (y + row_height <= text_top_ || y >= bounds.height) continue;
+            if (y + row_height <= text_top_ || y >= bounds.height) {
+                continue;
+            }
             for (std::size_t segment = 0U; segment < segments_; ++segment) {
                 const ImageAtlasSlot slot = (*atlas_).find(slot_key(rows[index].key, segment));
-                if (!slot) continue;
+                if (!slot) {
+                    continue;
+                }
                 const Rect destination{console_padding + slot_width * static_cast<double>(segment), y, slot_width,
                                        row_height};
                 static_cast<void>((*atlas_).draw(painter, *this, slot, destination));
@@ -295,17 +319,25 @@ public:
             sync();
             invalidate(Dirty::paint);
         }
-        if (screen_.busy()) return true;
+        if (screen_.busy()) {
+            return true;
+        }
         // Settled: no more frames until a line arrives.
         Window* const host = attached_window();
-        if (host != nullptr) (*host).motion_clock().withdraw_control_ambient(*this);
+        if (host != nullptr) {
+            (*host).motion_clock().withdraw_control_ambient(*this);
+        }
         return false;
     }
 
     void on_pointer_preview(PointerEvent& event) override {
-        if (event.action != PointerAction::down) return;
+        if (event.action != PointerAction::down) {
+            return;
+        }
         event.handled = true;
-        if (overlay_ == nullptr) return;
+        if (overlay_ == nullptr) {
+            return;
+        }
         const Point at = event.position;
         const bool on_button = at.x >= button_.x && at.x < button_.x + button_.width && at.y >= button_.y &&
                                at.y < button_.y + button_.height;
@@ -318,7 +350,9 @@ public:
 
     void on_detached_from_window() noexcept override {
         Window* const host = attached_window();
-        if (host != nullptr) (*host).motion_clock().withdraw_control_ambient(*this);
+        if (host != nullptr) {
+            (*host).motion_clock().withdraw_control_ambient(*this);
+        }
         Control::on_detached_from_window();
     }
 
@@ -360,7 +394,9 @@ private:
     // Whether `line` begins an entry (a call, a typed line, a note), not a
     // reply's line ("‹ ..." or an indented continuation).
     static bool begins_entry(const ConsoleLine& line) {
-        if (line.spans.empty()) return true;
+        if (line.spans.empty()) {
+            return true;
+        }
         const std::string& first = line.spans.front().text;
         const bool reply = first.rfind("\u2039", 0U) == 0U || first.rfind("  ", 0U) == 0U;
         return !reply;
@@ -372,10 +408,14 @@ private:
 
     // The face's advance, line height and baseline, measured once.
     void measure_face() {
-        if (advance_ > 0.0) return;
+        if (advance_ > 0.0) {
+            return;
+        }
         const FontSpec font = ConsoleOverlay::console_font();
         const TextExtent extent = measure_text_extent_utf8("0000000000", font);
-        if (extent.logical_size.width <= 0.0) return;
+        if (extent.logical_size.width <= 0.0) {
+            return;
+        }
         advance_ = extent.logical_size.width / 10.0;
         const double height = extent.ascent + extent.descent + extent.line_gap;
         line_height_ = std::ceil(height > 0.0 ? height * 1.15 : ConsoleOverlay::console_font_size * 1.4);
@@ -389,10 +429,14 @@ private:
     void make_atlas() {
         atlas_.reset();
         SurfaceRoot* const root = attached_surface_root();
-        if (root == nullptr || columns_ == 0U) return;
+        if (root == nullptr || columns_ == 0U) {
+            return;
+        }
         const std::uint32_t row_pixels = static_cast<std::uint32_t>(columns_) * glyphs_.cell_width();
         segments_ = (row_pixels + 1023U) / 1024U;
-        if (segments_ == 0U || segments_ > 16U) return;
+        if (segments_ == 0U || segments_ > 16U) {
+            return;
+        }
         ImageAtlasLayout layout{};
         layout.slot_width = (row_pixels + static_cast<std::uint32_t>(segments_) - 1U) /
                             static_cast<std::uint32_t>(segments_);
@@ -415,13 +459,19 @@ private:
     // shown are composited and their slots written. Buffers of rows that
     // left go.
     void sync() {
-        if (!atlas_) return;
+        if (!atlas_) {
+            return;
+        }
         SurfaceRoot* const root = attached_surface_root();
-        if (root == nullptr) return;
+        if (root == nullptr) {
+            return;
+        }
         const std::deque<ConsoleScreenRow>& rows = screen_.rows();
         std::vector<std::string> wanted{};
         for (const ConsoleScreenRow& row : rows) {
-            for (std::size_t index = 0U; index < row.shown; ++index) wanted.push_back(row.row.glyphs[index].text);
+            for (std::size_t index = 0U; index < row.shown; ++index) {
+                wanted.push_back(row.row.glyphs[index].text);
+            }
         }
         glyphs_.prepare(*root, wanted);
         const std::uint32_t slot_width = (*atlas_).layout().slot_width;
@@ -431,8 +481,12 @@ private:
         for (const ConsoleScreenRow& row : rows) {
             std::map<std::uint64_t, RowRaster>::iterator found = rasters_.find(row.key);
             RowRaster raster{};
-            if (found != rasters_.end()) raster = std::move((*found).second);
-            if (raster.pixels.empty()) raster.pixels.assign(row_bytes * cell_height, std::byte{0});
+            if (found != rasters_.end()) {
+                raster = std::move((*found).second);
+            }
+            if (raster.pixels.empty()) {
+                raster.pixels.assign(row_bytes * cell_height, std::byte{0});
+            }
             // The glyphs newly shown, and those whose glow changed.
             std::size_t first_segment = segments_;
             std::size_t last_segment = 0U;
@@ -471,7 +525,9 @@ private:
             const ConsoleGlyph& glyph = row.row.glyphs[index];
             const std::vector<float>* const mask = glyphs_.mask(glyph.text);
             const std::size_t left = glyph.column * cell_width;
-            if (mask == nullptr || left + cell_width > row_bytes / 4U) continue;
+            if (mask == nullptr || left + cell_width > row_bytes / 4U) {
+                continue;
+            }
             const ConsoleRgb rgb = console_glow(glyph.shade, screen_.glow(row.key, index));
             composite(raster.pixels, row_bytes, left, *mask, cell_width, cell_height, rgb);
             first_segment = std::min<std::size_t>(first_segment, left / slot_width);
@@ -499,7 +555,9 @@ private:
     void write_slot(std::uint64_t row, std::size_t segment, const std::vector<std::byte>& pixels,
                     std::size_t row_bytes) {
         const ImageAtlasAcquire acquired = (*atlas_).acquire(slot_key(row, segment));
-        if (!acquired.slot) return;
+        if (!acquired.slot) {
+            return;
+        }
         const std::size_t offset = segment * (*atlas_).layout().slot_width * 4U;
         const std::span<const std::byte> view(pixels.data() + offset, pixels.size() - offset);
         static_cast<void>((*atlas_).fill(acquired.slot, row_bytes, view));
@@ -523,11 +581,17 @@ private:
     // the clock dropped while the console was not drawn).
     void keep_moving() {
         Window* const host = attached_window();
-        if (host == nullptr) return;
+        if (host == nullptr) {
+            return;
+        }
         MotionClock& clock = (*host).motion_clock();
-        if (clock.control_ambient(*this)) return;
+        if (clock.control_ambient(*this)) {
+            return;
+        }
         try {
-            if (clock.enlist_control_ambient(*this, frame_interval)) last_frame_ = clock.now();
+            if (clock.enlist_control_ambient(*this, frame_interval)) {
+                last_frame_ = clock.now();
+            }
         } catch (...) {
             // No room for the effect: the lines show at once.
             screen_.show_all();
@@ -561,7 +625,9 @@ private:
 
 void RewrapWork::operator()() const noexcept {
     const std::shared_ptr<ConsoleSurface*> live = surface.lock();
-    if (!live) return;
+    if (!live) {
+        return;
+    }
     try {
         (**live).rebuild();
     } catch (...) {
@@ -599,20 +665,26 @@ public:
     }
 
     void on_pointer_preview(PointerEvent& event) override {
-        if (event.button != PointerButton::primary) return;
+        if (event.button != PointerButton::primary) {
+            return;
+        }
         if (event.action == PointerAction::down) {
             pressed_ = true;
             event.handled = true;
             return;
         }
-        if (event.action != PointerAction::up) return;
+        if (event.action != PointerAction::up) {
+            return;
+        }
         event.handled = true;
         // Only a click that began on the button toggles: a release left
         // over from a press elsewhere (one that opened the button under
         // the pointer) does nothing.
         const bool clicked = pressed_;
         pressed_ = false;
-        if (clicked && overlay_ != nullptr) (*overlay_).request_toggle();
+        if (clicked && overlay_ != nullptr) {
+            (*overlay_).request_toggle();
+        }
     }
 
     void forget_overlay() noexcept { overlay_ = nullptr; }
@@ -631,7 +703,9 @@ struct OverlayClosed final {
     bool console{};
     void operator()() const noexcept {
         const std::shared_ptr<ConsoleOverlay*> live = overlay.lock();
-        if (live) (**live).window_closed(console);
+        if (live) {
+            (**live).window_closed(console);
+        }
     }
 };
 
@@ -640,9 +714,13 @@ struct OwnerFrameReport final {
     std::weak_ptr<ConsoleOverlay*> overlay{};
     HostWindowId owner{};
     void operator()(const HostWindowFrameEvent& event) const noexcept {
-        if (!(event.window == owner)) return;
+        if (!(event.window == owner)) {
+            return;
+        }
         const std::shared_ptr<ConsoleOverlay*> live = overlay.lock();
-        if (!live) return;
+        if (!live) {
+            return;
+        }
         try {
             (**live).follow(event.frame);
         } catch (...) {
@@ -657,7 +735,9 @@ struct DeferredToggle final {
     std::weak_ptr<ConsoleOverlay*> overlay{};
     void operator()() const noexcept {
         const std::shared_ptr<ConsoleOverlay*> live = overlay.lock();
-        if (!live) return;
+        if (!live) {
+            return;
+        }
         try {
             (**live).toggle_console();
         } catch (...) {
@@ -672,7 +752,9 @@ struct DeferredPress final {
     std::weak_ptr<ConsoleOverlay*> overlay{};
     void operator()() const noexcept {
         const std::shared_ptr<ConsoleOverlay*> live = overlay.lock();
-        if (!live) return;
+        if (!live) {
+            return;
+        }
         try {
             (**live).console_pressed();
         } catch (...) {
@@ -717,9 +799,13 @@ public:
                                  {local.x + local.width / 2.0, local.y + local.height / 2.0}};
         for (const Point point : points) {
             const Control::Ptr hit = (*window_).hit_test(point);
-            if (!hit) continue;
+            if (!hit) {
+                continue;
+            }
             const SemanticDescriptor descriptor = (*hit).semantic_descriptor();
-            if (!descriptor.actions.empty() || !background_role(descriptor.role)) return true;
+            if (!descriptor.actions.empty() || !background_role(descriptor.role)) {
+                return true;
+            }
         }
         return false;
     }
@@ -774,12 +860,16 @@ Rect ConsoleOverlay::button_place(const HostWindowFrame& frame, double reserve,
     const double right = content.x + content.width - inset - button_width;
     for (std::int32_t row = 0; row < search_rows; ++row) {
         const double y = content.y + inset + static_cast<double>(row) * (button_height + inset);
-        if (y + button_height > content.y + content.height) break;
+        if (y + button_height > content.y + content.height) {
+            break;
+        }
         // An integer counter (CERT FLP30-C): each place is computed from it,
         // never accumulated.
         for (std::int32_t column = 0;; ++column) {
             const double x = right - static_cast<double>(column) * search_step;
-            if (!(x >= content.x + inset)) break;
+            if (!(x >= content.x + inset)) {
+                break;
+            }
             const Rect local{x - content.x, y - content.y, button_width, button_height};
             const ProbeCovers ask{probe, local};
             if (probe == nullptr || !gui_forms::detail::call_out_held_gated("console.button_probe", ask)) {
@@ -804,7 +894,9 @@ double ConsoleOverlay::console_text_top(Rect content, Rect button) noexcept {
 
 Rect ConsoleOverlay::button_rect() const {
     Window* const model = owner_model_.get();
-    if (model == nullptr) return button_place(owner_frame_, caption_reserve(), nullptr);
+    if (model == nullptr) {
+        return button_place(owner_frame_, caption_reserve(), nullptr);
+    }
     const ModelProbe probe(model);
     return button_place(owner_frame_, caption_reserve(), &probe);
 }
@@ -812,7 +904,9 @@ Rect ConsoleOverlay::button_rect() const {
 bool ConsoleOverlay::open_popup(bool console, const Control::Ptr& root, Rect bounds, ApplicationWindowHandle& handle,
                                 WindowRef& reference) {
     const ApplicationWindows windowing = owner_.windows();
-    if (!windowing.active()) return false;
+    if (!windowing.active()) {
+        return false;
+    }
     std::unique_ptr<Window> model = std::make_unique<Window>(root, Size{bounds.width, bounds.height});
     // The content draws every surface it shows: the backplane is clear over
     // a non-opaque grant, so the panel's own transparency shows.
@@ -850,13 +944,19 @@ bool ConsoleOverlay::open_popup(bool console, const Control::Ptr& root, Rect bou
 
 bool ConsoleOverlay::show(const ApplicationWindowHandle& owner, std::string_view owner_id,
                           const WindowRef& owner_model) {
-    if (button_handle_.active()) return true;
+    if (button_handle_.active()) {
+        return true;
+    }
     owner_ = owner;
     owner_id_ = std::string(owner_id);
     owner_model_ = owner_model;
-    if (!owner_.active()) return false;
+    if (!owner_.active()) {
+        return false;
+    }
     const HostWindowFrameResult frame = owner_.frame();
-    if (!frame.status.accepted()) return false;
+    if (!frame.status.accepted()) {
+        return false;
+    }
     owner_frame_ = frame.frame;
     button_bounds_ = button_rect();
     button_ = make_control<ConsoleButton>(StableId(button_id), this);
@@ -870,13 +970,17 @@ bool ConsoleOverlay::show(const ApplicationWindowHandle& owner, std::string_view
 }
 
 void ConsoleOverlay::close_console() noexcept {
-    if (console_) (*console_).forget_overlay();
+    if (console_) {
+        (*console_).forget_overlay();
+    }
     const ApplicationWindowHandle closing = console_handle_;
     console_handle_ = ApplicationWindowHandle{};
     console_window_ = WindowRef{};
     console_.reset();
     shown_serial_ = 0U;
-    if (!closing.active()) return;
+    if (!closing.active()) {
+        return;
+    }
     try {
         static_cast<void>(owner_.windows().destroy_window(closing));
     } catch (...) {
@@ -887,12 +991,16 @@ void ConsoleOverlay::close_console() noexcept {
 void ConsoleOverlay::hide() noexcept {
     follow_reports_.disconnect();
     close_console();
-    if (button_) (*button_).forget_overlay();
+    if (button_) {
+        (*button_).forget_overlay();
+    }
     const ApplicationWindowHandle closing = button_handle_;
     button_handle_ = ApplicationWindowHandle{};
     button_window_ = WindowRef{};
     button_.reset();
-    if (!closing.active()) return;
+    if (!closing.active()) {
+        return;
+    }
     try {
         static_cast<void>(owner_.windows().destroy_window(closing));
     } catch (...) {
@@ -905,7 +1013,9 @@ void ConsoleOverlay::toggle_console() {
         close_console();
         return;
     }
-    if (!button_handle_.active()) return;
+    if (!button_handle_.active()) {
+        return;
+    }
     console_ = make_control<ConsoleSurface>(StableId(console_id), this);
     if (!open_popup(true, console_, console_place(owner_frame_.content, button_bounds_), console_handle_,
                     console_window_)) {
@@ -921,7 +1031,9 @@ void ConsoleOverlay::toggle_console() {
 }
 
 void ConsoleOverlay::frame_console() {
-    if (!console_) return;
+    if (!console_) {
+        return;
+    }
     const Rect content = owner_frame_.content;
     const Rect local_button{button_bounds_.x - content.x, button_bounds_.y - content.y, button_bounds_.width,
                             button_bounds_.height};
@@ -929,16 +1041,22 @@ void ConsoleOverlay::frame_console() {
 }
 
 void ConsoleOverlay::refresh() {
-    if (!console_ || log_ == nullptr) return;
+    if (!console_ || log_ == nullptr) {
+        return;
+    }
     std::vector<ConsoleLine> lines{};
     (*log_).copy_since(shown_serial_, lines);
-    if (lines.empty()) return;
+    if (lines.empty()) {
+        return;
+    }
     shown_serial_ = lines.back().serial;
     (*console_).take_lines(lines);
 }
 
 void ConsoleOverlay::follow(const HostWindowFrame& frame) {
-    if (!button_handle_.active() || frame == owner_frame_) return;
+    if (!button_handle_.active() || frame == owner_frame_) {
+        return;
+    }
     owner_frame_ = frame;
     button_bounds_ = button_rect();
     static_cast<void>(button_handle_.request_frame(button_bounds_));
@@ -954,7 +1072,9 @@ void ConsoleOverlay::subscribe_follow() noexcept {
         gui_forms::detail::ApplicationHandleAccess::state(owner_);
     const std::shared_ptr<gui_forms::detail::ApplicationRunState> run =
         state ? (*state).run.lock() : std::shared_ptr<gui_forms::detail::ApplicationRunState>{};
-    if (!run || (*run).closed || (*run).windowing == nullptr) return;
+    if (!run || (*run).closed || (*run).windowing == nullptr) {
+        return;
+    }
     try {
         follow_reports_ = (*(*run).windowing).frame_changed().subscribe(OwnerFrameReport{self_, owner_.id()});
     } catch (...) {
@@ -964,7 +1084,9 @@ void ConsoleOverlay::subscribe_follow() noexcept {
 
 void ConsoleOverlay::request_toggle() noexcept {
     Window* const window = button_window_.get();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     try {
         static_cast<void>((*window).begin_invoke(DeferredToggle{self_}));
     } catch (...) {
@@ -974,7 +1096,9 @@ void ConsoleOverlay::request_toggle() noexcept {
 
 void ConsoleOverlay::request_press() noexcept {
     Window* const window = console_window_.get();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     try {
         static_cast<void>((*window).begin_invoke(DeferredPress{self_}));
     } catch (...) {
@@ -984,7 +1108,9 @@ void ConsoleOverlay::request_press() noexcept {
 
 void ConsoleOverlay::request_console_toggle() noexcept {
     Window* const window = console_window_.get();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     try {
         static_cast<void>((*window).begin_invoke(DeferredToggle{self_}));
     } catch (...) {
@@ -993,12 +1119,16 @@ void ConsoleOverlay::request_console_toggle() noexcept {
 }
 
 void ConsoleOverlay::console_pressed() {
-    if (listener_ != nullptr) (*listener_).console_pressed();
+    if (listener_ != nullptr) {
+        (*listener_).console_pressed();
+    }
 }
 
 void ConsoleOverlay::window_closed(bool console) noexcept {
     if (console) {
-        if (console_) (*console_).forget_overlay();
+        if (console_) {
+            (*console_).forget_overlay();
+        }
         console_handle_ = ApplicationWindowHandle{};
         console_window_ = WindowRef{};
         console_.reset();
@@ -1006,7 +1136,9 @@ void ConsoleOverlay::window_closed(bool console) noexcept {
         return;
     }
     follow_reports_.disconnect();
-    if (button_) (*button_).forget_overlay();
+    if (button_) {
+        (*button_).forget_overlay();
+    }
     button_handle_ = ApplicationWindowHandle{};
     button_window_ = WindowRef{};
     button_.reset();

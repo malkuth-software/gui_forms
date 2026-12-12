@@ -169,7 +169,9 @@ void FontDialog::initialize_control_tree() {
 
 std::size_t FontDialog::face_index(FontRole role) const noexcept {
     for (std::size_t index = 0U; index < bundled_faces.size(); ++index) {
-        if (bundled_faces[index].role == role) return index;
+        if (bundled_faces[index].role == role) {
+            return index;
+        }
     }
     return 0U;
 }
@@ -203,15 +205,21 @@ void FontDialog::fill_styles() {
 }
 
 void FontDialog::show_selection() {
-    if (!face_list_) return;
+    if (!face_list_) {
+        return;
+    }
     synchronizing_ = true;
     (*face_list_).select_index(face_index(selection_.role));
     fill_styles();
     const bool bold = selection_.weight >= 700U;
     FontStyle style = bold ? FontStyle::bold : FontStyle::regular;
-    if (selection_.italic) style = bold ? FontStyle::bold_italic : FontStyle::italic;
+    if (selection_.italic) {
+        style = bold ? FontStyle::bold_italic : FontStyle::italic;
+    }
     for (std::size_t index = 0U; index < styles_.size(); ++index) {
-        if (styles_[index] == style) (*style_list_).select_index(index);
+        if (styles_[index] == style) {
+            (*style_list_).select_index(index);
+        }
     }
     (*size_box_).value = selection_.size;
     synchronizing_ = false;
@@ -219,9 +227,13 @@ void FontDialog::show_selection() {
 }
 
 void FontDialog::on_face_selected(const ListSelectionChange& change) {
-    if (synchronizing_ || change.active_index.absent()) return;
+    if (synchronizing_ || change.active_index.absent()) {
+        return;
+    }
     const std::size_t index = *change.active_index.value();
-    if (index >= bundled_faces.size()) return;
+    if (index >= bundled_faces.size()) {
+        return;
+    }
     FontSpec next = selection_;
     next.role = bundled_faces[index].role;
     selection_ = normalized(next);
@@ -229,7 +241,9 @@ void FontDialog::on_face_selected(const ListSelectionChange& change) {
 }
 
 void FontDialog::on_style_selected(const ListSelectionChange& change) {
-    if (synchronizing_ || change.active_index.absent() || *change.active_index.value() >= styles_.size()) return;
+    if (synchronizing_ || change.active_index.absent() || *change.active_index.value() >= styles_.size()) {
+        return;
+    }
     const FontStyle style = styles_[*change.active_index.value()];
     const bool bold = style == FontStyle::bold || style == FontStyle::bold_italic;
     selection_.weight = static_cast<std::uint16_t>(bold ? 700U : 400U);
@@ -238,7 +252,9 @@ void FontDialog::on_style_selected(const ListSelectionChange& change) {
 }
 
 void FontDialog::on_size_changed(double size) {
-    if (synchronizing_) return;
+    if (synchronizing_) {
+        return;
+    }
     selection_.size = std::clamp(size, minimum_size_, maximum_size_);
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -250,7 +266,9 @@ FontSpec FontDialog::read_view(const decltype(font)&) const {
 // Resets the selection to the written font even when it is unchanged.
 void FontDialog::write_view(const decltype(font)&, FontSpec incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("FontDialog font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("FontDialog font specification is invalid");
+    }
     set_font_from_code(true);
     font_ = incoming;
     selection_ = normalized(incoming);
@@ -264,7 +282,9 @@ void FontDialog::set_size_range(double minimum, double maximum) {
     }
     minimum_size_ = minimum;
     maximum_size_ = maximum;
-    if (size_box_) (*size_box_).set_range(minimum_size_, maximum_size_);
+    if (size_box_) {
+        (*size_box_).set_range(minimum_size_, maximum_size_);
+    }
     selection_ = normalized(selection_);
     show_selection();
 }
@@ -274,7 +294,9 @@ void FontDialog::prepare_write(const decltype(show_apply)&, bool&) {
 }
 
 void FontDialog::written(const decltype(show_apply)&) {
-    if (apply_button_) (*apply_button_).visible = show_apply.read();
+    if (apply_button_) {
+        (*apply_button_).visible = show_apply.read();
+    }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
 }
 
@@ -308,8 +330,12 @@ void FontDialog::on_apply(ButtonBase&) {
 }
 
 void FontDialog::on_key_preview(KeyEvent& event) {
-    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape) return;
-    if (!presentation_.shown()) return;
+    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape) {
+        return;
+    }
+    if (!presentation_.shown()) {
+        return;
+    }
     close(DialogResult::cancel);
     event.handled = true;
 }
@@ -318,9 +344,13 @@ void FontDialog::on_key_preview(KeyEvent& event) {
 
 bool FontDialog::show(const Control::Ptr& owner) {
     require_mutable();
-    if (presentation_.shown()) return true;
+    if (presentation_.shown()) {
+        return true;
+    }
     Window* const window = owner ? (*owner).attached_window() : nullptr;
-    if (window == nullptr || parent()) return false;
+    if (window == nullptr || parent()) {
+        return false;
+    }
     Window& host = *window;
     const Size client = host.client_size();
     const std::string prefix(stable_id().value());
@@ -363,13 +393,17 @@ bool FontDialog::show(const Control::Ptr& owner) {
     // A refused scope (a containing scope, the nesting limit) takes the
     // dialog down again before the refusal leaves, with nothing raised.
     Control::Ptr preferred = face_list_;
-    if (preferred && !((*preferred).eligible_for_input() && (*preferred).focusable.read())) preferred = {};
+    if (preferred && !((*preferred).eligible_for_input() && (*preferred).focusable.read())) {
+        preferred = {};
+    }
     FocusScopeId started{};
     try {
         if (Window* const popup = presentation_.popup_window()) {
             static_cast<void>((*popup).begin_focus_scope(presentation_.popup_root(), preferred));
         }
-        if (!presentation_.shown_with(*layer)) return true;
+        if (!presentation_.shown_with(*layer)) {
+            return true;
+        }
         if (presentation_.surface() == NativePopupSurface::native) {
             // The empty layer keeps the owner's keys from its controls.
             started = host.begin_focus_scope(layer);
@@ -377,11 +411,15 @@ bool FontDialog::show(const Control::Ptr& owner) {
             started = host.begin_focus_scope(layer, preferred);
         }
     } catch (...) {
-        if (is_alive() && presentation_.shown_with(*layer)) abandon_show();
+        if (is_alive() && presentation_.shown_with(*layer)) {
+            abandon_show();
+        }
         throw;
     }
     if (!presentation_.adopt_scope(*layer, started)) {
-        if (started) static_cast<void>(host.end_focus_scope(started));
+        if (started) {
+            static_cast<void>(host.end_focus_scope(started));
+        }
         return true;
     }
     invalidate(Dirty::paint | Dirty::semantics);
@@ -448,15 +486,21 @@ void FontDialog::abandon_show() noexcept {
 
 void FontDialog::close(DialogResult result) {
     require_mutable();
-    if (!presentation_.shown()) return;
-    if (result == DialogResult::ok) font_ = selection_;
+    if (!presentation_.shown()) {
+        return;
+    }
+    if (result == DialogResult::ok) {
+        font_ = selection_;
+    }
     release_overlay(FocusScopeCloseReason::explicit_close);
     const FontDialogResult closing{result, font_};
     gui_forms::detail::call_out_last(closed_, closing);
 }
 
 void FontDialog::on_overlay_revoked() {
-    if (!presentation_.shown()) return;
+    if (!presentation_.shown()) {
+        return;
+    }
     release_overlay(FocusScopeCloseReason::owner_unavailable);
     const FontDialogResult closing{DialogResult::cancel, font_};
     gui_forms::detail::call_out_last(closed_, closing);
@@ -523,7 +567,9 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
     const bool apply_shown = show_apply.read();
     const double button_gap_scaled = button_gap * scale;
     double buttons_need = ok_width + button_gap_scaled + cancel_width;
-    if (apply_shown) buttons_need += button_gap_scaled + apply_width;
+    if (apply_shown) {
+        buttons_need += button_gap_scaled + apply_width;
+    }
     const double columns_need = face_need + gap + style_need + gap + size_need;
     const double preferred_width = std::max({dialog_width * scale, margin * 2.0 + columns_need,
                                              margin * 2.0 + buttons_need, margin * 2.0 + title_need});
@@ -563,7 +609,9 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
 
 void FontDialog::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
-    if (!face_list_) return;
+    if (!face_list_) {
+        return;
+    }
     const DialogLayout placed = dialog_layout(final_bounds.width);
     arranged_ = placed;
     set_child_layout(face_caption_, placed.face_caption);
@@ -572,7 +620,9 @@ void FontDialog::arrange(Rect final_bounds) {
     set_child_layout(face_list_, placed.face_list);
     set_child_layout(style_list_, placed.style_list);
     set_child_layout(size_box_, placed.size_box);
-    if (show_apply.read()) set_child_layout(apply_button_, placed.apply);
+    if (show_apply.read()) {
+        set_child_layout(apply_button_, placed.apply);
+    }
     set_child_layout(cancel_button_, placed.cancel);
     set_child_layout(ok_button_, placed.ok);
 }
@@ -720,7 +770,9 @@ void FontDialog::append_interactions(std::vector<InteractionDeclaration>& intera
 
 void FontDialog::prepare_write(const decltype(preview_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("FontDialog preview text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("FontDialog preview text must be valid UTF-8");
+    }
 }
 
 void FontDialog::written(const decltype(preview_text)&) {

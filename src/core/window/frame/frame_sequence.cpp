@@ -73,7 +73,9 @@ bool copy_framebuffer_bgra(PaintFramebuffer& framebuffer, std::vector<std::byte>
     const std::size_t source_row = framebuffer.row_bytes();
     const std::span<std::byte> pixels = framebuffer.pixels();
     const std::size_t row = width * 4U;
-    if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) return false;
+    if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) {
+        return false;
+    }
     bgra.resize(row * height);
     for (std::size_t y = 0; y < height; ++y) {
         const std::byte* const from = pixels.data() + y * source_row;
@@ -91,7 +93,9 @@ namespace {
 // anti-aliased fill agree there, and no partly covered pixel blends the new
 // frame with the old one.
 Rect device_aligned(Rect rect, double scale) noexcept {
-    if (rect.empty() || !std::isfinite(scale) || scale <= 0.0) return rect;
+    if (rect.empty() || !std::isfinite(scale) || scale <= 0.0) {
+        return rect;
+    }
     const double left = std::floor(rect.x * scale) / scale;
     const double top = std::floor(rect.y * scale) / scale;
     const double right = std::ceil((rect.x + rect.width) * scale) / scale;
@@ -119,11 +123,15 @@ bool nearly_touch(Rect left, Rect right) noexcept {
 // stay apart: their union is the whole window (MCP round 4: the band's
 // glint painted the whole window at 30 frames a second).
 bool worth_merging(Rect left, Rect right) noexcept {
-    if (!nearly_touch(left, right)) return false;
+    if (!nearly_touch(left, right)) {
+        return false;
+    }
     // Overlapping rectangles always merge: painted apart, their overlap
     // would be painted twice, and translucent content blends twice there
     // (resize_damage_equivalence_tests).
-    if (!Rect::intersection(left, right).empty()) return true;
+    if (!Rect::intersection(left, right).empty()) {
+        return true;
+    }
     const double covered = left.area() + right.area() - Rect::intersection(left, right).area();
     const double waste = Rect::united(left, right).area() - covered;
     const bool worth = waste <= std::min(left.area(), right.area()) * 0.25;
@@ -141,7 +149,9 @@ void merge_paint_rectangles(std::span<const Rect> input, Rect window_bounds, dou
     merged.reserve(input.size());
     for (std::size_t index = 0; index < input.size(); ++index) {
         const Rect clipped = Rect::intersection(input[index], window_bounds);
-        if (clipped.empty()) continue;
+        if (clipped.empty()) {
+            continue;
+        }
         const Rect aligned = Rect::intersection(device_aligned(clipped, scale), window_bounds);
         merged.push_back(aligned);
     }
@@ -150,7 +160,9 @@ void merge_paint_rectangles(std::span<const Rect> input, Rect window_bounds, dou
         changed = false;
         for (std::size_t first = 0; first < merged.size() && !changed; ++first) {
             for (std::size_t second = first + 1U; second < merged.size(); ++second) {
-                if (!worth_merging(merged[first], merged[second])) continue;
+                if (!worth_merging(merged[first], merged[second])) {
+                    continue;
+                }
                 merged[first] = Rect::united(merged[first], merged[second]);
                 merged.erase(merged.begin() + static_cast<std::ptrdiff_t>(second));
                 changed = true;
@@ -170,7 +182,9 @@ void merge_paint_rectangles(std::span<const Rect> input, Rect window_bounds, dou
 
 bool covered_by(Rect pending, std::span<const Rect> painted) noexcept {
     for (std::size_t index = 0; index < painted.size(); ++index) {
-        if (painted[index].contains(pending)) return true;
+        if (painted[index].contains(pending)) {
+            return true;
+        }
     }
     return false;
 }
@@ -201,14 +215,24 @@ void append_rect_text(std::string& out, const Rect rect) {
 // pixels into the image registry as premultiplied BGRA.
 stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const Control::Ptr& control, const double scale) {
     require_root_thread("snapshot_control");
-    if (Access::routines_running(surface_) || Access::framebuffer_painter(surface_) == nullptr || !control) return stxlib::Optional<ControlSnapshot>::none();
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, surface_.segment()) || !(*control).effectively_visible()) return stxlib::Optional<ControlSnapshot>::none();
-    if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return stxlib::Optional<ControlSnapshot>::none();
+    if (Access::routines_running(surface_) || Access::framebuffer_painter(surface_) == nullptr || !control) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, surface_.segment()) || !(*control).effectively_visible()) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
+    if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
     const Rect bounds = Access::absolute_bounds_of(surface_, *control);
-    if (bounds.empty() || !bounds.finite()) return stxlib::Optional<ControlSnapshot>::none();
+    if (bounds.empty() || !bounds.finite()) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
     const Size logical{bounds.width, bounds.height};
     const std::unique_ptr<PaintFramebuffer> framebuffer = surface_.create_framebuffer(logical, scale);
-    if (!framebuffer) return stxlib::Optional<ControlSnapshot>::none();
+    if (!framebuffer) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
     // Its painter is new: the chunks are prepared again for it.
     frame_.preparing_capture = true;
     // Record: the subtree's planes, each in order, into one command list in
@@ -250,7 +274,9 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
     std::vector<Control::Ptr> owned_overlays;
     Access::gather_owned_overlays(surface_, *control, owned_overlays);
     for (const Control::Ptr& overlay : owned_overlays) {
-        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) continue;
+        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) {
+            continue;
+        }
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             Access::paint_recursive(surface_, overlay, Access::parent_frame_of(surface_, *overlay), bounds, plane, visited_nodes, painted_controls,
@@ -260,7 +286,9 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
     const Rect local{0.0, 0.0, logical.width, logical.height};
     // Rebuilt chunks consumed their paint dirt without reaching the screen:
     // damage over the area, as capture_window.
-    if (consumed_invalidations > 0U) Access::add_damage_all_planes(surface_, bounds);
+    if (consumed_invalidations > 0U) {
+        Access::add_damage_all_planes(surface_, bounds);
+    }
     // The batch, in the subtree's own coordinates, into the offscreen raster.
     if (!(*framebuffer).begin(surface_.image_resources(), local)) {
         Access::end_frame_batch(surface_);
@@ -275,12 +303,16 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
     (*framebuffer).end();
     // Register the pixels in the registry's layout.
     std::vector<std::byte> bgra;
-    if (!detail::copy_framebuffer_bgra(*framebuffer, bgra)) return stxlib::Optional<ControlSnapshot>::none();
+    if (!detail::copy_framebuffer_bgra(*framebuffer, bgra)) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
     const std::uint32_t width = (*framebuffer).width();
     const std::uint32_t height = (*framebuffer).height();
     const std::uint64_t row = static_cast<std::uint64_t>(width) * 4U;
     const ImageLoadResult loaded = (*Access::resources(surface_)).load_bgra32_premultiplied(width, height, row, bgra);
-    if (!loaded) return stxlib::Optional<ControlSnapshot>::none();
+    if (!loaded) {
+        return stxlib::Optional<ControlSnapshot>::none();
+    }
     ControlSnapshot snapshot{};
     snapshot.image = loaded.image;
     snapshot.logical_size = logical;
@@ -296,16 +328,26 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
 // planes, then the band; replayed offscreen and copied out.
 std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowCaptureOptions& options) {
     require_root_thread("capture_window");
-    if (Access::routines_running(surface_) || Access::framebuffer_painter(surface_) == nullptr || !Access::root(surface_) || !(*Access::root(surface_)).is_alive()) return std::nullopt;
+    if (Access::routines_running(surface_) || Access::framebuffer_painter(surface_) == nullptr || !Access::root(surface_) || !(*Access::root(surface_)).is_alive()) {
+        return std::nullopt;
+    }
     const double scale = options.scale == 0.0 ? Access::scale(surface_) : options.scale;
-    if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
+    if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) {
+        return std::nullopt;
+    }
     Access::ensure_layout(surface_, true);
-    if (!(*Access::root(surface_)).is_alive()) return std::nullopt;
+    if (!(*Access::root(surface_)).is_alive()) {
+        return std::nullopt;
+    }
     const Size logical = Access::client_extent(surface_).size();
     const Rect window_bounds{0.0, 0.0, logical.width, logical.height};
-    if (window_bounds.empty() || !window_bounds.finite()) return std::nullopt;
+    if (window_bounds.empty() || !window_bounds.finite()) {
+        return std::nullopt;
+    }
     const std::unique_ptr<PaintFramebuffer> framebuffer = surface_.create_framebuffer(logical, scale);
-    if (!framebuffer) return std::nullopt;
+    if (!framebuffer) {
+        return std::nullopt;
+    }
     // Its painter is new: the chunks are prepared again for it.
     frame_.preparing_capture = true;
     // What the frame owes is described first, its regions collected (E-3).
@@ -367,8 +409,12 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
             Access::paint_recursive(surface_, Access::root(surface_), Access::parent_frame_of(surface_, *Access::root(surface_)), window_bounds, plane, visited_nodes, painted_controls,
                             consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
-        if (wash) Access::emit_wash_end(surface_, nullptr);
-        if (options.include_model_sign) Access::emit_veil(surface_, nullptr, whole_window);
+        if (wash) {
+            Access::emit_wash_end(surface_, nullptr);
+        }
+        if (options.include_model_sign) {
+            Access::emit_veil(surface_, nullptr, whole_window);
+        }
     }
     // The overlay roots, gathered before any paints: a paint callback may
     // close one, which the liveness check below then skips. A planned
@@ -397,7 +443,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     // records transiently and consumes none), so the screen owes only their
     // presentation: damage, which take_damage hands to the host and a paint
     // discharges.
-    if (consumed_invalidations > 0U) Access::add_damage_all_planes(surface_, window_bounds);
+    if (consumed_invalidations > 0U) {
+        Access::add_damage_all_planes(surface_, window_bounds);
+    }
     if (!(*framebuffer).begin(surface_.image_resources(), window_bounds)) {
         Access::end_frame_batch(surface_);
         return std::nullopt;
@@ -443,7 +491,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     Access::end_frame_batch(surface_);
     (*framebuffer).end();
     WindowCapture capture{};
-    if (!detail::copy_framebuffer_bgra(*framebuffer, capture.bgra)) return std::nullopt;
+    if (!detail::copy_framebuffer_bgra(*framebuffer, capture.bgra)) {
+        return std::nullopt;
+    }
     capture.logical_size = logical;
     capture.scale = scale;
     capture.pixel_width = (*framebuffer).width();
@@ -457,24 +507,38 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
 std::optional<WindowCapture> detail::FrameSequence::capture_control(const Control::Ptr& control,
                                                          const ControlCaptureOptions& options) {
     require_root_thread("capture_control");
-    if (Access::routines_running(surface_) || Access::framebuffer_painter(surface_) == nullptr || !control) return std::nullopt;
+    if (Access::routines_running(surface_) || Access::framebuffer_painter(surface_) == nullptr || !control) {
+        return std::nullopt;
+    }
     const double scale = options.scale == 0.0 ? Access::scale(surface_) : options.scale;
-    if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
-    if (!std::isfinite(options.margin) || options.margin < 0.0) return std::nullopt;
+    if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) {
+        return std::nullopt;
+    }
+    if (!std::isfinite(options.margin) || options.margin < 0.0) {
+        return std::nullopt;
+    }
     Access::ensure_layout(surface_, true);
-    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, surface_.segment()) || !(*control).effectively_visible()) return std::nullopt;
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, surface_.segment()) || !(*control).effectively_visible()) {
+        return std::nullopt;
+    }
     const Rect bounds = Access::absolute_bounds_of(surface_, *control);
-    if (bounds.empty() || !bounds.finite()) return std::nullopt;
+    if (bounds.empty() || !bounds.finite()) {
+        return std::nullopt;
+    }
     // The control's bounds grown by the margin, clipped to the window.
     const double left = std::max(0.0, bounds.x - options.margin);
     const double top = std::max(0.0, bounds.y - options.margin);
     const double right = std::min(Access::client_extent(surface_).width(), bounds.x + bounds.width + options.margin);
     const double bottom = std::min(Access::client_extent(surface_).height(), bounds.y + bounds.height + options.margin);
-    if (right <= left || bottom <= top) return std::nullopt;
+    if (right <= left || bottom <= top) {
+        return std::nullopt;
+    }
     const Rect area{left, top, right - left, bottom - top};
     const Size logical{area.width, area.height};
     const std::unique_ptr<PaintFramebuffer> framebuffer = surface_.create_framebuffer(logical, scale);
-    if (!framebuffer) return std::nullopt;
+    if (!framebuffer) {
+        return std::nullopt;
+    }
     // Its painter is new: the chunks are prepared again for it.
     frame_.preparing_capture = true;
     // What the frame owes is described first, its regions collected (E-3).
@@ -495,7 +559,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
     // overlays it owns are specified first, as a frame's pass does (stage B).
     if (frame_.transient_recording_scale <= 0.0 && detail::retained_presenting()) {
         std::vector<Control::Ptr> specified{};
-        if (options.include_overlays) Access::gather_owned_overlays(surface_, *control, specified);
+        if (options.include_overlays) {
+            Access::gather_owned_overlays(surface_, *control, specified);
+        }
         specified.insert(specified.begin(), control);
         settle_capture_for_presenting(specified, options.include_model_sign);
     } else if (options.include_model_sign) {
@@ -524,9 +590,13 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
     }
     // The overlays the subtree owns, over it (exhibit gap E3).
     std::vector<Control::Ptr> owned_overlays;
-    if (options.include_overlays) Access::gather_owned_overlays(surface_, *control, owned_overlays);
+    if (options.include_overlays) {
+        Access::gather_owned_overlays(surface_, *control, owned_overlays);
+    }
     for (const Control::Ptr& overlay : owned_overlays) {
-        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) continue;
+        if (!(*overlay).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay, surface_.segment())) {
+            continue;
+        }
         for (std::size_t index = 0; index < paint_plane_count; ++index) {
             const PaintPlane plane = static_cast<PaintPlane>(index);
             Access::paint_recursive(surface_, overlay, Access::parent_frame_of(surface_, *overlay), area, plane, visited_nodes, painted_controls,
@@ -536,7 +606,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
     const Rect local{0.0, 0.0, logical.width, logical.height};
     // Rebuilt chunks consumed their paint dirt without reaching the screen:
     // damage over the area, as capture_window.
-    if (consumed_invalidations > 0U) Access::add_damage_all_planes(surface_, area);
+    if (consumed_invalidations > 0U) {
+        Access::add_damage_all_planes(surface_, area);
+    }
     if (!(*framebuffer).begin(surface_.image_resources(), local)) {
         Access::end_frame_batch(surface_);
         return std::nullopt;
@@ -549,7 +621,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
     Access::end_frame_batch(surface_);
     (*framebuffer).end();
     WindowCapture capture{};
-    if (!detail::copy_framebuffer_bgra(*framebuffer, capture.bgra)) return std::nullopt;
+    if (!detail::copy_framebuffer_bgra(*framebuffer, capture.bgra)) {
+        return std::nullopt;
+    }
     capture.logical_size = logical;
     capture.scale = scale;
     capture.pixel_width = (*framebuffer).width();
@@ -589,11 +663,15 @@ void detail::FrameSequence::draw_from_order(Painter* const direct, const std::sp
             const std::size_t plane_index = index - 1U;
             const bool whole =
                 explicit_request || device_aligned(Access::plane_damage(surface_)[plane_index].bounds(), Access::scale(surface_)).contains(painted[rectangle]);
-            if (!whole) continue;
+            if (!whole) {
+                continue;
+            }
             const std::uint32_t start =
                 Access::draw_cover_start(surface_, frame_.draw_order[plane_index], frame_.draw_hot[plane_index], static_cast<PaintPlane>(plane_index),
                                  painted[rectangle]);
-            if (start == detail::no_draw_entry) continue;
+            if (start == detail::no_draw_entry) {
+                continue;
+            }
             frame_.draw_first_plane[rectangle] = plane_index;
             frame_.draw_first_entry[rectangle] = start;
             break;
@@ -608,7 +686,9 @@ void detail::FrameSequence::draw_from_order(Painter* const direct, const std::sp
         frame_.draw_starts.assign(count, static_cast<std::uint32_t>(entries.size()));
         for (std::size_t rectangle = 0U; rectangle < count; ++rectangle) {
             const std::size_t first = frame_.draw_first_plane[rectangle];
-            if (first != paint_plane_count && plane_index < first) continue;
+            if (first != paint_plane_count && plane_index < first) {
+                continue;
+            }
             frame_.draw_bounds[rectangle] = Access::plane_paint_bounds(surface_, plane_index, painted[rectangle], explicit_request);
             frame_.draw_starts[rectangle] = plane_index == first ? frame_.draw_first_entry[rectangle] : 0U;
         }
@@ -619,11 +699,17 @@ void detail::FrameSequence::draw_from_order(Painter* const direct, const std::sp
                          painted_controls);
         }
     }
-    if (wash) Access::emit_wash_end(surface_, direct);
+    if (wash) {
+        Access::emit_wash_end(surface_, direct);
+    }
     // The AI-mode veil over the application's control surfaces, under the
     // overlays.
-    if (with_sign) Access::emit_veil(surface_, direct, painted);
-    if (!with_overlays) return;
+    if (with_sign) {
+        Access::emit_veil(surface_, direct, painted);
+    }
+    if (!with_overlays) {
+        return;
+    }
     // The window's overlays after all application content, in opening
     // order, each plane by plane.
     for (const detail::DrawSegment& segment : frame_.overlay_draw_segments) {
@@ -718,7 +804,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_timed(Painter& paint
         add_blend_frame(Access::blend_totals(surface_), Access::blend_last(surface_));
         ++Access::blend_frames(surface_);
         // GUI_FORMS_BLEND_STUDY_LOG, when set (blend_study.hpp).
-        if ((*Access::root(surface_)).is_alive()) append_blend_study_log((*Access::root(surface_)).stable_id().value(), Access::blend_frames(surface_), Access::blend_last(surface_));
+        if ((*Access::root(surface_)).is_alive()) {
+            append_blend_study_log((*Access::root(surface_)).stable_id().value(), Access::blend_frames(surface_), Access::blend_last(surface_));
+        }
     }
     return receipt;
 }
@@ -742,9 +830,13 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
             const Rect window_bounds{0.0, 0.0, Access::client_extent(surface_).width(), Access::client_extent(surface_).height()};
             for (const Rect requested : rectangles) {
                 const Rect clipped = Rect::intersection(requested, window_bounds);
-                if (clipped.empty()) continue;
+                if (clipped.empty()) {
+                    continue;
+                }
                 if (Access::describing_now(surface_)) {
-                    if (frame_.next_frame_damage.push_copy(clipped).failed()) throw std::bad_alloc();
+                    if (frame_.next_frame_damage.push_copy(clipped).failed()) {
+                        throw std::bad_alloc();
+                    }
                 } else {
                     Access::add_damage_all_planes(surface_, clipped);
                 }
@@ -753,7 +845,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
         Access::request_paint_wake(surface_);
         return stxlib::Optional<PaintReceipt>::none();
     }
-    if (Access::occluded(surface_)) return stxlib::Optional<PaintReceipt>::none();
+    if (Access::occluded(surface_)) {
+        return stxlib::Optional<PaintReceipt>::none();
+    }
     // The lease this paint starts, when it paints anything.
     ShadowFrameCall shadow_frame(ShadowFrameKind::paint_pass, (*Access::root(surface_)).stable_id().value(), std::string_view{},
                                  frame_.paint_leases_started + 1U);
@@ -908,7 +1002,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
             // the band after it keep their colour.
             const bool wash = Access::emit_wash_begin(surface_, direct, paint_bounds);
             for (std::size_t index = 0; index < painted.size(); ++index) {
-                if (!starts_clear) first_plane[index] = Access::covering_plane(surface_, painted[index], explicit_request, cover_path);
+                if (!starts_clear) {
+                    first_plane[index] = Access::covering_plane(surface_, painted[index], explicit_request, cover_path);
+                }
                 if (first_plane[index] == paint_plane_count) {
                     Access::emit_backplane(surface_, direct, painted[index], backplane, starts_clear);
                 }
@@ -928,7 +1024,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
                 const PaintPlane plane = static_cast<PaintPlane>(index);
                 for (std::size_t rectangle = 0; rectangle < painted.size(); ++rectangle) {
                     const std::size_t first = first_plane[rectangle];
-                    if (first != paint_plane_count && index < first) continue;
+                    if (first != paint_plane_count && index < first) {
+                        continue;
+                    }
                     if (index == first) {
                         // A callback since may have changed the cover: then
                         // what it skipped is painted first.
@@ -946,7 +1044,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
                                           painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused);
                 }
             }
-            if (wash) Access::emit_wash_end(surface_, direct);
+            if (wash) {
+                Access::emit_wash_end(surface_, direct);
+            }
             // The AI-mode veil over the application's control surfaces, under
             // the overlays (a menu opened over a striped toolbar is clear).
             Access::emit_veil(surface_, direct, painted);
@@ -961,7 +1061,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
                     for (std::size_t rectangle = 0; rectangle < painted.size(); ++rectangle) {
                         const Rect plane_bounds =
                             Access::plane_paint_bounds(surface_, index, painted[rectangle], explicit_request);
-                        if (plane_bounds.empty()) continue;
+                        if (plane_bounds.empty()) {
+                            continue;
+                        }
                         Access::paint_recursive(surface_, overlay, Access::parent_frame_of(surface_, *overlay), plane_bounds, plane, visited_nodes,
                                         painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused);
                     }
@@ -972,7 +1074,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
         // 2026-11-08): what lies beneath it in the band shows only where
         // its colour lets it. Composed at present time instead (owner
         // ruling, 2026-12-04), the host draws it over its raster's copy.
-        if (!Access::band_composed_at_present(surface_)) Access::emit_band(surface_, direct, painted);
+        if (!Access::band_composed_at_present(surface_)) {
+            Access::emit_band(surface_, direct, painted);
+        }
         if (transaction_frame) {
             // What the batch still holds, into the recording.
             Access::flush_frame_batch(surface_, *candidate);
@@ -1037,7 +1141,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
     ++frame_.paint_leases_completed;
     // The settling work asked for before the pass is drawn; work asked for
     // during it keeps the window wanting a frame.
-    if (Access::lease_settling_revision(surface_) > Access::painted_settling_revision(surface_)) Access::painted_settling_revision(surface_) = Access::lease_settling_revision(surface_);
+    if (Access::lease_settling_revision(surface_) > Access::painted_settling_revision(surface_)) {
+        Access::painted_settling_revision(surface_) = Access::lease_settling_revision(surface_);
+    }
     frame_.rendered_revision = lease_revision;
     frame_.damage_awaiting_paint = false;
 
@@ -1125,9 +1231,15 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
 void detail::FrameSequence::settle_capture_for_presenting(const std::span<const Control::Ptr> roots, const bool with_veil) {
     Access::settle_dirty(surface_);
     describe_for_capture(roots);
-    if (with_veil) Access::gather_model_veil_if_due(surface_);
-    if (frame_.transient_recording_scale > 0.0 || !detail::retained_presenting()) return;
-    if (detail::published_checking()) Access::check_presenting_validity(surface_);
+    if (with_veil) {
+        Access::gather_model_veil_if_due(surface_);
+    }
+    if (frame_.transient_recording_scale > 0.0 || !detail::retained_presenting()) {
+        return;
+    }
+    if (detail::published_checking()) {
+        Access::check_presenting_validity(surface_);
+    }
     frame_.paint_phase = detail::paint_phase_presented(frame_.paint_phase);
 }
 
@@ -1154,7 +1266,9 @@ DamageRegion detail::FrameSequence::take_damage() {
     // owed now) and is prepared (settle, resolve, layout, describe, collect;
     // E-3), so the region is exact and complete.
     Access::advance_frame_bits(surface_);
-    if (!frame_.frame_open) frame_.frame_generation_floor = Access::display_generation(surface_);
+    if (!frame_.frame_open) {
+        frame_.frame_generation_floor = Access::display_generation(surface_);
+    }
     frame_.frame_open = true;
     prepare_frame_in_shadow_frame();
     DamageRegion result;
@@ -1185,7 +1299,9 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
         throw std::invalid_argument("invalid paint plane");
     }
     Access::advance_frame_bits(surface_);
-    if (!frame_.frame_open) frame_.frame_generation_floor = Access::display_generation(surface_);
+    if (!frame_.frame_open) {
+        frame_.frame_generation_floor = Access::display_generation(surface_);
+    }
     frame_.frame_open = true;
     prepare_frame_in_shadow_frame();
     const std::size_t index = paint_plane_index(plane);
@@ -1202,7 +1318,9 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
 }
 
 void detail::FrameSequence::prepare_frame() {
-    if (Access::frame_phases(surface_).within(detail::FramePhase::preparing) || Access::routines_running(surface_) || Access::presenting_now(surface_)) return;
+    if (Access::frame_phases(surface_).within(detail::FramePhase::preparing) || Access::routines_running(surface_) || Access::presenting_now(surface_)) {
+        return;
+    }
     const detail::FramePhaseScope preparing(Access::frame_phases(surface_), detail::FramePhase::preparing);
     frame_.frame_described = 0U;
     frame_.frame_presented = 0U;
@@ -1210,12 +1328,16 @@ void detail::FrameSequence::prepare_frame() {
     Access::settle_dirty(surface_);
     run_resolve_engine();
     Access::ensure_layout(surface_, true);
-    if (!Access::root(surface_) || !(*Access::root(surface_)).is_alive()) return;
+    if (!Access::root(surface_) || !(*Access::root(surface_)).is_alive()) {
+        return;
+    }
     // With retained presenting off the walks record as they paint (the
     // reference path): the settle placed the damage, and the window's
     // backplane image is made between the backplane plane's recording and
     // the rest (record_ahead).
-    if (!detail::retained_presenting()) return;
+    if (!detail::retained_presenting()) {
+        return;
+    }
     // The kept draw order after layout and before describe (D-2).
     Access::refresh_draw_order(surface_);
     // Paint first, then display, never a partial frame (owner, 2026-12-05).
@@ -1266,12 +1388,16 @@ detail::FrameSequence::~FrameSequence() {
 }
 
 void detail::FrameSequence::run_resolve_engine() {
-    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::resolve_owed)) return;
+    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::resolve_owed)) {
+        return;
+    }
     frame_.engine_indices.clear();
     static_cast<void>(Access::segment(surface_).take_frame_bits(detail::tracker::FrameBit::resolve_owed, frame_.engine_indices));
     for (const std::uint32_t index : frame_.engine_indices) {
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(index);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         product::make_current(detail::ControlTreeAccess::control_of(*record));
     }
     frame_.engine_indices.clear();
@@ -1289,7 +1415,9 @@ bool engine_run_takes(const Control& control, const bool backplane_run) noexcept
 } // namespace
 
 void detail::FrameSequence::run_describe_engine(const EnginePlanes planes) {
-    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::describe_owed)) return;
+    if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::describe_owed)) {
+        return;
+    }
     // One snapshot per frame: a mark a routine makes sets the bit again for
     // the next frame.
     frame_.engine_indices.clear();
@@ -1304,7 +1432,9 @@ void detail::FrameSequence::run_describe_engine(const EnginePlanes planes) {
         // to a control attached in this loop, which owes its description
         // too.
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(frame_.engine_indices[position]);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
         // Another run's control keeps its bit for that run.
@@ -1323,7 +1453,9 @@ void detail::FrameSequence::run_describe_engine(const EnginePlanes planes) {
         // control (detaches it, drops the program's last reference) leaves
         // the control alive until its description is placed.
         const Control::Ptr held = control.weak_from_this().lock();
-        if (held == nullptr) continue;
+        if (held == nullptr) {
+            continue;
+        }
         static_cast<void>(describe_control(*held, slot, true));
         ++frame_.frame_described;
     }
@@ -1354,7 +1486,9 @@ bool detail::FrameSequence::describe_control(Control& control, const detail::tra
     }
     frame_.engine_chunks_rebuilt += rebuilt;
     frame_.engine_invalidations_consumed += consumed;
-    if (!specified) return false;
+    if (!specified) {
+        return false;
+    }
     // Its paint bit is clear (or set again by its routine): its subtree
     // flags and its ancestors' follow (Control::subtree_dirty), as the
     // paint walk kept them before the engines.
@@ -1418,7 +1552,9 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
     const bool same =
         detail::same_outside(previous.commands(), current.commands(), area, visible, measurer, levels, before, after);
     measurer.reset(nullptr, DeviceScale{});
-    if (same) return;
+    if (same) {
+        return;
+    }
     // The message names what the next build needs to find the writer: the
     // control, the mark's area, the phase the check ran in against the one
     // the claim expects (describing), and the first command that differs
@@ -1465,7 +1601,9 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
         for (std::size_t position = 0U; position < shared; ++position) {
             const std::string_view field = detail::display_command_difference(
                 previous.commands()[before[position].index], current.commands()[after[position].index]);
-            if (field.empty()) continue;
+            if (field.empty()) {
+                continue;
+            }
             message += "; first: #";
             message += std::to_string(after[position].index);
             message += " op ";
@@ -1488,7 +1626,9 @@ void detail::FrameSequence::clear_presentation_requests() noexcept {
 
 void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
     if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
-        if (planes == EnginePlanes::rest) clear_presentation_requests();
+        if (planes == EnginePlanes::rest) {
+            clear_presentation_requests();
+        }
         return;
     }
     frame_.engine_indices.clear();
@@ -1496,7 +1636,9 @@ void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
     const detail::FramePhaseScope describing(Access::frame_phases(surface_), detail::FramePhase::describing);
     for (const std::uint32_t index : frame_.engine_indices) {
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(index);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
         // Another run's control keeps its bit for that run, as in the
@@ -1553,18 +1695,24 @@ void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
                            always);
         }
     }
-    if (planes == EnginePlanes::rest) clear_presentation_requests();
+    if (planes == EnginePlanes::rest) {
+        clear_presentation_requests();
+    }
     frame_.engine_indices.clear();
     Access::engine_recorders(surface_).presenting.reset(nullptr, DeviceScale{});
 }
 
 void detail::FrameSequence::describe_for_capture(const std::span<const Control::Ptr> roots) {
-    if (!detail::retained_presenting() || frame_.transient_recording_scale > 0.0) return;
+    if (!detail::retained_presenting() || frame_.transient_recording_scale > 0.0) {
+        return;
+    }
     // First the controls the capture shows that owe a description, by slot
     // (no routine runs while the tree is walked); then each is described.
     frame_.engine_indices.clear();
     for (const Control::Ptr& subtree : roots) {
-        if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, Access::segment(surface_))) continue;
+        if (!subtree || !(*subtree).is_alive() || !detail::ControlTreeAccess::indexed_by(*subtree, Access::segment(surface_))) {
+            continue;
+        }
         detail::SubtreeWalk walk(*subtree);
         for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
             if (!detail::ControlTreeAccess::indexed_by(*current, Access::segment(surface_)) || Access::hidden_now(surface_, *current)) {
@@ -1582,7 +1730,9 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
                               !((*chunk).logical_bounds() == logical) ||
                               !(detail::ControlTreeAccess::root_recorded_frame_scale(*current) ==
                                 detail::ControlTreeAccess::root_frame_scale(*current));
-            if (!owed || detail::ControlTreeAccess::initializing(*current)) continue;
+            if (!owed || detail::ControlTreeAccess::initializing(*current)) {
+                continue;
+            }
             frame_.engine_indices.push_back(slot.index);
         }
     }
@@ -1593,13 +1743,17 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
     const std::uint64_t consumed_before = frame_.engine_invalidations_consumed;
     for (const std::uint32_t index : frame_.engine_indices) {
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(index);
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
         Access::segment(surface_).reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
         // Held for the routines, as in the describe engine (audit M2).
         const Control::Ptr held = control.weak_from_this().lock();
-        if (held == nullptr) continue;
+        if (held == nullptr) {
+            continue;
+        }
         static_cast<void>(describe_control(*held, slot, false));
     }
     frame_.engine_chunks_rebuilt = rebuilt_before;
@@ -1609,16 +1763,22 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
 }
 
 void detail::FrameSequence::present_backplane_readers() {
-    if (Access::backplane_readers_owed(surface_).empty()) return;
+    if (Access::backplane_readers_owed(surface_).empty()) {
+        return;
+    }
     std::vector<std::size_t> owed{};
     owed.swap(Access::backplane_readers_owed(surface_));
     EngineDamage damaged{};
     for (const std::size_t slot : owed) {
         const EnginePartRecord* const record = Access::engine_parts(surface_).record_in_slot(slot);
-        if (record == nullptr || !(*record).reads_backplane) continue;
+        if (record == nullptr || !(*record).reads_backplane) {
+            continue;
+        }
         static_cast<void>(Access::damage_engine_part(surface_, *record, damaged));
     }
-    if (damaged.parts > 0U) Access::metrics(surface_).record_engine_input_damage(damaged.parts, damaged.area);
+    if (damaged.parts > 0U) {
+        Access::metrics(surface_).record_engine_input_damage(damaged.parts, damaged.area);
+    }
 }
 
 void detail::FrameSequence::refresh_frame_plan() {
@@ -1627,7 +1787,9 @@ void detail::FrameSequence::refresh_frame_plan() {
         frame_.frame_plan.reset(made.release());
     }
     detail::FramePlan& plan = *frame_.frame_plan;
-    if (plan.scale != Access::scale(surface_)) plan.whole = true;
+    if (plan.scale != Access::scale(surface_)) {
+        plan.whole = true;
+    }
     if (plan.whole) {
         for (std::size_t list = 0U; list < paint_plane_count; ++list) {
             Access::plan_pictures_of(surface_, list, 0U, frame_.draw_order[list].size(), plan.pictures);

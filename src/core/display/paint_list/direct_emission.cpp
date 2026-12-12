@@ -25,15 +25,21 @@ PaintPlacement picture_placement(const double recording_scale, const Point origi
 }
 
 std::optional<Rect> paint_list_logical_extent(const PaintList& list, const double recording_scale) noexcept {
-    if (list.empty() || !std::isfinite(recording_scale) || !(recording_scale > 0.0)) return std::nullopt;
+    if (list.empty() || !std::isfinite(recording_scale) || !(recording_scale > 0.0)) {
+        return std::nullopt;
+    }
     Rect reached{};
     bool any = false;
     for (const PaintItem& item : list.items()) {
-        if (item.box.empty()) continue;
+        if (item.box.empty()) {
+            continue;
+        }
         reached = any ? Rect::united(reached, item.box) : item.box;
         any = true;
     }
-    if (!any) return Rect{};
+    if (!any) {
+        return Rect{};
+    }
     const double inverse = 1.0 / recording_scale;
     const Rect logical{reached.x * inverse, reached.y * inverse, reached.width * inverse, reached.height * inverse};
     return logical;
@@ -54,7 +60,9 @@ GroupPayload paint_group_payload(const PaintGroup& group) {
 }
 
 Rect shadow_item_bounds(const ShadowPayload& shadow) noexcept {
-    if (shadow.inset) return shadow.rect;
+    if (shadow.inset) {
+        return shadow.rect;
+    }
     const double reach = std::max(0.0, shadow.spread) + 1.5 * std::max(0.0, shadow.blur);
     const Rect bounds{shadow.rect.x + shadow.offset.x - reach, shadow.rect.y + shadow.offset.y - reach,
                       shadow.rect.width + 2.0 * reach, shadow.rect.height + 2.0 * reach};
@@ -75,7 +83,9 @@ namespace {
 bool emit_raster(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
                  const std::shared_ptr<const PartRaster>& raster, const Rect destination, const double opacity,
                  const bool in_place) {
-    if (!raster) return false;
+    if (!raster) {
+        return false;
+    }
     PixelsPayload pixels{};
     pixels.source = source;
     pixels.destination = destination;
@@ -93,7 +103,9 @@ bool emit_raster(PaintListWriter& writer, const PaintPlacement& placement, const
 
 bool emit_part_raster(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
                       const std::shared_ptr<const PartRaster>& raster, const Point origin, const double opacity) {
-    if (!raster) return false;
+    if (!raster) {
+        return false;
+    }
     const Size size = part_raster_logical_size(*raster);
     const Rect destination{origin.x, origin.y, size.width, size.height};
     const bool emitted = emit_raster(writer, placement, source, raster, destination, opacity, true);
@@ -110,7 +122,9 @@ bool emit_part_raster_scaled(PaintListWriter& writer, const PaintPlacement& plac
 bool emit_baked_material(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
                          const std::shared_ptr<const SurfaceMaterial>& material,
                          const std::shared_ptr<const PartRaster>& raster, const Rect bounds, const double outset) {
-    if (!raster || !std::isfinite(outset)) return false;
+    if (!raster || !std::isfinite(outset)) {
+        return false;
+    }
     const Size size = part_raster_logical_size(*raster);
     PixelsPayload pixels{};
     pixels.source = source;

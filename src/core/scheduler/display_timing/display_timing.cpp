@@ -36,14 +36,18 @@ bool DisplayTiming::paced() const noexcept {
 }
 
 double DisplayTiming::refresh_hertz() const noexcept {
-    if (!paced() || refresh_period <= FrameInterval::zero()) return 0.0;
+    if (!paced() || refresh_period <= FrameInterval::zero()) {
+        return 0.0;
+    }
     const double seconds = std::chrono::duration<double>(refresh_period).count();
     const double result = 1.0 / seconds;
     return result;
 }
 
 bool DisplayTiming::valid() const noexcept {
-    if (!paced()) return true;
+    if (!paced()) {
+        return true;
+    }
     const bool result = refresh_period >= minimum_refresh_period && refresh_period <= maximum_refresh_period;
     return result;
 }
@@ -56,13 +60,17 @@ FrameTime next_on_grid(FrameTime phase, FrameInterval period, FrameTime after) n
     FrameInterval::rep steps = offset / period;
     const bool before_phase = offset < FrameInterval::zero();
     const bool between_points = offset % period != FrameInterval::zero();
-    if (before_phase && between_points) steps = steps - 1;
+    if (before_phase && between_points) {
+        steps = steps - 1;
+    }
     const FrameTime result = phase + period * (steps + 1);
     return result;
 }
 
 FrameTime next_presentation(const DisplayTiming& timing, FrameTime now) noexcept {
-    if (!timing.paced() || timing.refresh_period <= FrameInterval::zero()) return now;
+    if (!timing.paced() || timing.refresh_period <= FrameInterval::zero()) {
+        return now;
+    }
     const FrameTime result = next_on_grid(timing.presentation_phase, timing.refresh_period, now);
     return result;
 }
@@ -107,7 +115,9 @@ stxlib::Optional<DisplayTiming> RefreshCounterTiming::take(FrameTime shown, std:
     const std::uint64_t span = count - anchor_.count;
     const FrameInterval elapsed = shown - anchor_.shown;
     const FrameInterval period = elapsed / static_cast<FrameInterval::rep>(span);
-    if (next_anchor_.count == anchor_.count && span >= next_anchor_span) next_anchor_ = stamp;
+    if (next_anchor_.count == anchor_.count && span >= next_anchor_span) {
+        next_anchor_ = stamp;
+    }
     if (span >= anchor_span_limit) {
         anchor_ = next_anchor_;
         next_anchor_ = stamp;
@@ -153,10 +163,14 @@ stxlib::Optional<DisplayTiming> DisplayTimingEstimator::take(FrameTime completed
     }
     FrameInterval interval = completed - last_;
     // Two stamps for one refresh: the earlier one stays the interval's start.
-    if (interval < minimum_refresh_period) return result;
+    if (interval < minimum_refresh_period) {
+        return result;
+    }
     last_ = completed;
     // The window rested: this completion starts the next interval.
-    if (interval > maximum_refresh_period) return result;
+    if (interval > maximum_refresh_period) {
+        return result;
+    }
     if (count_ >= judged_after) {
         const FrameInterval period = median();
         // Longer than 1.75 periods: whole refreshes the window drew nothing
@@ -164,14 +178,20 @@ stxlib::Optional<DisplayTiming> DisplayTimingEstimator::take(FrameTime completed
         if (interval * 4 > period * 7) {
             const FrameInterval::rep refreshes = (interval + period / 2) / period;
             const FrameInterval each = interval / refreshes;
-            if (!within_a_tenth(each, period)) return result;
+            if (!within_a_tenth(each, period)) {
+                return result;
+            }
             interval = each;
         }
     }
     intervals_[next_] = interval;
     next_ = (next_ + 1U) % interval_capacity;
-    if (count_ < interval_capacity) count_ = count_ + 1U;
-    if (count_ < agreeing_intervals) return result;
+    if (count_ < interval_capacity) {
+        count_ = count_ + 1U;
+    }
+    if (count_ < agreeing_intervals) {
+        return result;
+    }
     const FrameInterval period = median();
     std::size_t agreeing = 0U;
     for (std::size_t index = 0U; index < count_; ++index) {

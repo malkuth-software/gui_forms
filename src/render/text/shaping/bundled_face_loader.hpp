@@ -35,7 +35,9 @@ struct BundledFaceLoader final {
 // face to load at registration: a primary, a required face, or one without a current table.
 [[nodiscard]] inline std::optional<std::span<const gui_forms::detail::CodepointRange>> lazy_bundled_coverage(
     const gui_forms::detail::BundledFaceUse& use) noexcept {
-    if (use.role || use.required) return std::nullopt;
+    if (use.role || use.required) {
+        return std::nullopt;
+    }
     const std::optional<std::span<const gui_forms::detail::CodepointRange>> coverage =
         gui_forms::detail::bundled_face_coverage(use.file_name);
     return coverage;

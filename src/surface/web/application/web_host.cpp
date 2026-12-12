@@ -53,7 +53,9 @@ std::filesystem::path web_fonts_directory() {
         override_path != nullptr && override_path[0] != '\0' ? std::filesystem::path(override_path)
                                                              : std::filesystem::path("/gui_forms/fonts");
 #endif
-    if (!platform::names_directory(directory)) directory.clear();
+    if (!platform::names_directory(directory)) {
+        directory.clear();
+    }
     return directory;
 }
 
@@ -85,13 +87,19 @@ surface_detail::SurfaceHostStart WebSurfaceHost::start() {
 
 surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width, std::uint32_t height) {
     surface_detail::SurfaceView view{};
-    if (width == 0U || height == 0U || width > 32768U || height > 32768U) return view;
+    if (width == 0U || height == 0U || width > 32768U || height > 32768U) {
+        return view;
+    }
     // The page reads the old buffer until it has presented; the manager
     // acquires only after that.
-    if (present_record.pending.load(std::memory_order_acquire) != 0U) return view;
+    if (present_record.pending.load(std::memory_order_acquire) != 0U) {
+        return view;
+    }
     // Counted in 64 bits: 32768 x 32768 x 4 is 4 GiB, past a 32-bit size_t.
     const std::uint64_t wanted = static_cast<std::uint64_t>(width) * height * 4U;
-    if (wanted > static_cast<std::uint64_t>(SIZE_MAX)) return view;
+    if (wanted > static_cast<std::uint64_t>(SIZE_MAX)) {
+        return view;
+    }
     const std::size_t bytes = static_cast<std::size_t>(wanted);
     surface_.assign(bytes, 0U);
     width_ = width;
@@ -104,8 +112,9 @@ surface_detail::SurfaceView WebSurfaceHost::acquire_surface(std::uint32_t width,
 }
 
 surface_detail::SurfacePresentResult WebSurfaceHost::present(std::span<const surface_detail::SurfaceDeviceRect> damage) {
-    if (surface_.empty() || present_record.pending.load(std::memory_order_acquire) != 0U)
+    if (surface_.empty() || present_record.pending.load(std::memory_order_acquire) != 0U) {
         return surface_detail::SurfacePresentResult::failed;
+    }
     present_record.width = width_;
     present_record.height = height_;
     present_record.pixels = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface_.data()));
@@ -141,7 +150,9 @@ void WebSurfaceHost::toggle_full_screen() { gf_web_js_full_screen(); }
 HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request, std::uint64_t ticket) {
     // The page carries the ticket as a JavaScript number, exact below 2^53.
     constexpr std::uint64_t largest_exact_ticket = std::uint64_t{1} << 53U;
-    if (ticket > largest_exact_ticket) return {HostServiceError::backend_failure};
+    if (ticket > largest_exact_ticket) {
+        return {HostServiceError::backend_failure};
+    }
     const double number = static_cast<double>(ticket);
     if (const HostOpenFileDialogRequest* open = std::get_if<HostOpenFileDialogRequest>(&request.payload)) {
         const std::string accept = web_accept_list((*open).filters);
@@ -151,7 +162,9 @@ HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request,
     if (const HostSaveFileDialogRequest* save = std::get_if<HostSaveFileDialogRequest>(&request.payload)) {
         const std::string name = web_save_name(*save);
         const std::filesystem::path directory = std::filesystem::path("/web/save") / std::to_string(ticket);
-        if (!platform::create_directories(directory)) return {HostServiceError::backend_failure};
+        if (!platform::create_directories(directory)) {
+            return {HostServiceError::backend_failure};
+        }
         const std::string path = (directory / name).string();
         const std::string accept = web_accept_list((*save).filters);
         gf_web_js_save_file(number, path.c_str(), name.c_str(), accept.c_str());
@@ -191,7 +204,9 @@ std::vector<std::string> answer_lines(std::string_view answer) {
     while (start <= answer.size()) {
         const std::size_t end = std::min(answer.find('\n', start), answer.size());
         lines.emplace_back(answer.substr(start, end - start));
-        if (end == answer.size()) break;
+        if (end == answer.size()) {
+            break;
+        }
         start = end + 1U;
     }
     return lines;
@@ -203,7 +218,9 @@ std::vector<std::string> answer_languages(std::string_view line) {
     std::size_t start = 0U;
     while (start < line.size()) {
         const std::size_t end = std::min(line.find(',', start), line.size());
-        if (end > start) languages.emplace_back(line.substr(start, end - start));
+        if (end > start) {
+            languages.emplace_back(line.substr(start, end - start));
+        }
         start = end + 1U;
     }
     return languages;
@@ -220,25 +237,35 @@ std::optional<HostLocale> read_web_locale() {
 #if defined(__EMSCRIPTEN__)
     std::array<char, 4096> buffer{};
     const int written = gf_web_js_locale(buffer.data(), static_cast<int>(buffer.size()));
-    if (written <= 0 || static_cast<std::size_t>(written) >= buffer.size()) return std::nullopt;
+    if (written <= 0 || static_cast<std::size_t>(written) >= buffer.size()) {
+        return std::nullopt;
+    }
     const std::vector<std::string> lines =
         answer_lines(std::string_view(buffer.data(), static_cast<std::size_t>(written)));
-    if (lines.empty()) return std::nullopt;
+    if (lines.empty()) {
+        return std::nullopt;
+    }
     HostLocale record = portable_host_locale();
     const std::vector<std::string> languages = answer_languages(lines[0]);
-    if (languages.empty()) return std::nullopt;
+    if (languages.empty()) {
+        return std::nullopt;
+    }
     record.name = languages[0];
     if (lines.size() > 2U && !lines[1].empty() && lines[1] != lines[2]) {
         record.decimal_separator = lines[1];
         record.group_separator = lines[2];
     }
-    if (lines.size() > 3U) record.region = language_tag_region("und-" + lines[3]);
+    if (lines.size() > 3U) {
+        record.region = language_tag_region("und-" + lines[3]);
+    }
     if (lines.size() > 4U && lines[4].size() == 1U && lines[4][0] >= '1' && lines[4][0] <= '7') {
         // Intl counts Monday as 1 and Sunday as 7; HostWeekday counts Sunday as 0.
         record.first_day_of_week = static_cast<HostWeekday>((lines[4][0] - '0') % 7);
     }
     set_host_languages(record, languages);
-    if (!valid_host_locale(record)) return std::nullopt;
+    if (!valid_host_locale(record)) {
+        return std::nullopt;
+    }
     return record;
 #else
     return std::nullopt;
@@ -285,7 +312,9 @@ HostCapabilities web_capabilities() {
 
 int run_web_application(std::vector<WebApplicationWindow> windows, WebApplicationOptions application) {
 #if defined(__EMSCRIPTEN__)
-    if (emscripten_is_main_browser_thread()) return 3;
+    if (emscripten_is_main_browser_thread()) {
+        return 3;
+    }
 #endif
     web_detail::WebSurfaceHost host;
     const int code = surface_detail::run_surface_application(host, std::move(windows), std::move(application));

@@ -73,10 +73,14 @@ XmlElement convert(const Document& document) {
         Optional<NodeRef> child = document.first_child(step.source);
         while (child.present()) {
             const NodeRef node = *child.value();
-            if (document.is_element(node)) sources.push_back(node);
+            if (document.is_element(node)) {
+                sources.push_back(node);
+            }
             child = document.next_sibling(node);
         }
-        if (sources.empty()) continue;
+        if (sources.empty()) {
+            continue;
+        }
         std::vector<XmlElement>& children = (*step.destination).children;
         children.reserve(sources.size());
         for (const NodeRef source : sources) {
@@ -98,7 +102,9 @@ void copy_locations(const Document& document, detail::XmlLocations& locations) {
     locations.elements.reserve(document.element_count());
     for (std::size_t index = 0; index < document.node_count(); ++index) {
         const NodeRef node{static_cast<stxlib::u32>(index)};
-        if (!document.is_element(node)) continue;
+        if (!document.is_element(node)) {
+            continue;
+        }
         const stxlib::xml::ElementLocation where = document.location(node);
         detail::XmlElementLocation record{};
         record.start_offset = where.start_offset;
@@ -123,7 +129,9 @@ void copy_locations(const Document& document, detail::XmlLocations& locations) {
 // One strict read; `locations`, when given, is filled on success and left
 // empty on failure.
 XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits, detail::XmlLocations* locations) {
-    if (locations != nullptr) (*locations).elements.clear();
+    if (locations != nullptr) {
+        (*locations).elements.clear();
+    }
     const stxlib::xml::ReadResult read =
         stxlib::xml::read(detail::library_bytes(utf8), detail::library_xml_limits(limits), stxlib::xml::ReadMode::strict);
     XmlReadResult result{};
@@ -138,7 +146,9 @@ XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits, deta
     }
     const Document& document = *read.document();
     result.root = convert(document);
-    if (locations != nullptr) copy_locations(document, *locations);
+    if (locations != nullptr) {
+        copy_locations(document, *locations);
+    }
     return result;
 }
 

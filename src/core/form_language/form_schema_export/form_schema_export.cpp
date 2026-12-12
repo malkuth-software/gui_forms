@@ -64,14 +64,22 @@ std::string_view value_kind_name(const BindingValueKind kind) {
 }
 
 std::string_view type_kind(const FormSchemaType& type) {
-    if (type.name == form_root_type_name) return "form";
-    if (type.composite != nullptr) return "composite";
-    if (type.holds_children) return "control";
+    if (type.name == form_root_type_name) {
+        return "form";
+    }
+    if (type.composite != nullptr) {
+        return "composite";
+    }
+    if (type.holds_children) {
+        return "control";
+    }
     return "component";
 }
 
 std::string_view children_word(const FormSchemaType& type) {
-    if (!type.holds_children || type.name == form_root_type_name) return "none";
+    if (!type.holds_children || type.name == form_root_type_name) {
+        return "none";
+    }
     switch (type.child_placement) {
     case FormChildPlacement::self: return "self";
     case FormChildPlacement::slot: return "slot";
@@ -84,7 +92,9 @@ std::string_view children_word(const FormSchemaType& type) {
 std::string element_name(const std::string_view registered) {
     std::string made(registered);
     for (char& character : made) {
-        if (character == '_') character = '-';
+        if (character == '_') {
+            character = '-';
+        }
     }
     return made;
 }
@@ -108,7 +118,9 @@ void append_properties(std::string& out, const std::span<const PropertyDescripto
         if (property.enumeration != nullptr) {
             const std::vector<PropertyEnumChoice>& choices = (*property.enumeration).choices;
             for (std::size_t choice = 0U; choice < choices.size(); ++choice) {
-                if (choice > 0U) out += ", ";
+                if (choice > 0U) {
+                    out += ", ";
+                }
                 append_string(out, choices[choice].name);
             }
         }
@@ -170,7 +182,9 @@ void append_style_properties(std::string& out, const std::span<const StyleProper
         case StylePropertyKind::choice:
             out += ", \"choices\": [";
             for (std::size_t choice = 0U; choice < property.choices.size(); ++choice) {
-                if (choice > 0U) out += ", ";
+                if (choice > 0U) {
+                    out += ", ";
+                }
                 append_string(out, property.choices[choice]);
             }
             out += "], \"initial\": ";
@@ -208,7 +222,9 @@ void append_composite(std::string& out, const CompositeDefinition& definition) {
     out += ", \"events\": [";
     for (std::size_t index = 0U; index < definition.events.size(); ++index) {
         const control_language::CompositeEventDefinition& event = definition.events[index];
-        if (index > 0U) out += ", ";
+        if (index > 0U) {
+            out += ", ";
+        }
         out += "{\"name\": ";
         append_string(out, event.name);
         out += ", \"payload\": ";
@@ -221,7 +237,9 @@ void append_composite(std::string& out, const CompositeDefinition& definition) {
     }
     out += "], \"commands\": [";
     for (std::size_t index = 0U; index < definition.commands.size(); ++index) {
-        if (index > 0U) out += ", ";
+        if (index > 0U) {
+            out += ", ";
+        }
         append_string(out, definition.commands[index].name);
     }
     out += "]}";
@@ -246,7 +264,9 @@ void append_type(std::string& out, const FormSchemaType& type) {
     append_properties(out, type.child_properties);
     out += ",\n      \"interactions\": [";
     for (std::size_t index = 0U; index < type.interactions.size(); ++index) {
-        if (index > 0U) out += ", ";
+        if (index > 0U) {
+            out += ", ";
+        }
         append_string(out, type.interactions[index]);
     }
     out += ']';

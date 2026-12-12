@@ -35,7 +35,9 @@ double symlog_untransform(double transformed, double width) noexcept {
 } // namespace
 
 double engine_log10(double value) noexcept {
-    if (!(value > 0.0)) return not_a_number;
+    if (!(value > 0.0)) {
+        return not_a_number;
+    }
     const double result = stxlib::math::log10(value);
     // An exact power of ten gives its exact exponent, so decade ticks land
     // on integers: the nearest integer is taken when 10 to it is exactly
@@ -48,7 +50,9 @@ double engine_log10(double value) noexcept {
 }
 
 double engine_exp10(double exponent) noexcept {
-    if (std::isnan(exponent)) return not_a_number;
+    if (std::isnan(exponent)) {
+        return not_a_number;
+    }
     const double rounded = std::nearbyint(exponent);
     if (rounded == exponent && std::fabs(exponent) <= 22.0) {
         const std::size_t index = static_cast<std::size_t>(std::fabs(exponent));
@@ -61,8 +65,12 @@ double engine_exp10(double exponent) noexcept {
 }
 
 ScaleCheck check_scale(const Scale& scale) noexcept {
-    if (!scale.domain.valid()) return ScaleCheck::domain_invalid;
-    if (scale.kind == ScaleKind::log10 && !(scale.domain.minimum > 0.0)) return ScaleCheck::domain_not_positive;
+    if (!scale.domain.valid()) {
+        return ScaleCheck::domain_invalid;
+    }
+    if (scale.kind == ScaleKind::log10 && !(scale.domain.minimum > 0.0)) {
+        return ScaleCheck::domain_not_positive;
+    }
     if (!std::isfinite(scale.device_start) || !std::isfinite(scale.device_end) ||
         scale.device_start == scale.device_end) {
         return ScaleCheck::device_invalid;
@@ -78,7 +86,9 @@ ScaleMapping::ScaleMapping() noexcept = default;
 ScaleMappingResult ScaleMapping::make(const Scale& scale) noexcept {
     ScaleMappingResult result{};
     result.check = check_scale(scale);
-    if (result.check != ScaleCheck::valid) return result;
+    if (result.check != ScaleCheck::valid) {
+        return result;
+    }
     ScaleMapping& mapping = result.mapping;
     mapping.scale_ = scale;
     const double low = mapping.transform(scale.domain.minimum);
@@ -129,7 +139,9 @@ double ScaleMapping::inverse(double device) const noexcept {
 }
 
 std::size_t ScaleMapping::forward_span(std::span<const double> values, std::span<double> out) const noexcept {
-    if (out.size() < values.size()) return 0U;
+    if (out.size() < values.size()) {
+        return 0U;
+    }
     std::size_t culled = 0U;
     // The kind is chosen once, before the loop: linear kinds need no
     // transform call.
@@ -145,14 +157,18 @@ std::size_t ScaleMapping::forward_span(std::span<const double> values, std::span
         for (std::size_t index = 0U; index < values.size(); ++index) {
             const double device = device_start + (values[index] - transformed_minimum) * device_per_unit;
             out[index] = device;
-            if (std::isnan(device)) culled = culled + 1U;
+            if (std::isnan(device)) {
+                culled = culled + 1U;
+            }
         }
         return culled;
     }
     for (std::size_t index = 0U; index < values.size(); ++index) {
         const double device = forward(values[index]);
         out[index] = device;
-        if (std::isnan(device)) culled = culled + 1U;
+        if (std::isnan(device)) {
+            culled = culled + 1U;
+        }
     }
     return culled;
 }

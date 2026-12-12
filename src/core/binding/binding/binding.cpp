@@ -84,7 +84,9 @@ void Binding::TargetValidatingCallback::operator()(
 }
 
 void Binding::start() {
-    if (active_) return;
+    if (active_) {
+        return;
+    }
     const std::shared_ptr<gui_forms::BindingSource> source = source_.lock();
     if ((target_ == nullptr) || !(*target_).is_alive() || !source || !(*source).is_alive()) {
         throw std::logic_error("GUI.Forms cannot start a binding with a retired endpoint");
@@ -132,12 +134,16 @@ bool Binding::validate() {
 
 void Binding::source_changed(const BindingListChange&) {
     if (!active_ || updating_ ||
-        options_.control_update_mode == ControlUpdateMode::never) return;
+        options_.control_update_mode == ControlUpdateMode::never) {
+        return;
+    }
     static_cast<void>(update_control(true));
 }
 
 void Binding::target_changed() {
-    if (!active_) return;
+    if (!active_) {
+        return;
+    }
     if (updating_) {
         ++suppressed_reentrant_updates_;
         return;
@@ -149,7 +155,9 @@ void Binding::target_changed() {
 }
 
 bool Binding::update_control(bool automatic) {
-    if (!active_) return false;
+    if (!active_) {
+        return false;
+    }
     if (updating_) {
         ++suppressed_reentrant_updates_;
         return false;
@@ -160,7 +168,9 @@ bool Binding::update_control(bool automatic) {
     const std::shared_ptr<gui_forms::Binding> self = shared_from_this();
     const std::shared_ptr<gui_forms::BindingSource> source = source_.lock();
     std::optional<PropertyDescriptor> property{};
-    if ((target_ != nullptr) && (*target_).is_alive()) property = (*target_).property_descriptor(property_name_);
+    if ((target_ != nullptr) && (*target_).is_alive()) {
+        property = (*target_).property_descriptor(property_name_);
+    }
     if (!source || !(*source).is_alive() || (target_ == nullptr) || !(*target_).is_alive() ||
         !property || !(*property).bindable || !(*property).writable) {
         ++failed_updates_;
@@ -194,7 +204,9 @@ bool Binding::update_control(bool automatic) {
             // A format handler that throws completes the binding with its
             // error (the catch below): emit_delivering returns it here.
             if (!gui_forms::detail::call_out_delivering(gui_forms::detail::CallOutCaller::of(*this),
-                                                        format_, event)) return false;
+                                                        format_, event)) {
+                return false;
+            }
             proposed = std::move(event.value);
             if (!event.handled && !options_.format_string.empty()) {
                 proposed = detail::format_binding_value(
@@ -235,17 +247,23 @@ bool Binding::update_control(bool automatic) {
 }
 
 bool Binding::update_source(bool automatic) {
-    if (!active_) return false;
+    if (!active_) {
+        return false;
+    }
     if (updating_) {
         ++suppressed_reentrant_updates_;
         return false;
     }
     if (automatic && options_.data_source_update_mode !=
-                         DataSourceUpdateMode::on_property_changed) return false;
+                         DataSourceUpdateMode::on_property_changed) {
+        return false;
+    }
     const std::shared_ptr<gui_forms::Binding> self = shared_from_this();
     const std::shared_ptr<gui_forms::BindingSource> source = source_.lock();
     std::optional<PropertyDescriptor> property{};
-    if ((target_ != nullptr) && (*target_).is_alive()) property = (*target_).property_descriptor(property_name_);
+    if ((target_ != nullptr) && (*target_).is_alive()) {
+        property = (*target_).property_descriptor(property_name_);
+    }
     if (!source || !(*source).is_alive() || (target_ == nullptr) || !(*target_).is_alive() ||
         !property || !(*property).bindable || !(*property).readable) {
         ++failed_updates_;
@@ -257,7 +275,9 @@ bool Binding::update_source(bool automatic) {
     try {
         updating_ = true;
         const std::optional<BindingValue> current = (*target_).property_value(property_name_);
-        if (!current) throw std::logic_error("binding target property is not readable");
+        if (!current) {
+            throw std::logic_error("binding target property is not readable");
+        }
         BindingValue proposed = *current;
         if (!std::holds_alternative<std::monostate>(options_.null_value) &&
             proposed == options_.null_value) {
@@ -271,7 +291,9 @@ bool Binding::update_source(bool automatic) {
             // A parse handler that throws completes the binding with its
             // error (the catch below): emit_delivering returns it here.
             if (!gui_forms::detail::call_out_delivering(gui_forms::detail::CallOutCaller::of(*this),
-                                                        parse_, event)) return false;
+                                                        parse_, event)) {
+                return false;
+            }
             const bool handled = event.handled;
             proposed = std::move(event.value);
             // Text shown under a number format ("1,234.50", "12.5 %") goes
@@ -284,7 +306,9 @@ bool Binding::update_source(bool automatic) {
                 const stxlib::Optional<NumberFormat> format = parse_number_format(options_.format_string);
                 const stxlib::Optional<gui_forms::String> plain =
                     format.present() ? plain_number_text(*shown, (*format.value())) : stxlib::Optional<gui_forms::String>::none();
-                if (plain.present()) proposed = (*plain.value());
+                if (plain.present()) {
+                    proposed = (*plain.value());
+                }
             }
         }
         const std::optional<BindingValue> converted = convert_binding_value(proposed, desired);
@@ -295,7 +319,9 @@ bool Binding::update_source(bool automatic) {
         ++source_writes_;
         ++successful_updates_;
         updating_ = false;
-        if (!(changed || existing == converted)) return false;
+        if (!(changed || existing == converted)) {
+            return false;
+        }
     } catch (const std::exception& error) {
         updating_ = false;
         ++failed_updates_;
@@ -317,16 +343,23 @@ bool Binding::complete(BindingCompleteContext context,
     BindingCompleteEvent completion{this, context, state, std::move(error), false};
     if (options_.formatting_enabled) {
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         binding_complete_, completion)) return false;
+                                         binding_complete_, completion)) {
+            return false;
+        }
         if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock(); source && (*source).is_alive()) {
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             (*source).binding_complete(), completion)) return false;
+                                             (*source).binding_complete(), completion)) {
+                return false;
+            }
         }
     }
     if (!completion.error_text.empty()) {
         if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock()) {
             try { if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                   (*source).data_error(), completion.error_text)) return false; } catch (...) {}
+                                                   (*source).data_error(), completion.error_text)) {
+                    return false;
+                }
+            } catch (...) {}
         }
     }
     return state == BindingCompleteState::success && !completion.cancel;
@@ -350,7 +383,9 @@ void Binding::verify_dispose_thread() {
 
 void Binding::on_dispose() noexcept {
     active_ = false;
-    if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock()) (*source).unregister_binding(this);
+    if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock()) {
+        (*source).unregister_binding(this);
+    }
     source_changed_.disconnect();
     source_disposed_.disconnect();
     target_changed_.disconnect();

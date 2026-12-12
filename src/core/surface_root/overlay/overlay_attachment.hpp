@@ -38,7 +38,9 @@ public:
         // and stops the process (STXC A5, class (b)).
         // The attachment is held by its caller (the window's list or a
         // token) across the revocation: held.
-        if (publish_closed) detail::call_out_held_failing_fast("overlay.revoke", closed_);
+        if (publish_closed) {
+            detail::call_out_held_failing_fast("overlay.revoke", closed_);
+        }
         owner_.reset();
         overlay_.reset();
     }

@@ -209,7 +209,9 @@ private:
     }
 
     void apply_workspace(std::int32_t index) {
-        if (index < 0 || index > 3) return;
+        if (index < 0 || index > 3) {
+            return;
+        }
         const std::string name = index == 3 ? std::string("Custom") : std::string(workspace_names[static_cast<std::size_t>(index)]);
         const DockRestoreResult result = (*workspace_).apply_named_layout(name);
         const bool restored = result.status == DockRestoreStatus::restored;
@@ -267,7 +269,9 @@ private:
 
     void on_theme_preview(const GalleryPreview& preview) {
         const ThemeEntry* const entry = find_theme(preview.item_id);
-        if (entry == nullptr) return;
+        if (entry == nullptr) {
+            return;
+        }
         (*theme_sample_).set_theme_override(familiar_theme((*entry).theme));
         report("Previewing " + std::string((*entry).name));
     }
@@ -326,10 +330,14 @@ private:
         // A transcript line stays far below a multiline box's 4096-byte line
         // limit; a long message is cut, and a cut code point dropped whole.
         std::string message = (*chat_prompt_).text.read();
-        if (message.empty() || streaming_) return;
+        if (message.empty() || streaming_) {
+            return;
+        }
         if (message.size() > 1000U) {
             message.resize(1000U);
-            while (!message.empty() && static_cast<unsigned char>(message.back()) >= 0x80U) message.pop_back();
+            while (!message.empty() && static_cast<unsigned char>(message.back()) >= 0x80U) {
+                message.pop_back();
+            }
         }
         (*chat_prompt_).text = std::string();
         append_line("You: " + message);
@@ -361,7 +369,9 @@ private:
     // One more word of the reply.
     void on_chat_tick() {
         std::size_t next = pending_reply_.find(' ', reply_shown_ + 1U);
-        if (next == std::string::npos) next = pending_reply_.size();
+        if (next == std::string::npos) {
+            next = pending_reply_.size();
+        }
         const std::string word = pending_reply_.substr(reply_shown_, next - reply_shown_);
         reply_shown_ = next;
         (*chat_transcript_).text = (*chat_transcript_).text.read() + word;
@@ -384,7 +394,9 @@ private:
         text += line;
         while (text.size() > transcript_limit) {
             const std::size_t cut = text.find('\n');
-            if (cut == std::string::npos) break;
+            if (cut == std::string::npos) {
+                break;
+            }
             text.erase(0, cut + 1U);
         }
         (*chat_transcript_).text = std::move(text);

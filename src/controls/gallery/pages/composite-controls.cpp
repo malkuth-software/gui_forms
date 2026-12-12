@@ -43,7 +43,9 @@ namespace {
 // "on" or "off" for one pill's registered checked property.
 std::string_view checked_word(const composites::TogglePill& pill) {
     const bool checked = pill.read_checked();
-    if (checked) return "on";
+    if (checked) {
+        return "on";
+    }
     return "off";
 }
 
@@ -89,12 +91,16 @@ void CompositeControlsPage::on_pill_raised(const CompositeEvent& event) {
     const bool* const checked = std::get_if<bool>(&event.payload);
     std::string last = "Last event: ";
     last += event.name;
-    if (checked != nullptr) last += *checked ? " (true)" : " (false)";
+    if (checked != nullptr) {
+        last += *checked ? " (true)" : " (false)";
+    }
     (*document_.gallery_composites_pills_last).text = last;
 }
 
 void CompositeControlsPage::on_card_raised(const CompositeEvent& event) {
-    if (event.name != "action-invoked") return;
+    if (event.name != "action-invoked") {
+        return;
+    }
     ++invocations_;
     std::string shown = "Manage invoked ";
     shown += std::to_string(invocations_);

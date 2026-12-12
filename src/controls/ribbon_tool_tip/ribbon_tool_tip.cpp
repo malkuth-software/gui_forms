@@ -59,7 +59,9 @@ struct RibbonToolTip::TargetPointerObserver final {
 
     void operator()(const PointerEvent& event) const {
         const std::shared_ptr<Control> retained = target.lock();
-        if (retained) (*provider).target_pointer(retained, event);
+        if (retained) {
+            (*provider).target_pointer(retained, event);
+        }
     }
 };
 
@@ -69,7 +71,9 @@ struct RibbonToolTip::TargetFocusObserver final {
 
     void operator()(bool focused) const {
         const std::shared_ptr<Control> retained = target.lock();
-        if (retained) (*provider).target_focus(retained, focused);
+        if (retained) {
+            (*provider).target_focus(retained, focused);
+        }
     }
 };
 
@@ -79,7 +83,9 @@ struct RibbonToolTip::StripFocusObserver final {
 
     void operator()(const ToolStripItemFocus& focus) const {
         const std::shared_ptr<Control> retained = target.lock();
-        if (retained) (*provider).strip_focus(retained, focus.item_id);
+        if (retained) {
+            (*provider).strip_focus(retained, focus.item_id);
+        }
     }
 };
 
@@ -89,7 +95,9 @@ struct RibbonToolTip::OverlayRevocationObserver final {
 
     void operator()() const {
         const std::shared_ptr<detail::WindowLifetime> lifetime = window_lifetime.lock();
-        if (lifetime && (*lifetime).window != nullptr) (*provider).overlay_revoked();
+        if (lifetime && (*lifetime).window != nullptr) {
+            (*provider).overlay_revoked();
+        }
     }
 };
 
@@ -142,9 +150,13 @@ Window* RibbonToolTip::bound_window() const noexcept {
 }
 
 void RibbonToolTip::require_access(std::string_view operation) const {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot use a disposed RibbonToolTip");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot use a disposed RibbonToolTip");
+    }
     Window* owner = bound_window();
-    if (owner == nullptr) throw std::logic_error("GUI.Forms cannot use a RibbonToolTip after Window shutdown");
+    if (owner == nullptr) {
+        throw std::logic_error("GUI.Forms cannot use a RibbonToolTip after Window shutdown");
+    }
     (*owner).verify_access(operation);
 }
 
@@ -161,7 +173,9 @@ const RibbonToolTip::Entry* RibbonToolTip::find_entry(const Control& target) con
 }
 
 RibbonToolTip::Entry& RibbonToolTip::require_entry(const std::shared_ptr<Control>& target) {
-    if (Entry* existing = find_entry(*target)) return *existing;
+    if (Entry* existing = find_entry(*target)) {
+        return *existing;
+    }
     std::unique_ptr<Entry> entry = std::make_unique<Entry>();
     (*entry).target = target;
     const std::weak_ptr<Control> weak_target = target;
@@ -190,9 +204,13 @@ void RibbonToolTip::set_tool_tip(const std::shared_ptr<Control>& target, RibbonT
             "GUI.Forms RibbonToolTip content needs valid UTF-8 and a title, a command or a plain tooltip");
     }
     Entry& entry = require_entry(target);
-    if (!entry.control_content.has_value()) set_cover(*target, {}, true);
+    if (!entry.control_content.has_value()) {
+        set_cover(*target, {}, true);
+    }
     entry.control_content = std::move(content);
-    if (visible_target_.lock() == target && visible_item_.empty()) show_now(target, {}, keyboard_initiated_);
+    if (visible_target_.lock() == target && visible_item_.empty()) {
+        show_now(target, {}, keyboard_initiated_);
+    }
 }
 
 void RibbonToolTip::set_item_tool_tip(const std::shared_ptr<ToolStrip>& strip, std::string_view item_id,
@@ -203,12 +221,16 @@ void RibbonToolTip::set_item_tool_tip(const std::shared_ptr<ToolStrip>& strip, s
         (*owner).find((*strip).stable_id().value()).get() != strip.get()) {
         throw std::invalid_argument("GUI.Forms RibbonToolTip target must be a live attached control in its Window");
     }
-    if (!valid_content(content)) throw std::invalid_argument("GUI.Forms RibbonToolTip content must be valid UTF-8");
+    if (!valid_content(content)) {
+        throw std::invalid_argument("GUI.Forms RibbonToolTip content must be valid UTF-8");
+    }
     // An item's own command, text or plain tooltip can supply the title.
     bool known = false;
     bool titled = !content.title.empty() || content.command;
     for (const ToolStripItemSpec& item : (*strip).items()) {
-        if (item.stable_id != item_id) continue;
+        if (item.stable_id != item_id) {
+            continue;
+        }
         known = true;
         if (item.command || !item.text.empty() || !item.tool_tip_text.empty()) titled = true;
     }
@@ -216,7 +238,9 @@ void RibbonToolTip::set_item_tool_tip(const std::shared_ptr<ToolStrip>& strip, s
     if (!titled) throw std::invalid_argument("GUI.Forms RibbonToolTip content needs a title or command");
     Entry& entry = require_entry(strip);
     for (ItemMapping& mapping : entry.items) {
-        if (mapping.item_id != item_id) continue;
+        if (mapping.item_id != item_id) {
+            continue;
+        }
         mapping.content = std::move(content);
         // show_now copies the identity; the mapping may go during it.
         if (visible_target_.lock() == strip && visible_item_ == item_id) {
@@ -231,17 +255,23 @@ void RibbonToolTip::set_item_tool_tip(const std::shared_ptr<ToolStrip>& strip, s
 
 void RibbonToolTip::set_cover(const Control& target, std::string_view item_id, bool covered) {
     Window* const owner = bound_window();
-    if (owner != nullptr) detail::SurfaceRequestAccess::cover_tool_tip(*owner, target.runtime_id(), item_id, covered);
+    if (owner != nullptr) {
+        detail::SurfaceRequestAccess::cover_tool_tip(*owner, target.runtime_id(), item_id, covered);
+    }
 }
 
 void RibbonToolTip::uncover_all() noexcept {
     Window* owner = bound_window();
-    if (owner == nullptr) return;
+    if (owner == nullptr) {
+        return;
+    }
     for (const std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped : entries_) {
         const Entry& entry = *mapped.second;
         const RuntimeId target{mapped.first};
         try {
-            if (entry.control_content.has_value()) detail::SurfaceRequestAccess::cover_tool_tip(*owner, target, {}, false);
+            if (entry.control_content.has_value()) {
+                detail::SurfaceRequestAccess::cover_tool_tip(*owner, target, {}, false);
+            }
             for (const ItemMapping& mapping : entry.items) {
                 detail::SurfaceRequestAccess::cover_tool_tip(*owner, target, mapping.item_id, false);
             }
@@ -253,9 +283,13 @@ void RibbonToolTip::uncover_all() noexcept {
 }
 
 const RibbonToolTipContent* RibbonToolTip::find_content(const Entry& entry, std::string_view item_id) const {
-    if (item_id.empty()) return entry.control_content.has_value() ? &*entry.control_content : nullptr;
+    if (item_id.empty()) {
+        return entry.control_content.has_value() ? &*entry.control_content : nullptr;
+    }
     for (const ItemMapping& mapping : entry.items) {
-        if (mapping.item_id == item_id) return &mapping.content;
+        if (mapping.item_id == item_id) {
+            return &mapping.content;
+        }
     }
     return nullptr;
 }
@@ -271,7 +305,9 @@ bool RibbonToolTip::remove_tool_tip(const Control& target, std::string_view requ
     // A copy: the caller's view may point into a mapping or visible_item_.
     const std::string item_id(requested_item);
     Entry* entry = find_entry(target);
-    if ((entry == nullptr) || (find_content(*entry, item_id) == nullptr)) return false;
+    if ((entry == nullptr) || (find_content(*entry, item_id) == nullptr)) {
+        return false;
+    }
     const bool affects_pending = pending_target_.lock().get() == &target && pending_item_ == item_id;
     const bool affects_visible = visible_target_.lock().get() == &target && visible_item_ == item_id;
     if (affects_pending || affects_visible) {
@@ -279,17 +315,23 @@ bool RibbonToolTip::remove_tool_tip(const Control& target, std::string_view requ
         // hide raises visibility_changed, whose handlers may remove or
         // clear mappings: the entry is looked up again (A-gf-controls-12-F5).
         entry = find_entry(target);
-        if ((entry == nullptr) || (find_content(*entry, item_id) == nullptr)) return true;
+        if ((entry == nullptr) || (find_content(*entry, item_id) == nullptr)) {
+            return true;
+        }
     }
     set_cover(target, item_id, false);
     if (item_id.empty()) {
         (*entry).control_content.reset();
     } else {
         std::vector<ItemMapping>::iterator found = (*entry).items.begin();
-        while (found != (*entry).items.end() && (*found).item_id != item_id) ++found;
+        while (found != (*entry).items.end() && (*found).item_id != item_id) {
+            ++found;
+        }
         (*entry).items.erase(found);
     }
-    if (!(*entry).control_content.has_value() && (*entry).items.empty()) entries_.erase(target.runtime_id().value);
+    if (!(*entry).control_content.has_value() && (*entry).items.empty()) {
+        entries_.erase(target.runtime_id().value);
+    }
     return true;
 }
 
@@ -306,15 +348,25 @@ RibbonToolTipContent RibbonToolTip::resolve(const Control& target, std::string_v
                                             const RibbonToolTipContent& authored) const {
     RibbonToolTipContent result = authored;
     // Without a title of its own, the thing's plain tooltip names it.
-    if (result.title.empty()) result.title = plain_tool_tip(target, item_id);
+    if (result.title.empty()) {
+        result.title = plain_tool_tip(target, item_id);
+    }
     bool enabled = target.effectively_enabled();
     const ToolStrip* strip = dynamic_cast<const ToolStrip*>(&target);
     if ((strip != nullptr) && !item_id.empty()) {
         for (const ToolStripItemSpec& item : (*strip).items()) {
-            if (item.stable_id != item_id) continue;
-            if (!result.command) result.command = item.command;
-            if (!item.command && !item.enabled) enabled = false;
-            if (result.title.empty()) result.title = item.text;
+            if (item.stable_id != item_id) {
+                continue;
+            }
+            if (!result.command) {
+                result.command = item.command;
+            }
+            if (!item.command && !item.enabled) {
+                enabled = false;
+            }
+            if (result.title.empty()) {
+                result.title = item.text;
+            }
         }
     }
     if (result.command) {
@@ -330,22 +382,30 @@ RibbonToolTipContent RibbonToolTip::resolve(const Control& target, std::string_v
 }
 
 std::string RibbonToolTip::plain_tool_tip(const Control& target, std::string_view item_id) const {
-    if (item_id.empty()) return target.tool_tip_text.read();
+    if (item_id.empty()) {
+        return target.tool_tip_text.read();
+    }
     const std::vector<SemanticNode> nodes = target.semantic_virtual_children();
     for (const SemanticNode& node : nodes) {
-        if (node.stable_id == item_id) return node.tool_tip;
+        if (node.stable_id == item_id) {
+            return node.tool_tip;
+        }
     }
     return {};
 }
 
 Rect RibbonToolTip::anchor_bounds(const Control& target, std::string_view item_id) const {
     const Rect whole = target.absolute_bounds();
-    if (item_id.empty()) return whole;
+    if (item_id.empty()) {
+        return whole;
+    }
     // An item's bounds come from the strip's published semantic nodes, which
     // are in window coordinates.
     const std::vector<SemanticNode> nodes = target.semantic_virtual_children();
     for (const SemanticNode& node : nodes) {
-        if (node.stable_id == item_id) return node.bounds;
+        if (node.stable_id == item_id) {
+            return node.bounds;
+        }
     }
     return whole;
 }
@@ -354,7 +414,9 @@ Rect RibbonToolTip::anchor_bounds(const Control& target, std::string_view item_i
 
 void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const PointerEvent& event) {
     if (event.action == PointerAction::leave) {
-        if (pending_target_.lock() == target || visible_target_.lock() == target) hide();
+        if (pending_target_.lock() == target || visible_target_.lock() == target) {
+            hide();
+        }
         return;
     }
     if (event.action != PointerAction::enter && event.action != PointerAction::move) {
@@ -370,18 +432,26 @@ void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const
         item_id = (*strip).item_id_at(event.position);
     }
     const Entry* entry = find_entry(*target);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     // An item without its own mapping shows the strip's, if any.
-    if (!item_id.empty() && (find_content(*entry, item_id) == nullptr)) item_id.clear();
+    if (!item_id.empty() && (find_content(*entry, item_id) == nullptr)) {
+        item_id.clear();
+    }
     const bool same_pending = pending_target_.lock() == target && pending_item_ == item_id;
     const bool same_visible = visible_target_.lock() == target && visible_item_ == item_id;
-    if (same_pending || same_visible) return;
+    if (same_pending || same_visible) {
+        return;
+    }
     if (pending_target_.lock() == target || visible_target_.lock() == target) {
         // hide raises the hide event (audit M6): a handler may destroy this
         // tooltip or change its mappings, so the entry is found again.
         const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
         hide();
-        if (!caller.survived()) return;
+        if (!caller.survived()) {
+            return;
+        }
         entry = find_entry(*target);
         if (entry == nullptr) return;
     }
@@ -390,27 +460,41 @@ void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const
 
 void RibbonToolTip::target_focus(const std::shared_ptr<Control>& target, bool focused) {
     if (!focused) {
-        if (pending_target_.lock() == target || visible_target_.lock() == target) hide();
+        if (pending_target_.lock() == target || visible_target_.lock() == target) {
+            hide();
+        }
         return;
     }
     // A strip reports its focused item through item_focus_changed.
-    if (std::dynamic_pointer_cast<ToolStrip>(target)) return;
+    if (std::dynamic_pointer_cast<ToolStrip>(target)) {
+        return;
+    }
     const Entry* entry = find_entry(*target);
-    if ((entry != nullptr) && (find_content(*entry, {}) != nullptr)) schedule_show(target, {}, true);
+    if ((entry != nullptr) && (find_content(*entry, {}) != nullptr)) {
+        schedule_show(target, {}, true);
+    }
 }
 
 void RibbonToolTip::strip_focus(const std::shared_ptr<Control>& target, const std::string& item_id) {
     const Entry* entry = find_entry(*target);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     std::string shown_id = item_id;
-    if (find_content(*entry, shown_id) == nullptr) shown_id.clear();
+    if (find_content(*entry, shown_id) == nullptr) {
+        shown_id.clear();
+    }
     const bool same_visible = visible_target_.lock() == target && visible_item_ == shown_id;
-    if (same_visible) return;
+    if (same_visible) {
+        return;
+    }
     if (pending_target_.lock() == target || visible_target_.lock() == target) {
         // As in target_pointer (audit M6): the entry is found again.
         const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
         hide();
-        if (!caller.survived()) return;
+        if (!caller.survived()) {
+            return;
+        }
         entry = find_entry(*target);
         if (entry == nullptr) return;
     }
@@ -419,7 +503,9 @@ void RibbonToolTip::strip_focus(const std::shared_ptr<Control>& target, const st
 
 void RibbonToolTip::schedule_show(const std::shared_ptr<Control>& target, std::string_view item_id,
                                   bool keyboard_initiated) {
-    if (!(*target).effectively_visible()) return;
+    if (!(*target).effectively_visible()) {
+        return;
+    }
     pending_target_ = target;
     pending_item_ = std::string(item_id);
     keyboard_initiated_ = keyboard_initiated;
@@ -427,7 +513,9 @@ void RibbonToolTip::schedule_show(const std::shared_ptr<Control>& target, std::s
 }
 
 void RibbonToolTip::arm(std::chrono::milliseconds delay, PendingAction action) {
-    if ((*timer_).enabled()) (*timer_).stop();
+    if ((*timer_).enabled()) {
+        (*timer_).stop();
+    }
     pending_action_ = action;
     if (delay.count() == 0) {
         timer_tick();
@@ -438,14 +526,18 @@ void RibbonToolTip::arm(std::chrono::milliseconds delay, PendingAction action) {
 }
 
 void RibbonToolTip::timer_tick() {
-    if ((*timer_).enabled()) (*timer_).stop();
+    if ((*timer_).enabled()) {
+        (*timer_).stop();
+    }
     const PendingAction action = std::exchange(pending_action_, PendingAction::none);
     switch (action) {
     case PendingAction::show: {
         const std::shared_ptr<Control> target = pending_target_.lock();
         const std::string item_id = std::exchange(pending_item_, std::string{});
         pending_target_.reset();
-        if (target) show_now(target, item_id, keyboard_initiated_);
+        if (target) {
+            show_now(target, item_id, keyboard_initiated_);
+        }
         return;
     }
     case PendingAction::auto_hide:
@@ -479,8 +571,12 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
     Window* owner = bound_window();
     const Entry* entry = target ? find_entry(*target) : nullptr;
     const RibbonToolTipContent* authored = (entry != nullptr) ? find_content(*entry, item_id) : nullptr;
-    if ((owner == nullptr) || (authored == nullptr) || !(*target).effectively_visible()) return;
-    if ((*timer_).enabled()) (*timer_).stop();
+    if ((owner == nullptr) || (authored == nullptr) || !(*target).effectively_visible()) {
+        return;
+    }
+    if ((*timer_).enabled()) {
+        (*timer_).stop();
+    }
     pending_action_ = PendingAction::none;
     pending_target_.reset();
     pending_item_.clear();
@@ -489,16 +585,22 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
         // The mapping is looked up again after the handlers.
         entry = find_entry(*target);
         authored = (entry != nullptr) ? find_content(*entry, item_id) : nullptr;
-        if (authored == nullptr || bound_window() != owner) return;
+        if (authored == nullptr || bound_window() != owner) {
+            return;
+        }
     }
 
     RibbonToolTipContent resolved = resolve(*target, item_id, *authored);
     RibbonToolTipBubbleContent shown;
     shown.title = resolved.title;
-    if (!resolved.shortcut.empty()) shown.shortcut = "(" + resolved.shortcut + ")";
+    if (!resolved.shortcut.empty()) {
+        shown.shortcut = "(" + resolved.shortcut + ")";
+    }
     shown.description = resolved.description;
     shown.disabled_reason = resolved.disabled_reason;
-    if (!resolved.help_topic.empty()) shown.help_line = help_line_text.read();
+    if (!resolved.help_topic.empty()) {
+        shown.help_line = help_line_text.read();
+    }
     shown.image = resolved.image;
     const double room = (*owner).client_size().width - client_inset * 2.0;
     const RibbonToolTipLayout layout =
@@ -517,7 +619,9 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
     const Size client = (*owner).client_size();
     double x = anchor.x;
     double y = anchor.y + anchor.height + anchor_gap;
-    if (y + size.height > client.height - client_inset) y = anchor.y - size.height - anchor_gap;
+    if (y + size.height > client.height - client_inset) {
+        y = anchor.y - size.height - anchor_gap;
+    }
     x = std::clamp(x, client_inset, std::max(client_inset, client.width - size.width - client_inset));
     y = std::clamp(y, client_inset, std::max(client_inset, client.height - size.height - client_inset));
     (*bubble).set_requested_bounds({x, y, size.width, size.height});
@@ -539,8 +643,12 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
     }
     const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, resolved, true,
                                     keyboard_initiated};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), visibility_changed_, change)) return;
-    if (auto_pop_delay.read().count() > 0) arm(auto_pop_delay.read(), PendingAction::auto_hide);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), visibility_changed_, change)) {
+        return;
+    }
+    if (auto_pop_delay.read().count() > 0) {
+        arm(auto_pop_delay.read(), PendingAction::auto_hide);
+    }
 }
 
 void RibbonToolTip::hide() {
@@ -548,7 +656,9 @@ void RibbonToolTip::hide() {
     pending_target_.reset();
     pending_item_.clear();
     pending_action_ = PendingAction::none;
-    if ((*timer_).enabled()) (*timer_).stop();
+    if ((*timer_).enabled()) {
+        (*timer_).stop();
+    }
     close_overlay(true);
 }
 
@@ -562,7 +672,9 @@ std::shared_ptr<Control> RibbonToolTip::active_control() const noexcept {
 }
 
 Rect RibbonToolTip::overlay_bounds() const {
-    if (!visible() || !overlay_bubble_) return {};
+    if (!visible() || !overlay_bubble_) {
+        return {};
+    }
     return (*overlay_bubble_).requested_bounds();
 }
 
@@ -573,7 +685,9 @@ void RibbonToolTip::close_overlay(bool emit_change) {
     std::unique_ptr<OverlayHolder> overlay = std::move(overlay_);
     // As in ToolTip: keep the overlay tree alive until disconnect lets the
     // Window detach it and release its stable IDs.
-    if (overlay) (*overlay).token.disconnect();
+    if (overlay) {
+        (*overlay).token.disconnect();
+    }
     overlay_layer_.reset();
     overlay_bubble_.reset();
     visible_target_.reset();
@@ -605,9 +719,13 @@ void RibbonToolTip::overlay_revoked() {
 // -- help ----------------------------------------------------------------------
 
 bool RibbonToolTip::request_help() {
-    if (!is_alive() || !visible() || shown_content_.help_topic.empty()) return false;
+    if (!is_alive() || !visible() || shown_content_.help_topic.empty()) {
+        return false;
+    }
     const std::shared_ptr<Control> target = visible_target_.lock();
-    if (!target) return false;
+    if (!target) {
+        return false;
+    }
     const RibbonToolTipHelpRequest request{std::string((*target).stable_id().value()), visible_item_,
                                            shown_content_.help_topic};
     // The help surface the application opens replaces the tooltip.
@@ -619,14 +737,18 @@ bool RibbonToolTip::request_help() {
 // -- lifetime ------------------------------------------------------------------
 
 void RibbonToolTip::verify_dispose_thread() {
-    if (Window* owner = bound_window()) (*owner).verify_access("RibbonToolTip disposal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("RibbonToolTip disposal");
+    }
 }
 
 void RibbonToolTip::on_dispose() noexcept {
     try {
         pending_target_.reset();
         pending_action_ = PendingAction::none;
-        if (timer_ && (*timer_).is_alive()) (*timer_).dispose();
+        if (timer_ && (*timer_).is_alive()) {
+            (*timer_).dispose();
+        }
         close_overlay(false);
         uncover_all();
         entries_.clear();
@@ -657,21 +779,27 @@ void RibbonToolTip::append_interactions(std::vector<InteractionDeclaration>& int
 
 void RibbonToolTip::prepare_write(const decltype(initial_delay)&, std::chrono::milliseconds& incoming) {
     require_access("RibbonToolTip initial-delay mutation");
-    if (incoming.count() < 0) throw std::invalid_argument("RibbonToolTip delay may not be negative");
+    if (incoming.count() < 0) {
+        throw std::invalid_argument("RibbonToolTip delay may not be negative");
+    }
 }
 
 void RibbonToolTip::written(const decltype(initial_delay)&) {}
 
 void RibbonToolTip::prepare_write(const decltype(auto_pop_delay)&, std::chrono::milliseconds& incoming) {
     require_access("RibbonToolTip auto-pop mutation");
-    if (incoming.count() < 0) throw std::invalid_argument("RibbonToolTip delay may not be negative");
+    if (incoming.count() < 0) {
+        throw std::invalid_argument("RibbonToolTip delay may not be negative");
+    }
 }
 
 void RibbonToolTip::written(const decltype(auto_pop_delay)&) {}
 
 void RibbonToolTip::prepare_write(const decltype(help_line_text)&, std::string& incoming) {
     require_access("RibbonToolTip help line mutation");
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("RibbonToolTip help line must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("RibbonToolTip help line must be valid UTF-8");
+    }
 }
 
 void RibbonToolTip::written(const decltype(help_line_text)&) {}

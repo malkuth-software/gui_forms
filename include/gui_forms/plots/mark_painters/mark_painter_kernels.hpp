@@ -86,7 +86,9 @@ MarkStatistics SeriesMarkPainter::paint_line(Painter& painter, const Source& sou
     statistics.points_in = decimated.points_in;
     statistics.points_drawn = decimated.points_out;
     statistics.truncated = decimated.truncated;
-    if (decimated.points_out < 2U) return statistics;
+    if (decimated.points_out < 2U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.stroke_polyline(std::span<const Point>(points_.data(), decimated.points_out), stroke);
     return statistics;
@@ -124,7 +126,9 @@ MarkStatistics SeriesMarkPainter::paint_stairs(Painter& painter, const Source& s
         written = written + 1U;
     }
     statistics.points_drawn = written;
-    if (written < 2U) return statistics;
+    if (written < 2U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.stroke_polyline(std::span<const Point>(points_.data(), written), stroke);
     return statistics;
@@ -150,7 +154,9 @@ MarkStatistics SeriesMarkPainter::paint_scatter(Painter& painter, const Source& 
     statistics.points_in = thinned.points_in;
     statistics.points_drawn = thinned.points_out;
     statistics.truncated = thinned.truncated;
-    if (thinned.points_out == 0U) return statistics;
+    if (thinned.points_out == 0U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.draw_markers(std::span<const Point>(points_.data(), thinned.points_out), marker);
     return statistics;
@@ -224,10 +230,14 @@ MarkStatistics SeriesMarkPainter::paint_bars(Painter& painter, const Source& sou
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const double x = source.x(index);
         const double y = source.y(index);
-        if (std::isnan(x) || std::isnan(y)) continue;
+        if (std::isnan(x) || std::isnan(y)) {
+            continue;
+        }
         const Point first = horizontal ? transform.to_device(baseline, x - half) : transform.to_device(x - half, baseline);
         const Point second = horizontal ? transform.to_device(y, x + half) : transform.to_device(x + half, y);
-        if (!detail::finite_point(first) || !detail::finite_point(second)) continue;
+        if (!detail::finite_point(first) || !detail::finite_point(second)) {
+            continue;
+        }
         if (written == rects_.size()) {
             statistics.truncated = true;
             break;
@@ -236,7 +246,9 @@ MarkStatistics SeriesMarkPainter::paint_bars(Painter& painter, const Source& sou
         written = written + 1U;
     }
     statistics.points_drawn = written;
-    if (written == 0U) return statistics;
+    if (written == 0U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.fill_rects(std::span<const Rect>(rects_.data(), written), fill);
     return statistics;
@@ -256,21 +268,27 @@ MarkStatistics SeriesMarkPainter::paint_error_bars(Painter& painter, const Sourc
         const double y = source.y(index);
         const Point bottom = transform.to_device(x, y - low.y(index));
         const Point top = transform.to_device(x, y + high.y(index));
-        if (!detail::finite_point(bottom) || !detail::finite_point(top)) continue;
+        if (!detail::finite_point(bottom) || !detail::finite_point(top)) {
+            continue;
+        }
         if (segments_.size() - written < per_bar) {
             statistics.truncated = true;
             break;
         }
         segments_[written] = PaintSegment{bottom, top};
         written = written + 1U;
-        if (per_bar == 1U) continue;
+        if (per_bar == 1U) {
+            continue;
+        }
         const double half = cap * 0.5;
         segments_[written] = PaintSegment{Point{bottom.x - half, bottom.y}, Point{bottom.x + half, bottom.y}};
         segments_[written + 1U] = PaintSegment{Point{top.x - half, top.y}, Point{top.x + half, top.y}};
         written = written + 2U;
     }
     statistics.points_drawn = written;
-    if (written == 0U) return statistics;
+    if (written == 0U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), stroke);
     return statistics;
@@ -286,7 +304,9 @@ MarkStatistics SeriesMarkPainter::paint_stems(Painter& painter, const Source& so
         const double x = source.x(index);
         const Point tip = transform.to_device(x, source.y(index));
         const Point foot = transform.to_device(x, baseline);
-        if (!detail::finite_point(tip) || !detail::finite_point(foot)) continue;
+        if (!detail::finite_point(tip) || !detail::finite_point(foot)) {
+            continue;
+        }
         if (written == segments_.size() || written == points_.size()) {
             statistics.truncated = true;
             break;
@@ -296,7 +316,9 @@ MarkStatistics SeriesMarkPainter::paint_stems(Painter& painter, const Source& so
         written = written + 1U;
     }
     statistics.points_drawn = written;
-    if (written == 0U) return statistics;
+    if (written == 0U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), stroke);
     painter.draw_markers(std::span<const Point>(points_.data(), written), marker);

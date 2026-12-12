@@ -400,12 +400,16 @@ ImageRegistry::ImageRegistry(ImageRegistry&& other) noexcept
       resource_count_(other.resource_count_), encoded_bytes_(other.encoded_bytes_),
       decoded_bytes_(other.decoded_bytes_), liveness_(std::move(other.liveness_)) {
     // The images, and so the owners holding the handle, move here.
-    if (liveness_ != nullptr) (*liveness_).registry = this;
+    if (liveness_ != nullptr) {
+        (*liveness_).registry = this;
+    }
     other.release_moved_contents();
 }
 
 ImageRegistry& ImageRegistry::operator=(ImageRegistry&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     // Above both previous revisions: a consumer of either must resynchronize.
     const std::uint64_t revision = std::max(revision_, other.revision_) + 1U;
     limits_ = other.limits_;
@@ -417,7 +421,9 @@ ImageRegistry& ImageRegistry::operator=(ImageRegistry&& other) noexcept {
     // This registry's own images are gone: the handle on them expires, and
     // the moved images' handle names this registry.
     liveness_ = std::move(other.liveness_);
-    if (liveness_ != nullptr) (*liveness_).registry = this;
+    if (liveness_ != nullptr) {
+        (*liveness_).registry = this;
+    }
     other.release_moved_contents();
     return *this;
 }
@@ -813,7 +819,9 @@ ImageLoadResult ImageRegistry::patch_pixels(
         slot.patched.width = static_cast<std::uint32_t>(run_right - left);
         slot.patched.height = static_cast<std::uint32_t>(run_bottom - top);
     }
-    if (advance_generation) slot.generation = next_generation(slot.generation);
+    if (advance_generation) {
+        slot.generation = next_generation(slot.generation);
+    }
     // This is an opaque cache revision, as in the full-surface update path.
     // A bounded patch must not scan the rest of a potentially large canvas.
     slot.content_hash = slot.content_hash ==
@@ -872,7 +880,9 @@ stxlib::Optional<ImageResourceView> ImageRegistry::find(ImageId image) const noe
     // An image that ships with GUI.Forms (`url("bundle:<name>")`) is held
     // once for the process, not in this registry, and is found from every
     // registry: a built-in theme naming one is compiled before any window's.
-    if (detail::is_bundled_image(image)) return detail::bundled_image_view(image);
+    if (detail::is_bundled_image(image)) {
+        return detail::bundled_image_view(image);
+    }
     std::size_t slot_index = 0;
     std::uint64_t generation = 0;
     if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {

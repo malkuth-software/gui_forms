@@ -28,7 +28,9 @@ constexpr std::size_t maximum_cell_doublings = 64U;
 }
 
 [[nodiscard]] bool matches(const WorldRect& area, const WorldRect& bounds, SpatialQueryMode mode) noexcept {
-    if (mode == SpatialQueryMode::contained) return world_rect_contains(area, bounds);
+    if (mode == SpatialQueryMode::contained) {
+        return world_rect_contains(area, bounds);
+    }
     const bool touching = world_rects_intersect(area, bounds);
     return touching;
 }
@@ -40,18 +42,26 @@ constexpr std::size_t maximum_cell_doublings = 64U;
 std::uint32_t SpatialIndex::column_of(double x) const noexcept {
     double cell = std::floor((x - left_) / cell_);
     // NaN compares false: it lands in the first column with the negatives.
-    if (!(cell > 0.0)) cell = 0.0;
+    if (!(cell > 0.0)) {
+        cell = 0.0;
+    }
     const double last = static_cast<double>(columns_ - 1U);
-    if (cell > last) cell = last;
+    if (cell > last) {
+        cell = last;
+    }
     const std::uint32_t column = gui_forms::detail::saturating_cast<std::uint32_t>(cell);
     return column;
 }
 
 std::uint32_t SpatialIndex::row_of(double y) const noexcept {
     double cell = std::floor((y - top_) / cell_);
-    if (!(cell > 0.0)) cell = 0.0;
+    if (!(cell > 0.0)) {
+        cell = 0.0;
+    }
     const double last = static_cast<double>(rows_ - 1U);
-    if (cell > last) cell = last;
+    if (cell > last) {
+        cell = last;
+    }
     const std::uint32_t row = gui_forms::detail::saturating_cast<std::uint32_t>(cell);
     return row;
 }
@@ -83,16 +93,24 @@ bool SpatialIndex::same_cells(const EntryPlacement& placement, const CellRange& 
 // -- build ----------------------------------------------------------------------------
 
 void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialIndexOptions& options) {
-    if (!valid_options(options)) throw std::invalid_argument("SpatialIndex options out of range");
-    if (entries.size() > maximum_spatial_entries) throw std::length_error("SpatialIndex holds at most 2^24 entries");
+    if (!valid_options(options)) {
+        throw std::invalid_argument("SpatialIndex options out of range");
+    }
+    if (entries.size() > maximum_spatial_entries) {
+        throw std::length_error("SpatialIndex holds at most 2^24 entries");
+    }
     // The box over every present entry, validating each.
     double left = std::numeric_limits<double>::infinity();
     double top = std::numeric_limits<double>::infinity();
     double right = -std::numeric_limits<double>::infinity();
     double bottom = -std::numeric_limits<double>::infinity();
     for (const SpatialEntry& entry : entries) {
-        if (!entry.present) continue;
-        if (!valid_world_rect(entry.bounds)) throw std::invalid_argument("SpatialIndex entry bounds not finite");
+        if (!entry.present) {
+            continue;
+        }
+        if (!valid_world_rect(entry.bounds)) {
+            throw std::invalid_argument("SpatialIndex entry bounds not finite");
+        }
         left = std::min(left, entry.bounds.x);
         top = std::min(top, entry.bounds.y);
         right = std::max(right, entry.bounds.right());
@@ -135,9 +153,13 @@ void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialInd
     rows_ = gui_forms::detail::saturating_cast<std::uint32_t>(rows);
     std::uint64_t listed = 0U;
     for (const SpatialEntry& entry : entries) {
-        if (!entry.present) continue;
+        if (!entry.present) {
+            continue;
+        }
         const std::size_t covered = cell_count_of(range_of(entry.bounds));
-        if (covered <= options.maximum_cells_per_entry) listed += covered;
+        if (covered <= options.maximum_cells_per_entry) {
+            listed += covered;
+        }
     }
     if (listed > static_cast<std::uint64_t>(std::numeric_limits<std::uint32_t>::max())) {
         left_ = saved_left;
@@ -172,7 +194,9 @@ void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialInd
         EntryPlacement& placement = placements_[id];
         entries_[id] = entry.bounds;
         placement = EntryPlacement{};
-        if (!entry.present) continue;
+        if (!entry.present) {
+            continue;
+        }
         const CellRange range = range_of(entry.bounds);
         placement.first_column = range.first_column;
         placement.last_column = range.last_column;
@@ -190,10 +214,14 @@ void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialInd
             }
         }
     }
-    for (std::size_t at = 0U; at < cells; ++at) cell_start_[at + 1U] += cell_start_[at];
+    for (std::size_t at = 0U; at < cells; ++at) {
+        cell_start_[at + 1U] += cell_start_[at];
+    }
     std::size_t oversize_count = 0U;
     for (const EntryPlacement& placement : placements_) {
-        if (placement.placement == Placement::oversize) ++oversize_count;
+        if (placement.placement == Placement::oversize) {
+            ++oversize_count;
+        }
     }
     try {
         oversize_.reserve(oversize_count);
@@ -208,7 +236,9 @@ void SpatialIndex::build(std::span<const SpatialEntry> entries, const SpatialInd
             oversize_.push_back(identity);
             continue;
         }
-        if (placement.placement != Placement::cells) continue;
+        if (placement.placement != Placement::cells) {
+            continue;
+        }
         for (std::uint32_t row = placement.first_row; row <= placement.last_row; ++row) {
             const std::size_t row_start = static_cast<std::size_t>(row) * columns_;
             for (std::uint32_t column = placement.first_column; column <= placement.last_column; ++column) {
@@ -266,7 +296,9 @@ void SpatialIndex::drop_displaced(std::uint32_t id) noexcept {
 }
 
 bool SpatialIndex::move_entry(std::uint32_t id, const WorldRect& bounds) noexcept {
-    if (id >= entries_.size() || !valid_world_rect(bounds)) return false;
+    if (id >= entries_.size() || !valid_world_rect(bounds)) {
+        return false;
+    }
     EntryPlacement& placement = placements_[id];
     switch (placement.placement) {
     case Placement::absent:
@@ -317,10 +349,16 @@ bool SpatialIndex::move_entry(std::uint32_t id, const WorldRect& bounds) noexcep
 }
 
 bool SpatialIndex::remove_entry(std::uint32_t id) noexcept {
-    if (id >= entries_.size()) return false;
+    if (id >= entries_.size()) {
+        return false;
+    }
     EntryPlacement& placement = placements_[id];
-    if (placement.placement == Placement::absent) return false;
-    if (placement.placement == Placement::displaced) drop_displaced(id);
+    if (placement.placement == Placement::absent) {
+        return false;
+    }
+    if (placement.placement == Placement::displaced) {
+        drop_displaced(id);
+    }
     // Cell and oversize lists keep the identity; queries skip it by its
     // placement.
     placement.placement = Placement::absent;
@@ -328,13 +366,17 @@ bool SpatialIndex::remove_entry(std::uint32_t id) noexcept {
 }
 
 bool SpatialIndex::present(std::uint32_t id) const noexcept {
-    if (id >= placements_.size()) return false;
+    if (id >= placements_.size()) {
+        return false;
+    }
     const bool listed = placements_[id].placement != Placement::absent;
     return listed;
 }
 
 WorldRect SpatialIndex::bounds(std::uint32_t id) const noexcept {
-    if (!present(id)) return WorldRect{};
+    if (!present(id)) {
+        return WorldRect{};
+    }
     return entries_[id];
 }
 
@@ -361,7 +403,9 @@ SpatialQueryResult SpatialIndex::query(const WorldRect& area, SpatialQueryMode m
                                        std::span<std::uint32_t> out) noexcept {
     SpatialQueryResult result{};
     ++statistics_.queries;
-    if (columns_ == 0U || rows_ == 0U || !valid_world_rect(area)) return result;
+    if (columns_ == 0U || rows_ == 0U || !valid_world_rect(area)) {
+        return result;
+    }
     advance_stamp();
     // The cells the area covers, clamped: an entry beyond the built box was
     // listed in the edge cells, so clamping the query meets it there.
@@ -390,25 +434,39 @@ SpatialQueryResult SpatialIndex::query(const WorldRect& area, SpatialQueryMode m
                 // A displaced or removed entry is still listed here; only
                 // its own list (or nothing) answers for it, so it is skipped
                 // before it is marked.
-                if (placements[id].placement != Placement::cells) continue;
-                if (marks[id] == stamp) continue;
+                if (placements[id].placement != Placement::cells) {
+                    continue;
+                }
+                if (marks[id] == stamp) {
+                    continue;
+                }
                 marks[id] = stamp;
-                if (matches(area, entries[id], mode)) emit(id, out, result);
+                if (matches(area, entries[id], mode)) {
+                    emit(id, out, result);
+                }
             }
         }
     }
     for (const std::uint32_t id : oversize_) {
         ++entries_visited;
-        if (placements[id].placement != Placement::oversize || marks[id] == stamp) continue;
+        if (placements[id].placement != Placement::oversize || marks[id] == stamp) {
+            continue;
+        }
         marks[id] = stamp;
-        if (matches(area, entries[id], mode)) emit(id, out, result);
+        if (matches(area, entries[id], mode)) {
+            emit(id, out, result);
+        }
     }
     // Displaced entries were skipped in the cells and are never oversize.
     for (const std::uint32_t id : displaced_) {
         ++entries_visited;
-        if (marks[id] == stamp) continue;
+        if (marks[id] == stamp) {
+            continue;
+        }
         marks[id] = stamp;
-        if (matches(area, entries[id], mode)) emit(id, out, result);
+        if (matches(area, entries[id], mode)) {
+            emit(id, out, result);
+        }
     }
     statistics_.cells_visited = statistics_.cells_visited + cells_visited;
     statistics_.entries_visited = statistics_.entries_visited + entries_visited;

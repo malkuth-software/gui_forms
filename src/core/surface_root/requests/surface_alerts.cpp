@@ -21,7 +21,9 @@ public:
         : target_(std::move(target)), outcome_(outcome) {}
     void operator()() const {
         const std::shared_ptr<SurfaceRequestAnswer> target = target_.lock();
-        if (!target) return;
+        if (!target) {
+            return;
+        }
         (*target).request_answered(outcome_);
     }
 
@@ -31,8 +33,12 @@ private:
 };
 
 [[nodiscard]] bool alert_text_valid(std::string_view text) noexcept {
-    if (text.size() > HostServices::maximum_dialog_text_bytes) return false;
-    if (text.find('\0') != std::string_view::npos) return false;
+    if (text.size() > HostServices::maximum_dialog_text_bytes) {
+        return false;
+    }
+    if (text.find('\0') != std::string_view::npos) {
+        return false;
+    }
     const bool valid = validate_utf8(text).valid();
     return valid;
 }
@@ -116,7 +122,9 @@ HostDialogChoice dismissed_alert_choice(HostMessageButtons buttons) noexcept {
 
 void SurfaceRoot::deliver_request_answer(const std::weak_ptr<SurfaceRequestAnswer>& answer,
                                          const SurfaceRequestOutcome& outcome) {
-    if (answer.expired()) return;
+    if (answer.expired()) {
+        return;
+    }
     static_cast<void>(dispatcher().begin_invoke(DeliverRequestAnswer(answer, outcome)));
 }
 

@@ -75,7 +75,9 @@ constexpr std::string_view prototype_stable_id = "gf-abi.composite.prototype";
 // every stock type a command reaches is a ButtonBase.
 void bind_button_command(Component& owner, Command& command) {
     ButtonBase* const button = dynamic_cast<ButtonBase*>(&owner);
-    if (button != nullptr) (*button).bind(command);
+    if (button != nullptr) {
+        (*button).bind(command);
+    }
 }
 
 // Forwards one declared event of a composite to a subscription's callback,
@@ -89,7 +91,9 @@ struct CompositeEventForwarder final {
     std::string event_name;
 
     void operator()(const CompositeEvent& raised) const {
-        if (raised.name != event_name) return;
+        if (raised.name != event_name) {
+            return;
+        }
         // A nested emission builds in its own fields; nested is declared
         // first so the claim ends before it is destroyed.
         std::optional<EventFields> nested;
@@ -105,7 +109,9 @@ struct CompositeEventForwarder final {
         gf_event event{};
         try {
             fields.set_writable(false);
-            if (carries) append_field(fields, "value", raised.payload);
+            if (carries) {
+                append_field(fields, "value", raised.payload);
+            }
             fields.publish(event, carries);
         } catch (...) {
             // Out of memory building the fields: the callback is not called
@@ -129,7 +135,9 @@ std::uint64_t record_loaded_composite(const std::shared_ptr<const CompositeDefin
     (*entry).version += std::to_string(held.version_minor);
     (*entry).properties.reserve(held.properties.size());
     for (const control_language::CompositePropertyDefinition& property : held.properties) {
-        if (property.presentational || property.command) continue;
+        if (property.presentational || property.command) {
+            continue;
+        }
         (*entry).properties.push_back(schema_property_of(property.descriptor));
     }
     (*entry).event_payloads.reserve(held.events.size());
@@ -153,12 +161,16 @@ std::uint64_t record_loaded_composite(const std::shared_ptr<const CompositeDefin
 }
 
 void forget_loaded_composite(const std::uint64_t identity) noexcept {
-    if (identity == 0U) return;
-    LoadedComposites& loads = loaded_composites();
+    if (identity == 0U) {
+        return;
+    }
+    LoadedComposites &loads = loaded_composites();
     const HasIdentity matches{identity};
     const std::vector<std::unique_ptr<LoadedComposite>>::iterator found =
         std::find_if(loads.listed.begin(), loads.listed.end(), matches);
-    if (found == loads.listed.end()) return;
+    if (found == loads.listed.end()) {
+        return;
+    }
     loads.listed.erase(found);
 }
 
@@ -212,7 +224,9 @@ void read_composite_child_types(const std::vector<std::string_view>& names, Comp
         CompositeChildType type{};
         type.name = catalog_type_id(found);
         type.create = create;
-        if (dynamic_cast<const ButtonBase*>(control.get()) != nullptr) type.bind_command = &bind_button_command;
+        if (dynamic_cast<const ButtonBase *>(control.get()) != nullptr) {
+            type.bind_command = &bind_button_command;
+        }
         read.types.push_back(type);
     }
 }
@@ -220,11 +234,18 @@ void read_composite_child_types(const std::vector<std::string_view>& names, Comp
 SubscriptionToken connect_composite_event(Component& source, const std::string_view name,
                                           const std::shared_ptr<SubscriptionBinding>& binding) {
     CompositeControl* const composite = dynamic_cast<CompositeControl*>(&source);
-    if (composite == nullptr) return SubscriptionToken{};
-    const CompositeDefinition& definition = (*composite).definition();
+    if (composite == nullptr) {
+        return SubscriptionToken{};
+    }
+    const CompositeDefinition &definition = (*composite).definition();
     for (std::size_t index = 0U; index < definition.interaction_names.size(); ++index) {
-        if (definition.interaction_names[index] != name || index >= definition.events.size()) continue;
-        CompositeEventForwarder forwarder{binding, gui_forms::detail::make_library_shared<EventFields>(), definition.events[index].name};
+        if (definition.interaction_names[index] != name ||
+            index >= definition.events.size()) {
+            continue;
+        }
+        CompositeEventForwarder forwarder{
+            binding, gui_forms::detail::make_library_shared<EventFields>(),
+            definition.events[index].name};
         SubscriptionToken token = (*composite).raised().subscribe(std::move(forwarder));
         return token;
     }

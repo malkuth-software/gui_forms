@@ -23,7 +23,9 @@ namespace {
 
 // A measured thickness, with non-finite or negative answers as zero.
 double usable(double thickness) noexcept {
-    if (!std::isfinite(thickness) || thickness < 0.0) return 0.0;
+    if (!std::isfinite(thickness) || thickness < 0.0) {
+        return 0.0;
+    }
     return thickness;
 }
 
@@ -64,14 +66,18 @@ bool is_status_strip(const ToolStrip& strip) noexcept {
 Rect drop_band(ToolStripPanelEdge edge, Rect panel) noexcept {
     Rect band = panel;
     if (vertical_edge(edge)) {
-        if (band.width >= empty_band) return band;
+        if (band.width >= empty_band) {
+            return band;
+        }
         band.width = empty_band;
         if (edge == ToolStripPanelEdge::right) band.x = panel.x + panel.width - empty_band;
         return band;
     }
     if (band.height >= empty_band) return band;
     band.height = empty_band;
-    if (edge == ToolStripPanelEdge::bottom) band.y = panel.y + panel.height - empty_band;
+    if (edge == ToolStripPanelEdge::bottom) {
+        band.y = panel.y + panel.height - empty_band;
+    }
     return band;
 }
 
@@ -108,7 +114,9 @@ public:
     [[nodiscard]] bool hit_test_local(Point) const override { return false; }
 
     void on_paint(Painter& painter, Rect) override {
-        if (container_ != nullptr) (*container_).paint_drag_layer(painter);
+        if (container_ != nullptr) {
+            (*container_).paint_drag_layer(painter);
+        }
     }
 
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override {
@@ -133,7 +141,9 @@ ToolStripContainer::~ToolStripContainer() {
     capture_token_.disconnect();
     static_cast<void>(focus_return_.cancel());
     static_cast<void>(capture_check_.cancel());
-    if (drag_layer_) (*drag_layer_).release_container();
+    if (drag_layer_) {
+        (*drag_layer_).release_container();
+    }
 }
 
 void ToolStripContainer::initialize_control_tree() {
@@ -250,11 +260,15 @@ bool ToolStripContainer::panel_shown(ToolStripPanelEdge edge) const noexcept {
 stxlib::Optional<ToolStripContainer::StripPlace> ToolStripContainer::place_of(const ToolStrip& strip) const {
     for (const ToolStripPanelEdge edge : panel_edges) {
         const std::shared_ptr<ToolStripPanel>& panel = panel_on(edge);
-        if (!panel) continue;
+        if (!panel) {
+            continue;
+        }
         const std::vector<std::vector<std::shared_ptr<ToolStrip>>> joined = (*panel).rows();
         for (std::size_t row = 0U; row < joined.size(); ++row) {
             for (std::size_t position = 0U; position < joined[row].size(); ++position) {
-                if (joined[row][position].get() != &strip) continue;
+                if (joined[row][position].get() != &strip) {
+                    continue;
+                }
                 const StripPlace place{edge, row, position, joined[row].size() == 1U};
                 return stxlib::Optional<StripPlace>::of(place);
             }
@@ -267,7 +281,9 @@ std::vector<std::vector<std::shared_ptr<ToolStrip>>> ToolStripContainer::rows_wi
                                                                                       const ToolStrip& strip) const {
     std::vector<std::vector<std::shared_ptr<ToolStrip>>> result;
     const std::shared_ptr<ToolStripPanel>& panel = panel_on(edge);
-    if (!panel) return result;
+    if (!panel) {
+        return result;
+    }
     for (const std::vector<std::shared_ptr<ToolStrip>>& row : (*panel).rows()) {
         std::vector<std::shared_ptr<ToolStrip>> kept;
         kept.reserve(row.size());
@@ -280,10 +296,16 @@ std::vector<std::vector<std::shared_ptr<ToolStrip>>> ToolStripContainer::rows_wi
 }
 
 bool ToolStripContainer::admits(const ToolStrip& strip, const ToolStripDropTarget& target) const {
-    if (!valid_edge(target.edge) || !panel_on(target.edge)) return false;
-    if (vertical_edge(target.edge) && is_status_strip(strip)) return false;
+    if (!valid_edge(target.edge) || !panel_on(target.edge)) {
+        return false;
+    }
+    if (vertical_edge(target.edge) && is_status_strip(strip)) {
+        return false;
+    }
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> rows = rows_without(target.edge, strip);
-    if (!target.joins_row) return target.row <= rows.size();
+    if (!target.joins_row) {
+        return target.row <= rows.size();
+    }
     const bool admitted = target.row < rows.size() && target.position <= rows[target.row].size();
     return admitted;
 }
@@ -292,8 +314,12 @@ bool ToolStripContainer::admits(const ToolStrip& strip, const ToolStripDropTarge
 // sharing a row is in place joining that row at its position (the rows
 // without it keep that row).
 bool ToolStripContainer::same_place(StripPlace place, const ToolStripDropTarget& target) noexcept {
-    if (place.edge != target.edge || place.row != target.row) return false;
-    if (place.alone) return !target.joins_row;
+    if (place.edge != target.edge || place.row != target.row) {
+        return false;
+    }
+    if (place.alone) {
+        return !target.joins_row;
+    }
     const bool same = target.joins_row && target.position == place.position;
     return same;
 }
@@ -302,7 +328,9 @@ bool ToolStripContainer::move_checked(const ToolStrip& strip, const ToolStripDro
     require_mutable();
     const stxlib::Optional<StripPlace> found = place_of(strip);
     const StripPlace* const place = found.value();
-    if (place == nullptr || !admits(strip, target)) return false;
+    if (place == nullptr || !admits(strip, target)) {
+        return false;
+    }
     // The strip, owned: the panel's own pointer to it.
     const std::shared_ptr<ToolStrip> held =
         (*panel_on((*place).edge)).rows()[(*place).row][(*place).position];
@@ -311,11 +339,17 @@ bool ToolStripContainer::move_checked(const ToolStrip& strip, const ToolStripDro
     // cancel_drag returns the focus, running focus handlers that may move or
     // remove strips: the place and the target are checked again after it,
     // so move_to never removes a strip it cannot insert (A-gf-controls-14-F7).
-    if (!is_alive()) return false;
+    if (!is_alive()) {
+        return false;
+    }
     const stxlib::Optional<StripPlace> found_now = place_of(*held);
     const StripPlace* const now = found_now.value();
-    if (now == nullptr || !admits(*held, target)) return false;
-    if (same_place(*now, target)) return true;
+    if (now == nullptr || !admits(*held, target)) {
+        return false;
+    }
+    if (same_place(*now, target)) {
+        return true;
+    }
     move_to(held, *now, target);
     return true;
 }
@@ -344,8 +378,11 @@ void ToolStripContainer::move_to(const std::shared_ptr<ToolStrip>& strip, StripP
                                  const ToolStripDropTarget& to) {
     std::shared_ptr<ToolStrip> removed = (*panel_on(from.edge)).remove(*strip);
     ToolStripPanel& panel = *panel_on(to.edge);
-    if (to.joins_row) panel.join_row(std::move(removed), to.row, to.position);
-    else panel.insert(std::move(removed), to.row);
+    if (to.joins_row) {
+        panel.join_row(std::move(removed), to.row, to.position);
+    } else {
+        panel.insert(std::move(removed), to.row);
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     const stxlib::Optional<StripPlace> found_now = place_of(*strip);
     const StripPlace* const now = found_now.value();
@@ -365,30 +402,44 @@ void ToolStripContainer::move_to(const std::shared_ptr<ToolStrip>& strip, StripP
 // Disposed, either side has no bounds here: an empty rectangle hits nothing.
 Rect ToolStripContainer::local_bounds_of(const Control& control) const noexcept {
     const stxlib::Optional<Rect> theirs = control.hit_absolute_bounds();
-    if (theirs.absent()) return {};
+    if (theirs.absent()) {
+        return {};
+    }
     const stxlib::Optional<Rect> local = hit_rectangle_from_window((*theirs.value()));
-    if (local.absent()) return {};
+    if (local.absent()) {
+        return {};
+    }
     return (*local.value());
 }
 
 // Disposed, the window point is kept as it is (nothing here is hit).
 Point ToolStripContainer::local_point(Point window_point) const noexcept {
     const stxlib::Optional<Point> local = hit_point_from_window(window_point);
-    if (local.absent()) return window_point;
+    if (local.absent()) {
+        return window_point;
+    }
     return (*local.value());
 }
 
 std::shared_ptr<ToolStrip> ToolStripContainer::grip_strip_at(Point window_point) const {
     for (const ToolStripPanelEdge edge : panel_edges) {
         const std::shared_ptr<ToolStripPanel>& panel = panel_on(edge);
-        if (!panel || !panel_shown(edge)) continue;
+        if (!panel || !panel_shown(edge)) {
+            continue;
+        }
         for (const std::shared_ptr<ToolStrip>& strip : (*panel).strips()) {
-            if (!(*strip).visible.read() || !(*strip).grip_visible.read()) continue;
+            if (!(*strip).visible.read() || !(*strip).grip_visible.read()) {
+                continue;
+            }
             const Rect grip = (*strip).parts().grip.bounds;
-            if (grip.empty()) continue;
+            if (grip.empty()) {
+                continue;
+            }
             const ScaleFrame placed_frame = (*strip).window_frame();
             const Rect window_grip = frame_to_outer(placed_frame, grip);
-            if (window_grip.contains(window_point)) return strip;
+            if (window_grip.contains(window_point)) {
+                return strip;
+            }
         }
     }
     return nullptr;
@@ -404,21 +455,33 @@ std::shared_ptr<ToolStrip> ToolStripContainer::grip_strip_at(Point window_point)
 // the band's container edge.
 stxlib::Optional<ToolStripDropTarget> ToolStripContainer::target_at(Point local) const {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
-    if (!dragged) return stxlib::Optional<ToolStripDropTarget>::none();
+    if (!dragged) {
+        return stxlib::Optional<ToolStripDropTarget>::none();
+    }
     const bool status = is_status_strip(*dragged);
     for (const ToolStripPanelEdge edge : panel_edges) {
         const std::shared_ptr<ToolStripPanel>& panel = panel_on(edge);
-        if (!panel || !panel_shown(edge)) continue;
+        if (!panel || !panel_shown(edge)) {
+            continue;
+        }
         const bool vertical = vertical_edge(edge);
-        if (vertical && status) continue;
+        if (vertical && status) {
+            continue;
+        }
         const Rect band = drop_band(edge, local_bounds_of(*panel));
-        if (!band.contains(local)) continue;
+        if (!band.contains(local)) {
+            continue;
+        }
         // `across` runs across the rows, `along` along them.
         const double across = vertical ? local.x : local.y;
         const double along = vertical ? local.y : local.x;
         double line = vertical ? band.x : band.y;
-        if (edge == ToolStripPanelEdge::bottom) line = band.y + band.height;
-        if (edge == ToolStripPanelEdge::right) line = band.x + band.width;
+        if (edge == ToolStripPanelEdge::bottom) {
+            line = band.y + band.height;
+        }
+        if (edge == ToolStripPanelEdge::right) {
+            line = band.x + band.width;
+        }
         ToolStripDropTarget target{};
         target.edge = edge;
         const std::vector<std::vector<std::shared_ptr<ToolStrip>>> rows = rows_without(edge, *dragged);
@@ -429,7 +492,9 @@ stxlib::Optional<ToolStripDropTarget> ToolStripContainer::target_at(Point local)
             double end = 0.0;
             bool shown = false;
             for (const std::shared_ptr<ToolStrip>& member : rows[row]) {
-                if (!(*member).visible.read()) continue;
+                if (!(*member).visible.read()) {
+                    continue;
+                }
                 const Rect bounds = local_bounds_of(*member);
                 const double member_start = vertical ? bounds.x : bounds.y;
                 const double member_end = member_start + (vertical ? bounds.width : bounds.height);
@@ -437,7 +502,9 @@ stxlib::Optional<ToolStripDropTarget> ToolStripContainer::target_at(Point local)
                 end = shown ? std::max(end, member_end) : member_end;
                 shown = true;
             }
-            if (!shown) continue;
+            if (!shown) {
+                continue;
+            }
             const double thickness = end - start;
             if (across < start + thickness * 0.25) {
                 line = start;
@@ -481,7 +548,9 @@ stxlib::Optional<ToolStripDropTarget> ToolStripContainer::target_at(Point local)
 }
 
 Rect ToolStripContainer::drag_stamp() const noexcept {
-    if (drag_.phase != ToolStripDragPhase::dragging && drag_.phase != ToolStripDragPhase::settling) return {};
+    if (drag_.phase != ToolStripDragPhase::dragging && drag_.phase != ToolStripDragPhase::settling) {
+        return {};
+    }
     return drag_.stamp;
 }
 
@@ -492,10 +561,16 @@ Rect ToolStripContainer::stamp_now() const {
 }
 
 void ToolStripContainer::invalidate_drag_paint() {
-    if (!drag_layer_) return;
-    if (!drag_.stamp.empty()) (*drag_layer_).invalidate(drag_.stamp);
+    if (!drag_layer_) {
+        return;
+    }
+    if (!drag_.stamp.empty()) {
+        (*drag_layer_).invalidate(drag_.stamp);
+    }
     const ToolStripDropTarget* const target = drag_.target.value();
-    if (target != nullptr) (*drag_layer_).invalidate((*target).marker);
+    if (target != nullptr) {
+        (*drag_layer_).invalidate((*target).marker);
+    }
 }
 
 // A press on a grip arms the drag and captures the pointer, so the moves
@@ -504,7 +579,9 @@ void ToolStripContainer::arm_drag(const std::shared_ptr<ToolStrip>& strip, Point
     Window* const host = attached_window();
     const stxlib::Optional<StripPlace> found = place_of(*strip);
     const StripPlace* const place = found.value();
-    if (host == nullptr || place == nullptr) return;
+    if (host == nullptr || place == nullptr) {
+        return;
+    }
     reset_drag();
     DragSession session{};
     session.phase = ToolStripDragPhase::armed;
@@ -550,7 +627,9 @@ void ToolStripContainer::begin_drag() {
 void ToolStripContainer::update_drag(Point local, Modifier modifiers) {
     if (drag_.phase == ToolStripDragPhase::armed) {
         drag_.pointer = local;
-        if (!drag_gesture::past_threshold(drag_.press, local, drag_threshold.read())) return;
+        if (!drag_gesture::past_threshold(drag_.press, local, drag_threshold.read())) {
+            return;
+        }
         begin_drag();
         if (drag_.phase != ToolStripDragPhase::dragging) return;
     }
@@ -560,7 +639,9 @@ void ToolStripContainer::update_drag(Point local, Modifier modifiers) {
     drag_.suppressed = drag_gesture::suppresses_targets(modifiers);
     drag_.stamp = stamp_now();
     drag_.target.reset();
-    if (!drag_.suppressed) drag_.target = target_at(local);
+    if (!drag_.suppressed) {
+        drag_.target = target_at(local);
+    }
     invalidate_drag_paint();
 }
 
@@ -570,9 +651,13 @@ struct ToolStripContainer::FocusReturn final {
     void operator()() const {
         const std::shared_ptr<Control> held = container.lock();
         const std::shared_ptr<Control> focus = target.lock();
-        if (!held || !(*held).is_alive() || !focus || !(*focus).attached()) return;
+        if (!held || !(*held).is_alive() || !focus || !(*focus).attached()) {
+            return;
+        }
         Window* const host = (*held).attached_window();
-        if (host != nullptr) static_cast<void>((*host).request_focus(focus));
+        if (host != nullptr) {
+            static_cast<void>((*host).request_focus(focus));
+        }
     }
 };
 
@@ -587,7 +672,9 @@ void ToolStripContainer::return_focus() noexcept {
         // the focus in its subtree.
         focusable = drag_.focusable_before;
         bool returned = false;
-        if (host != nullptr && before && (*before).attached()) returned = (*host).request_focus(before);
+        if (host != nullptr && before && (*before).attached()) {
+            returned = (*host).request_focus(before);
+        }
         if (!returned && host != nullptr && before && (*host).dispatcher_snapshot().accepting) {
             static_cast<void>(focus_return_.cancel());
             focus_return_ = (*host).begin_invoke(shared_from_this(), FocusReturn{weak_from_this(), before});
@@ -601,7 +688,9 @@ void ToolStripContainer::end_drag(bool drop) {
         reset_drag();
         return;
     }
-    if (drag_.phase != ToolStripDragPhase::dragging) return;
+    if (drag_.phase != ToolStripDragPhase::dragging) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     static_cast<void>(capture_check_.cancel());
     const std::shared_ptr<ToolStrip> strip = drag_.strip.lock();
@@ -613,15 +702,21 @@ void ToolStripContainer::end_drag(bool drop) {
     drag_.settle_from = drag_.stamp;
     capture_token_.disconnect();
     Window* const host = attached_window();
-    if (host != nullptr && (*host).captured_control().get() == this) (*host).release_pointer();
+    if (host != nullptr && (*host).captured_control().get() == this) {
+        (*host).release_pointer();
+    }
     // The target is checked again: the program may have moved the strip,
     // or hidden a panel, while it was dragged.
     if (target != nullptr && strip) {
         const stxlib::Optional<StripPlace> found = place_of(*strip);
         const StripPlace* const place = found.value();
         const bool admitted = place != nullptr && panel_shown((*target).edge) && admits(*strip, *target);
-        if (admitted && !same_place(*place, *target)) move_to(strip, *place, *target);
-        if (!is_alive()) return;
+        if (admitted && !same_place(*place, *target)) {
+            move_to(strip, *place, *target);
+        }
+        if (!is_alive()) {
+            return;
+        }
     }
     // After the move, which takes the strip (perhaps holding the focus
     // before the drag) out of the tree and back.
@@ -629,19 +724,25 @@ void ToolStripContainer::end_drag(bool drop) {
     // The stamp settles into the strip's place (at once under reduced
     // motion or in an occluded window).
     stamp_motion_.jump_to(0.0);
-    if (!strip || stamp_motion_.animate_to(1.0) != MotionStart::started) finish_settling();
+    if (!strip || stamp_motion_.animate_to(1.0) != MotionStart::started) {
+        finish_settling();
+    }
 }
 
 void ToolStripContainer::finish_settling() noexcept {
     reset_drag();
     try {
-        if (is_alive()) invalidate(Dirty::paint | Dirty::semantics);
+        if (is_alive()) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        }
     } catch (...) {
     }
 }
 
 void ToolStripContainer::release_picture(SurfaceRoot& host) noexcept {
-    if (drag_.picture.absent()) return;
+    if (drag_.picture.absent()) {
+        return;
+    }
     // A release that fails (allocation while marking the repaint) leaves
     // the image to the window's end.
     try {
@@ -658,13 +759,17 @@ void ToolStripContainer::reset_drag() noexcept {
     if (host != nullptr) {
         release_picture(*host);
         try {
-            if ((*host).captured_control().get() == this) (*host).release_pointer();
+            if ((*host).captured_control().get() == this) {
+                (*host).release_pointer();
+            }
         } catch (...) {
         }
     }
     try {
         invalidate_drag_paint();
-        if (drag_layer_) (*drag_layer_).visible = false;
+        if (drag_layer_) {
+            (*drag_layer_).visible = false;
+        }
     } catch (...) {
     }
     drag_ = DragSession{};
@@ -676,7 +781,9 @@ bool ToolStripContainer::cancel_drag() {
         reset_drag();
         return true;
     }
-    if (drag_.phase != ToolStripDragPhase::dragging) return false;
+    if (drag_.phase != ToolStripDragPhase::dragging) {
+        return false;
+    }
     end_drag(false);
     return true;
 }
@@ -691,36 +798,51 @@ void ToolStripContainer::on_stamp_motion(const MotionStep& step) {
         invalidate_drag_paint();
         return;
     }
-    if (drag_.phase != ToolStripDragPhase::settling) return;
+    if (drag_.phase != ToolStripDragPhase::settling) {
+        return;
+    }
     const std::shared_ptr<ToolStrip> strip = drag_.strip.lock();
     const Rect to = strip ? local_bounds_of(*strip) : drag_.settle_from;
     invalidate_drag_paint();
     drag_.stamp = drag_gesture::interpolate(drag_.settle_from, to, step.current);
     invalidate_drag_paint();
-    if (step.settled) finish_settling();
+    if (step.settled) {
+        finish_settling();
+    }
 }
 
 struct ToolStripContainer::CaptureCheck final {
     std::weak_ptr<Control> container{};
     void operator()() const {
         const std::shared_ptr<Control> held = container.lock();
-        if (!held || !(*held).is_alive()) return;
+        if (!held || !(*held).is_alive()) {
+            return;
+        }
         ToolStripContainer& owner = static_cast<ToolStripContainer&>(*held);
         owner.check_capture_after_release();
     }
 };
 
 void ToolStripContainer::on_capture_changed(const PointerCaptureChange& change) {
-    if (drag_.phase != ToolStripDragPhase::armed && drag_.phase != ToolStripDragPhase::dragging) return;
-    if (change.captured && change.control_id == runtime_id()) return;
+    if (drag_.phase != ToolStripDragPhase::armed && drag_.phase != ToolStripDragPhase::dragging) {
+        return;
+    }
+    if (change.captured && change.control_id == runtime_id()) {
+        return;
+    }
     if (change.captured) {
         // Another control took the capture.
-        if (drag_.phase == ToolStripDragPhase::armed) reset_drag();
-        else end_drag(false);
+        if (drag_.phase == ToolStripDragPhase::armed) {
+            reset_drag();
+        } else {
+            end_drag(false);
+        }
         return;
     }
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     static_cast<void>(capture_check_.cancel());
     // A window whose dispatcher no longer runs has no next turn: decide now.
     if (!(*host).dispatcher_snapshot().accepting) {
@@ -731,26 +853,41 @@ void ToolStripContainer::on_capture_changed(const PointerCaptureChange& change) 
 }
 
 void ToolStripContainer::check_capture_after_release() {
-    if (drag_.phase != ToolStripDragPhase::armed && drag_.phase != ToolStripDragPhase::dragging) return;
+    if (drag_.phase != ToolStripDragPhase::armed && drag_.phase != ToolStripDragPhase::dragging) {
+        return;
+    }
     const Window* const host = attached_window();
-    if (host != nullptr && (*host).captured_control().get() == this) return;
-    if (drag_.phase == ToolStripDragPhase::armed) reset_drag();
-    else end_drag(false);
+    if (host != nullptr && (*host).captured_control().get() == this) {
+        return;
+    }
+    if (drag_.phase == ToolStripDragPhase::armed) {
+        reset_drag();
+    } else {
+        end_drag(false);
+    }
 }
 
 void ToolStripContainer::on_pointer_preview(PointerEvent& event) {
-    if (event.action != PointerAction::down || event.button != PointerButton::primary) return;
+    if (event.action != PointerAction::down || event.button != PointerButton::primary) {
+        return;
+    }
     // Presses wait while a drag settles.
     if (drag_.phase == ToolStripDragPhase::settling) {
         event.handled = true;
         return;
     }
-    if (drag_.phase != ToolStripDragPhase::idle) return;
+    if (drag_.phase != ToolStripDragPhase::idle) {
+        return;
+    }
     const std::shared_ptr<ToolStrip> strip = grip_strip_at(event.position);
-    if (!strip) return;
+    if (!strip) {
+        return;
+    }
     const std::uint64_t pointer = event.pointer_id == 0U ? 1U : event.pointer_id;
     arm_drag(strip, local_point(event.position), pointer);
-    if (drag_.phase == ToolStripDragPhase::armed) event.handled = true;
+    if (drag_.phase == ToolStripDragPhase::armed) {
+        event.handled = true;
+    }
 }
 
 void ToolStripContainer::on_mouse_move(MouseEventArgs& arguments) {
@@ -766,8 +903,12 @@ void ToolStripContainer::on_mouse_up(MouseEventArgs& arguments) {
 // A pointer drag of a strip follows the moves and ends on the primary
 // release; the keyboard move takes no pointer input.
 void ToolStripContainer::drag_pointer(MouseEventArgs& arguments) {
-    if (drag_.phase != ToolStripDragPhase::armed && drag_.phase != ToolStripDragPhase::dragging) return;
-    if (drag_.keyboard) return;
+    if (drag_.phase != ToolStripDragPhase::armed && drag_.phase != ToolStripDragPhase::dragging) {
+        return;
+    }
+    if (drag_.keyboard) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     const Point local = local_point(arguments.window_position);
     if (arguments.action == PointerAction::move) {
@@ -788,31 +929,45 @@ void ToolStripContainer::drag_pointer(MouseEventArgs& arguments) {
 
 // Escape cancels; Ctrl pressed or let go updates the suppression.
 bool ToolStripContainer::handle_drag_key(KeyEvent& event) {
-    if (event.handled) return false;
+    if (event.handled) {
+        return false;
+    }
     if (drag_.phase == ToolStripDragPhase::armed && drag_gesture::cancels(event)) {
         reset_drag();
         event.handled = true;
         return true;
     }
-    if (drag_.phase != ToolStripDragPhase::dragging) return false;
+    if (drag_.phase != ToolStripDragPhase::dragging) {
+        return false;
+    }
     const Control::Ptr keep = shared_from_this();
     if (drag_.keyboard) {
         // Every key is the keyboard move's.
         event.handled = true;
-        if (event.action != KeyAction::down) return true;
+        if (event.action != KeyAction::down) {
+            return true;
+        }
         const std::uint32_t key = event.physical_key;
         const bool vertical = vertical_edge(drag_.key_edge);
         const std::uint32_t across_back = vertical ? PhysicalKey::left : PhysicalKey::up;
         const std::uint32_t across_forward = vertical ? PhysicalKey::right : PhysicalKey::down;
         const std::uint32_t along_back = vertical ? PhysicalKey::up : PhysicalKey::left;
         const std::uint32_t along_forward = vertical ? PhysicalKey::down : PhysicalKey::right;
-        if (key == PhysicalKey::escape) end_drag(false);
-        else if (key == PhysicalKey::enter) end_drag(true);
-        else if (key == PhysicalKey::tab) step_keyboard_panel(has_modifier(event.modifiers, Modifier::shift) ? -1 : 1);
-        else if (key == across_back) step_keyboard(-1, 0);
-        else if (key == across_forward) step_keyboard(1, 0);
-        else if (key == along_back) step_keyboard(0, -1);
-        else if (key == along_forward) step_keyboard(0, 1);
+        if (key == PhysicalKey::escape) {
+            end_drag(false);
+        } else if (key == PhysicalKey::enter) {
+            end_drag(true);
+        } else if (key == PhysicalKey::tab) {
+            step_keyboard_panel(has_modifier(event.modifiers, Modifier::shift) ? -1 : 1);
+        } else if (key == across_back) {
+            step_keyboard(-1, 0);
+        } else if (key == across_forward) {
+            step_keyboard(1, 0);
+        } else if (key == along_back) {
+            step_keyboard(0, -1);
+        } else if (key == along_forward) {
+            step_keyboard(0, 1);
+        }
         return true;
     }
     if (drag_gesture::suppresses_targets(event.modifiers) != drag_.suppressed) {
@@ -827,22 +982,34 @@ bool ToolStripContainer::handle_drag_key(KeyEvent& event) {
 }
 
 void ToolStripContainer::on_key_preview(KeyEvent& event) {
-    if (handle_drag_key(event)) return;
-    if (event.handled || event.action != KeyAction::down || drag_.phase != ToolStripDragPhase::idle) return;
-    if (!effective_key_map().matches(KeyCommand::move_panel, event)) return;
+    if (handle_drag_key(event)) {
+        return;
+    }
+    if (event.handled || event.action != KeyAction::down || drag_.phase != ToolStripDragPhase::idle) {
+        return;
+    }
+    if (!effective_key_map().matches(KeyCommand::move_panel, event)) {
+        return;
+    }
     const std::shared_ptr<ToolStrip> strip = focused_strip();
-    if (strip && begin_keyboard_move(*strip)) event.handled = true;
+    if (strip && begin_keyboard_move(*strip)) {
+        event.handled = true;
+    }
 }
 
 // -- the keyboard move ---------------------------------------------------------
 
 std::shared_ptr<ToolStrip> ToolStripContainer::focused_strip() const {
     const Window* const host = attached_window();
-    if (host == nullptr) return nullptr;
+    if (host == nullptr) {
+        return nullptr;
+    }
     Control::Ptr control = (*host).focused_control();
     while (control) {
         std::shared_ptr<ToolStrip> strip = std::dynamic_pointer_cast<ToolStrip>(control);
-        if (strip && place_of(*strip).present()) return strip;
+        if (strip && place_of(*strip).present()) {
+            return strip;
+        }
         control = (*control).parent();
     }
     return nullptr;
@@ -850,10 +1017,14 @@ std::shared_ptr<ToolStrip> ToolStripContainer::focused_strip() const {
 
 bool ToolStripContainer::begin_keyboard_move(const ToolStrip& strip) {
     require_mutable();
-    if (drag_.phase != ToolStripDragPhase::idle) return false;
+    if (drag_.phase != ToolStripDragPhase::idle) {
+        return false;
+    }
     const stxlib::Optional<StripPlace> found = place_of(strip);
     const StripPlace* const place = found.value();
-    if (attached_window() == nullptr || place == nullptr || !panel_shown((*place).edge)) return false;
+    if (attached_window() == nullptr || place == nullptr || !panel_shown((*place).edge)) {
+        return false;
+    }
     const std::shared_ptr<ToolStrip> held =
         (*panel_on((*place).edge)).rows()[(*place).row][(*place).position];
     reset_drag();
@@ -869,7 +1040,9 @@ bool ToolStripContainer::begin_keyboard_move(const ToolStrip& strip) {
     session.pointer = session.press;
     drag_ = std::move(session);
     begin_drag();
-    if (drag_.phase != ToolStripDragPhase::dragging) return false;
+    if (drag_.phase != ToolStripDragPhase::dragging) {
+        return false;
+    }
     // Its own place: a new row where it is alone, or its position in the
     // row it shares.
     drag_.key_edge = (*place).edge;
@@ -883,13 +1056,18 @@ stxlib::Optional<ToolStripContainer::RowSpan> ToolStripContainer::row_span(
     const std::vector<std::shared_ptr<ToolStrip>>& row, bool vertical) const {
     stxlib::Optional<RowSpan> span{};
     for (const std::shared_ptr<ToolStrip>& member : row) {
-        if (!(*member).visible.read()) continue;
+        if (!(*member).visible.read()) {
+            continue;
+        }
         const Rect bounds = local_bounds_of(*member);
         const double start = vertical ? bounds.x : bounds.y;
         const double end = start + (vertical ? bounds.width : bounds.height);
         const RowSpan* const held = span.value();
-        if (held == nullptr) span.set(RowSpan{start, end});
-        else span.set(RowSpan{std::min((*held).start, start), std::max((*held).end, end)});
+        if (held == nullptr) {
+            span.set(RowSpan{start, end});
+        } else {
+            span.set(RowSpan{std::min((*held).start, start), std::max((*held).end, end)});
+        }
     }
     return span;
 }
@@ -897,35 +1075,52 @@ stxlib::Optional<ToolStripContainer::RowSpan> ToolStripContainer::row_span(
 Rect ToolStripContainer::marker_for(const ToolStripDropTarget& target) const {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
     const std::shared_ptr<ToolStripPanel>& panel = panel_on(target.edge);
-    if (!dragged || !panel) return {};
+    if (!dragged || !panel) {
+        return {};
+    }
     const bool vertical = vertical_edge(target.edge);
     const Rect band = drop_band(target.edge, local_bounds_of(*panel));
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> rows = rows_without(target.edge, *dragged);
     // Without shown rows the line lies on the band's container edge.
     double line = vertical ? band.x : band.y;
-    if (target.edge == ToolStripPanelEdge::bottom) line = band.y + band.height;
-    if (target.edge == ToolStripPanelEdge::right) line = band.x + band.width;
+    if (target.edge == ToolStripPanelEdge::bottom) {
+        line = band.y + band.height;
+    }
+    if (target.edge == ToolStripPanelEdge::right) {
+        line = band.x + band.width;
+    }
     if (!target.joins_row) {
         stxlib::Optional<RowSpan> found{};
-        if (target.row < rows.size()) found = row_span(rows[target.row], vertical);
+        if (target.row < rows.size()) {
+            found = row_span(rows[target.row], vertical);
+        }
         const RowSpan* const span = found.value();
-        if (span != nullptr) line = (*span).start;
-        else if (target.row > 0U && target.row <= rows.size()) {
+        if (span != nullptr) {
+            line = (*span).start;
+        } else if (target.row > 0U && target.row <= rows.size()) {
             const stxlib::Optional<RowSpan> found_before = row_span(rows[target.row - 1U], vertical);
             const RowSpan* const before = found_before.value();
-            if (before != nullptr) line = (*before).end;
+            if (before != nullptr) {
+                line = (*before).end;
+            }
         }
         return marker_at(vertical, band, line);
     }
-    if (target.row >= rows.size()) return marker_at(vertical, band, line);
+    if (target.row >= rows.size()) {
+        return marker_at(vertical, band, line);
+    }
     const stxlib::Optional<RowSpan> found = row_span(rows[target.row], vertical);
     const RowSpan* const span = found.value();
-    if (span == nullptr) return marker_at(vertical, band, line);
+    if (span == nullptr) {
+        return marker_at(vertical, band, line);
+    }
     // Between the strip before the position and the one at it.
     const std::vector<std::shared_ptr<ToolStrip>>& members = rows[target.row];
     double between = vertical ? band.y : band.x;
     for (std::size_t index = 0U; index < members.size() && index <= target.position; ++index) {
-        if (!(*members[index]).visible.read()) continue;
+        if (!(*members[index]).visible.read()) {
+            continue;
+        }
         const Rect bounds = local_bounds_of(*members[index]);
         const double start = vertical ? bounds.y : bounds.x;
         const double length = vertical ? bounds.height : bounds.width;
@@ -940,13 +1135,17 @@ Rect ToolStripContainer::marker_for(const ToolStripDropTarget& target) const {
 
 stxlib::Optional<ToolStripDropTarget> ToolStripContainer::keyboard_target() const {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
-    if (!dragged) return stxlib::Optional<ToolStripDropTarget>::none();
+    if (!dragged) {
+        return stxlib::Optional<ToolStripDropTarget>::none();
+    }
     ToolStripDropTarget target{};
     target.edge = drag_.key_edge;
     target.row = drag_.key_stop / 2U;
     target.joins_row = drag_.key_stop % 2U == 1U;
     target.position = target.joins_row ? drag_.key_position : 0U;
-    if (!panel_shown(target.edge) || !admits(*dragged, target)) return stxlib::Optional<ToolStripDropTarget>::none();
+    if (!panel_shown(target.edge) || !admits(*dragged, target)) {
+        return stxlib::Optional<ToolStripDropTarget>::none();
+    }
     target.marker = marker_for(target);
     return stxlib::Optional<ToolStripDropTarget>::of(target);
 }
@@ -969,19 +1168,29 @@ void ToolStripContainer::show_keyboard_target() {
 // the ends.
 void ToolStripContainer::step_keyboard(std::int32_t across, std::int32_t along) {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
-    if (!dragged) return;
+    if (!dragged) {
+        return;
+    }
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> rows = rows_without(drag_.key_edge, *dragged);
     const std::size_t last_stop = rows.size() * 2U;
     // The program may have removed rows since the stop was chosen
     // (A-gf-controls-14-F7).
     drag_.key_stop = std::min(drag_.key_stop, last_stop);
-    if (across < 0 && drag_.key_stop > 0U) --drag_.key_stop;
-    if (across > 0 && drag_.key_stop < last_stop) ++drag_.key_stop;
+    if (across < 0 && drag_.key_stop > 0U) {
+        --drag_.key_stop;
+    }
+    if (across > 0 && drag_.key_stop < last_stop) {
+        ++drag_.key_stop;
+    }
     const bool joins = drag_.key_stop % 2U == 1U;
     if (joins) {
         const std::size_t members = rows[drag_.key_stop / 2U].size();
-        if (along < 0 && drag_.key_position > 0U) --drag_.key_position;
-        if (along > 0 && drag_.key_position < members) ++drag_.key_position;
+        if (along < 0 && drag_.key_position > 0U) {
+            --drag_.key_position;
+        }
+        if (along > 0 && drag_.key_position < members) {
+            ++drag_.key_position;
+        }
         drag_.key_position = std::min(drag_.key_position, members);
     }
     show_keyboard_target();
@@ -991,16 +1200,24 @@ void ToolStripContainer::step_keyboard(std::int32_t across, std::int32_t along) 
 // wrapping) that admits the strip, at its first stop.
 void ToolStripContainer::step_keyboard_panel(std::int32_t step) {
     const std::shared_ptr<ToolStrip> dragged = drag_.strip.lock();
-    if (!dragged) return;
+    if (!dragged) {
+        return;
+    }
     std::size_t index = 0U;
     for (std::size_t probe = 0U; probe < panel_edges.size(); ++probe) {
-        if (panel_edges[probe] == drag_.key_edge) index = probe;
+        if (panel_edges[probe] == drag_.key_edge) {
+            index = probe;
+        }
     }
     for (std::size_t tried = 0U; tried < panel_edges.size(); ++tried) {
         index = step < 0 ? (index + panel_edges.size() - 1U) % panel_edges.size() : (index + 1U) % panel_edges.size();
         const ToolStripPanelEdge edge = panel_edges[index];
-        if (!panel_on(edge) || !panel_shown(edge)) continue;
-        if (vertical_edge(edge) && is_status_strip(*dragged)) continue;
+        if (!panel_on(edge) || !panel_shown(edge)) {
+            continue;
+        }
+        if (vertical_edge(edge) && is_status_strip(*dragged)) {
+            continue;
+        }
         drag_.key_edge = edge;
         drag_.key_stop = 0U;
         drag_.key_position = 0U;
@@ -1021,7 +1238,9 @@ void ToolStripContainer::on_key_up(KeyEventArgs& arguments) {
 
 // A key no subscriber handled may move or end a keyboard strip move.
 void ToolStripContainer::drag_key(KeyEventArgs& arguments, KeyAction action) {
-    if (arguments.handled || arguments.released_by_deactivation) return;
+    if (arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, action);
     static_cast<void>(handle_drag_key(event));
     arguments.handled = event.handled;
@@ -1030,7 +1249,9 @@ void ToolStripContainer::drag_key(KeyEventArgs& arguments, KeyAction action) {
 // In paint order: the insertion line (the drop tint, T3-1), then the stamp
 // (a card face over the strip's picture, or over a well where there is none).
 void ToolStripContainer::paint_drag_layer(Painter& painter) {
-    if (drag_.phase != ToolStripDragPhase::dragging && drag_.phase != ToolStripDragPhase::settling) return;
+    if (drag_.phase != ToolStripDragPhase::dragging && drag_.phase != ToolStripDragPhase::settling) {
+        return;
+    }
     const ToolStripContainer::Parts declared = parts();
     PartPaint part{};
     const ToolStripDropTarget* const target = drag_.target.value();
@@ -1045,7 +1266,9 @@ void ToolStripContainer::paint_drag_layer(Painter& painter) {
         part.accent.reset();
         part.states = {};
     }
-    if (drag_.stamp.empty()) return;
+    if (drag_.stamp.empty()) {
+        return;
+    }
     part.family = ControlVisualRole::card;
     part.role = PartRole::face;
     part.bounds = declared.drag_stamp.bounds;
@@ -1071,7 +1294,9 @@ void ToolStripContainer::on_detaching_from_window(SurfaceRoot& former_window) no
     drag_ = DragSession{};
     stamp_motion_.finish();
     try {
-        if (drag_layer_) (*drag_layer_).visible = false;
+        if (drag_layer_) {
+            (*drag_layer_).visible = false;
+        }
     } catch (...) {
     }
 }
@@ -1132,7 +1357,9 @@ constexpr ControlAnatomy tool_strip_container_anatomy{
 
 // A panel's published geometry: where it was placed, while it is shown.
 PartGeometry panel_geometry(const Control::Ptr& panel, bool shown) {
-    if (!panel || !shown) return PartGeometry{};
+    if (!panel || !shown) {
+        return PartGeometry{};
+    }
     return PartGeometry::from_bounds((*panel).committed_arranged_bounds());
 }
 
@@ -1153,7 +1380,9 @@ void ToolStripContainer::publish_part_geometry(std::span<PartGeometry> geometry)
     const Rect stamp = drag_stamp();
     if (!stamp.empty()) {
         record.drag_stamp = PartGeometry::from_bounds(stamp);
-        if (drag_.picture.present()) record.drag_stamp_image = PartGeometry::from_bounds(stamp);
+        if (drag_.picture.present()) {
+            record.drag_stamp_image = PartGeometry::from_bounds(stamp);
+        }
     }
     const ToolStripDropTarget* const target = drag_.target.value();
     if (target != nullptr) {

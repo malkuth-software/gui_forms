@@ -115,7 +115,9 @@ void SemanticFeedbackPage::connect_policy() {
 }
 
 bool SemanticFeedbackPage::ensure_feedback() {
-    if (feedback_) return true;
+    if (feedback_) {
+        return true;
+    }
     Window* const window = (*latest_).attached_window();
     if (window == nullptr) {
         (*latest_).text = "SemanticFeedback needs an attached Window";
@@ -128,8 +130,12 @@ bool SemanticFeedbackPage::ensure_feedback() {
 }
 
 void SemanticFeedbackPage::on_announce(const std::int32_t index) {
-    if (index < 0 || static_cast<std::size_t>(index) >= kinds.size()) return;
-    if (!ensure_feedback()) return;
+    if (index < 0 || static_cast<std::size_t>(index) >= kinds.size()) {
+        return;
+    }
+    if (!ensure_feedback()) {
+        return;
+    }
     // SemanticFeedback::emit raises emitted_: the page may not survive it.
     SemanticFeedbackRecord record{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), record, &SemanticFeedback::emit, *feedback_,
@@ -140,18 +146,24 @@ void SemanticFeedbackPage::on_announce(const std::int32_t index) {
 }
 
 void SemanticFeedbackPage::on_clear() {
-    if (feedback_) (*feedback_).clear();
+    if (feedback_) {
+        (*feedback_).clear();
+    }
     (*latest_).text = "History cleared · no transition announced yet";
     refresh_records();
 }
 
 void SemanticFeedbackPage::on_sound_changed(const bool enabled) {
     Window* const window = (*latest_).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     // A per-window override (Part K): the application's settings still
     // reach the window's other fields.
     PresentationOverrides overrides{};
-    if (const PresentationOverrides* const current = (*window).presentation_overrides()) overrides = *current;
+    if (const PresentationOverrides* const current = (*window).presentation_overrides()) {
+        overrides = *current;
+    }
     overrides.sound_enabled.set(enabled);
     (*window).set_presentation_overrides(overrides);
 }

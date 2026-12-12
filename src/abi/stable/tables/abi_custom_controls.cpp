@@ -513,13 +513,17 @@ gf_status perform_command(gf_object control, gf_utf8_view command, std::uint32_t
     }
     bool declared = false;
     for (const control_language::CompositeCommandDefinition& listed : (*composite).definition().commands) {
-        if (listed.name == name) declared = true;
+        if (listed.name == name) {
+            declared = true;
+        }
     }
     if (!declared) {
         return fail(GF_STATUS_NOT_FOUND, perform_composite_slot, "the composite declares no command of that name");
     }
     const bool ran = (*composite).perform(name);
-    if (performed != nullptr) *performed = ran ? 1U : 0U;
+    if (performed != nullptr) {
+        *performed = ran ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 

@@ -30,7 +30,9 @@ constexpr long long maximum_thicken = 1024;
 
 std::int64_t floor_div_64(const std::int64_t value) noexcept {
     std::int64_t quotient = value / 64;
-    if (value % 64 != 0 && value < 0) --quotient;
+    if (value % 64 != 0 && value < 0) {
+        --quotient;
+    }
     return quotient;
 }
 
@@ -101,10 +103,14 @@ public:
     // bundled face that will not open throws std::runtime_error.
     detail::ExecutorFace* face(const FontFaceId id) {
         for (OpenFace& open : faces_) {
-            if (open.id == id) return open.face.get();
+            if (open.id == id) {
+                return open.face.get();
+            }
         }
         const std::optional<FontFaceSource> source = engine_.face_source(id);
-        if (!source) return nullptr;
+        if (!source) {
+            return nullptr;
+        }
         // The registry's typeface of the face (a bundled or application face's, registered
         // with the bytes' owner), else the one the executors drawing these bytes share.
         detail::TypefaceBorrow typeface =
@@ -118,7 +124,9 @@ public:
             // An application family's face that will not open (refused, or its family unloaded
             // and its typeface retired) draws nothing from now on: its glyphs count as missing.
             // A bundled face's failure is the renderer's.
-            if (!app_font_family_number((*source).family)) throw std::runtime_error("Glyph run face open failed");
+            if (!app_font_family_number((*source).family)) {
+                throw std::runtime_error("Glyph run face open failed");
+            }
             quarantine_app_font_family((*source).family, AppFontQuarantine::rasterising_failed);
             return nullptr;
         }
@@ -134,7 +142,9 @@ public:
     // The family of the face `id` face() opened, or zero.
     FontFamilyId face_family(const FontFaceId id) const noexcept {
         for (const OpenFace& open : faces_) {
-            if (open.id == id) return open.family;
+            if (open.id == id) {
+                return open.family;
+            }
         }
         return FontFamilyId{};
     }
@@ -182,7 +192,9 @@ std::int32_t thicken_strength(const double device_size) noexcept {
 // A 16.16 matrix entry; nullopt beyond what 32 bits hold.
 std::optional<std::int32_t> fixed_16_16(const double value) noexcept {
     std::optional<std::int32_t> result{};
-    if (!std::isfinite(value) || std::abs(value) >= 32768.0) return result;
+    if (!std::isfinite(value) || std::abs(value) >= 32768.0) {
+        return result;
+    }
     result = static_cast<std::int32_t>(std::llround(value * 65536.0));
     return result;
 }
@@ -191,7 +203,9 @@ std::optional<std::int32_t> fixed_16_16(const double value) noexcept {
 // limited to 32 bits.
 void set_window(stxlib::glyphs::DrawStyle& style, const std::optional<GlyphRunWindow>& window) noexcept {
     style.windowed = window.has_value();
-    if (!window.has_value()) return;
+    if (!window.has_value()) {
+        return;
+    }
     style.window_left = clamp_to_i32((*window).left);
     style.window_top = clamp_to_i32((*window).top);
     style.window_right = clamp_to_i32((*window).right);
@@ -216,7 +230,9 @@ void set_matrix(stxlib::glyphs::DrawStyle& style, const GlyphRunTransform& matri
     const std::optional<std::int32_t> xy = fixed_16_16(matrix.xy);
     const std::optional<std::int32_t> yx = fixed_16_16(matrix.yx);
     const std::optional<std::int32_t> yy = fixed_16_16(matrix.yy);
-    if (!xx || !xy || !yx || !yy) throw std::invalid_argument("Glyph run transform beyond a 16.16 matrix");
+    if (!xx || !xy || !yx || !yy) {
+        throw std::invalid_argument("Glyph run transform beyond a 16.16 matrix");
+    }
     style.transformed = true;
     style.xx = *xx;
     style.xy = *xy;
@@ -239,7 +255,9 @@ RunPlacement turned_placement(const stxlib::glyphs::TextMatrix& turn, const doub
                               const std::optional<GlyphRunWindow>& window, GlyphRunOrigin& origin) {
     const double device_size = logical_size * scale;
     const double size_26_6 = device_size * 64.0;
-    if (!std::isfinite(size_26_6) || size_26_6 > maximum_size_26_6) throw std::invalid_argument("Invalid glyph run placement");
+    if (!std::isfinite(size_26_6) || size_26_6 > maximum_size_26_6) {
+        throw std::invalid_argument("Invalid glyph run placement");
+    }
     const double pixel_x = std::floor(device_x);
     const double pixel_y = std::floor(device_y);
     origin.pixel_x = static_cast<std::int64_t>(pixel_x);
@@ -262,7 +280,9 @@ RunPlacement turned_placement(const stxlib::glyphs::TextMatrix& turn, const doub
     placement.style.fit = stxlib::glyphs::Fit::light;
     stxlib::glyphs::set_matrix(placement.style, turn);
     placement.style.turn_places = true;
-    if (synthesis.thicken) placement.style.thicken = thicken_strength(device_size);
+    if (synthesis.thicken) {
+        placement.style.thicken = thicken_strength(device_size);
+    }
     set_window(placement.style, window);
     return placement;
 }
@@ -282,7 +302,9 @@ public:
         // is drawn and the whole draws nothing.
         bool oversized = false;
         for (const ShapedFontRun& run : shaped.runs) {
-            if (oversized) break;
+            if (oversized) {
+                break;
+            }
             const std::uint32_t glyph_count = static_cast<std::uint32_t>(run.glyphs.size());
             detail::ExecutorFace* const face = impl.face(run.face);
             if (face == nullptr) {
@@ -290,7 +312,9 @@ public:
                 continue;
             }
             place_glyphs(impl, run, placement, result);
-            if (impl.run_glyphs_.empty()) continue;
+            if (impl.run_glyphs_.empty()) {
+                continue;
+            }
             const stxlib::View<stxlib::glyphs::RunGlyph> glyphs(impl.run_glyphs_.data(), impl.run_glyphs_.size());
             const stxlib::OperationStatus drawn = (*face).draw_run(glyphs, placement.style, impl.run_coverage_);
             const FontFamilyId family = impl.face_family(run.face);
@@ -302,7 +326,9 @@ public:
                 // nothing (its glyphs count as missing); re-shaped text then draws with the font's
                 // other faces. A bundled face's refusal (STXlib's storage exhausted) is the
                 // renderer's.
-                if (!application) throw std::runtime_error("Glyph run draw failed");
+                if (!application) {
+                    throw std::runtime_error("Glyph run draw failed");
+                }
                 quarantine_app_font_family(family, AppFontQuarantine::rasterising_failed);
                 result.missing_glyphs += glyph_count;
                 continue;
@@ -313,7 +339,9 @@ public:
                 oversized = true;
                 continue;
             }
-            if (coverage.width == 0U || coverage.height == 0U) continue;
+            if (coverage.width == 0U || coverage.height == 0U) {
+                continue;
+            }
             CoveragePiece piece{};
             piece.left = static_cast<std::int64_t>(coverage.left);
             piece.top = static_cast<std::int64_t>(coverage.top);
@@ -340,7 +368,9 @@ public:
             result.oversized = true;
             return result;
         }
-        if (impl.pieces_.empty()) return result;
+        if (impl.pieces_.empty()) {
+            return result;
+        }
         composite_pieces(impl, bounds, result);
         return result;
     }
@@ -416,7 +446,9 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize(const ShapedText& shaped, const F
     }
     const double device_size = std::clamp(font.size, 1.0, 4096.0) * scale;
     const double size_26_6 = device_size * 64.0;
-    if (!std::isfinite(size_26_6) || size_26_6 > maximum_size_26_6) throw std::invalid_argument("Invalid glyph run placement");
+    if (!std::isfinite(size_26_6) || size_26_6 > maximum_size_26_6) {
+        throw std::invalid_argument("Invalid glyph run placement");
+    }
     RunPlacement placement{};
     placement.offset_x = phase_x;
     placement.linear = {scale, 0.0, 0.0, scale};
@@ -427,7 +459,9 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize(const ShapedText& shaped, const F
         placement.style.fit = stxlib::glyphs::Fit::none;
         set_matrix(placement.style, sheared(GlyphRunTransform{}));
     }
-    if (synthesis.thicken) placement.style.thicken = thicken_strength(device_size);
+    if (synthesis.thicken) {
+        placement.style.thicken = thicken_strength(device_size);
+    }
     set_window(placement.style, window);
     GlyphRunCoverage result = Impl::Runner::run(*impl_, shaped, placement);
     return result;
@@ -454,7 +488,9 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize_transformed(const ShapedText& sha
         const double scale = std::sqrt(transform.xx * transform.xx + transform.xy * transform.xy);
         const std::optional<std::int32_t> cosine = fixed_16_16(transform.xx / scale);
         const std::optional<std::int32_t> sine = fixed_16_16(transform.xy / scale);
-        if (!cosine || !sine) throw std::invalid_argument("Invalid glyph run transform");
+        if (!cosine || !sine) {
+            throw std::invalid_argument("Invalid glyph run transform");
+        }
         stxlib::glyphs::TextMatrix turn{};
         turn.xx = *cosine;
         turn.xy = -*sine;
@@ -468,7 +504,9 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize_transformed(const ShapedText& sha
     // Logical (y down) to device (y down), expressed in the outline's y-up
     // space: [xx -xy; -yx yy].
     GlyphRunTransform outline_matrix{transform.xx, -transform.xy, -transform.yx, transform.yy};
-    if (synthesis.oblique) outline_matrix = sheared(outline_matrix);
+    if (synthesis.oblique) {
+        outline_matrix = sheared(outline_matrix);
+    }
     RunPlacement placement{};
     // Hinting assumes axis alignment; rotated and skewed text is unhinted.
     placement.style.fit = stxlib::glyphs::Fit::none;
@@ -482,7 +520,9 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize_transformed(const ShapedText& sha
     placement.offset_y = std::llround((device_y - pixel_y) * 64.0);
     placement.linear = transform;
     placement.style.size = static_cast<stxlib::i64>(std::llround(logical_size * 64.0));
-    if (synthesis.thicken) placement.style.thicken = thicken_strength(logical_size * std::sqrt(std::abs(determinant)));
+    if (synthesis.thicken) {
+        placement.style.thicken = thicken_strength(logical_size * std::sqrt(std::abs(determinant)));
+    }
     set_window(placement.style, window);
     GlyphRunCoverage result = Impl::Runner::run(*impl_, shaped, placement);
     return result;

@@ -32,7 +32,9 @@ struct DropDownButtonDropDownModeCapability {
     static void assign(DropDownButtonDropDownModeCapability& capability, DropDownButtonMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drop_down_mode), incoming);
-        if (!capability.drop_down_mode.replace(std::move(incoming))) return;
+        if (!capability.drop_down_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drop_down_mode));
     }
 };

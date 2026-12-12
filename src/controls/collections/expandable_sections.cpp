@@ -50,12 +50,20 @@ public:
     // Moves `content` into the host (out of any parent it has), replacing
     // the body it held; empty leaves the host empty.
     void set_content(const Control::Ptr& content) {
-        if (content_ == content) return;
-        if (content_ && (*content_).parent().get() == this) static_cast<void>(remove_child((*content_).runtime_id()));
+        if (content_ == content) {
+            return;
+        }
+        if (content_ && (*content_).parent().get() == this) {
+            static_cast<void>(remove_child((*content_).runtime_id()));
+        }
         content_ = content;
-        if (!content_) return;
+        if (!content_) {
+            return;
+        }
         const Control::Ptr parent = (*content_).parent();
-        if (parent) static_cast<void>((*parent).remove_child((*content_).runtime_id()));
+        if (parent) {
+            static_cast<void>((*parent).remove_child((*content_).runtime_id()));
+        }
         add_child(content_);
     }
 
@@ -64,7 +72,9 @@ public:
 
     void arrange(Rect bounds) override {
         arrange_self(bounds);
-        if (content_) set_child_layout(content_, {0.0, 0.0, bounds.width, content_height_});
+        if (content_) {
+            set_child_layout(content_, {0.0, 0.0, bounds.width, content_height_});
+        }
     }
 
     [[nodiscard]] bool hit_test_local(Point) const override { return false; }
@@ -107,7 +117,9 @@ ExpandableSections::ExpandableSections(StableId id) : Panel(std::move(id)) {
 }
 ExpandableSections::~ExpandableSections() = default;
 BorrowedSpan<SectionItem> ExpandableSections::items() const noexcept {
-    if (!revision_) return BorrowedSpan<SectionItem>();
+    if (!revision_) {
+        return BorrowedSpan<SectionItem>();
+    }
     const std::vector<SectionItem>& current = (*revision_).items;
     BorrowedSpan<SectionItem> view = detail::lend_view(current.data(), current.size(), (*revision_).lender);
     return view;
@@ -131,8 +143,11 @@ void ExpandableSections::set_expanded(const std::int32_t index, const bool expan
 Control* ExpandableSections::part(const std::string_view name, const std::int32_t index) const {
     const Entry& item = entry(index);
     Control* control = nullptr;
-    if (name == "header") control = item.heading.get();
-    else if (name == "body") control = item.content.get();
+    if (name == "header") {
+        control = item.heading.get();
+    } else if (name == "body") {
+        control = item.content.get();
+    }
     return control;
 }
 void ExpandableSections::prepare_write(const decltype(single_open)&, bool&) {
@@ -142,20 +157,30 @@ void ExpandableSections::prepare_write(const decltype(single_open)&, bool&) {
 // Turning single_open on keeps the first open section and closes the rest;
 // a closing heading may replace the items, which ends the walk.
 void ExpandableSections::written(const decltype(single_open)&) {
-    if (!single_open.read() || !revision_) return;
+    if (!single_open.read() || !revision_) {
+        return;
+    }
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     bool found = false;
     for (const std::shared_ptr<Entry>& item : (*revision).entries) {
-        if (!(*(*item).heading).checked.read()) continue;
-        if (found) (*(*item).heading).checked = false;
+        if (!(*(*item).heading).checked.read()) {
+            continue;
+        }
+        if (found) {
+            (*(*item).heading).checked = false;
+        }
         found = true;
-        if (!is_alive() || revision_ != revision) return;
+        if (!is_alive() || revision_ != revision) {
+            return;
+        }
     }
 }
 void ExpandableSections::set_items(std::vector<SectionItem> items) {
     require_mutable();
-    if (replacing_) throw std::logic_error("ExpandableSections cannot replace items recursively");
+    if (replacing_) {
+        throw std::logic_error("ExpandableSections cannot replace items recursively");
+    }
     if (items.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("too many sections");
     }
@@ -171,7 +196,9 @@ void ExpandableSections::set_items(std::vector<SectionItem> items) {
                 ours = ours || parent == (*held).host;
             }
         }
-        if (!ours) throw std::invalid_argument("section content already has a parent");
+        if (!ours) {
+            throw std::invalid_argument("section content already has a parent");
+        }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
             if (items[earlier].id == value.id || items[earlier].content == value.content ||
                 (value.expanded != nullptr && items[earlier].expanded == value.expanded)) {
@@ -209,7 +236,9 @@ void ExpandableSections::set_items(std::vector<SectionItem> items) {
         const std::shared_ptr<Revision> previous = std::exchange(revision_, next);
         // The items lent from the previous revision end here, even while a
         // callback still holds that revision.
-        if (previous) (*previous).lender.invalidate();
+        if (previous) {
+            (*previous).lender.invalidate();
+        }
         if (previous) {
             for (const std::shared_ptr<Entry>& item : (*previous).entries) {
                 (*item).change.disconnect();
@@ -234,8 +263,12 @@ void ExpandableSections::set_items(std::vector<SectionItem> items) {
             CheckBox& heading = *item.heading;
             heading.text = value.label;
             heading.tab_index = static_cast<std::uint32_t>(index * 2U);
-            if (value.expanded != nullptr) heading.bind(*value.expanded);
-            if (single_open.read() && opened && heading.checked.read()) heading.checked = false;
+            if (value.expanded != nullptr) {
+                heading.bind(*value.expanded);
+            }
+            if (single_open.read() && opened && heading.checked.read()) {
+                heading.checked = false;
+            }
             opened = opened || heading.checked.read();
             heading.expanded_state = stxlib::Optional<bool>::of(heading.checked.read());
             (*item.content).visible = heading.checked.read();
@@ -245,8 +278,12 @@ void ExpandableSections::set_items(std::vector<SectionItem> items) {
             item.reveal_to = item.reveal;
             item.timeline.stop();
             (*item.host).visible = heading.checked.read();
-            if (!heading.parent()) add_child(item.heading);
-            if (!(*item.host).parent()) add_child(item.host);
+            if (!heading.parent()) {
+                add_child(item.heading);
+            }
+            if (!(*item.host).parent()) {
+                add_child(item.host);
+            }
             item.change = heading.checked_changed().subscribe(*this, HeadingChange{*this, value.id});
         }
         const std::size_t child_count = (*next).entries.size() * 2U;
@@ -265,19 +302,31 @@ void ExpandableSections::set_items(std::vector<SectionItem> items) {
 void ExpandableSections::on_toggled(const std::int32_t id, const bool expanded) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision || replacing_) return;
+    if (!revision || replacing_) {
+        return;
+    }
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         Entry& item = *(*revision).entries[index];
-        if (item.id != id) continue;
+        if (item.id != id) {
+            continue;
+        }
         (*item.heading).expanded_state = stxlib::Optional<bool>::of(expanded);
-        if (!is_alive() || revision_ != revision) return;
+        if (!is_alive() || revision_ != revision) {
+            return;
+        }
         (*item.content).visible = expanded;
-        if (!is_alive() || revision_ != revision) return;
+        if (!is_alive() || revision_ != revision) {
+            return;
+        }
         start_reveal(item, expanded);
         if (expanded && single_open.read()) {
             for (const std::shared_ptr<Entry>& other : (*revision).entries) {
-                if ((*other).id != id) (*(*other).heading).checked = false;
-                if (!is_alive() || revision_ != revision) return;
+                if ((*other).id != id) {
+                    (*(*other).heading).checked = false;
+                }
+                if (!is_alive() || revision_ != revision) {
+                    return;
+                }
             }
         }
         invalidate(Dirty::layout | Dirty::paint | Dirty::semantics);
@@ -288,7 +337,9 @@ void ExpandableSections::on_toggled(const std::int32_t id, const bool expanded) 
 void ExpandableSections::arrange(const Rect bounds) {
     arrange_self(bounds);
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision) return;
+    if (!revision) {
+        return;
+    }
     double top = 0.0;
     for (const std::shared_ptr<Entry>& item : (*revision).entries) {
         set_child_layout((*item).heading, {0.0, top, bounds.width, 28.0});
@@ -329,7 +380,9 @@ void ExpandableSections::start_reveal(Entry& item, const bool open) {
     specification.easing = EasingCurve::ease_out;
     item.timeline.set_specification(specification);
     item.timeline.start(FrameClock::now());
-    if (reveal_frames_.started()) return;
+    if (reveal_frames_.started()) {
+        return;
+    }
     const std::shared_ptr<ExpandableSections> self =
         std::static_pointer_cast<ExpandableSections>(shared_from_this());
     reveal_frames_.start_every_frame(*this, RevealTick{self});
@@ -358,21 +411,27 @@ AnimationTickResult ExpandableSections::on_reveal_tick(FrameTime now) {
     const std::shared_ptr<Revision> revision = revision_;
     for (const std::shared_ptr<Entry>& held : (*revision).entries) {
         Entry& item = *held;
-        if (!item.timeline.running()) continue;
+        if (!item.timeline.running()) {
+            continue;
+        }
         const AnimationSample sample = item.timeline.sample(now);
         if (sample.finished) {
             item.timeline.stop();
             item.reveal = item.reveal_to;
             item.reveal_from = item.reveal_to;
             (*item.host).visible = item.reveal_to > 0.0;
-            if (!is_alive() || revision_ != revision) return AnimationTickResult::damaged;
+            if (!is_alive() || revision_ != revision) {
+                return AnimationTickResult::damaged;
+            }
             continue;
         }
         const double eased = std::clamp(sample.eased_progress, 0.0, 1.0);
         item.reveal = item.reveal_from + (item.reveal_to - item.reveal_from) * eased;
         moving = true;
     }
-    if (!moving) reveal_frames_.stop();
+    if (!moving) {
+        reveal_frames_.stop();
+    }
     invalidate(Dirty::layout | Dirty::paint);
     return AnimationTickResult::damaged;
 }
@@ -381,14 +440,18 @@ void ExpandableSections::complete_reveals() {
     reveal_frames_.stop();
     // Held and checked as in on_reveal_tick (A-gf-controls-01-F8).
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision) return;
+    if (!revision) {
+        return;
+    }
     for (const std::shared_ptr<Entry>& held : (*revision).entries) {
         Entry& item = *held;
         item.timeline.stop();
         item.reveal = item.reveal_to;
         item.reveal_from = item.reveal_to;
         (*item.host).visible = item.reveal_to > 0.0;
-        if (!is_alive() || revision_ != revision) return;
+        if (!is_alive() || revision_ != revision) {
+            return;
+        }
     }
 }
 

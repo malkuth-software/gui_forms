@@ -18,9 +18,15 @@ std::string_view picker_field(char letter, std::size_t count) {
         return count == 2U ? std::string_view{"yy"} : std::string_view{"yyyy"};
     case 'M':
     case 'L':
-        if (count == 1U) return "M";
-        if (count == 2U) return "MM";
-        if (count == 4U) return "MMMM";
+        if (count == 1U) {
+            return "M";
+        }
+        if (count == 2U) {
+            return "MM";
+        }
+        if (count == 4U) {
+            return "MMMM";
+        }
         return "MMM";
     case 'd':
         return count == 1U ? std::string_view{"d"} : std::string_view{"dd"};
@@ -49,7 +55,9 @@ std::string_view picker_field(char letter, std::size_t count) {
 
 // Appends `character` as picker quoted-text content.
 void append_quoted_character(std::string& output, char character) {
-    if (character == '\'' || character == '\\') output.push_back('\\');
+    if (character == '\'' || character == '\\') {
+        output.push_back('\\');
+    }
     output.push_back(character);
 }
 
@@ -97,19 +105,27 @@ std::string picker_pattern_from_icu(const std::string_view pattern) {
         }
         if (ascii_letter(character)) {
             std::size_t count = 1U;
-            while (index + count < pattern.size() && pattern[index + count] == character) ++count;
+            while (index + count < pattern.size() && pattern[index + count] == character) {
+                ++count;
+            }
             output += picker_field(character, count);
             index += count;
             continue;
         }
-        if (character == '\\') output.push_back('\\');
+        if (character == '\\') {
+            output.push_back('\\');
+        }
         output.push_back(character);
         ++index;
     }
     std::size_t first = 0U;
-    while (first < output.size() && trimmable(output[first])) ++first;
+    while (first < output.size() && trimmable(output[first])) {
+        ++first;
+    }
     std::size_t last = output.size();
-    while (last > first && trimmable(output[last - 1U])) --last;
+    while (last > first && trimmable(output[last - 1U])) {
+        --last;
+    }
     const std::string trimmed = output.substr(first, last - first);
     return trimmed;
 }

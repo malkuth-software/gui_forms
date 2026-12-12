@@ -114,7 +114,9 @@ bool valid_dialog_filter(const HostFileDialogFilter& filter) noexcept {
         return false;
     }
     for (const std::string& extension : filter.extensions) {
-        if (extension.empty() || !valid_dialog_string(extension)) return false;
+        if (extension.empty() || !valid_dialog_string(extension)) {
+            return false;
+        }
     }
     return true;
 }
@@ -144,7 +146,9 @@ bool choice_allowed(HostMessageButtons buttons, HostDialogChoice choice) noexcep
 
 // A default choice: one of the set's buttons, or Help where it is shown.
 bool default_allowed(const HostMessageDialogRequest& request) noexcept {
-    if (request.default_choice == HostDialogChoice::help) return request.help_button;
+    if (request.default_choice == HostDialogChoice::help) {
+        return request.help_button;
+    }
     return choice_allowed(request.buttons, request.default_choice);
 }
 
@@ -223,7 +227,9 @@ struct DialogResultValidator final {
         if constexpr (std::is_same_v<Request, HostMessageDialogRequest>) {
             const HostMessageDialogResult* value =
                 std::get_if<HostMessageDialogResult>(&(*result).payload);
-            if (value == nullptr) return false;
+            if (value == nullptr) {
+                return false;
+            }
             return (*value).outcome == HostDialogOutcome::accepted ?
                 choice_allowed(request.buttons, (*value).choice) :
                 (*value).choice == HostDialogChoice::none ||
@@ -250,7 +256,9 @@ struct DialogResultValidator final {
             // dialog has none.
             if constexpr (
                 std::is_same_v<Request, HostFolderDialogRequest>) {
-                if ((*value).chosen_filter.present()) return false;
+                if ((*value).chosen_filter.present()) {
+                    return false;
+                }
             } else {
                 const std::size_t* const chosen = (*value).chosen_filter.value();
                 if (chosen != nullptr && *chosen >= request.filters.size()) {
@@ -324,14 +332,18 @@ HostServiceStatus HostServices::apply_window_backdrop(WindowBackdrop backdrop) {
     }
     }
     HostServiceStatus status = validate_request(needed);
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     status = apply_window_backdrop_impl(backdrop);
     return status;
 }
 
 HostServiceStatus HostServices::apply_window_backdrop_impl(WindowBackdrop backdrop) {
     HostServiceStatus status{};
-    if (backdrop != WindowBackdrop::opaque) status.error = HostServiceError::unsupported;
+    if (backdrop != WindowBackdrop::opaque) {
+        status.error = HostServiceError::unsupported;
+    }
     return status;
 }
 
@@ -344,7 +356,9 @@ HostWindowCornersResult HostServices::apply_window_corners(WindowCornerPreferenc
         return result;
     }
     result.status = validate_request(HostCapability::window_corners);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     result = apply_window_corners_impl(preference);
     return result;
 }
@@ -357,8 +371,12 @@ HostWindowCornersResult HostServices::apply_window_corners_impl(WindowCornerPref
 }
 
 HostServiceStatus HostServices::apply_system_border_colour(stxlib::Optional<Color> colour) {
-    if (stxlib::current_thread() != ui_thread_) return reject(HostServiceError::wrong_thread);
-    if (snapshot_.shutdown) return reject(HostServiceError::after_shutdown);
+    if (stxlib::current_thread() != ui_thread_) {
+        return reject(HostServiceError::wrong_thread);
+    }
+    if (snapshot_.shutdown) {
+        return reject(HostServiceError::after_shutdown);
+    }
     const HostServiceStatus status = apply_system_border_colour_impl(colour);
     return status;
 }
@@ -385,7 +403,9 @@ HostWindowChromeResult HostServices::apply_window_chrome(const WindowChrome& chr
         return result;
     }
     const WindowChromeFields wanted{fields.bits & supported_window_chrome().bits};
-    if (wanted.empty()) return result;
+    if (wanted.empty()) {
+        return result;
+    }
     result = apply_window_chrome_impl(chrome, wanted);
     // An adapter reports only what it was asked for.
     result.applied.bits = result.applied.bits & wanted.bits;
@@ -445,8 +465,9 @@ HostServiceStatus HostServices::set_cursor(CursorKind cursor) {
     }
     status = set_cursor_impl(cursor);
     if (status.accepted()) {
-        if (!cursor_applied_ || active_cursor_images_ || snapshot_.cursor != cursor)
+        if (!cursor_applied_ || active_cursor_images_ || snapshot_.cursor != cursor) {
             ++snapshot_.cursor_updates;
+        }
         cursor_applied_ = true;
         active_cursor_images_.reset();
         snapshot_.cursor = cursor;
@@ -463,9 +484,15 @@ HostServiceStatus HostServices::set_custom_cursor_impl(const CursorImagesPtr&, c
 HostServiceStatus HostServices::set_custom_cursor(CursorImagesPtr images,
                                                  double scale, CursorKind fallback) {
     HostServiceStatus status = validate_request(HostCapability::cursor);
-    if (!status.accepted()) return status;
-    if (!images) return set_cursor(fallback);
-    if (!std::isfinite(scale) || scale <= 0) scale = 1;
+    if (!status.accepted()) {
+        return status;
+    }
+    if (!images) {
+        return set_cursor(fallback);
+    }
+    if (!std::isfinite(scale) || scale <= 0) {
+        scale = 1;
+    }
     if (prepared_cursor_images_ != images || prepared_request_scale_ != scale) {
         try {
             prepared_cursor_ = (*images).rasterize(scale);
@@ -474,8 +501,9 @@ HostServiceStatus HostServices::set_custom_cursor(CursorImagesPtr images,
         } catch (const std::exception&) { return set_cursor(fallback); }
     }
     const CursorImage& selected = prepared_cursor_;
-    if (failed_cursor_images_ == images && failed_cursor_scale_ == selected.scale)
+    if (failed_cursor_images_ == images && failed_cursor_scale_ == selected.scale) {
         return set_cursor(fallback);
+    }
     try { status = set_custom_cursor_impl(images, selected); }
     catch (const std::exception&) { status = {HostServiceError::backend_failure}; }
     if (!status.accepted()) {
@@ -483,8 +511,9 @@ HostServiceStatus HostServices::set_custom_cursor(CursorImagesPtr images,
         failed_cursor_scale_ = selected.scale;
         return set_cursor(fallback);
     }
-    if (active_cursor_images_ != images || active_cursor_scale_ != selected.scale)
+    if (active_cursor_images_ != images || active_cursor_scale_ != selected.scale) {
         ++snapshot_.cursor_updates;
+    }
     active_cursor_images_ = images;
     active_cursor_scale_ = selected.scale;
     cursor_applied_ = true;
@@ -593,15 +622,21 @@ namespace {
 // character anywhere (the address reaches a platform handler as one
 // argument, so nothing in it may split or end it).
 bool openable_url(std::string_view url) noexcept {
-    if (url.empty() || url.size() > HostServices::maximum_url_bytes || !valid_utf8(url)) return false;
+    if (url.empty() || url.size() > HostServices::maximum_url_bytes || !valid_utf8(url)) {
+        return false;
+    }
     for (const char character : url) {
         const unsigned char byte = static_cast<unsigned char>(character);
-        if (byte <= 0x20U || byte == 0x7FU) return false;
+        if (byte <= 0x20U || byte == 0x7FU) {
+            return false;
+        }
     }
     constexpr std::array<std::string_view, 3> schemes{"https://", "http://", "mailto:"};
     for (const std::string_view scheme : schemes) {
         const bool starts = url.size() > scheme.size() && text_slice(url, 0U, scheme.size()) == scheme;
-        if (starts) return true;
+        if (starts) {
+            return true;
+        }
     }
     return false;
 }
@@ -721,7 +756,9 @@ HostClipboardImageResult HostServices::read_clipboard_image() {
     return HostClipboardImageResult::failed(refused.error);
 #else
     const HostServiceStatus request = validate_request(HostCapability::clipboard_images);
-    if (!request.accepted()) return HostClipboardImageResult::failed(request.error);
+    if (!request.accepted()) {
+        return HostClipboardImageResult::failed(request.error);
+    }
     ++snapshot_.clipboard_reads;
     // A backend's failure, an image that fails validation, or exhausted
     // storage: the consumer gets the error and never the pixels.
@@ -763,7 +800,9 @@ HostClipboardFilesResult HostServices::read_clipboard_files() {
 #else
     HostClipboardFilesResult result;
     result.status = validate_request(HostCapability::clipboard);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     ++snapshot_.clipboard_reads;
     try {
         result = read_clipboard_files_impl();
@@ -809,11 +848,15 @@ namespace {
 // Whether an adapter's accepted candidates keep the contract: at most
 // `maximum` of them, each non-empty UTF-8 without NUL.
 bool valid_auto_complete_candidates(const std::vector<std::string>& candidates, std::size_t maximum) {
-    if (candidates.size() > maximum) return false;
+    if (candidates.size() > maximum) {
+        return false;
+    }
     for (const std::string& candidate : candidates) {
         const bool valid = !candidate.empty() && candidate.find('\0') == std::string::npos &&
             valid_utf8(candidate);
-        if (!valid) return false;
+        if (!valid) {
+            return false;
+        }
     }
     return true;
 }
@@ -880,7 +923,9 @@ HostServiceStatus HostServices::write_clipboard_image(HostImageView image) {
     return refused;
 #else
     HostServiceStatus status = validate_request(HostCapability::clipboard_images);
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     const HostImageError error = validate_host_image(image);
     if (error != HostImageError::none) {
         ++snapshot_.rejected_requests;
@@ -997,7 +1042,9 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
 HostServiceStatus HostServices::play_sound_cue(
     const HostSoundCueRequest& request) {
     HostServiceStatus status = validate_request(HostCapability::sound_cues);
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     ++snapshot_.sound_requests;
     if (!std::isfinite(request.gain) || request.gain < 0.0 ||
         request.gain > 1.0 || request.timestamp_nanoseconds == 0U ||
@@ -1027,15 +1074,20 @@ HostServiceStatus HostServices::play_sound_cue(
     } catch (...) {
         status.error = HostServiceError::backend_failure;
     }
-    if (status.accepted()) ++snapshot_.sound_playbacks;
-    else ++snapshot_.rejected_requests;
+    if (status.accepted()) {
+        ++snapshot_.sound_playbacks;
+    } else {
+        ++snapshot_.rejected_requests;
+    }
     return status;
 }
 
 HostServiceStatus HostServices::set_sound_cue_coalescing_window(
     std::chrono::nanoseconds window) {
     HostServiceStatus status = validate_request(HostCapability::sound_cues);
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     constexpr std::chrono::seconds maximum = std::chrono::seconds(5);
     if (window < std::chrono::nanoseconds::zero() || window > maximum) {
         status.error = HostServiceError::invalid_argument;
@@ -1062,13 +1114,19 @@ HostServiceStatus HostServices::validate_tray_icon_request(const HostTrayIconReq
         return {HostServiceError::invalid_argument};
     }
     for (const HostImage& image : request.images) {
-        if (validate_host_image(image.view()) != HostImageError::none) return {HostServiceError::invalid_argument};
+        if (validate_host_image(image.view()) != HostImageError::none) {
+            return {HostServiceError::invalid_argument};
+        }
         if (image.width > maximum_tray_icon_side || image.height > maximum_tray_icon_side) {
             return {HostServiceError::too_large};
         }
     }
-    if (request.tooltip.size() > maximum_tray_tooltip_bytes) return {HostServiceError::too_large};
-    if (!valid_utf8(request.tooltip)) return {HostServiceError::invalid_utf8};
+    if (request.tooltip.size() > maximum_tray_tooltip_bytes) {
+        return {HostServiceError::too_large};
+    }
+    if (!valid_utf8(request.tooltip)) {
+        return {HostServiceError::invalid_utf8};
+    }
     return {};
 }
 
@@ -1080,7 +1138,9 @@ bool HostServices::tray_icon_live(HostTrayIconId icon_id) const noexcept {
 HostTrayIconResult HostServices::add_tray_icon(const HostTrayIconRequest& request) {
     HostTrayIconResult result;
     result.status = validate_request(HostCapability::notification_area);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     const HostServiceStatus validated = validate_tray_icon_request(request);
     if (!validated.accepted()) {
         result.status = reject(validated.error);
@@ -1110,26 +1170,38 @@ HostTrayIconResult HostServices::add_tray_icon(const HostTrayIconRequest& reques
 
 HostServiceStatus HostServices::update_tray_icon(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
     const HostServiceStatus status = validate_request(HostCapability::notification_area);
-    if (!status.accepted()) return status;
-    if (!tray_icon_live(icon_id)) return reject(HostServiceError::invalid_argument);
+    if (!status.accepted()) {
+        return status;
+    }
+    if (!tray_icon_live(icon_id)) {
+        return reject(HostServiceError::invalid_argument);
+    }
     const HostServiceStatus validated = validate_tray_icon_request(request);
-    if (!validated.accepted()) return reject(validated.error);
+    if (!validated.accepted()) {
+        return reject(validated.error);
+    }
     HostServiceStatus updated{HostServiceError::backend_failure};
     try {
         updated = update_tray_icon_impl(icon_id, request);
     } catch (const std::exception&) {
         updated = {HostServiceError::backend_failure};
     }
-    if (!updated.accepted()) return reject(updated.error);
+    if (!updated.accepted()) {
+        return reject(updated.error);
+    }
     ++snapshot_.tray_icon_updates;
     return updated;
 }
 
 HostServiceStatus HostServices::remove_tray_icon(HostTrayIconId icon_id) {
     const HostServiceStatus status = validate_request(HostCapability::notification_area);
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     const std::vector<HostTrayIconId>::iterator found = std::find(tray_icons_.begin(), tray_icons_.end(), icon_id);
-    if (found == tray_icons_.end()) return reject(HostServiceError::invalid_argument);
+    if (found == tray_icons_.end()) {
+        return reject(HostServiceError::invalid_argument);
+    }
     tray_icons_.erase(found);
     snapshot_.tray_icons = tray_icons_.size();
     remove_tray_icon_impl(icon_id);
@@ -1139,20 +1211,30 @@ HostServiceStatus HostServices::remove_tray_icon(HostTrayIconId icon_id) {
 HostServiceStatus HostServices::show_tray_notification(HostTrayIconId icon_id,
                                                        const HostTrayNotificationRequest& request) {
     const HostServiceStatus status = validate_request(HostCapability::notification_area_messages);
-    if (!status.accepted()) return status;
-    if (!tray_icon_live(icon_id)) return reject(HostServiceError::invalid_argument);
+    if (!status.accepted()) {
+        return status;
+    }
+    if (!tray_icon_live(icon_id)) {
+        return reject(HostServiceError::invalid_argument);
+    }
     if (request.title.size() > maximum_tray_title_bytes || request.text.size() > maximum_tray_text_bytes) {
         return reject(HostServiceError::too_large);
     }
-    if (!valid_utf8(request.title) || !valid_utf8(request.text)) return reject(HostServiceError::invalid_utf8);
-    if (request.text.empty()) return reject(HostServiceError::invalid_argument);
+    if (!valid_utf8(request.title) || !valid_utf8(request.text)) {
+        return reject(HostServiceError::invalid_utf8);
+    }
+    if (request.text.empty()) {
+        return reject(HostServiceError::invalid_argument);
+    }
     HostServiceStatus shown{HostServiceError::backend_failure};
     try {
         shown = show_tray_notification_impl(icon_id, request);
     } catch (const std::exception&) {
         shown = {HostServiceError::backend_failure};
     }
-    if (!shown.accepted()) return reject(shown.error);
+    if (!shown.accepted()) {
+        return reject(shown.error);
+    }
     ++snapshot_.tray_notifications;
     return shown;
 }
@@ -1160,7 +1242,9 @@ HostServiceStatus HostServices::show_tray_notification(HostTrayIconId icon_id,
 HostTrayMenuResult HostServices::show_tray_menu(HostTrayIconId icon_id, const HostTrayMenuRequest& request) {
     HostTrayMenuResult result;
     result.status = validate_request(HostCapability::notification_area_menus);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     if (!tray_icon_live(icon_id) || request.items.empty()) {
         result.status = reject(HostServiceError::invalid_argument);
         return result;
@@ -1212,7 +1296,9 @@ HostDesktopNotificationResult HostServices::show_desktop_notification(const Host
     return result;
 #else
     result.status = validate_request(HostCapability::desktop_notifications);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     if (request.title.size() > maximum_desktop_notification_title_bytes ||
         request.text.size() > maximum_desktop_notification_text_bytes) {
         result.status = reject(HostServiceError::too_large);
@@ -1264,10 +1350,14 @@ HostServiceStatus HostServices::withdraw_desktop_notification(HostDesktopNotific
     static_cast<void>(notification_id);
     return status;
 #else
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     const std::vector<HostDesktopNotificationId>::iterator found =
         std::find(desktop_notifications_.begin(), desktop_notifications_.end(), notification_id);
-    if (found == desktop_notifications_.end()) return reject(HostServiceError::invalid_argument);
+    if (found == desktop_notifications_.end()) {
+        return reject(HostServiceError::invalid_argument);
+    }
     desktop_notifications_.erase(found);
     snapshot_.desktop_notifications_live = desktop_notifications_.size();
     ++snapshot_.desktop_notification_withdrawals;
@@ -1277,10 +1367,14 @@ HostServiceStatus HostServices::withdraw_desktop_notification(HostDesktopNotific
 }
 
 void HostServices::publish_desktop_notification_event(const HostDesktopNotificationEvent& event) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) return;
+    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) {
+        return;
+    }
     const std::vector<HostDesktopNotificationId>::iterator found =
         std::find(desktop_notifications_.begin(), desktop_notifications_.end(), event.notification_id);
-    if (found == desktop_notifications_.end()) return;
+    if (found == desktop_notifications_.end()) {
+        return;
+    }
     // The identity is finished before any handler runs, so a handler that
     // shows another notification sees the list as it is.
     desktop_notifications_.erase(found);
@@ -1299,9 +1393,13 @@ void HostServices::withdraw_desktop_notification_impl(HostDesktopNotificationId)
 #endif
 
 bool HostServices::publish_dialog_help(const HostDialogHelpEvent& event) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) return false;
+    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) {
+        return false;
+    }
     const bool open = std::find(modal_stack_.begin(), modal_stack_.end(), event.request_id) != modal_stack_.end();
-    if (!open) return false;
+    if (!open) {
+        return false;
+    }
     gui_forms::detail::call_out_last(dialog_help_requested_, event);
     return true;
 }
@@ -1311,9 +1409,13 @@ bool HostServices::publish_dialog_help(const HostDialogHelpEvent& event) {
 // WM_SETTINGCHANGE to every top-level window), so only a different record is
 // raised. The host's services outlive its windows and their handlers: held.
 bool HostServices::publish_host_locale(const HostLocale& locale) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !valid_host_locale(locale)) return false;
+    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !valid_host_locale(locale)) {
+        return false;
+    }
     const bool reported = supports(HostCapability::locale);
-    if (reported && snapshot_.capabilities.locale == locale) return false;
+    if (reported && snapshot_.capabilities.locale == locale) {
+        return false;
+    }
     snapshot_.capabilities.locale = locale;
     snapshot_.capabilities.available = snapshot_.capabilities.available | HostCapability::locale;
     const HostLocale current = snapshot_.capabilities.locale;
@@ -1322,7 +1424,9 @@ bool HostServices::publish_host_locale(const HostLocale& locale) {
 }
 
 void HostServices::publish_tray_icon_event(const HostTrayIconEvent& event) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !tray_icon_live(event.icon_id)) return;
+    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !tray_icon_live(event.icon_id)) {
+        return;
+    }
     ++snapshot_.tray_events;
     gui_forms::detail::call_out_last(tray_icon_events_, event);
 }
@@ -1337,7 +1441,9 @@ HostDragSourceResult HostServices::start_drag(const HostDragSourceRequest& reque
     return result;
 #else
     result.status = validate_request(HostCapability::typed_drag_source);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     const bool valid = !request.items.empty() && request.allowed_effects != DragEffect::none &&
                        detail::known_drag_effects(request.allowed_effects) &&
                        detail::valid_drag_items(request.items);
@@ -1388,7 +1494,9 @@ void HostServices::publish_drag_source_end(const HostDragSourceEnd& event) {
     }
     active_drag_source_ = 0U;
     active_drag_effects_ = DragEffect::none;
-    if (snapshot_.shutdown) return;
+    if (snapshot_.shutdown) {
+        return;
+    }
     gui_forms::detail::call_out_last(drag_source_ended_, reported);
 }
 
@@ -1428,7 +1536,9 @@ void HostServices::shutdown() noexcept {
         snapshot_.relative_pointer_active = false;
     }
     // No icon outlives the services that showed it.
-    for (const HostTrayIconId icon_id : tray_icons_) remove_tray_icon_impl(icon_id);
+    for (const HostTrayIconId icon_id : tray_icons_) {
+        remove_tray_icon_impl(icon_id);
+    }
     tray_icons_.clear();
     snapshot_.tray_icons = 0U;
     // Notifications stay in the platform's list; their identities end here,

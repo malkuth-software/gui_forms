@@ -83,14 +83,18 @@ Rect axis_rect(bool vertical, double position, double extent, double cross_start
 // `laid` within `frame`, mirrored across it when `mirror` (a horizontal
 // strip under a resolved right-to-left direction).
 Rect strip_side(Rect laid, Rect frame, bool mirror) noexcept {
-    if (!mirror || laid.empty()) return laid;
+    if (!mirror || laid.empty()) {
+        return laid;
+    }
     const Rect side = horizontally_mirrored(laid, frame);
     return side;
 }
 
 // A square glyph of `side` centred in `area`, on whole units.
 Rect centred_glyph(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect glyph{std::floor(area.x + (area.width - side) * 0.5),
                      std::floor(area.y + (area.height - side) * 0.5), side, side};
     return glyph;
@@ -107,7 +111,9 @@ void collect_menu_ids(const std::vector<MenuItemSpec>& items, std::unordered_set
 // recursion-bound: maximum_menu_depth; stack 48 bytes per level
 bool menu_contains(const std::vector<MenuItemSpec>& items, std::string_view id) {
     for (const MenuItemSpec& item : items) {
-        if (item.stable_id == id || menu_contains(item.children, id)) return true;
+        if (item.stable_id == id || menu_contains(item.children, id)) {
+            return true;
+        }
     }
     return false;
 }
@@ -183,7 +189,9 @@ void ToolStrip::apply_items(std::vector<ToolStripItemSpec> items, bool merged) {
             throw std::invalid_argument("ToolStrip choices belong to combo box items only");
         }
         for (const std::string& choice : item.choices) {
-            if (!validate_utf8(choice).valid()) throw std::invalid_argument("ToolStrip choices must be valid UTF-8");
+            if (!validate_utf8(choice).valid()) {
+                throw std::invalid_argument("ToolStrip choices must be valid UTF-8");
+            }
         }
         if (!std::isfinite(item.width) || item.width < 0.0 || item.width > maximum_hosted_width) {
             throw std::invalid_argument("ToolStrip item width must be finite and between 0 and 1024");
@@ -215,7 +223,9 @@ void ToolStrip::apply_items(std::vector<ToolStripItemSpec> items, bool merged) {
     std::vector<ItemState> next_states(items.size(), ItemState{});
     std::vector<bool> kept(items_.size(), false);
     for (std::size_t index = 0; index < items.size(); ++index) {
-        if (!hosted(items[index].kind)) continue;
+        if (!hosted(items[index].kind)) {
+            continue;
+        }
         for (std::size_t old = 0; old < items_.size(); ++old) {
             if (kept[old] || !item_states_[old].hosted || items_[old].stable_id != items[index].stable_id ||
                 items_[old].kind != items[index].kind) {
@@ -235,7 +245,9 @@ void ToolStrip::apply_items(std::vector<ToolStripItemSpec> items, bool merged) {
     advance_layout_revision();
     item_states_ = std::move(next_states);
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!hosted(items_[index].kind)) continue;
+        if (!hosted(items_[index].kind)) {
+            continue;
+        }
         if (!item_states_[index].hosted) {
             item_states_[index].hosted = make_hosted(items_[index]);
             add_child(item_states_[index].hosted);
@@ -260,8 +272,12 @@ void ToolStrip::apply_items(std::vector<ToolStripItemSpec> items, bool merged) {
 Control::Ptr ToolStrip::make_hosted(const ToolStripItemSpec& item) const {
     // The control is named after the strip and the item.
     const StableId identity(std::string(stable_id().value()) + "." + item.stable_id);
-    if (item.kind == ToolStripItemKind::combo_box) return make_control<ComboBox>(identity);
-    if (item.kind == ToolStripItemKind::text_box) return make_control<TextBox>(identity);
+    if (item.kind == ToolStripItemKind::combo_box) {
+        return make_control<ComboBox>(identity);
+    }
+    if (item.kind == ToolStripItemKind::text_box) {
+        return make_control<TextBox>(identity);
+    }
     return make_control<ProgressBar>(identity);
 }
 
@@ -274,7 +290,9 @@ void ToolStrip::configure_hosted(const ToolStripItemSpec& item, Control& control
         const std::span<const std::string> current = combo.items.read();
         const bool same = current.size() == item.choices.size() &&
                           std::equal(current.begin(), current.end(), item.choices.begin());
-        if (!same) combo.items = item.choices;
+        if (!same) {
+            combo.items = item.choices;
+        }
     }
 }
 
@@ -305,7 +323,9 @@ void ToolStrip::on_command_state(const CommandState&) {
 
 stxlib::Optional<std::size_t> ToolStrip::index_of(std::string_view item_id) const {
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (items_[index].stable_id == item_id) return stxlib::Optional<std::size_t>::of(index);
+        if (items_[index].stable_id == item_id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -317,7 +337,9 @@ bool ToolStrip::holds(const stxlib::Optional<std::size_t>& held, std::size_t ind
 }
 
 std::string ToolStrip::item_text(const ToolStripItemSpec& item) const {
-    if (!item.text.empty() || !item.command) return item.text;
+    if (!item.text.empty() || !item.command) {
+        return item.text;
+    }
     return (*item.command).state().text;
 }
 
@@ -342,12 +364,20 @@ void ToolStrip::set_item_text(std::string_view item_id, std::string text) {
     require_mutable();
     const stxlib::Optional<std::size_t> found_index = index_of(item_id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr) throw std::out_of_range("ToolStrip has no item with this ID");
-    if (!validate_utf8(text).valid()) throw std::invalid_argument("ToolStrip item text must be valid UTF-8");
-    if (items_[*index].text == text) return;
+    if (index == nullptr) {
+        throw std::out_of_range("ToolStrip has no item with this ID");
+    }
+    if (!validate_utf8(text).valid()) {
+        throw std::invalid_argument("ToolStrip item text must be valid UTF-8");
+    }
+    if (items_[*index].text == text) {
+        return;
+    }
     items_[*index].text = std::move(text);
     advance_layout_revision();
-    if (item_states_[*index].hosted) (*item_states_[*index].hosted).accessible_name = items_[*index].text;
+    if (item_states_[*index].hosted) {
+        (*item_states_[*index].hosted).accessible_name = items_[*index].text;
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -355,11 +385,15 @@ void ToolStrip::set_item_width(std::string_view item_id, double width) {
     require_mutable();
     const stxlib::Optional<std::size_t> found_index = index_of(item_id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr) throw std::out_of_range("ToolStrip has no item with this ID");
+    if (index == nullptr) {
+        throw std::out_of_range("ToolStrip has no item with this ID");
+    }
     if (!std::isfinite(width) || width < 0.0 || width > maximum_hosted_width) {
         throw std::invalid_argument("ToolStrip hosted item widths must be finite, non-negative and at most 1024");
     }
-    if (items_[*index].width == width) return;
+    if (items_[*index].width == width) {
+        return;
+    }
     items_[*index].width = width;
     advance_layout_revision();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -368,9 +402,13 @@ void ToolStrip::set_item_width(std::string_view item_id, double width) {
 bool ToolStrip::item_checked(std::string_view item_id) const {
     const stxlib::Optional<std::size_t> found_index = index_of(item_id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr) throw std::out_of_range("ToolStrip has no item with this ID");
+    if (index == nullptr) {
+        throw std::out_of_range("ToolStrip has no item with this ID");
+    }
     const ToolStripItemSpec& item = items_[*index];
-    if (item.command) return (*item.command).state().checked;
+    if (item.command) {
+        return (*item.command).state().checked;
+    }
     return item_states_[*index].checked;
 }
 
@@ -378,13 +416,17 @@ void ToolStrip::set_item_checked(std::string_view item_id, bool checked) {
     require_mutable();
     const stxlib::Optional<std::size_t> found_index = index_of(item_id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr) throw std::out_of_range("ToolStrip has no item with this ID");
+    if (index == nullptr) {
+        throw std::out_of_range("ToolStrip has no item with this ID");
+    }
     const ToolStripItemSpec& item = items_[*index];
     if (item.command) {
         (*item.command).set_checked(checked);
         return;
     }
-    if (item_states_[*index].checked == checked) return;
+    if (item_states_[*index].checked == checked) {
+        return;
+    }
     item_states_[*index].checked = checked;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -414,7 +456,9 @@ Size ToolStrip::measure(Size available) {
     // A vertical strip is as wide as its widest visible item.
     double widest = 0.0;
     for (const ToolStripItemSpec& item : items_) {
-        if (item_visible(item)) widest = std::max(widest, item_size(item).width);
+        if (item_visible(item)) {
+            widest = std::max(widest, item_size(item).width);
+        }
     }
     const double width = std::max(preferred, widest + edge_inset * scale * 2.0);
     const Size result{.width = std::min(available.width, width), .height = available.height};
@@ -425,13 +469,23 @@ double ToolStrip::content_length() const {
     const double scale = effective_text_scale();
     const bool along_height = vertical();
     double length = edge_inset * scale * 2.0;
-    if (!status_layout_ && grip_visible.read()) length += edge_inset * scale + grip_width * scale;
-    if (status_layout_ && sizing_grip_visible.read()) length += sizing_grip_size * scale;
-    if (!status_layout_) length += end_reserve.read() * scale;
+    if (!status_layout_ && grip_visible.read()) {
+        length += edge_inset * scale + grip_width * scale;
+    }
+    if (status_layout_ && sizing_grip_visible.read()) {
+        length += sizing_grip_size * scale;
+    }
+    if (!status_layout_) {
+        length += end_reserve.read() * scale;
+    }
     for (const ToolStripItemSpec& item : items_) {
-        if (!item_visible(item)) continue;
+        if (!item_visible(item)) {
+            continue;
+        }
         double extent = item_size(item).width;
-        if (along_height && item.kind != ToolStripItemKind::separator) extent = vertical_item_extent * scale;
+        if (along_height && item.kind != ToolStripItemKind::separator) {
+            extent = vertical_item_extent * scale;
+        }
         length += extent;
     }
     return length;
@@ -460,7 +514,9 @@ void ToolStrip::written(const decltype(orientation)&) {
 
 Size ToolStrip::item_size(const ToolStripItemSpec& item) const {
     const double scale = effective_text_scale();
-    if (item.kind == ToolStripItemKind::separator) return {separator_width * scale, 0.0};
+    if (item.kind == ToolStripItemKind::separator) {
+        return {separator_width * scale, 0.0};
+    }
     if (hosted(item.kind)) {
         const double fallback = item.kind == ToolStripItemKind::combo_box ? default_combo_box_width
                                                                           : default_hosted_width;
@@ -471,22 +527,34 @@ Size ToolStrip::item_size(const ToolStripItemSpec& item) const {
     const std::string text = item_text(item);
     const bool shows_text = !text.empty() && item.display != ToolStripItemDisplay::image;
     double width = item_padding * scale * 2.0;
-    if (shows_image) width += image_size * scale;
-    if (shows_image && shows_text) width += image_text_gap * scale;
+    if (shows_image) {
+        width += image_size * scale;
+    }
+    if (shows_image && shows_text) {
+        width += image_text_gap * scale;
+    }
     if (shows_text) {
         const ResolvedTextLayout label = resolve_text_layout_utf8(text, text_font(font.read()));
         width += label.logical_size.width;
     }
-    if (item.kind == ToolStripItemKind::drop_down_button) width += drop_down_arrow_width * scale;
-    if (item.kind == ToolStripItemKind::split_button) width += split_arrow_width * scale;
-    if (item.kind != ToolStripItemKind::label) width = std::max(width, minimum_button_width * scale);
+    if (item.kind == ToolStripItemKind::drop_down_button) {
+        width += drop_down_arrow_width * scale;
+    }
+    if (item.kind == ToolStripItemKind::split_button) {
+        width += split_arrow_width * scale;
+    }
+    if (item.kind != ToolStripItemKind::label) {
+        width = std::max(width, minimum_button_width * scale);
+    }
     return {width, 0.0};
 }
 
 const ToolStrip::Layout& ToolStrip::layout() const {
     const LayoutKey key = layout_key();
     const std::uint64_t model = 0U;
-    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) return kept_layout_;
+    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) {
+        return kept_layout_;
+    }
     // The key is taken before the layout is made: a layout that
     // writes what it reads is made again at the next call.
     kept_layout_ = layout_for(key.client);
@@ -530,19 +598,25 @@ ToolStrip::Layout ToolStrip::layout_for(Rect surface) const {
     double total = 0.0;
     for (std::size_t index = 0; index < count; ++index) {
         shown[index] = item_visible(items_[index]);
-        if (!shown[index]) continue;
+        if (!shown[index]) {
+            continue;
+        }
         widths[index] = item_size(items_[index]).width;
         if (along_height && items_[index].kind != ToolStripItemKind::separator) {
             widths[index] = vertical_item_extent * scale;
         }
         // Spring labels take their width from what is left, below.
-        if (!(status_layout_ && spring_label(items_[index]))) total += widths[index];
+        if (!(status_layout_ && spring_label(items_[index]))) {
+            total += widths[index];
+        }
     }
     if (status_layout_) {
         // Spring labels share what the other items leave, equally.
         std::size_t springs = 0U;
         for (std::size_t index = 0; index < count; ++index) {
-            if (shown[index] && spring_label(items_[index])) ++springs;
+            if (shown[index] && spring_label(items_[index])) {
+                ++springs;
+            }
         }
         const double free = std::max(0.0, end - start - total);
         for (std::size_t index = 0; index < count; ++index) {
@@ -573,14 +647,18 @@ ToolStrip::Layout ToolStrip::layout_for(Rect surface) const {
     double next = start;
     for (std::size_t index = 0; index < count; ++index) {
         if (!shown[index] || result.overflowed[index] ||
-            items_[index].placement != ToolStripItemPlacement::start) continue;
+            items_[index].placement != ToolStripItemPlacement::start) {
+            continue;
+        }
         result.items[index] = axis_rect(along_height, next, widths[index], inset, item_cross);
         next += widths[index];
     }
     double last = end;
     for (std::size_t index = 0; index < count; ++index) {
         if (!shown[index] || result.overflowed[index] ||
-            items_[index].placement != ToolStripItemPlacement::end) continue;
+            items_[index].placement != ToolStripItemPlacement::end) {
+            continue;
+        }
         last -= widths[index];
         result.items[index] = axis_rect(along_height, last, widths[index], inset, item_cross);
     }
@@ -591,7 +669,9 @@ ToolStrip::Layout ToolStrip::layout_for(Rect surface) const {
     // the window from that corner, which the host owns. A vertical strip is
     // not directional.
     if (!along_height && effective_layout_direction() == LayoutDirection::right_to_left) {
-        for (Rect& item : result.items) item = strip_side(item, surface, true);
+        for (Rect& item : result.items) {
+            item = strip_side(item, surface, true);
+        }
         result.grip = strip_side(result.grip, surface, true);
         result.overflow_button = strip_side(result.overflow_button, surface, true);
         result.end_reserve = strip_side(result.end_reserve, surface, true);
@@ -603,7 +683,9 @@ ToolStrip::ItemParts ToolStrip::item_parts(std::size_t index, Rect bounds) const
     const double scale = effective_text_scale();
     const ToolStripItemSpec& item = items_[index];
     ItemParts parts;
-    if (bounds.empty()) return parts;
+    if (bounds.empty()) {
+        return parts;
+    }
     // A hosted control fills its item; the strip paints nothing of it.
     if (item.kind == ToolStripItemKind::combo_box) {
         parts.item_combo_box = PartGeometry::from_bounds(bounds);
@@ -634,8 +716,12 @@ ToolStrip::ItemParts ToolStrip::item_parts(std::size_t index, Rect bounds) const
     // follows the text from the right; laid out left to right, then mirrored.
     const bool mirror = !vertical() && effective_layout_direction() == LayoutDirection::right_to_left;
     double arrow_width = 0.0;
-    if (item.kind == ToolStripItemKind::drop_down_button) arrow_width = drop_down_arrow_width * scale;
-    if (item.kind == ToolStripItemKind::split_button) arrow_width = split_arrow_width * scale;
+    if (item.kind == ToolStripItemKind::drop_down_button) {
+        arrow_width = drop_down_arrow_width * scale;
+    }
+    if (item.kind == ToolStripItemKind::split_button) {
+        arrow_width = split_arrow_width * scale;
+    }
     const Rect content{bounds.x, bounds.y, std::max(0.0, bounds.width - arrow_width), bounds.height};
     const Rect arrow{content.x + content.width, bounds.y, arrow_width, bounds.height};
     if (item.kind != ToolStripItemKind::label) {
@@ -660,7 +746,9 @@ ToolStrip::ItemParts ToolStrip::item_parts(std::size_t index, Rect bounds) const
     if (shows_image) {
         const double side = image_size * scale;
         // An image-only item centres its image.
-        if (!shows_text) x = std::floor(content.x + (content.width - side) * 0.5);
+        if (!shows_text) {
+            x = std::floor(content.x + (content.width - side) * 0.5);
+        }
         const Rect icon{x, std::floor(bounds.y + (bounds.height - side) * 0.5), side, side};
         parts.item_icon = PartGeometry::from_bounds(strip_side(Rect::intersection(icon, content), bounds, mirror));
         x += side + image_text_gap * scale;
@@ -677,8 +765,12 @@ ToolStrip::ItemParts ToolStrip::item_parts(std::size_t index, Rect bounds) const
     AnatomyStateSet face_states = states;
     AnatomyStateSet arrow_states = states;
     if (item.kind == ToolStripItemKind::split_button) {
-        if (pressed_zone_ != ItemZone::main) face_states.erase(AnatomyState::pressed);
-        if (pressed_zone_ != ItemZone::arrow) arrow_states.erase(AnatomyState::pressed);
+        if (pressed_zone_ != ItemZone::main) {
+            face_states.erase(AnatomyState::pressed);
+        }
+        if (pressed_zone_ != ItemZone::arrow) {
+            arrow_states.erase(AnatomyState::pressed);
+        }
     }
     parts.item_face.drawn_states.set(face_states);
     parts.item_arrow.drawn_states.set(arrow_states);
@@ -693,12 +785,22 @@ AnatomyStateSet ToolStrip::item_states(std::size_t index) const {
     AnatomyStateSet states;
     const ToolStripItemSpec& item = items_[index];
     const bool interactive = item_interactive(index);
-    if (interactive && holds(hot_index_, index)) states.insert(AnatomyState::hot);
-    if (interactive && holds(pressed_index_, index)) states.insert(AnatomyState::pressed);
-    if (holds(open_index_, index)) states.insert(AnatomyState::open);
-    if (!item_enabled(item)) states.insert(AnatomyState::disabled);
+    if (interactive && holds(hot_index_, index)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (interactive && holds(pressed_index_, index)) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (holds(open_index_, index)) {
+        states.insert(AnatomyState::open);
+    }
+    if (!item_enabled(item)) {
+        states.insert(AnatomyState::disabled);
+    }
     const bool checked = item.command ? (*item.command).state().checked : item_states_[index].checked;
-    if (checked) states.insert(AnatomyState::checked);
+    if (checked) {
+        states.insert(AnatomyState::checked);
+    }
     if (focused_ && holds(hot_index_, index) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -710,10 +812,14 @@ void ToolStrip::arrange(Rect final_bounds) {
     const Layout placed = layout_for({0.0, 0.0, final_bounds.width, final_bounds.height});
     for (std::size_t index = 0; index < items_.size(); ++index) {
         const Control::Ptr& control = item_states_[index].hosted;
-        if (!control) continue;
+        if (!control) {
+            continue;
+        }
         const Rect bounds = placed.items[index];
         set_child_layout_collapsed(control, bounds.empty());
-        if (!bounds.empty()) set_child_layout(control, bounds);
+        if (!bounds.empty()) {
+            set_child_layout(control, bounds);
+        }
     }
 }
 
@@ -722,7 +828,9 @@ void ToolStrip::arrange(Rect final_bounds) {
 void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) const {
     const ToolStripItemSpec& item = items_[index];
     // A hosted item's control paints itself.
-    if (hosted(item.kind)) return;
+    if (hosted(item.kind)) {
+        return;
+    }
     const ItemParts parts = item_parts(index, bounds);
     if (item.kind == ToolStripItemKind::separator) {
         PartPaint rule;
@@ -806,7 +914,9 @@ void ToolStrip::on_paint(Painter& painter, Rect) {
         paint_part(painter, *this, strip);
     }
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (placed.items[index].empty()) continue;
+        if (placed.items[index].empty()) {
+            continue;
+        }
         PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, placed.items[index]);
         paint_item(painter, index, placed.items[index]);
     }
@@ -815,8 +925,12 @@ void ToolStrip::on_paint(Painter& painter, Rect) {
         overflow.family = ControlVisualRole::menu_item;
         overflow.role = PartRole::actuator;
         overflow.bounds = placed.overflow_button;
-        if (overflow_hot_) overflow.states.insert(AnatomyState::hot);
-        if (overflow_open_) overflow.states.insert(AnatomyState::open);
+        if (overflow_hot_) {
+            overflow.states.insert(AnatomyState::hot);
+        }
+        if (overflow_open_) {
+            overflow.states.insert(AnatomyState::open);
+        }
         overflow.key.set(PartKey{"overflow_button", {}, {}});
         paint_part(painter, *this, overflow);
         overflow.role = PartRole::glyph;
@@ -839,11 +953,15 @@ stxlib::Optional<std::size_t> ToolStrip::index_at(Point window_point, ItemZone& 
     zone = ItemZone::none;
     const ScaleFrame local_frame = window_frame();
     const Rect absolute = frame_to_outer(local_frame, client_rectangle());
-    if (!absolute.contains(window_point)) return stxlib::Optional<std::size_t>::none();
+    if (!absolute.contains(window_point)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const Point local = frame_to_inner(local_frame, window_point);
     const Layout placed = layout();
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (placed.items[index].empty() || !placed.items[index].contains(local)) continue;
+        if (placed.items[index].empty() || !placed.items[index].contains(local)) {
+            continue;
+        }
         const ItemParts parts = item_parts(index, placed.items[index]);
         zone = parts.item_arrow.present && parts.item_arrow.bounds.contains(local) ? ItemZone::arrow : ItemZone::main;
         return stxlib::Optional<std::size_t>::of(index);
@@ -860,7 +978,9 @@ bool ToolStrip::overflow_at(Point window_point) const {
 }
 
 void ToolStrip::set_hot(stxlib::Optional<std::size_t> index, ItemZone zone) {
-    if (hot_index_ == index && hot_zone_ == zone) return;
+    if (hot_index_ == index && hot_zone_ == zone) {
+        return;
+    }
     hot_index_ = index;
     hot_zone_ = zone;
     invalidate(Dirty::paint | Dirty::semantics);
@@ -869,7 +989,9 @@ void ToolStrip::set_hot(stxlib::Optional<std::size_t> index, ItemZone zone) {
 void ToolStrip::focus_item(stxlib::Optional<std::size_t> index) {
     set_hot(index, ItemZone::main);
     const std::size_t* const focused = index.value();
-    if (!focused_ || focused == nullptr) return;
+    if (!focused_ || focused == nullptr) {
+        return;
+    }
     const ToolStripItemFocus moved{std::string(stable_id().value()), items_[*focused].stable_id};
     gui_forms::detail::call_out_last(item_focus_changed_, moved);
 }
@@ -878,20 +1000,26 @@ std::string ToolStrip::item_id_at(Point window_point) const {
     ItemZone zone{ItemZone::none};
     const stxlib::Optional<std::size_t> found_index = index_at(window_point, zone);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr) return {};
+    if (index == nullptr) {
+        return {};
+    }
     return items_[*index].stable_id;
 }
 
 std::string ToolStrip::focused_item_id() const {
     const std::size_t* const hot = hot_index_.value();
-    if (!focused_ || hot == nullptr || *hot >= items_.size()) return {};
+    if (!focused_ || hot == nullptr || *hot >= items_.size()) {
+        return {};
+    }
     return items_[*hot].stable_id;
 }
 
 stxlib::Optional<std::size_t> ToolStrip::next_interactive(std::size_t start, std::int32_t direction) const {
     const Layout placed = layout();
     const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(items_.size());
-    if (count == 0) return stxlib::Optional<std::size_t>::none();
+    if (count == 0) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::ptrdiff_t step = 1; step <= count; ++step) {
         const std::ptrdiff_t raw = static_cast<std::ptrdiff_t>(start) + static_cast<std::ptrdiff_t>(direction) * step;
         const std::size_t index = static_cast<std::size_t>((raw % count + count) % count);
@@ -919,8 +1047,12 @@ void ToolStrip::click(std::size_t index) {
     // A copy of the whole item: the command it executes and the click
     // handlers may replace the strip's items.
     const ToolStripItemSpec item = items_[index];
-    if (!item_interactive(index)) return;
-    if (item.check_on_click && flip_checked(index)) invalidate(Dirty::paint | Dirty::semantics);
+    if (!item_interactive(index)) {
+        return;
+    }
+    if (item.check_on_click && flip_checked(index)) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    }
     Window* const host = window();
     if (item.command && host != nullptr) {
         static_cast<void>((*item.command).execute_routed(*host, stable_id().value()));
@@ -967,7 +1099,9 @@ void ToolStrip::strip_pointer(MouseEventArgs& arguments) {
     const bool on_overflow = overflow_at(arguments.window_position);
     if (arguments.action == PointerAction::move) {
         stxlib::Optional<std::size_t> hot{};
-        if (index != nullptr && item_interactive(*index)) hot.set(*index);
+        if (index != nullptr && item_interactive(*index)) {
+            hot.set(*index);
+        }
         set_hot(hot, zone);
         if (overflow_hot_ != on_overflow) {
             overflow_hot_ = on_overflow;
@@ -975,23 +1109,33 @@ void ToolStrip::strip_pointer(MouseEventArgs& arguments) {
         }
         return;
     }
-    if (arguments.button != PointerButton::primary) return;
+    if (arguments.button != PointerButton::primary) {
+        return;
+    }
     if (arguments.action == PointerAction::down) {
         if (on_overflow) {
-            if (overflow_open_) close_drop_down();
-            else static_cast<void>(show_overflow(MenuOpenMode::pointer));
+            if (overflow_open_) {
+                close_drop_down();
+            } else {
+                static_cast<void>(show_overflow(MenuOpenMode::pointer));
+            }
             arguments.handled = true;
             return;
         }
-        if (index == nullptr || !item_interactive(*index)) return;
+        if (index == nullptr || !item_interactive(*index)) {
+            return;
+        }
         pressed_index_.set(*index);
         pressed_zone_ = zone;
         const ToolStripItemSpec& item = items_[*index];
         const bool opens = item.kind == ToolStripItemKind::drop_down_button ||
                            (item.kind == ToolStripItemKind::split_button && zone == ItemZone::arrow);
         if (opens) {
-            if (holds(open_index_, *index)) close_drop_down();
-            else static_cast<void>(show_drop_down(item.stable_id, MenuOpenMode::pointer));
+            if (holds(open_index_, *index)) {
+                close_drop_down();
+            } else {
+                static_cast<void>(show_drop_down(item.stable_id, MenuOpenMode::pointer));
+            }
             pressed_index_.reset();
         }
         invalidate(Dirty::paint | Dirty::semantics);
@@ -1004,22 +1148,32 @@ void ToolStrip::strip_pointer(MouseEventArgs& arguments) {
         invalidate(Dirty::paint | Dirty::semantics);
         // A click is a press and release on the same part of the same item.
         const std::size_t* const pressed = released.value();
-        if (pressed != nullptr && index != nullptr && *pressed == *index && pressed_zone == zone) click(*pressed);
+        if (pressed != nullptr && index != nullptr && *pressed == *index && pressed_zone == zone) {
+            click(*pressed);
+        }
         arguments.handled = pressed != nullptr;
     }
 }
 
 void ToolStrip::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (!arguments.handled) strip_key_down(arguments);
+    if (!arguments.handled) {
+        strip_key_down(arguments);
+    }
 }
 
 void ToolStrip::strip_key_down(KeyEventArgs& arguments) {
-    if (!focused_) return;
+    if (!focused_) {
+        return;
+    }
     stxlib::Optional<std::size_t> held = hot_index_;
-    if (held.absent()) held = next_interactive(items_.size() == 0U ? 0U : items_.size() - 1U, 1);
+    if (held.absent()) {
+        held = next_interactive(items_.size() == 0U ? 0U : items_.size() - 1U, 1);
+    }
     const std::size_t* const current = held.value();
-    if (current == nullptr) return;
+    if (current == nullptr) {
+        return;
+    }
     const ToolStripItemSpec& item = items_[*current];
     // The arrows along the strip move between items; the arrow away from
     // it (Down, or Right on a vertical strip) opens a menu.
@@ -1036,7 +1190,9 @@ void ToolStrip::strip_key_down(KeyEventArgs& arguments) {
     if (arguments.physical_key == previous_key || arguments.physical_key == next_key) {
         const stxlib::Optional<std::size_t> next =
             next_interactive(*current, arguments.physical_key == next_key ? 1 : -1);
-        if (next.present()) focus_item(next);
+        if (next.present()) {
+            focus_item(next);
+        }
     } else if (arguments.physical_key == PhysicalKey::enter || arguments.physical_key == PhysicalKey::space) {
         set_hot(held, ItemZone::main);
         if (item.kind == ToolStripItemKind::drop_down_button) {
@@ -1084,11 +1240,17 @@ bool ToolStrip::show_drop_down(std::string_view item_id, MenuOpenMode mode) {
     }
     // A merge may have left the menu empty, or holding only empty submenus.
     std::vector<MenuItemSpec> menu = menu_detail::prune_empty_submenus(items_[*index].drop_down);
-    if (menu.empty()) return false;
+    if (menu.empty()) {
+        return false;
+    }
     const Layout placed = layout();
     const Rect bounds = placed.items[*index];
-    if (bounds.empty()) return false;
-    if (holds(open_index_, *index) && (*overlay_).is_open()) return true;
+    if (bounds.empty()) {
+        return false;
+    }
+    if (holds(open_index_, *index) && (*overlay_).is_open()) {
+        return true;
+    }
     close_drop_down();
     (*overlay_).set_items(std::move(menu));
     const ScaleFrame local_frame = window_frame();
@@ -1097,14 +1259,18 @@ bool ToolStrip::show_drop_down(std::string_view item_id, MenuOpenMode mode) {
     const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
     const double drop_x = right_to_left ? bounds.x + bounds.width : bounds.x;
     Point anchor = frame_to_outer(local_frame, Point{drop_x, bounds.y + bounds.height});
-    if (vertical()) anchor = frame_to_outer(local_frame, Point{bounds.x + bounds.width, bounds.y});
+    if (vertical()) {
+        anchor = frame_to_outer(local_frame, Point{bounds.x + bounds.width, bounds.y});
+    }
     // show opens a focus scope, which runs the previous control's focus and
     // validation handlers before it returns; one may close the menu or
     // replace the items (A-gf-controls-14-F2). The open item is recorded
     // only for a menu still open, at the index its ID has now.
     const Control::Ptr lifetime = shared_from_this();
     (*overlay_).show(lifetime, anchor, mode);
-    if (!is_alive() || !(*overlay_).is_open()) return false;
+    if (!is_alive() || !(*overlay_).is_open()) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> shown = index_of(opened_id);
     if (shown.absent()) {
         close_drop_down();
@@ -1119,21 +1285,27 @@ std::vector<MenuItemSpec> ToolStrip::overflow_menu() const {
     std::vector<MenuItemSpec> menu;
     const Layout placed = layout();
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!placed.overflowed[index]) continue;
+        if (!placed.overflowed[index]) {
+            continue;
+        }
         const ToolStripItemSpec& item = items_[index];
         const std::string text = item_text(item);
         if (item.kind == ToolStripItemKind::separator) {
             menu.emplace_back(item.stable_id, MenuItemKind::separator);
         } else if (has_menu(item.kind)) {
             std::vector<MenuItemSpec> shown = menu_detail::prune_empty_submenus(item.drop_down);
-            if (shown.empty()) continue;
+            if (shown.empty()) {
+                continue;
+            }
             menu.emplace_back(item.stable_id, MenuItemKind::submenu, nullptr,
                               text.empty() ? item.stable_id : text, std::move(shown));
         } else if (item.kind == ToolStripItemKind::button) {
             // A button without a command gets a private one for the menu
             // row; choosing the row clicks the button.
             std::shared_ptr<Command> command = item.command;
-            if (!command) command = item_states_[index].overflow_command;
+            if (!command) {
+                command = item_states_[index].overflow_command;
+            }
             menu.emplace_back(item.stable_id, MenuItemKind::command, command,
                               text.empty() ? item.stable_id : text);
         }
@@ -1147,10 +1319,14 @@ bool ToolStrip::show_overflow(MenuOpenMode mode) {
         throw std::invalid_argument("ToolStrip opening mode is invalid");
     }
     const Layout placed = layout();
-    if (placed.overflow_button.empty() || (attached_window() == nullptr)) return false;
+    if (placed.overflow_button.empty() || (attached_window() == nullptr)) {
+        return false;
+    }
     for (std::size_t index = 0; index < items_.size(); ++index) {
         if (!placed.overflowed[index] || items_[index].command ||
-            items_[index].kind != ToolStripItemKind::button) continue;
+            items_[index].kind != ToolStripItemKind::button) {
+            continue;
+        }
         ItemState& state = item_states_[index];
         if (!state.overflow_command) {
             state.overflow_command = gui_forms::detail::make_library_shared<Command>(items_[index].stable_id, item_text(items_[index]));
@@ -1159,7 +1335,9 @@ bool ToolStrip::show_overflow(MenuOpenMode mode) {
         (*state.overflow_command).set_enabled(item_enabled(items_[index]));
     }
     std::vector<MenuItemSpec> menu = overflow_menu();
-    if (menu.empty()) return false;
+    if (menu.empty()) {
+        return false;
+    }
     close_drop_down();
     (*overlay_).set_items(std::move(menu));
     // The button's corners in window coordinates (through the window
@@ -1170,13 +1348,19 @@ bool ToolStrip::show_overflow(MenuOpenMode mode) {
     Point anchor{std::max(left, right - (*overlay_).preferred_width.read()), button.bottom()};
     // Right to left the button is at the strip's left; the menu hangs
     // leftward from its right edge and the overlay keeps it on screen.
-    if (effective_layout_direction() == LayoutDirection::right_to_left) anchor = {right, button.bottom()};
-    if (vertical()) anchor = {right, button.y};
+    if (effective_layout_direction() == LayoutDirection::right_to_left) {
+        anchor = {right, button.bottom()};
+    }
+    if (vertical()) {
+        anchor = {right, button.y};
+    }
     // As in show_drop_down: the menu is marked open only if the focus
     // handlers show runs left it open (A-gf-controls-14-F2).
     const Control::Ptr lifetime = shared_from_this();
     (*overlay_).show(lifetime, anchor, mode);
-    if (!is_alive() || !(*overlay_).is_open()) return false;
+    if (!is_alive() || !(*overlay_).is_open()) {
+        return false;
+    }
     overflow_open_ = true;
     invalidate(Dirty::paint | Dirty::semantics);
     return true;
@@ -1186,13 +1370,17 @@ std::vector<std::string> ToolStrip::overflow_item_ids() const {
     std::vector<std::string> ids;
     const Layout placed = layout();
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (placed.overflowed[index]) ids.push_back(items_[index].stable_id);
+        if (placed.overflowed[index]) {
+            ids.push_back(items_[index].stable_id);
+        }
     }
     return ids;
 }
 
 void ToolStrip::close_drop_down() noexcept {
-    if (overlay_) (*overlay_).close();
+    if (overlay_) {
+        (*overlay_).close();
+    }
 }
 
 bool ToolStrip::drop_down_open() const noexcept {
@@ -1201,12 +1389,16 @@ bool ToolStrip::drop_down_open() const noexcept {
 }
 
 void ToolStrip::on_overlay_open_changed(bool open) {
-    if (open) return;
+    if (open) {
+        return;
+    }
     open_index_.reset();
     overflow_open_ = false;
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -1214,12 +1406,16 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
     const std::string strip_id(stable_id().value());
     const std::size_t* const open = open_index_.value();
     if (open != nullptr) {
-        if (*open >= items_.size()) return;
+        if (*open >= items_.size()) {
+            return;
+        }
         const ToolStripDropDownInvocation chosen{strip_id, items_[*open].stable_id, invocation};
         gui_forms::detail::call_out_last(drop_down_item_invoked_, chosen);
         return;
     }
-    if (!overflow_open_) return;
+    if (!overflow_open_) {
+        return;
+    }
     // The menu has run the row's command; a button row is that button's click.
     const stxlib::Optional<std::size_t> found_index = index_of(invocation.item_id);
     const std::size_t* const index = found_index.value();
@@ -1233,7 +1429,9 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
         if (check_on_click) {
             const Control::Ptr lifetime = shared_from_this();
             static_cast<void>(flip_checked(*index));
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
         }
         const ToolStripItemClick clicked{strip_id, item_id};
         gui_forms::detail::call_out_last(item_clicked_, clicked);
@@ -1266,10 +1464,14 @@ std::vector<SemanticNode> ToolStrip::semantic_virtual_children() const {
     const Layout placed = layout();
     for (std::size_t index = 0; index < items_.size(); ++index) {
         const Rect bounds = placed.items[index];
-        if (bounds.empty()) continue;
+        if (bounds.empty()) {
+            continue;
+        }
         const ToolStripItemSpec& item = items_[index];
         // A hosted control describes itself as a child of the strip.
-        if (hosted(item.kind)) continue;
+        if (hosted(item.kind)) {
+            continue;
+        }
         SemanticNode node{};
         node.stable_id = item.stable_id;
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
@@ -1277,7 +1479,9 @@ std::vector<SemanticNode> ToolStrip::semantic_virtual_children() const {
         node.tool_tip = item.tool_tip_text;
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible;
-        if (item_enabled(item)) node.states |= SemanticState::enabled;
+        if (item_enabled(item)) {
+            node.states |= SemanticState::enabled;
+        }
         if (item.kind == ToolStripItemKind::separator) {
             node.role = SemanticRole::separator;
         } else if (item.kind == ToolStripItemKind::label) {
@@ -1286,18 +1490,30 @@ std::vector<SemanticNode> ToolStrip::semantic_virtual_children() const {
             // A split button clicks beside its menu arrow; a drop-down
             // button is one button that opens its menu.
             node.role = SemanticRole::button;
-            if (item.kind == ToolStripItemKind::split_button) node.role = SemanticRole::split_button;
-            if (item.kind == ToolStripItemKind::drop_down_button) node.role = SemanticRole::menu_button;
+            if (item.kind == ToolStripItemKind::split_button) {
+                node.role = SemanticRole::split_button;
+            }
+            if (item.kind == ToolStripItemKind::drop_down_button) {
+                node.role = SemanticRole::menu_button;
+            }
             node.has_popup = has_menu(item.kind);
             node.states |= SemanticState::focusable;
             const AnatomyStateSet states = item_states(index);
             // A check-on-click button can be checked whether or not it is
             // now; any other button while it is checked.
             const bool checked = states.contains(AnatomyState::checked);
-            if (item.check_on_click || checked) node.states |= SemanticState::checkable;
-            if (checked) node.states |= SemanticState::checked;
-            if (states.contains(AnatomyState::open)) node.states |= SemanticState::expanded;
-            if (focused_ && holds(hot_index_, index)) node.states |= SemanticState::focused;
+            if (item.check_on_click || checked) {
+                node.states |= SemanticState::checkable;
+            }
+            if (checked) {
+                node.states |= SemanticState::checked;
+            }
+            if (states.contains(AnatomyState::open)) {
+                node.states |= SemanticState::expanded;
+            }
+            if (focused_ && holds(hot_index_, index)) {
+                node.states |= SemanticState::focused;
+            }
             node.actions = {SemanticAction::focus, SemanticAction::press};
             if (has_menu(item.kind)) {
                 node.actions.push_back(SemanticAction::expand);
@@ -1318,21 +1534,29 @@ std::vector<SemanticNode> ToolStrip::tool_tip_items() const {
 bool ToolStrip::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
     const stxlib::Optional<std::size_t> found_index = index_of(id);
     const std::size_t* const index = found_index.value();
-    if (index == nullptr || layout().items[*index].empty() || !item_interactive(*index)) return false;
+    if (index == nullptr || layout().items[*index].empty() || !item_interactive(*index)) {
+        return false;
+    }
     const ToolStripItemSpec& item = items_[*index];
     if (action == SemanticAction::collapse) {
-        if (!holds(open_index_, *index)) return false;
+        if (!holds(open_index_, *index)) {
+            return false;
+        }
         close_drop_down();
         return true;
     }
     if (action == SemanticAction::focus) {
         Window* const host = window();
-        if (host != nullptr) static_cast<void>((*host).request_focus(shared_from_this()));
+        if (host != nullptr) {
+            static_cast<void>((*host).request_focus(shared_from_this()));
+        }
         focus_item(found_index);
         return true;
     }
     if (action == SemanticAction::expand) {
-        if (!has_menu(item.kind)) return false;
+        if (!has_menu(item.kind)) {
+            return false;
+        }
         const bool opened = show_drop_down(item.stable_id);
         return opened;
     }
@@ -1472,8 +1696,12 @@ std::size_t ToolStrip::realized_item_index(std::size_t item) const {
     const Layout placed = layout();
     std::size_t seen = 0U;
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (placed.items[index].empty()) continue;
-        if (seen == item) return index;
+        if (placed.items[index].empty()) {
+            continue;
+        }
+        if (seen == item) {
+            return index;
+        }
         ++seen;
     }
     throw std::out_of_range("ToolStrip realized item is past the realized items");
@@ -1483,7 +1711,9 @@ std::size_t ToolStrip::realized_item_count() const {
     const Layout placed = layout();
     std::size_t count = 0U;
     for (const Rect& bounds : placed.items) {
-        if (!bounds.empty()) ++count;
+        if (!bounds.empty()) {
+            ++count;
+        }
     }
     return count;
 }
@@ -1497,7 +1727,9 @@ void ToolStrip::publish_realized_item_geometry(std::size_t item, std::span<PartG
     ItemParts record = item_parts(index, layout().items[index]);
     const AnatomyStateSet states = item_states(index);
     if (record.item_arrow.present) {
-        if (states.contains(AnatomyState::hot)) record.item_arrow.states.insert(AnatomyState::hot);
+        if (states.contains(AnatomyState::hot)) {
+            record.item_arrow.states.insert(AnatomyState::hot);
+        }
         if (states.contains(AnatomyState::pressed) && pressed_zone_ == ItemZone::arrow) {
             record.item_arrow.states.insert(AnatomyState::pressed);
         }
@@ -1560,7 +1792,9 @@ void ToolStrip::written(const decltype(allow_merge)&) {}
 
 void ToolStrip::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("ToolStrip font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("ToolStrip font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

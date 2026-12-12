@@ -38,7 +38,9 @@ LayoutStyle read(std::string_view text, const LayoutStyle& base, std::string_vie
     LayoutStyle style = base;
     const layout_style::StyleReadOutcome outcome = reader.read_inline_style(source, style, diagnostics);
     const std::span<const theme_language::ThemeDiagnostic> records = diagnostics.records();
-    if (outcome == layout_style::StyleReadOutcome::applied && records.empty()) return style;
+    if (outcome == layout_style::StyleReadOutcome::applied && records.empty()) {
+        return style;
+    }
     std::string message(property);
     message.append(" refuses its style");
     for (const theme_language::ThemeDiagnostic& diagnostic : records) {
@@ -50,7 +52,9 @@ LayoutStyle read(std::string_view text, const LayoutStyle& base, std::string_vie
 
 void require_admitted(const LayoutStyle& read, const LayoutStyle& kept, std::string_view property,
                       std::string_view guidance) {
-    if (read == kept) return;
+    if (read == kept) {
+        return;
+    }
     std::string message(property);
     message.append(" does not admit ");
     message.append(layout_style::describe_layout_style(read, kept));

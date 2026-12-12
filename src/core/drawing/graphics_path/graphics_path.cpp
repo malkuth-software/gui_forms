@@ -273,7 +273,9 @@ void GraphicsPath::add_pie(RectF bounds, double start_angle,
 void GraphicsPath::add_path(const GraphicsPath& path, bool connect) {
     require_alive();
     const PathSnapshot source = path.snapshot();
-    if (source.elements.empty()) return;
+    if (source.elements.empty()) {
+        return;
+    }
     const std::vector<PointF> left = connect && !elements_.empty() ?
         path_points() : std::vector<PointF>{};
     const std::vector<PointF> right = connect && !elements_.empty() ?
@@ -426,11 +428,19 @@ void append_element_points(const PathElement& element, std::vector<PointF>& resu
         double finish = ellipse_parameter_angle(
             radius_x, radius_y, element.start_angle + sweep);
         if (sweep > 0.0) {
-            while (finish <= start) finish += two_pi;
-            if (sweep == 360.0) finish = start + two_pi;
+            while (finish <= start) {
+                finish += two_pi;
+            }
+            if (sweep == 360.0) {
+                finish = start + two_pi;
+            }
         } else {
-            while (finish >= start) finish -= two_pi;
-            if (sweep == -360.0) finish = start - two_pi;
+            while (finish >= start) {
+                finish -= two_pi;
+            }
+            if (sweep == -360.0) {
+                finish = start - two_pi;
+            }
         }
         result.push_back(ellipse_point(center_x, center_y, radius_x,
                                        radius_y, start));
@@ -533,7 +543,9 @@ public:
     // Whether `count` more points fit under maximum_flattened_points; when
     // not, the flattening is refused from here on.
     bool room_for(std::size_t count) noexcept {
-        if (exceeded_) return false;
+        if (exceeded_) {
+            return false;
+        }
         if (count > GraphicsPath::maximum_flattened_points - point_count_) {
             exceeded_ = true;
             return false;
@@ -548,7 +560,9 @@ public:
     // Ends any open figure (open) and starts one at `first`.
     void begin_figure(PointF first) noexcept {
         end_figure(false);
-        if (!room_for(1U)) return;
+        if (!room_for(1U)) {
+            return;
+        }
         has_current_ = true;
         put(first);
     }
@@ -559,10 +573,16 @@ public:
     // Ends the open figure, repeating its first point when `closed`; a
     // figure of fewer than two points is dropped.
     void end_figure(bool closed) noexcept {
-        if (!has_current_) return;
+        if (!has_current_) {
+            return;
+        }
         has_current_ = false;
-        if (closed && point_count_ - figure_start_ >= 2U && room_for(1U)) put(figure_first_);
-        if (exceeded_) return;
+        if (closed && point_count_ - figure_start_ >= 2U && room_for(1U)) {
+            put(figure_first_);
+        }
+        if (exceeded_) {
+            return;
+        }
         if (point_count_ - figure_start_ < 2U) {
             point_count_ = figure_start_;
             return;
@@ -577,8 +597,12 @@ public:
 
 private:
     void put(PointF point) noexcept {
-        if (point_count_ == figure_start_) figure_first_ = point;
-        if (writing_) points_[point_count_] = point;
+        if (point_count_ == figure_start_) {
+            figure_first_ = point;
+        }
+        if (writing_) {
+            points_[point_count_] = point;
+        }
         point_count_ = point_count_ + 1U;
         current_ = point;
     }
@@ -609,8 +633,12 @@ std::size_t bezier_chord_count(double degree, double second_difference, double t
                                std::size_t limit) noexcept {
     const double factor = degree * (degree - 1.0) / 8.0;
     const double wanted = std::ceil(std::sqrt(factor * second_difference / tolerance));
-    if (!(wanted >= 1.0)) return 1U;
-    if (!(wanted <= static_cast<double>(limit))) return 0U;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (!(wanted <= static_cast<double>(limit))) {
+        return 0U;
+    }
     return static_cast<std::size_t>(wanted);
 }
 
@@ -622,12 +650,20 @@ std::size_t bezier_chord_count(double degree, double second_difference, double t
 // `limit` chords would be needed.
 std::size_t arc_chord_count(double radius, double sweep, double tolerance, std::size_t limit) noexcept {
     const double magnitude = std::fabs(sweep);
-    if (!(magnitude > 0.0)) return 1U;
+    if (!(magnitude > 0.0)) {
+        return 1U;
+    }
     double step = flatten_quarter_turn;
-    if (tolerance < radius) step = std::min(step, 2.0 * std::acos(1.0 - tolerance / radius));
+    if (tolerance < radius) {
+        step = std::min(step, 2.0 * std::acos(1.0 - tolerance / radius));
+    }
     const double wanted = std::ceil(magnitude / step);
-    if (!(wanted >= 1.0)) return 1U;
-    if (!(wanted <= static_cast<double>(limit))) return 0U;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (!(wanted <= static_cast<double>(limit))) {
+        return 0U;
+    }
     return static_cast<std::size_t>(wanted);
 }
 
@@ -693,7 +729,9 @@ void flatten_ellipse_arc(RectF bounds, double start_degrees, double sweep_degree
         const double degrees = start_degrees + static_cast<double>(index) * step;
         sink.add(point_on_ellipse(bounds, degrees));
     }
-    if (!closes) sink.add(point_on_ellipse(bounds, start_degrees + sweep_degrees));
+    if (!closes) {
+        sink.add(point_on_ellipse(bounds, start_degrees + sweep_degrees));
+    }
 }
 
 // One element's part of the flattening (the figure rules of
@@ -704,17 +742,25 @@ void flatten_element(const PathElement& element, double tolerance, FlattenSink& 
         sink.end_figure(false);
         return;
     case PathVerb::line:
-        if (!sink.has_current() || sink.current() != element.first) sink.begin_figure(element.first);
-        if (sink.room_for(1U)) sink.add(element.second);
+        if (!sink.has_current() || sink.current() != element.first) {
+            sink.begin_figure(element.first);
+        }
+        if (sink.room_for(1U)) {
+            sink.add(element.second);
+        }
         return;
     case PathVerb::quadratic:
     case PathVerb::bezier:
-        if (!sink.has_current() || sink.current() != element.first) sink.begin_figure(element.first);
+        if (!sink.has_current() || sink.current() != element.first) {
+            sink.begin_figure(element.first);
+        }
         flatten_curve(element, tolerance, sink);
         return;
     case PathVerb::rectangle: {
         sink.begin_figure(PointF{element.rect.left(), element.rect.top()});
-        if (!sink.room_for(3U)) return;
+        if (!sink.room_for(3U)) {
+            return;
+        }
         sink.add(PointF{element.rect.right(), element.rect.top()});
         sink.add(PointF{element.rect.right(), element.rect.bottom()});
         sink.add(PointF{element.rect.left(), element.rect.bottom()});
@@ -760,7 +806,9 @@ void require_flattening_tolerance(double tolerance) {
 // One pass over `elements` into `sink`, and its counts.
 PathFlattening run_flattening(const std::vector<PathElement>& elements, double tolerance, FlattenSink& sink) {
     for (const PathElement& element : elements) {
-        if (sink.exceeded()) break;
+        if (sink.exceeded()) {
+            break;
+        }
         flatten_element(element, tolerance, sink);
     }
     sink.end_figure(false);
@@ -792,7 +840,9 @@ PathFlattening GraphicsPath::flatten(double tolerance, std::span<PointF> points,
     // of it is written.
     FlattenSink counter(std::span<PointF>{}, std::span<FlattenedFigure>{}, false);
     PathFlattening needed = run_flattening(elements_, tolerance, counter);
-    if (needed.status != PathFlatteningStatus::complete) return needed;
+    if (needed.status != PathFlatteningStatus::complete) {
+        return needed;
+    }
     if (needed.point_count > points.size() || needed.figure_count > figures.size()) {
         needed.status = PathFlatteningStatus::storage_too_small;
         return needed;

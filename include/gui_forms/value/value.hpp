@@ -53,26 +53,38 @@ public:
     // which reaches the caller (Event::emit_delivering); a changed handler
     // has no such channel, and its exception ends the process.
     void validate_candidate(const T value) const {
-        if (!is_alive()) throw std::logic_error("cannot validate a disposed Value");
+        if (!is_alive()) {
+            throw std::logic_error("cannot validate a disposed Value");
+        }
         validate(value);
         const std::shared_ptr<State> state = state_;
-        if ((*state).value == value) return;
-        if ((*state).notifying) throw std::logic_error("Value observers may not recursively change the value");
-        NotificationScope notification(state);
-        (*state).validating.emit_delivering(value);
-    }
-
-    void set(const T value) {
-        if (!is_alive()) throw std::logic_error("cannot change a disposed Value");
-        validate(value);
-        const std::shared_ptr<State> state = state_;
-        if ((*state).value == value) return;
+        if ((*state).value == value) {
+            return;
+        }
         if ((*state).notifying) {
             throw std::logic_error("Value observers may not recursively change the value");
         }
         NotificationScope notification(state);
         (*state).validating.emit_delivering(value);
-        if (!(*state).active) return;
+    }
+
+    void set(const T value) {
+        if (!is_alive()) {
+            throw std::logic_error("cannot change a disposed Value");
+        }
+        validate(value);
+        const std::shared_ptr<State> state = state_;
+        if ((*state).value == value) {
+            return;
+        }
+        if ((*state).notifying) {
+            throw std::logic_error("Value observers may not recursively change the value");
+        }
+        NotificationScope notification(state);
+        (*state).validating.emit_delivering(value);
+        if (!(*state).active) {
+            return;
+        }
         (*state).value = value;
         (*state).changed.emit(value);
     }

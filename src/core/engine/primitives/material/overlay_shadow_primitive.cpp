@@ -60,13 +60,21 @@ bool OverlayShadowPrimitive::lends_overlay_shadow() const noexcept {
 }
 
 bool OverlayShadowPrimitive::accepts(const PrimitiveParameterBlock&, const PrimitiveTarget& target) const noexcept {
-    if (target.material == nullptr) return false;
+    if (target.material == nullptr) {
+        return false;
+    }
     const SurfaceMaterial& material = *target.material;
-    if (!valid_surface_material(material)) return false;
+    if (!valid_surface_material(material)) {
+        return false;
+    }
     const double scale = target.scale.value;
     for (const MaterialShadow& shadow : material.shadows) {
-        if (shadow.inset) return false;
-        if (!(shadow_extent(shadow, scale) <= overlay_shadow_outset)) return false;
+        if (shadow.inset) {
+            return false;
+        }
+        if (!(shadow_extent(shadow, scale) <= overlay_shadow_outset)) {
+            return false;
+        }
     }
     // A shadow assembled from slices bakes only its reference.
     const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(
@@ -75,8 +83,12 @@ bool OverlayShadowPrimitive::accepts(const PrimitiveParameterBlock&, const Primi
                                   (target.logical_size.height + overlay_shadow_outset * 2.0) * scale))};
     const PrimitiveSlicePlan plan = material_slice_plan(material, target, extent, overlay_shadow_outset);
     PrimitiveTarget baked = target;
-    if (plan.across.outcome == SliceAxisOutcome::sliced) baked.logical_size.width = plan.reference_size.width;
-    if (plan.down.outcome == SliceAxisOutcome::sliced) baked.logical_size.height = plan.reference_size.height;
+    if (plan.across.outcome == SliceAxisOutcome::sliced) {
+        baked.logical_size.width = plan.reference_size.width;
+    }
+    if (plan.down.outcome == SliceAxisOutcome::sliced) {
+        baked.logical_size.height = plan.reference_size.height;
+    }
     const BakeEffort effort = material_bake_effort(material, baked, overlay_shadow_outset);
     const bool within = effort <= maximum_material_bake_effort;
     return within;
@@ -84,7 +96,9 @@ bool OverlayShadowPrimitive::accepts(const PrimitiveParameterBlock&, const Primi
 
 PrimitiveSlicePlan OverlayShadowPrimitive::slice_plan(const PrimitiveParameterBlock&, const PrimitiveTarget& target,
                                                       DeviceExtent extent) const noexcept {
-    if (target.material == nullptr) return PrimitiveSlicePlan{};
+    if (target.material == nullptr) {
+        return PrimitiveSlicePlan{};
+    }
     const PrimitiveSlicePlan plan = material_slice_plan(*target.material, target, extent, overlay_shadow_outset);
     return plan;
 }

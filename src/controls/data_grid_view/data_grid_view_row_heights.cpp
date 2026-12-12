@@ -23,7 +23,9 @@ void DataGridViewRowHeights::reset(std::size_t count, double default_height) {
 void DataGridViewRowHeights::reset(std::size_t count, double default_height,
                                    std::span<const DataGridViewRowHeight> heights) {
     reset(count, default_height);
-    if (heights.empty()) return;
+    if (heights.empty()) {
+        return;
+    }
     RowHeightIndex& index = *index_;
     const double estimate = index.estimated_height();
     // Runs of consecutive positions with heights other than the default are
@@ -50,20 +52,26 @@ void DataGridViewRowHeights::reset(std::size_t count, double default_height,
     if (run_length != 0U) static_cast<void>(index.store_staged(run_first, run_length));
     index.clear_staged();
     // Rows back at the default leave no measured row: one run again.
-    if (index.measured_count() == 0U) index.assign(count, default_height);
+    if (index.measured_count() == 0U) {
+        index.assign(count, default_height);
+    }
 }
 
 void DataGridViewRowHeights::set_height(std::size_t position, double height) {
     store(position, height);
     // The last row with its own height gone: one run again.
     RowHeightIndex& index = *index_;
-    if (index.measured_count() == 0U) index.assign(index.count(), default_height_);
+    if (index.measured_count() == 0U) {
+        index.assign(index.count(), default_height_);
+    }
 }
 
 void DataGridViewRowHeights::store(std::size_t position, double height) {
     RowHeightIndex& index = *index_;
     if (RowHeightIndex::stored_height(height) == index.estimated_height()) {
-        if (index.measured(position)) index.forget(position, 1U);
+        if (index.measured(position)) {
+            index.forget(position, 1U);
+        }
         return;
     }
     static_cast<void>(index.set_height(position, height));
@@ -93,8 +101,12 @@ double DataGridViewRowHeights::total() const noexcept {
 std::size_t DataGridViewRowHeights::position_at(double offset) const noexcept {
     const RowHeightIndex& index = *index_;
     const std::size_t count = index.count();
-    if (count == 0U || !(offset > 0.0)) return 0U;
-    if (offset >= index.total_height()) return count;
+    if (count == 0U || !(offset > 0.0)) {
+        return 0U;
+    }
+    if (offset >= index.total_height()) {
+        return count;
+    }
     const std::size_t result = index.row_at(offset);
     return result;
 }

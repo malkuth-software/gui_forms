@@ -245,7 +245,9 @@ public:
     // `object` only resets.
     void adopt(void* object, Destroy destroy) noexcept {
         reset();
-        if (object == nullptr) return;
+        if (object == nullptr) {
+            return;
+        }
         object_ = object;
         destroy_ = destroy;
     }
@@ -255,7 +257,9 @@ public:
         const Destroy destroy = destroy_;
         object_ = nullptr;
         destroy_ = nullptr;
-        if (held != nullptr && destroy != nullptr) destroy(held);
+        if (held != nullptr && destroy != nullptr) {
+            destroy(held);
+        }
     }
 
 private:

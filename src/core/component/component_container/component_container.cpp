@@ -43,7 +43,9 @@ Component::Ptr ComponentContainer::remove(const Component& component) {
 
 bool ComponentContainer::contains(const Component& component) const noexcept {
     for (const Component::Ptr& item : components_) {
-        if (item.get() == &component) return true;
+        if (item.get() == &component) {
+            return true;
+        }
     }
     return false;
 }

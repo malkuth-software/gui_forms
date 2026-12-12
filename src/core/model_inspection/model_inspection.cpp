@@ -29,13 +29,19 @@ namespace {
 [[nodiscard]] std::string node_label(const SemanticNode& node) {
     std::string label = semantic_role_name(node.role);
     std::string name = node.name;
-    if (name.empty() && !has_state(node, SemanticState::protected_content)) name = node.value;
-    if (name.empty()) name = node.stable_id;
+    if (name.empty() && !has_state(node, SemanticState::protected_content)) {
+        name = node.value;
+    }
+    if (name.empty()) {
+        name = node.stable_id;
+    }
     if (name.size() > 48U) {
         name.resize(45U);
         name.append("...");
     }
-    if (!name.empty()) label.append(" \"" + name + "\"");
+    if (!name.empty()) {
+        label.append(" \"" + name + "\"");
+    }
     return label;
 }
 
@@ -53,10 +59,14 @@ public:
     [[nodiscard]] std::string joined() const {
         std::string text{};
         for (std::size_t index = 0U; index < labels_.size(); ++index) {
-            if (index != 0U) text.append(index + 1U == labels_.size() && more_ == 0U ? " and " : ", ");
+            if (index != 0U) {
+                text.append(index + 1U == labels_.size() && more_ == 0U ? " and " : ", ");
+            }
             text.append(labels_[index]);
         }
-        if (more_ != 0U) text.append(" and " + std::to_string(more_) + " more");
+        if (more_ != 0U) {
+            text.append(" and " + std::to_string(more_) + " more");
+        }
         return text;
     }
 
@@ -67,12 +77,18 @@ private:
 
 // `text` cut at the last space before `maximum` bytes, with "...".
 [[nodiscard]] std::string bounded(std::string text, std::size_t maximum) {
-    if (text.size() <= maximum) return text;
+    if (text.size() <= maximum) {
+        return text;
+    }
     std::size_t cut = maximum - 3U;
     const std::size_t space = text.rfind(' ', cut);
-    if (space != std::string::npos && space > maximum / 2U) cut = space;
+    if (space != std::string::npos && space > maximum / 2U) {
+        cut = space;
+    }
     // Never inside a UTF-8 sequence.
-    while (cut > 0U && (static_cast<unsigned char>(text[cut]) & 0xC0U) == 0x80U) cut = cut - 1U;
+    while (cut > 0U && (static_cast<unsigned char>(text[cut]) & 0xC0U) == 0x80U) {
+        cut = cut - 1U;
+    }
     text.resize(cut);
     text.append("...");
     return text;
@@ -88,9 +104,13 @@ private:
 
 [[nodiscard]] std::optional<Size> size_property(const Control& control, std::string_view name) {
     const std::optional<BindingValue> value = control.property_value(name);
-    if (!value) return std::nullopt;
+    if (!value) {
+        return std::nullopt;
+    }
     const Size* const size = std::get_if<Size>(&*value);
-    if (size == nullptr) return std::nullopt;
+    if (size == nullptr) {
+        return std::nullopt;
+    }
     return *size;
 }
 
@@ -109,11 +129,15 @@ void append_overflow_records(const SurfaceRoot& window, const Control& owner, st
     const stxlib::View<OverflowRecord> records = window.overflow_records();
     for (stxlib::usize index = 0U; index < records.count(); ++index) {
         const OverflowRecord& record = records[index];
-        if (record.owner != owner.runtime_id()) continue;
+        if (record.owner != owner.runtime_id()) {
+            continue;
+        }
         text.append(std::string(lead) + overflow_cause_name(record.cause) + ": content " +
                     size_text(record.content_extent) + " in a viewport of " + size_text(record.viewport_extent) +
                     ", answered by " + overflow_answer_name(record.answer));
-        if (record.effective_scale != 1.0) text.append(" at scale " + std::to_string(record.effective_scale));
+        if (record.effective_scale != 1.0) {
+            text.append(" at scale " + std::to_string(record.effective_scale));
+        }
         text.append(record.answered ? std::string("\n") : std::string(" (not carried out)\n"));
     }
 }
@@ -127,7 +151,9 @@ constexpr std::string_view own_layout_properties[] = {
 
 std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t maximum_bytes) {
     const std::size_t maximum = maximum_bytes < 64U ? 64U : maximum_bytes;
-    if (snapshot.roots.empty()) return std::string("The window has no semantic nodes yet.");
+    if (snapshot.roots.empty()) {
+        return std::string("The window has no semantic nodes yet.");
+    }
     LabelList focused{};
     LabelList selected{};
     LabelList checked{};
@@ -151,15 +177,31 @@ std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t m
         pending.pop_back();
         visited = visited + 1U;
         if (has_state(node, SemanticState::visible) || node.states == SemanticState::none) {
-            if (has_state(node, SemanticState::focused)) focused.add(node);
-            if (has_state(node, SemanticState::selected)) selected.add(node);
-            if (has_state(node, SemanticState::checked)) checked.add(node);
-            if (has_state(node, SemanticState::expanded)) expanded.add(node);
-            if (has_state(node, SemanticState::busy)) busy.add(node);
-            if (has_state(node, SemanticState::invalid)) invalid.add(node);
-            if (node.modal) modal.add(node);
+            if (has_state(node, SemanticState::focused)) {
+                focused.add(node);
+            }
+            if (has_state(node, SemanticState::selected)) {
+                selected.add(node);
+            }
+            if (has_state(node, SemanticState::checked)) {
+                checked.add(node);
+            }
+            if (has_state(node, SemanticState::expanded)) {
+                expanded.add(node);
+            }
+            if (has_state(node, SemanticState::busy)) {
+                busy.add(node);
+            }
+            if (has_state(node, SemanticState::invalid)) {
+                invalid.add(node);
+            }
+            if (node.modal) {
+                modal.add(node);
+            }
             const bool control_like = node.role != SemanticRole::generic && !node.actions.empty();
-            if (control_like && !has_state(node, SemanticState::enabled)) disabled.add(node);
+            if (control_like && !has_state(node, SemanticState::enabled)) {
+                disabled.add(node);
+            }
             if (has_state(node, SemanticState::protected_content)) {
                 if (node.value.empty()) {
                     protected_empty = protected_empty + 1U;
@@ -175,14 +217,28 @@ std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t m
     }
     const SemanticNode& first = snapshot.roots.front();
     std::string text = "A " + node_label(first) + " of " + std::to_string(visited) + " nodes.";
-    if (!modal.empty()) text.append(" Waiting on the user: " + modal.joined() + ".");
+    if (!modal.empty()) {
+        text.append(" Waiting on the user: " + modal.joined() + ".");
+    }
     text.append(focused.empty() ? std::string(" Nothing has focus.") : " Focus: " + focused.joined() + ".");
-    if (!selected.empty()) text.append(" Selected: " + selected.joined() + ".");
-    if (!checked.empty()) text.append(" Checked: " + checked.joined() + ".");
-    if (!expanded.empty()) text.append(" Expanded: " + expanded.joined() + ".");
-    if (!busy.empty()) text.append(" Busy: " + busy.joined() + ".");
-    if (!invalid.empty()) text.append(" Invalid: " + invalid.joined() + ".");
-    if (!disabled.empty()) text.append(" Disabled: " + disabled.joined() + ".");
+    if (!selected.empty()) {
+        text.append(" Selected: " + selected.joined() + ".");
+    }
+    if (!checked.empty()) {
+        text.append(" Checked: " + checked.joined() + ".");
+    }
+    if (!expanded.empty()) {
+        text.append(" Expanded: " + expanded.joined() + ".");
+    }
+    if (!busy.empty()) {
+        text.append(" Busy: " + busy.joined() + ".");
+    }
+    if (!invalid.empty()) {
+        text.append(" Invalid: " + invalid.joined() + ".");
+    }
+    if (!disabled.empty()) {
+        text.append(" Disabled: " + disabled.joined() + ".");
+    }
     if (protected_filled + protected_empty != 0U) {
         text.append(" Protected fields: " + std::to_string(protected_filled) + " filled, " +
                     std::to_string(protected_empty) + " empty.");
@@ -203,15 +259,21 @@ std::string layout_reasons(const Control& control) {
         text.append(" in " + std::string(parent_id.empty() ? std::string_view("(no stable ID)") : parent_id));
     }
     text.push_back('\n');
-    if (!control.effectively_visible()) text.append("not visible: takes no space\n");
+    if (!control.effectively_visible()) {
+        text.append("not visible: takes no space\n");
+    }
     if (arranged.x != requested.x || arranged.y != requested.y || arranged.width != requested.width ||
         arranged.height != requested.height) {
         text.append("the parent's layout changed it from the requested " + rect_text(requested) + "\n");
     }
     for (const std::string_view name : own_layout_properties) {
-        if (!control.should_serialize_property(name)) continue;
+        if (!control.should_serialize_property(name)) {
+            continue;
+        }
         const std::optional<BindingValue> value = control.property_value(name);
-        if (!value) continue;
+        if (!value) {
+            continue;
+        }
         text.append(std::string(name) + " = " + binding_value_to_string(*value) + "\n");
     }
     const std::optional<Size> minimum = size_property(control, "minimum_size");
@@ -230,9 +292,13 @@ std::string layout_reasons(const Control& control) {
     }
     if (parent != nullptr) {
         for (const PropertyDescriptor& descriptor : (*parent).child_property_descriptors()) {
-            if (!(*parent).should_serialize_child_property(control, descriptor.name)) continue;
+            if (!(*parent).should_serialize_child_property(control, descriptor.name)) {
+                continue;
+            }
             const std::optional<BindingValue> value = (*parent).child_property_value(control, descriptor.name);
-            if (!value) continue;
+            if (!value) {
+                continue;
+            }
             text.append("from the parent: " + descriptor.name + " = " + binding_value_to_string(*value) + "\n");
         }
         const SurfaceRoot* const window = control.attached_surface_root();
@@ -245,15 +311,21 @@ std::string layout_reasons(const Control& control) {
         const Rect space = (*parent).committed_arranged_bounds();
         const double right = arranged.x + arranged.width - space.width;
         const double bottom = arranged.y + arranged.height - space.height;
-        if (right > 0.5) text.append("overflows its parent on the right by " + std::to_string(std::lround(right)) + "\n");
+        if (right > 0.5) {
+            text.append("overflows its parent on the right by " + std::to_string(std::lround(right)) + "\n");
+        }
         if (bottom > 0.5) {
             text.append("overflows its parent at the bottom by " + std::to_string(std::lround(bottom)) + "\n");
         }
-        if (arranged.x < -0.5 || arranged.y < -0.5) text.append("starts outside its parent (negative position)\n");
+        if (arranged.x < -0.5 || arranged.y < -0.5) {
+            text.append("starts outside its parent (negative position)\n");
+        }
     }
     if (parent == nullptr) {
         const SurfaceRoot* const window = control.attached_surface_root();
-        if (window != nullptr) append_overflow_records(*window, control, "overflow: ", text);
+        if (window != nullptr) {
+            append_overflow_records(*window, control, "overflow: ", text);
+        }
     }
     return text;
 }

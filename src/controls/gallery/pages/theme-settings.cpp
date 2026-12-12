@@ -243,13 +243,17 @@ Window* ThemeSettingsPage::window() const noexcept {
 // the slot empty and returns null; the report names the first finding.
 std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, const ThemeChoice choice) {
     const std::size_t slot = static_cast<std::size_t>(choice);
-    if (themes_[slot]) return themes_[slot];
+    if (themes_[slot]) {
+        return themes_[slot];
+    }
     const bool seeded = choice == ThemeChoice::lodestone || choice == ThemeChoice::candy ||
                         choice == ThemeChoice::gui_material;
     // The seeded themes are built here from the switch and the seed (one
     // rule, build_seeded), so the preview, this window and every window
     // agree with the running theme.
-    if (seeded) return build_seeded(choice);
+    if (seeded) {
+        return build_seeded(choice);
+    }
     const std::optional<FamiliarTheme> familiar = familiar_for(choice);
     if (familiar) {
         themes_[slot] = familiar_theme(*familiar);
@@ -276,14 +280,22 @@ std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, cons
 }
 
 ThemeScope ThemeSettingsPage::scope() const noexcept {
-    if ((*document_.gallery_theme_settings_scope_this_window).checked.read()) return ThemeScope::this_window;
-    if ((*document_.gallery_theme_settings_scope_preview).checked.read()) return ThemeScope::preview;
+    if ((*document_.gallery_theme_settings_scope_this_window).checked.read()) {
+        return ThemeScope::this_window;
+    }
+    if ((*document_.gallery_theme_settings_scope_preview).checked.read()) {
+        return ThemeScope::preview;
+    }
     return ThemeScope::every_window;
 }
 
 SchemeChoice ThemeSettingsPage::scheme() const noexcept {
-    if ((*document_.gallery_theme_settings_scheme_dark).checked.read()) return SchemeChoice::dark;
-    if ((*document_.gallery_theme_settings_scheme_high_contrast).checked.read()) return SchemeChoice::high_contrast;
+    if ((*document_.gallery_theme_settings_scheme_dark).checked.read()) {
+        return SchemeChoice::dark;
+    }
+    if ((*document_.gallery_theme_settings_scheme_high_contrast).checked.read()) {
+        return SchemeChoice::high_contrast;
+    }
     return SchemeChoice::light;
 }
 
@@ -297,9 +309,13 @@ void ThemeSettingsPage::apply_theme() {
         return;
     }
     const std::shared_ptr<const Theme> theme = build_theme(*target, *selected_);
-    if (!theme) return;
+    if (!theme) {
+        return;
+    }
     const std::shared_ptr<ApplicationResources> resources = (*target).resources();
-    if (!original_) original_ = (*resources).program_theme_ptr();
+    if (!original_) {
+        original_ = (*resources).program_theme_ptr();
+    }
     ScaledGroupBox& preview = *document_.gallery_theme_settings_preview;
     try {
         switch (scope()) {
@@ -339,7 +355,9 @@ void ThemeSettingsPage::apply_scheme() {
         return;
     }
     PresentationOverrides overrides{};
-    if (const PresentationOverrides* const current = (*target).presentation_overrides()) overrides = *current;
+    if (const PresentationOverrides* const current = (*target).presentation_overrides()) {
+        overrides = *current;
+    }
     overrides.colour_scheme.reset();
     overrides.high_contrast.reset();
     const SchemeChoice choice = scheme();
@@ -359,7 +377,9 @@ void ThemeSettingsPage::offer_dark(const Theme& theme) {
     const bool dark = theme.supports(ColourScheme::dark);
     RadioButton& dark_radio = *document_.gallery_theme_settings_scheme_dark;
     dark_radio.enabled = dark && !follow_host_.get();
-    if (dark || !dark_radio.checked.read()) return;
+    if (dark || !dark_radio.checked.read()) {
+        return;
+    }
     updating_scheme_ = true;
     (*document_.gallery_theme_settings_scheme_light).checked = true;
     updating_scheme_ = false;
@@ -414,7 +434,9 @@ void ThemeSettingsPage::show_window_theme(Window& window, std::shared_ptr<const 
 void ThemeSettingsPage::on_theme_selected(const ListSelectionChange& change) {
     static_cast<void>(change);
     const stxlib::Optional<std::size_t> index = (*document_.gallery_theme_settings_themes).selected_index();
-    if (index.absent() || *index.value() >= theme_choice_count) return;
+    if (index.absent() || *index.value() >= theme_choice_count) {
+        return;
+    }
     selected_ = static_cast<ThemeChoice>(*index.value());
     apply_theme();
 }
@@ -422,12 +444,16 @@ void ThemeSettingsPage::on_theme_selected(const ListSelectionChange& change) {
 // A radio's change reaches both the radio unchecked and the one checked;
 // only the checked one applies.
 void ThemeSettingsPage::on_scheme_checked(const bool checked) {
-    if (!checked || updating_scheme_) return;
+    if (!checked || updating_scheme_) {
+        return;
+    }
     apply_scheme();
 }
 
 void ThemeSettingsPage::on_scope_checked(const bool checked) {
-    if (!checked) return;
+    if (!checked) {
+        return;
+    }
     apply_theme();
 }
 
@@ -444,7 +470,9 @@ void ThemeSettingsPage::on_follow_host(const bool follow) {
     bool dark = true;
     if (selected_) {
         const std::shared_ptr<const Theme>& theme = themes_[static_cast<std::size_t>(*selected_)];
-        if (theme) dark = (*theme).supports(ColourScheme::dark);
+        if (theme) {
+            dark = (*theme).supports(ColourScheme::dark);
+        }
     }
     (*document_.gallery_theme_settings_scheme_dark).enabled = !follow && dark;
     apply_scheme();
@@ -462,7 +490,9 @@ void ThemeSettingsPage::on_restore() {
     (*document_.gallery_theme_settings_preview).clear_theme_override();
     show_window_theme(*target, nullptr);
     window_override_ = false;
-    if (original_) (*(*target).resources()).set_theme(original_);
+    if (original_) {
+        (*(*target).resources()).set_theme(original_);
+    }
     selected_.reset();
     (*document_.gallery_theme_settings_themes).clear_selection();
     updating_scheme_ = true;
@@ -471,7 +501,9 @@ void ThemeSettingsPage::on_restore() {
     updating_scheme_ = false;
     (*document_.gallery_theme_settings_scheme_dark).enabled = !follow_host_.get();
     PresentationOverrides overrides{};
-    if (const PresentationOverrides* const current = (*target).presentation_overrides()) overrides = *current;
+    if (const PresentationOverrides* const current = (*target).presentation_overrides()) {
+        overrides = *current;
+    }
     overrides.colour_scheme.reset();
     overrides.high_contrast.reset();
     (*target).set_presentation_overrides(overrides);
@@ -481,7 +513,9 @@ void ThemeSettingsPage::on_restore() {
 // A new seed or tint rebuilds the seeded themes (rebuild_seeded).
 void ThemeSettingsPage::on_seed_changed(const Color seed) {
     static_cast<void>(seed);
-    if (!setting_seed_) edited_seed_ = true;
+    if (!setting_seed_) {
+        edited_seed_ = true;
+    }
     rebuild_seeded();
 }
 
@@ -515,8 +549,12 @@ void ThemeSettingsPage::on_host_accent(const bool follow) {
     // gui.material's lamp green, else lodestone's blue.
     if (!follow) {
         Color own = PerceptualSeed{}.accent;
-        if (selected_ && *selected_ == ThemeChoice::candy) own = CandySeed{}.accent;
-        if (selected_ && *selected_ == ThemeChoice::gui_material) own = GuiMaterialSeed{}.accent;
+        if (selected_ && *selected_ == ThemeChoice::candy) {
+            own = CandySeed{}.accent;
+        }
+        if (selected_ && *selected_ == ThemeChoice::gui_material) {
+            own = GuiMaterialSeed{}.accent;
+        }
         edited_seed_ = false;
         setting_seed_ = true;
         editor.value = own;
@@ -537,12 +575,18 @@ void ThemeSettingsPage::on_host_accent(const bool follow) {
 // (ApplicationResources::install_host_accent_theme) whatever the switch showed.
 void ThemeSettingsPage::reseed_running(const bool follow) {
     Window* const target = window();
-    if (target == nullptr) return;
+    if (target == nullptr) {
+        return;
+    }
     const std::shared_ptr<ApplicationResources> resources = (*target).resources();
     const std::shared_ptr<const Theme> running = (*resources).program_theme_ptr();
-    if (!running) return;
+    if (!running) {
+        return;
+    }
     const ThemeAccentSeeding seeding = (*running).definition().accent_seeding;
-    if (seeding.derivation == ThemeAccentDerivation::none || seeding.follows_host == follow) return;
+    if (seeding.derivation == ThemeAccentDerivation::none || seeding.follows_host == follow) {
+        return;
+    }
     const SystemColourHints& hints = (*resources).system_colour_hints();
     if (seeding.derivation == ThemeAccentDerivation::candy) {
         CandySeed flavour = follow ? host_accent_candy(hints, seeding.tint_strength) : CandySeed{};
@@ -558,7 +602,9 @@ void ThemeSettingsPage::reseed_running(const bool follow) {
         request.follows_host = follow;
         running_ = std::make_unique<PerceptualThemeBuild>(build_perceptual_theme(request));
     }
-    if (!(*running_).build.theme) return;
+    if (!(*running_).build.theme) {
+        return;
+    }
     try {
         (*resources).set_theme((*running_).build.theme);
     } catch (const std::invalid_argument& refusal) {
@@ -569,7 +615,9 @@ void ThemeSettingsPage::reseed_running(const bool follow) {
 }
 
 void ThemeSettingsPage::on_system_colours(const SystemColourHints& hints) {
-    if (!host_accent_.get()) return;
+    if (!host_accent_.get()) {
+        return;
+    }
     setting_seed_ = true;
     (*document_.gallery_theme_settings_preview_seed).value = host_accent_seed(hints).accent;
     setting_seed_ = false;
@@ -596,7 +644,9 @@ void ThemeSettingsPage::rebuild_seeded() {
         if (shown != nullptr) {
             std::size_t broken = 0U;
             for (const RelationRow& row : (*shown).relations) {
-                if (row.verdict == RelationVerdict::fail) ++broken;
+                if (row.verdict == RelationVerdict::fail) {
+                    ++broken;
+                }
             }
             caption += ": accent " + colour_hex((*shown).light.accent);
             if ((*shown).light.accent_moved_off_gold || (*shown).dark.accent_moved_off_gold) {
@@ -606,7 +656,9 @@ void ThemeSettingsPage::rebuild_seeded() {
         }
     }
     (*document_.gallery_theme_settings_preview_caption).text = std::move(caption);
-    if (shows_seeded) apply_theme();
+    if (shows_seeded) {
+        apply_theme();
+    }
 }
 
 // The seeded theme `choice` (lodestone, candy or gui.material) from the seed

@@ -21,14 +21,21 @@ std::uint64_t MacCausalTrace::timestamp(const gui_forms::FrameTime value) noexce
 }
 
 void MacCausalTrace::advance(std::uint64_t& serial) noexcept {
-    if (serial == std::numeric_limits<std::uint64_t>::max()) serial_exhausted = true;
-    else ++serial;
+    if (serial == std::numeric_limits<std::uint64_t>::max()) {
+        serial_exhausted = true;
+    } else {
+        ++serial;
+    }
 }
 
 void MacCausalTrace::seed(const stxlib::Optional<gui_forms::FrameTime>& deadline) noexcept {
-    if (!enabled) return;
+    if (!enabled) {
+        return;
+    }
     has_deadline = deadline.present();
-    if (deadline.present()) desired_ns = timestamp(*deadline.value());
+    if (deadline.present()) {
+        desired_ns = timestamp(*deadline.value());
+    }
 }
 
 MacCausalRow MacCausalTrace::make_row(const MacCausalKind kind,
@@ -44,15 +51,23 @@ MacCausalRow MacCausalTrace::make_row(const MacCausalKind kind,
     row.draw = draw_serial;
     row.linked_poll = linked_poll;
     row.pending = pending;
-    if (has_deadline) row.flags |= causal_has_deadline;
-    if (arm_serial == 0U) row.flags |= causal_inherited_arm;
+    if (has_deadline) {
+        row.flags |= causal_has_deadline;
+    }
+    if (arm_serial == 0U) {
+        row.flags |= causal_inherited_arm;
+    }
     return row;
 }
 
 void MacCausalTrace::append(MacCausalRow row) noexcept {
-    if (count != 0U && row.time_ns < last_time_ns) clock_failure = true;
+    if (count != 0U && row.time_ns < last_time_ns) {
+        clock_failure = true;
+    }
     last_time_ns = row.time_ns;
-    if (clock_failure) row.flags |= causal_clock_invalid;
+    if (clock_failure) {
+        row.flags |= causal_clock_invalid;
+    }
     if (count == rows.size()) {
         overflow = true;
         return;
@@ -64,27 +79,41 @@ void MacCausalTrace::append(MacCausalRow row) noexcept {
 void MacCausalTrace::record_arm(const gui_forms::FrameTime now,
                                 const stxlib::Optional<gui_forms::FrameTime>& deadline,
                                 const std::int64_t requested_delay_ns) noexcept {
-    if (!enabled) return;
+    if (!enabled) {
+        return;
+    }
     advance(arm_serial);
     seed(deadline);
-    if (deadline.absent()) desired_ns = 0U;
+    if (deadline.absent()) {
+        desired_ns = 0U;
+    }
     if (requested_delay_ns < 0) {
         clock_failure = true;
         delay_ns = 0U;
-    } else delay_ns = static_cast<std::uint64_t>(requested_delay_ns);
+    } else {
+        delay_ns = static_cast<std::uint64_t>(requested_delay_ns);
+    }
     const MacCausalRow row = make_row(MacCausalKind::arm, now);
     append(row);
 }
 
 void MacCausalTrace::record_wake(const gui_forms::FrameTime now) noexcept {
-    if (!enabled) return;
+    if (!enabled) {
+        return;
+    }
     const bool nested = active_wake != 0U;
-    if (nested) ambiguous = true;
+    if (nested) {
+        ambiguous = true;
+    }
     advance(wake_serial);
     active_wake = wake_serial;
     MacCausalRow row = make_row(MacCausalKind::wake, now);
-    if (nested) row.flags |= causal_ambiguous;
-    if (has_deadline && row.time_ns < desired_ns) row.flags |= causal_early_wake;
+    if (nested) {
+        row.flags |= causal_ambiguous;
+    }
+    if (has_deadline && row.time_ns < desired_ns) {
+        row.flags |= causal_early_wake;
+    }
     append(row);
 }
 
@@ -93,11 +122,15 @@ void MacCausalTrace::record_poll(const gui_forms::FrameTime now, const std::uint
     if (!enabled) return;
     advance(poll_serial);
     if (fired != 0U) {
-        if (pending != 0U || fired != 1U) ambiguous = true;
+        if (pending != 0U || fired != 1U) {
+            ambiguous = true;
+        }
         if (fired > std::numeric_limits<std::uint64_t>::max() - pending) {
             serial_exhausted = true;
             pending = std::numeric_limits<std::uint64_t>::max();
-        } else pending += fired;
+        } else {
+            pending += fired;
+        }
         linked_poll = pending == 1U ? poll_serial : 0U;
     }
     MacCausalRow row = make_row(MacCausalKind::poll, now);
@@ -106,14 +139,22 @@ void MacCausalTrace::record_poll(const gui_forms::FrameTime now, const std::uint
         row.next_ns = timestamp(*next.value());
         row.flags |= causal_has_next;
     }
-    if (active_wake == 0U) row.flags |= causal_untimed_poll;
-    if (pending > 1U) row.flags |= causal_ambiguous;
+    if (active_wake == 0U) {
+        row.flags |= causal_untimed_poll;
+    }
+    if (pending > 1U) {
+        row.flags |= causal_ambiguous;
+    }
     append(row);
 }
 
 void MacCausalTrace::record_draw_entry(const gui_forms::FrameTime now) noexcept {
-    if (!enabled) return;
-    if (drawing) ambiguous = true;
+    if (!enabled) {
+        return;
+    }
+    if (drawing) {
+        ambiguous = true;
+    }
     drawing = true;
     advance(draw_serial);
     drawing_pending = pending;
@@ -123,14 +164,18 @@ void MacCausalTrace::record_draw_entry(const gui_forms::FrameTime now) noexcept 
         unpaired = true;
         row.flags |= causal_unpaired;
     }
-    if (pending > 1U) row.flags |= causal_ambiguous;
+    if (pending > 1U) {
+        row.flags |= causal_ambiguous;
+    }
     append(row);
     pending = 0U;
     linked_poll = 0U;
 }
 
 void MacCausalTrace::record_draw_exit(const gui_forms::FrameTime now) noexcept {
-    if (!enabled) return;
+    if (!enabled) {
+        return;
+    }
     MacCausalRow row = make_row(MacCausalKind::draw_exit, now);
     row.pending = drawing_pending;
     row.linked_poll = drawing_poll;
@@ -138,7 +183,9 @@ void MacCausalTrace::record_draw_exit(const gui_forms::FrameTime now) noexcept {
         unpaired = true;
         row.flags |= causal_unpaired;
     }
-    if (drawing_pending > 1U) row.flags |= causal_ambiguous;
+    if (drawing_pending > 1U) {
+        row.flags |= causal_ambiguous;
+    }
     append(row);
     drawing = false;
 }
@@ -158,7 +205,9 @@ MacCausalSnapshot MacCausalTrace::snapshot() const noexcept {
 
 MacCausalWakeScope::MacCausalWakeScope(MacCausalTrace& trace) noexcept
     : trace_(trace), previous_wake_(trace.active_wake) {
-    if (trace_.enabled) trace_.record_wake(gui_forms::FrameClock::now());
+    if (trace_.enabled) {
+        trace_.record_wake(gui_forms::FrameClock::now());
+    }
 }
 
 MacCausalWakeScope::~MacCausalWakeScope() { trace_.active_wake = previous_wake_; }
@@ -181,13 +230,18 @@ void MacCpuAttribution::record_draw(const std::uint64_t wall_ns,
         source_bytes = bytes;
         values[8] = wall_ns;
     } else {
-        if (current != extents || bytes != source_bytes) add(7U, 1U);
+        if (current != extents || bytes != source_bytes) {
+            add(7U, 1U);
+        }
         if (wall_ns < values[9]) {
             add(4U, 1U);
         } else {
             const std::uint64_t gap = wall_ns - values[9];
-            if (values[12] == 1U) values[10] = gap;
-            else values[10] = std::min(values[10], gap);
+            if (values[12] == 1U) {
+                values[10] = gap;
+            } else {
+                values[10] = std::min(values[10], gap);
+            }
             values[11] = std::max(values[11], gap);
         }
     }
@@ -199,11 +253,15 @@ bool read_mac_thread_cpu(std::uint64_t& output) noexcept {
     timespec value{};
     const int status = clock_gettime(CLOCK_THREAD_CPUTIME_ID, &value);
     if (status != 0 || value.tv_sec < 0 || value.tv_nsec < 0 ||
-        value.tv_nsec >= 1000000000L) return false;
+        value.tv_nsec >= 1000000000L) {
+        return false;
+    }
     const std::uint64_t seconds = static_cast<std::uint64_t>(value.tv_sec);
     const std::uint64_t fraction = static_cast<std::uint64_t>(value.tv_nsec);
     const std::uint64_t limit = std::numeric_limits<std::uint64_t>::max();
-    if (seconds > (limit - fraction) / 1000000000U) return false;
+    if (seconds > (limit - fraction) / 1000000000U) {
+        return false;
+    }
     output = seconds * 1000000000U + fraction;
     return true;
 }
@@ -217,11 +275,15 @@ MacCpuScope::MacCpuScope(MacCpuAttribution& owner, const std::size_t index) noex
     owner_.active = true;
     owns_scope_ = true;
     valid_ = read_mac_thread_cpu(start_);
-    if (!valid_) owner_.add(4U, 1U);
+    if (!valid_) {
+        owner_.add(4U, 1U);
+    }
 }
 
 MacCpuScope::~MacCpuScope() {
-    if (!owns_scope_) return;
+    if (!owns_scope_) {
+        return;
+    }
     if (valid_) {
         std::uint64_t end{0};
         const bool read = read_mac_thread_cpu(end);
@@ -243,8 +305,11 @@ void MacPaintPhase::record(const std::chrono::steady_clock::time_point start,
     const std::uint64_t duration = elapsed.count() > 0
         ? static_cast<std::uint64_t>(elapsed.count()) : 0U;
     const std::uint64_t limit = std::numeric_limits<std::uint64_t>::max();
-    if (calls == limit) saturated = true;
-    else ++calls;
+    if (calls == limit) {
+        saturated = true;
+    } else {
+        ++calls;
+    }
     if (duration > limit - nanoseconds) {
         nanoseconds = limit;
         saturated = true;
@@ -272,14 +337,20 @@ std::string MacPaintPhase::json_fields(const std::string_view name) const {
 }
 
 - (BOOL)setCpuAttributionEnabled:(const BOOL)enabled {
-    if (![NSThread isMainThread] || _cpuAttribution.active) return NO;
+    if (![NSThread isMainThread] || _cpuAttribution.active) {
+        return NO;
+    }
     if (enabled == YES) {
         std::unique_ptr<MacCausalTrace> replacement = std::make_unique<MacCausalTrace>();
         (*replacement).enabled = true;
-        if (_model) (*replacement).seed((*_model).next_wake());
+        if (_model) {
+            (*replacement).seed((*_model).next_wake());
+        }
         _causalTrace = std::move(replacement);
         _cpuAttribution = {};
-    } else if (_causalTrace) (*_causalTrace).enabled = false;
+    } else if (_causalTrace) {
+        (*_causalTrace).enabled = false;
+    }
     _cpuAttribution.enabled = enabled == YES;
     return YES;
 }
@@ -290,7 +361,9 @@ std::string MacPaintPhase::json_fields(const std::string_view name) const {
 
 - (MacCausalSnapshot)cpuCausalTraceSnapshot {
     MacCausalSnapshot result{};
-    if (_causalTrace) result = (*_causalTrace).snapshot();
+    if (_causalTrace) {
+        result = (*_causalTrace).snapshot();
+    }
     return result;
 }
 

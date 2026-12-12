@@ -23,7 +23,9 @@ ScaledGroupBox::ScaledGroupBox(StableId stable_id, std::string initial_text, Siz
 
 void ScaledGroupBox::add_at(Control::Ptr child, Rect design_bounds) {
     require_mutable();
-    if (!child) throw std::invalid_argument("scaled layout child may not be null");
+    if (!child) {
+        throw std::invalid_argument("scaled layout child may not be null");
+    }
     scaled_layout_detail::validate_design_bounds(design_bounds);
     const RuntimeId id = (*child).runtime_id();
     add_child(std::move(child));
@@ -44,7 +46,9 @@ void ScaledGroupBox::set_design_bounds(const Control& child, Rect design_bounds)
 stxlib::Optional<Rect> ScaledGroupBox::design_bounds(const Control& child) const {
     const SlotMap::const_iterator found =
         slots_.find(child.runtime_id().value);
-    if (found == slots_.end()) return stxlib::Optional<Rect>::none();
+    if (found == slots_.end()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const stxlib::Optional<Rect> result = stxlib::Optional<Rect>::of((*found).second);
     return result;
 }
@@ -133,7 +137,9 @@ std::span<const PropertyEntry> ScaledGroupBox::property_table() const noexcept {
 
 void ScaledGroupBox::prepare_write(const decltype(aspect)&, ScaledAspect& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(ScaledAspect::uniform)) throw std::invalid_argument("ScaledGroupBox aspect is not a ScaledAspect");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(ScaledAspect::uniform)) {
+        throw std::invalid_argument("ScaledGroupBox aspect is not a ScaledAspect");
+    }
 }
 
 void ScaledGroupBox::written(const decltype(aspect)&) {

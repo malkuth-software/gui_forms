@@ -32,7 +32,9 @@ bool Ribbon::file_area_open() const noexcept {
 // radio items beside the recent pane); a submenu's items open in the
 // ribbon's menu beside its row and take every kind.
 void Ribbon::validate_two_pane(const std::vector<MenuItemSpec>& items, std::size_t recent) const {
-    if (recent == 0U) return;
+    if (recent == 0U) {
+        return;
+    }
     for (const MenuItemSpec& item : items) {
         if (item.kind != MenuItemKind::command && item.kind != MenuItemKind::separator &&
             item.kind != MenuItemKind::submenu) {
@@ -65,11 +67,15 @@ void Ribbon::set_recent_items(std::vector<RibbonRecentItem> items) {
 
 void Ribbon::prepare_write(const decltype(recent_caption)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Ribbon recent caption must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Ribbon recent caption must be valid UTF-8");
+    }
 }
 
 void Ribbon::written(const decltype(recent_caption)&) {
-    if (application_overlay_) (*application_overlay_).invalidate(Dirty::paint);
+    if (application_overlay_) {
+        (*application_overlay_).invalidate(Dirty::paint);
+    }
 }
 
 Control::Ptr Ribbon::application_menu_overlay() const noexcept {
@@ -80,13 +86,19 @@ Control::Ptr Ribbon::application_menu_overlay() const noexcept {
 // below the File tab, over the ribbon (owner decision 23).
 bool Ribbon::show_application_overlay(MenuOpenMode mode) {
     Window* const window = attached_window();
-    if (window == nullptr) return false;
+    if (window == nullptr) {
+        return false;
+    }
     // Opening, open or closing: the one menu there is serves.
-    if (!application_presentation_.is_closed()) return application_presentation_.is_shown();
+    if (!application_presentation_.is_closed()) {
+        return application_presentation_.is_shown();
+    }
     close_menus();
     close_group_overlay();
     close_plane_popup();
-    if (!application_presentation_.is_closed()) return false;
+    if (!application_presentation_.is_closed()) {
+        return false;
+    }
     const Control::Ptr self = shared_from_this();
     if (!application_overlay_) {
         application_overlay_ =
@@ -124,14 +136,18 @@ bool Ribbon::show_application_overlay(MenuOpenMode mode) {
     // closed the menu, or closed and opened it again (which began its own
     // scope and lift). The scope is kept, and the panel lifted, only for
     // this call's menu still open (A-gf-controls-11-F2).
-    if (!is_alive()) return false;
+    if (!is_alive()) {
+        return false;
+    }
     if (!application_presentation_.settle_open()) {
         end_abandoned_scope(scope);
         return application_presentation_.is_shown();
     }
     (*application_presentation_.open_state()).lease.scope = scope;
     Window* const lift_window = attached_window();
-    if (lift_window == nullptr) return true;
+    if (lift_window == nullptr) {
+        return true;
+    }
     // Where the run has Popup windows the panel shows in the picker Popup
     // below the File tab, reaching past the owner's edges where it must;
     // the overlay above stays as its catcher. Otherwise it stays whole.
@@ -166,7 +182,9 @@ Point Ribbon::application_panel_origin(const Control& panel) const {
 
 stxlib::Optional<Rect> Ribbon::application_submenu_face() const noexcept {
     stxlib::Optional<Rect> face{};
-    if (!overlay_ || !application_open_) return face;
+    if (!overlay_ || !application_open_) {
+        return face;
+    }
     face = (*overlay_).panel_face(0U);
     return face;
 }
@@ -185,7 +203,9 @@ std::uint64_t Ribbon::application_submenu_pointer_moves() const noexcept {
 // that a press away from both, the File tab's included, closes every menu,
 // and still closes the submenu (false).
 bool Ribbon::on_menu_outside_pointer(const PointerEvent& event) {
-    if (event.phase != EventPhase::target || !application_open_ || !application_overlay_shown()) return false;
+    if (event.phase != EventPhase::target || !application_open_ || !application_overlay_shown()) {
+        return false;
+    }
     const bool press = event.action == PointerAction::down && event.button != PointerButton::none;
     const bool release = event.action == PointerAction::up && event.button != PointerButton::none;
     if (!application_lift_.lifted() && application_overlay_) {
@@ -206,17 +226,25 @@ bool Ribbon::on_menu_outside_pointer(const PointerEvent& event) {
 
 void Ribbon::mark_application_submenu_invoked() noexcept {
     ApplicationOpening* const shown = application_presentation_.shown_state();
-    if (shown != nullptr) (*shown).submenu_invoked = true;
+    if (shown != nullptr) {
+        (*shown).submenu_invoked = true;
+    }
 }
 
 bool Ribbon::open_application_submenu(const MenuItemSpec& item, const Control& panel, Rect row, bool keyboard) {
-    if (item.children.empty() || !overlay_) return false;
+    if (item.children.empty() || !overlay_) {
+        return false;
+    }
     const Control::Ptr invoker = application_overlay_;
-    if (!invoker || attached_window() == nullptr) return false;
+    if (!invoker || attached_window() == nullptr) {
+        return false;
+    }
     // The row in the owner's client coordinates.
     const Point origin = application_panel_origin(panel);
     const Point at{origin.x + row.x + row.width, origin.y + row.y};
-    if ((*overlay_).is_open()) (*overlay_).close();
+    if ((*overlay_).is_open()) {
+        (*overlay_).close();
+    }
     (*overlay_).set_items(item.children);
     (*overlay_).show(invoker, at, keyboard ? MenuOpenMode::keyboard : MenuOpenMode::pointer);
     application_open_ = (*overlay_).is_open();
@@ -226,7 +254,9 @@ bool Ribbon::open_application_submenu(const MenuItemSpec& item, const Control& p
 // The two-pane menu's submenus show in the drop-down menu; it serves them
 // only while the two-pane menu is open.
 void Ribbon::close_application_submenus() noexcept {
-    if (!overlay_ || !(*overlay_).is_open()) return;
+    if (!overlay_ || !(*overlay_).is_open()) {
+        return;
+    }
     try {
         (*overlay_).close();
     } catch (...) {
@@ -236,7 +266,9 @@ void Ribbon::close_application_submenus() noexcept {
 // The menu reads as closed from the first step; a close or open asked by a
 // handler the steps run is refused until it is closed.
 void Ribbon::close_application_overlay() noexcept {
-    if (!application_presentation_.begin_closing()) return;
+    if (!application_presentation_.begin_closing()) {
+        return;
+    }
     // Its submenus first, deepest first (the menu closes its own chain),
     // then the panel: no submenu outlives the menu that opened it.
     close_application_submenus();
@@ -255,7 +287,9 @@ void Ribbon::close_application_overlay() noexcept {
     closing.owner_moved.disconnect();
     closing.lease.overlay.disconnect();
     application_presentation_.finish_closing();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     try {
         invalidate(Dirty::semantics);
         repaint_part(Hit::Kind::application, 0U, {});
@@ -264,7 +298,9 @@ void Ribbon::close_application_overlay() noexcept {
 }
 
 void Ribbon::on_application_overlay_revoked() {
-    if (!application_presentation_.begin_closing()) return;
+    if (!application_presentation_.begin_closing()) {
+        return;
+    }
     close_application_submenus();
     application_lift_.release();
     ApplicationOpening& closing = *application_presentation_.closing_state();
@@ -289,8 +325,12 @@ void Ribbon::on_application_owner_moved() {
 // follows the cell.
 void Ribbon::prepare_write(const decltype(backstage)&, std::shared_ptr<BackstageView>& incoming) {
     require_mutable();
-    if (backstage.read() == incoming) return;
-    if (incoming && (*incoming).parent()) throw std::invalid_argument("Ribbon Backstage view already has a parent");
+    if (backstage.read() == incoming) {
+        return;
+    }
+    if (incoming && (*incoming).parent()) {
+        throw std::invalid_argument("Ribbon Backstage view already has a parent");
+    }
     close_backstage();
     backstage_close_.disconnect();
 }
@@ -307,7 +347,9 @@ void Ribbon::written(const decltype(backstage)&) {
 // client's bottom edge, the full width; the tab row stays usable above it.
 void Ribbon::place_backstage() {
     Window* const window = attached_window();
-    if (window == nullptr || !backstage.read()) return;
+    if (window == nullptr || !backstage.read()) {
+        return;
+    }
     const Size client = (*window).client_size();
     const double top = std::min(client.height, point_to_window(Point{0.0, tab_row_height()}).y);
     (*backstage.read()).set_requested_bounds({0.0, top, client.width, std::max(0.0, client.height - top)});
@@ -316,8 +358,12 @@ void Ribbon::place_backstage() {
 bool Ribbon::show_backstage() {
     require_mutable();
     Window* const window = attached_window();
-    if (!backstage.read() || window == nullptr || !effectively_enabled()) return false;
-    if (backstage_open_) return true;
+    if (!backstage.read() || window == nullptr || !effectively_enabled()) {
+        return false;
+    }
+    if (backstage_open_) {
+        return true;
+    }
     close_menus();
     close_group_overlay();
     close_plane_popup();
@@ -346,7 +392,9 @@ bool Ribbon::show_backstage() {
     // closed Backstage (raising backstage_open_changed(false)), or closed
     // and opened it again (which began its own scope and raised true).
     // Neither is followed by this call's true (A-gf-controls-11-F2).
-    if (!is_alive()) return false;
+    if (!is_alive()) {
+        return false;
+    }
     if (!backstage_open_ || backstage_scope_) {
         end_abandoned_scope(scope);
         return backstage_open_;
@@ -358,7 +406,9 @@ bool Ribbon::show_backstage() {
 }
 
 void Ribbon::close_backstage() noexcept {
-    if (!backstage_open_) return;
+    if (!backstage_open_) {
+        return;
+    }
     backstage_open_ = false;
     Window* const window = attached_window();
     if (window != nullptr && backstage_scope_) {
@@ -371,11 +421,15 @@ void Ribbon::close_backstage() noexcept {
     backstage_revoked_.disconnect();
     backstage_token_.disconnect();
     release_backstage_theme();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     try {
         invalidate(Dirty::paint | Dirty::semantics);
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         backstage_open_changed_, false)) return;
+                                         backstage_open_changed_, false)) {
+            return;
+        }
     } catch (...) {
     }
 }
@@ -385,7 +439,9 @@ void Ribbon::on_backstage_close_requested() {
 }
 
 void Ribbon::on_backstage_revoked() {
-    if (!backstage_open_) return;
+    if (!backstage_open_) {
+        return;
+    }
     backstage_open_ = false;
     backstage_scope_ = {};
     backstage_revoked_.disconnect();

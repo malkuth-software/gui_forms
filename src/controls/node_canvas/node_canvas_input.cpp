@@ -43,10 +43,18 @@ namespace {
 
 // The unit direction of an arrow key (y down).
 [[nodiscard]] Point arrow_direction(std::uint32_t key) noexcept {
-    if (key == PhysicalKey::left) return Point{-1.0, 0.0};
-    if (key == PhysicalKey::right) return Point{1.0, 0.0};
-    if (key == PhysicalKey::up) return Point{0.0, -1.0};
-    if (key == PhysicalKey::down) return Point{0.0, 1.0};
+    if (key == PhysicalKey::left) {
+        return Point{-1.0, 0.0};
+    }
+    if (key == PhysicalKey::right) {
+        return Point{1.0, 0.0};
+    }
+    if (key == PhysicalKey::up) {
+        return Point{0.0, -1.0};
+    }
+    if (key == PhysicalKey::down) {
+        return Point{0.0, 1.0};
+    }
     return Point{};
 }
 
@@ -63,7 +71,9 @@ namespace {
 }
 
 [[nodiscard]] char folded(char character) noexcept {
-    if (character >= 'A' && character <= 'Z') return static_cast<char>(character - 'A' + 'a');
+    if (character >= 'A' && character <= 'Z') {
+        return static_cast<char>(character - 'A' + 'a');
+    }
     return character;
 }
 
@@ -77,9 +87,13 @@ void append_count(std::string& text, std::size_t value) {
 // -- gestures -------------------------------------------------------------------------------
 
 void NodeCanvas::close_gesture_group(bool commit) {
-    if (!gesture_group_open_) return;
+    if (!gesture_group_open_) {
+        return;
+    }
     gesture_group_open_ = false;
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     if (commit) {
         static_cast<void>((*graph_).end_undo_group());
     } else {
@@ -88,7 +102,9 @@ void NodeCanvas::close_gesture_group(bool commit) {
 }
 
 void NodeCanvas::settle_unplanned_gesture() {
-    if (gesture_ == NodeCanvasGesture::none || drag_ == nullptr || (*drag_).running()) return;
+    if (gesture_ == NodeCanvasGesture::none || drag_ == nullptr || (*drag_).running()) {
+        return;
+    }
     if (gesture_group_open_) {
         // A detach whose drag never started: the link comes back.
         close_gesture_group(false);
@@ -136,7 +152,9 @@ void NodeCanvas::press_primary(MouseEventArgs& arguments) {
         const PortRef port{hit.node, hit.port};
         const PortRecord* record = graph.port(port);
         const stxlib::Optional<Point> anchor = port_view_anchor(port);
-        if (record == nullptr || anchor.absent()) return;
+        if (record == nullptr || anchor.absent()) {
+            return;
+        }
         focused_node_.set(hit.node);
         focused_port_.set(hit.port);
         const Point anchor_window = point_to_window(*anchor.value());
@@ -148,7 +166,9 @@ void NodeCanvas::press_primary(MouseEventArgs& arguments) {
         }
         const LinkId into = graph.link_into(port);
         const LinkRecord* link = graph.link(into);
-        if (link == nullptr) return;
+        if (link == nullptr) {
+            return;
+        }
         // Detach: the link's output becomes the drag's origin, and detach
         // and reconnect are one undo step. The dangling end starts at the
         // input, so the drag needs no threshold.
@@ -175,10 +195,14 @@ void NodeCanvas::press_primary(MouseEventArgs& arguments) {
             focused_node_.set(hit.node);
             focused_port_.reset();
         }
-        if (!selected(hit.node)) return;
+        if (!selected(hit.node)) {
+            return;
+        }
         move_anchor_ = hit.node;
         const NodeRecord* node = graph.node(hit.node);
-        if (node == nullptr) return;
+        if (node == nullptr) {
+            return;
+        }
         const Rect source = rectangle_to_window(view_.rect_to_view((*node).bounds));
         start_gesture(NodeCanvasGesture::move, arguments, source, default_drag_threshold);
         return;
@@ -187,7 +211,9 @@ void NodeCanvas::press_primary(MouseEventArgs& arguments) {
         select_link(hit.link);
         return;
     }
-    if (!shift && !command) clear_selection();
+    if (!shift && !command) {
+        clear_selection();
+    }
     start_gesture(NodeCanvasGesture::marquee, arguments, pointer_source, default_drag_threshold);
 }
 
@@ -200,10 +226,14 @@ void NodeCanvas::on_mouse_down(MouseEventArgs& arguments) {
     if (graph_ != nullptr && first_press && idle && !in_callback_ && effectively_enabled()) {
         // A press on the canvas is outside the editor: the edit commits (as
         // a focus loss would), and a keyboard link ends.
-        if (editor_ != nullptr) end_edit(NodeEditEnd::commit);
+        if (editor_ != nullptr) {
+            end_edit(NodeEditEnd::commit);
+        }
         keyboard_link_ = false;
         SurfaceRoot* root = attached_surface_root();
-        if (root != nullptr) static_cast<void>((*root).request_focus(shared_from_this()));
+        if (root != nullptr) {
+            static_cast<void>((*root).request_focus(shared_from_this()));
+        }
         pending_click_select_.reset();
         knife_finished_ = false;
         const Point window = arguments.window_position;
@@ -216,7 +246,9 @@ void NodeCanvas::on_mouse_down(MouseEventArgs& arguments) {
         } else if (primary) {
             press_primary(arguments);
         }
-        if (gesture_ != NodeCanvasGesture::none) arguments.handled = true;
+        if (gesture_ != NodeCanvasGesture::none) {
+            arguments.handled = true;
+        }
     }
     Control::on_mouse_down(arguments);
 }
@@ -224,7 +256,9 @@ void NodeCanvas::on_mouse_down(MouseEventArgs& arguments) {
 void NodeCanvas::on_mouse_move(MouseEventArgs& arguments) {
     if (drag_ != nullptr && (*drag_).running()) {
         const bool taken = (*drag_).pointer(pointer_event_of(arguments));
-        if (taken) arguments.handled = true;
+        if (taken) {
+            arguments.handled = true;
+        }
     } else if (graph_ != nullptr) {
         // Hover: the node under the pointer is hot.
         const NodeCanvasHit hit = hit_test(arguments.location);
@@ -253,7 +287,9 @@ void NodeCanvas::on_mouse_up(MouseEventArgs& arguments) {
     if (drag_ != nullptr && (*drag_).running()) {
         const bool planned = gesture_planned_;
         const bool taken = (*drag_).pointer(pointer_event_of(arguments));
-        if (taken) arguments.handled = true;
+        if (taken) {
+            arguments.handled = true;
+        }
         if (planned) {
             // The release of a drag is no click: the click handler does not
             // narrow the selection after a move.
@@ -296,7 +332,9 @@ void NodeCanvas::on_mouse_double_click(MouseEventArgs& arguments) {
 
 void NodeCanvas::on_mouse_wheel(MouseEventArgs& arguments) {
     double steps = arguments.wheel_delta.y;
-    if (arguments.wheel_unit == WheelDeltaUnit::pixels) steps /= wheel_pixels_per_line;
+    if (arguments.wheel_unit == WheelDeltaUnit::pixels) {
+        steps /= wheel_pixels_per_line;
+    }
     const double base = command_modifier(arguments.modifiers) ? fine_wheel_step : wheel_step;
     const double factor = std::pow(base, steps);
     zoom_about(arguments.location, factor);
@@ -330,9 +368,13 @@ void NodeCanvas::on_context_menu_requested(ContextMenuRequest& request) {
 void NodeCanvas::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
     // The tracker ends its session without a callback (subject_gone), so
     // the gesture's group is rolled back here.
-    if (drag_ != nullptr) (*drag_).owner_detaching(former_window);
+    if (drag_ != nullptr) {
+        (*drag_).owner_detaching(former_window);
+    }
     if (gesture_ != NodeCanvasGesture::none) {
-        if (gesture_group_open_ && graph_ != nullptr) static_cast<void>((*graph_).rollback_undo_group());
+        if (gesture_group_open_ && graph_ != nullptr) {
+            static_cast<void>((*graph_).rollback_undo_group());
+        }
         gesture_group_open_ = false;
         gesture_ = NodeCanvasGesture::none;
         gesture_planned_ = false;
@@ -421,7 +463,9 @@ void NodeCanvas::plan_move(DragPlan& plan) {
 }
 
 void NodeCanvas::plan_link(DragPlan& plan) {
-    if (plan.epoch <= 1U) ++statistics_.link_drags;
+    if (plan.epoch <= 1U) {
+        ++statistics_.link_drags;
+    }
     // The press moves with the content when an auto-scroll step plans
     // again, so the candidates are gathered around the press each time.
     collect_link_candidates(point_from_window(plan.press), true);
@@ -448,22 +492,32 @@ void NodeCanvas::preview_drag(const DragTrackerFrame& frame) {
         }
         const WorldPoint world = view_.to_world(top_left);
         const WorldPoint delta{world.x - (*anchor).bounds.x, world.y - (*anchor).bounds.y};
-        if (delta.x == 0.0 && delta.y == 0.0) return;
+        if (delta.x == 0.0 && delta.y == 0.0) {
+            return;
+        }
         const bool fresh = fresh_caches();
         // Inside the gesture's group, each frame's move joins the group's
         // first move record: a drag records once.
         const GraphResult moved =
             (*graph_).move_nodes(std::span<const NodeId>(selection_.data(), selection_.size()), delta);
-        if (moved.status == GraphStatus::ok && fresh) update_moved_entries();
-        if (editor_ != nullptr) invalidate(Dirty::arrange);
+        if (moved.status == GraphStatus::ok && fresh) {
+            update_moved_entries();
+        }
+        if (editor_ != nullptr) {
+            invalidate(Dirty::arrange);
+        }
         invalidate(Dirty::paint);
         return;
     }
     case NodeCanvasGesture::link: {
         const bool had_target = link_hit_.present();
         link_hit_.reset();
-        if (frame.hit == DragHit::target && frame.target < candidates_.size()) link_hit_.set(static_cast<std::uint32_t>(frame.target));
-        if (link_hit_.present() && !had_target) ++statistics_.magnet_captures;
+        if (frame.hit == DragHit::target && frame.target < candidates_.size()) {
+            link_hit_.set(static_cast<std::uint32_t>(frame.target));
+        }
+        if (link_hit_.present() && !had_target) {
+            ++statistics_.magnet_captures;
+        }
         // The subject is the 2 x 2 square about the press: its centre is the
         // dangling end.
         current_view_ = Point{top_left.x + 1.0, top_left.y + 1.0};
@@ -536,8 +590,12 @@ void NodeCanvas::finish_link(const DragTrackerFrame& frame) {
         ++statistics_.gestures_cancelled;
     }
     after_edit(connected.has_value() ? NodeGraphEditKind::connected : NodeGraphEditKind::disconnected);
-    if (connected.has_value()) on_link_connected(*connected);
-    if (palette_at.has_value() && is_alive()) request_palette(*palette_at, stxlib::Optional<PortRef>::of(link_from_));
+    if (connected.has_value()) {
+        on_link_connected(*connected);
+    }
+    if (palette_at.has_value() && is_alive()) {
+        request_palette(*palette_at, stxlib::Optional<PortRef>::of(link_from_));
+    }
 }
 
 void NodeCanvas::finish_drag(const DragTrackerFrame& frame) {
@@ -601,7 +659,9 @@ void NodeCanvas::announce_drag(DragAnnouncementRequest& request) {
         if (link_hit_.present() && *link_hit_.value() < candidates_.size() && graph_ != nullptr) {
             const PortRecord* port = (*graph_).port(candidates_[*link_hit_.value()].port);
             text.assign("Over input ");
-            if (port != nullptr) text.append((*port).name);
+            if (port != nullptr) {
+                text.append((*port).name);
+            }
         } else {
             text.assign("Linking");
         }
@@ -625,12 +685,16 @@ void NodeCanvas::scroll_drag(DragAutoScrollStep& step) {
 // -- keyboard -----------------------------------------------------------------------------
 
 void NodeCanvas::announce_keyboard_target() {
-    if (graph_ == nullptr || keyboard_target_ >= candidates_.size()) return;
+    if (graph_ == nullptr || keyboard_target_ >= candidates_.size()) {
+        return;
+    }
     const PortRef target = candidates_[keyboard_target_].port;
     const NodeRecord* node = (*graph_).node(target.node);
     const PortRecord* port = (*graph_).port(target);
     std::string text{"Link to "};
-    if (node != nullptr) text.append((*node).title);
+    if (node != nullptr) {
+        text.append((*node).title);
+    }
     if (port != nullptr) {
         text.push_back(' ');
         text.append((*port).name);
@@ -643,16 +707,22 @@ void NodeCanvas::announce_keyboard_target() {
 }
 
 bool NodeCanvas::start_keyboard_link() {
-    if (!can_mutate() || !focused_node_.present()) return false;
+    if (!can_mutate() || !focused_node_.present()) {
+        return false;
+    }
     const NodeRecord* node = (*graph_).node(*focused_node_.value());
-    if (node == nullptr) return false;
+    if (node == nullptr) {
+        return false;
+    }
     stxlib::Optional<PortIndex> from{};
     if (focused_port_.present() && (*focused_port_.value()).value < (*node).ports.size() &&
         (*node).ports[(*focused_port_.value()).value].direction == PortDirection::output) {
         from = focused_port_;
     }
     for (std::size_t port = 0U; port < (*node).ports.size() && from.absent(); ++port) {
-        if ((*node).ports[port].direction == PortDirection::output) from.set(PortIndex{static_cast<std::uint16_t>(port)});
+        if ((*node).ports[port].direction == PortDirection::output) {
+            from.set(PortIndex{static_cast<std::uint16_t>(port)});
+        }
     }
     if (from.absent()) {
         set_announcement("No output to link");
@@ -660,7 +730,9 @@ bool NodeCanvas::start_keyboard_link() {
     }
     link_from_ = PortRef{*focused_node_.value(), *from.value()};
     const stxlib::Optional<Point> anchor = port_view_anchor(link_from_);
-    if (anchor.absent()) return false;
+    if (anchor.absent()) {
+        return false;
+    }
     collect_link_candidates(*anchor.value(), false);
     if (candidates_.empty()) {
         set_announcement("No compatible input");
@@ -675,7 +747,9 @@ bool NodeCanvas::start_keyboard_link() {
 
 bool NodeCanvas::handle_keyboard_link_key(std::uint32_t key) {
     const std::size_t count = candidates_.size();
-    if (key == PhysicalKey::tab) return false;
+    if (key == PhysicalKey::tab) {
+        return false;
+    }
     if (key == PhysicalKey::escape || count == 0U) {
         keyboard_link_ = false;
         set_announcement("Link cancelled");
@@ -701,7 +775,9 @@ bool NodeCanvas::handle_keyboard_link_key(std::uint32_t key) {
         for (std::size_t step = 1U; step <= count; ++step) {
             const std::size_t at = (keyboard_target_ + step) % count;
             const NodeRecord* node = (*graph_).node(candidates_[at].port.node);
-            if (node == nullptr || (*node).title.empty() || folded((*node).title.front()) != wanted) continue;
+            if (node == nullptr || (*node).title.empty() || folded((*node).title.front()) != wanted) {
+                continue;
+            }
             keyboard_target_ = at;
             announce_keyboard_target();
             invalidate(Dirty::paint);
@@ -731,7 +807,9 @@ bool NodeCanvas::handle_navigation_key(std::uint32_t key, Modifier modifiers) {
             const LinkId into = (*graph_).link_into(port);
             if ((*graph_).link(into) != nullptr) {
                 const GraphResult result = (*graph_).disconnect(into);
-                if (result.status == GraphStatus::ok) after_edit(NodeGraphEditKind::disconnected);
+                if (result.status == GraphStatus::ok) {
+                    after_edit(NodeGraphEditKind::disconnected);
+                }
                 return true;
             }
         }
@@ -816,15 +894,21 @@ bool NodeCanvas::handle_navigation_key(std::uint32_t key, Modifier modifiers) {
         return true;
     }
     if (key == PhysicalKey::enter) {
-        if (!focused_node_.present() || graph_ == nullptr) return false;
+        if (!focused_node_.present() || graph_ == nullptr) {
+            return false;
+        }
         const NodeRecord* node = (*graph_).node(*focused_node_.value());
-        if (node == nullptr) return false;
+        if (node == nullptr) {
+            return false;
+        }
         if (focused_port_.present()) {
             // Enter on an output starts the keyboard link from it.
             static_cast<void>(start_keyboard_link());
             return true;
         }
-        if ((*node).ports.empty()) return false;
+        if ((*node).ports.empty()) {
+            return false;
+        }
         focused_port_.set(PortIndex{0U});
         const PortRecord& port = (*node).ports.front();
         std::string text = port.direction == PortDirection::input ? "input " : "output ";
@@ -835,8 +919,12 @@ bool NodeCanvas::handle_navigation_key(std::uint32_t key, Modifier modifiers) {
     }
     if (key == PhysicalKey::f2) {
         stxlib::Optional<NodeId> node = focused_node_;
-        if (node.absent() && !selection_.empty()) node.set(selection_.front());
-        if (node.absent()) return false;
+        if (node.absent() && !selection_.empty()) {
+            node.set(selection_.front());
+        }
+        if (node.absent()) {
+            return false;
+        }
         static_cast<void>(begin_edit(*node.value(), shift ? NodeEditPart::caption : NodeEditPart::body));
         return true;
     }
@@ -854,7 +942,9 @@ bool NodeCanvas::handle_navigation_key(std::uint32_t key, Modifier modifiers) {
             invalidate(Dirty::paint | Dirty::semantics);
             return true;
         }
-        if (selection_.empty() && !selected_link_.present()) return false;
+        if (selection_.empty() && !selected_link_.present()) {
+            return false;
+        }
         clear_selection();
         return true;
     }
@@ -863,11 +953,15 @@ bool NodeCanvas::handle_navigation_key(std::uint32_t key, Modifier modifiers) {
 
 void NodeCanvas::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || in_callback_ || graph_ == nullptr) return;
+    if (arguments.handled || in_callback_ || graph_ == nullptr) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     const bool consumed =
         keyboard_link_ ? handle_keyboard_link_key(key) : handle_navigation_key(key, arguments.modifiers);
-    if (!consumed) return;
+    if (!consumed) {
+        return;
+    }
     arguments.handled = true;
     // The canvas's letter keys (L, F, Space, type-ahead) produce no text.
     arguments.suppress_key_press = true;
@@ -876,7 +970,9 @@ void NodeCanvas::on_key_down(KeyEventArgs& arguments) {
 
 void NodeCanvas::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (arguments.physical_key == PhysicalKey::space) space_held_ = false;
+    if (arguments.physical_key == PhysicalKey::space) {
+        space_held_ = false;
+    }
 }
 
 } // namespace gui_forms

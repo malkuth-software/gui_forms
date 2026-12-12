@@ -605,11 +605,19 @@ bool audio_test_vorbis_seek_bounds() noexcept {
     decoder.stream_start = bytes.data();
     decoder.stream_end = bytes.data() + bytes.size();
     decoder.stream = bytes.data();
-    if (set_file_offset(&decoder, 0U) != 1 || decoder.stream != bytes.data()) return false;
-    if (set_file_offset(&decoder, 3U) != 1 || decoder.stream != bytes.data() + 3U) return false;
-    if (set_file_offset(&decoder, 4U) != 0 || decoder.stream != decoder.stream_end || !decoder.eof) return false;
+    if (set_file_offset(&decoder, 0U) != 1 || decoder.stream != bytes.data()) {
+        return false;
+    }
+    if (set_file_offset(&decoder, 3U) != 1 || decoder.stream != bytes.data() + 3U) {
+        return false;
+    }
+    if (set_file_offset(&decoder, 4U) != 0 || decoder.stream != decoder.stream_end || !decoder.eof) {
+        return false;
+    }
     if (set_file_offset(&decoder, std::numeric_limits<unsigned int>::max()) != 0 ||
-        decoder.stream != decoder.stream_end || !decoder.eof) return false;
+        decoder.stream != decoder.stream_end || !decoder.eof) {
+        return false;
+    }
     decoder.stream_end = decoder.stream_start;
     const bool empty_rejected = set_file_offset(&decoder, 0U) == 0 && decoder.eof;
     return empty_rejected;

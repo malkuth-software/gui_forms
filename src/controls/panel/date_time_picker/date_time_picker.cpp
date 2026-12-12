@@ -49,23 +49,31 @@ void DateTimePicker::set_range(DateTimeValue earliest, DateTimeValue latest) {
 
 void DateTimePicker::prepare_write(const decltype(minimum)&, DateTimeValue& incoming) {
     require_mutable();
-    if (!valid_date_time(incoming)) throw std::invalid_argument("DateTimePicker requires a valid ordered range");
+    if (!valid_date_time(incoming)) {
+        throw std::invalid_argument("DateTimePicker requires a valid ordered range");
+    }
 }
 
 // A minimum after maximum moves maximum to it; value then clamps.
 void DateTimePicker::written(const decltype(minimum)&) {
-    if (maximum.read() < minimum.read()) maximum = minimum.read();
+    if (maximum.read() < minimum.read()) {
+        maximum = minimum.read();
+    }
     apply_range();
 }
 
 void DateTimePicker::prepare_write(const decltype(maximum)&, DateTimeValue& incoming) {
     require_mutable();
-    if (!valid_date_time(incoming)) throw std::invalid_argument("DateTimePicker requires a valid ordered range");
+    if (!valid_date_time(incoming)) {
+        throw std::invalid_argument("DateTimePicker requires a valid ordered range");
+    }
 }
 
 // A maximum before minimum moves minimum to it; value then clamps.
 void DateTimePicker::written(const decltype(maximum)&) {
-    if (minimum.read() > maximum.read()) minimum = maximum.read();
+    if (minimum.read() > maximum.read()) {
+        minimum = maximum.read();
+    }
     apply_range();
 }
 
@@ -73,10 +81,14 @@ void DateTimePicker::written(const decltype(maximum)&) {
 // drop_down_changed), then clamps value into the range through its cell
 // (raising value_changed).
 void DateTimePicker::apply_range() {
-    if (presentation_.is_open()) close_drop_down();
+    if (presentation_.is_open()) {
+        close_drop_down();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     const DateTimeValue clamped = std::clamp(value.read(), minimum.read(), maximum.read());
-    if (clamped != value.read()) value = clamped;
+    if (clamped != value.read()) {
+        value = clamped;
+    }
 }
 
 void DateTimePicker::prepare_write(const decltype(custom_format)&, std::string& incoming) {
@@ -101,7 +113,9 @@ void DateTimePicker::prepare_write(const decltype(format_provider)&, DateTimeFor
 void DateTimePicker::written(const decltype(format_provider)&) {
     // A program's own provider replaces the locale's.
     follows_host_locale_ = false;
-    if (presentation_.is_open()) close_drop_down();
+    if (presentation_.is_open()) {
+        close_drop_down();
+    }
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
@@ -111,7 +125,9 @@ void DateTimePicker::prepare_write(const decltype(show_up_down)&, bool&) {
 
 // The arrows replace the calendar, so an open one closes.
 void DateTimePicker::written(const decltype(show_up_down)&) {
-    if (show_up_down.read() && presentation_.is_open()) close_drop_down();
+    if (show_up_down.read() && presentation_.is_open()) {
+        close_drop_down();
+    }
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -123,8 +139,14 @@ bool DateTimePicker::read_view(const decltype(dropped_down)&) const {
 
 void DateTimePicker::write_view(const decltype(dropped_down)&, bool incoming) {
     require_mutable();
-    if (incoming == presentation_.is_shown()) return;
-    if (incoming) open_drop_down(); else close_drop_down();
+    if (incoming == presentation_.is_shown()) {
+        return;
+    }
+    if (incoming) {
+        open_drop_down();
+    } else {
+        close_drop_down();
+    }
 }
 
 BasicControlStyle DateTimePicker::read_view(const decltype(style)&) const {
@@ -133,7 +155,9 @@ BasicControlStyle DateTimePicker::read_view(const decltype(style)&) const {
 
 void DateTimePicker::write_view(const decltype(style)&, BasicControlStyle incoming) {
     require_mutable();
-    if (style_authored_ && style_ == incoming) return;
+    if (style_authored_ && style_ == incoming) {
+        return;
+    }
     style_ = incoming;
     style_authored_ = true;
     set_background(style_.paper);
@@ -165,30 +189,44 @@ std::string DateTimePicker::formatted_value() const {
 }
 
 const DateTimeFormatProvider& DateTimePicker::effective_format_provider() const {
-    if (!follows_host_locale_) return format_provider.read();
+    if (!follows_host_locale_) {
+        return format_provider.read();
+    }
     return locale_format_provider(*this, locale_provider_generation_, locale_provider_);
 }
 
 void DateTimePicker::follow_host_locale() {
     require_mutable();
-    if (follows_host_locale_) return;
+    if (follows_host_locale_) {
+        return;
+    }
     follows_host_locale_ = true;
-    if (presentation_.is_open()) close_drop_down();
+    if (presentation_.is_open()) {
+        close_drop_down();
+    }
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 DateTimePicker::HitPart DateTimePicker::part_at(Point absolute) const noexcept {
     const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
-    if (hit_bounds.absent()) return HitPart::none;
+    if (hit_bounds.absent()) {
+        return HitPart::none;
+    }
     const Rect bounds = (*hit_bounds.value());
-    if (!bounds.contains(absolute)) return HitPart::none;
+    if (!bounds.contains(absolute)) {
+        return HitPart::none;
+    }
     // In the left-to-right layout the parts are drawn mirrored from.
     const Rect frame{0.0, 0.0, bounds.width, bounds.height};
     const double local_x = directed_x(absolute.x - bounds.x, frame, effective_layout_direction());
     const double local_y = absolute.y - bounds.y;
-    if (show_check_box.read() && local_x < 25.0) return HitPart::check;
+    if (show_check_box.read() && local_x < 25.0) {
+        return HitPart::check;
+    }
     if (local_x >= bounds.width - 24.0) {
-        if (!show_up_down.read()) return HitPart::arrow_down;
+        if (!show_up_down.read()) {
+            return HitPart::arrow_down;
+        }
         return local_y < bounds.height * 0.5 ? HitPart::arrow_up : HitPart::arrow_down;
     }
     return HitPart::body;
@@ -213,7 +251,9 @@ void DateTimePicker::on_paint(Painter& painter, Rect damage) {
     const LayoutDirection direction = effective_layout_direction();
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ink{};
-    if (style_authored_) ink.set(style_.text);
+    if (style_authored_) {
+        ink.set(style_.text);
+    }
     const FontSpec field_font = text_font(font.read());
     const double button_width = std::min(24.0, bounds.width);
     const double button_x = std::max(0.0, bounds.width - button_width);
@@ -240,8 +280,12 @@ void DateTimePicker::on_paint(Painter& painter, Rect damage) {
         const double middle = std::floor(bounds.height * 0.5);
         AnatomyStateSet up_states = states;
         AnatomyStateSet down_states = states;
-        if (pressed_part_ == HitPart::arrow_up) up_states.insert(AnatomyState::pressed);
-        if (pressed_part_ == HitPart::arrow_down) down_states.insert(AnatomyState::pressed);
+        if (pressed_part_ == HitPart::arrow_up) {
+            up_states.insert(AnatomyState::pressed);
+        }
+        if (pressed_part_ == HitPart::arrow_down) {
+            down_states.insert(AnatomyState::pressed);
+        }
         button.states = declared.increment_arrow.drawn_state_set();
         button.bounds = declared.increment_arrow.drawn_bounds();
         button.key.set(PartKey{"increment_arrow", {}, {}});
@@ -329,7 +373,9 @@ void DateTimePicker::on_mouse_down(MouseEventArgs& arguments) {
         pressed_part_ = part_at(arguments.window_position);
         activation_part_ = HitPart::none;
         arguments.handled = pressed_part_ != HitPart::none;
-        if (arguments.handled) invalidate(Dirty::paint);
+        if (arguments.handled) {
+            invalidate(Dirty::paint);
+        }
     }
     Control::on_mouse_down(arguments);
 }
@@ -337,7 +383,9 @@ void DateTimePicker::on_mouse_down(MouseEventArgs& arguments) {
 void DateTimePicker::on_mouse_up(MouseEventArgs& arguments) {
     if (eligible_for_input() && arguments.button == PointerButton::primary && pressed_part_ != HitPart::none) {
         const HitPart released = part_at(arguments.window_position);
-        if (released == pressed_part_) activation_part_ = pressed_part_;
+        if (released == pressed_part_) {
+            activation_part_ = pressed_part_;
+        }
         pressed_part_ = HitPart::none;
         arguments.handled = true;
         invalidate(Dirty::paint);
@@ -347,7 +395,9 @@ void DateTimePicker::on_mouse_up(MouseEventArgs& arguments) {
 
 void DateTimePicker::on_activate() {
     HitPart part = std::exchange(activation_part_, HitPart::none);
-    if (part == HitPart::none) part = HitPart::body;
+    if (part == HitPart::none) {
+        part = HitPart::body;
+    }
     if (part == HitPart::check) {
         checked = !checked.read();
     } else if (show_up_down.read() && part == HitPart::arrow_up) {
@@ -361,7 +411,9 @@ void DateTimePicker::on_activate() {
 
 void DateTimePicker::on_key_down(KeyEventArgs& arguments) {
     Panel::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !enabled.read()) return;
+    if (arguments.handled || !focused_ || !enabled.read()) {
+        return;
+    }
     if ((arguments.physical_key == PhysicalKey::f4 ||
          (arguments.physical_key == PhysicalKey::down &&
           includes(arguments.modifiers, Modifier::alt))) && !show_up_down.read()) {
@@ -387,16 +439,22 @@ void DateTimePicker::on_focus_changed(bool focused) {
 }
 
 void DateTimePicker::step_days(std::int32_t days) {
-    if (show_check_box.read() && !checked.read()) checked = true;
+    if (show_check_box.read() && !checked.read()) {
+        checked = true;
+    }
     const DateTimeValue candidate = add_days(value.read(), days);
-    if (!civil_in_range(candidate, minimum.read(), maximum.read())) return;
+    if (!civil_in_range(candidate, minimum.read(), maximum.read())) {
+        return;
+    }
     value = std::clamp(candidate, minimum.read(), maximum.read());
 }
 
 void DateTimePicker::open_drop_down() {
     // Opening, open or closing: the one presentation there is serves (a
     // second layer would repeat this one's stable IDs).
-    if (!presentation_.is_closed() || show_up_down.read() || !attached() || window() == nullptr) return;
+    if (!presentation_.is_closed() || show_up_down.read() || !attached() || window() == nullptr) {
+        return;
+    }
     const Control::Ptr owner = shared_from_this();
     const Size client = (*window()).client_size();
     const Rect picker = absolute_bounds();
@@ -425,8 +483,11 @@ void DateTimePicker::open_drop_down() {
     const stxlib::Optional<Rect> face =
         drop_down_popup_face(*window(), picker, Size{width, height}, requested_x);
     const bool lifted = face.present() && lift_.lift(*window(), calendar, (*face.value()));
-    if (lifted) (*layer).focusable = true;
-    else (*layer).add_child(calendar);
+    if (lifted) {
+        (*layer).focusable = true;
+    } else {
+        (*layer).add_child(calendar);
+    }
 
     opening.layer = layer;
     opening.calendar = calendar;
@@ -477,9 +538,13 @@ void DateTimePicker::open_drop_down() {
     // only for this call's opening still in progress; otherwise it is ended
     // and the control stays as the handlers left it, this open having
     // published nothing (A-gf-controls-08-F3).
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     if (!presentation_.settle_open()) {
-        if (window() != nullptr && scope) static_cast<void>((*window()).end_focus_scope(scope));
+        if (window() != nullptr && scope) {
+            static_cast<void>((*window()).end_focus_scope(scope));
+        }
         return;
     }
     (*presentation_.open_state()).lease.scope = scope;
@@ -492,7 +557,9 @@ void DateTimePicker::close_drop_down() {
     // Opening or open becomes closing: a handler the steps run can neither
     // close nor open the calendar again until it is closed.
     const bool changed = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.commit.disconnect();
     closing.cancel.disconnect();
@@ -513,12 +580,16 @@ void DateTimePicker::close_drop_down() {
     presentation_.finish_closing();
     invalidate(Dirty::semantics);
     invalidate_states();
-    if (changed) publish_change(drop_down_changed_, false);
+    if (changed) {
+        publish_change(drop_down_changed_, false);
+    }
 }
 
 void DateTimePicker::on_overlay_revoked() {
     const bool changed = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.commit.disconnect();
     closing.cancel.disconnect();
@@ -537,11 +608,15 @@ void DateTimePicker::on_overlay_revoked() {
     presentation_.finish_closing();
     invalidate(Dirty::semantics);
     invalidate_states();
-    if (changed) publish_change(drop_down_changed_, false);
+    if (changed) {
+        publish_change(drop_down_changed_, false);
+    }
 }
 
 void DateTimePicker::on_popup_window_closed(const std::size_t slot) {
-    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) return;
+    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) {
+        return;
+    }
     close_drop_down();
 }
 
@@ -556,9 +631,15 @@ SemanticDescriptor DateTimePicker::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
     descriptor.value = formatted_value();
-    if (show_check_box.read()) descriptor.states |= SemanticState::checkable;
-    if (show_check_box.read() && checked.read()) descriptor.states |= SemanticState::checked;
-    if (presentation_.is_open()) descriptor.states |= SemanticState::expanded;
+    if (show_check_box.read()) {
+        descriptor.states |= SemanticState::checkable;
+    }
+    if (show_check_box.read() && checked.read()) {
+        descriptor.states |= SemanticState::checked;
+    }
+    if (presentation_.is_open()) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.actions = {SemanticAction::focus, SemanticAction::increment,
                           SemanticAction::decrement, SemanticAction::set_value};
     if (show_check_box.read()) {
@@ -602,7 +683,9 @@ bool DateTimePicker::on_semantic_action(SemanticAction action,
         if (!parse_iso_date(action_value, parsed) || parsed < minimum.read() || parsed > maximum.read()) {
             return false;
         }
-        if (show_check_box.read() && !checked.read()) checked = true;
+        if (show_check_box.read() && !checked.read()) {
+            checked = true;
+        }
         value = parsed;
         return true;
     }
@@ -760,13 +843,19 @@ void DateTimePicker::publish_part_geometry(std::span<PartGeometry> geometry) con
     if (show_up_down.read()) {
         AnatomyStateSet up = drawn_states;
         AnatomyStateSet down = drawn_states;
-        if (pressed_part_ == HitPart::arrow_up) up.insert(AnatomyState::pressed);
-        if (pressed_part_ == HitPart::arrow_down) down.insert(AnatomyState::pressed);
+        if (pressed_part_ == HitPart::arrow_up) {
+            up.insert(AnatomyState::pressed);
+        }
+        if (pressed_part_ == HitPart::arrow_down) {
+            down.insert(AnatomyState::pressed);
+        }
         record.increment_arrow.drawn_states.set(up);
         record.decrement_arrow.drawn_states.set(down);
     } else {
         AnatomyStateSet button_states = drawn_states;
-        if (pressed_part_ == HitPart::arrow_down) button_states.insert(AnatomyState::pressed);
+        if (pressed_part_ == HitPart::arrow_down) {
+            button_states.insert(AnatomyState::pressed);
+        }
         record.drop_down.drawn_states.set(button_states);
         record.disclosure.drawn_states.set(button_states);
         const double drawn_center_y = bounds.height * 0.5 + (presentation_.is_open() ? 2.0 : -1.0);
@@ -780,7 +869,9 @@ void DateTimePicker::publish_part_geometry(std::span<PartGeometry> geometry) con
         record.well.drawn_states.set(drawn_states);
         record.indicator.drawn.set(directed_rect(Rect{5.0, check_y, 14.0, 14.0}, bounds, direction));
         record.indicator.drawn_states.set(drawn_states);
-        if (!checked.read()) text_states.insert(AnatomyState::disabled);
+        if (!checked.read()) {
+            text_states.insert(AnatomyState::disabled);
+        }
     }
     const FontSpec field_font = text_font(font.read());
     const std::string text = formatted_value();
@@ -895,7 +986,9 @@ void DateTimePicker::written(const decltype(drop_down_alignment)&) {
 
 void DateTimePicker::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("DateTimePicker font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("DateTimePicker font specification is invalid");
+    }
     set_font_from_code(true);
 }
 
@@ -910,8 +1003,12 @@ void DateTimePicker::on_font_changed() {}
 
 bool DateTimePicker::agrees_with_itself() const noexcept {
     const DropDownOpening* const open = presentation_.open_state();
-    if (open != nullptr) return (*open).lease.overlay.connected() && (*open).layer && (*open).calendar;
-    if (!presentation_.is_closed()) return true;
+    if (open != nullptr) {
+        return (*open).lease.overlay.connected() && (*open).layer && (*open).calendar;
+    }
+    if (!presentation_.is_closed()) {
+        return true;
+    }
     return !lift_.lifted();
 }
 

@@ -41,10 +41,11 @@ namespace {
 // The X11 host shows notification-area icons only where a system tray owned
 // the tray selection when the window's services were made.
 HostCapabilities with_tray(HostCapabilities capabilities, Display *display) {
-  if (X11TrayIcons::tray_present(display))
-    capabilities.available =
+  if (X11TrayIcons::tray_present(display)) {
+        capabilities.available =
         capabilities.available | HostCapability::notification_area;
-  return capabilities;
+    }
+    return capabilities;
 }
 
 // Desktop notifications where the session bus has the freedesktop
@@ -52,8 +53,9 @@ HostCapabilities with_tray(HostCapabilities capabilities, Display *display) {
 // none (cmake/HighIntegrity.cmake).
 HostCapabilities with_notifications(HostCapabilities capabilities) {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
-  if (LinuxDesktopNotifications::service_present())
-    capabilities.available = capabilities.available | HostCapability::desktop_notifications;
+  if (LinuxDesktopNotifications::service_present()) {
+        capabilities.available = capabilities.available | HostCapability::desktop_notifications;
+    }
 #endif
   return capabilities;
 }
@@ -123,40 +125,46 @@ Services::Services(NativeWindow &window)
       window_(window) {}
 Services::~Services() { shutdown(); }
 bool Services::tray_event(const XEvent &event) {
-  if (!tray_)
-    return false;
-  return (*tray_).handle_event(event);
+  if (!tray_) {
+        return false;
+    }
+    return (*tray_).handle_event(event);
 }
 HostServiceStatus Services::add_tray_icon_impl(HostTrayIconId icon_id,
                                                const HostTrayIconRequest &request) {
-  if (!tray_)
-    tray_ = std::make_unique<X11TrayIcons>(
+  if (!tray_) {
+        tray_ = std::make_unique<X11TrayIcons>(
         window_.runtime.display,
         Delegate<const HostTrayIconEvent &>::bind<Services, &Services::forward_tray_event>(*this));
-  return (*tray_).add(icon_id, request);
+    }
+    return (*tray_).add(icon_id, request);
 }
 HostServiceStatus Services::update_tray_icon_impl(HostTrayIconId icon_id,
                                                   const HostTrayIconRequest &request) {
-  if (!tray_)
-    return {HostServiceError::backend_failure};
-  return (*tray_).update(icon_id, request);
+  if (!tray_) {
+        return {HostServiceError::backend_failure};
+    }
+    return (*tray_).update(icon_id, request);
 }
 void Services::remove_tray_icon_impl(HostTrayIconId icon_id) noexcept {
-  if (tray_)
-    (*tray_).remove(icon_id);
+  if (tray_) {
+        (*tray_).remove(icon_id);
+    }
 }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 HostServiceStatus Services::show_desktop_notification_impl(HostDesktopNotificationId notification_id,
                                                            const HostDesktopNotificationRequest &request) {
-  if (!notifications_)
-    notifications_ = std::make_unique<LinuxDesktopNotifications>(
+  if (!notifications_) {
+        notifications_ = std::make_unique<LinuxDesktopNotifications>(
         Delegate<const HostDesktopNotificationEvent &>::bind<Services, &Services::forward_notification_event>(
             *this));
-  return (*notifications_).show(notification_id, request);
+    }
+    return (*notifications_).show(notification_id, request);
 }
 void Services::withdraw_desktop_notification_impl(HostDesktopNotificationId notification_id) noexcept {
-  if (notifications_)
-    (*notifications_).withdraw(notification_id);
+  if (notifications_) {
+        (*notifications_).withdraw(notification_id);
+    }
 }
 #endif
 void Services::shutdown_impl() noexcept {
@@ -164,8 +172,10 @@ void Services::shutdown_impl() noexcept {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   notifications_.reset();
 #endif
-  for (const CursorEntry& entry : cursors_) XFreeCursor(window_.runtime.display, entry.native);
-  cursors_.clear();
+  for (const CursorEntry& entry : cursors_) {
+        XFreeCursor(window_.runtime.display, entry.native);
+    }
+    cursors_.clear();
 }
 HostServiceStatus Services::set_custom_cursor_impl(const CursorImagesPtr& images, const CursorImage& image) {
 #ifdef GUI_FORMS_HAS_XCURSOR
@@ -176,11 +186,17 @@ HostServiceStatus Services::set_custom_cursor_impl(const CursorImagesPtr& images
       return {};
     }
   }
-  if (!XcursorSupportsARGB(window_.runtime.display)) return {HostServiceError::unsupported};
-  if (cursors_.capacity() < 32) cursors_.reserve(32);
-  const ::Cursor cursor = create_image_cursor(window_.runtime.display, *images, image);
-  if (cursor == None) return {HostServiceError::backend_failure};
-  XDefineCursor(window_.runtime.display, window_.xid, cursor);
+  if (!XcursorSupportsARGB(window_.runtime.display)) {
+        return {HostServiceError::unsupported};
+    }
+    if (cursors_.capacity() < 32) {
+        cursors_.reserve(32);
+    }
+    const ::Cursor cursor = create_image_cursor(window_.runtime.display, *images, image);
+  if (cursor == None) {
+        return {HostServiceError::backend_failure};
+    }
+    XDefineCursor(window_.runtime.display, window_.xid, cursor);
   window_.cursor_set = false;
   if (cursors_.size() >= 32) {
     XFreeCursor(window_.runtime.display, cursors_.front().native);
@@ -266,16 +282,32 @@ MotifHints motif_hints_for(const WindowChrome &chrome) noexcept {
   const bool minimize = chrome.control_box && chrome.minimize_box;
   const bool maximize = chrome.control_box && chrome.maximize_box;
   hints.functions = motif_function_move | motif_function_close;
-  if (sizable) hints.functions = hints.functions | motif_function_resize;
-  if (minimize) hints.functions = hints.functions | motif_function_minimize;
-  if (maximize) hints.functions = hints.functions | motif_function_maximize;
-  if (chrome.form_border_style == FormBorderStyle::none) return hints;
-  hints.decorations = motif_decoration_border | motif_decoration_title;
-  if (sizable) hints.decorations = hints.decorations | motif_decoration_resize;
-  if (chrome.control_box) hints.decorations = hints.decorations | motif_decoration_menu;
-  if (minimize) hints.decorations = hints.decorations | motif_decoration_minimize;
-  if (maximize) hints.decorations = hints.decorations | motif_decoration_maximize;
-  return hints;
+  if (sizable) {
+        hints.functions = hints.functions | motif_function_resize;
+    }
+    if (minimize) {
+        hints.functions = hints.functions | motif_function_minimize;
+    }
+    if (maximize) {
+        hints.functions = hints.functions | motif_function_maximize;
+    }
+    if (chrome.form_border_style == FormBorderStyle::none) {
+        return hints;
+    }
+    hints.decorations = motif_decoration_border | motif_decoration_title;
+  if (sizable) {
+        hints.decorations = hints.decorations | motif_decoration_resize;
+    }
+    if (chrome.control_box) {
+        hints.decorations = hints.decorations | motif_decoration_menu;
+    }
+    if (minimize) {
+        hints.decorations = hints.decorations | motif_decoration_minimize;
+    }
+    if (maximize) {
+        hints.decorations = hints.decorations | motif_decoration_maximize;
+    }
+    return hints;
 }
 
 // _NET_WM_ICON: width, height, then one straight-alpha ARGB pixel per
@@ -308,8 +340,10 @@ void write_wm_icon(NativeWindow &window, const HostImage &image) {
   }
   // XChangeProperty counts elements in an int; HostImage's byte limit keeps
   // an icon far below it, and a larger one is not published.
-  if (data.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return;
-  XChangeProperty(window.runtime.display, window.xid, property, XA_CARDINAL, 32, PropModeReplace,
+  if (data.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return;
+    }
+    XChangeProperty(window.runtime.display, window.xid, property, XA_CARDINAL, 32, PropModeReplace,
                   reinterpret_cast<const unsigned char *>(data.data()), static_cast<int>(data.size()));
 }
 
@@ -318,8 +352,10 @@ void write_wm_icon(NativeWindow &window, const HostImage &image) {
 // program chose the position. Device pixels throughout: the window's device
 // size against its owner's or the screen's.
 void place_for_start_position(NativeWindow &window, FormStartPosition position) {
-  if (position != FormStartPosition::center_screen && position != FormStartPosition::center_parent) return;
-  Display *display = window.runtime.display;
+  if (position != FormStartPosition::center_screen && position != FormStartPosition::center_parent) {
+        return;
+    }
+    Display *display = window.runtime.display;
   const int screen = DefaultScreen(display);
   int around_x = 0;
   int around_y = 0;
@@ -398,8 +434,10 @@ HostWindowChromeResult Services::apply_window_chrome_impl(const WindowChrome &ch
   Display *display = window.runtime.display;
   try {
     if (fields.contains(WindowChromeField::text)) {
-      if (window.accessibility) (*window.accessibility).set_title(chrome.text);
-      XStoreName(display, window.xid, chrome.text.c_str());
+      if (window.accessibility) {
+                (*window.accessibility).set_title(chrome.text);
+            }
+            XStoreName(display, window.xid, chrome.text.c_str());
       XChangeProperty(display, window.xid, window.runtime.atom("_NET_WM_NAME"), window.runtime.atom("UTF8_STRING"),
                       8, PropModeReplace, reinterpret_cast<const unsigned char *>(chrome.text.data()),
                       static_cast<int>(chrome.text.size()));
@@ -435,8 +473,10 @@ HostWindowChromeResult Services::apply_window_chrome_impl(const WindowChrome &ch
         send_wm_state(window, chrome.show_in_taskbar ? wm_state_remove : wm_state_add,
                       window.runtime.atom("_NET_WM_STATE_SKIP_TASKBAR"), None);
       }
-      if (!window.utility || !chrome.show_in_taskbar) result.applied.add(WindowChromeField::show_in_taskbar);
-    }
+      if (!window.utility || !chrome.show_in_taskbar) {
+                result.applied.add(WindowChromeField::show_in_taskbar);
+            }
+        }
     if (fields.contains(WindowChromeField::opacity)) {
       const Atom property = window.runtime.atom("_NET_WM_WINDOW_OPACITY");
       if (chrome.opacity >= 1.0) {
@@ -473,13 +513,15 @@ HostWindowChromeResult Services::apply_window_chrome_impl(const WindowChrome &ch
 }
 
 HostServiceStatus Services::set_cursor_impl(CursorKind cursor) {
-  if (window_.cursor_set && window_.current_cursor == cursor)
-    return {};
-  const unsigned shape = font_cursor_shape(cursor);
+  if (window_.cursor_set && window_.current_cursor == cursor) {
+        return {};
+    }
+    const unsigned shape = font_cursor_shape(cursor);
   const Cursor native = XCreateFontCursor(window_.runtime.display, shape);
-  if (native == None)
-    return {HostServiceError::backend_failure};
-  XDefineCursor(window_.runtime.display, window_.xid, native);
+  if (native == None) {
+        return {HostServiceError::backend_failure};
+    }
+    XDefineCursor(window_.runtime.display, window_.xid, native);
   window_.current_cursor = cursor;
   window_.cursor_set = true;
   XFreeCursor(window_.runtime.display, native);
@@ -499,15 +541,18 @@ HostServiceStatus Services::set_pointer_capture_impl(bool captured,
                                 : HostServiceError::backend_failure};
 }
 HostServiceStatus Services::set_relative_pointer_impl(const HostRelativePointerRequest &request) {
-  if (relative_.active)
-    release_relative_pointer();
-  if (!request.active)
-    return {};
+  if (relative_.active) {
+        release_relative_pointer();
+    }
+    if (!request.active) {
+        return {};
+    }
 #if defined(GUI_FORMS_HAVE_XI2)
   Display *const display = window_.runtime.display;
-  if (window_.runtime.xi_opcode < 0)
-    return {HostServiceError::unsupported};
-  select_raw_motion(display, true);
+  if (window_.runtime.xi_opcode < 0) {
+        return {HostServiceError::unsupported};
+    }
+    select_raw_motion(display, true);
   relative_ = request;
   if (request.mode == RelativePointerMode::free) {
     XFlush(display);
@@ -555,9 +600,10 @@ HostServiceStatus Services::set_relative_pointer_impl(const HostRelativePointerR
 
 void Services::release_relative_pointer() noexcept {
   Display *const display = window_.runtime.display;
-  if (relative_.mode != RelativePointerMode::free)
-    XUngrabPointer(display, CurrentTime);
-  if (confine_window_ != 0) {
+  if (relative_.mode != RelativePointerMode::free) {
+        XUngrabPointer(display, CurrentTime);
+    }
+    if (confine_window_ != 0) {
     XDestroyWindow(display, confine_window_);
     confine_window_ = 0;
   }
@@ -566,8 +612,9 @@ void Services::release_relative_pointer() noexcept {
     relative_cursor_hidden_ = false;
   }
 #if defined(GUI_FORMS_HAVE_XI2)
-  if (window_.runtime.xi_opcode >= 0)
-    select_raw_motion(display, false);
+  if (window_.runtime.xi_opcode >= 0) {
+        select_raw_motion(display, false);
+    }
 #endif
   relative_ = {};
   XFlush(display);
@@ -613,8 +660,9 @@ HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
   // channel open after it ended). glibc 2.34 provides the action; an older
   // C library relies on FD_CLOEXEC alone.
   posix_spawn_file_actions_t actions;
-  if (posix_spawn_file_actions_init(&actions) != 0)
-    return {HostServiceError::backend_failure};
+  if (posix_spawn_file_actions_init(&actions) != 0) {
+        return {HostServiceError::backend_failure};
+    }
 #if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
   if (posix_spawn_file_actions_addclosefrom_np(&actions, 3) != 0) {
     posix_spawn_file_actions_destroy(&actions);
@@ -623,24 +671,27 @@ HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
 #endif
   const int spawned = posix_spawn(&child, shell_path, &actions, nullptr, arguments, environ);
   posix_spawn_file_actions_destroy(&actions);
-  if (spawned != 0)
-    return {HostServiceError::backend_failure};
-  int status = 0;
+  if (spawned != 0) {
+        return {HostServiceError::backend_failure};
+    }
+    int status = 0;
   pid_t waited = -1;
   do {
     waited = waitpid(child, &status, 0);
   } while (waited < 0 && errno == EINTR);
   const bool started = waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
-  if (!started)
-    return {HostServiceError::backend_failure};
-  return {};
+  if (!started) {
+        return {HostServiceError::backend_failure};
+    }
+    return {};
 }
 #endif
 
 void Services::relative_raw_motion(Point raw, Point accelerated, std::uint64_t timestamp) {
-  if (!relative_.active)
-    return;
-  const double scale = window_.scale();
+  if (!relative_.active) {
+        return;
+    }
+    const double scale = window_.scale();
   const Point device = relative_.raw_motion ? raw : accelerated;
   HostRelativeMotionEvent motion{};
   motion.delta = Point{device.x / scale, device.y / scale};
@@ -707,24 +758,28 @@ HostClipboardImageResult Services::read_clipboard_image_impl() {
   std::vector<std::byte> bytes =
       runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
                              runtime.atom("application/x-gui-forms-bgra"));
-  if (bytes.empty())
-    bytes = runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
+  if (bytes.empty()) {
+        bytes = runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
                                    runtime.atom("application/x-gui-forms-rgba"));
-  if (!bytes.empty())
-    return detail::decode_clipboard_image(bytes, runtime.clipboard_generation,
+    }
+    if (!bytes.empty()) {
+        return detail::decode_clipboard_image(bytes, runtime.clipboard_generation,
                                           false);
-  bytes = runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
+    }
+    bytes = runtime.read_selection(window_, runtime.atom("CLIPBOARD"),
                                  runtime.atom("image/png"));
-  if (!bytes.empty())
-    return detail::decode_clipboard_png(bytes, runtime.clipboard_generation);
-  return HostClipboardImageResult::nothing_read(runtime.clipboard_generation);
+  if (!bytes.empty()) {
+        return detail::decode_clipboard_png(bytes, runtime.clipboard_generation);
+    }
+    return HostClipboardImageResult::nothing_read(runtime.clipboard_generation);
 }
 HostServiceStatus Services::write_clipboard_image_impl(HostImageView image) {
   Runtime &runtime = window_.runtime;
   std::vector<std::byte> png = detail::encode_clipboard_png(image);
-  if (png.empty())
-    return {HostServiceError::backend_failure};
-  runtime.clipboard_image = detail::copy_host_image(image);
+  if (png.empty()) {
+        return {HostServiceError::backend_failure};
+    }
+    runtime.clipboard_image = detail::copy_host_image(image);
   runtime.clipboard_png = std::move(png);
   runtime.clipboard_text.clear();
   runtime.clipboard_owner = window_.xid;
@@ -741,14 +796,16 @@ HostServiceStatus Services::write_clipboard_image_impl(HostImageView image) {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 HostServiceStatus Services::start_drag_impl(std::uint64_t session_id, const HostDragSourceRequest &request) {
   XdndDragOutcome outcome = run_xdnd_drag(window_, request);
-  if (!outcome.status.accepted())
-    return outcome.status;
-  publish_drag_source_end(HostDragSourceEnd{session_id, outcome.performed_effect});
+  if (!outcome.status.accepted()) {
+        return outcome.status;
+    }
+    publish_drag_source_end(HostDragSourceEnd{session_id, outcome.performed_effect});
   // The grab took the release from the window: it gets it now, so its
   // pressed and capture state end as after any press.
-  if (outcome.release.has_value())
-    window_.event(*outcome.release);
-  return {};
+  if (outcome.release.has_value()) {
+        window_.event(*outcome.release);
+    }
+    return {};
 }
 #endif
 HostDialogResult Services::show_dialog_impl(const HostDialogRequest &request) {
@@ -774,13 +831,14 @@ std::vector<std::byte> latin1_from_utf8(std::string_view text) {
       continue;
     }
     std::size_t length = 1U;
-    if ((lead & 0xE0U) == 0xC0U)
-      length = 2U;
-    else if ((lead & 0xF0U) == 0xE0U)
-      length = 3U;
-    else if ((lead & 0xF8U) == 0xF0U)
-      length = 4U;
-    const bool whole = length > 1U && length <= text.size() - index;
+    if ((lead & 0xE0U) == 0xC0U) {
+            length = 2U;
+        } else if ((lead & 0xF0U) == 0xE0U) {
+            length = 3U;
+        } else if ((lead & 0xF8U) == 0xF0U) {
+            length = 4U;
+        }
+        const bool whole = length > 1U && length <= text.size() - index;
     if (whole && length == 2U) {
       const unsigned char trail = static_cast<unsigned char>(text[index + 1U]);
       const unsigned code = ((lead & 0x1FU) << 6U) | (trail & 0x3FU);
@@ -797,12 +855,14 @@ std::vector<std::byte> latin1_from_utf8(std::string_view text) {
 bool Runtime::write_selection_reply(const XSelectionRequestEvent &request, Atom property,
                                     std::vector<std::byte> bytes) {
   if (bytes.size() > 64U * 1024U) {
-    if (transfers.size() >= 8)
-      return false;
-    XWindowAttributes attributes{};
-    if (XGetWindowAttributes(display, request.requestor, &attributes) == 0)
-      return false;
-    XSelectInput(display, request.requestor,
+    if (transfers.size() >= 8) {
+            return false;
+        }
+        XWindowAttributes attributes{};
+    if (XGetWindowAttributes(display, request.requestor, &attributes) == 0) {
+            return false;
+        }
+        XSelectInput(display, request.requestor,
                  attributes.your_event_mask | PropertyChangeMask | StructureNotifyMask);
     const unsigned long count = static_cast<unsigned long>(bytes.size());
     XChangeProperty(display, request.requestor, property, atom("INCR"), 32, PropModeReplace,
@@ -817,10 +877,12 @@ bool Runtime::write_selection_reply(const XSelectionRequestEvent &request, Atom 
 }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 const std::vector<std::byte> *Runtime::drag_offer_bytes(Atom target) const noexcept {
-  for (const DragOfferTarget &offered : drag_offer)
-    if (offered.target == target)
-      return &offered.bytes;
-  return nullptr;
+  for (const DragOfferTarget &offered : drag_offer) {
+        if (offered.target == target) {
+            return &offered.bytes;
+        }
+    }
+    return nullptr;
 }
 #endif
 void Runtime::selection_request(const XSelectionRequestEvent &request) {
@@ -863,14 +925,16 @@ void Runtime::selection_request(const XSelectionRequestEvent &request) {
       } else if (request.target == XA_STRING && clipboard_image.width == 0) {
         bytes = latin1_from_utf8(clipboard_text);
         answered = true;
-      } else if (request.target == atom("image/png"))
-        bytes = clipboard_png;
-      else if (request.target == atom("application/x-gui-forms-bgra") &&
-               clipboard_image.width != 0)
-        bytes = detail::encode_clipboard_image(clipboard_image.view());
-      if (!bytes.empty())
-        answered = true;
-    }
+      } else if (request.target == atom("image/png")) {
+                bytes = clipboard_png;
+            } else if (request.target == atom("application/x-gui-forms-bgra") &&
+               clipboard_image.width != 0) {
+                bytes = detail::encode_clipboard_image(clipboard_image.view());
+            }
+            if (!bytes.empty()) {
+                answered = true;
+            }
+        }
   }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // A running drag's data (run_xdnd_drag): its targets, each answered
@@ -879,9 +943,10 @@ void Runtime::selection_request(const XSelectionRequestEvent &request) {
       request.owner == drag_offer_owner && drag_offer_owner != 0) {
     if (request.target == atom("TARGETS")) {
       targets.push_back(atom("TARGETS"));
-      for (const DragOfferTarget &offered : drag_offer)
-        targets.push_back(offered.target);
-    } else if (const std::vector<std::byte> *offered = drag_offer_bytes(request.target)) {
+      for (const DragOfferTarget &offered : drag_offer) {
+                targets.push_back(offered.target);
+            }
+        } else if (const std::vector<std::byte> *offered = drag_offer_bytes(request.target)) {
       bytes = *offered;
       answered = true;
     }
@@ -905,13 +970,15 @@ void Runtime::selection_request(const XSelectionRequestEvent &request) {
   XFlush(display);
 }
 void Runtime::selection_property(const XPropertyEvent &event) {
-  if (event.state != PropertyDelete)
-    return;
-  for (std::size_t i = 0; i < transfers.size(); ++i) {
+  if (event.state != PropertyDelete) {
+        return;
+    }
+    for (std::size_t i = 0; i < transfers.size(); ++i) {
     SelectionTransfer &transfer = transfers[i];
-    if (transfer.requestor != event.window || transfer.property != event.atom)
-      continue;
-    const ForeignWindowScope guard(display, transfer.requestor);
+    if (transfer.requestor != event.window || transfer.property != event.atom) {
+            continue;
+        }
+        const ForeignWindowScope guard(display, transfer.requestor);
     transfer.deadline =
         std::chrono::steady_clock::now() + std::chrono::seconds(30);
     const std::size_t count = std::min<std::size_t>(
@@ -922,9 +989,10 @@ void Runtime::selection_property(const XPropertyEvent &event) {
                         transfer.bytes.data() + transfer.offset),
                     static_cast<int>(count));
     transfer.offset += count;
-    if (count == 0)
-      transfers.erase(transfers.begin() + static_cast<std::ptrdiff_t>(i));
-    XFlush(display);
+    if (count == 0) {
+            transfers.erase(transfers.begin() + static_cast<std::ptrdiff_t>(i));
+        }
+        XFlush(display);
     break;
   }
 }
@@ -938,9 +1006,10 @@ public:
   DeferredSelectionInput &operator=(DeferredSelectionInput &&) = delete;
   ~DeferredSelectionInput() {
     // Reinsert backwards because XPutBackEvent prepends to the event queue.
-    for (std::size_t index = events.size(); index > 0; --index)
-      XPutBackEvent(display_, &events[index - 1]);
-  }
+    for (std::size_t index = events.size(); index > 0; --index) {
+            XPutBackEvent(display_, &events[index - 1]);
+        }
+    }
   std::vector<XEvent> events;
 
 private:
@@ -950,27 +1019,31 @@ private:
 std::vector<std::byte> Runtime::read_selection(NativeWindow &window,
                                                Atom selection, Atom target,
                                                Time time, std::size_t limit) {
-  if (XGetSelectionOwner(display, selection) == None)
-    return {};
+  if (XGetSelectionOwner(display, selection) == None) {
+        return {};
+    }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // A drop of this program's own drag reads the offer, without a round
   // trip through the server.
   if (selection == atom("XdndSelection") && drag_offer_owner != 0 &&
       XGetSelectionOwner(display, selection) == drag_offer_owner) {
     const std::vector<std::byte> *offered = drag_offer_bytes(target);
-    if (offered == nullptr || (*offered).size() > limit)
-      return {};
-    return *offered;
+    if (offered == nullptr || (*offered).size() > limit) {
+            return {};
+        }
+        return *offered;
   }
 #endif
   if (selection == atom("CLIPBOARD") &&
       XGetSelectionOwner(display, selection) == clipboard_owner) {
-    if (target == atom("image/png"))
-      return clipboard_png;
-    if (target == atom("application/x-gui-forms-bgra") &&
-        clipboard_image.width != 0)
-      return detail::encode_clipboard_image(clipboard_image.view());
-    if (target == atom("UTF8_STRING")) {
+    if (target == atom("image/png")) {
+            return clipboard_png;
+        }
+        if (target == atom("application/x-gui-forms-bgra") &&
+        clipboard_image.width != 0) {
+            return detail::encode_clipboard_image(clipboard_image.view());
+        }
+        if (target == atom("UTF8_STRING")) {
       std::vector<std::byte> result(clipboard_text.size());
       std::memcpy(result.data(), clipboard_text.data(), result.size());
       return result;
@@ -998,9 +1071,10 @@ std::vector<std::byte> Runtime::read_selection(NativeWindow &window,
                          event.xproperty.atom == property &&
                          event.xproperty.state == PropertyNewValue;
       if (notify || chunk) {
-        if (notify && event.xselection.property == None)
-          return {};
-        Atom type{};
+        if (notify && event.xselection.property == None) {
+                    return {};
+                }
+                Atom type{};
         int format{};
         unsigned long count{};
         unsigned long remaining{};
@@ -1010,38 +1084,44 @@ std::vector<std::byte> Runtime::read_selection(NativeWindow &window,
             static_cast<long>(limit / 4U + 4U), True, AnyPropertyType, &type,
             &format, &count, &remaining, &data);
         if (status != Success || remaining != 0) {
-          if (data != nullptr)
-            XFree(data);
-          return {};
+          if (data != nullptr) {
+                        XFree(data);
+                    }
+                    return {};
         }
         if (type == atom("INCR")) {
           incremental = true;
-          if (data != nullptr)
-            XFree(data);
-          XFlush(display);
+          if (data != nullptr) {
+                        XFree(data);
+                    }
+                    XFlush(display);
           continue;
         }
         if (type != target || format != 8 || count > limit - result.size()) {
-          if (data != nullptr)
-            XFree(data);
-          return {};
+          if (data != nullptr) {
+                        XFree(data);
+                    }
+                    return {};
         }
         if (count > 0) {
           const std::byte *start = reinterpret_cast<const std::byte *>(data);
           result.insert(result.end(), start, start + count);
         }
-        if (data != nullptr)
-          XFree(data);
-        XFlush(display);
-        if (!incremental || count == 0)
-          return result;
-      } else if (event.type == SelectionRequest ||
+        if (data != nullptr) {
+                    XFree(data);
+                }
+                XFlush(display);
+        if (!incremental || count == 0) {
+                    return result;
+                }
+            } else if (event.type == SelectionRequest ||
                  event.type == SelectionClear || event.type == PropertyNotify ||
-                 event.type == Expose || event.type == ConfigureNotify)
-        dispatch(event);
-      else
-        deferred.events.push_back(event);
-    }
+                 event.type == Expose || event.type == ConfigureNotify) {
+                dispatch(event);
+            } else {
+                deferred.events.push_back(event);
+            }
+        }
     pollfd descriptor{ConnectionNumber(display), POLLIN, 0};
     static_cast<void>(poll(&descriptor, 1, 25));
   }

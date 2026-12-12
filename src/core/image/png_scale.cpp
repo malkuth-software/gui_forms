@@ -46,10 +46,14 @@ bool declares_density(const std::vector<std::byte>& png) noexcept {
                                      std::to_integer<std::uint32_t>(png[offset + 3U]);
         const bool phys = png[offset + 4U] == std::byte{'p'} && png[offset + 5U] == std::byte{'H'} &&
                           png[offset + 6U] == std::byte{'Y'} && png[offset + 7U] == std::byte{'s'};
-        if (phys) return true;
+        if (phys) {
+            return true;
+        }
         const bool idat = png[offset + 4U] == std::byte{'I'} && png[offset + 5U] == std::byte{'D'} &&
                           png[offset + 6U] == std::byte{'A'} && png[offset + 7U] == std::byte{'T'};
-        if (idat) return false;
+        if (idat) {
+            return false;
+        }
         offset = offset + 12U + static_cast<std::size_t>(length);
     }
     return false;
@@ -58,10 +62,16 @@ bool declares_density(const std::vector<std::byte>& png) noexcept {
 } // namespace
 
 bool mark_png_scale(std::vector<std::byte>& png, double scale) {
-    if (!std::isfinite(scale) || !(scale > 0.0)) return false;
-    if (!starts_with_ihdr(png) || declares_density(png)) return false;
+    if (!std::isfinite(scale) || !(scale > 0.0)) {
+        return false;
+    }
+    if (!starts_with_ihdr(png) || declares_density(png)) {
+        return false;
+    }
     const double per_metre = std::round(png_points_per_inch * scale / metres_per_inch);
-    if (!(per_metre >= 1.0) || per_metre > 4294967295.0) return false;
+    if (!(per_metre >= 1.0) || per_metre > 4294967295.0) {
+        return false;
+    }
     const std::uint32_t density = static_cast<std::uint32_t>(per_metre);
     std::array<std::byte, phys_chunk_length> chunk{};
     put_u32(chunk, 0U, static_cast<std::uint32_t>(phys_data_length));

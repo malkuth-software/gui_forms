@@ -79,7 +79,9 @@ std::string double_literal(double value) {
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     std::string text(buffer.data(), written.ptr);
     const bool has_point = text.find_first_of(".e") != std::string::npos;
-    if (!has_point) text += ".0";
+    if (!has_point) {
+        text += ".0";
+    }
     return text;
 }
 
@@ -122,12 +124,16 @@ std::optional<std::string> value_literal(const BindingValue& value) {
         std::string literal = *flag ? "true" : "false";
         return literal;
     }
-    if (const std::int64_t* number = std::get_if<std::int64_t>(&value)) return signed_literal(*number);
+    if (const std::int64_t* number = std::get_if<std::int64_t>(&value)) {
+        return signed_literal(*number);
+    }
     if (const std::uint64_t* number = std::get_if<std::uint64_t>(&value)) {
         std::string literal = "std::uint64_t{" + std::to_string(*number) + "U}";
         return literal;
     }
-    if (const double* number = std::get_if<double>(&value)) return double_literal(*number);
+    if (const double* number = std::get_if<double>(&value)) {
+        return double_literal(*number);
+    }
     if (const std::string* text = std::get_if<std::string>(&value)) {
         std::string literal = "std::string(" + string_literal(*text) + ")";
         return literal;
@@ -165,8 +171,12 @@ std::optional<std::string> value_literal(const BindingValue& value) {
     }
     if (const FontSpec* font = std::get_if<FontSpec>(&value)) {
         std::string role = "control";
-        if ((*font).role == FontRole::content) role = "content";
-        if ((*font).role == FontRole::monospace) role = "monospace";
+        if ((*font).role == FontRole::content) {
+            role = "content";
+        }
+        if ((*font).role == FontRole::monospace) {
+            role = "monospace";
+        }
         std::string literal = "gui_forms::FontSpec{.role = gui_forms::FontRole::" + role +
                               ", .size = " + double_literal((*font).size) +
                               ", .weight = std::uint16_t{" + std::to_string((*font).weight) + "U}" +
@@ -176,13 +186,17 @@ std::optional<std::string> value_literal(const BindingValue& value) {
     }
     if (const PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&value)) {
         // Text collections only: the model writes no other.
-        if (!*collection || (*collection).item_kind() != BindingValueKind::text) return std::nullopt;
+        if (!*collection || (*collection).item_kind() != BindingValueKind::text) {
+            return std::nullopt;
+        }
         std::string literal = "gui_forms::make_property_collection(std::string(" +
                               string_literal((*collection).item_type_name()) +
                               "), gui_forms::BindingValueKind::text, std::vector<gui_forms::BindingValue>{";
         const std::span<const BindingValue> items = property_collection_items(*collection);
         for (std::size_t index = 0U; index < items.size(); ++index) {
-            if (index != 0U) literal += ", ";
+            if (index != 0U) {
+                literal += ", ";
+            }
             literal += "gui_forms::BindingValue{std::string(" + string_literal(std::get<std::string>(items[index])) +
                        ")}";
         }
@@ -293,7 +307,9 @@ bool FormGenerator::run(std::string& scratch) {
         report(model_.objects[0].position, model_.objects[0].stable_id, {},
                "the form binds: a derived class needs its model type (gui_forms_add_form MODEL)");
     }
-    if (refused_) return false;
+    if (refused_) {
+        return false;
+    }
     write(scratch);
     return true;
 }
@@ -306,7 +322,9 @@ void FormGenerator::check_objects() {
     taken.reserve(model_.objects.size());
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
         const FormObject& object = model_.objects[index];
-        if (index == 0U && form_root_) continue;
+        if (index == 0U && form_root_) {
+            continue;
+        }
         const FormSchemaType& type = type_of(index);
         if (!form_qualified_name(type.cpp_type) || type.header.empty()) {
             report(object.position, object.stable_id, {}, type.name + " has no C++ spelling for the generator");
@@ -330,7 +348,9 @@ void FormGenerator::check_objects() {
     if (form_root_) {
         // The model admits exactly one control among the form's children.
         for (const ObjectIndex child : model_.objects[0].children) {
-            if (type_of(child.value).holds_children) root_object_ = child.value;
+            if (type_of(child.value).holds_children) {
+                root_object_ = child.value;
+            }
         }
     } else {
         root_object_ = 0U;
@@ -345,7 +365,9 @@ void FormGenerator::check_values() {
     for (std::size_t index = 0U; index < model_.properties.size(); ++index) {
         const FormProperty& property = model_.properties[index];
         // A form root's properties are the window's, written apart.
-        if (property.object.value == 0U && form_root_) continue;
+        if (property.object.value == 0U && form_root_) {
+            continue;
+        }
         const FormObject& object = model_.objects[property.object.value];
         const PropertyDescriptor& descriptor = form_property_descriptor(schema_, model_, property);
         if (property.binding) {
@@ -392,11 +414,15 @@ void FormGenerator::write(std::string& out) const {
     out += "public:\n";
     out += "    // The document's objects, in document order.\n";
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
-        if (index == 0U && form_root_) continue;
+        if (index == 0U && form_root_) {
+            continue;
+        }
         out += "    std::shared_ptr<" + type_of(index).cpp_type + "> " + member(index) + "{};\n";
     }
     out += '\n';
-    if (form_root_) write_window(out);
+    if (form_root_) {
+        write_window(out);
+    }
     write_initialize(out);
     out += "    // The root control: the one a window shows.\n";
     out += "    [[nodiscard]] gui_forms::Control::Ptr root_control() const {\n";
@@ -410,12 +436,20 @@ void FormGenerator::write(std::string& out) const {
 void FormGenerator::write_includes(std::string& out) const {
     std::set<std::string> headers{};
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
-        if (index == 0U && form_root_) continue;
+        if (index == 0U && form_root_) {
+            continue;
+        }
         headers.insert(type_of(index).header);
     }
-    if (options_.derived && form_root_) headers.insert("gui_forms/application/application.hpp");
-    if (!options_.model_header.empty()) headers.insert(options_.model_header);
-    if (options_.export_document) headers.insert("gui_forms/binding/form_document_export/form_document_export.hpp");
+    if (options_.derived && form_root_) {
+        headers.insert("gui_forms/application/application.hpp");
+    }
+    if (!options_.model_header.empty()) {
+        headers.insert(options_.model_header);
+    }
+    if (options_.export_document) {
+        headers.insert("gui_forms/binding/form_document_export/form_document_export.hpp");
+    }
     headers.insert("gui_forms/binding/value/binding_value.hpp");
     headers.insert("gui_forms/control.hpp");
     for (const FormProperty& property : model_.properties) {
@@ -423,23 +457,37 @@ void FormGenerator::write_includes(std::string& out) const {
             headers.insert("gui_forms/binding/form_binding/form_binding.hpp");
             continue;
         }
-        if (property.object.value == 0U && form_root_) continue;
+        if (property.object.value == 0U && form_root_) {
+            continue;
+        }
         if (form_property_descriptor(schema_, model_, property).assignable_member) {
             headers.insert("gui_forms/binding/property_cell_entry/property_cell_entry.hpp");
         }
     }
-    if (form_root_) headers.insert("gui_forms/window.hpp");
-    if (!model_.spans.empty()) headers.insert("gui_forms/layout/grid_span/grid_span.hpp");
-    for (const std::string& header : headers) out += "#include \"" + header + "\"\n";
+    if (form_root_) {
+        headers.insert("gui_forms/window.hpp");
+    }
+    if (!model_.spans.empty()) {
+        headers.insert("gui_forms/layout/grid_span/grid_span.hpp");
+    }
+    for (const std::string& header : headers) {
+        out += "#include \"" + header + "\"\n";
+    }
     out += "\n#include <cstdint>\n#include <limits>\n#include <memory>\n#include <optional>\n";
-    if (!model_.spans.empty()) out += "#include <stdexcept>\n";
+    if (!model_.spans.empty()) {
+        out += "#include <stdexcept>\n";
+    }
     out += "#include <string>\n#include <string_view>\n#include <utility>\n#include <vector>\n\n";
 }
 
 std::string FormGenerator::window_button(std::string_view property_name) const {
     for (const FormProperty& property : model_.properties) {
-        if (property.object.value != 0U) continue;
-        if (type_of(0U).properties[property.schema_property].name != property_name) continue;
+        if (property.object.value != 0U) {
+            continue;
+        }
+        if (type_of(0U).properties[property.schema_property].name != property_name) {
+            continue;
+        }
         const std::string button = std::get<std::string>(property.value);
         return button;
     }
@@ -450,7 +498,9 @@ void FormGenerator::write_window_constants(std::string& out) const {
     std::string title{};
     std::optional<Size> client_size{};
     for (const FormProperty& property : model_.properties) {
-        if (property.object.value != 0U) continue;
+        if (property.object.value != 0U) {
+            continue;
+        }
         const std::string& property_name = type_of(0U).properties[property.schema_property].name;
         if (property_name == "text") {
             title = std::get<std::string>(property.value);
@@ -494,7 +544,9 @@ void FormGenerator::write_initialize(std::string& out) const {
     out += "        " + name + " made{};\n";
     write_objects(out, ObjectAccess::through_made);
     write_values(out, ObjectAccess::through_made, "owner.");
-    if (!binds()) out += "        static_cast<void>(owner);\n";
+    if (!binds()) {
+        out += "        static_cast<void>(owner);\n";
+    }
     out += "        *this = std::move(made);\n";
     write_export(out, "root_control()", "owner.");
     out += "    }\n\n";
@@ -502,13 +554,17 @@ void FormGenerator::write_initialize(std::string& out) const {
 
 std::string FormGenerator::object_reference(std::size_t index, ObjectAccess access) const {
     // A derived control is its document's root (a composed one holds it).
-    if (index == 0U && options_.derived && !form_root_ && !composed_) return "(*this)";
+    if (index == 0U && options_.derived && !form_root_ && !composed_) {
+        return "(*this)";
+    }
     const std::string reference = "(*" + object_pointer(index, access) + ")";
     return reference;
 }
 
 std::string FormGenerator::object_argument(std::size_t index, ObjectAccess access) const {
-    if (index == 0U && options_.derived && !form_root_ && !composed_) return "*this";
+    if (index == 0U && options_.derived && !form_root_ && !composed_) {
+        return "*this";
+    }
     const std::string argument = "*" + object_pointer(index, access);
     return argument;
 }
@@ -523,7 +579,9 @@ std::string FormGenerator::object_pointer(std::size_t index, ObjectAccess access
 
 bool FormGenerator::binds() const noexcept {
     for (const FormProperty& property : model_.properties) {
-        if (property.binding) return true;
+        if (property.binding) {
+            return true;
+        }
     }
     return false;
 }
@@ -532,7 +590,9 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
     for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
         // A form root is the window; a derived control's root is the class,
         // unless the class composes it.
-        if (index == 0U && (form_root_ || (options_.derived && !composed_))) continue;
+        if (index == 0U && (form_root_ || (options_.derived && !composed_))) {
+            continue;
+        }
         const FormObject& object = model_.objects[index];
         const FormSchemaType& type = type_of(index);
         const std::string pointer = object_pointer(index, access);
@@ -542,11 +602,15 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
         } else {
             out += "        " + pointer + " = gui_forms::detail::make_library_shared<" + type.cpp_type + ">();\n";
         }
-        if (!object.parent) continue;
+        if (!object.parent) {
+            continue;
+        }
         const std::size_t parent = (*object.parent).value;
         // A component is the form's, not its parent's; a form root's
         // control is the window's.
-        if (!type.holds_children || (parent == 0U && form_root_)) continue;
+        if (!type.holds_children || (parent == 0U && form_root_)) {
+            continue;
+        }
         // A composite parent takes its document children into its slot.
         if (type_of(parent).child_placement == FormChildPlacement::slot) {
             out += "        (*" + object_reference(parent, access) + ".slot()).add_child(" + pointer + ");\n";
@@ -575,7 +639,9 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
 void FormGenerator::write_values(std::string& out, ObjectAccess access, const std::string& sources) const {
     for (std::size_t index = 0U; index < model_.properties.size(); ++index) {
         const FormProperty& property = model_.properties[index];
-        if (property.object.value == 0U && form_root_) continue;
+        if (property.object.value == 0U && form_root_) {
+            continue;
+        }
         const PropertyDescriptor& descriptor = form_property_descriptor(schema_, model_, property);
         const std::string& property_name = descriptor.name;
         const std::string object = object_reference(property.object.value, access);
@@ -638,14 +704,20 @@ void FormGenerator::write_binding(std::string& out, const FormProperty& property
     }
     // The model admits a Value source for these three kinds only.
     std::string kind = "gui_forms::BindingValueKind::number";
-    if (descriptor.kind == BindingValueKind::boolean) kind = "gui_forms::BindingValueKind::boolean";
-    if (descriptor.kind == BindingValueKind::signed_integer) kind = "gui_forms::BindingValueKind::signed_integer";
+    if (descriptor.kind == BindingValueKind::boolean) {
+        kind = "gui_forms::BindingValueKind::boolean";
+    }
+    if (descriptor.kind == BindingValueKind::signed_integer) {
+        kind = "gui_forms::BindingValueKind::signed_integer";
+    }
     out += "        gui_forms::bind_form_value<" + kind + ">(" + argument + ", \"" + property_name + "\", " + source +
            ", " + direction + ");\n";
 }
 
 void FormGenerator::write_export(std::string& out, const std::string& root, const std::string& sources) const {
-    if (!options_.export_document) return;
+    if (!options_.export_document) {
+        return;
+    }
     out += "        // GUI_FORMS_FORM_EXPORT: the document and the members it binds, for the\n";
     out += "        // automation's forms tools.\n";
     // The bytes as numbers (a literal this long would pass compilers' string
@@ -658,12 +730,16 @@ void FormGenerator::write_export(std::string& out, const std::string& root, cons
         out += byte < 0x80U ? std::to_string(byte) : "static_cast<char>(" + std::to_string(byte) + ")";
         out += ',';
     }
-    if (text.empty()) out += "0";
+    if (text.empty()) {
+        out += "0";
+    }
     out += "};\n";
     std::vector<std::string> named{};
     std::string listed{};
     for (const FormProperty& property : model_.properties) {
-        if (!property.binding) continue;
+        if (!property.binding) {
+            continue;
+        }
         const FormBinding& binding = *property.binding;
         if (std::find(named.begin(), named.end(), binding.source) != named.end()) continue;
         named.push_back(binding.source);
@@ -696,8 +772,12 @@ void FormGenerator::write_derived_window(std::string& out) const {
     const std::string& root = member(root_object_);
     std::string client_size = "gui_forms::Size{}";
     for (const FormProperty& property : model_.properties) {
-        if (property.object.value != 0U) continue;
-        if (type_of(0U).properties[property.schema_property].name != "client_size") continue;
+        if (property.object.value != 0U) {
+            continue;
+        }
+        if (type_of(0U).properties[property.schema_property].name != "client_size") {
+            continue;
+        }
         client_size = *value_literal(property.value);
     }
     out += "// The window " + options_.source_name + " describes (stage B): its objects are members,\n";
@@ -755,8 +835,12 @@ void FormGenerator::write_derived_window(std::string& out) const {
     const std::string cancel = window_button("cancel_button");
     for (std::size_t index = 1U; index < model_.objects.size(); ++index) {
         const std::string& stable_id = model_.objects[index].stable_id;
-        if (stable_id == accept) out += "        set_accept_button(" + member(index) + ");\n";
-        if (stable_id == cancel) out += "        set_cancel_button(" + member(index) + ");\n";
+        if (stable_id == accept) {
+            out += "        set_accept_button(" + member(index) + ");\n";
+        }
+        if (stable_id == cancel) {
+            out += "        set_cancel_button(" + member(index) + ");\n";
+        }
     }
     write_export(out, "root()", "model.");
     out += "    }\n";
@@ -884,20 +968,30 @@ bool form_qualified_name(std::string_view name) {
     while (true) {
         const std::size_t separator = name.find("::", start);
         const std::string_view part = name.substr(start, separator - start);
-        if (!form_identifier(part)) return false;
-        if (separator == std::string_view::npos) return true;
+        if (!form_identifier(part)) {
+            return false;
+        }
+        if (separator == std::string_view::npos) {
+            return true;
+        }
         start = separator + 2U;
     }
 }
 
 bool form_identifier(std::string_view name) noexcept {
-    if (name.empty() || !identifier_start(name.front()) || name.front() == '_') return false;
+    if (name.empty() || !identifier_start(name.front()) || name.front() == '_') {
+        return false;
+    }
     for (const char character : name) {
-        if (!identifier_part(character)) return false;
+        if (!identifier_part(character)) {
+            return false;
+        }
     }
     // C++ reserves every identifier that contains a double underscore
     // (audit P14), wherever it stands.
-    if (name.find("__") != std::string_view::npos) return false;
+    if (name.find("__") != std::string_view::npos) {
+        return false;
+    }
     const bool keyword = is_keyword(name);
     return !keyword;
 }
@@ -906,7 +1000,9 @@ std::string form_member_name(std::string_view stable_id) {
     std::string name(stable_id);
     std::replace(name.begin(), name.end(), '.', '_');
     std::replace(name.begin(), name.end(), '-', '_');
-    if (!form_identifier(name)) return {};
+    if (!form_identifier(name)) {
+        return {};
+    }
     return name;
 }
 
@@ -942,7 +1038,9 @@ FormGenerateOutcome generate_form_cpp(const theme_language::ThemeSource& source,
     }
     std::string scratch{};
     FormGenerator generator(source, schema, model, options, diagnostics);
-    if (!generator.run(scratch)) return FormGenerateOutcome::refused;
+    if (!generator.run(scratch)) {
+        return FormGenerateOutcome::refused;
+    }
     generated = std::move(scratch);
     return FormGenerateOutcome::generated;
 }

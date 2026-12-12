@@ -16,10 +16,14 @@ constexpr wchar_t window_class_name[] = L"GUI.Forms.NotifyIcons";
 
 // UTF-16 text from UTF-8 the base class already validated.
 std::wstring wide_text(std::string_view text) {
-    if (text.empty()) return {};
+    if (text.empty()) {
+        return {};
+    }
     const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
                                            static_cast<int>(text.size()), nullptr, 0);
-    if (length <= 0) return {};
+    if (length <= 0) {
+        return {};
+    }
     std::wstring wide(static_cast<std::size_t>(length), L'\0');
     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()), wide.data(), length);
     return wide;
@@ -29,7 +33,9 @@ std::wstring wide_text(std::string_view text) {
 // fit and terminated.
 void copy_field(wchar_t* field, std::size_t capacity, const std::wstring& text) noexcept {
     const std::size_t count = std::min(text.size(), capacity - 1U);
-    if (count > 0U) std::memcpy(field, text.data(), count * sizeof(wchar_t));
+    if (count > 0U) {
+        std::memcpy(field, text.data(), count * sizeof(wchar_t));
+    }
     field[count] = L'\0';
 }
 
@@ -44,7 +50,9 @@ NOTIFYICONDATAW base_data(HWND window, UINT shell_id) noexcept {
 } // namespace
 
 HICON create_notify_icon_handle(std::span<const HostImage> images, int wanted_side) noexcept {
-    if (images.empty()) return nullptr;
+    if (images.empty()) {
+        return nullptr;
+    }
     const std::size_t chosen = select_tray_icon_image(images, static_cast<std::uint32_t>(std::max(1, wanted_side)));
     const HostImage& image = images[chosen];
     const int width = static_cast<int>(image.width);
@@ -66,7 +74,9 @@ HICON create_notify_icon_handle(std::span<const HostImage> images, int wanted_si
                                       nullptr, 0);
     ReleaseDC(nullptr, screen);
     if (colour == nullptr || bits == nullptr) {
-        if (colour != nullptr) DeleteObject(colour);
+        if (colour != nullptr) {
+            DeleteObject(colour);
+        }
         return nullptr;
     }
     // Premultiplied BGRA rows to straight BGRA rows: icons take straight alpha.
@@ -99,7 +109,9 @@ WindowsNotifyIcons::~WindowsNotifyIcons() {
     for (const Icon& icon : icons_) {
         NOTIFYICONDATAW data = base_data(window_, icon.shell_id);
         Shell_NotifyIconW(NIM_DELETE, &data);
-        if (icon.handle != nullptr) DestroyIcon(icon.handle);
+        if (icon.handle != nullptr) {
+            DestroyIcon(icon.handle);
+        }
     }
     icons_.clear();
     if (window_ != nullptr) {
@@ -109,7 +121,9 @@ WindowsNotifyIcons::~WindowsNotifyIcons() {
 }
 
 bool WindowsNotifyIcons::ensure_window() noexcept {
-    if (window_ != nullptr) return true;
+    if (window_ != nullptr) {
+        return true;
+    }
     HINSTANCE instance = GetModuleHandleW(nullptr);
     WNDCLASSEXW window_class{};
     window_class.cbSize = sizeof(WNDCLASSEXW);
@@ -141,14 +155,18 @@ LRESULT WindowsNotifyIcons::answer_window_procedure(HWND window, UINT message, W
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>((*creation).lpCreateParams));
     }
     WindowsNotifyIcons* const owner = reinterpret_cast<WindowsNotifyIcons*>(GetWindowLongPtrW(window, GWLP_USERDATA));
-    if (owner == nullptr) return DefWindowProcW(window, message, w_parameter, l_parameter);
+    if (owner == nullptr) {
+        return DefWindowProcW(window, message, w_parameter, l_parameter);
+    }
     if (message == callback_message) {
         (*owner).handle_callback(w_parameter, l_parameter);
         return 0;
     }
     if ((*owner).taskbar_created_ != 0U && message == (*owner).taskbar_created_) {
         // A restarted shell has no icons: show each one again.
-        for (const Icon& icon : (*owner).icons_) static_cast<void>((*owner).show(icon));
+        for (const Icon& icon : (*owner).icons_) {
+            static_cast<void>((*owner).show(icon));
+        }
         return 0;
     }
     return DefWindowProcW(window, message, w_parameter, l_parameter);
@@ -160,11 +178,15 @@ void WindowsNotifyIcons::handle_callback(WPARAM, LPARAM l_parameter) {
     // Shell identities are unique among live icons (next_shell_id).
     const Icon* icon = nullptr;
     for (const Icon& candidate : icons_) {
-        if (candidate.shell_id != shell_id) continue;
+        if (candidate.shell_id != shell_id) {
+            continue;
+        }
         icon = &candidate;
         break;
     }
-    if (icon == nullptr) return;
+    if (icon == nullptr) {
+        return;
+    }
     HostTrayIconEvent published{};
     published.icon_id = (*icon).id;
     if (event == NIN_SELECT || event == NIN_KEYSELECT) {
@@ -185,14 +207,18 @@ void WindowsNotifyIcons::handle_callback(WPARAM, LPARAM l_parameter) {
 
 WindowsNotifyIcons::Icon* WindowsNotifyIcons::find(HostTrayIconId icon_id) noexcept {
     for (Icon& icon : icons_) {
-        if (icon.id == icon_id) return &icon;
+        if (icon.id == icon_id) {
+            return &icon;
+        }
     }
     return nullptr;
 }
 
 std::optional<UINT> WindowsNotifyIcons::shell_id(HostTrayIconId icon_id) const noexcept {
     for (const Icon& icon : icons_) {
-        if (icon.id == icon_id) return icon.shell_id;
+        if (icon.id == icon_id) {
+            return icon.shell_id;
+        }
     }
     return std::nullopt;
 }
@@ -202,11 +228,15 @@ UINT WindowsNotifyIcons::next_shell_id() const noexcept {
     for (UINT candidate = 1U; candidate < 0xFFFFU; ++candidate) {
         bool used = false;
         for (const Icon& icon : icons_) {
-            if (icon.shell_id != candidate) continue;
+            if (icon.shell_id != candidate) {
+                continue;
+            }
             used = true;
             break;
         }
-        if (!used) return candidate;
+        if (!used) {
+            return candidate;
+        }
     }
     return 0U;
 }
@@ -219,22 +249,30 @@ bool WindowsNotifyIcons::show(const Icon& icon) noexcept {
     copy_field(data.szTip, sizeof(data.szTip) / sizeof(data.szTip[0]), icon.tooltip);
     // A shell that still has the icon refuses NIM_ADD; then it is modified.
     BOOL shown = Shell_NotifyIconW(NIM_ADD, &data);
-    if (!shown) shown = Shell_NotifyIconW(NIM_MODIFY, &data);
-    if (!shown) return false;
+    if (!shown) {
+        shown = Shell_NotifyIconW(NIM_MODIFY, &data);
+    }
+    if (!shown) {
+        return false;
+    }
     data.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &data);
     return true;
 }
 
 HostServiceStatus WindowsNotifyIcons::add(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
-    if (!ensure_window()) return {HostServiceError::backend_failure};
+    if (!ensure_window()) {
+        return {HostServiceError::backend_failure};
+    }
     Icon icon;
     icon.id = icon_id;
     icon.shell_id = next_shell_id();
     icon.tooltip = wide_text(request.tooltip);
     icon.handle = create_notify_icon_handle(request.images, GetSystemMetrics(SM_CXSMICON));
     if (icon.shell_id == 0U || icon.handle == nullptr) {
-        if (icon.handle != nullptr) DestroyIcon(icon.handle);
+        if (icon.handle != nullptr) {
+            DestroyIcon(icon.handle);
+        }
         return {HostServiceError::backend_failure};
     }
     if (!show(icon)) {
@@ -247,9 +285,13 @@ HostServiceStatus WindowsNotifyIcons::add(HostTrayIconId icon_id, const HostTray
 
 HostServiceStatus WindowsNotifyIcons::update(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
     Icon* const icon = find(icon_id);
-    if (icon == nullptr) return {HostServiceError::backend_failure};
+    if (icon == nullptr) {
+        return {HostServiceError::backend_failure};
+    }
     HICON replacement = create_notify_icon_handle(request.images, GetSystemMetrics(SM_CXSMICON));
-    if (replacement == nullptr) return {HostServiceError::backend_failure};
+    if (replacement == nullptr) {
+        return {HostServiceError::backend_failure};
+    }
     const std::wstring tooltip = wide_text(request.tooltip);
     NOTIFYICONDATAW data = base_data(window_, (*icon).shell_id);
     data.uFlags = NIF_ICON | NIF_TIP | NIF_SHOWTIP;
@@ -268,10 +310,14 @@ HostServiceStatus WindowsNotifyIcons::update(HostTrayIconId icon_id, const HostT
 
 void WindowsNotifyIcons::remove(HostTrayIconId icon_id) noexcept {
     for (std::size_t index = 0; index < icons_.size(); ++index) {
-        if (icons_[index].id != icon_id) continue;
+        if (icons_[index].id != icon_id) {
+            continue;
+        }
         NOTIFYICONDATAW data = base_data(window_, icons_[index].shell_id);
         Shell_NotifyIconW(NIM_DELETE, &data);
-        if (icons_[index].handle != nullptr) DestroyIcon(icons_[index].handle);
+        if (icons_[index].handle != nullptr) {
+            DestroyIcon(icons_[index].handle);
+        }
         icons_.erase(icons_.begin() + static_cast<std::ptrdiff_t>(index));
         return;
     }
@@ -279,7 +325,9 @@ void WindowsNotifyIcons::remove(HostTrayIconId icon_id) noexcept {
 
 HostServiceStatus WindowsNotifyIcons::notify(HostTrayIconId icon_id, const HostTrayNotificationRequest& request) {
     Icon* const icon = find(icon_id);
-    if (icon == nullptr) return {HostServiceError::backend_failure};
+    if (icon == nullptr) {
+        return {HostServiceError::backend_failure};
+    }
     NOTIFYICONDATAW data = base_data(window_, (*icon).shell_id);
     data.uFlags = NIF_INFO;
     copy_field(data.szInfoTitle, sizeof(data.szInfoTitle) / sizeof(data.szInfoTitle[0]), wide_text(request.title));
@@ -295,7 +343,9 @@ HostServiceStatus WindowsNotifyIcons::notify(HostTrayIconId icon_id, const HostT
         data.dwInfoFlags = NIIF_NONE;
     }
     const BOOL shown = Shell_NotifyIconW(NIM_MODIFY, &data);
-    if (!shown) return {HostServiceError::backend_failure};
+    if (!shown) {
+        return {HostServiceError::backend_failure};
+    }
     return {};
 }
 
@@ -317,8 +367,12 @@ HostTrayMenuResult WindowsNotifyIcons::show_menu(HostTrayIconId icon_id, const H
             continue;
         }
         UINT flags = MF_STRING;
-        if (!item.enabled) flags |= MF_GRAYED;
-        if (item.checked) flags |= MF_CHECKED;
+        if (!item.enabled) {
+            flags |= MF_GRAYED;
+        }
+        if (item.checked) {
+            flags |= MF_CHECKED;
+        }
         const std::wstring text = wide_text(item.text);
         // Command identities start at 1: TrackPopupMenuEx returns 0 for none.
         AppendMenuW(menu, flags, static_cast<UINT_PTR>(index + 1U), text.c_str());
@@ -336,7 +390,9 @@ HostTrayMenuResult WindowsNotifyIcons::show_menu(HostTrayIconId icon_id, const H
     SetForegroundWindow(owner);
     const BOOL command = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, position.x,
                                           position.y, owner, nullptr);
-    if (IsWindow(owner)) PostMessageW(owner, WM_NULL, 0, 0);
+    if (IsWindow(owner)) {
+        PostMessageW(owner, WM_NULL, 0, 0);
+    }
     DestroyMenu(menu);
     if (command > 0 && static_cast<std::size_t>(command) <= request.items.size()) {
         result.chosen_id = request.items[static_cast<std::size_t>(command) - 1U].id;

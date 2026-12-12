@@ -90,8 +90,12 @@ std::int32_t expect_library_blocks() {
     stxlib::memory::release(integers.allocate(1000));
     // A container's own round trip, through the replaced delete.
     std::vector<std::int32_t> values;
-    for (std::int32_t index = 0; index < 4096; ++index) values.push_back(index);
-    if (values.back() != 4095) return 1;
+    for (std::int32_t index = 0; index < 4096; ++index) {
+        values.push_back(index);
+    }
+    if (values.back() != 4095) {
+        return 1;
+    }
     return 0;
 }
 #endif
@@ -104,15 +108,23 @@ namespace {
 std::int32_t run_program() {
 #if GUI_FORMS_PROBE_OPTED_IN
 #if GUI_FORMS_PROBE_SANITIZED
-    if (expect_state(ProgramAllocator::left_out) != 0) return 1;
+    if (expect_state(ProgramAllocator::left_out) != 0) {
+        return 1;
+    }
     std::puts("allocator probe: opted in, left out under the sanitizer");
 #else
-    if (expect_state(ProgramAllocator::replaced) != 0) return 1;
-    if (expect_library_blocks() != 0) return 1;
+    if (expect_state(ProgramAllocator::replaced) != 0) {
+        return 1;
+    }
+    if (expect_library_blocks() != 0) {
+        return 1;
+    }
     std::puts("allocator probe: opted in, operator new is STXlib's allocator");
 #endif
 #else
-    if (expect_state(ProgramAllocator::not_linked) != 0) return 1;
+    if (expect_state(ProgramAllocator::not_linked) != 0) {
+        return 1;
+    }
 #if !GUI_FORMS_PROBE_SANITIZED
     std::free(::operator new(48));
 #endif

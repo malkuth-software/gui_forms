@@ -73,7 +73,9 @@ CenterState& center_state() {
 // The delegate, the category and this run's identifier prefix, on the first
 // show.
 void prepare_center(CenterState& state) {
-    if (state.delegate != nil) return;
+    if (state.delegate != nil) {
+        return;
+    }
     UNUserNotificationCenter* const center = [UNUserNotificationCenter currentNotificationCenter];
     state.delegate = [[GFNotificationCenterDelegate alloc] init];
     center.delegate = state.delegate;
@@ -136,7 +138,9 @@ void apply_authorization(void* context) {
                 break;
             }
         }
-        if (found == state.entries.size()) return;
+        if (found == state.entries.size()) {
+            return;
+        }
         CenterEntry& entry = state.entries[found];
         if ((*work).granted) {
             [center addNotificationRequest:entry.waiting withCompletionHandler:nil];
@@ -166,7 +170,9 @@ AuthorizationBlock authorization_block{static_cast<void*>(_NSConcreteGlobalBlock
                                        &authorization_answered, &authorization_descriptor};
 
 void ask_authorization(CenterState& state) {
-    if (state.authorization != Authorization::not_asked) return;
+    if (state.authorization != Authorization::not_asked) {
+        return;
+    }
     state.authorization = Authorization::asking;
     const AuthorizationCompletion completion =
         (__bridge AuthorizationCompletion)static_cast<void*>(&authorization_block);
@@ -195,7 +201,9 @@ void apply_response(NSString* identifier, NSString* action) {
     }
     CenterState& state = center_state();
     for (std::size_t index = 0U; index < state.entries.size(); ++index) {
-        if (![state.entries[index].identifier isEqualToString:identifier]) continue;
+        if (![state.entries[index].identifier isEqualToString:identifier]) {
+            continue;
+        }
         AppKitDesktopNotifications* const owner = state.entries[index].owner;
         const HostDesktopNotificationEvent event{state.entries[index].id, reported};
         state.entries.erase(state.entries.begin() + static_cast<std::ptrdiff_t>(index));
@@ -313,7 +321,9 @@ HostServiceStatus AppKitDesktopNotifications::show(HostDesktopNotificationId not
     CenterState& state = center_state();
     // The user turned the application's notifications off: nothing would
     // show.
-    if (state.authorization == Authorization::refused) return {HostServiceError::backend_failure};
+    if (state.authorization == Authorization::refused) {
+        return {HostServiceError::backend_failure};
+    }
     prepare_center(state);
     UNMutableNotificationContent* const content = [[UNMutableNotificationContent alloc] init];
     content.title = text_of(request.title);
@@ -341,7 +351,9 @@ HostServiceStatus AppKitDesktopNotifications::show(HostDesktopNotificationId not
 void AppKitDesktopNotifications::withdraw(HostDesktopNotificationId notification_id) noexcept {
     std::vector<CenterEntry>& entries = center_state().entries;
     for (std::size_t index = 0U; index < entries.size(); ++index) {
-        if (entries[index].owner != this || entries[index].id != notification_id) continue;
+        if (entries[index].owner != this || entries[index].id != notification_id) {
+            continue;
+        }
         NSString* const identifier = entries[index].identifier;
         const bool added = entries[index].waiting == nil;
         entries.erase(entries.begin() + static_cast<std::ptrdiff_t>(index));

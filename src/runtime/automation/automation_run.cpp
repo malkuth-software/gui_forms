@@ -48,10 +48,14 @@ constexpr std::chrono::milliseconds stop_slice{10};
 std::string environment_value(const char* name) {
     const std::string_view text(name);
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
-    if (checked.failed()) return std::string{};
+    if (checked.failed()) {
+        return std::string{};
+    }
     const stxlib::OperationResult<stxlib::Utf8String> value =
         stxlib::read_variable(*checked.value(), stxlib::maximum_environment_bytes);
-    if (value.failed()) return std::string{};
+    if (value.failed()) {
+        return std::string{};
+    }
     const stxlib::TextView read = (*value.value()).view();
     std::string made(read.data(), static_cast<std::size_t>(read.count()));
     return made;
@@ -192,12 +196,24 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
         launch.print_mcp_help = true;
         launch.help_panel = true;
     }
-    if (argument == "--mcp-shared") launch.shared = true;
-    if (argument == "--mcp-fcfs") launch.fcfs = true;
-    if (argument == "--mcp-appearance-review") launch.appearance_review = true;
-    if (argument == "--mcp-socket") launch.print_socket = true;
-    if (argument == "--mcp-diagnostics") launch.diagnostics = true;
-    if (argument == "--help") launch.print_help = true;
+    if (argument == "--mcp-shared") {
+        launch.shared = true;
+    }
+    if (argument == "--mcp-fcfs") {
+        launch.fcfs = true;
+    }
+    if (argument == "--mcp-appearance-review") {
+        launch.appearance_review = true;
+    }
+    if (argument == "--mcp-socket") {
+        launch.print_socket = true;
+    }
+    if (argument == "--mcp-diagnostics") {
+        launch.diagnostics = true;
+    }
+    if (argument == "--help") {
+        launch.print_help = true;
+    }
     if (argument == "--mcp-help") {
         launch.print_mcp_help = true;
         if (next != nullptr && !(*next).empty() && (*next)[0] != '-') {
@@ -215,7 +231,9 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
 void read_launch_arguments(const std::vector<std::string>& arguments, AutomationLaunch& launch) {
     for (std::size_t index = 0U; index < arguments.size(); ++index) {
         const std::string* const next = index + 1U < arguments.size() ? &arguments[index + 1U] : nullptr;
-        if (read_launch_argument(arguments[index], next, launch)) ++index;
+        if (read_launch_argument(arguments[index], next, launch)) {
+            ++index;
+        }
     }
 }
 
@@ -238,11 +256,19 @@ AutomationLaunch read_automation_launch() {
     // arguments are that argv, edited in place).
     read_launch_arguments(detail::taken_mcp_arguments(), launch);
     const std::string variable = environment_value("GUI_FORMS_MCP");
-    if (variable == "shared") launch.shared = true;
-    if (variable == "fcfs") launch.fcfs = true;
-    if (environment_value("GUI_FORMS_MCP_DIAGNOSTICS") == "1") launch.diagnostics = true;
+    if (variable == "shared") {
+        launch.shared = true;
+    }
+    if (variable == "fcfs") {
+        launch.fcfs = true;
+    }
+    if (environment_value("GUI_FORMS_MCP_DIAGNOSTICS") == "1") {
+        launch.diagnostics = true;
+    }
     // Both asked: shared, the launch that asks the user.
-    if (launch.shared) launch.fcfs = false;
+    if (launch.shared) {
+        launch.fcfs = false;
+    }
 #endif
     return launch;
 }
@@ -262,13 +288,19 @@ constexpr std::string_view base_instructions =
 
 std::string automation_identity() {
     const std::string_view own(mcp_identity_override());
-    if (!own.empty()) return std::string(own);
+    if (!own.empty()) {
+        return std::string(own);
+    }
     const ProgramIdentity& program = program_identity();
     const std::string vendor = identity_part(program.vendor);
     const std::string product = identity_part(program.product);
-    if (vendor.empty() || product.empty()) return std::string("app.guiforms.program");
+    if (vendor.empty() || product.empty()) {
+        return std::string("app.guiforms.program");
+    }
     std::string identity = "app." + vendor + "." + product;
-    if (identity.size() > 128U) identity.resize(128U);
+    if (identity.size() > 128U) {
+        identity.resize(128U);
+    }
     return identity;
 }
 
@@ -340,7 +372,9 @@ AutomationRun::~AutomationRun() {
         waited = true;
         stxlib::sleep_for(stxlib_interval(stop_slice));
     }
-    if (waited) stxlib::sleep_for(stxlib_interval(std::chrono::milliseconds(200)));
+    if (waited) {
+        stxlib::sleep_for(stxlib_interval(std::chrono::milliseconds(200)));
+    }
     // The attach server, the script and the transport first: their calls
     // end (the windows are gone, so their steps answer window_gone) and
     // their tasks are joined before the core they drive is destroyed.
@@ -356,7 +390,9 @@ AutomationRun::~AutomationRun() {
         attach_loop_.reset();
     }
     script_.reset();
-    if (transport_) (*transport_).stop();
+    if (transport_) {
+        (*transport_).stop();
+    }
     transport_.reset();
     control_.disconnect();
     presenter_.bind_control(nullptr);
@@ -388,7 +424,9 @@ void AutomationRun::start() {
     if (!launch_.script_path.empty()) {
         std::string error{};
         script_ = ScriptRunner::start(*this, launch_.script_path, error);
-        if (!script_) static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script: %s\n", error.c_str()));
+        if (!script_) {
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: --mcp-script: %s\n", error.c_str()));
+        }
     }
     if (refusal == nullptr && attach_wanted(launch_) && start_attach_loop()) {
         // The command folder first: the discovery entry names it.
@@ -400,7 +438,9 @@ void AutomationRun::start() {
             door_failures_.push_back("the socket: " + error);
         }
     }
-    if (door_) write_door_info(control_.state());
+    if (door_) {
+        write_door_info(control_.state());
+    }
     sync_tools();
 }
 
@@ -421,10 +461,14 @@ void AutomationRun::window_ready(void* context, SurfaceRoot& window, std::string
             // No client yet (a program launched without a flag): the window
             // waits for the first attach connection, and only its
             // dispatcher is kept, for posting work to the UI thread.
-            if (run.presenter_.presenter_window(*model)) return;
+            if (run.presenter_.presenter_window(*model)) {
+                return;
+            }
             // The presenter's windows (the connection question) are owned
             // by the first program window.
-            if (!passive_popup) run.presenter_.set_windowing(handle, stable_id, (*model).window_ref());
+            if (!passive_popup) {
+                run.presenter_.set_windowing(handle, stable_id, (*model).window_ref());
+            }
             PendingJoin pending{};
             pending.window = (*model).window_ref();
             pending.stable_id = std::string(stable_id);
@@ -450,7 +494,9 @@ void AutomationRun::join_window(Window& window, std::string_view stable_id, bool
     AutomationRun& run = *this;
     Window* const model = &window;
     {
-        if (!run.core_.attach_window(*model, std::string(stable_id), passive_popup, handle)) return;
+        if (!run.core_.attach_window(*model, std::string(stable_id), passive_popup, handle)) {
+            return;
+        }
         run.presenter_.set_windowing(handle, stable_id, (*model).window_ref());
         bool closing = false;
         bool client_seen = false;
@@ -464,7 +510,9 @@ void AutomationRun::join_window(Window& window, std::string_view stable_id, bool
         }
         // A client seen before this window joined (set_client ignores the
         // same client posted again).
-        if (client_seen) run.core_.set_client(client);
+        if (client_seen) {
+            run.core_.set_client(client);
+        }
         // Serving starts at the UI thread's next turn after the first window
         // joined, not here: the hook runs before the window's ready callback,
         // which may register the program's tools, commands and note. Until
@@ -478,17 +526,23 @@ void AutomationRun::join_window(Window& window, std::string_view stable_id, bool
         // no work starts it now.
         if (!run.serving_started()) {
             DispatchOperation posted = (*model).dispatcher().begin_invoke(ServeWork{&run});
-            if (!posted.pending()) run.serve_when_ready();
+            if (!posted.pending()) {
+                run.serve_when_ready();
+            }
         }
         run.sync_tools();
         // The input closed before this window joined, so no close reached
         // it: it closes at the UI thread's next turn, once it is running.
-        if (closing) static_cast<void>((*model).dispatcher().begin_invoke(CloseAllWork{&run}));
+        if (closing) {
+            static_cast<void>((*model).dispatcher().begin_invoke(CloseAllWork{&run}));
+        }
     }
 }
 
 void AutomationRun::join_pending() {
-    if (joins_windows_) return;
+    if (joins_windows_) {
+        return;
+    }
     joins_windows_ = true;
     // The dispatchers were kept as the windows became ready; join_window
     // keeps them again, so the list starts over.
@@ -500,7 +554,9 @@ void AutomationRun::join_pending() {
     pending_.clear();
     for (const PendingJoin& entry : pending) {
         Window* const window = entry.window.get();
-        if (window == nullptr) continue;
+        if (window == nullptr) {
+            continue;
+        }
         try {
             join_window(*window, entry.stable_id, entry.passive_popup, entry.handle);
         } catch (const std::exception& failure) {
@@ -514,7 +570,9 @@ void AutomationRun::join_pending() {
 WindowDispatcher AutomationRun::home_dispatcher() const {
     const stxlib::ScopedLock lock(mutex_);
     for (const WindowDispatcher& dispatcher : dispatchers_) {
-        if (dispatcher.window_alive()) return dispatcher;
+        if (dispatcher.window_alive()) {
+            return dispatcher;
+        }
     }
     return WindowDispatcher{};
 }
@@ -522,10 +580,14 @@ WindowDispatcher AutomationRun::home_dispatcher() const {
 
 bool AutomationRun::wait_for_window(const CallStop* stop) const {
     while (!ended_.load()) {
-        if (stop != nullptr && (*stop).stopped()) return false;
+        if (stop != nullptr && (*stop).stopped()) {
+            return false;
+        }
         {
             const stxlib::ScopedLock lock(mutex_);
-            if (!dispatchers_.empty()) return true;
+            if (!dispatchers_.empty()) {
+                return true;
+            }
         }
         stxlib::sleep_for(stxlib_interval(stop_slice));
     }
@@ -556,7 +618,9 @@ ToolReply AutomationRun::drive(std::string_view tool, std::string arguments_json
 
 void AutomationRun::post_console() {
     const WindowDispatcher dispatcher = home_dispatcher();
-    if (!dispatcher.window_alive()) return;
+    if (!dispatcher.window_alive()) {
+        return;
+    }
     try {
         static_cast<void>(dispatcher.begin_invoke(ConsoleWork{&presenter_}));
     } catch (...) {
@@ -573,7 +637,9 @@ ToolReply AutomationRun::drive_call(std::string_view tool, std::string arguments
     const ToolReply gone = ToolReply::failure(ToolError::window_gone, "no window is open",
                                               "the program has no window, or is closing");
     WindowDispatcher dispatcher = home_dispatcher();
-    if (!dispatcher.window_alive()) return gone;
+    if (!dispatcher.window_alive()) {
+        return gone;
+    }
     CallStart start{};
     try {
         if (dispatcher.invoke(BeginWork{&core_, tool, &arguments_json, &start}) != DispatchInvokeResult::completed) {
@@ -587,7 +653,9 @@ ToolReply AutomationRun::drive_call(std::string_view tool, std::string arguments
         const FrameTime resume = *outcome.resume_time();
         // Sleep until the step's time, looking at the stop every slice.
         while (FrameClock::now() < resume) {
-            if (stop != nullptr && (*stop).stopped()) break;
+            if (stop != nullptr && (*stop).stopped()) {
+                break;
+            }
             const FrameInterval left = resume - FrameClock::now();
             stxlib::sleep_for(stxlib_interval(std::min<FrameInterval>(left, stop_slice)));
         }
@@ -609,7 +677,9 @@ ToolReply AutomationRun::drive_call(std::string_view tool, std::string arguments
             tool == "disconnect" ? "ok: disconnected; every window closed and the program is ending"
                                  : "ok: the window closed during the call; the program may be ending");
         dispatcher = home_dispatcher();
-        if (!dispatcher.window_alive()) return closed;
+        if (!dispatcher.window_alive()) {
+            return closed;
+        }
         try {
             if (dispatcher.invoke(StepWork{&core_, start.id, &outcome}) != DispatchInvokeResult::completed) {
                 return closed;
@@ -636,7 +706,9 @@ void AutomationRun::post_client(const ClientIdentity& client) {
         client_ = client;
     }
     const WindowDispatcher dispatcher = home_dispatcher();
-    if (!dispatcher.window_alive()) return;
+    if (!dispatcher.window_alive()) {
+        return;
+    }
     static_cast<void>(dispatcher.begin_invoke(ClientWork{this, client}));
 }
 
@@ -648,14 +720,18 @@ void AutomationRun::post_close_all() {
         closing_ = true;
     }
     const WindowDispatcher dispatcher = home_dispatcher();
-    if (!dispatcher.window_alive()) return;
+    if (!dispatcher.window_alive()) {
+        return;
+    }
     static_cast<void>(dispatcher.begin_invoke(CloseAllWork{this}));
 }
 
 void AutomationRun::post_stdio_ended() {
     const WindowDispatcher dispatcher = home_dispatcher();
     // No window yet: no session has begun, so none ends.
-    if (!dispatcher.window_alive()) return;
+    if (!dispatcher.window_alive()) {
+        return;
+    }
     static_cast<void>(dispatcher.begin_invoke(StdioEndedWork{this}));
 }
 
@@ -699,7 +775,9 @@ void AutomationRun::serve_when_ready() {
         static_cast<void>(std::fflush(stdout));
         std::_Exit(0);
     }
-    if (!transport_ || (*transport_).serving()) return;
+    if (!transport_ || (*transport_).serving()) {
+        return;
+    }
     std::vector<ToolSpec> specs{};
     core_.fill_tool_specs(specs);
     tool_generation_ = core_.tool_generation();
@@ -717,7 +795,9 @@ void AutomationRun::serve_when_ready() {
 
 void AutomationRun::answer_help(const std::vector<HelpWindow>& windows) {
     for (const HelpWindow& entry : windows) {
-        if (entry.model == nullptr) continue;
+        if (entry.model == nullptr) {
+            continue;
+        }
         static_cast<void>(core_.attach_window(*entry.model, entry.stable_id));
     }
     serve_when_ready();
@@ -749,14 +829,22 @@ void AutomationRun::sync_tools() {
     }
     const stxlib::ScopedLock lock(mutex_);
     const bool attached = !attached_transports_.empty();
-    if (!stdio && !attached) return;
+    if (!stdio && !attached) {
+        return;
+    }
     const std::uint64_t generation = core_.tool_generation();
-    if (generation == tool_generation_) return;
+    if (generation == tool_generation_) {
+        return;
+    }
     tool_generation_ = generation;
     std::vector<ToolSpec> specs{};
     core_.fill_tool_specs(specs);
-    if (stdio) (*transport_).bind_tools(specs);
-    for (McpTransport* const attached_transport : attached_transports_) (*attached_transport).bind_tools(specs);
+    if (stdio) {
+        (*transport_).bind_tools(specs);
+    }
+    for (McpTransport* const attached_transport : attached_transports_) {
+        (*attached_transport).bind_tools(specs);
+    }
 }
 
 // ---- attach (MCP 1.0.5) ---------------------------------------------------------
@@ -775,9 +863,13 @@ ClientIdentity attach_identity(const AttachClient& client) {
 // not Unicode text.
 std::string executable_path() {
     const stxlib::OperationResult<stxlib::Path> found = stxlib::current_executable();
-    if (found.failed()) return std::string{};
+    if (found.failed()) {
+        return std::string{};
+    }
     const stxlib::PathText text = (*found.value()).text();
-    if (!text.is_unicode()) return std::string{};
+    if (!text.is_unicode()) {
+        return std::string{};
+    }
     const stxlib::TextView view = text.unicode();
     std::string path(view.data(), static_cast<std::size_t>(view.count()));
     return path;
@@ -821,7 +913,9 @@ AttachProgram AutomationRun::attach_program() {
     AttachProgram program{};
     program.identity = automation_identity();
     program.name = std::string(program_identity().product);
-    if (program.name.empty()) program.name = program.identity;
+    if (program.name.empty()) {
+        program.name = program.identity;
+    }
     program.executable = executable_path();
     return program;
 }
@@ -839,7 +933,9 @@ public:
     AttachRefusal(AttachRefusal&&) = delete;
     AttachRefusal& operator=(AttachRefusal&&) = delete;
     ~AttachRefusal() {
-        if (!dismissed_) run_.attach_refused();
+        if (!dismissed_) {
+            run_.attach_refused();
+        }
     }
     void dismiss() noexcept { dismissed_ = true; }
 
@@ -884,7 +980,9 @@ bool AutomationRun::begin_attached(const AttachClient& client, const CallStop* s
 void AutomationRun::attach_refused() noexcept {
     // The last live client was refused after standard input ended: the
     // stdio end's rule, deferred while it attached, ends the session now.
-    if (!session_gate_.refused()) return;
+    if (!session_gate_.refused()) {
+        return;
+    }
     // post_stdio_ended posts to a live window and returns when there is
     // none; what it throws (an allocation) is a defect, stopped at the gate.
     gui_forms::detail::call_failing_fast("automation.attach_refused", &AutomationRun::post_stdio_ended, *this);
@@ -906,7 +1004,9 @@ bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) 
     context.note = detail::app_note_copy();
     context.access = access_line();
     const std::string instructions = session_instructions(base_instructions, context);
-    if (!transport.serve(automation_identity(), instructions, context.note, specs, error)) return false;
+    if (!transport.serve(automation_identity(), instructions, context.note, specs, error)) {
+        return false;
+    }
     const stxlib::ScopedLock lock(mutex_);
     attached_transports_.push_back(&transport);
     return true;
@@ -916,14 +1016,20 @@ void AutomationRun::end_attached(const McpTransport* transport) noexcept {
     {
         const stxlib::ScopedLock lock(mutex_);
         for (std::size_t index = 0U; index < attached_transports_.size(); ++index) {
-            if (attached_transports_[index] != transport) continue;
+            if (attached_transports_[index] != transport) {
+                continue;
+            }
             attached_transports_.erase(attached_transports_.begin() + static_cast<std::ptrdiff_t>(index));
             break;
         }
     }
-    if (!session_gate_.ended()) return;
+    if (!session_gate_.ended()) {
+        return;
+    }
     const WindowDispatcher dispatcher = home_dispatcher();
-    if (!dispatcher.window_alive()) return;
+    if (!dispatcher.window_alive()) {
+        return;
+    }
     try {
         // Posted, never waited on: the connection's thread may be leaving
         // while the UI thread stops the server.
@@ -960,7 +1066,9 @@ std::string console_reply(const ToolReply& reply) {
     if (const ToolSuccess* const success = reply.success_value()) {
         std::string text = (*success).text;
         for (const ToolImage& image : (*success).images) {
-            if (!text.empty()) text += '\n';
+            if (!text.empty()) {
+                text += '\n';
+            }
             text += "[image: " + image.mime_type + ", " + std::to_string(image.bytes.size()) +
                     " bytes; images come through MCP, or capture with points=[[x,y],...] for pixels]";
         }
@@ -968,9 +1076,15 @@ std::string console_reply(const ToolReply& reply) {
     }
     const ToolFailure& failure = *reply.failure_value();
     std::string text = "error: " + std::string(tool_error_name(failure.error)) + ": " + failure.message;
-    if (!failure.hint.empty()) text += "\nhint: " + failure.hint;
-    if (!failure.detail_json.empty()) text += "\n" + failure.detail_json;
-    if (!failure.text.empty()) text += "\n" + failure.text;
+    if (!failure.hint.empty()) {
+        text += "\nhint: " + failure.hint;
+    }
+    if (!failure.detail_json.empty()) {
+        text += "\n" + failure.detail_json;
+    }
+    if (!failure.text.empty()) {
+        text += "\n" + failure.text;
+    }
     return text;
 }
 
@@ -980,7 +1094,9 @@ std::string program_short_name(const std::string& executable) {
     std::string name = executable.substr(executable.find_last_of("/\\") == std::string::npos
                                              ? 0U
                                              : executable.find_last_of("/\\") + 1U);
-    if (name.size() > 4U && name.compare(name.size() - 4U, 4U, ".exe") == 0) name.resize(name.size() - 4U);
+    if (name.size() > 4U && name.compare(name.size() - 4U, 4U, ".exe") == 0) {
+        name.resize(name.size() - 4U);
+    }
     return name;
 }
 
@@ -994,7 +1110,9 @@ std::string AutomationRun::console_chain(std::string_view line, const CallStop* 
     if (parts.size() == 1U) {
         bool failed = false;
         std::string answer = console_line(line, stop, label, quit, failed);
-        if (failed) failed_at = 1U;
+        if (failed) {
+            failed_at = 1U;
+        }
         return answer;
     }
     std::string answer{};
@@ -1008,9 +1126,13 @@ std::string AutomationRun::console_chain(std::string_view line, const CallStop* 
         bool failed = false;
         bool part_quit = false;
         std::string part = console_line(parts[index].command, stop, label, part_quit, failed);
-        if (failed && failed_at == 0U) failed_at = index + 1U;
+        if (failed && failed_at == 0U) {
+            failed_at = index + 1U;
+        }
         answer += position + part;
-        if (answer.empty() || answer.back() != '\n') answer += '\n';
+        if (answer.empty() || answer.back() != '\n') {
+            answer += '\n';
+        }
         if (part_quit) {
             quit = true;
             break;
@@ -1030,7 +1152,9 @@ std::string AutomationRun::console_line(std::string_view line, const CallStop* s
         // A tool's name or dotted path as the verb: `plan_paint.draw
         // shape=line ...` is `call plan_paint_draw shape=line ...`.
         std::string_view text = line;
-        while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) text.remove_prefix(1U);
+        while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
+            text.remove_prefix(1U);
+        }
         const std::size_t end = text.find_first_of(" \t");
         const std::string_view word = text.substr(0U, end);
         std::string error{};
@@ -1087,7 +1211,9 @@ std::string AutomationRun::console_line(std::string_view line, const CallStop* s
 }
 
 std::string AutomationRun::door_id() const {
-    if (!door_) return std::string{};
+    if (!door_) {
+        return std::string{};
+    }
     return (*door_).id();
 }
 
@@ -1124,7 +1250,9 @@ void AutomationRun::open_door() {
 }
 
 void AutomationRun::announce_door() {
-    if (door_announced_ || (!door_ && door_failures_.empty())) return;
+    if (door_announced_ || (!door_ && door_failures_.empty())) {
+        return;
+    }
     door_announced_ = true;
     // What a model with only a shell needs from the start-up text alone
     // (owner, MCP round 5): what this is, the mode and what it means for
@@ -1132,11 +1260,15 @@ void AutomationRun::announce_door() {
     // MCP 1.0.6), the exact command with chaining, help, and how to end. On
     // standard output too unless MCP owns it (standard error only then).
     std::string name = program_short_name(attach_program().executable);
-    if (name.empty()) name = automation_identity();
+    if (name.empty()) {
+        name = automation_identity();
+    }
     std::vector<ToolSpec> specs{};
     core_.fill_tool_specs(specs);
     std::string example = help_example_path(specs);
-    if (example.empty()) example = "<group>.<tool>";
+    if (example.empty()) {
+        example = "<group>.<tool>";
+    }
     std::string text = "GUI.Forms: " + name + " is a GUI.Forms program a model drives with MCP or plain commands; ";
     text += door_ ? "its command folder is /tmp/" + (*door_).id() + "\n" : std::string("it has no command folder\n");
     text += "GUI.Forms:   mode: " + launch_mode() + "\n";
@@ -1160,11 +1292,15 @@ void AutomationRun::announce_door() {
 }
 
 void AutomationRun::write_door_info(ControlState state) {
-    if (!door_) return;
+    if (!door_) {
+        return;
+    }
     const AttachProgram program = attach_program();
     std::string text = "name: " + program.name + "\nidentity: " + program.identity +
                        "\nexecutable: " + program.executable + "\ncontrol: " + control_state_name(state) + "\n";
-    if (attach_) text += "socket: " + (*attach_).address() + "\n";
+    if (attach_) {
+        text += "socket: " + (*attach_).address() + "\n";
+    }
     text += "send: " + (*door_).send_line("<command>") + "\n";
     text += "access: " + access_line() + "\n";
     (*door_).write_info(text);
@@ -1181,7 +1317,9 @@ void AutomationRun::door_control_changed(void* context, ControlState state) {
 std::string AutomationRun::console_help(std::string_view topic) {
     std::string error{};
     const std::vector<ToolSpec> specs = current_specs(error);
-    if (!error.empty()) return error;
+    if (!error.empty()) {
+        return error;
+    }
     HelpContext context{};
     context.note = detail::app_note_copy();
     context.access = access_line();
@@ -1191,10 +1329,14 @@ std::string AutomationRun::console_help(std::string_view topic) {
 
 bool attach_wanted(const AutomationLaunch& launch) {
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-    if (!launch.script_path.empty() || launch.print_mcp_help) return false;
+    if (!launch.script_path.empty() || launch.print_mcp_help) {
+        return false;
+    }
     // No flag, no MCP (owner, MCP 1.0.6: no unintended consequences): an
     // unflagged launch makes no folder, no socket and no discovery entry.
-    if (!launch.shared && !launch.fcfs && !launch.appearance_review) return false;
+    if (!launch.shared && !launch.fcfs && !launch.appearance_review) {
+        return false;
+    }
     const bool wanted = environment_value("GUI_FORMS_MCP_ATTACH") != "0";
     return wanted;
 #else
@@ -1217,8 +1359,12 @@ constinit std::atomic<std::int32_t> open_scopes{0};
 // says so and exits with status 70 before its window opens.
 void require_library_allocator_if_asked() {
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-    if (environment_value("GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR") != "1") return;
-    if (gui_forms::detail::program_allocator() == gui_forms::detail::ProgramAllocator::replaced) return;
+    if (environment_value("GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR") != "1") {
+        return;
+    }
+    if (gui_forms::detail::program_allocator() == gui_forms::detail::ProgramAllocator::replaced) {
+        return;
+    }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fputs("GUI.Forms: GUI_FORMS_REQUIRE_LIBRARY_ALLOCATOR=1, but this program's operator new is not STXlib's "
                                  "allocator (gui_forms_use_library_allocator)\n",
@@ -1292,7 +1438,9 @@ void require_library_allocator_if_asked() {
     const std::string identity = automation_identity();
     bool found = false;
     for (const AttachListing& listing : list_attach_endpoints()) {
-        if (listing.identity != identity) continue;
+        if (listing.identity != identity) {
+            continue;
+        }
         // Nowhere to report a failed write to standard output; its reader sees the line missing.
         static_cast<void>(std::fprintf(stdout, "%s\n", listing.address.c_str()));
         // Who may connect and how control works, before connecting; on
@@ -1340,15 +1488,23 @@ void require_library_allocator_if_asked() {
 
 AutomationRunScope::AutomationRunScope() {
     // Scopes open and close on the UI thread, outermost last.
-    if (open_scopes.fetch_add(1) != 0) return;
+    if (open_scopes.fetch_add(1) != 0) {
+        return;
+    }
     outermost_ = true;
     require_library_allocator_if_asked();
     const AutomationLaunch launch = read_automation_launch();
-    if (launch.print_help) print_help_and_exit();
-    if (launch.print_socket) print_socket_and_exit();
+    if (launch.print_help) {
+        print_help_and_exit();
+    }
+    if (launch.print_socket) {
+        print_socket_and_exit();
+    }
     // No flag, no MCP (owner, MCP 1.0.6): the automation stays dormant,
     // with no thread, no listener and no folder.
-    if (!launch.requested()) return;
+    if (!launch.requested()) {
+        return;
+    }
     try {
         run_ = std::make_unique<AutomationRun>(launch);
         (*run_).start();
@@ -1374,7 +1530,9 @@ bool AutomationRunScope::help_requested() const noexcept {
 }
 
 void AutomationRunScope::answer_help_before_host(const std::vector<HelpWindow>& windows) {
-    if (!run_ || !(*run_).help_only()) return;
+    if (!run_ || !(*run_).help_only()) {
+        return;
+    }
     (*run_).answer_help(windows);
 }
 

@@ -55,9 +55,13 @@ PerceptualDepthPage::PerceptualDepthPage(const std::shared_ptr<Surface>& body) :
 
 void PerceptualDepthPage::on_laid_out(Rect bounds) {
     static_cast<void>(bounds);
-    if (following_) return;
+    if (following_) {
+        return;
+    }
     SurfaceRoot* const root = (*body_).attached_surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     following_ = true;
     on((*root).theme_changed(), *this, &PerceptualDepthPage::on_theme_changed);
     show((*root).theme());
@@ -139,13 +143,19 @@ void PerceptualDepthPage::show(const Theme& theme) {
     std::size_t broken = 0U;
     std::size_t errors = 0U;
     for (const ThemeRelationRow& row : reading_.relations) {
-        if (row.passed) continue;
+        if (row.passed) {
+            continue;
+        }
         broken = broken + 1U;
-        if (row.form == RelationForm::contrast) errors = errors + 1U;
+        if (row.form == RelationForm::contrast) {
+            errors = errors + 1U;
+        }
     }
     std::string summary = std::string(theme.id()) + " · " + std::to_string(reading_.relations.size()) +
                           " relation rows · " + std::to_string(broken) + " broken";
-    if (errors != 0U) summary.append(" (" + std::to_string(errors) + " contrast)");
+    if (errors != 0U) {
+        summary.append(" (" + std::to_string(errors) + " contrast)");
+    }
     (*document_.gallery_depth_summary).text = summary;
     (*document_.gallery_depth_report).text = theme_depth_report(reading_);
 }

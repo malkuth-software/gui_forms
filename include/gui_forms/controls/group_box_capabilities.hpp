@@ -34,7 +34,9 @@ struct GroupBoxUseMnemonicCapability {
     static void assign(GroupBoxUseMnemonicCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.use_mnemonic), incoming);
-        if (!capability.use_mnemonic.replace(std::move(incoming))) return;
+        if (!capability.use_mnemonic.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.use_mnemonic));
     }
 };

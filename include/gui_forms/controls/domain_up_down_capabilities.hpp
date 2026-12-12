@@ -66,7 +66,9 @@ struct DomainUpDownWrapCapability {
     static void assign(DomainUpDownWrapCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.wrap), incoming);
-        if (!capability.wrap.replace(std::move(incoming))) return;
+        if (!capability.wrap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.wrap));
     }
 };
@@ -79,7 +81,9 @@ struct DomainUpDownReadOnlyCapability {
     static void assign(DomainUpDownReadOnlyCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.read_only), incoming);
-        if (!capability.read_only.replace(std::move(incoming))) return;
+        if (!capability.read_only.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.read_only));
     }
 };
@@ -92,7 +96,9 @@ struct DomainUpDownSortedCapability {
     static void assign(DomainUpDownSortedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.sorted), incoming);
-        if (!capability.sorted.replace(std::move(incoming))) return;
+        if (!capability.sorted.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.sorted));
     }
 };
@@ -105,7 +111,9 @@ struct DomainUpDownButtonWidthCapability {
     static void assign(DomainUpDownButtonWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.button_width), incoming);
-        if (!capability.button_width.replace(std::move(incoming))) return;
+        if (!capability.button_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.button_width));
     }
 };

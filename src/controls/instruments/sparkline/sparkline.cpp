@@ -65,7 +65,9 @@ constexpr ControlAnatomy sparkline_anatomy{
 
 [[nodiscard]] bool has_infinity(std::span<const double> values) noexcept {
     for (std::size_t index = 0U; index < values.size(); ++index) {
-        if (std::isinf(values[index])) return true;
+        if (std::isinf(values[index])) {
+            return true;
+        }
     }
     return false;
 }
@@ -85,7 +87,9 @@ constexpr ControlAnatomy sparkline_anatomy{
     plots::PlotRange range{std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
     for (std::size_t index = 0U; index < values.size(); ++index) {
         const double value = values.at(plots::ElementIndex{index});
-        if (!std::isfinite(value)) continue;
+        if (!std::isfinite(value)) {
+            continue;
+        }
         range.minimum = std::min(range.minimum, value);
         range.maximum = std::max(range.maximum, value);
     }
@@ -96,7 +100,9 @@ constexpr ControlAnatomy sparkline_anatomy{
 [[nodiscard]] stxlib::Optional<double> newest_finite(plots::SeriesSpans<double> values) noexcept {
     for (std::size_t remaining = values.size(); remaining > 0U; --remaining) {
         const double value = values.at(plots::ElementIndex{remaining - 1U});
-        if (std::isfinite(value)) return stxlib::Optional<double>::of(value);
+        if (std::isfinite(value)) {
+            return stxlib::Optional<double>::of(value);
+        }
     }
     return stxlib::Optional<double>::none();
 }
@@ -117,7 +123,9 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
                      const SparklineStyle& style, SparklineWorkspace& workspace) {
     const plots::PlotRange range = finite_extent(values);
     const bool drawable_slots = slots >= 2U && slots >= values.size();
-    if (!drawable_slots || !(range.minimum <= range.maximum) || plot.width <= 0.0 || plot.height <= 0.0) return;
+    if (!drawable_slots || !(range.minimum <= range.maximum) || plot.width <= 0.0 || plot.height <= 0.0) {
+        return;
+    }
 
     // The axes: x over the slots, y over the values (a flat line sits in
     // the middle).
@@ -127,7 +135,9 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
     y_axis.side = plots::AxisSide::left;
     y_axis.range = range.minimum < range.maximum ? range : plots::PlotRange{range.minimum - 1.0, range.maximum + 1.0};
     const plots::PlotTransformResult made = plots::PlotTransform::make(x_axis, y_axis, plot, scale);
-    if (made.check != plots::PlotTransformCheck::valid) return;
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return;
+    }
     const std::size_t columns = made.transform.column_count() + 2U;
     if (columns > workspace.reserved_columns) {
         workspace.reserved_columns = columns;
@@ -180,8 +190,12 @@ void Sparkline::push(double value) {
 
 void Sparkline::push_values(std::span<const double> values) {
     require_mutable();
-    if (has_infinity(values)) throw std::invalid_argument("Sparkline values must be finite or NaN");
-    if (values.empty()) return;
+    if (has_infinity(values)) {
+        throw std::invalid_argument("Sparkline values must be finite or NaN");
+    }
+    if (values.empty()) {
+        return;
+    }
     static_cast<void>(values_.push_overwrite(values));
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -273,7 +287,9 @@ SemanticDescriptor Sparkline::semantic_descriptor() const {
         number_text::append_number_text(described, range.maximum, std::chars_format::general, 6);
         descriptor.description = described;
     }
-    if (!accessible_description.read().empty()) descriptor.description = accessible_description.read();
+    if (!accessible_description.read().empty()) {
+        descriptor.description = accessible_description.read();
+    }
     descriptor.exposed = true;
     return descriptor;
 }

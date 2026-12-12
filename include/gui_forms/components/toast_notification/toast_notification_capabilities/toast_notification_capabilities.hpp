@@ -34,7 +34,9 @@ struct ToastNotificationTitleCapability {
     static void assign(ToastNotificationTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -47,7 +49,9 @@ struct ToastNotificationUrgencyCapability {
     static void assign(ToastNotificationUrgencyCapability& capability, HostDesktopNotificationUrgency incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.urgency), incoming);
-        if (!capability.urgency.replace(std::move(incoming))) return;
+        if (!capability.urgency.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.urgency));
     }
 };
@@ -60,7 +64,9 @@ struct ToastNotificationSilentCapability {
     static void assign(ToastNotificationSilentCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.silent), incoming);
-        if (!capability.silent.replace(std::move(incoming))) return;
+        if (!capability.silent.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.silent));
     }
 };

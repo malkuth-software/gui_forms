@@ -156,7 +156,9 @@ void TimingPage::count_in_background(BackgroundWorkerTask& task) {
 
 void TimingPage::on_run_work() {
     Window* const window = (*run_button_).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     if (!worker_) {
         worker_ = gui_forms::detail::make_library_shared<BackgroundWorker>(*window);
         (*worker_).set_worker_reports_progress(true);
@@ -166,7 +168,9 @@ void TimingPage::on_run_work() {
         on((*worker_).progress_changed(), *this, &TimingPage::on_work_progress);
         on((*worker_).run_worker_completed(), *this, &TimingPage::on_work_completed);
     }
-    if ((*worker_).is_busy()) return;
+    if ((*worker_).is_busy()) {
+        return;
+    }
     (*worker_).run_worker_async();
     run_work_.set_enabled(false);
     cancel_work_.set_enabled(true);
@@ -174,7 +178,9 @@ void TimingPage::on_run_work() {
 }
 
 void TimingPage::on_cancel_work() {
-    if (worker_ && (*worker_).is_busy()) (*worker_).cancel_async();
+    if (worker_ && (*worker_).is_busy()) {
+        (*worker_).cancel_async();
+    }
 }
 
 void TimingPage::on_work_progress(const BackgroundWorkerProgress& progress) {
@@ -195,27 +201,35 @@ void TimingPage::on_work_completed(const BackgroundWorkerCompleted& completed) {
 
 std::shared_ptr<Timer> TimingPage::timer() const {
     const std::shared_ptr<PageContext> context = context_.lock();
-    if (!context) return nullptr;
+    if (!context) {
+        return nullptr;
+    }
     return (*context).ui_timer;
 }
 
 void TimingPage::on_start() {
     const std::shared_ptr<Timer> ui_timer = timer();
-    if (!ui_timer) return;
+    if (!ui_timer) {
+        return;
+    }
     (*ui_timer).start();
     (*status_).text = "Running · deadline armed on the UI queue";
 }
 
 void TimingPage::on_stop() {
     const std::shared_ptr<Timer> ui_timer = timer();
-    if (!ui_timer) return;
+    if (!ui_timer) {
+        return;
+    }
     (*ui_timer).stop();
     (*status_).text = "Stopped · zero idle wakeups";
 }
 
 void TimingPage::on_interval_changed(const double milliseconds) {
     const std::shared_ptr<Timer> ui_timer = timer();
-    if (!ui_timer) return;
+    if (!ui_timer) {
+        return;
+    }
     (*ui_timer).set_interval(
         std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
 }

@@ -18,7 +18,9 @@ namespace {
 // logarithmic number of times (an exact reserve per slot copied the
 // whole segment on every attach).
 [[nodiscard]] std::size_t grown_capacity(std::size_t capacity, std::size_t count) noexcept {
-    if (count <= capacity) return capacity;
+    if (count <= capacity) {
+        return capacity;
+    }
     const std::size_t doubled = capacity > std::numeric_limits<std::size_t>::max() / 2U ? count : capacity * 2U;
     const std::size_t result = doubled > count ? doubled : count;
     return result;
@@ -62,10 +64,18 @@ Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
     // Reserve every bitset and vector before the segment grows, so a failed
     // allocation leaves the segment as it was.
     const std::size_t capacity = grown_capacity(records_.capacity(), count);
-    for (DirtyBitset& bits : pending_) bits.reserve(capacity);
-    for (DirtyBitset& bits : marks_) bits.reserve(capacity);
-    for (DirtyBitset& bits : frame_bits_) bits.reserve(capacity);
-    for (DirtyBitset& bits : shown_bits_) bits.reserve(capacity);
+    for (DirtyBitset& bits : pending_) {
+        bits.reserve(capacity);
+    }
+    for (DirtyBitset& bits : marks_) {
+        bits.reserve(capacity);
+    }
+    for (DirtyBitset& bits : frame_bits_) {
+        bits.reserve(capacity);
+    }
+    for (DirtyBitset& bits : shown_bits_) {
+        bits.reserve(capacity);
+    }
     records_.reserve(capacity);
     generations_.reserve(capacity);
     runtime_ids_.reserve(capacity);
@@ -84,7 +94,9 @@ Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
 }
 
 bool Segment::live(Slot slot) const noexcept {
-    if (!slot.assigned() || slot.index >= records_.size()) return false;
+    if (!slot.assigned() || slot.index >= records_.size()) {
+        return false;
+    }
     const bool current = records_[slot.index] != nullptr && generations_[slot.index] == slot.generation;
     return current;
 }
@@ -92,7 +104,9 @@ bool Segment::live(Slot slot) const noexcept {
 void Segment::refresh_pending_kinds() noexcept {
     std::uint8_t kinds = 0U;
     for (std::size_t kind = 0U; kind < dirty_kind_count; ++kind) {
-        if (pending_[kind].any()) kinds = static_cast<std::uint8_t>(kinds | (1U << kind));
+        if (pending_[kind].any()) {
+            kinds = static_cast<std::uint8_t>(kinds | (1U << kind));
+        }
     }
     pending_kinds_ = kinds;
 }
@@ -100,25 +114,39 @@ void Segment::refresh_pending_kinds() noexcept {
 void Segment::refresh_frame_kinds() noexcept {
     std::uint8_t kinds = 0U;
     for (std::size_t bit = 0U; bit < frame_bit_count; ++bit) {
-        if (frame_bits_[bit].any()) kinds = static_cast<std::uint8_t>(kinds | (1U << bit));
+        if (frame_bits_[bit].any()) {
+            kinds = static_cast<std::uint8_t>(kinds | (1U << bit));
+        }
     }
     frame_kinds_ = kinds;
 }
 
 void Segment::release(Slot slot) noexcept {
-    if (!live(slot)) return;
-    for (DirtyBitset& bits : pending_) bits.reset(slot.index);
+    if (!live(slot)) {
+        return;
+    }
+    for (DirtyBitset& bits : pending_) {
+        bits.reset(slot.index);
+    }
     refresh_pending_kinds();
-    for (DirtyBitset& bits : marks_) bits.reset(slot.index);
+    for (DirtyBitset& bits : marks_) {
+        bits.reset(slot.index);
+    }
     // No frame owes a released slot anything, and it is no one's to show.
-    for (DirtyBitset& bits : frame_bits_) bits.reset(slot.index);
+    for (DirtyBitset& bits : frame_bits_) {
+        bits.reset(slot.index);
+    }
     refresh_frame_kinds();
-    for (DirtyBitset& bits : shown_bits_) bits.reset(slot.index);
+    for (DirtyBitset& bits : shown_bits_) {
+        bits.reset(slot.index);
+    }
     // What the presenter kept goes with the slot (stage C, 2.7).
     presenter_objects_.erase(slot.index);
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator indexed =
         runtime_indices_.find(runtime_ids_[slot.index]);
-    if (indexed != runtime_indices_.end() && (*indexed).second == slot.index) runtime_indices_.erase(indexed);
+    if (indexed != runtime_indices_.end() && (*indexed).second == slot.index) {
+        runtime_indices_.erase(indexed);
+    }
     records_[slot.index] = nullptr;
     runtime_ids_[slot.index] = 0U;
     responses_[slot.index] = ResizeAxes::none;
@@ -132,28 +160,38 @@ void Segment::release(Slot slot) noexcept {
 }
 
 Record* Segment::record_at(Slot slot) const noexcept {
-    if (!live(slot)) return nullptr;
+    if (!live(slot)) {
+        return nullptr;
+    }
     return records_[slot.index];
 }
 
 Record* Segment::record_with_runtime_id(std::uint64_t runtime_id) const noexcept {
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator found = runtime_indices_.find(runtime_id);
-    if (found == runtime_indices_.end()) return nullptr;
+    if (found == runtime_indices_.end()) {
+        return nullptr;
+    }
     return records_[(*found).second];
 }
 
 std::uint64_t Segment::runtime_id_at(Slot slot) const noexcept {
-    if (!live(slot)) return 0U;
+    if (!live(slot)) {
+        return 0U;
+    }
     return runtime_ids_[slot.index];
 }
 
 Record* Segment::record_at_index(std::uint32_t index) const noexcept {
-    if (index >= records_.size()) return nullptr;
+    if (index >= records_.size()) {
+        return nullptr;
+    }
     return records_[index];
 }
 
 void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     for (std::size_t kind = 0U; kind < dirty_kind_count; ++kind) {
         if (dirty_reaches(dirty, static_cast<DirtyKind>(kind))) {
             pending_[kind].set(slot.index);
@@ -189,20 +227,28 @@ void Segment::touch(Slot slot, Dirty dirty, PendingTouch owed) noexcept {
 }
 
 PendingTouch Segment::take_touch(std::uint32_t index) noexcept {
-    if (index >= records_.size() || records_[index] == nullptr) return PendingTouch{};
+    if (index >= records_.size() || records_[index] == nullptr) {
+        return PendingTouch{};
+    }
     const PendingTouch taken = touches_[index];
     touches_[index] = PendingTouch{};
     return taken;
 }
 
 PendingTouch Segment::pending_touch(Slot slot) const noexcept {
-    if (!live(slot)) return PendingTouch{};
+    if (!live(slot)) {
+        return PendingTouch{};
+    }
     return touches_[slot.index];
 }
 
 void Segment::forget(Slot slot) noexcept {
-    if (!live(slot)) return;
-    for (DirtyBitset& bits : pending_) bits.reset(slot.index);
+    if (!live(slot)) {
+        return;
+    }
+    for (DirtyBitset& bits : pending_) {
+        bits.reset(slot.index);
+    }
     refresh_pending_kinds();
     touches_[slot.index] = PendingTouch{};
 }
@@ -218,7 +264,9 @@ bool Segment::pending(DirtyKind kind) const noexcept {
 }
 
 bool Segment::pending(Slot slot, DirtyKind kind) const noexcept {
-    if (!live(slot)) return false;
+    if (!live(slot)) {
+        return false;
+    }
     const bool set_bit = pending_[static_cast<std::size_t>(kind)].test(slot.index);
     return set_bit;
 }
@@ -237,17 +285,23 @@ std::size_t Segment::take(DirtyKind kind, stxlib::detail::BatchList<std::uint32_
 }
 
 void Segment::set_mark(Slot slot, SlotMark mark) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     marks_[static_cast<std::size_t>(mark)].set(slot.index);
 }
 
 void Segment::reset_mark(Slot slot, SlotMark mark) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     marks_[static_cast<std::size_t>(mark)].reset(slot.index);
 }
 
 bool Segment::marked(Slot slot, SlotMark mark) const noexcept {
-    if (!live(slot)) return false;
+    if (!live(slot)) {
+        return false;
+    }
     const bool set_bit = marks_[static_cast<std::size_t>(mark)].test(slot.index);
     return set_bit;
 }
@@ -257,22 +311,32 @@ void Segment::clear_marks(SlotMark mark) noexcept {
 }
 
 void Segment::set_frame_bit(Slot slot, FrameBit bit) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     const std::size_t kind = static_cast<std::size_t>(bit);
     frame_bits_[kind].set(slot.index);
     frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ | (1U << kind));
 }
 
 void Segment::reset_frame_bit(Slot slot, FrameBit bit) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     const std::size_t kind = static_cast<std::size_t>(bit);
-    if (!frame_bits_[kind].test(slot.index)) return;
+    if (!frame_bits_[kind].test(slot.index)) {
+        return;
+    }
     frame_bits_[kind].reset(slot.index);
-    if (!frame_bits_[kind].any()) frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
+    if (!frame_bits_[kind].any()) {
+        frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
+    }
 }
 
 bool Segment::frame_bit(Slot slot, FrameBit bit) const noexcept {
-    if (!live(slot)) return false;
+    if (!live(slot)) {
+        return false;
+    }
     const bool set_bit = frame_bits_[static_cast<std::size_t>(bit)].test(slot.index);
     return set_bit;
 }
@@ -296,7 +360,9 @@ void Segment::clear_frame_bits(FrameBit bit) noexcept {
 }
 
 void Segment::set_shown_bit(Slot slot, ShownBit bit, const bool value) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     DirtyBitset& bits = shown_bits_[static_cast<std::size_t>(bit)];
     if (value) {
         bits.set(slot.index);
@@ -306,30 +372,42 @@ void Segment::set_shown_bit(Slot slot, ShownBit bit, const bool value) noexcept 
 }
 
 bool Segment::shown_bit(Slot slot, ShownBit bit) const noexcept {
-    if (!live(slot)) return false;
+    if (!live(slot)) {
+        return false;
+    }
     const bool set_bit = shown_bits_[static_cast<std::size_t>(bit)].test(slot.index);
     return set_bit;
 }
 
 void* Segment::presenter_object(Slot slot) const noexcept {
-    if (!live(slot)) return nullptr;
+    if (!live(slot)) {
+        return nullptr;
+    }
     const std::unordered_map<std::uint32_t, SlotObject>::const_iterator found = presenter_objects_.find(slot.index);
-    if (found == presenter_objects_.end()) return nullptr;
+    if (found == presenter_objects_.end()) {
+        return nullptr;
+    }
     return (*found).second.get();
 }
 
 void Segment::adopt_presenter_object(Slot slot, SlotObject object) {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     presenter_objects_.insert_or_assign(slot.index, std::move(object));
 }
 
 ResizeAxes Segment::resize_response(Slot slot) const noexcept {
-    if (!live(slot)) return ResizeAxes::none;
+    if (!live(slot)) {
+        return ResizeAxes::none;
+    }
     return responses_[slot.index];
 }
 
 void Segment::set_resize_response(Slot slot, ResizeAxes axes) noexcept {
-    if (!live(slot)) return;
+    if (!live(slot)) {
+        return;
+    }
     responses_[slot.index] = axes;
 }
 

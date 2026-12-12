@@ -35,7 +35,9 @@ Bitmap::Bitmap(std::uint32_t width, std::uint32_t height,
 
 std::unique_ptr<Bitmap> Bitmap::borrow(std::uint32_t width, std::uint32_t height,
                                        std::size_t row_bytes, std::byte* memory) {
-    if (memory == nullptr) throw std::invalid_argument("a borrowing bitmap needs memory");
+    if (memory == nullptr) {
+        throw std::invalid_argument("a borrowing bitmap needs memory");
+    }
     if (width == 0U || height == 0U || width > maximum_dimension ||
         height > maximum_dimension) {
         throw std::invalid_argument("bitmap dimensions must be nonzero and bounded");
@@ -99,7 +101,9 @@ void Bitmap::set_pixel(std::uint32_t x, std::uint32_t y, Color color) {
     require_alive();
     require_unlocked();
     require_coordinate(x, y);
-    if (stored_color_equals(*storage_, x, y, color)) return;
+    if (stored_color_equals(*storage_, x, y, color)) {
+        return;
+    }
     prepare_write();
     store_color(*storage_, x, y, color);
     publish_mutation({RectI{static_cast<std::int32_t>(x),
@@ -121,7 +125,9 @@ void Bitmap::make_transparent(Color key) {
             }
         }
     }
-    if (!found) return;
+    if (!found) {
+        return;
+    }
 
     prepare_write();
     std::vector<RectI> damage;
@@ -133,7 +139,9 @@ void Bitmap::make_transparent(Color key) {
                 value.green() == key.green() &&
                 value.blue() == key.blue()) {
                 store_color(*storage_, x, y, Color::from_argb(0U, 0U, 0U, 0U));
-                if (!run_start) run_start = x;
+                if (!run_start) {
+                    run_start = x;
+                }
             } else if (run_start) {
                 damage.push_back({static_cast<std::int32_t>(*run_start),
                                   static_cast<std::int32_t>(y),
@@ -271,7 +279,9 @@ BitmapLockView Bitmap::lock(BitmapLockMode mode) {
     require_alive();
     require_enum(mode, 2U, "bitmap lock mode");
     require_unlocked();
-    if (mode != BitmapLockMode::read) prepare_write();
+    if (mode != BitmapLockMode::read) {
+        prepare_write();
+    }
     active_lock_token_ = next_lock_token_++;
     if (active_lock_token_ == 0U) {
         throw std::overflow_error("bitmap lock token space exhausted");
@@ -412,7 +422,9 @@ std::uint64_t Bitmap::commit_edit(std::uint64_t token) {
         damage.assign(1U, active_edit_bounds_);
     }
     finish_edit();
-    if (!damage.empty()) publish_mutation(std::move(damage));
+    if (!damage.empty()) {
+        publish_mutation(std::move(damage));
+    }
     return generation_;
 }
 
@@ -440,7 +452,9 @@ BitmapDamageSnapshot Bitmap::changes_since(std::uint64_t generation) const {
             "bitmap damage generation is newer than the bitmap");
     }
     BitmapDamageSnapshot result{generation, generation_, true, {}};
-    if (generation == generation_) return result;
+    if (generation == generation_) {
+        return result;
+    }
 
     if (damage_history_.empty() ||
         generation < damage_history_.front().generation - 1U) {
@@ -452,7 +466,9 @@ BitmapDamageSnapshot Bitmap::changes_since(std::uint64_t generation) const {
     }
 
     for (const DamageRecord& record : damage_history_) {
-        if (record.generation <= generation) continue;
+        if (record.generation <= generation) {
+            continue;
+        }
         if (result.rectangles.size() + record.rectangles.size() >
             maximum_damage_rectangles) {
             result.rectangles.assign(1U, RectI{0, 0,
@@ -537,7 +553,9 @@ void Bitmap::prepare_write() {
 }
 
 void Bitmap::publish_mutation(std::vector<RectI> damage) {
-    if (damage.empty()) return;
+    if (damage.empty()) {
+        return;
+    }
     if (damage_history_.size() == maximum_damage_history) {
         damage_history_.erase(damage_history_.begin());
     }

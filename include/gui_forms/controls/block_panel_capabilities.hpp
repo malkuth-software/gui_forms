@@ -35,7 +35,9 @@ struct BlockPanelTextAlignCapability {
     static void assign(BlockPanelTextAlignCapability& capability, TextAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_align), incoming);
-        if (!capability.text_align.replace(std::move(incoming))) return;
+        if (!capability.text_align.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_align));
     }
 };
@@ -48,7 +50,9 @@ struct BlockPanelLineStrutCapability {
     static void assign(BlockPanelLineStrutCapability& capability, stxlib::Optional<LineStrut> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.line_strut), incoming);
-        if (!capability.line_strut.replace(std::move(incoming))) return;
+        if (!capability.line_strut.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.line_strut));
     }
 };
@@ -61,7 +65,9 @@ struct BlockPanelFontCapability {
     static void assign(BlockPanelFontCapability& capability, stxlib::Optional<FontSpec> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.font), incoming);
-        if (!capability.font.replace(std::move(incoming))) return;
+        if (!capability.font.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.font));
     }
 };

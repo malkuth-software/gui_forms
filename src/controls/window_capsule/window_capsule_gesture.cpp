@@ -20,7 +20,9 @@ bool finite_point(Point point) noexcept {
 
 // `shown` moved toward `target` by at most `step`.
 double approach(double shown, double target, double step) noexcept {
-    if (shown < target) return std::min(target, shown + step);
+    if (shown < target) {
+        return std::min(target, shown + step);
+    }
     const double result = std::max(target, shown - step);
     return result;
 }
@@ -66,7 +68,9 @@ double WindowCapsuleGesture::intent_target() const noexcept {
 }
 
 void WindowCapsuleGesture::set_arm(WindowCapsuleArm arm, WindowCapsuleOutcome& outcome) noexcept {
-    if (arm == arm_) return;
+    if (arm == arm_) {
+        return;
+    }
     arm_ = arm;
     outcome.redraw = true;
 }
@@ -101,20 +105,34 @@ WindowCapsuleSnap WindowCapsuleGesture::next_snap(Point point, Size extent) cons
     const double held = measures_.snap_edge + measures_.snap_release;
     const double width = extent.width;
     // An empty extent has no snap targets.
-    if (!(width > 0.0) || !std::isfinite(width)) return WindowCapsuleSnap::none;
+    if (!(width > 0.0) || !std::isfinite(width)) {
+        return WindowCapsuleSnap::none;
+    }
     // An armed snap holds through the release distance (hysteresis).
-    if (snap_ == WindowCapsuleSnap::left_half && point.x <= held) return WindowCapsuleSnap::left_half;
-    if (snap_ == WindowCapsuleSnap::right_half && point.x >= width - held) return WindowCapsuleSnap::right_half;
-    if (point.x <= edge) return WindowCapsuleSnap::left_half;
-    if (point.x >= width - edge) return WindowCapsuleSnap::right_half;
+    if (snap_ == WindowCapsuleSnap::left_half && point.x <= held) {
+        return WindowCapsuleSnap::left_half;
+    }
+    if (snap_ == WindowCapsuleSnap::right_half && point.x >= width - held) {
+        return WindowCapsuleSnap::right_half;
+    }
+    if (point.x <= edge) {
+        return WindowCapsuleSnap::left_half;
+    }
+    if (point.x >= width - edge) {
+        return WindowCapsuleSnap::right_half;
+    }
     return WindowCapsuleSnap::none;
 }
 
 WindowCapsuleOutcome WindowCapsuleGesture::press(HostWindowId window, WindowCapsuleSection section, Point point,
                                                    std::uint32_t clicks) noexcept {
     WindowCapsuleOutcome outcome{};
-    if (section == WindowCapsuleSection::none || !window.valid() || !finite_point(point)) return outcome;
-    if (window != window_) reset();
+    if (section == WindowCapsuleSection::none || !window.valid() || !finite_point(point)) {
+        return outcome;
+    }
+    if (window != window_) {
+        reset();
+    }
     window_ = window;
     outcome.window = window;
     outcome.handled = true;
@@ -141,13 +159,17 @@ WindowCapsuleOutcome WindowCapsuleGesture::press(HostWindowId window, WindowCaps
 WindowCapsuleOutcome WindowCapsuleGesture::drag(Point point, Size extent) noexcept {
     WindowCapsuleOutcome outcome{};
     outcome.window = window_;
-    if (!finite_point(point)) return outcome;
+    if (!finite_point(point)) {
+        return outcome;
+    }
     const double dx = point.x - origin_.x;
     const double dy = point.y - origin_.y;
     switch (mode_) {
     case Mode::pressed: {
         outcome.handled = true;
-        if (std::max(std::abs(dx), std::abs(dy)) <= measures_.slop) return outcome;
+        if (std::max(std::abs(dx), std::abs(dy)) <= measures_.slop) {
+            return outcome;
+        }
         if (arm_ == WindowCapsuleArm::close || pressed_ == WindowCapsuleSection::help) {
             mode_ = Mode::abandoned;
             return outcome;
@@ -202,7 +224,9 @@ WindowCapsuleOutcome WindowCapsuleGesture::drag(Point point, Size extent) noexce
 WindowCapsuleOutcome WindowCapsuleGesture::release(WindowCapsuleSection section) noexcept {
     WindowCapsuleOutcome outcome{};
     outcome.window = window_;
-    if (mode_ == Mode::idle) return outcome;
+    if (mode_ == Mode::idle) {
+        return outcome;
+    }
     outcome.handled = true;
     outcome.redraw = true;
     const Mode ended = mode_;
@@ -213,7 +237,9 @@ WindowCapsuleOutcome WindowCapsuleGesture::release(WindowCapsuleSection section)
     case Mode::pressed: {
         // A click: released on the pressed section, or anywhere on the X.
         const bool on_x = arm_ == WindowCapsuleArm::close && section != WindowCapsuleSection::none;
-        if (section == pressed || on_x) click(section, outcome);
+        if (section == pressed || on_x) {
+            click(section, outcome);
+        }
         break;
     }
     case Mode::minimizing:
@@ -241,10 +267,14 @@ WindowCapsuleOutcome WindowCapsuleGesture::release(WindowCapsuleSection section)
 WindowCapsuleOutcome WindowCapsuleGesture::cancel() noexcept {
     WindowCapsuleOutcome outcome{};
     outcome.window = window_;
-    if (mode_ == Mode::idle) return outcome;
+    if (mode_ == Mode::idle) {
+        return outcome;
+    }
     outcome.handled = true;
     outcome.redraw = true;
-    if (mode_ == Mode::moving) outcome.command = WindowCapsuleCommand::cancel_move;
+    if (mode_ == Mode::moving) {
+        outcome.command = WindowCapsuleCommand::cancel_move;
+    }
     mode_ = Mode::idle;
     pressed_ = WindowCapsuleSection::none;
     snap_ = WindowCapsuleSnap::none;
@@ -255,10 +285,14 @@ WindowCapsuleOutcome WindowCapsuleGesture::cancel() noexcept {
 WindowCapsuleOutcome WindowCapsuleGesture::hover(HostWindowId window, WindowCapsuleSection section) noexcept {
     WindowCapsuleOutcome outcome{};
     // A press keeps its capsule until the release.
-    if (mode_ != Mode::idle) return outcome;
+    if (mode_ != Mode::idle) {
+        return outcome;
+    }
     if (section != WindowCapsuleSection::none && window.valid() && window != window_) {
         const bool kept = keyboard_ || arm_ != WindowCapsuleArm::idle;
-        if (kept || window_.valid()) outcome.redraw = true;
+        if (kept || window_.valid()) {
+            outcome.redraw = true;
+        }
         reset();
         window_ = window;
     }
@@ -268,14 +302,20 @@ WindowCapsuleOutcome WindowCapsuleGesture::hover(HostWindowId window, WindowCaps
         outcome.redraw = true;
     }
     // Leaving the capsule disarms it, unless the keyboard holds it.
-    if (section == WindowCapsuleSection::none && !keyboard_) set_arm(WindowCapsuleArm::idle, outcome);
+    if (section == WindowCapsuleSection::none && !keyboard_) {
+        set_arm(WindowCapsuleArm::idle, outcome);
+    }
     return outcome;
 }
 
 WindowCapsuleOutcome WindowCapsuleGesture::focus(HostWindowId window) noexcept {
     WindowCapsuleOutcome outcome{};
-    if (!window.valid()) return outcome;
-    if (window != window_) reset();
+    if (!window.valid()) {
+        return outcome;
+    }
+    if (window != window_) {
+        reset();
+    }
     window_ = window;
     keyboard_ = true;
     focused_ = WindowCapsuleSection::left;
@@ -288,7 +328,9 @@ WindowCapsuleOutcome WindowCapsuleGesture::focus(HostWindowId window) noexcept {
 WindowCapsuleOutcome WindowCapsuleGesture::key(std::uint32_t physical_key, Modifier modifiers) noexcept {
     WindowCapsuleOutcome outcome{};
     outcome.window = window_;
-    if (!keyboard_ || mode_ != Mode::idle) return outcome;
+    if (!keyboard_ || mode_ != Mode::idle) {
+        return outcome;
+    }
     outcome.handled = true;
     const bool plain = modifiers == Modifier::none;
     const bool shift = modifiers == Modifier::shift;
@@ -308,10 +350,15 @@ WindowCapsuleOutcome WindowCapsuleGesture::key(std::uint32_t physical_key, Modif
     if (plain && (physical_key == PhysicalKey::left || physical_key == PhysicalKey::right)) {
         const bool forward = physical_key == PhysicalKey::right;
         WindowCapsuleSection next = focused_;
-        if (focused_ == WindowCapsuleSection::left) next = forward ? WindowCapsuleSection::help : focused_;
-        if (focused_ == WindowCapsuleSection::help)
+        if (focused_ == WindowCapsuleSection::left) {
+            next = forward ? WindowCapsuleSection::help : focused_;
+        }
+        if (focused_ == WindowCapsuleSection::help) {
             next = forward ? WindowCapsuleSection::right : WindowCapsuleSection::left;
-        if (focused_ == WindowCapsuleSection::right) next = forward ? focused_ : WindowCapsuleSection::help;
+        }
+        if (focused_ == WindowCapsuleSection::right) {
+            next = forward ? focused_ : WindowCapsuleSection::help;
+        }
         outcome.redraw = next != focused_;
         focused_ = next;
         return outcome;
@@ -330,26 +377,42 @@ WindowCapsuleOutcome WindowCapsuleGesture::key(std::uint32_t physical_key, Modif
                   physical_key == PhysicalKey::down)) {
         outcome.command = WindowCapsuleCommand::tile;
         outcome.snap = WindowCapsuleSnap::none;
-        if (physical_key == PhysicalKey::left) outcome.snap = WindowCapsuleSnap::left_half;
-        if (physical_key == PhysicalKey::right) outcome.snap = WindowCapsuleSnap::right_half;
+        if (physical_key == PhysicalKey::left) {
+            outcome.snap = WindowCapsuleSnap::left_half;
+        }
+        if (physical_key == PhysicalKey::right) {
+            outcome.snap = WindowCapsuleSnap::right_half;
+        }
         set_arm(WindowCapsuleArm::idle, outcome);
         return outcome;
     }
     if (control && arrow) {
         const double step = measures_.nudge;
         outcome.command = WindowCapsuleCommand::nudge;
-        if (physical_key == PhysicalKey::left) outcome.offset = Point{-step, 0.0};
-        if (physical_key == PhysicalKey::right) outcome.offset = Point{step, 0.0};
-        if (physical_key == PhysicalKey::up) outcome.offset = Point{0.0, -step};
-        if (physical_key == PhysicalKey::down) outcome.offset = Point{0.0, step};
+        if (physical_key == PhysicalKey::left) {
+            outcome.offset = Point{-step, 0.0};
+        }
+        if (physical_key == PhysicalKey::right) {
+            outcome.offset = Point{step, 0.0};
+        }
+        if (physical_key == PhysicalKey::up) {
+            outcome.offset = Point{0.0, -step};
+        }
+        if (physical_key == PhysicalKey::down) {
+            outcome.offset = Point{0.0, step};
+        }
         return outcome;
     }
     if (plain && (physical_key == PhysicalKey::enter || physical_key == PhysicalKey::space)) {
         click(focused_, outcome);
         // Arming one half moves the focus to the other, so Enter three
         // times closes, as three clicks do.
-        if (arm_ == WindowCapsuleArm::left) focused_ = WindowCapsuleSection::right;
-        if (arm_ == WindowCapsuleArm::right) focused_ = WindowCapsuleSection::left;
+        if (arm_ == WindowCapsuleArm::left) {
+            focused_ = WindowCapsuleSection::right;
+        }
+        if (arm_ == WindowCapsuleArm::right) {
+            focused_ = WindowCapsuleSection::left;
+        }
         outcome.redraw = true;
         return outcome;
     }
@@ -368,7 +431,9 @@ WindowCapsuleOutcome WindowCapsuleGesture::key(std::uint32_t physical_key, Modif
 }
 
 bool WindowCapsuleGesture::forget(HostWindowId window) noexcept {
-    if (!window.valid() || window != window_) return false;
+    if (!window.valid() || window != window_) {
+        return false;
+    }
     reset();
     return true;
 }
@@ -407,7 +472,9 @@ bool WindowCapsuleGesture::title_shown() const noexcept {
 
 WindowCapsuleLook window_capsule_look(const WindowCapsuleGesture& gesture, HostWindowId window) noexcept {
     WindowCapsuleLook look{};
-    if (!window.valid() || gesture.window() != window) return look;
+    if (!window.valid() || gesture.window() != window) {
+        return look;
+    }
     look.arm = gesture.arm();
     look.intent = gesture.intent();
     look.minimize_offset = gesture.minimize_offset();

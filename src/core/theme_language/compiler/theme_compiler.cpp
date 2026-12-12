@@ -112,10 +112,14 @@ constexpr std::string_view material_primitive_name = "material";
 // Whether `name` is `family` or starts with `family` and a '-'.
 [[nodiscard]] bool in_family(std::span<const std::string_view> families, std::string_view name) noexcept {
     for (const std::string_view family : families) {
-        if (name == family) return true;
+        if (name == family) {
+            return true;
+        }
         const bool prefixed =
             name.size() > family.size() && text_slice(name, 0U, family.size()) == family && name[family.size()] == '-';
-        if (prefixed) return true;
+        if (prefixed) {
+            return true;
+        }
     }
     return false;
 }
@@ -123,11 +127,17 @@ constexpr std::string_view material_primitive_name = "material";
 // Whether `component` is a CSS filter function, or a url() reference, that
 // a backdrop chain does not take (backdrop_filter_functions_not_admitted).
 [[nodiscard]] bool css_filter_function_not_backdrop(const ValueComponent& component) {
-    if (component.kind == ValueComponentKind::resource) return true;
-    if (component.kind != ValueComponentKind::function) return false;
+    if (component.kind == ValueComponentKind::resource) {
+        return true;
+    }
+    if (component.kind != ValueComponentKind::function) {
+        return false;
+    }
     std::string folded(component.text);
     for (char& character : folded) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
     }
     const bool found = listed(backdrop_filter_functions_not_admitted, folded);
     return found;
@@ -169,24 +179,54 @@ enum class PropertyClass : std::uint8_t {
 
 // `name` is the property in lower case.
 [[nodiscard]] PropertyClass classify(std::string_view name) noexcept {
-    if (text_slice(name, 0U, 2U) == "--") return PropertyClass::custom;
-    if (name == primitive_property) return PropertyClass::primitive;
-    if (name == "opacity") return PropertyClass::opacity;
-    if (name == "scale") return PropertyClass::scale;
-    if (name == "translate") return PropertyClass::translate;
-    if (name == "mix-blend-mode") return PropertyClass::blend;
-    if (name == "isolation") return PropertyClass::isolation;
-    if (name == font_property) return PropertyClass::font;
-    if (name == effect_property) return PropertyClass::effect;
-    if (name == "effect-primary" || name == "effect-secondary") return PropertyClass::effect_colour;
-    if (name == "backdrop" || name == "backdrop-filter") return PropertyClass::backdrop;
+    if (text_slice(name, 0U, 2U) == "--") {
+        return PropertyClass::custom;
+    }
+    if (name == primitive_property) {
+        return PropertyClass::primitive;
+    }
+    if (name == "opacity") {
+        return PropertyClass::opacity;
+    }
+    if (name == "scale") {
+        return PropertyClass::scale;
+    }
+    if (name == "translate") {
+        return PropertyClass::translate;
+    }
+    if (name == "mix-blend-mode") {
+        return PropertyClass::blend;
+    }
+    if (name == "isolation") {
+        return PropertyClass::isolation;
+    }
+    if (name == font_property) {
+        return PropertyClass::font;
+    }
+    if (name == effect_property) {
+        return PropertyClass::effect;
+    }
+    if (name == "effect-primary" || name == "effect-secondary") {
+        return PropertyClass::effect_colour;
+    }
+    if (name == "backdrop" || name == "backdrop-filter") {
+        return PropertyClass::backdrop;
+    }
     if (name == "band-width" || name == "band-color" || name == "band-lit-color" || name == "band-effect") {
         return PropertyClass::band;
     }
-    if (material_property(name)) return PropertyClass::material;
-    if (transition_property(name)) return PropertyClass::transition;
-    if (animation_property(name)) return PropertyClass::animation;
-    if (listed(later_properties, name) || in_family(later_families, name)) return PropertyClass::later;
+    if (material_property(name)) {
+        return PropertyClass::material;
+    }
+    if (transition_property(name)) {
+        return PropertyClass::transition;
+    }
+    if (animation_property(name)) {
+        return PropertyClass::animation;
+    }
+    if (listed(later_properties, name) || in_family(later_families, name)) {
+        return PropertyClass::later;
+    }
     if (listed(not_admitted_properties, name) || in_family(not_admitted_families, name)) {
         return PropertyClass::not_admitted;
     }
@@ -209,7 +249,9 @@ enum class WideKeyword : std::uint8_t { none, initial, inherit, outside };
 void fold_ascii(std::string_view text, std::string& output) {
     output.assign(text);
     for (char& character : output) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
     }
 }
 
@@ -228,7 +270,9 @@ void fold_ascii(std::string_view text, std::string& output) {
 
 [[nodiscard]] bool paints_role(const PrimitiveDescriptor& descriptor, PartRole role) noexcept {
     for (const PartRole painted : descriptor.roles) {
-        if (painted == role) return true;
+        if (painted == role) {
+            return true;
+        }
     }
     return false;
 }
@@ -244,8 +288,12 @@ void fold_ascii(std::string_view text, std::string& output) {
 [[nodiscard]] std::size_t material_bytes(const MaterialDeclaration& declaration) noexcept {
     std::size_t records = 1U + declaration.fills.size() + declaration.gradients.size();
     std::size_t stops = 0U;
-    for (const MaterialFillLayer& layer : declaration.fills) stops += layer.stops.size();
-    for (const AuthoredGradient& gradient : declaration.gradients) stops += gradient.stops.size();
+    for (const MaterialFillLayer& layer : declaration.fills) {
+        stops += layer.stops.size();
+    }
+    for (const AuthoredGradient& gradient : declaration.gradients) {
+        stops += gradient.stops.size();
+    }
     records += declaration.blend_modes.size();
     const std::size_t bytes = records * lowered_record_bytes + stops * sizeof(AuthoredGradientStop);
     return bytes;
@@ -254,7 +302,9 @@ void fold_ascii(std::string_view text, std::string& output) {
 [[nodiscard]] std::size_t transition_bytes(const PropertyTransition& transition) noexcept {
     std::size_t bytes =
         lowered_record_bytes + transition.property.size() + transition.states.size() * lowered_record_bytes;
-    for (const PresentationState& state : transition.states) bytes += state.stops.size() * sizeof(MotionStop);
+    for (const PresentationState& state : transition.states) {
+        bytes += state.stops.size() * sizeof(MotionStop);
+    }
     return bytes;
 }
 
@@ -269,7 +319,9 @@ void fold_ascii(std::string_view text, std::string& output) {
 // one.
 [[nodiscard]] std::optional<double> own_number(const ThemeRule& rule, std::string_view parameter) noexcept {
     for (const RuleDeclaration& declaration : rule.declarations) {
-        if (declaration.property == parameter && declaration.kind == RuleValueKind::number) return declaration.number;
+        if (declaration.property == parameter && declaration.kind == RuleValueKind::number) {
+            return declaration.number;
+        }
     }
     return std::nullopt;
 }
@@ -321,7 +373,9 @@ struct EmittedRule final {
 // false where they name opposite values.
 [[nodiscard]] bool join_flag(const stxlib::Optional<bool>& left, const stxlib::Optional<bool>& right,
                              stxlib::Optional<bool>& joined) noexcept {
-    if (left.present() && right.present() && left != right) return false;
+    if (left.present() && right.present() && left != right) {
+        return false;
+    }
     joined = left.present() ? left : right;
     return true;
 }
@@ -331,9 +385,15 @@ struct EmittedRule final {
 [[nodiscard]] bool join_media(const MediaCondition& left, const MediaCondition& right,
                               MediaCondition& joined) noexcept {
     MediaCondition both{};
-    if (!join_flag(left.dark_scheme, right.dark_scheme, both.dark_scheme)) return false;
-    if (!join_flag(left.forced_colours, right.forced_colours, both.forced_colours)) return false;
-    if (!join_flag(left.reduced_motion, right.reduced_motion, both.reduced_motion)) return false;
+    if (!join_flag(left.dark_scheme, right.dark_scheme, both.dark_scheme)) {
+        return false;
+    }
+    if (!join_flag(left.forced_colours, right.forced_colours, both.forced_colours)) {
+        return false;
+    }
+    if (!join_flag(left.reduced_motion, right.reduced_motion, both.reduced_motion)) {
+        return false;
+    }
     both.minimum_resolution = left.minimum_resolution.present() ? left.minimum_resolution : right.minimum_resolution;
     if (left.minimum_resolution.present() && right.minimum_resolution.present()) {
         both.minimum_resolution.set(std::max(*left.minimum_resolution.value(), *right.minimum_resolution.value()));
@@ -344,7 +404,9 @@ struct EmittedRule final {
     }
     const double* const minimum = both.minimum_resolution.value();
     const double* const maximum = both.maximum_resolution.value();
-    if (minimum != nullptr && maximum != nullptr && *minimum > *maximum) return false;
+    if (minimum != nullptr && maximum != nullptr && *minimum > *maximum) {
+        return false;
+    }
     joined = both;
     return true;
 }
@@ -352,7 +414,9 @@ struct EmittedRule final {
 // The token of the value's first em length, if it has one (P8c).
 [[nodiscard]] std::optional<std::uint32_t> first_em_length(const ThemeValue& value) noexcept {
     for (const ValueComponent& component : value.components) {
-        if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::em) return component.token;
+        if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::em) {
+            return component.token;
+        }
     }
     return std::nullopt;
 }
@@ -360,8 +424,12 @@ struct EmittedRule final {
 // Whether the value names CSS's currentcolor (P8c).
 [[nodiscard]] bool names_current_colour(const ThemeValue& value) noexcept {
     for (const ValueComponent& component : value.components) {
-        if (component.kind != ValueComponentKind::keyword) continue;
-        if (equals_ascii_folded(component.text, "currentcolor")) return true;
+        if (component.kind != ValueComponentKind::keyword) {
+            continue;
+        }
+        if (equals_ascii_folded(component.text, "currentcolor")) {
+            return true;
+        }
     }
     return false;
 }
@@ -369,7 +437,9 @@ struct EmittedRule final {
 // A colour a declaration's value writes: a colour component, or a named
 // colour's keyword.
 [[nodiscard]] bool writes_colour(const ValueComponent& component) noexcept {
-    if (component.kind == ValueComponentKind::colour) return true;
+    if (component.kind == ValueComponentKind::colour) {
+        return true;
+    }
     return component.kind == ValueComponentKind::keyword && named_colour(component.text).has_value();
 }
 
@@ -379,14 +449,18 @@ struct EmittedRule final {
 [[nodiscard]] ColourOrigin value_colour_origin(const ThemeValue& value, std::uint32_t& literal) noexcept {
     ColourOrigin origin{};
     for (const ValueComponent& component : value.components) {
-        if (!writes_colour(component)) continue;
+        if (!writes_colour(component)) {
+            continue;
+        }
         if (component.origin.source != ColourSource::role) {
             ColourOrigin written{};
             written.source = ColourSource::literal;
             literal = component.token;
             return written;
         }
-        if (origin.source == ColourSource::none) origin = component.origin;
+        if (origin.source == ColourSource::none) {
+            origin = component.origin;
+        }
     }
     return origin;
 }
@@ -835,12 +909,16 @@ bool CompilePass::tokenize_and_parse(const ThemeSheetParse* const prefix) {
         const TokenizeOutcome tokenized =
             tokenize_theme_sheet(input_.source, tokens_, lines_, diagnostics_, NameEscapes::in_names);
         work_.tokens = tokens_.tokens.size();
-        if (tokenized != TokenizeOutcome::tokens_cover_sheet) return false;
+        if (tokenized != TokenizeOutcome::tokens_cover_sheet) {
+            return false;
+        }
         // A NUL or ill-formed UTF-8 inside a comment leaves every token
         // valid, so the parse completes, but the tokenizer's report of it
         // is an error all the same (B2), and an error refuses the theme
         // (found by theme_compile_fuzz).
-        if (diagnostics_.error_count() != errors_before) return false;
+        if (diagnostics_.error_count() != errors_before) {
+            return false;
+        }
         const ParseOutcome parsed = parse_theme_sheet(input_.source, tokens_, lines_, tree_, diagnostics_, input_.form);
         work_.nodes = tree_.nodes.size();
         const bool complete = parsed == ParseOutcome::tree_complete;
@@ -869,7 +947,9 @@ bool CompilePass::tokenize_and_parse(const ThemeSheetParse* const prefix) {
         token.offset.value += shift;
         const bool numeric = token.kind == TokenKind::number || token.kind == TokenKind::percentage ||
                              token.kind == TokenKind::dimension;
-        if (numeric) token.number += number_base;
+        if (numeric) {
+            token.number += number_base;
+        }
         tokens_.tokens.push_back(token);
     }
     tokens_.numbers.insert(tokens_.numbers.end(), own_tokens.numbers.begin(), own_tokens.numbers.end());
@@ -902,43 +982,63 @@ bool CompilePass::tokenize_and_parse(const ThemeSheetParse* const prefix) {
 
 CompileOutcome CompilePass::run() {
     work_ = ThemeCompileWork{};
-    if (!tokenize_and_parse(input_.prefix_parse)) return CompileOutcome::refused;
-    if (!escapes_in_selectors_only()) return CompileOutcome::refused;
+    if (!tokenize_and_parse(input_.prefix_parse)) {
+        return CompileOutcome::refused;
+    }
+    if (!escapes_in_selectors_only()) {
+        return CompileOutcome::refused;
+    }
     newer_engine_ = current_engine_version < input_.requires_engine;
     substitution_.clear_theme_read();
     segment_node_ = 0U;
     positions_ = false;
     if (input_.form == ThemeSheetForm::sheet) {
         for (const Token& token : tokens_.tokens) {
-            if (token.kind != TokenKind::ident || token.length.value < 2U) continue;
+            if (token.kind != TokenKind::ident || token.length.value < 2U) {
+                continue;
+            }
             const std::string_view name = input_.source.text.substr(token.offset.value, 2U);
-            if (name == "--") positions_ = true;
+            if (name == "--") {
+                positions_ = true;
+            }
         }
     }
     if (input_.inline_definitions_from) {
         const std::vector<SyntaxNode>& all = tree_.nodes;
         for (std::uint32_t index = 1U; index < all.size() && segment_node_ == 0U; ++index) {
-            if (all[index].kind != SyntaxNodeKind::style_rule) continue;
+            if (all[index].kind != SyntaxNodeKind::style_rule) {
+                continue;
+            }
             const ByteOffset at = tokens_.tokens[all[index].tokens.first.value].offset;
-            if (at.value >= *input_.inline_definitions_from) segment_node_ = index;
+            if (at.value >= *input_.inline_definitions_from) {
+                segment_node_ = index;
+            }
         }
     }
     base_node_ = static_cast<std::uint32_t>(tree_.nodes.size());
     if (input_.base_origin_end) {
         const std::vector<SyntaxNode>& all = tree_.nodes;
         for (std::uint32_t index = 1U; index < all.size() && base_node_ == all.size(); ++index) {
-            if (all[index].kind != SyntaxNodeKind::style_rule) continue;
+            if (all[index].kind != SyntaxNodeKind::style_rule) {
+                continue;
+            }
             const ByteOffset at = tokens_.tokens[all[index].tokens.first.value].offset;
-            if (at.value >= *input_.base_origin_end) base_node_ = index;
+            if (at.value >= *input_.base_origin_end) {
+                base_node_ = index;
+            }
         }
     }
     colour_authority_node_ = static_cast<std::uint32_t>(tree_.nodes.size());
     if (input_.colour_authority_end) {
         const std::vector<SyntaxNode>& all = tree_.nodes;
         for (std::uint32_t index = 1U; index < all.size() && colour_authority_node_ == all.size(); ++index) {
-            if (all[index].kind != SyntaxNodeKind::style_rule) continue;
+            if (all[index].kind != SyntaxNodeKind::style_rule) {
+                continue;
+            }
             const ByteOffset at = tokens_.tokens[all[index].tokens.first.value].offset;
-            if (at.value >= *input_.colour_authority_end) colour_authority_node_ = index;
+            if (at.value >= *input_.colour_authority_end) {
+                colour_authority_node_ = index;
+            }
         }
     }
     motion_.keyframes.clear();
@@ -955,15 +1055,21 @@ CompileOutcome CompilePass::run() {
     motion_.origins.clear();
     // How the custom properties vary, which the palette's values read;
     // then the palette: a rule reads it wherever its `:root` block is.
-    if (!collect_variations()) return CompileOutcome::refused;
+    if (!collect_variations()) {
+        return CompileOutcome::refused;
+    }
     // The palette is the theme's whole: a name an inline style defines
     // reads there as the theme alone defines it (P12b).
     for (std::uint32_t name_index = 0U; name_index < variations_.names.size(); ++name_index) {
         const NameVariation& name = variations_.names[name_index];
-        if (!name.inline_defined || name.global_declaration == 0U) continue;
+        if (!name.inline_defined || name.global_declaration == 0U) {
+            continue;
+        }
         const std::span<const CustomPropertyDefinition> named = custom_properties_.definitions_named(name_index);
         for (std::uint32_t ordinal = 0U; ordinal < named.size(); ++ordinal) {
-            if (named[ordinal].declaration.value == name.global_declaration) variations_.choices[name_index] = ordinal;
+            if (named[ordinal].declaration.value == name.global_declaration) {
+                variations_.choices[name_index] = ordinal;
+            }
         }
     }
     const bool palette = collect_palette();
@@ -978,7 +1084,9 @@ CompileOutcome CompilePass::run() {
         if (nodes[index].kind == SyntaxNodeKind::relations_rule && !collect_relations(index)) {
             return CompileOutcome::refused;
         }
-        if (nodes[index].kind == SyntaxNodeKind::seed_rule && !collect_seed(index)) return CompileOutcome::refused;
+        if (nodes[index].kind == SyntaxNodeKind::seed_rule && !collect_seed(index)) {
+            return CompileOutcome::refused;
+        }
         if (nodes[index].kind == SyntaxNodeKind::structure_rule && !collect_structure(index)) {
             return CompileOutcome::refused;
         }
@@ -990,33 +1098,43 @@ CompileOutcome CompilePass::run() {
     // filter declared after its rule.
     filters_.clear();
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
-        if (nodes[index].kind != SyntaxNodeKind::filter_rule) continue;
+        if (nodes[index].kind != SyntaxNodeKind::filter_rule) {
+            continue;
+        }
         if (filters_.size() == maximum_theme_filters) {
             report(DiagnosticCode::value_out_of_range, nodes[index].tokens.first.value,
                    "more than " + std::to_string(maximum_theme_filters) + " @filter rules");
             return CompileOutcome::refused;
         }
-        if (!collect_filter(index)) return CompileOutcome::refused;
+        if (!collect_filter(index)) {
+            return CompileOutcome::refused;
+        }
     }
     // The keyframes first: an animation may name keyframes defined after
     // its rule, as in CSS.
     std::size_t keyframes_rules = 0U;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
-        if (nodes[index].kind != SyntaxNodeKind::keyframes_rule) continue;
+        if (nodes[index].kind != SyntaxNodeKind::keyframes_rule) {
+            continue;
+        }
         keyframes_rules = keyframes_rules + 1U;
         if (keyframes_rules > maximum_keyframes_rules) {
             report(DiagnosticCode::too_many_keyframes, nodes[index].tokens.first.value,
                    std::to_string(maximum_keyframes_rules));
             return CompileOutcome::refused;
         }
-        if (!collect_keyframes(index)) return CompileOutcome::refused;
+        if (!collect_keyframes(index)) {
+            return CompileOutcome::refused;
+        }
     }
     std::size_t index = 1U;
     while (index < nodes.size()) {
         const SyntaxNode& node = nodes[index];
         const std::size_t next = node.subtree_end.value;
         if (node.kind == SyntaxNodeKind::media_rule) {
-            if (!lower_media(index)) return CompileOutcome::refused;
+            if (!lower_media(index)) {
+                return CompileOutcome::refused;
+            }
             index = next;
             continue;
         }
@@ -1030,7 +1148,9 @@ CompileOutcome CompilePass::run() {
                    clipped_theme_detail(quoted.substr(1U, quoted.size() - 2U)));
             return CompileOutcome::refused;
         }
-        if (node.kind == SyntaxNodeKind::style_rule && !lower_rule(index)) return CompileOutcome::refused;
+        if (node.kind == SyntaxNodeKind::style_rule && !lower_rule(index)) {
+            return CompileOutcome::refused;
+        }
         // An unknown at-rule was reported by the parser and is skipped.
         index = next;
     }
@@ -1068,10 +1188,14 @@ bool CompilePass::lower_media(std::size_t media_index) {
                    clipped_theme_detail(token_text(query.unknown_token)));
             continue;
         }
-        if (query.never) continue;
+        if (query.never) {
+            continue;
+        }
         media_ = query.condition;
         // The block's warnings are reported once, for its first query.
-        if (lowered) diagnostics_.mute_warnings(true);
+        if (lowered) {
+            diagnostics_.mute_warnings(true);
+        }
         lowered = true;
         const bool block = lower_media_rules(media_index);
         diagnostics_.mute_warnings(muted);
@@ -1081,7 +1205,9 @@ bool CompilePass::lower_media(std::size_t media_index) {
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
     const LoweringBudget budget = budget_;
-    if (!lower_media_rules(media_index)) return false;
+    if (!lower_media_rules(media_index)) {
+        return false;
+    }
     sheet_.rules.resize(rules);
     motion_.origins.resize(origins);
     budget_ = budget;
@@ -1091,8 +1217,12 @@ bool CompilePass::lower_media(std::size_t media_index) {
 bool CompilePass::lower_media_rules(std::size_t media_index) {
     const std::size_t end = tree_.nodes[media_index].subtree_end.value;
     for (std::size_t child = media_index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
-        if (tree_.nodes[child].kind != SyntaxNodeKind::style_rule) continue;
-        if (!lower_rule(child)) return false;
+        if (tree_.nodes[child].kind != SyntaxNodeKind::style_rule) {
+            continue;
+        }
+        if (!lower_rule(child)) {
+            return false;
+        }
     }
     media_ = MediaCondition{};
     return true;
@@ -1115,8 +1245,12 @@ struct PaletteDefinition final {
 
 struct PaletteDefinitionLess final {
     bool operator()(const PaletteDefinition& left, const PaletteDefinition& right) const noexcept {
-        if (left.important != right.important) return !left.important;
-        if (left.rule != right.rule) return left.rule < right.rule;
+        if (left.important != right.important) {
+            return !left.important;
+        }
+        if (left.rule != right.rule) {
+            return left.rule < right.rule;
+        }
         return left.declaration < right.declaration;
     }
 };
@@ -1142,18 +1276,28 @@ bool CompilePass::collect_variations() {
     std::uint32_t rule_end = 0U;
     for (std::uint32_t index = 0U; index < nodes.size(); ++index) {
         const SyntaxNode& node = nodes[index];
-        if (node.kind == SyntaxNodeKind::style_rule) rule_end = node.subtree_end.value;
-        if (node.kind == SyntaxNodeKind::keyframe_block) rule_end = 0U;
-        if (node.kind != SyntaxNodeKind::declaration || index >= rule_end) continue;
+        if (node.kind == SyntaxNodeKind::style_rule) {
+            rule_end = node.subtree_end.value;
+        }
+        if (node.kind == SyntaxNodeKind::keyframe_block) {
+            rule_end = 0U;
+        }
+        if (node.kind != SyntaxNodeKind::declaration || index >= rule_end) {
+            continue;
+        }
         fold_ascii(token_text(node.tokens.first.value), folded_);
-        if (classify(folded_) == PropertyClass::custom) continue;
+        if (classify(folded_) == PropertyClass::custom) {
+            continue;
+        }
         append_variable_names(input_.source, tokens_.tokens, node.content, custom_properties_, variations.pending);
     }
     while (!variations.pending.empty()) {
         const std::uint32_t name_index = variations.pending.back();
         variations.pending.pop_back();
         NameVariation& name = variations.names[name_index];
-        if (name.read) continue;
+        if (name.read) {
+            continue;
+        }
         name.read = true;
         variations.pending.insert(variations.pending.end(), name.reads.begin(), name.reads.end());
     }
@@ -1163,7 +1307,9 @@ bool CompilePass::collect_variations() {
     while (first < definitions.size()) {
         const std::uint32_t name_index = definitions[first].name_index;
         std::size_t last = first + 1U;
-        while (last < definitions.size() && definitions[last].name_index == name_index) ++last;
+        while (last < definitions.size() && definitions[last].name_index == name_index) {
+            ++last;
+        }
         const std::span<const CustomPropertyDefinition> group = definitions.subspan(first, last - first);
         first = last;
         NameVariation& name = variations.names[name_index];
@@ -1182,7 +1328,9 @@ bool CompilePass::collect_variations() {
             theme_definitions = theme_definitions + 1U;
             name.global_declaration = definition.declaration.value;
         }
-        if (theme_definitions != 1U || !name.inline_defined) name.global_declaration = 0U;
+        if (theme_definitions != 1U || !name.inline_defined) {
+            name.global_declaration = 0U;
+        }
         if (group.size() == 1U && !name.inline_defined) {
             // Defined in one place: substituted wherever it is read.
             name.fixed = 0U;
@@ -1205,8 +1353,12 @@ bool CompilePass::collect_variations() {
             continue;
         }
         name.kind = Variation::scoped;
-        if (!scoped_candidates(group, name)) return false;
-        if (!name.read) continue;
+        if (!scoped_candidates(group, name)) {
+            return false;
+        }
+        if (!name.read) {
+            continue;
+        }
         scoped_read = scoped_read + 1U;
         if (scoped_read > maximum_scoped_custom_properties) {
             const std::uint32_t token = nodes[group[0].declaration.value].tokens.first.value;
@@ -1214,7 +1366,9 @@ bool CompilePass::collect_variations() {
             return false;
         }
         for (const CustomPropertyDefinition& definition : group) {
-            if (!palette_scope(definition)) continue;
+            if (!palette_scope(definition)) {
+                continue;
+            }
             palette_definitions.push_back(PaletteDefinition{.important = definition.important,
                                                             .rule = definition.rule.value,
                                                             .media = definition.media.value,
@@ -1251,17 +1405,25 @@ bool CompilePass::collect_variations() {
         source_position_ = head.rule;
         if (head.media == 0U) {
             media_ = MediaCondition{};
-            if (!emit_definitions(root, important, at)) return false;
+            if (!emit_definitions(root, important, at)) {
+                return false;
+            }
             continue;
         }
         MediaQueryProblem problem{};
         const MediaQueryOutcome read =
             read_media_queries(input_.source.text, tokens_, nodes[head.media].content, media_queries_, problem);
-        if (read == MediaQueryOutcome::refused) continue;
+        if (read == MediaQueryOutcome::refused) {
+            continue;
+        }
         for (const MediaQuery& query : media_queries_) {
-            if (query.unknown_feature || query.never) continue;
+            if (query.unknown_feature || query.never) {
+                continue;
+            }
             media_ = query.condition;
-            if (!emit_definitions(root, important, at)) return false;
+            if (!emit_definitions(root, important, at)) {
+                return false;
+            }
         }
     }
     media_ = MediaCondition{};
@@ -1273,7 +1435,9 @@ bool CompilePass::collect_variations() {
 }
 
 bool CompilePass::palette_scope(const CustomPropertyDefinition& definition) const noexcept {
-    if (selects_root(definition.rule.value)) return true;
+    if (selects_root(definition.rule.value)) {
+        return true;
+    }
     const NameVariation& name = variations_.names[definition.name_index];
     return name.global_declaration != 0U && name.global_declaration == definition.declaration.value;
 }
@@ -1287,7 +1451,9 @@ bool CompilePass::in_base_origin(std::size_t node_index) const noexcept {
 }
 
 bool CompilePass::in_colour_authority(std::size_t node_index) const noexcept {
-    if (input_.colour_authority || in_base_origin(node_index)) return true;
+    if (input_.colour_authority || in_base_origin(node_index)) {
+        return true;
+    }
     const bool before_end = input_.colour_authority_end.has_value() && node_index < colour_authority_node_;
     return before_end;
 }
@@ -1296,8 +1462,12 @@ std::uint32_t CompilePass::definition_number(std::uint32_t declaration) const no
     // An inline style numbers its own definitions by their nodes; written
     // after a theme, its first rule's node stands for its own first rule's
     // (node 1), its nodes keeping their order and nesting.
-    if (input_.form == ThemeSheetForm::inline_style) return inline_definition_base | declaration;
-    if (in_inline_segment(declaration)) return inline_definition_base | (declaration - segment_node_ + 1U);
+    if (input_.form == ThemeSheetForm::inline_style) {
+        return inline_definition_base | declaration;
+    }
+    if (in_inline_segment(declaration)) {
+        return inline_definition_base | (declaration - segment_node_ + 1U);
+    }
     return declaration;
 }
 
@@ -1310,17 +1480,25 @@ void CompilePass::palette_variants(std::span<const CustomPropertyDefinition> gro
     for (std::size_t pass = 0U; pass < 2U; ++pass) {
         for (std::size_t ordinal = 0U; ordinal < group.size(); ++ordinal) {
             const CustomPropertyDefinition& definition = group[ordinal];
-            if (definition.important != (pass == 1U) || !palette_scope(definition)) continue;
+            if (definition.important != (pass == 1U) || !palette_scope(definition)) {
+                continue;
+            }
             if (definition.media.value == 0U) {
                 variants.clear();
                 variants.push_back(MediaVariant{.ordinal = static_cast<std::uint32_t>(ordinal), .media = {}});
                 continue;
             }
             // The rules' pass reports a refused prelude's problems.
-            if (!read_block_queries(definition.media.value)) continue;
+            if (!read_block_queries(definition.media.value)) {
+                continue;
+            }
             for (const MediaQuery& query : media_queries_) {
-                if (query.unknown_feature || query.never) continue;
-                if (media_condition_unconditional(query.condition)) variants.clear();
+                if (query.unknown_feature || query.never) {
+                    continue;
+                }
+                if (media_condition_unconditional(query.condition)) {
+                    variants.clear();
+                }
                 variants.push_back(
                     MediaVariant{.ordinal = static_cast<std::uint32_t>(ordinal), .media = query.condition});
             }
@@ -1337,7 +1515,9 @@ bool CompilePass::read_block_queries(std::uint32_t media_index) {
 
 bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> group, NameVariation& name) {
     for (const CustomPropertyDefinition& definition : group) {
-        if (!palette_scope(definition)) name.scoped_rules.push_back(definition.rule.value);
+        if (!palette_scope(definition)) {
+            name.scoped_rules.push_back(definition.rule.value);
+        }
     }
     // The palette's definitions that may win: those left in its cascade.
     const std::vector<MediaVariant>& variants = name.variants;
@@ -1348,11 +1528,15 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
         bool later_same = false;
         std::size_t queries = 0U;
         for (std::size_t other = 0U; other < variants.size(); ++other) {
-            if (variants[other].ordinal != ordinal) continue;
+            if (variants[other].ordinal != ordinal) {
+                continue;
+            }
             queries = queries + 1U;
             later_same = later_same || other > index;
         }
-        if (later_same) continue;
+        if (later_same) {
+            continue;
+        }
         VariableCandidate candidate{};
         candidate.ordinal = ordinal;
         candidate.unscoped = true;
@@ -1370,12 +1554,16 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
     // at its importance always replaces.
     for (std::size_t ordinal = 0U; ordinal < group.size(); ++ordinal) {
         const CustomPropertyDefinition& definition = group[ordinal];
-        if (palette_scope(definition)) continue;
+        if (palette_scope(definition)) {
+            continue;
+        }
         bool replaced = false;
         for (std::size_t later = ordinal + 1U; later < group.size(); ++later) {
             replaced = replaced || (group[later].rule == definition.rule && group[later].important == definition.important);
         }
-        if (replaced) continue;
+        if (replaced) {
+            continue;
+        }
         VariableCandidate candidate{};
         candidate.ordinal = static_cast<std::uint32_t>(ordinal);
         candidate.rule = definition.rule.value;
@@ -1385,11 +1573,15 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
         if (definition.media.value != 0U && read_block_queries(definition.media.value)) {
             std::size_t queries = 0U;
             for (const MediaQuery& query : media_queries_) {
-                if (query.unknown_feature || query.never) continue;
+                if (query.unknown_feature || query.never) {
+                    continue;
+                }
                 queries = queries + 1U;
                 candidate.needs = query.condition;
             }
-            if (queries != 1U) candidate.needs.reset();
+            if (queries != 1U) {
+                candidate.needs.reset();
+            }
         }
         name.candidates.push_back(std::move(candidate));
     }
@@ -1397,7 +1589,9 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
     if (variants.empty() || !media_condition_unconditional(variants[0].media)) {
         VariableCandidate none{};
         none.unscoped = true;
-        for (const MediaVariant& variant : variants) none.replaced_under.push_back(variant.media);
+        for (const MediaVariant& variant : variants) {
+            none.replaced_under.push_back(variant.media);
+        }
         name.candidates.push_back(std::move(none));
     }
     return true;
@@ -1405,9 +1599,13 @@ bool CompilePass::scoped_candidates(std::span<const CustomPropertyDefinition> gr
 
 bool CompilePass::emit_definitions(std::span<const LoweredSelector> selectors, bool important, std::uint32_t at) {
     const std::vector<ScopedDefinition>& definitions = important ? variations_.important : variations_.ordinary;
-    if (definitions.empty()) return true;
+    if (definitions.empty()) {
+        return true;
+    }
     std::size_t bytes = lowered_record_bytes + rule_.size();
-    for (const ScopedDefinition& definition : definitions) bytes += lowered_record_bytes + definition.name.size();
+    for (const ScopedDefinition& definition : definitions) {
+        bytes += lowered_record_bytes + definition.name.size();
+    }
     for (const LoweredSelector& selector : selectors) {
         if (bytes > budget_.bytes) {
             report(DiagnosticCode::lowered_sheet_too_large, at, std::to_string(maximum_lowered_bytes));
@@ -1424,11 +1622,15 @@ bool CompilePass::emit_definitions(std::span<const LoweredSelector> selectors, b
         if (input_.form == ThemeSheetForm::inline_style || in_inline_segment(source_position_)) {
             rule.level = important ? CascadeLevel::important_inline_style : CascadeLevel::inline_style;
         }
-        if (input_.user_theme) rule.level = important ? CascadeLevel::important_user_theme : CascadeLevel::user_theme;
+        if (input_.user_theme) {
+            rule.level = important ? CascadeLevel::important_user_theme : CascadeLevel::user_theme;
+        }
         if (in_base_origin(source_position_)) {
             rule.level = important ? CascadeLevel::important_base_sheet : CascadeLevel::base_sheet;
         }
-        if (!(selector.specificity == rule_specificity(selector.selector))) rule.specificity.set(selector.specificity);
+        if (!(selector.specificity == rule_specificity(selector.selector))) {
+            rule.specificity.set(selector.specificity);
+        }
         rule.scoped_definitions = definitions;
         rule.source_position = positions_ ? source_position_ : 0U;
         rule.provenance = rule_provenance(at);
@@ -1449,12 +1651,18 @@ bool CompilePass::lower_definitions(std::size_t rule_index) {
         const std::span<const CustomPropertyDefinition> found = custom_properties_.definitions_of(name);
         // Only a custom property's declaration is found among the
         // definitions (a declaration of another property is not).
-        if (found.empty()) continue;
+        if (found.empty()) {
+            continue;
+        }
         const NameVariation& variation = variations.names[found[0].name_index];
-        if (variation.kind != Variation::scoped || (!variation.read && !variation.inline_defined)) continue;
+        if (variation.kind != Variation::scoped || (!variation.read && !variation.inline_defined)) {
+            continue;
+        }
         // The theme's one definition of a name an inline style defines
         // went first, with the palette's (P12b).
-        if (variation.global_declaration == child) continue;
+        if (variation.global_declaration == child) {
+            continue;
+        }
         const bool important = (node.flags & syntax_flag_important) != 0U;
         std::vector<ScopedDefinition>& into = important ? variations.important : variations.ordinary;
         const ScopedDefinition definition{.name = std::string(name),
@@ -1462,7 +1670,9 @@ bool CompilePass::lower_definitions(std::size_t rule_index) {
         // A later declaration of the name in the rule replaces this one.
         bool replaced = false;
         for (ScopedDefinition& earlier : into) {
-            if (earlier.name != definition.name) continue;
+            if (earlier.name != definition.name) {
+                continue;
+            }
             earlier.definition = definition.definition;
             replaced = true;
         }
@@ -1483,7 +1693,9 @@ bool CompilePass::lower_definitions(std::size_t rule_index) {
     if (input_.form == ThemeSheetForm::inline_style && rule.content.first.value == rule.content.end.value) {
         // An inline style's own declarations: the control itself.
         lowered_selectors_.push_back(LoweredSelector{.selector = {}, .specificity = {}, .level = {}});
-        if (!emit_definitions(lowered_selectors_, false, at)) return false;
+        if (!emit_definitions(lowered_selectors_, false, at)) {
+            return false;
+        }
         return emit_definitions(lowered_selectors_, true, at);
     }
     const bool muted = diagnostics_.warnings_muted();
@@ -1493,9 +1705,15 @@ bool CompilePass::lower_definitions(std::size_t rule_index) {
         selectors_.lower(selector_input, input_.vocabulary, budget_, lowered_selectors_, diagnostics_);
     diagnostics_.mute_warnings(muted);
     budget_.rules = rules;
-    if (selected == SelectorOutcome::refused) return false;
-    if (selected == SelectorOutcome::dropped) return true;
-    if (!emit_definitions(lowered_selectors_, false, at)) return false;
+    if (selected == SelectorOutcome::refused) {
+        return false;
+    }
+    if (selected == SelectorOutcome::dropped) {
+        return true;
+    }
+    if (!emit_definitions(lowered_selectors_, false, at)) {
+        return false;
+    }
     return emit_definitions(lowered_selectors_, true, at);
 }
 
@@ -1515,7 +1733,9 @@ void CompilePass::read_variations(std::size_t rule_index) {
         // A registered style property's definition is read as a value of
         // the rule (lower_style_values), so the names it reads vary it.
         const bool custom = classify(folded_) == PropertyClass::custom;
-        if (custom && !registered_anywhere(token_text(node.tokens.first.value))) continue;
+        if (custom && !registered_anywhere(token_text(node.tokens.first.value))) {
+            continue;
+        }
         append_variable_names(input_.source, tokens_.tokens, node.content, custom_properties_, variations.direct);
     }
     std::sort(variations.direct.begin(), variations.direct.end());
@@ -1530,23 +1750,35 @@ void CompilePass::read_variations(std::size_t rule_index) {
     while (!variations.pending.empty()) {
         const std::uint32_t name_index = variations.pending.back();
         variations.pending.pop_back();
-        if (variations.seen[name_index] != 0U) continue;
+        if (variations.seen[name_index] != 0U) {
+            continue;
+        }
         variations.seen[name_index] = 1U;
         variations.visited.push_back(name_index);
         const NameVariation& name = variations.names[name_index];
-        if (name.kind == Variation::media) variations.media_read.push_back(name_index);
-        if (name.kind == Variation::scoped) variations.reads_scoped = true;
+        if (name.kind == Variation::media) {
+            variations.media_read.push_back(name_index);
+        }
+        if (name.kind == Variation::scoped) {
+            variations.reads_scoped = true;
+        }
         variations.pending.insert(variations.pending.end(), name.reads.begin(), name.reads.end());
     }
-    for (const std::uint32_t name_index : variations.visited) variations.seen[name_index] = 0U;
+    for (const std::uint32_t name_index : variations.visited) {
+        variations.seen[name_index] = 0U;
+    }
     // In name order, so that the conditions' order follows the names'.
     std::sort(variations.media_read.begin(), variations.media_read.end());
     for (const std::uint32_t name_index : variations.media_read) {
         for (const MediaVariant& variant : variations.names[name_index].variants) {
-            if (media_condition_unconditional(variant.media)) continue;
+            if (media_condition_unconditional(variant.media)) {
+                continue;
+            }
             const bool known = std::find(variations.conditions.begin(), variations.conditions.end(),
                                          variant.media) != variations.conditions.end();
-            if (!known) variations.conditions.push_back(variant.media);
+            if (!known) {
+                variations.conditions.push_back(variant.media);
+            }
         }
     }
 }
@@ -1554,7 +1786,9 @@ void CompilePass::read_variations(std::size_t rule_index) {
 void CompilePass::rule_scopes(std::size_t rule_index, std::vector<SelectorScope>& scopes,
                               std::vector<std::string>* covers) {
     scopes.clear();
-    if (covers != nullptr) (*covers).clear();
+    if (covers != nullptr) {
+        (*covers).clear();
+    }
     const SyntaxNode& rule = tree_.nodes[rule_index];
     const std::string_view written = range_text(rule.content);
     const SelectorInput selector_input{.source = input_.source,
@@ -1569,13 +1803,17 @@ void CompilePass::rule_scopes(std::size_t rule_index, std::vector<SelectorScope>
     std::vector<LoweredSelector>& lowered = variations_.scope_selectors;
     lowered.clear();
     const SelectorOutcome selected = selectors_.lower(selector_input, input_.vocabulary, budget, lowered, unreported);
-    if (selected != SelectorOutcome::lowered) return;
+    if (selected != SelectorOutcome::lowered) {
+        return;
+    }
     for (const LoweredSelector& selector : lowered) {
         const RuleSelector& named = selector.selector;
         scopes.push_back(SelectorScope{.control_type = named.control_type, .stable_id = named.stable_id});
         const bool whole = !named.control_type.empty() && named.stable_id.empty() && named.classes.empty() &&
                            named.part.empty() && named.role.absent() && named.states.empty();
-        if (whole && covers != nullptr) (*covers).push_back(named.control_type);
+        if (whole && covers != nullptr) {
+            (*covers).push_back(named.control_type);
+        }
     }
 }
 
@@ -1587,7 +1825,9 @@ std::optional<std::uint32_t> CompilePass::undecided_name() {
     while (!variations.pending.empty()) {
         const std::uint32_t name_index = variations.pending.back();
         variations.pending.pop_back();
-        if (variations.seen[name_index] != 0U) continue;
+        if (variations.seen[name_index] != 0U) {
+            continue;
+        }
         variations.seen[name_index] = 1U;
         variations.visited.push_back(name_index);
         const NameVariation& name = variations.names[name_index];
@@ -1597,16 +1837,22 @@ std::optional<std::uint32_t> CompilePass::undecided_name() {
         }
         std::optional<std::size_t> level{};
         for (std::size_t index = 0U; index < variations.scoped_read.size(); ++index) {
-            if (variations.scoped_read[index] == name_index) level = index;
+            if (variations.scoped_read[index] == name_index) {
+                level = index;
+            }
         }
         if (!level) {
-            if (!first || name_index < *first) first = name_index;
+            if (!first || name_index < *first) {
+                first = name_index;
+            }
             continue;
         }
         const VariableCandidate& chosen = name.candidates[variations.scoped_choice[*level]];
         variations.pending.insert(variations.pending.end(), chosen.reads.begin(), chosen.reads.end());
     }
-    for (const std::uint32_t name_index : variations.visited) variations.seen[name_index] = 0U;
+    for (const std::uint32_t name_index : variations.visited) {
+        variations.seen[name_index] = 0U;
+    }
     return first;
 }
 
@@ -1624,10 +1870,14 @@ namespace {
 // matches; a rule or reader of unknown scopes can.
 [[nodiscard]] bool candidate_reaches(const VariableCandidate& candidate,
                                      std::span<const SelectorScope> reader) noexcept {
-    if (candidate.rule == 0U || candidate.scopes.empty() || reader.empty()) return true;
+    if (candidate.rule == 0U || candidate.scopes.empty() || reader.empty()) {
+        return true;
+    }
     for (const SelectorScope& own : candidate.scopes) {
         for (const SelectorScope& read : reader) {
-            if (scopes_meet(own, read)) return true;
+            if (scopes_meet(own, read)) {
+                return true;
+            }
         }
     }
     return false;
@@ -1636,12 +1886,18 @@ namespace {
 // Whether every selector of the reader is of a type the name's scoped
 // definitions select whole: then one of them always matches its parts.
 [[nodiscard]] bool reader_covered(const NameVariation& name, std::span<const SelectorScope> reader) noexcept {
-    if (reader.empty()) return false;
+    if (reader.empty()) {
+        return false;
+    }
     for (const VariableCandidate& candidate : name.candidates) {
         for (const std::string& type : candidate.covers) {
             bool all = true;
-            for (const SelectorScope& read : reader) all = all && read.control_type == type;
-            if (all) return true;
+            for (const SelectorScope& read : reader) {
+                all = all && read.control_type == type;
+            }
+            if (all) {
+                return true;
+            }
         }
     }
     return false;
@@ -1655,39 +1911,59 @@ bool CompilePass::candidates_meet(std::size_t depth, std::size_t world, const Me
     MediaCondition needed = joined;
     for (std::size_t index = 0U; index <= depth; ++index) {
         const NameVariation& name = variations.names[variations.scoped_read[index]];
-        if (variations.scoped_choice[index] >= name.candidates.size()) return false;
+        if (variations.scoped_choice[index] >= name.candidates.size()) {
+            return false;
+        }
         const VariableCandidate& candidate = name.candidates[variations.scoped_choice[index]];
-        if (candidate.needs && !join_media(needed, *candidate.needs, needed)) return false;
+        if (candidate.needs && !join_media(needed, *candidate.needs, needed)) {
+            return false;
+        }
         // A rule that matches none of the reader's parts never wins for
         // them; and where a definition selecting the reader's control
         // whole always matches, neither the palette's nor none wins.
-        if (!candidate_reaches(candidate, reader)) return false;
-        if (candidate.unscoped && reader_covered(name, reader)) return false;
+        if (!candidate_reaches(candidate, reader)) {
+            return false;
+        }
+        if (candidate.unscoped && reader_covered(name, reader)) {
+            return false;
+        }
     }
     // Where a condition the world leaves out holds, a later world's copy
     // applies; and a candidate's replacing conditions must not hold.
     for (std::size_t index = 0U; index < variations.conditions.size(); ++index) {
-        if ((world & (std::size_t{1} << index)) != 0U) continue;
+        if ((world & (std::size_t{1} << index)) != 0U) {
+            continue;
+        }
         MediaCondition with{};
-        if (join_media(needed, variations.conditions[index], with) && with == needed) return false;
+        if (join_media(needed, variations.conditions[index], with) && with == needed) {
+            return false;
+        }
     }
     for (std::size_t index = 0U; index <= depth; ++index) {
         const NameVariation& name = variations.names[variations.scoped_read[index]];
         const VariableCandidate& candidate = name.candidates[variations.scoped_choice[index]];
         for (const MediaCondition& replacing : candidate.replaced_under) {
             MediaCondition with{};
-            if (join_media(needed, replacing, with) && with == needed) return false;
+            if (join_media(needed, replacing, with) && with == needed) {
+                return false;
+            }
         }
         // A scoped definition's rule matches where it wins; where a
         // palette definition or none wins, no scoped definition of that
         // name matches.
-        if (candidate.rule == 0U) continue;
+        if (candidate.rule == 0U) {
+            continue;
+        }
         for (std::size_t other = 0U; other <= depth; ++other) {
             const NameVariation& unscoped = variations.names[variations.scoped_read[other]];
-            if (!unscoped.candidates[variations.scoped_choice[other]].unscoped) continue;
+            if (!unscoped.candidates[variations.scoped_choice[other]].unscoped) {
+                continue;
+            }
             const bool excluded = std::find(unscoped.scoped_rules.begin(), unscoped.scoped_rules.end(),
                                             candidate.rule) != unscoped.scoped_rules.end();
-            if (excluded) return false;
+            if (excluded) {
+                return false;
+            }
         }
     }
     return true;
@@ -1710,21 +1986,29 @@ bool CompilePass::charge_lowering(std::size_t rule_index) {
     const std::uint64_t selector_tokens = rule.content.end.value - rule.content.first.value;
     work_.lowering_steps += nodes + selector_tokens;
     const std::uint64_t budget = lowering_budget(input_.source.text.size());
-    if (work_.lowering_steps <= budget) return true;
+    if (work_.lowering_steps <= budget) {
+        return true;
+    }
     report(DiagnosticCode::compile_work_exceeded, rule.content.first.value, std::to_string(budget));
     return false;
 }
 
 bool CompilePass::unread_by_inline_style(const std::size_t rule_index) const noexcept {
-    if (!input_.inline_definitions_from || in_inline_segment(rule_index)) return false;
+    if (!input_.inline_definitions_from || in_inline_segment(rule_index)) {
+        return false;
+    }
     for (const std::uint32_t name_index : variations_.visited) {
-        if (variations_.names[name_index].inline_defined) return false;
+        if (variations_.names[name_index].inline_defined) {
+            return false;
+        }
     }
     // The theme's scoped definitions are kept with the style's declarations
     // (theme_definition_taken): a rule lower_definitions found one in is
     // lowered.
     const bool defines = !variations_.ordinary.empty() || !variations_.important.empty();
-    if (input_.inline_declarations && defines) return false;
+    if (input_.inline_declarations && defines) {
+        return false;
+    }
     return true;
 }
 
@@ -1733,9 +2017,13 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
     // query of an `@media` list included: work that emits nothing was free
     // (audit H8), and one sheet of `@media all,all,...` over rules naming
     // unknown types ran for hours.
-    if (!charge_lowering(rule_index)) return false;
+    if (!charge_lowering(rule_index)) {
+        return false;
+    }
     // The palette's own block was collected first.
-    if (selects_root(rule_index)) return true;
+    if (selects_root(rule_index)) {
+        return true;
+    }
     source_position_ = static_cast<std::uint32_t>(rule_index);
     const bool definitions = lower_definitions(rule_index);
     // An inline style's rules after a theme (P12b) give their definitions
@@ -1771,7 +2059,9 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
     }
     const SyntaxNode& rule = tree_.nodes[rule_index];
     variations.reader_scopes.clear();
-    if (variations.reads_scoped) rule_scopes(rule_index, variations.reader_scopes, nullptr);
+    if (variations.reads_scoped) {
+        rule_scopes(rule_index, variations.reader_scopes, nullptr);
+    }
     // At most maximum_variable_combinations copies, and so at most
     // log2 of it conditions.
     std::size_t worlds = 1U;
@@ -1791,18 +2081,24 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
         MediaCondition joined = rule_media;
         bool holds = true;
         for (std::size_t index = 0U; index < variations.conditions.size() && holds; ++index) {
-            if ((world & (std::size_t{1} << index)) == 0U) continue;
+            if ((world & (std::size_t{1} << index)) == 0U) {
+                continue;
+            }
             holds = join_media(joined, variations.conditions[index], joined);
         }
         // A world no window meets is skipped, and so is one where a
         // condition it leaves out holds wherever it does: the world with
         // that condition too follows it.
         for (std::size_t index = 0U; index < variations.conditions.size() && holds; ++index) {
-            if ((world & (std::size_t{1} << index)) != 0U) continue;
+            if ((world & (std::size_t{1} << index)) != 0U) {
+                continue;
+            }
             MediaCondition with{};
             holds = !(join_media(joined, variations.conditions[index], with) && with == joined);
         }
-        if (!holds) continue;
+        if (!holds) {
+            continue;
+        }
         variations.world = world;
         for (const std::uint32_t name_index : variations.media_read) {
             std::uint32_t choice = variable_undefined;
@@ -1812,7 +2108,9 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
                     const bool taken = (world & (std::size_t{1} << index)) != 0U;
                     meets = meets || (taken && variations.conditions[index] == variant.media);
                 }
-                if (meets) choice = variant.ordinal;
+                if (meets) {
+                    choice = variant.ordinal;
+                }
             }
             variations.choices[name_index] = choice;
             variations.assigned.push_back(name_index);
@@ -1830,7 +2128,9 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
                 if (!variations.scoped_read.empty()) {
                     steps = steps + 1U;
                     over = steps > maximum_variable_steps;
-                    if (over) break;
+                    if (over) {
+                        break;
+                    }
                     feasible = candidates_meet(variations.scoped_read.size() - 1U, world, joined);
                 }
                 const std::optional<std::uint32_t> next = feasible ? undecided_name() : std::nullopt;
@@ -1842,7 +2142,9 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
                 if (feasible) {
                     copies = copies + 1U;
                     over = copies > maximum_variable_combinations;
-                    if (over) break;
+                    if (over) {
+                        break;
+                    }
                     variations.copy_conditions.clear();
                     for (std::size_t index = 0U; index < variations.scoped_read.size(); ++index) {
                         const std::uint32_t name_index = variations.scoped_read[index];
@@ -1861,7 +2163,9 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
                     }
                     media_ = joined;
                     // The copies' warnings are the rule's, reported once.
-                    if (copies > 1U) diagnostics_.mute_warnings(true);
+                    if (copies > 1U) {
+                        diagnostics_.mute_warnings(true);
+                    }
                     lowered = lower_rule_palette(rule_index);
                     for (const std::uint32_t name_index : variations.scoped_read) {
                         variations.choices[name_index] = variable_unassigned;
@@ -1889,7 +2193,9 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
     variations.scoped_read.clear();
     variations.scoped_choice.clear();
     variations.world = 0U;
-    for (const std::uint32_t name_index : variations.assigned) variations.choices[name_index] = variable_unassigned;
+    for (const std::uint32_t name_index : variations.assigned) {
+        variations.choices[name_index] = variable_unassigned;
+    }
     variations.assigned.clear();
     undefined_drops_ = false;
     source_position_ = 0U;
@@ -1911,7 +2217,9 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     const std::size_t rules = sheet_.rules.size();
     const std::size_t origins = motion_.origins.size();
     const LoweringBudget budget = budget_;
-    if (!lower_rule_once(rule_index)) return false;
+    if (!lower_rule_once(rule_index)) {
+        return false;
+    }
     palette_.varying.clear();
     for (std::size_t role = 0U; role < palette_slot_count; ++role) {
         const bool read = (rule_roles_read_ & (std::uint64_t{1} << role)) != 0U;
@@ -1927,7 +2235,9 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
     bool dominated = false;
     for (const std::size_t role : palette_.varying) {
         const std::vector<PaletteVariant>& variants = palette_.variants[role];
-        if (!media_condition_unconditional(variants[0].media)) continue;
+        if (!media_condition_unconditional(variants[0].media)) {
+            continue;
+        }
         for (std::size_t later = 1U; later < variants.size(); ++later) {
             MediaCondition with{};
             dominated = dominated || (join_media(rule_media, variants[later].media, with) && with == rule_media);
@@ -1961,7 +2271,9 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
             const std::size_t role = palette_.varying[index];
             const PaletteVariant& variant = palette_.variants[role][palette_.choice[index]];
             palette_.in_use.roles[role] = variant.colours;
-            if (holds) holds = join_media(joined, variant.media, joined);
+            if (holds) {
+                holds = join_media(joined, variant.media, joined);
+            }
         }
         // A copy no window can meet is skipped, and so is one a later copy
         // covers: where a later variant of one of its roles holds wherever
@@ -1975,11 +2287,15 @@ bool CompilePass::lower_rule_palette(std::size_t rule_index) {
             }
         }
         for (std::size_t index = 0U; index < variations_.conditions.size() && holds; ++index) {
-            if ((variations_.world & (std::size_t{1} << index)) != 0U) continue;
+            if ((variations_.world & (std::size_t{1} << index)) != 0U) {
+                continue;
+            }
             MediaCondition with{};
             holds = !(join_media(joined, variations_.conditions[index], with) && with == joined);
         }
-        if (!holds) continue;
+        if (!holds) {
+            continue;
+        }
         media_ = joined;
         lowered = lower_rule_once(rule_index);
     }
@@ -2023,7 +2339,9 @@ bool CompilePass::escapes_in_selectors_only() {
     // order, a rule's prelude before its block and its nested rules).
     std::size_t token = escaped;
     for (const SyntaxNode& node : tree_.nodes) {
-        if (node.kind != SyntaxNodeKind::style_rule) continue;
+        if (node.kind != SyntaxNodeKind::style_rule) {
+            continue;
+        }
         while (token < tokens.size() && token < node.content.first.value) {
             if ((tokens[token].flags & token_flag_escaped) != 0U) {
                 report(DiagnosticCode::escape_not_admitted, static_cast<std::uint32_t>(token),
@@ -2032,7 +2350,9 @@ bool CompilePass::escapes_in_selectors_only() {
             }
             ++token;
         }
-        if (token < node.content.end.value) token = node.content.end.value;
+        if (token < node.content.end.value) {
+            token = node.content.end.value;
+        }
     }
     while (token < tokens.size()) {
         if ((tokens[token].flags & token_flag_escaped) != 0U) {
@@ -2047,26 +2367,38 @@ bool CompilePass::escapes_in_selectors_only() {
 
 bool CompilePass::selects_root(std::size_t rule_index) const noexcept {
     // An inline style has no palette: `:root` there is a selector.
-    if (input_.form == ThemeSheetForm::inline_style) return false;
+    if (input_.form == ThemeSheetForm::inline_style) {
+        return false;
+    }
     const TokenRange range = tree_.nodes[rule_index].content;
     std::size_t written = 0U;
     bool root = false;
     for (std::uint32_t index = range.first.value; index < range.end.value; ++index) {
         const Token& token = tokens_.tokens[index];
-        if (token.kind == TokenKind::whitespace || token.kind == TokenKind::comment) continue;
+        if (token.kind == TokenKind::whitespace || token.kind == TokenKind::comment) {
+            continue;
+        }
         written = written + 1U;
-        if (written == 1U && token.kind != TokenKind::colon) return false;
-        if (written == 2U) root = token.kind == TokenKind::ident && equals_ascii_folded(token_text(index), "root");
+        if (written == 1U && token.kind != TokenKind::colon) {
+            return false;
+        }
+        if (written == 2U) {
+            root = token.kind == TokenKind::ident && equals_ascii_folded(token_text(index), "root");
+        }
     }
     return written == 2U && root;
 }
 
 bool CompilePass::collect_palette() {
-    for (std::vector<PaletteVariant>& variants : palette_.variants) variants.clear();
+    for (std::vector<PaletteVariant>& variants : palette_.variants) {
+        variants.clear();
+    }
     palette_.base = RolePalette{};
     sheet_.depth = SheetDepth{};
     pending_reserved_.clear();
-    if (!collect_application_roles()) return false;
+    if (!collect_application_roles()) {
+        return false;
+    }
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
         const SyntaxNode& node = nodes[index];
@@ -2079,36 +2411,52 @@ bool CompilePass::collect_palette() {
         MediaQueryProblem problem{};
         const MediaQueryOutcome read =
             read_media_queries(input_.source.text, tokens_, node.content, media_queries_, problem);
-        if (read == MediaQueryOutcome::refused) continue;
+        if (read == MediaQueryOutcome::refused) {
+            continue;
+        }
         const std::size_t end = node.subtree_end.value;
         bool lowered = false;
         for (const MediaQuery& query : media_queries_) {
-            if (query.unknown_feature || query.never) continue;
+            if (query.unknown_feature || query.never) {
+                continue;
+            }
             media_ = query.condition;
             for (std::size_t child = index + 1U; child < end; child = nodes[child].subtree_end.value) {
-                if (nodes[child].kind != SyntaxNodeKind::style_rule || !selects_root(child)) continue;
-                if (!collect_palette_block(child, true)) return false;
+                if (nodes[child].kind != SyntaxNodeKind::style_rule || !selects_root(child)) {
+                    continue;
+                }
+                if (!collect_palette_block(child, true)) {
+                    return false;
+                }
             }
             lowered = true;
         }
         media_ = MediaCondition{};
         for (std::size_t child = index + 1U; !lowered && child < end; child = nodes[child].subtree_end.value) {
-            if (nodes[child].kind != SyntaxNodeKind::style_rule || !selects_root(child)) continue;
-            if (!collect_palette_block(child, false)) return false;
+            if (nodes[child].kind != SyntaxNodeKind::style_rule || !selects_root(child)) {
+                continue;
+            }
+            if (!collect_palette_block(child, false)) {
+                return false;
+            }
         }
     }
     // An application role without an unconditional declaration of its
     // own starts from its fallback's declarations, its own after them.
     for (std::size_t index = 0U; index < palette_.application_roles.size(); ++index) {
         std::vector<PaletteVariant>& variants = palette_.variants[colour_role_count + index];
-        if (!variants.empty() && media_condition_unconditional(variants[0].media)) continue;
+        if (!variants.empty() && media_condition_unconditional(variants[0].media)) {
+            continue;
+        }
         const std::size_t fallback = static_cast<std::size_t>(palette_.application_roles[index].fallback);
         const std::vector<PaletteVariant>& inherited = palette_.variants[fallback];
         variants.insert(variants.begin(), inherited.begin(), inherited.end());
     }
     for (std::size_t role = 0U; role < palette_slot_count; ++role) {
         const std::vector<PaletteVariant>& variants = palette_.variants[role];
-        if (variants.empty() || !media_condition_unconditional(variants[0].media)) continue;
+        if (variants.empty() || !media_condition_unconditional(variants[0].media)) {
+            continue;
+        }
         palette_.base.roles[role] = variants[0].colours;
     }
     publish_application_roles();
@@ -2122,15 +2470,21 @@ bool CompilePass::collect_application_roles() {
     palette_.application_roles.clear();
     const std::vector<SyntaxNode>& nodes = tree_.nodes;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
-        if (nodes[index].kind != SyntaxNodeKind::style_rule || !selects_root(index)) continue;
+        if (nodes[index].kind != SyntaxNodeKind::style_rule || !selects_root(index)) {
+            continue;
+        }
         const std::size_t end = nodes[index].subtree_end.value;
         rule_ = clipped_theme_detail(range_text(nodes[index].content));
         for (std::size_t child = index + 1U; child < end; child = nodes[child].subtree_end.value) {
             const SyntaxNode& node = nodes[child];
             fold_ascii(token_text(node.tokens.first.value), folded_);
-            if (folded_ != "color-roles") continue;
+            if (folded_ != "color-roles") {
+                continue;
+            }
             property_ = "color-roles";
-            if (!read_application_roles(node)) return false;
+            if (!read_application_roles(node)) {
+                return false;
+            }
         }
     }
     rule_.clear();
@@ -2149,16 +2503,24 @@ bool CompilePass::read_application_roles(const SyntaxNode& node) {
     for (std::uint32_t index = node.content.first.value; index <= end && shaped; ++index) {
         const bool last = index == end;
         const TokenKind kind = last ? TokenKind::comma : tokens_.tokens[index].kind;
-        if (kind == TokenKind::whitespace || kind == TokenKind::comment) continue;
+        if (kind == TokenKind::whitespace || kind == TokenKind::comment) {
+            continue;
+        }
         if (kind != TokenKind::comma) {
             shaped = kind == TokenKind::ident && count < words.size();
-            if (shaped) words[count] = index;
+            if (shaped) {
+                words[count] = index;
+            }
             count = count + 1U;
             continue;
         }
-        if (last && count == 0U && any) break;
+        if (last && count == 0U && any) {
+            break;
+        }
         shaped = count == 3U && equals_ascii_folded(token_text(words[1]), "from");
-        if (!shaped) break;
+        if (!shaped) {
+            break;
+        }
         const std::string_view name = token_text(words[0]);
         const std::string_view fallback_name = token_text(words[2]);
         if (!application_colour_role_name_valid(name)) {
@@ -2173,7 +2535,9 @@ bool CompilePass::read_application_roles(const SyntaxNode& node) {
             return false;
         }
         for (const ApplicationRoleName& declared : palette_.application_roles) {
-            if (declared.name != name) continue;
+            if (declared.name != name) {
+                continue;
+            }
             report(DiagnosticCode::value_form_not_admitted, words[0], "an application role declared twice");
             return false;
         }
@@ -2201,7 +2565,9 @@ std::optional<std::size_t> CompilePass::palette_slot(std::string_view name, bool
         return static_cast<std::size_t>(*role.value());
     }
     for (std::size_t index = 0U; index < palette_.application_roles.size(); ++index) {
-        if (palette_.application_roles[index].name != name) continue;
+        if (palette_.application_roles[index].name != name) {
+            continue;
+        }
         paired = palette_.application_roles[index].paired;
         return colour_role_count + index;
     }
@@ -2238,7 +2604,9 @@ bool CompilePass::lower_colour_scheme(const SyntaxNode& node) {
     std::size_t words = 0U;
     for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
         const Token& token = tokens_.tokens[index];
-        if (token.kind == TokenKind::whitespace || token.kind == TokenKind::comment) continue;
+        if (token.kind == TokenKind::whitespace || token.kind == TokenKind::comment) {
+            continue;
+        }
         const std::string_view word = token_text(index);
         const bool light = token.kind == TokenKind::ident && equals_ascii_folded(word, "light");
         const bool dark = token.kind == TokenKind::ident && equals_ascii_folded(word, "dark");
@@ -2248,8 +2616,12 @@ bool CompilePass::lower_colour_scheme(const SyntaxNode& node) {
             report(DiagnosticCode::keyword_unknown, index, clipped_theme_detail(word));
             return false;
         }
-        if (light) declared.light = true;
-        if (dark) declared.dark = true;
+        if (light) {
+            declared.light = true;
+        }
+        if (dark) {
+            declared.dark = true;
+        }
         words = words + 1U;
     }
     if (words == 0U) {
@@ -2269,19 +2641,27 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
         const std::uint32_t property = node.tokens.first.value;
         property_ = clipped_theme_detail(token_text(property));
         fold_ascii(token_text(property), folded_);
-        if (classify(folded_) == PropertyClass::custom) continue;
+        if (classify(folded_) == PropertyClass::custom) {
+            continue;
+        }
         if ((node.flags & syntax_flag_important) != 0U) {
             report(DiagnosticCode::value_form_not_admitted, property, "!important in the palette");
             return false;
         }
         if (folded_ == "color-scheme") {
-            if (!record) continue;
-            if (!lower_colour_scheme(node)) return false;
+            if (!record) {
+                continue;
+            }
+            if (!lower_colour_scheme(node)) {
+                return false;
+            }
             continue;
         }
         if (folded_ == "reserved") {
             // Read once the palette is complete (collect_reserved).
-            if (record) pending_reserved_.push_back(PendingReserved{.node = child, .media = media_});
+            if (record) {
+                pending_reserved_.push_back(PendingReserved{.node = child, .media = media_});
+            }
             continue;
         }
         if (folded_ == "color-roles") {
@@ -2301,15 +2681,21 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
             continue;
         }
         SyntaxNode trimmed = node;
-        if (!cut_role_layer(node, folded_, record, trimmed)) return false;
+        if (!cut_role_layer(node, folded_, record, trimmed)) {
+            return false;
+        }
         parameter_names_.clear();
         reading_palette_ = true;
         const bool read = read_value(trimmed);
         reading_palette_ = false;
-        if (!read) return false;
+        if (!read) {
+            return false;
+        }
         const std::vector<ValueComponent>& components = value_.components;
         bool shaped = paired ? components.size() == 3U : components.size() == 1U;
-        if (shaped) shaped = writes_colour(components[0]) && writes_colour(components.back());
+        if (shaped) {
+            shaped = writes_colour(components[0]) && writes_colour(components.back());
+        }
         if (shaped && paired) {
             const ValueComponent& between = components[1];
             shaped = between.kind == ValueComponentKind::keyword && equals_ascii_folded(between.text, "on");
@@ -2327,10 +2713,14 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
             foreground.kind == ValueComponentKind::colour ? foreground.colour : *named_colour(foreground.text);
         variant.colours.background =
             background.kind == ValueComponentKind::colour ? background.colour : *named_colour(background.text);
-        if (!record) continue;
+        if (!record) {
+            continue;
+        }
         std::vector<PaletteVariant>& variants = palette_.variants[*slot];
         // An unconditional declaration replaces the role's earlier ones.
-        if (media_condition_unconditional(media_)) variants.clear();
+        if (media_condition_unconditional(media_)) {
+            variants.clear();
+        }
         variants.push_back(variant);
     }
     return true;
@@ -2338,7 +2728,9 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
 
 bool CompilePass::lower_rule_once(std::size_t rule_index) {
     // Each world's and each palette variant's copy is a lowering too.
-    if (!charge_lowering(rule_index)) return false;
+    if (!charge_lowering(rule_index)) {
+        return false;
+    }
     const SyntaxNode& rule = tree_.nodes[rule_index];
     const std::string_view written = range_text(rule.content);
     rule_ = clipped_theme_detail(written);
@@ -2356,9 +2748,13 @@ bool CompilePass::lower_rule_once(std::size_t rule_index) {
     } else {
         const SelectorOutcome selected =
             selectors_.lower(selector_input, input_.vocabulary, budget_, lowered_selectors_, diagnostics_);
-        if (selected == SelectorOutcome::refused) return false;
+        if (selected == SelectorOutcome::refused) {
+            return false;
+        }
         // A dropped rule (an unknown name, reported) declares nothing.
-        if (selected == SelectorOutcome::dropped) return true;
+        if (selected == SelectorOutcome::dropped) {
+            return true;
+        }
     }
     for (const LoweredSelector& lowered : lowered_selectors_) {
         const RuleSelector& named = lowered.selector;
@@ -2384,12 +2780,16 @@ bool CompilePass::lower_rule_once(std::size_t rule_index) {
         any_important = any_important || flagged;
         fold_ascii(token_text(property), folded_);
         const PropertyClass kind = classify(folded_);
-        if (kind != PropertyClass::primitive) continue;
+        if (kind != PropertyClass::primitive) {
+            continue;
+        }
         PrimitiveSelection one{};
         if (!select_primitive(node, one)) {
             // A var() no definition of which holds for this copy: the
             // declaration is not declared (P12).
-            if (!undefined_read_) return false;
+            if (!undefined_read_) {
+                return false;
+            }
             undefined_read_ = false;
             continue;
         }
@@ -2414,7 +2814,9 @@ bool CompilePass::lower_rule_once(std::size_t rule_index) {
     if (any_important) {
         PrimitiveSelection sibling = important;
         sibling.dropped = important.dropped || ordinary.dropped;
-        if (!lower_declarations(rule_index, true, sibling, ordinary)) return false;
+        if (!lower_declarations(rule_index, true, sibling, ordinary)) {
+            return false;
+        }
         important_materials = !materials_.empty();
         // A rule of material fields and no `primitive` selects the material
         // primitive (owner C7, 2026-10-26), as if it were declared with
@@ -2424,11 +2826,15 @@ bool CompilePass::lower_rule_once(std::size_t rule_index) {
         const EmittedRule sibling_rule{.selection = important,
                                        .implicit_material = undeclared && important_materials,
                                        .important = true};
-        if (!emit_rule(sibling_rule, rule.content.first.value)) return false;
+        if (!emit_rule(sibling_rule, rule.content.first.value)) {
+            return false;
+        }
     }
     PrimitiveSelection own = ordinary.selects ? ordinary : important;
     own.dropped = ordinary.dropped || important.dropped;
-    if (!lower_declarations(rule_index, false, own, important)) return false;
+    if (!lower_declarations(rule_index, false, own, important)) {
+        return false;
+    }
     // Without `!important` material fields, the ordinary rule's own select
     // the material primitive at its level; with them, the ordinary rule
     // borrows the sibling's selection.
@@ -2452,21 +2858,27 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
     clear_written_animations(motion_.animations_written);
     for (std::size_t child = rule_index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
         const SyntaxNode& node = tree_.nodes[child];
-        if (((node.flags & syntax_flag_important) != 0U) != important) continue;
+        if (((node.flags & syntax_flag_important) != 0U) != important) {
+            continue;
+        }
         const std::uint32_t property = node.tokens.first.value;
         property_ = clipped_theme_detail(token_text(property));
         fold_ascii(token_text(property), folded_);
         if (folded_ == "layer") {
             // A family's layer of depth: recorded for the sheet, no field
             // of any part (SheetDepth).
-            if (!lower_family_layer(node)) return false;
+            if (!lower_family_layer(node)) {
+                return false;
+            }
             continue;
         }
         PropertyClass kind = classify(folded_);
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
         }
-        if (kind == PropertyClass::custom || kind == PropertyClass::primitive) continue;
+        if (kind == PropertyClass::custom || kind == PropertyClass::primitive) {
+            continue;
+        }
         // A parameter the selected primitive declares is its own, even when
         // its name falls in a CSS family the language refuses (lcd-ink's
         // font-dots and margin-x are not CSS font or margin properties).
@@ -2491,7 +2903,9 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
             return false;
         }
         if (!lower_declaration(node, kind, selection)) {
-            if (!undefined_read_) return false;
+            if (!undefined_read_) {
+                return false;
+            }
             undefined_read_ = false;
         }
     }
@@ -2501,7 +2915,9 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
 
 bool CompilePass::select_primitive(const SyntaxNode& node, PrimitiveSelection& selection) {
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const WideKeyword wide = wide_keyword();
     const ValueComponent& first = value_.components[0];
     if (wide == WideKeyword::inherit || wide == WideKeyword::outside) {
@@ -2595,10 +3011,14 @@ bool CompilePass::lower_declaration(const SyntaxNode& node, PropertyClass kind, 
         const std::string registered = registered_name_from_kebab(folded_);
         const stxlib::Optional<std::size_t> parameter =
             registered.empty() ? stxlib::Optional<std::size_t>::none() : find_parameter(descriptor, registered);
-        if (parameter.present()) return lower_parameter(node, descriptor, (*parameter.value()));
+        if (parameter.present()) {
+            return lower_parameter(node, descriptor, (*parameter.value()));
+        }
     }
     // The parameters of a dropped primitive go with it.
-    if (!selection.selects && selection.dropped) return true;
+    if (!selection.selects && selection.dropped) {
+        return true;
+    }
     if (folded_ == "color-scheme") {
         // A theme's variants are the sheet's whole (T4 theme variants).
         report(DiagnosticCode::property_not_admitted, property, "color-scheme outside :root");
@@ -2614,7 +3034,9 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
     for (const PrimitiveParameterDeclaration& declared : descriptor.parameters) {
         parameter_names_.push_back(declared.name);
     }
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const PrimitiveParameterDeclaration& declared = descriptor.parameters[parameter];
     LoweredDeclaration lowered{};
     lowered.kind = LoweredKind::parameter;
@@ -2639,7 +3061,9 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
         add_lowered(std::move(lowered));
         return true;
     }
-    if (drop_unknown_function()) return true;
+    if (drop_unknown_function()) {
+        return true;
+    }
     if (value_.components.size() != 1U) {
         report(DiagnosticCode::value_syntax, value_.components[1].token, "one value");
         return false;
@@ -2671,7 +3095,9 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
             }
             const std::span<const ExpressionInstruction> instructions = value_.program_instructions(program);
             for (const ExpressionInstruction instruction : instructions) {
-                if (instruction.operation != ExpressionOperation::parameter) continue;
+                if (instruction.operation != ExpressionOperation::parameter) {
+                    continue;
+                }
                 const PrimitiveParameterKind read = descriptor.parameters[instruction.index].kind;
                 if (read != PrimitiveParameterKind::number) {
                     report(DiagnosticCode::value_wrong_kind, first.token,
@@ -2690,8 +3116,12 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
     }
     if (declared.kind == PrimitiveParameterKind::colour) {
         std::optional<Color> colour{};
-        if (first.kind == ValueComponentKind::colour) colour = first.colour;
-        if (first.kind == ValueComponentKind::keyword) colour = named_colour(first.text);
+        if (first.kind == ValueComponentKind::colour) {
+            colour = first.colour;
+        }
+        if (first.kind == ValueComponentKind::keyword) {
+            colour = named_colour(first.text);
+        }
         if (!colour) {
             report(DiagnosticCode::value_wrong_kind, first.token, "a color");
             return false;
@@ -2702,7 +3132,9 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
         add_lowered(std::move(lowered));
         return true;
     }
-    if (!keyword_of(first, "a keyword")) return false;
+    if (!keyword_of(first, "a keyword")) {
+        return false;
+    }
     fold_ascii(first.text, folded_);
     const std::string registered = registered_name_from_kebab(folded_);
     const stxlib::Optional<std::size_t> choice =
@@ -2722,7 +3154,9 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
 
 bool CompilePass::lower_opacity_or_scale(const SyntaxNode& node, PropertyClass kind) {
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const bool scale = kind == PropertyClass::scale;
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
@@ -2734,7 +3168,9 @@ bool CompilePass::lower_opacity_or_scale(const SyntaxNode& node, PropertyClass k
         return false;
     }
     if (wide == WideKeyword::none) {
-        if (drop_unknown_function()) return true;
+        if (drop_unknown_function()) {
+            return true;
+        }
         const std::size_t count = value_.components.size();
         if (scale && (count == 2U || count == 3U)) {
             // The engine scales a part uniformly.
@@ -2746,7 +3182,9 @@ bool CompilePass::lower_opacity_or_scale(const SyntaxNode& node, PropertyClass k
             return false;
         }
         const bool none = scale && first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "none");
-        if (!none && !fraction_of(first, target)) return false;
+        if (!none && !fraction_of(first, target)) {
+            return false;
+        }
     }
     const double minimum = scale ? minimum_presentational_scale : 0.0;
     const double maximum = scale ? maximum_presentational_scale : 1.0;
@@ -2764,7 +3202,9 @@ bool CompilePass::lower_opacity_or_scale(const SyntaxNode& node, PropertyClass k
 
 bool CompilePass::lower_translate(const SyntaxNode& node) {
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     std::array<double, 2> offsets{0.0, 0.0};
@@ -2778,7 +3218,9 @@ bool CompilePass::lower_translate(const SyntaxNode& node) {
     }
     const bool none = first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "none");
     if (wide == WideKeyword::none && !none) {
-        if (drop_unknown_function()) return true;
+        if (drop_unknown_function()) {
+            return true;
+        }
         const std::size_t count = value_.components.size();
         if (count == 3U) {
             report(DiagnosticCode::value_form_not_admitted, value_.components[2].token, "a translation in depth");
@@ -2831,7 +3273,9 @@ bool CompilePass::lower_translate(const SyntaxNode& node) {
 
 bool CompilePass::lower_keyword_property(const SyntaxNode& node, PropertyClass kind) {
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const bool blend = kind == PropertyClass::blend;
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
@@ -2843,12 +3287,16 @@ bool CompilePass::lower_keyword_property(const SyntaxNode& node, PropertyClass k
     }
     std::string_view mode = blend_modes[0];
     if (wide == WideKeyword::none) {
-        if (drop_unknown_function()) return true;
+        if (drop_unknown_function()) {
+            return true;
+        }
         if (value_.components.size() != 1U) {
             report(DiagnosticCode::value_syntax, value_.components[1].token, "one keyword");
             return false;
         }
-        if (!keyword_of(first, "a keyword")) return false;
+        if (!keyword_of(first, "a keyword")) {
+            return false;
+        }
         fold_ascii(first.text, folded_);
         bool known = false;
         if (blend) {
@@ -2873,7 +3321,9 @@ bool CompilePass::lower_keyword_property(const SyntaxNode& node, PropertyClass k
     }
     // `isolation` has no effect: every blend already draws in its own
     // group (CSS_COVERAGE section 7).
-    if (!blend) return true;
+    if (!blend) {
+        return true;
+    }
     LoweredDeclaration lowered{};
     lowered.kind = LoweredKind::blend;
     lowered.declaration = RuleDeclaration::choice_value(blend_property, mode);
@@ -2883,7 +3333,9 @@ bool CompilePass::lower_keyword_property(const SyntaxNode& node, PropertyClass k
 
 bool CompilePass::lower_font(const SyntaxNode& node) {
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     if (wide == WideKeyword::outside) {
@@ -2892,15 +3344,21 @@ bool CompilePass::lower_font(const SyntaxNode& node) {
     }
     // `initial` is the ui role, which a part no rule sets has.
     std::string_view name = text_role_name(TextRole::ui);
-    if (wide == WideKeyword::inherit) name = font_inherit_name;
+    if (wide == WideKeyword::inherit) {
+        name = font_inherit_name;
+    }
     if (wide == WideKeyword::none) {
-        if (drop_unknown_function()) return true;
+        if (drop_unknown_function()) {
+            return true;
+        }
         if (value_.components.size() != 1U) {
             report(DiagnosticCode::value_form_not_admitted, value_.components[1].token,
                    "font takes a text role alone");
             return false;
         }
-        if (!keyword_of(first, "a text role")) return false;
+        if (!keyword_of(first, "a text role")) {
+            return false;
+        }
         fold_ascii(first.text, folded_);
         const stxlib::Optional<TextRole> role = text_role_from_name(folded_);
         if (role.absent()) {
@@ -2920,7 +3378,9 @@ bool CompilePass::lower_font(const SyntaxNode& node) {
 
 bool CompilePass::lower_effect(const SyntaxNode& node) {
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     if (wide == WideKeyword::outside) {
@@ -2935,13 +3395,17 @@ bool CompilePass::lower_effect(const SyntaxNode& node) {
     // `initial` is none: a part no rule gives an effect draws none.
     std::string name{effect_none_name};
     if (wide == WideKeyword::none) {
-        if (drop_unknown_function()) return true;
+        if (drop_unknown_function()) {
+            return true;
+        }
         if (value_.components.size() != 1U) {
             report(DiagnosticCode::value_form_not_admitted, value_.components[1].token,
                    "effect takes one effect's name alone");
             return false;
         }
-        if (!keyword_of(first, "an effect's name")) return false;
+        if (!keyword_of(first, "an effect's name")) {
+            return false;
+        }
         fold_ascii(first.text, folded_);
         if (folded_ != effect_none_name) {
             // The name's form first; then, given a registry, the effect
@@ -2975,14 +3439,18 @@ bool CompilePass::lower_effect_colour(const SyntaxNode& node) {
     bare_side_ = ColourRoleSide::foreground;
     const bool read = read_value(node);
     bare_side_.reset();
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     if (wide == WideKeyword::outside) {
         report(DiagnosticCode::value_form_not_admitted, first.token, clipped_theme_detail(first.text));
         return false;
     }
-    if (drop_unknown_function()) return true;
+    if (drop_unknown_function()) {
+        return true;
+    }
     if (value_.components.size() != 1U) {
         report(DiagnosticCode::value_form_not_admitted, value_.components[1].token,
                "an effect color takes one color role alone");
@@ -3027,7 +3495,9 @@ bool CompilePass::lower_backdrop(const SyntaxNode& node) {
     bare_side_ = ColourRoleSide::background;
     const bool read = read_value(node);
     bare_side_.reset();
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     if (wide == WideKeyword::inherit || wide == WideKeyword::outside) {
@@ -3044,9 +3514,15 @@ bool CompilePass::lower_backdrop(const SyntaxNode& node) {
         const ValueComponent& component = value_.components[index];
         std::optional<BackdropStepKind> kind{};
         if (component.kind == ValueComponentKind::function) {
-            if (equals_ascii_folded(component.text, "blur")) kind = BackdropStepKind::blur;
-            if (equals_ascii_folded(component.text, "saturate")) kind = BackdropStepKind::saturate;
-            if (equals_ascii_folded(component.text, "tint")) kind = BackdropStepKind::tint;
+            if (equals_ascii_folded(component.text, "blur")) {
+                kind = BackdropStepKind::blur;
+            }
+            if (equals_ascii_folded(component.text, "saturate")) {
+                kind = BackdropStepKind::saturate;
+            }
+            if (equals_ascii_folded(component.text, "tint")) {
+                kind = BackdropStepKind::tint;
+            }
         }
         if (!kind && css_filter_function_not_backdrop(component)) {
             report(DiagnosticCode::value_form_not_admitted, component.token, clipped_theme_detail(component.text));
@@ -3065,8 +3541,12 @@ bool CompilePass::lower_backdrop(const SyntaxNode& node) {
             report(DiagnosticCode::value_out_of_range, component.token, "a second blur()");
             return false;
         }
-        if (*kind == BackdropStepKind::blur) blurred = true;
-        if (!read_backdrop_step(index, *kind, chain.steps[chain.length])) return false;
+        if (*kind == BackdropStepKind::blur) {
+            blurred = true;
+        }
+        if (!read_backdrop_step(index, *kind, chain.steps[chain.length])) {
+            return false;
+        }
         chain.length = chain.length + 1U;
     }
     backdrop_.set(chain);
@@ -3087,7 +3567,9 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
     bare_side_ = ColourRoleSide::background;
     const bool read = read_value(node);
     bare_side_.reset();
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     if (wide_keyword() != WideKeyword::none) {
         report(DiagnosticCode::value_form_not_admitted, first.token, clipped_theme_detail(first.text));
@@ -3121,8 +3603,12 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
     } else if (name == "band-effect") {
         const bool keyword = first.kind == ValueComponentKind::keyword;
         stxlib::Optional<BandEffect> effect{};
-        if (keyword && equals_ascii_folded(first.text, "none")) effect.set(BandEffect::none);
-        if (keyword && equals_ascii_folded(first.text, "flash")) effect.set(BandEffect::flash);
+        if (keyword && equals_ascii_folded(first.text, "none")) {
+            effect.set(BandEffect::none);
+        }
+        if (keyword && equals_ascii_folded(first.text, "flash")) {
+            effect.set(BandEffect::flash);
+        }
         if (effect.absent()) {
             report(DiagnosticCode::value_wrong_kind, first.token, "none or flash");
             return false;
@@ -3313,12 +3799,18 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     parameter_names_.clear();
     // role(<pair>) gives its foreground in `color`, its background in
     // `background` and `background-color`.
-    if (property == MaterialProperty::color) bare_side_ = ColourRoleSide::foreground;
+    if (property == MaterialProperty::color) {
+        bare_side_ = ColourRoleSide::foreground;
+    }
     const bool background = property == MaterialProperty::background || property == MaterialProperty::background_color;
-    if (background) bare_side_ = ColourRoleSide::background;
+    if (background) {
+        bare_side_ = ColourRoleSide::background;
+    }
     const bool read = read_value(node);
     bare_side_.reset();
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     // `color: inherit`, and `color: currentcolor`, which CSS reads as it
@@ -3366,7 +3858,9 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     material_lowering_.filters = filters_;
     lower_material_value(property, value_, node.content.first.value, input_.images, material_lowering_);
     material_lowering_.filters = {};
-    if (material_lowering_.outcome != MaterialLoweringOutcome::lowered) return report_material_problem();
+    if (material_lowering_.outcome != MaterialLoweringOutcome::lowered) {
+        return report_material_problem();
+    }
     for (MaterialLoweringProblem& warning : material_lowering_.warnings) {
         report(warning.code, warning.token, std::move(warning.detail));
     }
@@ -3393,14 +3887,22 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     bool unremappable = false;
     for (MaterialDeclaration& declaration : material_lowering_.declarations) {
         const ColourPosition position = material_field_colour_position(declaration.field);
-        if (position != ColourPosition::none) declaration.origin = origin;
-        if (position == ColourPosition::edge) unremappable = true;
+        if (position != ColourPosition::none) {
+            declaration.origin = origin;
+        }
+        if (position == ColourPosition::edge) {
+            unremappable = true;
+        }
         add_material(std::move(declaration));
     }
     for (RecipeDeclaration& declaration : material_lowering_.recipe_fields) {
         const ColourPosition position = recipe_field_colour_position(declaration.field);
-        if (position != ColourPosition::none) declaration.origin = origin;
-        if (position == ColourPosition::text || position == ColourPosition::edge) unremappable = true;
+        if (position != ColourPosition::none) {
+            declaration.origin = origin;
+        }
+        if (position == ColourPosition::text || position == ColourPosition::edge) {
+            unremappable = true;
+        }
         add_recipe_field(declaration);
     }
     const bool authority = in_colour_authority(source_position_);
@@ -3423,9 +3925,13 @@ bool CompilePass::lower_content_effect(std::uint32_t value_token, bool relative)
                    "drop-shadow() on a control's content effect; write it on ::part(face)");
             return false;
         }
-        if (declaration.field != MaterialField::mask) continue;
+        if (declaration.field != MaterialField::mask) {
+            continue;
+        }
         for (const MaterialFillLayer& layer : declaration.masks) {
-            if (layer.kind != MaterialFillKind::image) continue;
+            if (layer.kind != MaterialFillKind::image) {
+                continue;
+            }
             report(DiagnosticCode::value_form_not_admitted, value_token,
                    "an image mask on a control's content effect; write it on ::part(face)");
             return false;
@@ -3434,7 +3940,9 @@ bool CompilePass::lower_content_effect(std::uint32_t value_token, bool relative)
     // `filter: none` and a filter without a drop shadow clear the drop
     // shadow, which the effect does not have: that declaration is left.
     for (MaterialDeclaration& declaration : material_lowering_.declarations) {
-        if (!content_effect_field(declaration.field)) continue;
+        if (!content_effect_field(declaration.field)) {
+            continue;
+        }
         add_content_effect(std::move(declaration));
     }
     return true;
@@ -3443,7 +3951,9 @@ bool CompilePass::lower_content_effect(std::uint32_t value_token, bool relative)
 void CompilePass::add_content_effect(MaterialDeclaration declaration) {
     // As add_material: the later declaration of a field wins.
     for (std::size_t index = 0U; index < content_effect_.size(); ++index) {
-        if (content_effect_[index].field != declaration.field) continue;
+        if (content_effect_[index].field != declaration.field) {
+            continue;
+        }
         content_effect_.erase(content_effect_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -3506,10 +4016,14 @@ bool CompilePass::lower_em_pass(MaterialProperty property, std::uint32_t start) 
         material_declaration_lengths(pixels, em_pixels_);
         material_declaration_lengths(at_one, em_at_one_);
         admitted = em_pixels_.size() == em_at_one_.size();
-        if (!admitted) break;
+        if (!admitted) {
+            break;
+        }
         set_material_declaration_lengths(at_one, em_pixels_);
         admitted = at_one == pixels;
-        if (em_coefficients(pixels.em_lengths)) continue;
+        if (em_coefficients(pixels.em_lengths)) {
+            continue;
+        }
         pixels.em_lengths.clear();
     }
     for (std::size_t index = 0U; admitted && index < em_recipe_fields_.size(); ++index) {
@@ -3518,10 +4032,14 @@ bool CompilePass::lower_em_pass(MaterialProperty property, std::uint32_t start) 
         recipe_declaration_lengths(pixels, em_pixels_);
         recipe_declaration_lengths(at_one, em_at_one_);
         admitted = em_pixels_.size() == em_at_one_.size();
-        if (!admitted) break;
+        if (!admitted) {
+            break;
+        }
         set_recipe_declaration_lengths(at_one, em_pixels_);
         admitted = at_one == pixels;
-        if (em_coefficients(pixels.em_lengths)) continue;
+        if (em_coefficients(pixels.em_lengths)) {
+            continue;
+        }
         pixels.em_lengths.clear();
     }
     return admitted;
@@ -3551,13 +4069,17 @@ bool CompilePass::lower_current_colour_pass(MaterialProperty property, std::uint
         material_declaration_colours(at_white, other_colours_);
         admitted = base_colours_.size() == other_colours_.size() &&
                    base_colours_.size() <= std::numeric_limits<std::uint16_t>::max();
-        if (!admitted) break;
+        if (!admitted) {
+            break;
+        }
         set_material_declaration_colours(at_white, base_colours_);
         at_white.em_lengths = base.em_lengths;
         admitted = at_white == base;
         base.current_colours.clear();
         for (std::size_t position = 0U; position < base_colours_.size(); ++position) {
-            if (base_colours_[position] == other_colours_[position]) continue;
+            if (base_colours_[position] == other_colours_[position]) {
+                continue;
+            }
             base.current_colours.push_back(static_cast<std::uint16_t>(position));
         }
     }
@@ -3578,7 +4100,9 @@ bool CompilePass::em_coefficients(std::vector<double>& coefficients) const {
     bool any = false;
     for (std::size_t index = 0U; index < em_pixels_.size(); ++index) {
         coefficients[index] = em_at_one_[index] - em_pixels_[index];
-        if (coefficients[index] != 0.0) any = true;
+        if (coefficients[index] != 0.0) {
+            any = true;
+        }
     }
     return any;
 }
@@ -3590,7 +4114,9 @@ bool CompilePass::lower_transition(const SyntaxNode& node) {
     // folded_ holds the property's name, which classify() found listed.
     const TransitionProperty property = *transition_property(folded_);
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     if (wide == WideKeyword::inherit || wide == WideKeyword::outside) {
@@ -3606,7 +4132,9 @@ bool CompilePass::lower_transition(const SyntaxNode& node) {
     }
     const MotionLoweringOutcome outcome = lower_transition_value(property, value_, node.content.first.value,
                                                                  motion_.written, motion_.problem);
-    if (outcome == MotionLoweringOutcome::lowered) return true;
+    if (outcome == MotionLoweringOutcome::lowered) {
+        return true;
+    }
     MotionLoweringProblem& problem = motion_.problem;
     report(problem.code, problem.token, std::move(problem.detail));
     return outcome == MotionLoweringOutcome::dropped;
@@ -3633,7 +4161,9 @@ bool CompilePass::apply_transitions(const PrimitiveSelection& selection, ThemeRu
             style_declared_.push_back(*at);
             continue;
         }
-        if (kept != at) *kept = std::move(*at);
+        if (kept != at) {
+            *kept = std::move(*at);
+        }
         ++kept;
     }
     motion_.declared.erase(kept, motion_.declared.end());
@@ -3644,7 +4174,9 @@ bool CompilePass::apply_transitions(const PrimitiveSelection& selection, ThemeRu
         MachineOrigin origin{};
         origin.machine = motion_.rule_machines.size();
         for (const DeclaredTransition& declared : motion_.declared) {
-            if (declared.property != machine.property) continue;
+            if (declared.property != machine.property) {
+                continue;
+            }
             machine.curve = declared.curve;
             origin.curved = true;
             origin.token = declared.token;
@@ -3683,7 +4215,9 @@ bool CompilePass::lower_animation(const SyntaxNode& node) {
     // folded_ holds the property's name, which classify() found listed.
     const AnimationProperty property = *animation_property(folded_);
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     const WideKeyword wide = wide_keyword();
     if (wide == WideKeyword::inherit || wide == WideKeyword::outside) {
@@ -3699,14 +4233,18 @@ bool CompilePass::lower_animation(const SyntaxNode& node) {
     }
     const MotionLoweringOutcome outcome = lower_animation_value(property, value_, node.content.first.value,
                                                                 motion_.animations_written, motion_.problem);
-    if (outcome == MotionLoweringOutcome::lowered) return true;
+    if (outcome == MotionLoweringOutcome::lowered) {
+        return true;
+    }
     MotionLoweringProblem& problem = motion_.problem;
     report(problem.code, problem.token, std::move(problem.detail));
     return outcome == MotionLoweringOutcome::dropped;
 }
 
 bool CompilePass::apply_animations(const PrimitiveSelection& selection, ThemeRule& lowered) {
-    if (!animations_written(motion_.animations_written)) return true;
+    if (!animations_written(motion_.animations_written)) {
+        return true;
+    }
     const PrimitiveDescriptor* const primitive =
         selection.primitive == nullptr ? nullptr : &(*selection.primitive).descriptor();
     MotionLoweringProblem& problem = motion_.problem;
@@ -3722,7 +4260,9 @@ bool CompilePass::apply_animations(const PrimitiveSelection& selection, ThemeRul
     for (const DeclaredMove& move : motion_.animations.moves) {
         std::optional<std::size_t> held{};
         for (std::size_t machine = 0U; machine < lowered.transitions.size(); ++machine) {
-            if (lowered.transitions[machine].property == move.property) held = machine;
+            if (lowered.transitions[machine].property == move.property) {
+                held = machine;
+            }
         }
         if (held && motion_.rule_machines[*held].curved) {
             // Strict for now (owner, 2026-10-27): the machine's entry would
@@ -3768,7 +4308,9 @@ bool CompilePass::apply_animations(const PrimitiveSelection& selection, ThemeRul
         motion_.rule_machines[*held].token = move.token;
     }
     for (const DeclaredLoop& loop : motion_.animations.loops) {
-        if (!apply_loop(loop, lowered)) return false;
+        if (!apply_loop(loop, lowered)) {
+            return false;
+        }
     }
     lowered.ambient = motion_.animations.ambient;
     if (lowered.transitions.size() > maximum_part_transitions) {
@@ -3802,9 +4344,13 @@ bool CompilePass::apply_loop(const DeclaredLoop& loop, ThemeRule& lowered) {
         }
         MotionStop edge{};
         edge.value = *own;
-        if (!starts) frames.insert(frames.begin(), edge);
+        if (!starts) {
+            frames.insert(frames.begin(), edge);
+        }
         edge.offset = 1.0;
-        if (!ends) frames.push_back(edge);
+        if (!ends) {
+            frames.push_back(edge);
+        }
     }
     const AmbientEffect& ambient = *motion_.animations.ambient.value();
     const MotionLoweringOutcome built =
@@ -3815,7 +4361,9 @@ bool CompilePass::apply_loop(const DeclaredLoop& loop, ThemeRule& lowered) {
         return false;
     }
     for (std::size_t index = 0U; index < lowered.declarations.size(); ++index) {
-        if (lowered.declarations[index].property != loop.parameter) continue;
+        if (lowered.declarations[index].property != loop.parameter) {
+            continue;
+        }
         lowered.declarations.erase(lowered.declarations.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -3842,7 +4390,9 @@ bool CompilePass::collect_filter(std::size_t index) {
             continue;
         }
         parameter_names_.clear();
-        if (!read_value(node)) return false;
+        if (!read_value(node)) {
+            return false;
+        }
         const std::uint32_t at = node.content.first.value < node.content.end.value ? node.content.first.value : property;
         MaterialLoweringProblem problem{};
         if (!lower_theme_filter_declaration(property_name, value_, at, filter, problem)) {
@@ -3904,14 +4454,18 @@ std::string_view family_named(std::string_view written) {
     std::string_view family{};
     for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
         const std::string_view name = control_visual_role_name(static_cast<ControlVisualRole>(index));
-        if (!registered.empty() && name == registered) family = name;
+        if (!registered.empty() && name == registered) {
+            family = name;
+        }
     }
     return family;
 }
 
 void record_layer_tag(std::vector<SheetLayerTag>& tags, std::string_view name, SheetDepthLayer layer) {
     for (SheetLayerTag& tag : tags) {
-        if (tag.name != name) continue;
+        if (tag.name != name) {
+            continue;
+        }
         tag.layer = layer;
         return;
     }
@@ -3924,8 +4478,12 @@ bool relation_shaped(const RelationDeclaration& relation, std::string& expected)
     std::size_t layers = 0U;
     std::size_t states = 0U;
     for (const RelationTerm& term : relation.terms) {
-        if (term.kind == RelationTermKind::layer) layers = layers + 1U;
-        if (term.kind == RelationTermKind::state) states = states + 1U;
+        if (term.kind == RelationTermKind::layer) {
+            layers = layers + 1U;
+        }
+        if (term.kind == RelationTermKind::state) {
+            states = states + 1U;
+        }
     }
     const std::size_t terms = relation.terms.size();
     const std::size_t numbers = relation.numbers.size();
@@ -3962,8 +4520,12 @@ bool relation_shaped(const RelationDeclaration& relation, std::string& expected)
         // shaped, so the relation is refused with no expected form named.
         break;
     }
-    if (shaped && numbers >= 2U) shaped = relation.numbers[0] <= relation.numbers[1];
-    for (const double number : relation.numbers) shaped = shaped && std::isfinite(number) && number >= 0.0;
+    if (shaped && numbers >= 2U) {
+        shaped = relation.numbers[0] <= relation.numbers[1];
+    }
+    for (const double number : relation.numbers) {
+        shaped = shaped && std::isfinite(number) && number >= 0.0;
+    }
     return shaped;
 }
 
@@ -3990,7 +4552,9 @@ bool CompilePass::lower_family_layer(const SyntaxNode& node) {
     std::uint32_t word = 0U;
     std::size_t words = 0U;
     for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
-        if (skipped_token(tokens_.tokens[index].kind)) continue;
+        if (skipped_token(tokens_.tokens[index].kind)) {
+            continue;
+        }
         word = index;
         words = words + 1U;
     }
@@ -4000,7 +4564,9 @@ bool CompilePass::lower_family_layer(const SyntaxNode& node) {
         return false;
     }
     SheetDepthLayer layer{SheetDepthLayer::surface};
-    if (!read_depth_layer(word, layer)) return false;
+    if (!read_depth_layer(word, layer)) {
+        return false;
+    }
     for (const LoweredSelector& lowered : lowered_selectors_) {
         record_layer_tag(sheet_.depth.family_layers, lowered.selector.family, layer);
     }
@@ -4021,8 +4587,12 @@ bool CompilePass::cut_role_layer(const SyntaxNode& node, std::string_view role, 
     bool after = false;
     for (std::uint32_t index = function + 1U; index < node.content.end.value; ++index) {
         const TokenKind kind = tokens_.tokens[index].kind;
-        if (skipped_token(kind)) continue;
-        if (closed) after = true;
+        if (skipped_token(kind)) {
+            continue;
+        }
+        if (closed) {
+            after = true;
+        }
         if (kind == TokenKind::right_paren && !closed) {
             closed = true;
             continue;
@@ -4037,11 +4607,17 @@ bool CompilePass::cut_role_layer(const SyntaxNode& node, std::string_view role, 
         return false;
     }
     SheetDepthLayer layer{SheetDepthLayer::surface};
-    if (!read_depth_layer(word, layer)) return false;
-    if (record && media_condition_unconditional(media_)) record_layer_tag(sheet_.depth.role_layers, role, layer);
+    if (!read_depth_layer(word, layer)) {
+        return false;
+    }
+    if (record && media_condition_unconditional(media_)) {
+        record_layer_tag(sheet_.depth.role_layers, role, layer);
+    }
     // The colours before it, trimmed of the space between.
     std::uint32_t end = function;
-    while (end > node.content.first.value && skipped_token(tokens_.tokens[end - 1U].kind)) end = end - 1U;
+    while (end > node.content.first.value && skipped_token(tokens_.tokens[end - 1U].kind)) {
+        end = end - 1U;
+    }
     trimmed.content.end.value = end;
     return true;
 }
@@ -4053,7 +4629,9 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
     std::uint32_t name = node.content.end.value;
     std::uint32_t rest = node.content.end.value;
     for (std::uint32_t index = node.content.first.value; index < node.content.end.value; ++index) {
-        if (skipped_token(tokens_.tokens[index].kind)) continue;
+        if (skipped_token(tokens_.tokens[index].kind)) {
+            continue;
+        }
         if (name == node.content.end.value) {
             name = index;
             continue;
@@ -4073,7 +4651,9 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
         SyntaxNode colour = node;
         colour.content.first.value = rest;
         parameter_names_.clear();
-        if (!read_value(colour)) return false;
+        if (!read_value(colour)) {
+            return false;
+        }
         const std::vector<ValueComponent>& components = value_.components;
         if (components.size() != 1U || !writes_colour(components[0])) {
             report(DiagnosticCode::value_wrong_kind, rest, "one color");
@@ -4091,8 +4671,12 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
     std::size_t count = 0U;
     for (std::uint32_t index = rest + 1U; index < node.content.end.value; ++index) {
         const TokenKind kind = tokens_.tokens[index].kind;
-        if (skipped_token(kind)) continue;
-        if (kind == TokenKind::right_paren) break;
+        if (skipped_token(kind)) {
+            continue;
+        }
+        if (kind == TokenKind::right_paren) {
+            break;
+        }
         if (kind != TokenKind::ident || count == words.size()) {
             report(DiagnosticCode::value_wrong_kind, index, "role(<role> [foreground | background])");
             return false;
@@ -4139,7 +4723,9 @@ bool CompilePass::read_reserved(const PendingReserved& pending, SheetReservedCol
         report(DiagnosticCode::colour_role_undefined, words[0], clipped_theme_detail(token_text(words[0])));
         return false;
     }
-    if (!dark_found) reserved.dark = reserved.light;
+    if (!dark_found) {
+        reserved.dark = reserved.light;
+    }
     return true;
 }
 
@@ -4148,11 +4734,15 @@ bool CompilePass::collect_reserved() {
         const SyntaxNode& node = tree_.nodes[pending.node];
         property_ = clipped_theme_detail(token_text(node.tokens.first.value));
         SheetReservedColour reserved{};
-        if (!read_reserved(pending, reserved)) return false;
+        if (!read_reserved(pending, reserved)) {
+            return false;
+        }
         // Under `@media (prefers-color-scheme: dark)`, the dark colour alone.
         bool replaced = false;
         for (SheetReservedColour& earlier : sheet_.depth.reserved) {
-            if (earlier.name != reserved.name) continue;
+            if (earlier.name != reserved.name) {
+                continue;
+            }
             if (pending.media.dark_scheme == stxlib::Optional<bool>::of(true)) {
                 earlier.dark = reserved.dark;
             } else {
@@ -4160,7 +4750,9 @@ bool CompilePass::collect_reserved() {
             }
             replaced = true;
         }
-        if (!replaced) sheet_.depth.reserved.push_back(std::move(reserved));
+        if (!replaced) {
+            sheet_.depth.reserved.push_back(std::move(reserved));
+        }
     }
     property_.clear();
     pending_reserved_.clear();
@@ -4201,7 +4793,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
     relation.source_offset = tokens_.tokens[property].offset.value;
     const std::uint32_t end = node.content.end.value;
     std::uint32_t index = node.content.first.value;
-    while (index < end && skipped_token(tokens_.tokens[index].kind)) index = index + 1U;
+    while (index < end && skipped_token(tokens_.tokens[index].kind)) {
+        index = index + 1U;
+    }
     bool formed = index < end && tokens_.tokens[index].kind == TokenKind::function;
     if (formed) {
         const std::string_view written = token_text(index);
@@ -4226,7 +4820,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         const Token& token = tokens_.tokens[index];
         const std::uint32_t at = index;
         index = index + 1U;
-        if (skipped_token(token.kind) || token.kind == TokenKind::comma) continue;
+        if (skipped_token(token.kind) || token.kind == TokenKind::comma) {
+            continue;
+        }
         if (token.kind == TokenKind::right_paren) {
             closed = true;
             continue;
@@ -4237,7 +4833,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         }
         if (token.kind == TokenKind::ident) {
             RelationTerm term{};
-            if (!read_relation_term(at, term)) return false;
+            if (!read_relation_term(at, term)) {
+                return false;
+            }
             relation.terms.push_back(std::move(term));
             continue;
         }
@@ -4248,7 +4846,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         }
         std::uint32_t name = end;
         while (index < end && tokens_.tokens[index].kind != TokenKind::right_paren) {
-            if (!skipped_token(tokens_.tokens[index].kind)) name = index;
+            if (!skipped_token(tokens_.tokens[index].kind)) {
+                name = index;
+            }
             index = index + 1U;
         }
         if (name == end || tokens_.tokens[name].kind != TokenKind::ident || index == end) {
@@ -4262,7 +4862,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         relation.terms.push_back(std::move(term));
     }
     // `within(<family>)`, then nothing.
-    while (index < end && skipped_token(tokens_.tokens[index].kind)) index = index + 1U;
+    while (index < end && skipped_token(tokens_.tokens[index].kind)) {
+        index = index + 1U;
+    }
     if (index < end) {
         const bool within =
             tokens_.tokens[index].kind == TokenKind::function && equals_ascii_folded(token_text(index), "within(");
@@ -4270,7 +4872,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         std::uint32_t at = index;
         index = index + 1U;
         while (within && index < end && tokens_.tokens[index].kind != TokenKind::right_paren) {
-            if (!skipped_token(tokens_.tokens[index].kind)) name = index;
+            if (!skipped_token(tokens_.tokens[index].kind)) {
+                name = index;
+            }
             index = index + 1U;
         }
         const std::string_view family = name == end ? std::string_view{} : family_named(token_text(name));
@@ -4280,7 +4884,9 @@ bool CompilePass::read_relation(const SyntaxNode& node, RelationDeclaration& rel
         }
         relation.within = std::string(family);
         index = index + 1U;
-        while (index < end && skipped_token(tokens_.tokens[index].kind)) index = index + 1U;
+        while (index < end && skipped_token(tokens_.tokens[index].kind)) {
+            index = index + 1U;
+        }
         if (index < end) {
             report(DiagnosticCode::unexpected_token, index, clipped_theme_detail(token_text(index)));
             return false;
@@ -4302,16 +4908,22 @@ bool CompilePass::collect_relations(std::size_t index) {
         const SyntaxNode& node = tree_.nodes[child];
         property_ = clipped_theme_detail(token_text(node.tokens.first.value));
         RelationDeclaration relation{};
-        if (!read_relation(node, relation)) return false;
+        if (!read_relation(node, relation)) {
+            return false;
+        }
         // A rule named again replaces the earlier one (a package restating
         // a base's rule).
         bool replaced = false;
         for (RelationDeclaration& earlier : sheet_.depth.relations) {
-            if (earlier.name != relation.name) continue;
+            if (earlier.name != relation.name) {
+                continue;
+            }
             earlier = relation;
             replaced = true;
         }
-        if (replaced) continue;
+        if (replaced) {
+            continue;
+        }
         // Each relation is checked against every family and state it names
         // at every compile of a program theme (audit M35): their number is
         // bounded.
@@ -4347,7 +4959,9 @@ bool CompilePass::collect_seed(std::size_t index) {
             continue;
         }
         parameter_names_.clear();
-        if (!read_value(node)) return false;
+        if (!read_value(node)) {
+            return false;
+        }
         const std::vector<ValueComponent>& components = value_.components;
         if (colour) {
             if (components.size() != 1U || !writes_colour(components[0])) {
@@ -4356,8 +4970,12 @@ bool CompilePass::collect_seed(std::size_t index) {
             }
             const Color written = components[0].kind == ValueComponentKind::colour ? components[0].colour
                                                                                     : *named_colour(components[0].text);
-            if (name == "accent") seed.accent = written;
-            if (name == "gold") seed.gold = written;
+            if (name == "accent") {
+                seed.accent = written;
+            }
+            if (name == "gold") {
+                seed.gold = written;
+            }
             accent = accent || name == "accent";
             continue;
         }
@@ -4369,8 +4987,12 @@ bool CompilePass::collect_seed(std::size_t index) {
                    name == "elevation-step" ? "a number from 0.005 to 0.12" : "a number of degrees from 0 to 180");
             return false;
         }
-        if (name == "elevation-step") seed.elevation_step = value;
-        if (name == "gold-margin") seed.gold_margin_degrees = value;
+        if (name == "elevation-step") {
+            seed.elevation_step = value;
+        }
+        if (name == "gold-margin") {
+            seed.gold_margin_degrees = value;
+        }
     }
     if (!accent) {
         report(DiagnosticCode::value_wrong_kind, rule.tokens.first.value, "@seed { accent: <color>; ... }");
@@ -4418,7 +5040,9 @@ bool CompilePass::collect_stock_icons(std::size_t index) {
             continue;
         }
         parameter_names_.clear();
-        if (!read_value(node)) return false;
+        if (!read_value(node)) {
+            return false;
+        }
         const std::vector<ValueComponent>& components = value_.components;
         const bool resource = components.size() == 1U && components[0].kind == ValueComponentKind::resource &&
                               !components[0].text.starts_with("bundle:");
@@ -4429,11 +5053,15 @@ bool CompilePass::collect_stock_icons(std::size_t index) {
         icon.resource = std::string(components[0].text);
         bool replaced = false;
         for (SheetStockIcon& earlier : sheet_.stock_icons) {
-            if (earlier.grid != icon.grid || earlier.solid != icon.solid || earlier.name != icon.name) continue;
+            if (earlier.grid != icon.grid || earlier.solid != icon.solid || earlier.name != icon.name) {
+                continue;
+            }
             earlier = icon;
             replaced = true;
         }
-        if (!replaced) sheet_.stock_icons.push_back(icon);
+        if (!replaced) {
+            sheet_.stock_icons.push_back(icon);
+        }
     }
     rule_.clear();
     property_.clear();
@@ -4457,17 +5085,39 @@ bool CompilePass::collect_structure(std::size_t index) {
         property_ = clipped_theme_detail(token_text(property));
         fold_ascii(token_text(property), name);
         Color* colour = nullptr;
-        if (name == "face") colour = &structure.face;
-        if (name == "face-light") colour = &structure.face_light;
-        if (name == "paper") colour = &structure.paper;
-        if (name == "border") colour = &structure.border;
-        if (name == "dark-border") colour = &structure.dark_border;
-        if (name == "text") colour = &structure.text;
-        if (name == "disabled-text") colour = &structure.disabled_text;
-        if (name == "accent") colour = &structure.accent;
-        if (name == "accent-light") colour = &structure.accent_light;
-        if (name == "link") colour = &structure.link;
-        if (name == "visited-link") colour = &structure.visited_link;
+        if (name == "face") {
+            colour = &structure.face;
+        }
+        if (name == "face-light") {
+            colour = &structure.face_light;
+        }
+        if (name == "paper") {
+            colour = &structure.paper;
+        }
+        if (name == "border") {
+            colour = &structure.border;
+        }
+        if (name == "dark-border") {
+            colour = &structure.dark_border;
+        }
+        if (name == "text") {
+            colour = &structure.text;
+        }
+        if (name == "disabled-text") {
+            colour = &structure.disabled_text;
+        }
+        if (name == "accent") {
+            colour = &structure.accent;
+        }
+        if (name == "accent-light") {
+            colour = &structure.accent_light;
+        }
+        if (name == "link") {
+            colour = &structure.link;
+        }
+        if (name == "visited-link") {
+            colour = &structure.visited_link;
+        }
         const bool known =
             colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows" ||
             name == "splitter-grip-reach";
@@ -4476,7 +5126,9 @@ bool CompilePass::collect_structure(std::size_t index) {
             continue;
         }
         parameter_names_.clear();
-        if (!read_value(node)) return false;
+        if (!read_value(node)) {
+            return false;
+        }
         const std::vector<ValueComponent>& components = value_.components;
         if (colour != nullptr) {
             if (components.size() != 1U || !writes_colour(components[0])) {
@@ -4492,7 +5144,9 @@ bool CompilePass::collect_structure(std::size_t index) {
             const bool shaped = components.size() == 2U && components[0].kind == ValueComponentKind::keyword &&
                                 components[1].kind == ValueComponentKind::number &&
                                 (components[1].unit == ValueUnit::px || components[1].unit == ValueUnit::none);
-            if (shaped) fold_ascii(components[0].text, word);
+            if (shaped) {
+                fold_ascii(components[0].text, word);
+            }
             if (!shaped || (word != "dotted" && word != "solid") || !(components[1].number >= 0.0) ||
                 components[1].number > 8.0) {
                 report(DiagnosticCode::value_wrong_kind, property, "dotted or solid, then a width from 0 to 8px");
@@ -4533,7 +5187,9 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         // `scroll-arrows: auto | none`.
         const bool keyword = components.size() == 1U && components[0].kind == ValueComponentKind::keyword;
-        if (keyword) fold_ascii(components[0].text, word);
+        if (keyword) {
+            fold_ascii(components[0].text, word);
+        }
         if (!keyword || (word != "auto" && word != "none")) {
             report(DiagnosticCode::value_wrong_kind, property, "auto or none");
             return false;
@@ -4555,7 +5211,9 @@ bool CompilePass::collect_keyframes(std::size_t index) {
     std::optional<std::uint32_t> named{};
     for (std::uint32_t token = rule.content.first.value; token < rule.content.end.value; ++token) {
         const TokenKind kind = tokens_.tokens[token].kind;
-        if (kind == TokenKind::whitespace || kind == TokenKind::comment) continue;
+        if (kind == TokenKind::whitespace || kind == TokenKind::comment) {
+            continue;
+        }
         if (named || (kind != TokenKind::ident && kind != TokenKind::string)) {
             report(DiagnosticCode::value_syntax, token, "one keyframes name");
             return false;
@@ -4590,16 +5248,22 @@ bool CompilePass::collect_keyframes(std::size_t index) {
     const std::size_t end = rule.subtree_end.value;
     for (std::size_t block = index + 1U; block < end; block = tree_.nodes[block].subtree_end.value) {
         const SyntaxNode& keyframe = tree_.nodes[block];
-        if (!keyframe_offsets(keyframe, offsets)) return false;
+        if (!keyframe_offsets(keyframe, offsets)) {
+            return false;
+        }
         const std::size_t block_end = keyframe.subtree_end.value;
         for (std::size_t child = block + 1U; child < block_end; child = tree_.nodes[child].subtree_end.value) {
-            if (!keyframe_declaration(tree_.nodes[child], offsets, definition)) return false;
+            if (!keyframe_declaration(tree_.nodes[child], offsets, definition)) {
+                return false;
+            }
         }
     }
     property_.clear();
     // A later definition of a name replaces an earlier one, as in CSS.
     for (std::size_t kept = 0U; kept < motion_.keyframes.size(); ++kept) {
-        if (motion_.keyframes[kept].name != definition.name) continue;
+        if (motion_.keyframes[kept].name != definition.name) {
+            continue;
+        }
         motion_.keyframes.erase(motion_.keyframes.begin() + static_cast<std::ptrdiff_t>(kept));
         break;
     }
@@ -4614,7 +5278,9 @@ bool CompilePass::keyframe_offsets(const SyntaxNode& block, std::vector<double>&
     std::uint32_t last = block.content.first.value;
     for (std::uint32_t token = block.content.first.value; token < block.content.end.value; ++token) {
         const Token& read = tokens_.tokens[token];
-        if (read.kind == TokenKind::whitespace || read.kind == TokenKind::comment) continue;
+        if (read.kind == TokenKind::whitespace || read.kind == TokenKind::comment) {
+            continue;
+        }
         last = token;
         if (!expecting) {
             if (read.kind != TokenKind::comma) {
@@ -4665,9 +5331,13 @@ bool CompilePass::keyframe_declaration(const SyntaxNode& node, std::span<const d
     if (kind == PropertyClass::opacity || kind == PropertyClass::scale || kind == PropertyClass::translate) {
         declarations_.clear();
         const bool read = kind == PropertyClass::translate ? lower_translate(node) : lower_opacity_or_scale(node, kind);
-        if (!read) return false;
+        if (!read) {
+            return false;
+        }
         // A dropped value (an unknown function, reported) adds nothing.
-        if (declarations_.empty()) return true;
+        if (declarations_.empty()) {
+            return true;
+        }
         const LoweredDeclaration& lowered = declarations_.back();
         for (std::size_t machine = 0U; machine < lowered.transition_count; ++machine) {
             const PropertyTransition& still = lowered.transitions[machine];
@@ -4705,7 +5375,9 @@ bool CompilePass::keyframe_declaration(const SyntaxNode& node, std::span<const d
         return true;
     }
     parameter_names_.clear();
-    if (!read_value(node)) return false;
+    if (!read_value(node)) {
+        return false;
+    }
     const ValueComponent& first = value_.components[0];
     if (value_.components.size() != 1U) {
         report(DiagnosticCode::value_syntax, value_.components[1].token, "one value");
@@ -4725,14 +5397,18 @@ bool CompilePass::keyframe_declaration(const SyntaxNode& node, std::span<const d
         report(DiagnosticCode::value_wrong_kind, first.token, "a number or a length");
         return false;
     }
-    for (const double offset : offsets) add_keyframe(definition, registered, true, offset, first.number, first.token);
+    for (const double offset : offsets) {
+        add_keyframe(definition, registered, true, offset, first.number, first.token);
+    }
     return true;
 }
 
 void CompilePass::add_recipe_field(const RecipeDeclaration& declaration) {
     // As for the material fields, the later declaration of a field wins.
     for (std::size_t index = 0U; index < recipe_fields_.size(); ++index) {
-        if (recipe_fields_[index].field != declaration.field) continue;
+        if (recipe_fields_[index].field != declaration.field) {
+            continue;
+        }
         recipe_fields_.erase(recipe_fields_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -4741,9 +5417,13 @@ void CompilePass::add_recipe_field(const RecipeDeclaration& declaration) {
 
 bool CompilePass::rule_has_states() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (!lowered.selector.states.empty() || !lowered.selector.custom_states.empty()) return true;
+        if (!lowered.selector.states.empty() || !lowered.selector.custom_states.empty()) {
+            return true;
+        }
         for (const RuleExclusion& exclusion : lowered.selector.excluded) {
-            if (!exclusion.states.empty() || !exclusion.custom_states.empty()) return true;
+            if (!exclusion.states.empty() || !exclusion.custom_states.empty()) {
+                return true;
+            }
         }
     }
     return false;
@@ -4753,13 +5433,17 @@ const ControlAnatomy* CompilePass::selector_subject(const RuleSelector& selector
     // A role, family, item or surface rule addresses no registered part.
     const bool other_subject = selector.role.present() || !selector.family.empty() || !selector.item_id.empty() ||
                                !selector.item_classes.empty() || selector.surface != SurfaceKind::none;
-    if (other_subject) return nullptr;
+    if (other_subject) {
+        return nullptr;
+    }
     if (selector.control_type.empty()) {
         const ControlAnatomy* const element = input_.vocabulary.element;
         return element;
     }
     for (const ControlAnatomy& anatomy : input_.vocabulary.controls) {
-        if (anatomy.control_id == selector.control_type) return &anatomy;
+        if (anatomy.control_id == selector.control_type) {
+            return &anatomy;
+        }
     }
     return nullptr;
 }
@@ -4768,12 +5452,16 @@ bool CompilePass::registered_anywhere(const std::string_view name) const noexcep
     const ControlAnatomy* const element = input_.vocabulary.element;
     if (element != nullptr) {
         for (const StylePropertyDeclaration& property : (*element).style_properties) {
-            if (property.name == name) return true;
+            if (property.name == name) {
+                return true;
+            }
         }
     }
     for (const ControlAnatomy& anatomy : input_.vocabulary.controls) {
         for (const StylePropertyDeclaration& property : anatomy.style_properties) {
-            if (property.name == name) return true;
+            if (property.name == name) {
+                return true;
+            }
         }
     }
     return false;
@@ -4781,14 +5469,20 @@ bool CompilePass::registered_anywhere(const std::string_view name) const noexcep
 
 bool CompilePass::lower_style_values(const RuleSelector& selector, std::vector<StyleDeclaration>& output) {
     output.clear();
-    if (style_nodes_.empty()) return true;
+    if (style_nodes_.empty()) {
+        return true;
+    }
     const ControlAnatomy* const subject = selector_subject(selector);
-    if (subject == nullptr) return true;
+    if (subject == nullptr) {
+        return true;
+    }
     // A state changes without a layout: an arrangement property is the
     // control's at rest, as its font is.
     bool states = !selector.states.empty() || !selector.custom_states.empty();
     for (const RuleExclusion& exclusion : selector.excluded) {
-        if (!exclusion.states.empty() || !exclusion.custom_states.empty()) states = true;
+        if (!exclusion.states.empty() || !exclusion.custom_states.empty()) {
+            states = true;
+        }
     }
     for (const std::uint32_t child : style_nodes_) {
         const SyntaxNode& node = tree_.nodes[child];
@@ -4797,7 +5491,9 @@ bool CompilePass::lower_style_values(const RuleSelector& selector, std::vector<S
         const stxlib::Optional<std::size_t> found = find_style_property(*subject, selector.part, name);
         // Not registered for this type and part: an ordinary custom
         // property here, as today.
-        if (found.absent()) continue;
+        if (found.absent()) {
+            continue;
+        }
         const StylePropertyDeclaration& registered = (*subject).style_properties[*found.value()];
         property_ = clipped_theme_detail(name);
         if (registered.use == StylePropertyUse::arrangement && states) {
@@ -4806,16 +5502,24 @@ bool CompilePass::lower_style_values(const RuleSelector& selector, std::vector<S
         }
         StyleDeclaration declaration{};
         bool declared = true;
-        if (!lower_style_value(node, registered, declaration, declared)) return false;
-        if (!declared) continue;
+        if (!lower_style_value(node, registered, declaration, declared)) {
+            return false;
+        }
+        if (!declared) {
+            continue;
+        }
         // A later definition of the name in the rule replaces an earlier one.
         bool replaced = false;
         for (StyleDeclaration& earlier : output) {
-            if (earlier.name != declaration.name) continue;
+            if (earlier.name != declaration.name) {
+                continue;
+            }
             earlier = declaration;
             replaced = true;
         }
-        if (!replaced) output.push_back(declaration);
+        if (!replaced) {
+            output.push_back(declaration);
+        }
     }
     property_.clear();
     return true;
@@ -4823,7 +5527,9 @@ bool CompilePass::lower_style_values(const RuleSelector& selector, std::vector<S
 
 bool CompilePass::lower_style_transitions(const RuleSelector& selector, std::vector<StyleTransition>& output) {
     output.clear();
-    if (style_declared_.empty()) return true;
+    if (style_declared_.empty()) {
+        return true;
+    }
     const ControlAnatomy* const subject = selector_subject(selector);
     for (const DeclaredTransition& declared : style_declared_) {
         const stxlib::Optional<std::size_t> found = subject == nullptr
@@ -4854,7 +5560,9 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
     parameter_names_.clear();
     if (!read_value(node)) {
         // A var() no definition of which holds for this copy: not declared.
-        if (!undefined_read_) return false;
+        if (!undefined_read_) {
+            return false;
+        }
         undefined_read_ = false;
         declared = false;
         return true;
@@ -4944,7 +5652,9 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
             return false;
         }
         for (std::size_t index = 0U; index < registered.choices.size(); ++index) {
-            if (!equals_ascii_folded(value.text, registered.choices[index])) continue;
+            if (!equals_ascii_folded(value.text, registered.choices[index])) {
+                continue;
+            }
             declaration.choice = static_cast<std::uint32_t>(index);
             return true;
         }
@@ -4974,70 +5684,96 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
 
 bool CompilePass::rule_has_family() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (!lowered.selector.family.empty()) return true;
+        if (!lowered.selector.family.empty()) {
+            return true;
+        }
         for (const RuleExclusion& exclusion : lowered.selector.excluded) {
-            if (!exclusion.family.empty()) return true;
+            if (!exclusion.family.empty()) {
+                return true;
+            }
         }
     }
     return false;
 }
 
 bool CompilePass::rule_selects_only_families() const noexcept {
-    if (lowered_selectors_.empty()) return false;
+    if (lowered_selectors_.empty()) {
+        return false;
+    }
     for (const LoweredSelector& lowered : lowered_selectors_) {
         const RuleSelector& selector = lowered.selector;
         const bool only = !selector.family.empty() && selector.control_type.empty() && selector.stable_id.empty() &&
                           selector.classes.empty() && selector.part.empty() && selector.role.absent() &&
                           selector.states.empty() && selector.custom_states.empty() && selector.excluded.empty() &&
                           selector.ancestors.empty() && selector.surface == SurfaceKind::none;
-        if (!only) return false;
+        if (!only) {
+            return false;
+        }
     }
     return true;
 }
 
 bool CompilePass::rule_selects_surface() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (lowered.selector.surface != SurfaceKind::none) return true;
+        if (lowered.selector.surface != SurfaceKind::none) {
+            return true;
+        }
     }
     return false;
 }
 
 bool CompilePass::rule_selects_only_surfaces() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (lowered.selector.surface == SurfaceKind::none) return false;
+        if (lowered.selector.surface == SurfaceKind::none) {
+            return false;
+        }
     }
     return !lowered_selectors_.empty();
 }
 
 bool CompilePass::rule_selects_only_windows() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (lowered.selector.surface != SurfaceKind::window) return false;
+        if (lowered.selector.surface != SurfaceKind::window) {
+            return false;
+        }
     }
     return !lowered_selectors_.empty();
 }
 
 bool CompilePass::rule_selects_part() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (!lowered.selector.part.empty() || lowered.selector.role.present()) return true;
+        if (!lowered.selector.part.empty() || lowered.selector.role.present()) {
+            return true;
+        }
     }
     return false;
 }
 
 bool CompilePass::rule_selects_controls() const noexcept {
-    if (lowered_selectors_.empty()) return false;
+    if (lowered_selectors_.empty()) {
+        return false;
+    }
     for (const LoweredSelector& lowered : lowered_selectors_) {
         const RuleSelector& selector = lowered.selector;
-        if (!selector.part.empty() || selector.role.present()) return false;
-        if (!selector.item_id.empty() || !selector.item_classes.empty()) return false;
+        if (!selector.part.empty() || selector.role.present()) {
+            return false;
+        }
+        if (!selector.item_id.empty() || !selector.item_classes.empty()) {
+            return false;
+        }
     }
     return true;
 }
 
 // Whether every selector of the rule names a part (not a role alone).
 bool CompilePass::rule_names_parts_only() const noexcept {
-    if (lowered_selectors_.empty()) return false;
+    if (lowered_selectors_.empty()) {
+        return false;
+    }
     for (const LoweredSelector& lowered : lowered_selectors_) {
-        if (lowered.selector.part.empty()) return false;
+        if (lowered.selector.part.empty()) {
+            return false;
+        }
     }
     return true;
 }
@@ -5075,7 +5811,9 @@ std::string_view CompilePass::rule_unthemed_part(bool text_colour) const noexcep
         for (const UnthemedPart& unthemed : unthemed_parts) {
             const bool named =
                 lowered.selector.control_type == unthemed.control_type && lowered.selector.part == unthemed.part;
-            if (named && (!text_colour || unthemed.text_colours)) return unthemed.advice;
+            if (named && (!text_colour || unthemed.text_colours)) {
+                return unthemed.advice;
+            }
         }
     }
     return {};
@@ -5085,7 +5823,9 @@ void CompilePass::add_material(MaterialDeclaration declaration) {
     // As in CSS, the later declaration of a longhand wins, whichever
     // property (a shorthand or the longhand) set it.
     for (std::size_t index = 0U; index < materials_.size(); ++index) {
-        if (materials_[index].field != declaration.field) continue;
+        if (materials_[index].field != declaration.field) {
+            continue;
+        }
         materials_.erase(materials_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -5118,8 +5858,12 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
             lowered.transitions.push_back(std::move(declaration.transitions[index]));
         }
     }
-    if (!apply_transitions(selection, lowered)) return false;
-    if (!apply_animations(selection, lowered)) return false;
+    if (!apply_transitions(selection, lowered)) {
+        return false;
+    }
+    if (!apply_animations(selection, lowered)) {
+        return false;
+    }
     lowered.materials = materials_;
     lowered.recipe_fields = recipe_fields_;
     lowered.backdrop = backdrop_;
@@ -5129,7 +5873,9 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     // An inline style's own rules (P12b: alone, or lowered after a theme)
     // are not the theme's readers.
     const bool style_rule = input_.form == ThemeSheetForm::inline_style || in_inline_segment(source_position_);
-    if (!style_rule) lowered.reads = variations_.read_names;
+    if (!style_rule) {
+        lowered.reads = variations_.read_names;
+    }
     lowered.source_position = positions_ && !style_rule ? source_position_ : 0U;
     lowered.provenance = rule_provenance(at);
     // A borrowed selection alone declares nothing of the rule's own.
@@ -5140,22 +5886,42 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     const bool nothing = lowered.declarations.size() == owned && lowered.transitions.empty() &&
                          lowered.materials.empty() && lowered.recipe_fields.empty() && lowered.ambient.absent() &&
                          lowered.backdrop.absent() && lowered.band.absent() && lowered.content_effect.empty();
-    if (nothing && style_nodes_.empty() && style_declared_.empty()) return true;
+    if (nothing && style_nodes_.empty() && style_declared_.empty()) {
+        return true;
+    }
     std::size_t bytes = lowered_record_bytes + lowered.label.size();
-    for (const RuleDeclaration& declaration : lowered.declarations) bytes += declaration_bytes(declaration);
-    for (const MaterialDeclaration& declaration : lowered.materials) bytes += material_bytes(declaration);
-    for (const MaterialDeclaration& declaration : lowered.content_effect) bytes += material_bytes(declaration);
-    for (const PropertyTransition& transition : lowered.transitions) bytes += transition_bytes(transition);
+    for (const RuleDeclaration& declaration : lowered.declarations) {
+        bytes += declaration_bytes(declaration);
+    }
+    for (const MaterialDeclaration& declaration : lowered.materials) {
+        bytes += material_bytes(declaration);
+    }
+    for (const MaterialDeclaration& declaration : lowered.content_effect) {
+        bytes += material_bytes(declaration);
+    }
+    for (const PropertyTransition& transition : lowered.transitions) {
+        bytes += transition_bytes(transition);
+    }
     bytes += lowered.recipe_fields.size() * lowered_record_bytes;
-    if (lowered.backdrop.present()) bytes += lowered_record_bytes;
-    if (lowered.band.present()) bytes += lowered_record_bytes;
+    if (lowered.backdrop.present()) {
+        bytes += lowered_record_bytes;
+    }
+    if (lowered.band.present()) {
+        bytes += lowered_record_bytes;
+    }
     for (const ScopedCondition& condition : lowered.scoped_conditions) {
         bytes += lowered_record_bytes + condition.name.size();
     }
     for (const LoweredSelector& selector : lowered_selectors_) {
-        if (!lower_style_values(selector.selector, style_values_)) return false;
-        if (!lower_style_transitions(selector.selector, style_transitions_)) return false;
-        if (nothing && style_values_.empty() && style_transitions_.empty()) continue;
+        if (!lower_style_values(selector.selector, style_values_)) {
+            return false;
+        }
+        if (!lower_style_transitions(selector.selector, style_transitions_)) {
+            return false;
+        }
+        if (nothing && style_values_.empty() && style_transitions_.empty()) {
+            continue;
+        }
         std::size_t rule_bytes = bytes;
         for (const StyleDeclaration& declaration : style_values_) {
             rule_bytes += lowered_record_bytes + declaration.name.size();
@@ -5174,7 +5940,9 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         rule.style_transitions = style_transitions_;
         // A rule of style declarations alone keeps no borrowed selection:
         // it selects nothing of its own.
-        if (nothing) rule.declarations.clear();
+        if (nothing) {
+            rule.declarations.clear();
+        }
         rule.level = emitted.important ? CascadeLevel::important_theme_sheet : selector.level;
         if (style_rule) {
             rule.level = emitted.important ? CascadeLevel::important_inline_style : CascadeLevel::inline_style;
@@ -5187,7 +5955,9 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         }
         // A given specificity only where CSS's differs from the engine's
         // own count of the selector (EC2: an `:is()` argument's).
-        if (!(selector.specificity == rule_specificity(selector.selector))) rule.specificity.set(selector.specificity);
+        if (!(selector.specificity == rule_specificity(selector.selector))) {
+            rule.specificity.set(selector.specificity);
+        }
         for (const MachineOrigin& machine : motion_.rule_machines) {
             MachineOrigin origin = machine;
             origin.rule = sheet_.rules.size() - 1U;
@@ -5218,7 +5988,9 @@ bool CompilePass::read_value(const SyntaxNode& node) {
         substitution_.substitute(substitution, node.content, substituted_, diagnostics_);
     work_.substituted_tokens += substitution_.visited();
     work_.value_tokens += substituted_.size();
-    if (substituted == SubstitutionOutcome::undefined && undefined_drops_) undefined_read_ = true;
+    if (substituted == SubstitutionOutcome::undefined && undefined_drops_) {
+        undefined_read_ = true;
+    }
     if (substituted == SubstitutionOutcome::undefined && !undefined_drops_) {
         // Read where nothing can be left undeclared (the palette, a
         // keyframe): a name defined only where nothing holds.
@@ -5240,11 +6012,19 @@ bool CompilePass::read_value(const SyntaxNode& node) {
 }
 
 WideKeyword CompilePass::wide_keyword() const noexcept {
-    if (value_.components.size() != 1U) return WideKeyword::none;
+    if (value_.components.size() != 1U) {
+        return WideKeyword::none;
+    }
     const ValueComponent& only = value_.components[0];
-    if (only.kind != ValueComponentKind::keyword) return WideKeyword::none;
-    if (equals_ascii_folded(only.text, "initial")) return WideKeyword::initial;
-    if (equals_ascii_folded(only.text, "inherit")) return WideKeyword::inherit;
+    if (only.kind != ValueComponentKind::keyword) {
+        return WideKeyword::none;
+    }
+    if (equals_ascii_folded(only.text, "initial")) {
+        return WideKeyword::initial;
+    }
+    if (equals_ascii_folded(only.text, "inherit")) {
+        return WideKeyword::inherit;
+    }
     const bool outside = equals_ascii_folded(only.text, "unset") || equals_ascii_folded(only.text, "revert") ||
                          equals_ascii_folded(only.text, "revert-layer");
     return outside ? WideKeyword::outside : WideKeyword::none;
@@ -5252,7 +6032,9 @@ WideKeyword CompilePass::wide_keyword() const noexcept {
 
 bool CompilePass::drop_unknown_function() {
     for (const ValueComponent& component : value_.components) {
-        if (component.kind != ValueComponentKind::function) continue;
+        if (component.kind != ValueComponentKind::function) {
+            continue;
+        }
         report(DiagnosticCode::unknown_function, component.token, clipped_theme_detail(component.text));
         return true;
     }
@@ -5278,7 +6060,9 @@ bool CompilePass::fraction_of(const ValueComponent& component, double& fraction)
 }
 
 bool CompilePass::keyword_of(const ValueComponent& component, std::string_view expected) {
-    if (component.kind == ValueComponentKind::keyword) return true;
+    if (component.kind == ValueComponentKind::keyword) {
+        return true;
+    }
     report(DiagnosticCode::value_wrong_kind, component.token, std::string(expected));
     return false;
 }
@@ -5289,7 +6073,9 @@ void CompilePass::add_lowered(LoweredDeclaration lowered) {
         const LoweredDeclaration& earlier = declarations_[index];
         const bool same = earlier.kind == lowered.kind &&
                           (lowered.kind != LoweredKind::parameter || earlier.parameter == lowered.parameter);
-        if (!same) continue;
+        if (!same) {
+            continue;
+        }
         declarations_.erase(declarations_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -5303,7 +6089,9 @@ std::string_view CompilePass::token_text(std::uint32_t index) const noexcept {
 }
 
 std::string_view CompilePass::range_text(TokenRange range) const noexcept {
-    if (range.first.value >= range.end.value) return {};
+    if (range.first.value >= range.end.value) {
+        return {};
+    }
     const Token& first = tokens_.tokens[range.first.value];
     const Token& last = tokens_.tokens[range.end.value - 1U];
     const std::size_t end = static_cast<std::size_t>(last.offset.value) + last.length.value;
@@ -5381,7 +6169,9 @@ void ThemeCompiler::append_defined_names(std::vector<std::string>& names) const 
     const std::span<const CustomPropertyDefinition> definitions = custom_properties_.definitions();
     for (std::size_t index = 0U; index < definitions.size(); ++index) {
         const bool first_of_name = index == 0U || definitions[index].name_index != definitions[index - 1U].name_index;
-        if (first_of_name) names.push_back(std::string(definitions[index].name));
+        if (first_of_name) {
+            names.push_back(std::string(definitions[index].name));
+        }
     }
 }
 
@@ -5401,7 +6191,9 @@ void ThemeCompiler::append_inline_as_sheet(std::string_view text, std::string& o
     const std::vector<Token>& tokens = tokens_.tokens;
     for (std::size_t index = 1U; index < nodes.size(); index = nodes[index].subtree_end.value) {
         const SyntaxNode& rule = nodes[index];
-        if (rule.kind != SyntaxNodeKind::style_rule) continue;
+        if (rule.kind != SyntaxNodeKind::style_rule) {
+            continue;
+        }
         output += "*";
         if (rule.content.first.value < rule.content.end.value) {
             const Token& first = tokens[rule.content.first.value];
@@ -5415,7 +6207,9 @@ void ThemeCompiler::append_inline_as_sheet(std::string_view text, std::string& o
         const std::size_t rule_end = rule.subtree_end.value;
         for (std::size_t child = index + 1U; child < rule_end; child = nodes[child].subtree_end.value) {
             const SyntaxNode& declaration = nodes[child];
-            if (declaration.tokens.first.value >= declaration.tokens.end.value) continue;
+            if (declaration.tokens.first.value >= declaration.tokens.end.value) {
+                continue;
+            }
             const Token& first = tokens[declaration.tokens.first.value];
             const Token& last = tokens[declaration.tokens.end.value - 1U];
             const std::size_t start = first.offset.value;

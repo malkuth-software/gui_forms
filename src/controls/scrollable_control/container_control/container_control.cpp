@@ -70,9 +70,13 @@ AutoValidate ContainerControl::effective_auto_validate() const noexcept {
 
 bool ContainerControl::validate(bool check_auto_validate) {
     require_mutable();
-    if (window() == nullptr) return true;
+    if (window() == nullptr) {
+        return true;
+    }
     if (check_auto_validate &&
-        effective_auto_validate() == AutoValidate::disable) return true;
+        effective_auto_validate() == AutoValidate::disable) {
+        return true;
+    }
     Control::Ptr current = active_control();
     bool accepted = true;
     while (current && current.get() != this) {

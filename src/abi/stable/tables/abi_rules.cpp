@@ -260,7 +260,9 @@ struct Building final {
     Building(const Building&) = delete;
     Building& operator=(const Building&) = delete;
     ~Building() {
-        if (!taken) disarm();
+        if (!taken) {
+            disarm();
+        }
     }
 
     void disarm() noexcept {

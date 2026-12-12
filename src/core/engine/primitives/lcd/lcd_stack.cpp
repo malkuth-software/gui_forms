@@ -46,14 +46,18 @@ void stretch_mask(std::span<const float> mask, DeviceExtent from, DeviceExtent t
     const std::size_t width = to.width;
     const std::size_t height = to.height;
     stretched.assign(width * height, 0.0F);
-    if (from.width == 0U || from.height == 0U) return;
+    if (from.width == 0U || from.height == 0U) {
+        return;
+    }
     const bool aligned = std::max(from.width, to.width) - std::min(from.width, to.width) <= 1U &&
                          std::max(from.height, to.height) - std::min(from.height, to.height) <= 1U;
     if (aligned) {
         const std::size_t columns = std::min<std::size_t>(width, from.width);
         const std::size_t rows = std::min<std::size_t>(height, from.height);
         for (std::size_t y = 0U; y < rows; ++y) {
-            for (std::size_t x = 0U; x < columns; ++x) stretched[y * width + x] = mask[y * from.width + x];
+            for (std::size_t x = 0U; x < columns; ++x) {
+                stretched[y * width + x] = mask[y * from.width + x];
+            }
         }
         return;
     }
@@ -97,18 +101,24 @@ engine_lcd::LcdPixelBox ink_box_of(const engine_lcd::LcdInkPlanes& ink, DeviceEx
         std::size_t first = width;
         std::size_t last = 0U;
         for (std::size_t x = 0U; x < width; ++x) {
-            if (!inked_at(ink, y * width + x)) continue; // Most of a pane is film alone.
+            if (!inked_at(ink, y * width + x)) {
+                continue; // Most of a pane is film alone.
+            }
             first = std::min(first, x);
             last = x;
         }
-        if (first == width) continue; // A row with no ink widens nothing.
+        if (first == width) {
+            continue; // A row with no ink widens nothing.
+        }
         first_row = std::min(first_row, y);
         last_row = y;
         first_column = std::min(first_column, first);
         last_column = std::max(last_column, last);
     }
     engine_lcd::LcdPixelBox box{};
-    if (first_row == height) return box;
+    if (first_row == height) {
+        return box;
+    }
     box.left = static_cast<std::uint32_t>(first_column);
     box.top = static_cast<std::uint32_t>(first_row);
     box.width = static_cast<std::uint32_t>(last_column - first_column + 1U);
@@ -257,13 +267,17 @@ void prepare_face(const engine_lcd::LcdFilmSettings& film, const engine_lcd::Lcd
     planes.soft.clear();
     planes.light.clear();
     planes.bezel.assign(1U, 0.0F);
-    if (stack == nullptr) return;
+    if (stack == nullptr) {
+        return;
+    }
     {
         engine_lcd::LcdInkPlanes ink{};
         bake_ink_planes((*stack).ink(), (*stack).ink_content().get(), logical_size, extent, scale, ceiling, ink);
         if (ink.lattice.size() >= pixels) {
             planes.lattice.resize(pixels);
-            for (std::size_t at = 0U; at < pixels; ++at) planes.lattice[at] = to_byte(ink.lattice[at]);
+            for (std::size_t at = 0U; at < pixels; ++at) {
+                planes.lattice[at] = to_byte(ink.lattice[at]);
+            }
         }
         const engine_lcd::LcdPixelBox box = ink_box_of(ink, extent);
         const std::size_t box_pixels = static_cast<std::size_t>(box.width) * box.height;
@@ -285,7 +299,9 @@ void prepare_face(const engine_lcd::LcdFilmSettings& film, const engine_lcd::Lcd
         engine_lcd::LcdGlassPlanes glass{};
         engine_lcd::bake_lcd_glass((*stack).glass(), extent, scale, seed, glass);
         planes.light.resize(pixels);
-        for (std::size_t at = 0U; at < pixels; ++at) planes.light[at] = to_byte(glass.light[at]);
+        for (std::size_t at = 0U; at < pixels; ++at) {
+            planes.light[at] = to_byte(glass.light[at]);
+        }
         fill_bezel((*stack).glass(), scale, planes.bezel);
     }
 }
@@ -293,7 +309,9 @@ void prepare_face(const engine_lcd::LcdFilmSettings& film, const engine_lcd::Lcd
 void compose_face(const FacePlanes& planes, const FaceLevels& levels, const PartRasterView& destination) noexcept {
     const std::size_t width = planes.extent.width;
     const std::size_t height = planes.extent.height;
-    if (width == 0U || height == 0U) return;
+    if (width == 0U || height == 0U) {
+        return;
+    }
     const bool lattice = planes.lattice.size() >= width * height;
     const bool glass = planes.light.size() >= width * height;
     const engine_lcd::LcdPixelBox& box = planes.ink_box;
@@ -357,7 +375,9 @@ void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lc
     planes.zeros.assign(std::max<std::size_t>(width, 1U), 0U);
     planes.light.clear();
     planes.bezel.assign(1U, 0.0F);
-    if (placement == nullptr) return;
+    if (placement == nullptr) {
+        return;
+    }
     // The glass over the whole face, then the sprite's part of its light;
     // what lies past the face has none.
     engine_lcd::LcdGlassPlanes glass{};
@@ -369,7 +389,9 @@ void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lc
     for (std::size_t y = 0U; y < rows; ++y) {
         const float* const from = glass.light.data() + (y + top) * face_width + left;
         std::uint8_t* const to = planes.light.data() + y * width;
-        for (std::size_t x = 0U; x < columns; ++x) to[x] = to_byte(from[x]);
+        for (std::size_t x = 0U; x < columns; ++x) {
+            to[x] = to_byte(from[x]);
+        }
     }
     fill_bezel((*placement).glass(), scale, planes.bezel);
 }
@@ -378,7 +400,9 @@ void compose_sprite(const SpritePlanes& planes, double long_strength, double tig
                     const PartRasterView& destination) noexcept {
     const std::size_t width = planes.extent.width;
     const std::size_t height = planes.extent.height;
-    if (width == 0U || height == 0U) return;
+    if (width == 0U || height == 0U) {
+        return;
+    }
     const bool glass = planes.light.size() >= width * height;
     const std::size_t last_distance = planes.bezel.size() - 1U;
     for (std::size_t y = 0U; y < height; ++y) {

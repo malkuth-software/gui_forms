@@ -73,7 +73,9 @@ struct TableSpan final {
 
 // Whether [offset, offset + length) lies inside `size` bytes, without overflow.
 [[nodiscard]] bool inside(std::size_t offset, std::size_t length, std::size_t size) noexcept {
-    if (offset > size) return false;
+    if (offset > size) {
+        return false;
+    }
     const bool fits = length <= size - offset;
     return fits;
 }
@@ -150,14 +152,18 @@ constexpr std::array<RequiredTable, 7> common_tables{{
         const std::size_t offset = read_u32(bytes, record + 8U);
         const std::size_t length = read_u32(bytes, record + 12U);
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (seen[earlier] == table_tag) return refused(AppFontStatus::table_directory_invalid, table_tag);
+            if (seen[earlier] == table_tag) {
+                return refused(AppFontStatus::table_directory_invalid, table_tag);
+            }
         }
         seen[index] = table_tag;
         if (!inside(offset, length, bytes.size())) {
             return refused(AppFontStatus::table_directory_invalid, table_tag);
         }
         TableSpan* const slot = directory_slot(directory, table_tag);
-        if (slot == nullptr) continue;
+        if (slot == nullptr) {
+            continue;
+        }
         (*slot).offset = offset;
         (*slot).length = length;
         (*slot).present = true;
@@ -167,10 +173,16 @@ constexpr std::array<RequiredTable, 7> common_tables{{
 
 // Check 10: a Unicode subtable inside cmap.
 [[nodiscard]] bool unicode_cmap(std::span<const std::byte> bytes, const TableSpan& cmap) noexcept {
-    if (cmap.length < 4U) return false;
-    if (read_u16(bytes, cmap.offset) != 0U) return false;
+    if (cmap.length < 4U) {
+        return false;
+    }
+    if (read_u16(bytes, cmap.offset) != 0U) {
+        return false;
+    }
     const std::size_t record_count = read_u16(bytes, cmap.offset + 2U);
-    if (record_count == 0U || !inside(4U, record_count * 8U, cmap.length)) return false;
+    if (record_count == 0U || !inside(4U, record_count * 8U, cmap.length)) {
+        return false;
+    }
     for (std::size_t index = 0U; index < record_count; ++index) {
         const std::size_t record = cmap.offset + 4U + index * 8U;
         const std::uint16_t platform = read_u16(bytes, record);
@@ -178,7 +190,9 @@ constexpr std::array<RequiredTable, 7> common_tables{{
         const std::size_t subtable = read_u32(bytes, record + 4U);
         const bool unicode = platform == 0U || (platform == 3U && (encoding == 1U || encoding == 10U));
         // The subtable's format field (two bytes) must lie inside the table.
-        if (unicode && inside(subtable, 2U, cmap.length)) return true;
+        if (unicode && inside(subtable, 2U, cmap.length)) {
+            return true;
+        }
     }
     return false;
 }
@@ -188,13 +202,17 @@ constexpr std::array<RequiredTable, 7> common_tables{{
                                 std::size_t glyph_count, bool long_offsets) noexcept {
     const std::size_t width = long_offsets ? 4U : 2U;
     const std::size_t entries = glyph_count + 1U;
-    if (loca.length != entries * width) return false;
+    if (loca.length != entries * width) {
+        return false;
+    }
     std::size_t previous = 0U;
     for (std::size_t index = 0U; index < entries; ++index) {
         const std::size_t at = loca.offset + index * width;
         const std::size_t value = long_offsets ? static_cast<std::size_t>(read_u32(bytes, at))
                                                : static_cast<std::size_t>(read_u16(bytes, at)) * 2U;
-        if (value < previous) return false;
+        if (value < previous) {
+            return false;
+        }
         previous = value;
     }
     const bool bounded = previous <= glyf.length;
@@ -205,21 +223,35 @@ constexpr std::array<RequiredTable, 7> common_tables{{
 
 AppFontValidation validate_app_font(std::span<const std::byte> bytes) noexcept {
     // Check 1.
-    if (bytes.empty()) return refused(AppFontStatus::empty);
-    if (bytes.size() > maximum_app_font_bytes) return refused(AppFontStatus::too_large);
-    if (bytes.size() < header_bytes) return refused(AppFontStatus::not_sfnt);
+    if (bytes.empty()) {
+        return refused(AppFontStatus::empty);
+    }
+    if (bytes.size() > maximum_app_font_bytes) {
+        return refused(AppFontStatus::too_large);
+    }
+    if (bytes.size() < header_bytes) {
+        return refused(AppFontStatus::not_sfnt);
+    }
     // Check 2.
     const std::uint32_t version = read_u32(bytes, 0U);
-    if (version == collection_version) return refused(AppFontStatus::collection_refused);
+    if (version == collection_version) {
+        return refused(AppFontStatus::collection_refused);
+    }
     const bool truetype = version == truetype_version || version == apple_truetype_version;
     const bool cff = version == cff_version;
-    if (!truetype && !cff) return refused(AppFontStatus::not_sfnt);
+    if (!truetype && !cff) {
+        return refused(AppFontStatus::not_sfnt);
+    }
     // Check 3.
     const std::uint16_t table_count = read_u16(bytes, 4U);
-    if (table_count == 0U || table_count > maximum_tables) return refused(AppFontStatus::table_directory_invalid);
+    if (table_count == 0U || table_count > maximum_tables) {
+        return refused(AppFontStatus::table_directory_invalid);
+    }
     TableDirectory directory{};
     const AppFontValidation read = read_directory(bytes, table_count, directory);
-    if (read.status != AppFontStatus::loaded) return read;
+    if (read.status != AppFontStatus::loaded) {
+        return read;
+    }
     // Check 4.
     for (const RequiredTable& required : common_tables) {
         const TableSpan& found = directory.*(required.member);
@@ -242,23 +274,35 @@ AppFontValidation validate_app_font(std::span<const std::byte> bytes) noexcept {
     }
     // Check 6.
     const TableSpan& maxp = directory.maxp;
-    if (maxp.length < 6U) return refused(AppFontStatus::table_invalid, maxp_tag);
+    if (maxp.length < 6U) {
+        return refused(AppFontStatus::table_invalid, maxp_tag);
+    }
     const std::size_t glyph_count = read_u16(bytes, maxp.offset + 4U);
-    if (glyph_count == 0U) return refused(AppFontStatus::table_invalid, maxp_tag);
+    if (glyph_count == 0U) {
+        return refused(AppFontStatus::table_invalid, maxp_tag);
+    }
     // Check 7.
     const TableSpan& hhea = directory.hhea;
-    if (hhea.length < 36U) return refused(AppFontStatus::table_invalid, hhea_tag);
+    if (hhea.length < 36U) {
+        return refused(AppFontStatus::table_invalid, hhea_tag);
+    }
     const std::size_t metric_count = read_u16(bytes, hhea.offset + 34U);
-    if (metric_count == 0U || metric_count > glyph_count) return refused(AppFontStatus::table_invalid, hhea_tag);
+    if (metric_count == 0U || metric_count > glyph_count) {
+        return refused(AppFontStatus::table_invalid, hhea_tag);
+    }
     // Check 8.
     const std::size_t metrics_bytes = 4U * metric_count + 2U * (glyph_count - metric_count);
-    if (directory.hmtx.length < metrics_bytes) return refused(AppFontStatus::table_invalid, hmtx_tag);
+    if (directory.hmtx.length < metrics_bytes) {
+        return refused(AppFontStatus::table_invalid, hmtx_tag);
+    }
     // Check 9.
     if (truetype && !loca_matches(bytes, directory.loca, directory.glyf, glyph_count, loca_format == 1U)) {
         return refused(AppFontStatus::table_invalid, loca_tag);
     }
     // Check 10.
-    if (!unicode_cmap(bytes, directory.cmap)) return refused(AppFontStatus::table_invalid, cmap_tag);
+    if (!unicode_cmap(bytes, directory.cmap)) {
+        return refused(AppFontStatus::table_invalid, cmap_tag);
+    }
     return AppFontValidation{};
 }
 

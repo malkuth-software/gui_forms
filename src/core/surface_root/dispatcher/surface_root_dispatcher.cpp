@@ -118,7 +118,9 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
     DispatchDrainResult result;
     while (last_ordinal != 0U) {
         const detail::DispatchWork* const next = posts.front();
-        if (next == nullptr || (*next).taken_ordinal > last_ordinal) break;
+        if (next == nullptr || (*next).taken_ordinal > last_ordinal) {
+            break;
+        }
         // Work still held behind this callback keeps a wake asked while it
         // runs: if it enters a nested loop, that loop's turns drain it. The
         // wake this turn answered covered work posted before it, and
@@ -136,7 +138,9 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
             if (expected == DispatchOperationState::cancelled) {
                 // A post that withdrew its work failed as a whole: counted
                 // nowhere.
-                if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) ++result.cancelled;
+                if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) {
+                    ++result.cancelled;
+                }
                 (*work).callback = {};
             }
             continue;
@@ -197,7 +201,9 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
 }
 
 DispatcherSnapshot SurfaceRoot::dispatcher_snapshot() const noexcept {
-    if (!dispatcher_state_) return {};
+    if (!dispatcher_state_) {
+        return {};
+    }
     const detail::DispatcherState& state = *dispatcher_state_;
     return {
         state.posted.load(),
@@ -243,7 +249,9 @@ void SurfaceRoot::set_dispatch_wake_handler(std::function<void()> wake_handler) 
 }
 
 void SurfaceRoot::begin_dispatcher_teardown() noexcept {
-    if (!dispatcher_state_) return;
+    if (!dispatcher_state_) {
+        return;
+    }
     const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
     (*dispatcher_state_).closing_word.store(1U, stxlib::MemoryOrder::release);
     // No host is woken from here on: the host may be going too. Work posted
@@ -260,9 +268,13 @@ void SurfaceRoot::close_dispatcher() noexcept {
         detail::fail_fast("dispatcher.close_off_root_thread",
                           "GUI.Forms: close_dispatcher called off the window's root thread");
     }
-    if (!dispatcher_state_) return;
+    if (!dispatcher_state_) {
+        return;
+    }
     detail::DispatcherState& state = *dispatcher_state_;
-    if (!state.accepting()) return;
+    if (!state.accepting()) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock(state.mutex);
         state.wake = {};

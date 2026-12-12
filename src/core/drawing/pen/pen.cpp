@@ -21,7 +21,9 @@ void Pen::set_dash_style(DashStyle style) {
     require_alive();
     require_enum(style, 5U, "dash style");
     dash_style_ = style;
-    if (style != DashStyle::custom) dash_pattern_.clear();
+    if (style != DashStyle::custom) {
+        dash_pattern_.clear();
+    }
 }
 
 void Pen::set_dash_pattern(std::span<const double> pattern) {
@@ -46,7 +48,9 @@ void Pen::set_line_join(LineJoin join, double miter_limit) {
     require_alive();
     require_enum(join, 2U, "line join");
     require_finite(miter_limit, "miter limit");
-    if (miter_limit < 1.0) throw std::invalid_argument("miter limit must be at least 1");
+    if (miter_limit < 1.0) {
+        throw std::invalid_argument("miter limit must be at least 1");
+    }
     join_ = join;
     miter_limit_ = miter_limit;
 }

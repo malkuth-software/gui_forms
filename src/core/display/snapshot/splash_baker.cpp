@@ -21,7 +21,9 @@ std::uint64_t installations{};
 } // namespace
 
 SplashBaker::SplashBaker(std::unique_ptr<SplashBakeRasterFactory> factory) : factory_(std::move(factory)) {
-    if (!factory_) throw std::invalid_argument("SplashBaker requires a raster factory");
+    if (!factory_) {
+        throw std::invalid_argument("SplashBaker requires a raster factory");
+    }
     // Started last, when every member it reads exists.
     worker_ = start_library_thread(&SplashBaker::worker_main, this, "SplashBaker could not start its worker");
 }
@@ -103,10 +105,14 @@ void SplashBaker::publish_locked(Done done) {
 }
 
 std::shared_ptr<const PartRaster> SplashBaker::paint(SplashBakeRaster* raster, const Job& job) const {
-    if (raster == nullptr) return nullptr;
+    if (raster == nullptr) {
+        return nullptr;
+    }
     const DisplaySnapshot& snapshot = *job.snapshot;
     std::shared_ptr<PartRaster> made = PartRaster::create(snapshot.device_extent(), snapshot.scale());
-    if (!made) return nullptr;
+    if (!made) {
+        return nullptr;
+    }
     // The worker is a subsystem boundary: a renderer failure refuses this
     // bake and leaves the worker running.
     bool painted = false;
@@ -115,7 +121,9 @@ std::shared_ptr<const PartRaster> SplashBaker::paint(SplashBakeRaster* raster, c
     } catch (const std::exception&) {
         painted = false;
     }
-    if (!painted) return nullptr;
+    if (!painted) {
+        return nullptr;
+    }
     std::shared_ptr<const PartRaster> published = std::move(made);
     return published;
 }

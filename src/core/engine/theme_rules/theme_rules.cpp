@@ -70,7 +70,9 @@ bool look_level(CascadeLevel level) noexcept {
 
 bool paints_role(const PrimitiveDescriptor& descriptor, PartRole role) noexcept {
     for (const PartRole painted : descriptor.roles) {
-        if (painted == role) return true;
+        if (painted == role) {
+            return true;
+        }
     }
     return false;
 }
@@ -88,7 +90,9 @@ RuleDiagnostic diagnostic(RuleDiagnosticKind kind, std::size_t rule, const Theme
 // Whether every custom state position fits an AnatomyStateSet.
 bool custom_states_valid(const std::vector<CustomStateIndex>& states) noexcept {
     for (const CustomStateIndex state : states) {
-        if (static_cast<std::size_t>(state.value) >= maximum_custom_states) return false;
+        if (static_cast<std::size_t>(state.value) >= maximum_custom_states) {
+            return false;
+        }
     }
     return true;
 }
@@ -98,37 +102,53 @@ bool custom_states_valid(const std::vector<CustomStateIndex>& states) noexcept {
 std::optional<RuleDiagnosticKind> selector_defect(const ThemeRule& rule, bool owned) noexcept {
     const RuleSelector& selector = rule.selector;
     for (const std::string& name : selector.classes) {
-        if (!valid_style_class_name(name)) return RuleDiagnosticKind::selector_invalid;
+        if (!valid_style_class_name(name)) {
+            return RuleDiagnosticKind::selector_invalid;
+        }
     }
     for (const std::string& name : selector.item_classes) {
-        if (!valid_style_class_name(name)) return RuleDiagnosticKind::selector_invalid;
+        if (!valid_style_class_name(name)) {
+            return RuleDiagnosticKind::selector_invalid;
+        }
     }
     for (const AnatomyState state : selector.states) {
-        if (static_cast<std::size_t>(state) >= anatomy_state_count) return RuleDiagnosticKind::selector_invalid;
+        if (static_cast<std::size_t>(state) >= anatomy_state_count) {
+            return RuleDiagnosticKind::selector_invalid;
+        }
     }
     // A custom state's position belongs to one control type (R2-13): a
     // selector naming none has nothing to read it against, except in a
     // control's own inline style.
-    if (!custom_states_valid(selector.custom_states)) return RuleDiagnosticKind::selector_invalid;
+    if (!custom_states_valid(selector.custom_states)) {
+        return RuleDiagnosticKind::selector_invalid;
+    }
     if (!selector.custom_states.empty() && selector.control_type.empty() && !owned) {
         return RuleDiagnosticKind::selector_invalid;
     }
-    if (selector.ancestors.size() > maximum_rule_ancestors) return RuleDiagnosticKind::selector_invalid;
+    if (selector.ancestors.size() > maximum_rule_ancestors) {
+        return RuleDiagnosticKind::selector_invalid;
+    }
     for (const RuleAncestor& ancestor : selector.ancestors) {
         for (const std::string& name : ancestor.classes) {
-            if (!valid_style_class_name(name)) return RuleDiagnosticKind::selector_invalid;
+            if (!valid_style_class_name(name)) {
+                return RuleDiagnosticKind::selector_invalid;
+            }
         }
     }
     for (const RuleExclusion& exclusion : selector.excluded) {
         for (const std::string& name : exclusion.classes) {
-            if (!valid_style_class_name(name)) return RuleDiagnosticKind::selector_invalid;
+            if (!valid_style_class_name(name)) {
+                return RuleDiagnosticKind::selector_invalid;
+            }
         }
         for (const AnatomyState state : exclusion.states) {
             if (static_cast<std::size_t>(state) >= anatomy_state_count) return RuleDiagnosticKind::selector_invalid;
         }
         if (!custom_states_valid(exclusion.custom_states)) return RuleDiagnosticKind::selector_invalid;
         const bool typed = !exclusion.control_type.empty() || !selector.control_type.empty();
-        if (!exclusion.custom_states.empty() && !typed && !owned) return RuleDiagnosticKind::selector_invalid;
+        if (!exclusion.custom_states.empty() && !typed && !owned) {
+            return RuleDiagnosticKind::selector_invalid;
+        }
     }
     if (selector.role.present() && static_cast<std::size_t>(*selector.role.value()) >= part_role_count) {
         return RuleDiagnosticKind::selector_invalid;
@@ -153,11 +173,15 @@ std::optional<RuleDiagnosticKind> selector_defect(const ThemeRule& rule, bool ow
 std::optional<RuleDiagnosticKind> primitive_defect(const EnginePrimitive& primitive,
                                                    const RuleSelector& selector) noexcept {
     const PrimitiveDescriptor& descriptor = primitive.descriptor();
-    if (descriptor.cost.per_device_pixel == 0U) return RuleDiagnosticKind::primitive_cost_unbounded;
+    if (descriptor.cost.per_device_pixel == 0U) {
+        return RuleDiagnosticKind::primitive_cost_unbounded;
+    }
     if (descriptor.cost.per_device_pixel > maximum_operations_per_device_pixel) {
         return RuleDiagnosticKind::primitive_over_budget;
     }
-    if (selector.role.present() && !paints_role(descriptor, *selector.role.value())) return RuleDiagnosticKind::primitive_role_mismatch;
+    if (selector.role.present() && !paints_role(descriptor, *selector.role.value())) {
+        return RuleDiagnosticKind::primitive_role_mismatch;
+    }
     return std::nullopt;
 }
 
@@ -166,27 +190,37 @@ std::optional<RuleDiagnosticKind> primitive_defect(const EnginePrimitive& primit
 std::optional<RuleDiagnosticKind> parameter_defect(const PrimitiveDescriptor& descriptor,
                                                    const RuleDeclaration& declaration, std::size_t& index) noexcept {
     const stxlib::Optional<std::size_t> found = find_parameter(descriptor, declaration.property);
-    if (found.absent()) return RuleDiagnosticKind::unknown_parameter;
+    if (found.absent()) {
+        return RuleDiagnosticKind::unknown_parameter;
+    }
     const PrimitiveParameterDeclaration& parameter = descriptor.parameters[(*found.value())];
     // A choice is named, and only a choice is.
     const bool choice = parameter.kind == PrimitiveParameterKind::choice;
-    if ((declaration.kind == RuleValueKind::name) != choice) return RuleDiagnosticKind::parameter_wrong_kind;
+    if ((declaration.kind == RuleValueKind::name) != choice) {
+        return RuleDiagnosticKind::parameter_wrong_kind;
+    }
     if (choice) {
-        if (find_choice(parameter, declaration.name).absent()) return RuleDiagnosticKind::parameter_out_of_range;
+        if (find_choice(parameter, declaration.name).absent()) {
+            return RuleDiagnosticKind::parameter_out_of_range;
+        }
         index = (*found.value());
         return std::nullopt;
     }
     // An expression gives a number; its fallback, in `number`, is checked
     // as a number value is.
     const bool number = declaration.kind == RuleValueKind::number || declaration.kind == RuleValueKind::expression;
-    if (number != (parameter.kind == PrimitiveParameterKind::number)) return RuleDiagnosticKind::parameter_wrong_kind;
+    if (number != (parameter.kind == PrimitiveParameterKind::number)) {
+        return RuleDiagnosticKind::parameter_wrong_kind;
+    }
     if (number) {
         if (!std::isfinite(declaration.number) || !std::isfinite(declaration.number_em)) {
             return RuleDiagnosticKind::parameter_not_finite;
         }
         // A value in em is held within the range when the part is painted.
         const bool em = declaration.number_em != 0.0;
-        if (em && declaration.kind != RuleValueKind::number) return RuleDiagnosticKind::parameter_wrong_kind;
+        if (em && declaration.kind != RuleValueKind::number) {
+            return RuleDiagnosticKind::parameter_wrong_kind;
+        }
         if (!em && (declaration.number < parameter.minimum || declaration.number > parameter.maximum)) {
             return RuleDiagnosticKind::parameter_out_of_range;
         }
@@ -199,8 +233,12 @@ std::optional<RuleDiagnosticKind> parameter_defect(const PrimitiveDescriptor& de
 bool reads_colour_parameter(const PrimitiveDescriptor& descriptor, const EngineExpression& expression) noexcept {
     for (std::size_t index = 0; index < descriptor.parameters.size(); ++index) {
         const ExpressionParameterIndex position{static_cast<std::uint8_t>(index)};
-        if (!expression.dependencies().reads_parameter(position)) continue;
-        if (descriptor.parameters[index].kind == PrimitiveParameterKind::colour) return true;
+        if (!expression.dependencies().reads_parameter(position)) {
+            continue;
+        }
+        if (descriptor.parameters[index].kind == PrimitiveParameterKind::colour) {
+            return true;
+        }
     }
     return false;
 }
@@ -229,7 +267,9 @@ std::uint64_t next_rules_serial() noexcept {
 } // namespace
 
 stxlib::Optional<ExpressionInputIndex> CompiledThemeRules::published_value_input(std::string_view name) const noexcept {
-    if (name.empty()) return stxlib::Optional<ExpressionInputIndex>::none();
+    if (name.empty()) {
+        return stxlib::Optional<ExpressionInputIndex>::none();
+    }
     for (std::size_t index = 0; index < published_values_.size(); ++index) {
         if (published_values_[index] == name) {
             return stxlib::Optional<ExpressionInputIndex>::of(published_value_position(index));
@@ -250,8 +290,12 @@ namespace {
 struct LowerPrecedence final {
     template <typename Rule>
     bool operator()(const Rule& left, const Rule& right) const noexcept {
-        if (left.level != right.level) return left.level < right.level;
-        if (!(left.specificity == right.specificity)) return left.specificity < right.specificity;
+        if (left.level != right.level) {
+            return left.level < right.level;
+        }
+        if (!(left.specificity == right.specificity)) {
+            return left.specificity < right.specificity;
+        }
         return left.order < right.order;
     }
 };
@@ -279,7 +323,9 @@ bool CompiledThemeRules::add_scoped(std::vector<RuleDiagnostic>& diagnostics, st
             return false;
         }
         const stxlib::Optional<std::size_t> position = result.scoped_name_position(definition.name);
-        if (position.absent()) continue;
+        if (position.absent()) {
+            continue;
+        }
         compiled.scoped_definitions.push_back(
             CompiledScoped{.name = static_cast<std::uint32_t>((*position.value())), .definition = definition.definition});
     }
@@ -288,7 +334,9 @@ bool CompiledThemeRules::add_scoped(std::vector<RuleDiagnostic>& diagnostics, st
 
 stxlib::Optional<std::size_t> CompiledThemeRules::scoped_name_position(std::string_view name) const noexcept {
     for (std::size_t position = 0U; position < scoped_names_.size(); ++position) {
-        if (scoped_names_[position] == name) return stxlib::Optional<std::size_t>::of(position);
+        if (scoped_names_[position] == name) {
+            return stxlib::Optional<std::size_t>::of(position);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -299,8 +347,12 @@ void CompiledThemeRules::collect_scoped_names(const ThemeRuleSheet& sheet) {
     // dropped by add_scoped.
     for (const ThemeRule& rule : sheet.rules) {
         for (const ScopedCondition& condition : rule.scoped_conditions) {
-            if (!scoped_name_valid(condition.name) || scoped_name_position(condition.name).present()) continue;
-            if (scoped_names_.size() >= maximum_scoped_custom_properties) continue;
+            if (!scoped_name_valid(condition.name) || scoped_name_position(condition.name).present()) {
+                continue;
+            }
+            if (scoped_names_.size() >= maximum_scoped_custom_properties) {
+                continue;
+            }
             scoped_names_.push_back(condition.name);
         }
     }
@@ -323,7 +375,9 @@ bool CompiledThemeRules::add_reads(std::vector<RuleDiagnostic>& diagnostics, std
 
 stxlib::Optional<std::size_t> CompiledThemeRules::read_name_position(std::string_view name) const noexcept {
     for (std::size_t position = 0U; position < read_names_.size(); ++position) {
-        if (read_names_[position] == name) return stxlib::Optional<std::size_t>::of(position);
+        if (read_names_[position] == name) {
+            return stxlib::Optional<std::size_t>::of(position);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -336,8 +390,12 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
     // maximum_read_custom_properties.
     for (const ThemeRule& rule : sheet.rules) {
         for (const std::string& name : rule.reads) {
-            if (!scoped_name_valid(name) || result.read_name_position(name).present()) continue;
-            if (result.read_names_.size() >= maximum_read_custom_properties) continue;
+            if (!scoped_name_valid(name) || result.read_name_position(name).present()) {
+                continue;
+            }
+            if (result.read_names_.size() >= maximum_read_custom_properties) {
+                continue;
+            }
             result.read_names_.push_back(name);
         }
     }
@@ -354,14 +412,22 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
         const bool inline_level =
             rule.level == CascadeLevel::inline_style || rule.level == CascadeLevel::important_inline_style;
         bool level_allowed = authored(rule.level);
-        if (engine_table) level_allowed = rule.level == CascadeLevel::built_in;
+        if (engine_table) {
+            level_allowed = rule.level == CascadeLevel::built_in;
+        }
         // A theme rule's copy in an inline style compiled against the
         // theme (P12b) keeps the theme rule's authored level.
-        if (result.inline_style_) level_allowed = inline_level || (rule.source_position != 0U && authored(rule.level));
+        if (result.inline_style_) {
+            level_allowed = inline_level || (rule.source_position != 0U && authored(rule.level));
+        }
         // A user theme authors only the user levels.
-        if (result.user_theme_) level_allowed = user_level(rule.level);
+        if (result.user_theme_) {
+            level_allowed = user_level(rule.level);
+        }
         // A look authors the sheet levels: it layers over a theme's base.
-        if (result.look_) level_allowed = look_level(rule.level);
+        if (result.look_) {
+            level_allowed = look_level(rule.level);
+        }
         if (!level_allowed) {
             result.diagnostics_.push_back(diagnostic(RuleDiagnosticKind::level_not_authored, index, rule, {}));
             continue;
@@ -382,10 +448,16 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
         compiled.order = index;
         compiled.source_position = rule.source_position;
         compiled.provenance = rule.provenance;
-        if (engine_table) compiled.provenance.layer = ThemeLayer::built_in;
+        if (engine_table) {
+            compiled.provenance.layer = ThemeLayer::built_in;
+        }
         compiled.selector = rule.selector;
-        for (const AnatomyState state : rule.selector.states) compiled.states.insert(state);
-        for (const CustomStateIndex state : rule.selector.custom_states) compiled.states.insert(state);
+        for (const AnatomyState state : rule.selector.states) {
+            compiled.states.insert(state);
+        }
+        for (const CustomStateIndex state : rule.selector.custom_states) {
+            compiled.states.insert(state);
+        }
         for (const RuleAncestor& ancestor : rule.selector.ancestors) {
             if (!ancestor.control_type.empty()) compiled.ancestor_keys.add({}, ancestor.control_type);
             if (!ancestor.stable_id.empty()) compiled.ancestor_keys.add("#", ancestor.stable_id);
@@ -395,7 +467,9 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
         // The primitive first, so that the parameters can be checked against
         // its declarations.
         for (const RuleDeclaration& declaration : rule.declarations) {
-            if (declaration.property != primitive_property) continue;
+            if (declaration.property != primitive_property) {
+                continue;
+            }
             if (compiled.selects) {
                 result.diagnostics_.push_back(
                     diagnostic(RuleDiagnosticKind::duplicate_declaration, index, rule, declaration.property));
@@ -426,7 +500,9 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
             compiled.primitive = primitive;
         }
         for (const RuleDeclaration& declaration : rule.declarations) {
-            if (declaration.property == primitive_property) continue;
+            if (declaration.property == primitive_property) {
+                continue;
+            }
             if (declaration.property == blend_property) {
                 add_blend(result.diagnostics_, index, rule, declaration, compiled);
                 continue;
@@ -458,7 +534,9 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
             }
             bool repeated = false;
             for (const CompiledDeclaration& earlier : compiled.parameters) {
-                if (earlier.parameter == parameter) repeated = true;
+                if (earlier.parameter == parameter) {
+                    repeated = true;
+                }
             }
             if (repeated) {
                 result.diagnostics_.push_back(
@@ -506,7 +584,9 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
             compiled.parameters.push_back(value);
         }
         add_transitions(result.diagnostics_, index, rule, compiled);
-        if (result.user_theme_) raise_user_opacity(result.diagnostics_, index, rule, compiled);
+        if (result.user_theme_) {
+            raise_user_opacity(result.diagnostics_, index, rule, compiled);
+        }
         add_ambient(result.diagnostics_, index, rule, compiled);
         add_materials(result.diagnostics_, index, rule, compiled);
         add_recipe_fields(result.diagnostics_, index, rule, compiled);
@@ -514,9 +594,15 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
         add_backdrop(result.diagnostics_, index, rule, compiled);
         add_band(result.diagnostics_, index, rule, compiled);
         add_content_effect(result.diagnostics_, index, rule, compiled);
-        if (!compiled.content_effect.empty()) result.uses_content_effects_ = true;
-        if (!add_scoped(result.diagnostics_, index, rule, result, compiled)) continue;
-        if (!add_reads(result.diagnostics_, index, rule, result, compiled)) continue;
+        if (!compiled.content_effect.empty()) {
+            result.uses_content_effects_ = true;
+        }
+        if (!add_scoped(result.diagnostics_, index, rule, result, compiled)) {
+            continue;
+        }
+        if (!add_reads(result.diagnostics_, index, rule, result, compiled)) {
+            continue;
+        }
         const bool declares = compiled.selects || !compiled.parameters.empty() || !compiled.transitions.empty() ||
                               compiled.ambient.present() || compiled.blend.present() || compiled.font.present() ||
                               compiled.effect.present() || compiled.effect_primary.present() ||
@@ -527,13 +613,19 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                               compiled.band.present() || !compiled.content_effect.empty();
         // A rule of definitions no condition reads declares nothing the
         // cascade uses, and is dropped without a diagnostic.
-        if (!declares && !rule.scoped_definitions.empty()) continue;
+        if (!declares && !rule.scoped_definitions.empty()) {
+            continue;
+        }
         if (!declares) {
             result.diagnostics_.push_back(diagnostic(RuleDiagnosticKind::rule_empty, index, rule, {}));
             continue;
         }
-        if (!compiled.recipe_fields.empty()) result.recipe_fields_set_ = true;
-        if (!compiled.style_values.empty() || !compiled.style_transitions.empty()) result.style_values_set_ = true;
+        if (!compiled.recipe_fields.empty()) {
+            result.recipe_fields_set_ = true;
+        }
+        if (!compiled.style_values.empty() || !compiled.style_transitions.empty()) {
+            result.style_values_set_ = true;
+        }
         result.rules_.push_back(std::move(compiled));
     }
 }
@@ -668,8 +760,12 @@ bool is_finite_number(double value) noexcept {
 // Whether `em_lengths` is empty, or one finite coefficient for each of the
 // `lengths`.
 bool em_coefficients_fit(std::span<const double> em_lengths, std::size_t lengths) noexcept {
-    if (em_lengths.empty()) return true;
-    if (em_lengths.size() != lengths) return false;
+    if (em_lengths.empty()) {
+        return true;
+    }
+    if (em_lengths.size() != lengths) {
+        return false;
+    }
     const bool finite = std::all_of(em_lengths.begin(), em_lengths.end(), &is_finite_number);
     return finite;
 }
@@ -853,21 +949,37 @@ bool canvas_texture_finish(const FinishFill& finish) noexcept {
 // and contrast are within the canvas's limits; a finish layer's finish is
 // admitted.
 bool canvas_texture_admitted(const CanvasTextureLayers& texture) noexcept {
-    if (texture.count > texture.items.size()) return false;
+    if (texture.count > texture.items.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < texture.count; ++index) {
         const CanvasTextureLayer& layer = texture.items[index];
-        if (!in_range(layer.contrast, 0.0, maximum_canvas_texture_contrast)) return false;
+        if (!in_range(layer.contrast, 0.0, maximum_canvas_texture_contrast)) {
+            return false;
+        }
         if (layer.source == CanvasTextureSource::finish) {
-            if (!canvas_texture_finish(layer.finish)) return false;
+            if (!canvas_texture_finish(layer.finish)) {
+                return false;
+            }
             continue;
         }
-        if (layer.source != CanvasTextureSource::procedural) return false;
-        if (!canvas_texture_pattern(layer.pattern)) return false;
-        if (!in_range(layer.tile, minimum_procedural_tile, maximum_canvas_texture_tile)) return false;
-        if (!in_range(layer.strength, 0.0, 1.0)) return false;
+        if (layer.source != CanvasTextureSource::procedural) {
+            return false;
+        }
+        if (!canvas_texture_pattern(layer.pattern)) {
+            return false;
+        }
+        if (!in_range(layer.tile, minimum_procedural_tile, maximum_canvas_texture_tile)) {
+            return false;
+        }
+        if (!in_range(layer.strength, 0.0, 1.0)) {
+            return false;
+        }
         HatchPattern style{};
         style.style = layer.hatch_style;
-        if (layer.pattern == ProceduralPattern::hatch && !valid_hatch_pattern(style)) return false;
+        if (layer.pattern == ProceduralPattern::hatch && !valid_hatch_pattern(style)) {
+            return false;
+        }
     }
     return true;
 }
@@ -950,7 +1062,9 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
     case RecipeField::outline_offset:
         return in_range(declaration.number, -maximum_recipe_outline_offset, maximum_recipe_outline_offset);
     case RecipeField::text_shadow: {
-        if (!declaration.shadowed) return true;
+        if (!declaration.shadowed) {
+            return true;
+        }
         const Point offset = declaration.shadow_offset;
         const bool placed = in_range(offset.x, -maximum_text_shadow_offset, maximum_text_shadow_offset) &&
                             in_range(offset.y, -maximum_text_shadow_offset, maximum_text_shadow_offset);
@@ -978,18 +1092,26 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
 }
 
 bool backdrop_declaration_valid(const BackdropDeclaration& backdrop) noexcept {
-    if (backdrop.length > BackdropDeclaration::maximum_steps) return false;
+    if (backdrop.length > BackdropDeclaration::maximum_steps) {
+        return false;
+    }
     std::size_t blurs = 0U;
     for (std::size_t index = 0U; index < backdrop.length; ++index) {
         const BackdropStep& step = backdrop.steps[index];
-        if (!std::isfinite(step.amount)) return false;
+        if (!std::isfinite(step.amount)) {
+            return false;
+        }
         switch (step.kind) {
         case BackdropStepKind::blur:
             blurs = blurs + 1U;
-            if (step.amount < 0.0 || step.amount > maximum_backdrop_blur) return false;
+            if (step.amount < 0.0 || step.amount > maximum_backdrop_blur) {
+                return false;
+            }
             break;
         case BackdropStepKind::saturate:
-            if (step.amount < 0.0 || step.amount > maximum_backdrop_saturation) return false;
+            if (step.amount < 0.0 || step.amount > maximum_backdrop_saturation) {
+                return false;
+            }
             break;
         case BackdropStepKind::tint: break; // Any colour tints.
         default: return false;
@@ -1013,7 +1135,9 @@ bool content_effect_field(MaterialField field) noexcept {
 
 void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                             const ThemeRule& rule, CompiledRule& compiled) {
-    if (rule.content_effect.empty()) return;
+    if (rule.content_effect.empty()) {
+        return;
+    }
     const RuleSelector& selector = rule.selector;
     const bool on_control = selector.part.empty() && selector.role.absent() &&
                             selector.surface == SurfaceKind::none && selector.item_id.empty() &&
@@ -1024,7 +1148,9 @@ void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnos
     bool admitted = on_control;
     for (const MaterialDeclaration& declaration : rule.content_effect) {
         const std::size_t position = static_cast<std::size_t>(declaration.field);
-        if (!admitted) break;
+        if (!admitted) {
+            break;
+        }
         if (position >= material_field_count || !content_effect_field(declaration.field) ||
             fields[position] != nullptr) {
             admitted = false;
@@ -1040,7 +1166,9 @@ void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnos
         effect.blur = material.filter_blur;
         effect.masks = material.masks;
         for (const MaterialMaskLayer& layer : effect.masks) {
-            if (layer.source.kind == MaterialFillKind::image) admitted = false;
+            if (layer.source.kind == MaterialFillKind::image) {
+                admitted = false;
+            }
         }
         admitted = admitted && valid_paint_group_effect(effect);
     }
@@ -1053,7 +1181,9 @@ void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnos
 
 void CompiledThemeRules::add_backdrop(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                       const ThemeRule& rule, CompiledRule& compiled) {
-    if (rule.backdrop.absent()) return;
+    if (rule.backdrop.absent()) {
+        return;
+    }
     const bool on_surface = rule.selector.surface != SurfaceKind::none;
     if (!on_surface || !backdrop_declaration_valid(*rule.backdrop.value())) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::backdrop_invalid, index, rule, "backdrop"));
@@ -1065,16 +1195,22 @@ void CompiledThemeRules::add_backdrop(std::vector<RuleDiagnostic>& diagnostics, 
 bool band_declaration_valid(const BandDeclaration& band) noexcept {
     if (band.width.present()) {
         const double width = *band.width.value();
-        if (!std::isfinite(width) || width < 0.0 || width > maximum_theme_band_width) return false;
+        if (!std::isfinite(width) || width < 0.0 || width > maximum_theme_band_width) {
+            return false;
+        }
     }
     const BandEffect* const effect = band.effect.value();
-    if (effect != nullptr && *effect != BandEffect::none && *effect != BandEffect::flash) return false;
+    if (effect != nullptr && *effect != BandEffect::none && *effect != BandEffect::flash) {
+        return false;
+    }
     return true;
 }
 
 void CompiledThemeRules::add_band(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                   const ThemeRule& rule, CompiledRule& compiled) {
-    if (rule.band.absent()) return;
+    if (rule.band.absent()) {
+        return;
+    }
     // Only a window has a band: a popup is not a window's frame.
     const bool on_window = rule.selector.surface == SurfaceKind::window;
     if (!on_window || (*rule.band.value()).empty() || !band_declaration_valid(*rule.band.value())) {
@@ -1089,19 +1225,27 @@ namespace {
 // Whether `name` is a registered style property's form: `--`, then a
 // kebab-case name ([a-z][a-z0-9]*(-[a-z0-9]+)*).
 bool style_name_valid(const std::string_view name) noexcept {
-    if (name.size() < 3U || name[0] != '-' || name[1] != '-') return false;
+    if (name.size() < 3U || name[0] != '-' || name[1] != '-') {
+        return false;
+    }
     const char first = name[2];
-    if (first < 'a' || first > 'z') return false;
+    if (first < 'a' || first > 'z') {
+        return false;
+    }
     bool after_hyphen = false;
     for (std::size_t index = 3U; index < name.size(); ++index) {
         const char letter = name[index];
         if (letter == '-') {
-            if (after_hyphen) return false;
+            if (after_hyphen) {
+                return false;
+            }
             after_hyphen = true;
             continue;
         }
         const bool kept = (letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9');
-        if (!kept) return false;
+        if (!kept) {
+            return false;
+        }
         after_hyphen = false;
     }
     const bool complete = !after_hyphen;
@@ -1112,8 +1256,12 @@ bool style_name_valid(const std::string_view name) noexcept {
 // range and its numbers finite. Its range is the registering type's, which
 // the theme compiler checked; the rules know no anatomy.
 bool style_declaration_admitted(const StyleDeclaration& declaration) noexcept {
-    if (!style_name_valid(declaration.name)) return false;
-    if (static_cast<std::size_t>(declaration.kind) > static_cast<std::size_t>(StylePropertyKind::boolean)) return false;
+    if (!style_name_valid(declaration.name)) {
+        return false;
+    }
+    if (static_cast<std::size_t>(declaration.kind) > static_cast<std::size_t>(StylePropertyKind::boolean)) {
+        return false;
+    }
     const bool finite = std::isfinite(declaration.number) && std::isfinite(declaration.em);
     return finite;
 }
@@ -1125,7 +1273,9 @@ void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnosti
     for (const StyleDeclaration& declaration : rule.style_values) {
         bool repeated = false;
         for (const StyleDeclaration& earlier : compiled.style_values) {
-            if (earlier.name == declaration.name) repeated = true;
+            if (earlier.name == declaration.name) {
+                repeated = true;
+            }
         }
         const bool full = compiled.style_values.size() >= maximum_rule_style_declarations;
         if (repeated || full || !style_declaration_admitted(declaration)) {
@@ -1137,7 +1287,9 @@ void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnosti
     for (const StyleTransition& transition : rule.style_transitions) {
         bool repeated = false;
         for (const StyleTransition& earlier : compiled.style_transitions) {
-            if (earlier.name == transition.name) repeated = true;
+            if (earlier.name == transition.name) {
+                repeated = true;
+            }
         }
         const bool full = compiled.style_transitions.size() >= maximum_rule_style_declarations;
         if (repeated || full || !style_name_valid(transition.name)) {
@@ -1200,12 +1352,18 @@ namespace {
 // maximum_motion_stops on a timed curve, offsets strictly increasing
 // within (0, 1) and values within [minimum, maximum].
 bool usable_stops(const PresentationState& state, const MotionCurve& curve, double minimum, double maximum) noexcept {
-    if (state.stops.empty()) return true;
-    if (curve.kind != MotionKind::timed || state.stops.size() > maximum_motion_stops) return false;
+    if (state.stops.empty()) {
+        return true;
+    }
+    if (curve.kind != MotionKind::timed || state.stops.size() > maximum_motion_stops) {
+        return false;
+    }
     double previous = 0.0;
     for (const MotionStop& stop : state.stops) {
         const bool ordered = std::isfinite(stop.offset) && stop.offset > previous && stop.offset < 1.0;
-        if (!ordered || !in_range(stop.value, minimum, maximum)) return false;
+        if (!ordered || !in_range(stop.value, minimum, maximum)) {
+            return false;
+        }
         previous = stop.offset;
     }
     return true;
@@ -1214,7 +1372,9 @@ bool usable_stops(const PresentationState& state, const MotionCurve& curve, doub
 // Whether a machine's states are usable for a property ranging over
 // [minimum, maximum].
 bool usable_states(const PropertyTransition& transition, double minimum, double maximum) noexcept {
-    if (transition.states.empty() || transition.states.size() > maximum_presentation_states) return false;
+    if (transition.states.empty() || transition.states.size() > maximum_presentation_states) {
+        return false;
+    }
     for (const PresentationState& state : transition.states) {
         for (const AnatomyState when : state.when) {
             if (static_cast<std::size_t>(when) >= anatomy_state_count) return false;
@@ -1234,7 +1394,9 @@ namespace {
 bool state_reads_em(const PresentationState& state) noexcept {
     bool reads = state.target_em != 0.0 || state.enter_from_em != 0.0;
     for (const MotionStop& stop : state.stops) {
-        if (stop.value_em != 0.0) reads = true;
+        if (stop.value_em != 0.0) {
+            reads = true;
+        }
     }
     return reads;
 }
@@ -1242,7 +1404,9 @@ bool state_reads_em(const PresentationState& state) noexcept {
 bool em_finite(const PresentationState& state) noexcept {
     bool finite = std::isfinite(state.target_em) && std::isfinite(state.enter_from_em);
     for (const MotionStop& stop : state.stops) {
-        if (!std::isfinite(stop.value_em)) finite = false;
+        if (!std::isfinite(stop.value_em)) {
+            finite = false;
+        }
     }
     return finite;
 }
@@ -1293,7 +1457,9 @@ void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostic
         }
         bool repeated = false;
         for (const CompiledTransition& earlier : compiled.transitions) {
-            if (earlier.property == made.property && earlier.parameter == made.parameter) repeated = true;
+            if (earlier.property == made.property && earlier.parameter == made.parameter) {
+                repeated = true;
+            }
         }
         if (repeated) {
             diagnostics.push_back(
@@ -1307,7 +1473,9 @@ void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostic
                              made.property == PresentationProperty::parameter;
         bool em_fits = true;
         for (const PresentationState& state : transition.states) {
-            if (state_reads_em(state) && (!lengths || !em_finite(state))) em_fits = false;
+            if (state_reads_em(state) && (!lengths || !em_finite(state))) {
+                em_fits = false;
+            }
         }
         const bool states_fit = made.property == PresentationProperty::face
                                     ? transition.states.empty()
@@ -1319,13 +1487,17 @@ void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostic
         made.states.reserve(transition.states.size());
         for (const PresentationState& state : transition.states) {
             CompiledPresentationState compiled_state{};
-            for (const AnatomyState when : state.when) compiled_state.when.insert(when);
+            for (const AnatomyState when : state.when) {
+                compiled_state.when.insert(when);
+            }
             compiled_state.target = state.target;
             compiled_state.enter_from = state.enter_from;
             compiled_state.stops = state.stops;
             compiled_state.target_em = state.target_em;
             compiled_state.enter_from_em = state.enter_from_em;
-            if (state_reads_em(state)) made.reads_em = true;
+            if (state_reads_em(state)) {
+                made.reads_em = true;
+            }
             made.states.push_back(std::move(compiled_state));
         }
         made.curve = transition.curve;
@@ -1335,7 +1507,9 @@ void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostic
 
 void CompiledThemeRules::add_ambient(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                      const ThemeRule& rule, CompiledRule& compiled) {
-    if (rule.ambient.absent()) return;
+    if (rule.ambient.absent()) {
+        return;
+    }
     const AmbientEffect& ambient = *rule.ambient.value();
     const double rate = ambient.frames_per_second;
     // Refused at load (design language §9.4): no frame cap, or one above 30.
@@ -1381,7 +1555,9 @@ CompiledThemeRules::CompiledThemeRules(const CompiledThemeRules& other)
       index_filed_(other.index_filed_) {}
 
 CompiledThemeRules& CompiledThemeRules::operator=(const CompiledThemeRules& other) {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     rules_ = other.rules_;
     diagnostics_ = other.diagnostics_;
     published_values_ = other.published_values_;
@@ -1420,7 +1596,9 @@ CompiledThemeRules CompiledThemeRules::compile(const ThemeRuleSheet& sheet, cons
         const std::string& name = sheet.published_values[index];
         bool usable = index < maximum_published_values && valid_style_class_name(name);
         for (std::size_t earlier = 0; usable && earlier < index; ++earlier) {
-            if (sheet.published_values[earlier] == name) usable = false;
+            if (sheet.published_values[earlier] == name) {
+                usable = false;
+            }
         }
         if (!usable) {
             RuleDiagnostic invalid{};
@@ -1429,7 +1607,9 @@ CompiledThemeRules CompiledThemeRules::compile(const ThemeRuleSheet& sheet, cons
             invalid.property = name;
             result.diagnostics_.push_back(std::move(invalid));
         }
-        if (index >= maximum_published_values) continue;
+        if (index >= maximum_published_values) {
+            continue;
+        }
         result.published_values_.push_back(usable ? name : std::string{});
     }
     add_rules(result, sheet, registry, false);
@@ -1461,7 +1641,9 @@ CompiledThemeRules CompiledThemeRules::compile_inline(const ThemeRuleSheet& shee
     // published values of the theme it is compiled against (P12b: the
     // theme's rules lowered again with the style's definitions read them
     // at the theme's positions); the style names none of its own.
-    if (theme != nullptr) result.published_values_ = (*theme).published_values_;
+    if (theme != nullptr) {
+        result.published_values_ = (*theme).published_values_;
+    }
     for (const std::string& name : sheet.published_values) {
         RuleDiagnostic invalid{};
         invalid.kind = RuleDiagnosticKind::published_value_invalid;
@@ -1482,10 +1664,14 @@ CompiledThemeRules CompiledThemeRules::compile_inline(const ThemeRuleSheet& shee
         for (std::size_t position = 0U; position < result.scoped_names_.size(); ++position) {
             const std::string& name = result.scoped_names_[position];
             const stxlib::Optional<std::size_t> read = (*theme).read_name_position(name);
-            if (read.present()) result.theme_read_positions_[position] = static_cast<std::uint32_t>((*read.value()));
+            if (read.present()) {
+                result.theme_read_positions_[position] = static_cast<std::uint32_t>((*read.value()));
+            }
             const std::vector<std::string>& theme_names = (*theme).scoped_names_;
             for (std::size_t scoped = 0U; scoped < theme_names.size(); ++scoped) {
-                if (theme_names[scoped] == name) result.theme_scoped_positions_[position] = static_cast<std::uint32_t>(scoped);
+                if (theme_names[scoped] == name) {
+                    result.theme_scoped_positions_[position] = static_cast<std::uint32_t>(scoped);
+                }
             }
         }
     }
@@ -1520,7 +1706,9 @@ CompiledThemeRules CompiledThemeRules::compile_look(const ThemeRuleSheet& sheet,
         result.theme_serial_ = (*theme).serial_;
     }
     for (const std::string& name : sheet.published_values) {
-        if (theme != nullptr) break;
+        if (theme != nullptr) {
+            break;
+        }
         RuleDiagnostic invalid{};
         invalid.kind = RuleDiagnosticKind::published_value_invalid;
         invalid.rule = sheet_diagnostic;
@@ -1537,7 +1725,9 @@ CompiledThemeRules CompiledThemeRules::compile_look(const ThemeRuleSheet& sheet,
 void CompiledThemeRules::raise_user_opacity(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                             const ThemeRule& rule, CompiledRule& compiled) {
     for (CompiledTransition& transition : compiled.transitions) {
-        if (transition.property != PresentationProperty::opacity) continue;
+        if (transition.property != PresentationProperty::opacity) {
+            continue;
+        }
         bool raised = false;
         for (CompiledPresentationState& state : transition.states) {
             if (state.target < user_theme_minimum_opacity) {
@@ -1549,7 +1739,9 @@ void CompiledThemeRules::raise_user_opacity(std::vector<RuleDiagnostic>& diagnos
                 raised = true;
             }
             for (MotionStop& stop : state.stops) {
-                if (stop.value >= user_theme_minimum_opacity) continue;
+                if (stop.value >= user_theme_minimum_opacity) {
+                    continue;
+                }
                 stop.value = user_theme_minimum_opacity;
                 raised = true;
             }
@@ -1562,9 +1754,15 @@ void CompiledThemeRules::raise_user_opacity(std::vector<RuleDiagnostic>& diagnos
 
 void CompiledThemeRules::number_machines() noexcept {
     std::size_t next = 0U;
-    if (inline_style_) next = inline_machine_base;
-    if (user_theme_) next = user_machine_base;
-    if (look_) next = look_machine_base;
+    if (inline_style_) {
+        next = inline_machine_base;
+    }
+    if (user_theme_) {
+        next = user_machine_base;
+    }
+    if (look_) {
+        next = look_machine_base;
+    }
     for (CompiledRule& rule : rules_) {
         for (CompiledTransition& transition : rule.transitions) {
             transition.machine = next;
@@ -1578,18 +1776,34 @@ void CompiledThemeRules::number_machines() noexcept {
 bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& facts,
                                  const RuleSource source) noexcept {
     const RuleSelector& selector = rule.selector;
-    if (!media_condition_holds(rule.media, facts.media)) return false;
-    if (selector.surface != facts.surface) return false;
-    if (!selector.control_type.empty() && selector.control_type != facts.control_type) return false;
-    if (!selector.stable_id.empty() && selector.stable_id != facts.stable_id) return false;
-    if (!selector.part.empty() && selector.part != facts.part) return false;
-    if (selector.role.present() && *selector.role.value() != facts.role) return false;
+    if (!media_condition_holds(rule.media, facts.media)) {
+        return false;
+    }
+    if (selector.surface != facts.surface) {
+        return false;
+    }
+    if (!selector.control_type.empty() && selector.control_type != facts.control_type) {
+        return false;
+    }
+    if (!selector.stable_id.empty() && selector.stable_id != facts.stable_id) {
+        return false;
+    }
+    if (!selector.part.empty() && selector.part != facts.part) {
+        return false;
+    }
+    if (selector.role.present() && *selector.role.value() != facts.role) {
+        return false;
+    }
     // The control type was compared above, so a custom bit means the
     // same state in the rule and the facts (R2-13).
     const std::uint64_t needed = rule.states.standard_bits();
-    if ((facts.states.standard_bits() & needed) != needed) return false;
+    if ((facts.states.standard_bits() & needed) != needed) {
+        return false;
+    }
     const std::uint16_t needed_custom = rule.states.custom_bits();
-    if ((facts.states.custom_bits() & needed_custom) != needed_custom) return false;
+    if ((facts.states.custom_bits() & needed_custom) != needed_custom) {
+        return false;
+    }
     for (const std::string& name : selector.classes) {
         bool present = false;
         for (const std::string& held : facts.classes) {
@@ -1597,8 +1811,12 @@ bool CompiledThemeRules::matches(const CompiledRule& rule, const PartFacts& fact
         }
         if (!present) return false;
     }
-    if (!selector.family.empty() && selector.family != facts.family) return false;
-    if (!selector.item_id.empty() && selector.item_id != facts.item_id) return false;
+    if (!selector.family.empty() && selector.family != facts.family) {
+        return false;
+    }
+    if (!selector.item_id.empty() && selector.item_id != facts.item_id) {
+        return false;
+    }
     for (const std::string& name : selector.item_classes) {
         bool present = false;
         for (const std::string& held : facts.item_classes) {
@@ -1617,8 +1835,12 @@ namespace {
 
 // Whether one ancestor compound matches one ancestor control.
 bool ancestor_matches(const RuleAncestor& ancestor, const AncestorFacts& facts) noexcept {
-    if (!ancestor.control_type.empty() && ancestor.control_type != facts.control_type) return false;
-    if (!ancestor.stable_id.empty() && ancestor.stable_id != facts.stable_id) return false;
+    if (!ancestor.control_type.empty() && ancestor.control_type != facts.control_type) {
+        return false;
+    }
+    if (!ancestor.stable_id.empty() && ancestor.stable_id != facts.stable_id) {
+        return false;
+    }
     for (const std::string& name : ancestor.classes) {
         bool present = false;
         for (const std::string& held : facts.classes) {
@@ -1649,15 +1871,21 @@ void hold_position(AncestorPositions& positions, std::size_t position) noexcept 
 // position, so the farthest held position decides it. The work is the
 // compounds times the depth, with no backtracking.
 bool CompiledThemeRules::ancestors_match(const CompiledRule& rule, const PartFacts& facts) noexcept {
-    if (!facts.ancestor_bloom.holds(rule.ancestor_keys)) return false;
+    if (!facts.ancestor_bloom.holds(rule.ancestor_keys)) {
+        return false;
+    }
     const std::vector<RuleAncestor>& ancestors = rule.selector.ancestors;
     const std::size_t depth = std::min(facts.ancestors.size(), maximum_ancestor_depth);
-    if (depth == 0U) return false;
+    if (depth == 0U) {
+        return false;
+    }
     AncestorPositions reach{};
     // The farthest compound alone.
     const std::size_t farthest = ancestors.size() - 1U;
     for (std::size_t position = 0U; position < depth; ++position) {
-        if (ancestor_matches(ancestors[farthest], facts.ancestors[position])) hold_position(reach, position);
+        if (ancestor_matches(ancestors[farthest], facts.ancestors[position])) {
+            hold_position(reach, position);
+        }
     }
     for (std::size_t index = farthest; index > 0U; --index) {
         // The compound nearer than `index`, related to it by its combinator.
@@ -1670,14 +1898,22 @@ bool CompiledThemeRules::ancestors_match(const CompiledRule& rule, const PartFac
         for (std::size_t step = depth; step > 0U; --step) {
             const std::size_t position = step - 1U;
             const bool linked = child ? position + 1U < depth && position_held(reach, position + 1U) : beyond;
-            if (linked && ancestor_matches(nearer, facts.ancestors[position])) hold_position(next, position);
-            if (position_held(reach, position)) beyond = true;
+            if (linked && ancestor_matches(nearer, facts.ancestors[position])) {
+                hold_position(next, position);
+            }
+            if (position_held(reach, position)) {
+                beyond = true;
+            }
         }
         reach = next;
     }
-    if (ancestors.front().combinator == AncestorCombinator::child) return position_held(reach, 0U);
+    if (ancestors.front().combinator == AncestorCombinator::child) {
+        return position_held(reach, 0U);
+    }
     for (const std::uint64_t word : reach) {
-        if (word != 0U) return true;
+        if (word != 0U) {
+            return true;
+        }
     }
     return false;
 }
@@ -1685,11 +1921,15 @@ bool CompiledThemeRules::ancestors_match(const CompiledRule& rule, const PartFac
 bool CompiledThemeRules::ancestors_hold(const CompiledRule& rule, const PartFacts& facts,
                                         const RuleSource source) noexcept {
     const std::size_t set = static_cast<std::size_t>(source);
-    if (facts.ancestor_states == nullptr || !(*facts.ancestor_states).given[set]) return ancestors_match(rule, facts);
+    if (facts.ancestor_states == nullptr || !(*facts.ancestor_states).given[set]) {
+        return ancestors_match(rule, facts);
+    }
     // No states are a control with no parent: nothing above it to match.
     const std::span<const std::uint8_t> states = (*facts.ancestor_states).sets[set];
     const std::size_t compounds = rule.selector.ancestors.size();
-    if (rule.ancestor_ordinal >= states.size() || compounds > maximum_ancestor_state_bits) return false;
+    if (rule.ancestor_ordinal >= states.size() || compounds > maximum_ancestor_state_bits) {
+        return false;
+    }
     const std::uint32_t state = states[rule.ancestor_ordinal];
     return ((state >> (compounds - 1U)) & 1U) != 0U;
 }
@@ -1706,17 +1946,25 @@ void CompiledThemeRules::step_ancestor_states(const std::span<const std::uint8_t
                                               const std::span<std::uint8_t> below) const noexcept {
     const bool sized = below.size() == ancestor_rule_count_ && (above.empty() || above.size() == below.size());
     if (!sized) {
-        for (std::uint8_t& state : below) state = 0U;
+        for (std::uint8_t& state : below) {
+            state = 0U;
+        }
         return;
     }
     for (const CompiledRule& rule : rules_) {
         const std::vector<RuleAncestor>& ancestors = rule.selector.ancestors;
         const std::size_t compounds = ancestors.size();
-        if (compounds == 0U) continue;
+        if (compounds == 0U) {
+            continue;
+        }
         const std::size_t ordinal = rule.ancestor_ordinal;
-        if (ordinal >= below.size()) continue;
+        if (ordinal >= below.size()) {
+            continue;
+        }
         std::uint32_t held = 0U;
-        if (!above.empty()) held = above[ordinal];
+        if (!above.empty()) {
+            held = above[ordinal];
+        }
         std::uint32_t next = 0U;
         if (compounds <= maximum_ancestor_state_bits) {
             for (std::size_t matched = 0U; matched < compounds; ++matched) {
@@ -1727,7 +1975,9 @@ void CompiledThemeRules::step_ancestor_states(const std::span<const std::uint8_t
                 }
                 // `matched` + 1 compounds, kept past this control.
                 const bool keeps = ancestors[compounds - matched - 1U].combinator == AncestorCombinator::descendant;
-                if (keeps && ((held >> matched) & 1U) != 0U) next = next | (std::uint32_t{1} << matched);
+                if (keeps && ((held >> matched) & 1U) != 0U) {
+                    next = next | (std::uint32_t{1} << matched);
+                }
             }
         }
         below[ordinal] = static_cast<std::uint8_t>(next);
@@ -1735,14 +1985,24 @@ void CompiledThemeRules::step_ancestor_states(const std::span<const std::uint8_t
 }
 
 bool CompiledThemeRules::exclusion_matches(const RuleExclusion& exclusion, const PartFacts& facts) noexcept {
-    if (!exclusion.control_type.empty() && exclusion.control_type != facts.control_type) return false;
-    if (!exclusion.stable_id.empty() && exclusion.stable_id != facts.stable_id) return false;
-    if (!exclusion.family.empty() && exclusion.family != facts.family) return false;
+    if (!exclusion.control_type.empty() && exclusion.control_type != facts.control_type) {
+        return false;
+    }
+    if (!exclusion.stable_id.empty() && exclusion.stable_id != facts.stable_id) {
+        return false;
+    }
+    if (!exclusion.family.empty() && exclusion.family != facts.family) {
+        return false;
+    }
     for (const AnatomyState state : exclusion.states) {
-        if (!facts.states.contains(state)) return false;
+        if (!facts.states.contains(state)) {
+            return false;
+        }
     }
     for (const CustomStateIndex state : exclusion.custom_states) {
-        if (!facts.states.contains(state)) return false;
+        if (!facts.states.contains(state)) {
+            return false;
+        }
     }
     for (const std::string& name : exclusion.classes) {
         bool present = false;
@@ -1777,15 +2037,23 @@ public:
              const ScopedWinners* winners) noexcept
         : facts_(&facts), winners_(winners), forced_(drawing && facts.forced_high_contrast) {
         begin(Set::theme, rules.rules_, found);
-        if (facts.user_rules != nullptr) begin(Set::user, (*facts.user_rules).rules_, found);
-        if (facts.look_rules != nullptr) begin(Set::look, (*facts.look_rules).rules_, found);
-        if (facts.inline_rules != nullptr) begin(Set::inline_style, (*facts.inline_rules).rules_, found);
+        if (facts.user_rules != nullptr) {
+            begin(Set::user, (*facts.user_rules).rules_, found);
+        }
+        if (facts.look_rules != nullptr) {
+            begin(Set::look, (*facts.look_rules).rules_, found);
+        }
+        if (facts.inline_rules != nullptr) {
+            begin(Set::inline_style, (*facts.inline_rules).rules_, found);
+        }
     }
 
     // The next matching rule, or null after the last.
     [[nodiscard]] const CompiledRule* next() noexcept {
         const CompiledRule* taken = merged();
-        while (taken != nullptr && !(admitted(*taken) && matched(*taken))) taken = merged();
+        while (taken != nullptr && !(admitted(*taken) && matched(*taken))) {
+            taken = merged();
+        }
         return taken;
     }
 
@@ -1793,7 +2061,9 @@ public:
     // its own definitions (P12b).
     void restrict_to(Set set) noexcept {
         for (std::size_t index = 0U; index < rule_source_count; ++index) {
-            if (index != static_cast<std::size_t>(set)) cursors_[index].next = cursors_[index].end;
+            if (index != static_cast<std::size_t>(set)) {
+                cursors_[index].next = cursors_[index].end;
+            }
         }
     }
 
@@ -1818,7 +2088,9 @@ private:
 
     // The rule a cursor with rules left stands at.
     [[nodiscard]] static const CompiledRule& head(const Cursor& cursor) noexcept {
-        if ((*cursor.picked).scan) return cursor.rules[cursor.next];
+        if ((*cursor.picked).scan) {
+            return cursor.rules[cursor.next];
+        }
         return cursor.rules[(*cursor.picked).picks[cursor.next]];
     }
 
@@ -1846,7 +2118,9 @@ private:
             best = &head(look);
             best_set = Set::look;
         }
-        if (best == nullptr) return nullptr;
+        if (best == nullptr) {
+            return nullptr;
+        }
         Cursor& taken = cursors_[static_cast<std::size_t>(best_set)];
         taken.next = taken.next + 1U;
         taken_ = best_set;
@@ -1858,34 +2132,56 @@ private:
     // (P12b) comes after the theme's rules from earlier in the theme's
     // source, and its own rules after all of them.
     [[nodiscard]] static bool precedes(const CompiledRule& left, const CompiledRule& right) noexcept {
-        if (left.level != right.level) return left.level < right.level;
-        if (!(left.specificity == right.specificity)) return left.specificity < right.specificity;
+        if (left.level != right.level) {
+            return left.level < right.level;
+        }
+        if (!(left.specificity == right.specificity)) {
+            return left.specificity < right.specificity;
+        }
         return left.source_position != 0U && left.source_position < right.source_position;
     }
 
     // Whether the rule just taken matches the facts: a picked rule does,
     // and a scanned one is tested here.
     [[nodiscard]] bool matched(const CompiledRule& rule) const noexcept {
-        if (!(*cursors_[static_cast<std::size_t>(taken_)].picked).scan) return true;
+        if (!(*cursors_[static_cast<std::size_t>(taken_)].picked).scan) {
+            return true;
+        }
         return matches(rule, *facts_, taken_);
     }
 
     [[nodiscard]] bool admitted(const CompiledRule& rule) const noexcept {
-        if (forced_ && rule.level < CascadeLevel::important_inline_style) return false;
-        if (winners_ == nullptr) return true;
+        if (forced_ && rule.level < CascadeLevel::important_inline_style) {
+            return false;
+        }
+        if (winners_ == nullptr) {
+            return true;
+        }
         const std::array<std::uint32_t, maximum_scoped_custom_properties>* winning = &(*winners_).definitions;
-        if (taken_ == Set::inline_style) winning = &(*winners_).inline_definitions;
-        if (taken_ == Set::user) winning = &(*winners_).user_definitions;
-        if (taken_ == Set::look) winning = &(*winners_).look_definitions;
+        if (taken_ == Set::inline_style) {
+            winning = &(*winners_).inline_definitions;
+        }
+        if (taken_ == Set::user) {
+            winning = &(*winners_).user_definitions;
+        }
+        if (taken_ == Set::look) {
+            winning = &(*winners_).look_definitions;
+        }
         for (const CompiledScoped& condition : rule.scoped_conditions) {
-            if ((*winning)[condition.name] != condition.definition) return false;
+            if ((*winning)[condition.name] != condition.definition) {
+                return false;
+            }
         }
         // A theme rule reading a name the inline style's definition wins
         // for gives way to the style's copy of it.
-        if (taken_ != Set::theme) return true;
+        if (taken_ != Set::theme) {
+            return true;
+        }
         for (const std::uint32_t read : rule.reads) {
             const std::uint64_t bit = std::uint64_t{1} << (read % 64U);
-            if (((*winners_).inline_won[read / 64U] & bit) != 0U) return false;
+            if (((*winners_).inline_won[read / 64U] & bit) != 0U) {
+                return false;
+            }
         }
         return true;
     }
@@ -1900,12 +2196,20 @@ private:
 CompiledThemeRules::Resolution CompiledThemeRules::resolve(const PartFacts& facts) const noexcept {
     Resolution result{};
     const bool inline_rules = facts.inline_rules != nullptr && !(*facts.inline_rules).rules_.empty();
-    if (inline_rules) result.inline_serial = (*facts.inline_rules).serial_;
+    if (inline_rules) {
+        result.inline_serial = (*facts.inline_rules).serial_;
+    }
     const bool user_rules = facts.user_rules != nullptr && !(*facts.user_rules).rules_.empty();
-    if (user_rules) result.user_serial = (*facts.user_rules).serial_;
+    if (user_rules) {
+        result.user_serial = (*facts.user_rules).serial_;
+    }
     const bool look_rules = facts.look_rules != nullptr && !(*facts.look_rules).rules_.empty();
-    if (look_rules) result.look_serial = (*facts.look_rules).serial_;
-    if (rules_.empty() && !inline_rules && !user_rules && !look_rules) return result;
+    if (look_rules) {
+        result.look_serial = (*facts.look_rules).serial_;
+    }
+    if (rules_.empty() && !inline_rules && !user_rules && !look_rules) {
+        return result;
+    }
     // The winner is the last matching rule that selects, rules being in
     // ascending precedence. A built-in rule's primitive (the ribbon's rise,
     // flat at rest) is the stock default only: a theme rule that authors
@@ -1927,8 +2231,12 @@ CompiledThemeRules::Resolution CompiledThemeRules::resolve(const PartFacts& fact
             authored_material = true;
         }
     }
-    if (winner != nullptr && (*winner).level == CascadeLevel::built_in && authored_material) winner = nullptr;
-    if (winner != nullptr) resolve_primitive(facts, found, winners, *winner, result);
+    if (winner != nullptr && (*winner).level == CascadeLevel::built_in && authored_material) {
+        winner = nullptr;
+    }
+    if (winner != nullptr) {
+        resolve_primitive(facts, found, winners, *winner, result);
+    }
     resolve_transitions(facts, found, winners, result);
     resolve_materials(facts, found, winners, result);
     return result;
@@ -1948,7 +2256,9 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, const Matches& f
         walk.restrict_to(RuleWalk::Set::theme);
         for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
             const CompiledRule& rule = *next;
-            if (rule.scoped_definitions.empty()) continue;
+            if (rule.scoped_definitions.empty()) {
+                continue;
+            }
             for (const CompiledScoped& definition : rule.scoped_definitions) {
                 winners.definitions[definition.name] = definition.definition;
             }
@@ -1965,7 +2275,9 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, const Matches& f
         walk.restrict_to(RuleWalk::Set::user);
         for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
             const CompiledRule& rule = *next;
-            if (rule.scoped_definitions.empty()) continue;
+            if (rule.scoped_definitions.empty()) {
+                continue;
+            }
             for (const CompiledScoped& definition : rule.scoped_definitions) {
                 winners.user_definitions[definition.name] = definition.definition;
             }
@@ -1978,36 +2290,48 @@ void CompiledThemeRules::resolve_scoped(const PartFacts& facts, const Matches& f
         walk.restrict_to(RuleWalk::Set::look);
         for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
             const CompiledRule& rule = *next;
-            if (rule.scoped_definitions.empty()) continue;
+            if (rule.scoped_definitions.empty()) {
+                continue;
+            }
             for (const CompiledScoped& definition : rule.scoped_definitions) {
                 winners.look_definitions[definition.name] = definition.definition;
             }
         }
     }
     const CompiledThemeRules* const style = facts.inline_rules;
-    if (style == nullptr || (*style).scoped_names_.empty()) return;
+    if (style == nullptr || (*style).scoped_names_.empty()) {
+        return;
+    }
     RuleWalk walk(*this, facts, found, false, nullptr);
     walk.restrict_to(RuleWalk::Set::inline_style);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.scoped_definitions.empty()) continue;
+        if (rule.scoped_definitions.empty()) {
+            continue;
+        }
         for (const CompiledScoped& definition : rule.scoped_definitions) {
             winners.inline_definitions[definition.name] = definition.definition;
         }
     }
-    if ((*style).theme_serial_ != serial_) return;
+    if ((*style).theme_serial_ != serial_) {
+        return;
+    }
     // Where none of the style's definitions of a name holds, the theme's
     // winner does: the style's own rules reading a name the theme defines
     // (P12b) hold copies for the theme's definitions of it.
     for (std::size_t position = 0U; position < (*style).theme_scoped_positions_.size(); ++position) {
         const std::uint32_t scoped = (*style).theme_scoped_positions_[position];
-        if (scoped == no_read_name || winners.inline_definitions[position] != custom_property_undefined) continue;
+        if (scoped == no_read_name || winners.inline_definitions[position] != custom_property_undefined) {
+            continue;
+        }
         winners.inline_definitions[position] = winners.definitions[scoped];
     }
     for (std::size_t position = 0U; position < (*style).theme_read_positions_.size(); ++position) {
         const std::uint32_t read = (*style).theme_read_positions_[position];
         const std::uint32_t winner = winners.inline_definitions[position];
-        if (read == no_read_name || winner == custom_property_undefined || winner < inline_definition_base) continue;
+        if (read == no_read_name || winner == custom_property_undefined || winner < inline_definition_base) {
+            continue;
+        }
         winners.inline_won[read / 64U] = winners.inline_won[read / 64U] | (std::uint64_t{1} << (read % 64U));
     }
 }
@@ -2019,7 +2343,9 @@ void CompiledThemeRules::resolve_materials(const PartFacts& facts, const Matches
     RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.materials.empty()) continue;
+        if (rule.materials.empty()) {
+            continue;
+        }
         for (const MaterialDeclaration& declaration : rule.materials) {
             result.materials[static_cast<std::size_t>(declaration.field)] = &declaration;
         }
@@ -2032,7 +2358,9 @@ CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(c
     const bool inline_fields = facts.inline_rules != nullptr && (*facts.inline_rules).recipe_fields_set_;
     const bool user_fields = facts.user_rules != nullptr && (*facts.user_rules).recipe_fields_set_;
     const bool look_fields = facts.look_rules != nullptr && (*facts.look_rules).recipe_fields_set_;
-    if (!recipe_fields_set_ && !inline_fields && !user_fields && !look_fields) return result;
+    if (!recipe_fields_set_ && !inline_fields && !user_fields && !look_fields) {
+        return result;
+    }
     // As for the material fields: the last matching declaration of each
     // field wins, and a rule declares each field at most once.
     Matches found{};
@@ -2042,13 +2370,17 @@ CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(c
     RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.recipe_fields.empty()) continue;
+        if (rule.recipe_fields.empty()) {
+            continue;
+        }
         const bool on_named_part = !rule.selector.part.empty() && rule.selector.role.absent();
         for (const RecipeDeclaration& declaration : rule.recipe_fields) {
             const std::size_t position = static_cast<std::size_t>(declaration.field);
             result.fields[position] = &declaration;
             result.levels[position] = rule.level;
-            if (on_named_part) result.named_part_fields[position] = &declaration;
+            if (on_named_part) {
+                result.named_part_fields[position] = &declaration;
+            }
         }
         result.authored = true;
     }
@@ -2061,7 +2393,9 @@ CompiledThemeRules::StyleResolution CompiledThemeRules::resolve_style_value(cons
     const bool inline_values = facts.inline_rules != nullptr && (*facts.inline_rules).style_values_set_;
     const bool user_values = facts.user_rules != nullptr && (*facts.user_rules).style_values_set_;
     const bool look_values = facts.look_rules != nullptr && (*facts.look_rules).style_values_set_;
-    if (!style_values_set_ && !inline_values && !user_values && !look_values) return result;
+    if (!style_values_set_ && !inline_values && !user_values && !look_values) {
+        return result;
+    }
     // As for the recipe fields: the last matching declaration of the name
     // wins, and a rule declares each name at most once. Not a drawing walk:
     // forced high contrast keeps the control's own values.
@@ -2072,9 +2406,13 @@ CompiledThemeRules::StyleResolution CompiledThemeRules::resolve_style_value(cons
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.style_values.empty()) continue;
+        if (rule.style_values.empty()) {
+            continue;
+        }
         for (const StyleDeclaration& declaration : rule.style_values) {
-            if (declaration.name != name) continue;
+            if (declaration.name != name) {
+                continue;
+            }
             result.declaration = &declaration;
             result.provenance = field_provenance(rule, declaration.origin);
         }
@@ -2088,7 +2426,9 @@ stxlib::Optional<MotionCurve> CompiledThemeRules::resolve_style_transition(const
     const bool inline_values = facts.inline_rules != nullptr && (*facts.inline_rules).style_values_set_;
     const bool user_values = facts.user_rules != nullptr && (*facts.user_rules).style_values_set_;
     const bool look_values = facts.look_rules != nullptr && (*facts.look_rules).style_values_set_;
-    if (!style_values_set_ && !inline_values && !user_values && !look_values) return result;
+    if (!style_values_set_ && !inline_values && !user_values && !look_values) {
+        return result;
+    }
     Matches found{};
     match(facts, found);
     ScopedWinners winners{};
@@ -2096,7 +2436,9 @@ stxlib::Optional<MotionCurve> CompiledThemeRules::resolve_style_transition(const
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         for (const StyleTransition& transition : (*next).style_transitions) {
-            if (transition.name == name) result = stxlib::Optional<MotionCurve>::of(transition.curve);
+            if (transition.name == name) {
+                result = stxlib::Optional<MotionCurve>::of(transition.curve);
+            }
         }
     }
     return result;
@@ -2152,7 +2494,9 @@ void CompiledThemeRules::resolve_provenance(const PartFacts& facts, PartProvenan
             authored_material = true;
         }
     }
-    if (winner != nullptr && (*winner).level == CascadeLevel::built_in && authored_material) winner = nullptr;
+    if (winner != nullptr && (*winner).level == CascadeLevel::built_in && authored_material) {
+        winner = nullptr;
+    }
     const EnginePrimitive* primitive = nullptr;
     if (winner != nullptr && (*winner).primitive != nullptr &&
         paints_role((*(*winner).primitive).descriptor(), facts.role)) {
@@ -2166,7 +2510,9 @@ void CompiledThemeRules::resolve_provenance(const PartFacts& facts, PartProvenan
         const CompiledRule& rule = *next;
         const bool parameters = primitive != nullptr && rule.primitive == primitive;
         const bool declares = parameters || !rule.materials.empty() || !rule.recipe_fields.empty();
-        if (!declares) continue;
+        if (!declares) {
+            continue;
+        }
         for (const MaterialDeclaration& declaration : rule.materials) {
             result.materials[static_cast<std::size_t>(declaration.field)] = field_provenance(rule, declaration.origin);
         }
@@ -2174,7 +2520,9 @@ void CompiledThemeRules::resolve_provenance(const PartFacts& facts, PartProvenan
             const std::size_t position = static_cast<std::size_t>(declaration.field);
             result.recipe_fields[position] = field_provenance(rule, declaration.origin);
         }
-        if (!parameters) continue;
+        if (!parameters) {
+            continue;
+        }
         for (const CompiledDeclaration& declaration : rule.parameters) {
             result.parameters[declaration.parameter] = field_provenance(rule, declaration.origin);
         }
@@ -2184,7 +2532,9 @@ void CompiledThemeRules::resolve_provenance(const PartFacts& facts, PartProvenan
 const BackdropDeclaration* CompiledThemeRules::resolve_backdrop(const PartFacts& facts) const noexcept {
     // Only a surface rule holds a backdrop (add_backdrop). Rules are walked
     // in ascending precedence, so the last match wins.
-    if (facts.surface == SurfaceKind::none) return nullptr;
+    if (facts.surface == SurfaceKind::none) {
+        return nullptr;
+    }
     Matches found{};
     match(facts, found);
     ScopedWinners winners{};
@@ -2193,7 +2543,9 @@ const BackdropDeclaration* CompiledThemeRules::resolve_backdrop(const PartFacts&
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.backdrop.absent()) continue;
+        if (rule.backdrop.absent()) {
+            continue;
+        }
         winner = rule.backdrop.value();
     }
     return winner;
@@ -2203,7 +2555,9 @@ BandDeclaration CompiledThemeRules::resolve_band(const PartFacts& facts) const n
     // Only a window rule holds a band (add_band). Rules are walked in
     // ascending precedence, so each field's last setter wins.
     BandDeclaration merged{};
-    if (facts.surface != SurfaceKind::window) return merged;
+    if (facts.surface != SurfaceKind::window) {
+        return merged;
+    }
     Matches found{};
     match(facts, found);
     ScopedWinners winners{};
@@ -2211,12 +2565,22 @@ BandDeclaration CompiledThemeRules::resolve_band(const PartFacts& facts) const n
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.band.absent()) continue;
+        if (rule.band.absent()) {
+            continue;
+        }
         const BandDeclaration& band = *rule.band.value();
-        if (band.width.present()) merged.width = band.width;
-        if (band.rest_colour.present()) merged.rest_colour = band.rest_colour;
-        if (band.lit_colour.present()) merged.lit_colour = band.lit_colour;
-        if (band.effect.present()) merged.effect = band.effect;
+        if (band.width.present()) {
+            merged.width = band.width;
+        }
+        if (band.rest_colour.present()) {
+            merged.rest_colour = band.rest_colour;
+        }
+        if (band.lit_colour.present()) {
+            merged.lit_colour = band.lit_colour;
+        }
+        if (band.effect.present()) {
+            merged.effect = band.effect;
+        }
     }
     return merged;
 }
@@ -2227,8 +2591,12 @@ void CompiledThemeRules::resolve_content_effect(
     const bool user = facts.user_rules != nullptr && (*facts.user_rules).uses_content_effects_;
     const bool owned = facts.inline_rules != nullptr && (*facts.inline_rules).uses_content_effects_;
     const bool look = facts.look_rules != nullptr && (*facts.look_rules).uses_content_effects_;
-    if (!uses_content_effects_ && !user && !owned && !look) return;
-    if (facts.surface != SurfaceKind::none || !facts.part.empty()) return;
+    if (!uses_content_effects_ && !user && !owned && !look) {
+        return;
+    }
+    if (facts.surface != SurfaceKind::none || !facts.part.empty()) {
+        return;
+    }
     // Only a control rule holds a content effect (add_content_effect).
     // Rules are walked in ascending precedence, so each field's last
     // setter wins.
@@ -2239,7 +2607,9 @@ void CompiledThemeRules::resolve_content_effect(
     RuleWalk walk(*this, facts, found, false, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.content_effect.empty()) continue;
+        if (rule.content_effect.empty()) {
+            continue;
+        }
         for (const MaterialDeclaration& declaration : rule.content_effect) {
             fields[static_cast<std::size_t>(declaration.field)] = &declaration;
         }
@@ -2267,7 +2637,9 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
     RuleWalk walk(*this, facts, found, true, &winners);
     for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
         const CompiledRule& rule = *next;
-        if (rule.primitive != chosen.primitive) continue;
+        if (rule.primitive != chosen.primitive) {
+            continue;
+        }
         for (const CompiledDeclaration& declaration : rule.parameters) {
             result.parameters.values[declaration.parameter] = declaration.value;
             result.expressions[declaration.parameter] = declaration.expression ? &declaration.program : nullptr;
@@ -2277,9 +2649,13 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
     }
     result.inputs_read = declared_input_bits(descriptor);
     for (std::size_t index = 0; index < result.parameters.count; ++index) {
-        if (result.parameter_em[index] != 0.0) result.parameters_read_em = true;
+        if (result.parameter_em[index] != 0.0) {
+            result.parameters_read_em = true;
+        }
         const EngineExpression* const expression = result.expressions[index];
-        if (expression != nullptr) result.inputs_read = result.inputs_read | (*expression).dependencies().inputs;
+        if (expression != nullptr) {
+            result.inputs_read = result.inputs_read | (*expression).dependencies().inputs;
+        }
     }
     result.outcome = Outcome::primitive;
     result.primitive = chosen.primitive;
@@ -2303,16 +2679,28 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
         const bool presents =
             !rule.transitions.empty() || rule.ambient.present() || rule.blend.present() || rule.font.present() ||
             rule.effect.present() || rule.effect_primary.present() || rule.effect_secondary.present();
-        if (!presents) continue;
-        if (rule.ambient.present()) result.ambient = rule.ambient.value();
-        if (rule.blend.present()) result.blend = *rule.blend.value();
-        if (rule.font.present()) result.font = *rule.font.value();
+        if (!presents) {
+            continue;
+        }
+        if (rule.ambient.present()) {
+            result.ambient = rule.ambient.value();
+        }
+        if (rule.blend.present()) {
+            result.blend = *rule.blend.value();
+        }
+        if (rule.font.present()) {
+            result.font = *rule.font.value();
+        }
         if (rule.effect.present()) {
             result.effect = (*rule.effect.value());
             result.effect_declared = true;
         }
-        if (rule.effect_primary.present()) result.effect_primary = rule.effect_primary;
-        if (rule.effect_secondary.present()) result.effect_secondary = rule.effect_secondary;
+        if (rule.effect_primary.present()) {
+            result.effect_primary = rule.effect_primary;
+        }
+        if (rule.effect_secondary.present()) {
+            result.effect_secondary = rule.effect_secondary;
+        }
         const bool same_primitive = primitive && rule.primitive == result.primitive;
         for (const CompiledTransition& transition : rule.transitions) {
             if (transition.property == PresentationProperty::opacity) {
@@ -2352,7 +2740,9 @@ void CompiledThemeRules::resolve_transitions(const PartFacts& facts, const Match
         result.transition_count = result.transition_count + 1U;
     }
     for (std::size_t index = 0; index < result.parameters.count; ++index) {
-        if (parameters[index] == nullptr || result.transition_count >= maximum_part_transitions) continue;
+        if (parameters[index] == nullptr || result.transition_count >= maximum_part_transitions) {
+            continue;
+        }
         result.transitions[result.transition_count] = parameters[index];
         result.transition_count = result.transition_count + 1U;
     }

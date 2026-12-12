@@ -43,7 +43,9 @@ std::string clean_field(std::string_view text, std::size_t limit) {
     if (cleaned.size() > limit) {
         std::size_t cut = limit;
         // Back over continuation bytes to a sequence's first byte.
-        while (cut > 0U && (static_cast<unsigned char>(cleaned[cut]) & 0xc0U) == 0x80U) --cut;
+        while (cut > 0U && (static_cast<unsigned char>(cleaned[cut]) & 0xc0U) == 0x80U) {
+            --cut;
+        }
         cleaned.resize(cut);
     }
     return cleaned;
@@ -69,16 +71,22 @@ bool is_space(char character) noexcept {
 
 std::string_view trimmed(std::string_view text) noexcept {
     std::size_t start = 0U;
-    while (start < text.size() && is_space(text[start])) ++start;
+    while (start < text.size() && is_space(text[start])) {
+        ++start;
+    }
     std::size_t end = text.size();
-    while (end > start && is_space(text[end - 1U])) --end;
+    while (end > start && is_space(text[end - 1U])) {
+        --end;
+    }
     return slice_within(text, start, end - start);
 }
 
 // `text` as a view for STXlib; false when it is not UTF-8.
 bool checked_view(std::string_view text, stxlib::TextView& view) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
-    if (checked.failed()) return false;
+    if (checked.failed()) {
+        return false;
+    }
     view = *checked.value();
     return true;
 }
@@ -91,18 +99,26 @@ std::string standard_text(stxlib::TextView text) {
 // The member's text, or empty when it is missing or not a string.
 std::string member_string(const stxlib::JsonDocument& document, stxlib::JsonRef object, stxlib::TextView name) {
     const stxlib::Optional<stxlib::TextView> text = document.member_text(object, name);
-    if (!text.present()) return std::string{};
+    if (!text.present()) {
+        return std::string{};
+    }
     return standard_text(*text.value());
 }
 
 // The first word of `text` from `start`, which moves past it and the
 // spaces after it.
 std::string_view next_word(std::string_view text, std::size_t& start) noexcept {
-    while (start < text.size() && is_space(text[start])) ++start;
+    while (start < text.size() && is_space(text[start])) {
+        ++start;
+    }
     const std::size_t begin = start;
-    while (start < text.size() && !is_space(text[start])) ++start;
+    while (start < text.size() && !is_space(text[start])) {
+        ++start;
+    }
     const std::string_view word = slice_within(text, begin, start - begin);
-    while (start < text.size() && is_space(text[start])) ++start;
+    while (start < text.size() && is_space(text[start])) {
+        ++start;
+    }
     return word;
 }
 
@@ -118,7 +134,9 @@ bool split_items(std::string_view text, std::vector<std::string_view>& items) {
         const bool end = at == text.size();
         const char character = end ? ' ' : text[at];
         if (quoted) {
-            if (end) return false;
+            if (end) {
+                return false;
+            }
             if (escaped) {
                 escaped = false;
             } else if (character == '\\') {
@@ -135,7 +153,9 @@ bool split_items(std::string_view text, std::vector<std::string_view>& items) {
         } else if ((character == '}' || character == ']') && depth > 0U) {
             --depth;
         } else if (is_space(character) && depth == 0U) {
-            if (at > begin) items.push_back(text.substr(begin, at - begin));
+            if (at > begin) {
+                items.push_back(text.substr(begin, at - begin));
+            }
             begin = at + 1U;
         }
     }
@@ -211,22 +231,32 @@ AttachOpening read_attach_opening(std::string_view line) {
     // MCP's server answers it with a parse error.
     opening.json = true;
     stxlib::TextView view{};
-    if (!checked_view(text, view)) return opening;
+    if (!checked_view(text, view)) {
+        return opening;
+    }
     stxlib::OperationResult<stxlib::JsonDocument> parsed = stxlib::JsonDocument::parse(view);
-    if (parsed.failed()) return opening;
+    if (parsed.failed()) {
+        return opening;
+    }
     const stxlib::JsonDocument& document = *parsed.value();
     const stxlib::JsonRef root = document.root();
-    if (!document.is(root, stxlib::JsonKind::object)) return opening;
+    if (!document.is(root, stxlib::JsonKind::object)) {
+        return opening;
+    }
     opening.method = clean_field(member_string(document, root, "method"), maximum_field);
     const stxlib::Optional<stxlib::JsonRef> id = document.member(root, "id");
     if (id.present()) {
         stxlib::Utf8String written{};
         stxlib::JsonWriter writer(written);
         writer.copy(document, *id.value());
-        if (!writer.failed()) opening.id_json = standard_text(written.view());
+        if (!writer.failed()) {
+            opening.id_json = standard_text(written.view());
+        }
     }
     const stxlib::Optional<stxlib::JsonRef> params = document.member(root, "params");
-    if (!params.present() || !document.is(*params.value(), stxlib::JsonKind::object)) return opening;
+    if (!params.present() || !document.is(*params.value(), stxlib::JsonKind::object)) {
+        return opening;
+    }
     const stxlib::Optional<stxlib::JsonRef> client = document.member(*params.value(), "clientInfo");
     if (client.present() && document.is(*client.value(), stxlib::JsonKind::object)) {
         opening.client_name = clean_field(member_string(document, *client.value(), "name"), maximum_field);
@@ -258,7 +288,9 @@ constexpr ConsoleVerbName console_verbs[] = {
 
 ConsoleVerb console_verb_of(std::string_view word) noexcept {
     for (const ConsoleVerbName& entry : console_verbs) {
-        if (word == entry.name || (!entry.other.empty() && word == entry.other)) return entry.verb;
+        if (word == entry.name || (!entry.other.empty() && word == entry.other)) {
+            return entry.verb;
+        }
     }
     return ConsoleVerb::unknown;
 }
@@ -268,7 +300,9 @@ ConsoleVerb console_verb_of(std::string_view word) noexcept {
 std::string console_verb_summary() {
     std::string text{};
     for (const ConsoleVerbName& entry : console_verbs) {
-        if (!text.empty()) text += ", ";
+        if (!text.empty()) {
+            text += ", ";
+        }
         text += entry.usage;
     }
     return text;
@@ -277,7 +311,9 @@ std::string console_verb_summary() {
 ConsoleCommand parse_console_command(std::string_view line) {
     ConsoleCommand command{};
     const std::string_view text = trimmed(line);
-    if (text.empty()) return command;
+    if (text.empty()) {
+        return command;
+    }
     std::size_t start = 0U;
     const std::string_view verb = next_word(text, start);
     const std::string_view rest = text.substr(start);
@@ -319,7 +355,9 @@ std::string json_rpc_error_line(std::string_view id_json, std::int32_t code, std
     writer.key("id");
     // The id as the opening read it; null when it does not parse.
     stxlib::TextView id_text{};
-    if (!checked_view(id_json, id_text)) id_text = "null";
+    if (!checked_view(id_json, id_text)) {
+        id_text = "null";
+    }
     stxlib::OperationResult<stxlib::JsonDocument> parsed = stxlib::JsonDocument::parse(id_text);
     if (parsed.failed()) {
         writer.null_value();
@@ -349,8 +387,12 @@ std::string attach_info_text(const AttachListing& listing) {
     text += "socket: " + clean_field(listing.address, 4096U) + "\n";
     text += "tools: " + std::to_string(listing.tools) + "\n";
     text += "note: " + clean_field(listing.note, maximum_note) + "\n";
-    if (!listing.access.empty()) text += "access: " + clean_field(listing.access, maximum_note) + "\n";
-    if (!listing.door.empty()) text += "door: " + clean_field(listing.door, maximum_field) + "\n";
+    if (!listing.access.empty()) {
+        text += "access: " + clean_field(listing.access, maximum_note) + "\n";
+    }
+    if (!listing.door.empty()) {
+        text += "door: " + clean_field(listing.door, maximum_field) + "\n";
+    }
     return text;
 }
 
@@ -363,7 +405,9 @@ bool parse_attach_info(std::string_view text, AttachListing& listing) {
         const std::string_view line = text.substr(start, end - start);
         start = newline == std::string_view::npos ? text.size() : newline + 1U;
         const std::size_t colon = line.find(':');
-        if (colon == std::string_view::npos) continue;
+        if (colon == std::string_view::npos) {
+            continue;
+        }
         const std::string_view key = line.substr(0U, colon);
         const std::string value(trimmed(line.substr(colon + 1U)));
         if (key == "name") {
@@ -382,9 +426,13 @@ bool parse_attach_info(std::string_view text, AttachListing& listing) {
             listing.door = door_id_valid(value) ? std::string(value) : std::string{};
         } else if (key == "pid" || key == "tools") {
             std::uint64_t number = 0U;
-            if (value.empty() || value.size() > 18U) return false;
+            if (value.empty() || value.size() > 18U) {
+                return false;
+            }
             for (const char digit : value) {
-                if (digit < '0' || digit > '9') return false;
+                if (digit < '0' || digit > '9') {
+                    return false;
+                }
                 number = number * 10U + static_cast<std::uint64_t>(digit - '0');
             }
             if (key == "pid") {
@@ -399,10 +447,14 @@ bool parse_attach_info(std::string_view text, AttachListing& listing) {
 }
 
 bool door_id_valid(std::string_view id) noexcept {
-    if (id.size() != 8U) return false;
+    if (id.size() != 8U) {
+        return false;
+    }
     for (const char digit : id) {
         const bool hexadecimal = (digit >= '0' && digit <= '9') || (digit >= 'a' && digit <= 'f');
-        if (!hexadecimal) return false;
+        if (!hexadecimal) {
+            return false;
+        }
     }
     return true;
 }
@@ -416,7 +468,9 @@ DoorLine read_door_line(std::string_view line) {
             const char next = text[end];
             const bool allowed = (next >= '0' && next <= '9') || (next >= 'a' && next <= 'z') ||
                                  (next >= 'A' && next <= 'Z') || next == '-' || next == '_';
-            if (!allowed) break;
+            if (!allowed) {
+                break;
+            }
             ++end;
         }
         if (end > 1U && (end == text.size() || text[end] == ' ' || text[end] == '\t')) {
@@ -458,7 +512,9 @@ std::vector<ChainPart> split_console_chain(std::string_view line) {
             part.join = both ? ChainJoin::on_success : ChainJoin::always;
             parts.push_back(std::move(part));
             current.clear();
-            if (both) ++index;
+            if (both) {
+                ++index;
+            }
             continue;
         }
         current += next;
@@ -474,15 +530,21 @@ std::string door_reply_frame(std::string_view text, std::string_view request, bo
     std::size_t start = 0U;
     while (start < text.size()) {
         std::size_t end = text.find('\n', start);
-        if (end == std::string_view::npos) end = text.size();
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
         const std::string_view line = text.substr(start, end - start);
-        if (!line.empty() && line.front() == '.') framed += '.';
+        if (!line.empty() && line.front() == '.') {
+            framed += '.';
+        }
         framed.append(line.data(), line.size());
         framed += '\n';
         start = end + 1U;
     }
     framed += '.';
-    if (!request.empty()) framed += " #" + std::string(request);
+    if (!request.empty()) {
+        framed += " #" + std::string(request);
+    }
     if (!failed) {
         framed += " ok\n";
     } else if (failed_at > 0U) {
@@ -579,15 +641,21 @@ DoorWait LineInbox::pop(std::string& line, std::int64_t timeout_milliseconds) {
                    stxlib::WaitResult::timed_out) {
             return DoorWait::timed_out;
         }
-        if (interrupted_) return DoorWait::interrupted;
-        if (lines_.empty()) return DoorWait::ended;
+        if (interrupted_) {
+            return DoorWait::interrupted;
+        }
+        if (lines_.empty()) {
+            return DoorWait::ended;
+        }
         line = std::move(lines_.front());
         lines_.pop_front();
         // Room again: the streams held back go on.
         resumed.swap(held_);
         loop = loop_;
     }
-    for (const stxlib::io::StreamId stream : resumed) (*loop).resume(stream);
+    for (const stxlib::io::StreamId stream : resumed) {
+        (*loop).resume(stream);
+    }
     return result;
 }
 

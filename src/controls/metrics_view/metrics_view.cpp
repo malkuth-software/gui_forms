@@ -35,13 +35,17 @@ void MetricsView::written(const decltype(title)&) {
 
 void MetricsView::set_style(BasicControlStyle style) {
     require_mutable();
-    if (style_ == style) return;
+    if (style_ == style) {
+        return;
+    }
     style_ = style;
     invalidate(Dirty::paint);
 }
 
 std::string MetricsView::metrics_text() const {
-    if (window() == nullptr) return "Detached";
+    if (window() == nullptr) {
+        return "Detached";
+    }
     const MetricsSnapshot metrics = (*window()).metrics_snapshot();
     std::ostringstream text;
     text << metrics.control_count << " controls · "
@@ -67,9 +71,13 @@ void append_count(std::string& text, const std::uint64_t value, const char* cons
 } // namespace
 
 std::string MetricsView::frame_text() const {
-    if (window() == nullptr) return std::string{};
+    if (window() == nullptr) {
+        return std::string{};
+    }
     const FrameDrawCounts drawn = (*window()).frame_draw_counts();
-    if (!drawn.through_plan) return "Frame: drawn through the transaction";
+    if (!drawn.through_plan) {
+        return "Frame: drawn through the transaction";
+    }
     std::string text = "Frame: ";
     append_count(text, drawn.gathered_items, " items · ");
     append_count(text, drawn.runs, " runs · ");

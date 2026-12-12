@@ -38,9 +38,13 @@ bool window_alive(const std::weak_ptr<WindowLifetime>& lifetime) {
 }
 
 bool file_dialog_extension_valid(std::string_view extension) noexcept {
-    if (extension.empty()) return false;
+    if (extension.empty()) {
+        return false;
+    }
     for (const char character : extension) {
-        if (!is_extension_character(character)) return false;
+        if (!is_extension_character(character)) {
+            return false;
+        }
     }
     return true;
 }
@@ -58,7 +62,9 @@ ShowingScope::ShowingScope(bool& showing, std::weak_ptr<void> presence) noexcept
 }
 
 ShowingScope::~ShowingScope() {
-    if (!presence_.expired()) showing_ = false;
+    if (!presence_.expired()) {
+        showing_ = false;
+    }
 }
 
 } // namespace gui_forms::detail

@@ -37,7 +37,9 @@ struct TextBlockFontCapability {
     static void assign(TextBlockFontCapability& capability, stxlib::Optional<FontSpec> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.font), incoming);
-        if (!capability.font.replace(std::move(incoming))) return;
+        if (!capability.font.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.font));
     }
 };
@@ -50,7 +52,9 @@ struct TextBlockTextAlignCapability {
     static void assign(TextBlockTextAlignCapability& capability, TextAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_align), incoming);
-        if (!capability.text_align.replace(std::move(incoming))) return;
+        if (!capability.text_align.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_align));
     }
 };
@@ -63,7 +67,9 @@ struct TextBlockLineHeightCapability {
     static void assign(TextBlockLineHeightCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.line_height), incoming);
-        if (!capability.line_height.replace(std::move(incoming))) return;
+        if (!capability.line_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.line_height));
     }
 };

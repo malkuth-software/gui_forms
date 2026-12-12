@@ -37,7 +37,9 @@ struct CheckedComboBox::State final {
 
 stxlib::Unique<CheckedComboBox::State> CheckedComboBox::make_state() {
     stxlib::OperationResult<stxlib::Unique<State>> made = stxlib::Unique<State>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<State> state = std::move(made).take_value();
     return state;
 }
@@ -102,9 +104,15 @@ void validate_items(const std::vector<CheckedComboItem>& items) {
     }
     std::unordered_set<std::string_view> seen;
     for (const CheckedComboItem& item : items) {
-        if (!valid_stable_id(item.stable_id)) throw std::invalid_argument("CheckedComboBox item ID is not valid");
-        if (!seen.insert(item.stable_id).second) throw std::invalid_argument("CheckedComboBox item ID repeats");
-        if (!validate_utf8(item.text).valid()) throw std::invalid_argument("CheckedComboBox item text is not UTF-8");
+        if (!valid_stable_id(item.stable_id)) {
+            throw std::invalid_argument("CheckedComboBox item ID is not valid");
+        }
+        if (!seen.insert(item.stable_id).second) {
+            throw std::invalid_argument("CheckedComboBox item ID repeats");
+        }
+        if (!validate_utf8(item.text).valid()) {
+            throw std::invalid_argument("CheckedComboBox item text is not UTF-8");
+        }
     }
 }
 
@@ -128,28 +136,36 @@ void CheckedComboBox::set_items(std::vector<CheckedComboItem> items) {
     validate_items(items);
     const Control::Ptr retained = shared_from_this();
     static_cast<void>(close_drop_down());
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     items_ = std::move(items);
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 stxlib::Optional<std::size_t> CheckedComboBox::index_of(std::string_view item_id) const {
     for (std::size_t item = 0; item < items_.size(); ++item) {
-        if (items_[item].stable_id == item_id) return stxlib::Optional<std::size_t>::of(item);
+        if (items_[item].stable_id == item_id) {
+            return stxlib::Optional<std::size_t>::of(item);
+        }
     }
     return {};
 }
 
 bool CheckedComboBox::item_checked(std::string_view item_id) const {
     const stxlib::Optional<std::size_t> item = index_of(item_id);
-    if (item.absent()) throw std::out_of_range("CheckedComboBox has no item with this ID");
+    if (item.absent()) {
+        throw std::out_of_range("CheckedComboBox has no item with this ID");
+    }
     return items_[*item.value()].checked;
 }
 
 void CheckedComboBox::set_item_checked(std::string_view item_id, bool checked) {
     require_mutable();
     const stxlib::Optional<std::size_t> item = index_of(item_id);
-    if (item.absent()) throw std::out_of_range("CheckedComboBox has no item with this ID");
+    if (item.absent()) {
+        throw std::out_of_range("CheckedComboBox has no item with this ID");
+    }
     apply_check(*item.value(), checked);
 }
 
@@ -160,14 +176,18 @@ void CheckedComboBox::set_all_checked(bool checked) {
     // is there.
     for (std::size_t item = 0; item < items_.size(); ++item) {
         apply_check(item, checked);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
 }
 
 std::vector<std::string> CheckedComboBox::checked_ids() const {
     std::vector<std::string> ids;
     for (const CheckedComboItem& item : items_) {
-        if (item.checked) ids.push_back(item.stable_id);
+        if (item.checked) {
+            ids.push_back(item.stable_id);
+        }
     }
     return ids;
 }
@@ -176,8 +196,12 @@ std::string CheckedComboBox::text() const {
     std::string joined;
     bool first = true;
     for (const CheckedComboItem& item : items_) {
-        if (!item.checked) continue;
-        if (!first) joined += separator.read();
+        if (!item.checked) {
+            continue;
+        }
+        if (!first) {
+            joined += separator.read();
+        }
         joined += item.text;
         first = false;
     }
@@ -187,7 +211,9 @@ std::string CheckedComboBox::text() const {
 // Stores the check, mirrors it into an open list and raises the change.
 void CheckedComboBox::apply_check(std::size_t item, bool checked) {
     State& state = *state_;
-    if (items_[item].checked == checked) return;
+    if (items_[item].checked == checked) {
+        return;
+    }
     items_[item].checked = checked;
     if (state.list_ && item < (*state.list_).items.read().size()) {
         syncing_ = true;
@@ -200,7 +226,9 @@ void CheckedComboBox::apply_check(std::size_t item, bool checked) {
 }
 
 void CheckedComboBox::on_list_check(std::size_t index, CheckState state) {
-    if (syncing_ || index >= items_.size()) return;
+    if (syncing_ || index >= items_.size()) {
+        return;
+    }
     apply_check(index, state == CheckState::checked);
 }
 
@@ -212,7 +240,9 @@ bool CheckedComboBox::show_drop_down() {
     State& state = *state_;
     require_mutable();
     Window* const host = attached_window();
-    if (dropped_down_ || host == nullptr || items_.empty() || !effectively_enabled()) return false;
+    if (dropped_down_ || host == nullptr || items_.empty() || !effectively_enabled()) {
+        return false;
+    }
     const Control::Ptr retained = shared_from_this();
     const std::string prefix(stable_id().value());
     state.list_ = make_control<CheckedListBox>(StableId(prefix + ".list"));
@@ -241,13 +271,17 @@ bool CheckedComboBox::show_drop_down() {
     invalidate(Dirty::semantics);
     invalidate_states();
     static_cast<void>((*host).request_focus(state.list_));
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     publish_change(drop_down_changed_, true);
     return true;
 }
 
 bool CheckedComboBox::close_drop_down() {
-    if (!dropped_down_) return false;
+    if (!dropped_down_) {
+        return false;
+    }
     const Control::Ptr retained = shared_from_this();
     const bool return_focus = focus_within_list();
     dropped_down_ = false;
@@ -255,17 +289,25 @@ bool CheckedComboBox::close_drop_down() {
     invalidate(Dirty::semantics);
     invalidate_states();
     Window* const host = attached_window();
-    if (return_focus && host != nullptr) static_cast<void>((*host).request_focus(retained));
-    if (!is_alive()) return true;
+    if (return_focus && host != nullptr) {
+        static_cast<void>((*host).request_focus(retained));
+    }
+    if (!is_alive()) {
+        return true;
+    }
     publish_change(drop_down_changed_, false);
     return true;
 }
 
 bool CheckedComboBox::focus_within_list() const {
     const Window* const host = window();
-    if (host == nullptr || !(*state_).layer_) return false;
+    if (host == nullptr || !(*state_).layer_) {
+        return false;
+    }
     for (Control::Ptr at = (*host).focused_control(); at; at = (*at).parent()) {
-        if (at.get() == (*state_).layer_.get()) return true;
+        if (at.get() == (*state_).layer_.get()) {
+            return true;
+        }
     }
     return false;
 }
@@ -293,12 +335,16 @@ void CheckedComboBox::on_dismiss(OverlayDismissReason) {
 // The window closed the overlay itself (as when it closes).
 void CheckedComboBox::on_overlay_revoked() {
     State& state = *state_;
-    if (!dropped_down_) return;
+    if (!dropped_down_) {
+        return;
+    }
     dropped_down_ = false;
     list_check_.disconnect();
     dismissal_.disconnect();
     overlay_revoked_.disconnect();
-    if (state.layer_) (*state.layer_).clear_content();
+    if (state.layer_) {
+        (*state.layer_).clear_content();
+    }
     state.list_.reset();
     state.layer_.reset();
     invalidate(Dirty::semantics);
@@ -407,14 +453,20 @@ void CheckedComboBox::on_mouse_down(MouseEventArgs& arguments) {
         arguments.handled = true;
         const Control::Ptr retained = shared_from_this();
         Window* const host = attached_window();
-        if (host != nullptr && !dropped_down_) static_cast<void>((*host).request_focus(retained));
-        if (!is_alive()) return;
+        if (host != nullptr && !dropped_down_) {
+            static_cast<void>((*host).request_focus(retained));
+        }
+        if (!is_alive()) {
+            return;
+        }
         if (dropped_down_) {
             static_cast<void>(close_drop_down());
         } else {
             static_cast<void>(show_drop_down());
         }
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     Control::on_mouse_down(arguments);
 }
@@ -422,14 +474,18 @@ void CheckedComboBox::on_mouse_down(MouseEventArgs& arguments) {
 // The release of the press that opened or closed the list is the field's
 // too: the press captured it, and the click is complete (as ComboBox).
 void CheckedComboBox::on_mouse_up(MouseEventArgs& arguments) {
-    if (eligible_for_input() && arguments.button == PointerButton::primary) arguments.handled = true;
+    if (eligible_for_input() && arguments.button == PointerButton::primary) {
+        arguments.handled = true;
+    }
     Control::on_mouse_up(arguments);
 }
 
 // F4, Alt+Down and Alt+Up open the list, or close an open one.
 void CheckedComboBox::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !eligible_for_input()) return;
+    if (arguments.handled || !eligible_for_input()) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     const bool alt = arguments.modifiers == Modifier::alt;
     const bool plain = arguments.modifiers == Modifier::none;
@@ -454,8 +510,12 @@ SemanticDescriptor CheckedComboBox::semantic_descriptor() const {
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
     descriptor.value = text();
     descriptor.has_popup = true;
-    if ((*state_).list_) descriptor.controlled_panel = std::string((*(*state_).list_).stable_id().value());
-    if (dropped_down_) descriptor.states |= SemanticState::expanded;
+    if ((*state_).list_) {
+        descriptor.controlled_panel = std::string((*(*state_).list_).stable_id().value());
+    }
+    if (dropped_down_) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.states |= SemanticState::read_only;
     descriptor.actions = {SemanticAction::focus, dropped_down_ ? SemanticAction::collapse : SemanticAction::expand};
     descriptor.exposed = true;
@@ -484,7 +544,9 @@ const ControlAnatomy& CheckedComboBox::anatomy() const noexcept {
 AnatomyStateSet CheckedComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
     states.insert(dropped_down_ ? AnatomyState::open : AnatomyState::closed);
-    if (dropped_down_) states.insert(AnatomyState::pressed);
+    if (dropped_down_) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -589,7 +651,9 @@ std::span<const PropertyEntry> CheckedComboBox::property_table() const noexcept 
 
 void CheckedComboBox::prepare_write(const decltype(separator)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("CheckedComboBox separator must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("CheckedComboBox separator must be valid UTF-8");
+    }
 }
 
 void CheckedComboBox::written(const decltype(separator)&) {
@@ -598,7 +662,9 @@ void CheckedComboBox::written(const decltype(separator)&) {
 
 void CheckedComboBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("CheckedComboBox placeholder must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("CheckedComboBox placeholder must be valid UTF-8");
+    }
 }
 
 void CheckedComboBox::written(const decltype(placeholder_text)&) {
@@ -607,7 +673,9 @@ void CheckedComboBox::written(const decltype(placeholder_text)&) {
 
 void CheckedComboBox::prepare_write(const decltype(max_drop_down_items)&, std::uint32_t& incoming) {
     require_mutable();
-    if (incoming == 0U || incoming > 64U) throw std::invalid_argument("CheckedComboBox drop-down items must be from 1 to 64");
+    if (incoming == 0U || incoming > 64U) {
+        throw std::invalid_argument("CheckedComboBox drop-down items must be from 1 to 64");
+    }
 }
 
 void CheckedComboBox::written(const decltype(max_drop_down_items)&) {

@@ -61,11 +61,15 @@ Rect follow_work_area(const std::vector<HostMonitor>& monitors, Rect target_oute
                       Rect primary_outer) noexcept {
     const Point target_center = rect_center(target_outer);
     for (std::size_t index = 0U; index < monitors.size(); ++index) {
-        if (monitors[index].work_area.contains(target_center)) return monitors[index].work_area;
+        if (monitors[index].work_area.contains(target_center)) {
+            return monitors[index].work_area;
+        }
     }
     const Point primary_center = rect_center(primary_outer);
     for (std::size_t index = 0U; index < monitors.size(); ++index) {
-        if (monitors[index].work_area.contains(primary_center)) return monitors[index].work_area;
+        if (monitors[index].work_area.contains(primary_center)) {
+            return monitors[index].work_area;
+        }
     }
     const DesktopLogicalPoint target_desktop{target_center.x, target_center.y};
     const std::size_t nearest = nearest_logical_monitor(monitors, target_desktop);
@@ -110,7 +114,9 @@ FollowPlacement follow_placement(const HostWindowFrame& frame, Point main_origin
 template <typename Records>
 HostWindowId first_popup_of(const Records& records, const HostWindowId owner) noexcept {
     for (std::size_t index = 0U; index < records.size(); ++index) {
-        if (records[index].owner == owner && records[index].kind == HostWindowKind::popup) return records[index].id;
+        if (records[index].owner == owner && records[index].kind == HostWindowKind::popup) {
+            return records[index].id;
+        }
     }
     return HostWindowId{};
 }
@@ -119,7 +125,9 @@ HostWindowId first_popup_of(const Records& records, const HostWindowId owner) no
 template <typename Records>
 bool owns_other_than_popups(const Records& records, const HostWindowId owner) noexcept {
     for (std::size_t index = 0U; index < records.size(); ++index) {
-        if (records[index].owner == owner && records[index].kind != HostWindowKind::popup) return true;
+        if (records[index].owner == owner && records[index].kind != HostWindowKind::popup) {
+            return true;
+        }
     }
     return false;
 }
@@ -138,7 +146,9 @@ HostWindowKindTraits host_window_kind_traits(HostWindowKind kind) noexcept {
 }
 
 const char* host_popup_focus_name(HostPopupFocus focus) noexcept {
-    if (focus == HostPopupFocus::takes_focus) return "takes_focus";
+    if (focus == HostPopupFocus::takes_focus) {
+        return "takes_focus";
+    }
     return "passive";
 }
 
@@ -158,11 +168,21 @@ bool host_transient_is_splash(HostTransientKind kind) noexcept {
 
 HostWindowKind host_window_kind(bool has_owner, bool tool_window,
                                 HostWindowFloating floating, bool popup) noexcept {
-    if (popup) return HostWindowKind::popup;
-    if (floating == HostWindowFloating::tool) return HostWindowKind::floating_tool;
-    if (floating == HostWindowFloating::document) return HostWindowKind::floating_document;
-    if (tool_window) return HostWindowKind::tool;
-    if (has_owner) return HostWindowKind::standard;
+    if (popup) {
+        return HostWindowKind::popup;
+    }
+    if (floating == HostWindowFloating::tool) {
+        return HostWindowKind::floating_tool;
+    }
+    if (floating == HostWindowFloating::document) {
+        return HostWindowKind::floating_document;
+    }
+    if (tool_window) {
+        return HostWindowKind::tool;
+    }
+    if (has_owner) {
+        return HostWindowKind::standard;
+    }
     return HostWindowKind::primary;
 }
 
@@ -240,32 +260,50 @@ HostServiceStatus HostWindowing::reject(HostServiceError error) noexcept {
 }
 
 HostServiceStatus HostWindowing::validate_request(HostCapability capability) noexcept {
-    if (stxlib::current_thread() != ui_thread_) return reject(HostServiceError::wrong_thread);
-    if (snapshot_.shutdown) return reject(HostServiceError::after_shutdown);
-    if (!snapshot_.capabilities.supports(capability)) return reject(HostServiceError::unsupported);
+    if (stxlib::current_thread() != ui_thread_) {
+        return reject(HostServiceError::wrong_thread);
+    }
+    if (snapshot_.shutdown) {
+        return reject(HostServiceError::after_shutdown);
+    }
+    if (!snapshot_.capabilities.supports(capability)) {
+        return reject(HostServiceError::unsupported);
+    }
     return {};
 }
 
 HostServiceStatus HostWindowing::validate_window_request(HostCapability capability,
                                                          HostWindowId window) noexcept {
     const HostServiceStatus status = validate_request(capability);
-    if (!status.accepted()) return status;
-    if (record(window) == nullptr) return reject(HostServiceError::invalid_argument);
+    if (!status.accepted()) {
+        return status;
+    }
+    if (record(window) == nullptr) {
+        return reject(HostServiceError::invalid_argument);
+    }
     return {};
 }
 
 HostWindowing::WindowRecord* HostWindowing::record(HostWindowId window) noexcept {
-    if (!window.valid()) return nullptr;
+    if (!window.valid()) {
+        return nullptr;
+    }
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index].id == window) return &windows_[index];
+        if (windows_[index].id == window) {
+            return &windows_[index];
+        }
     }
     return nullptr;
 }
 
 const HostWindowing::WindowRecord* HostWindowing::record(HostWindowId window) const noexcept {
-    if (!window.valid()) return nullptr;
+    if (!window.valid()) {
+        return nullptr;
+    }
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index].id == window) return &windows_[index];
+        if (windows_[index].id == window) {
+            return &windows_[index];
+        }
     }
     return nullptr;
 }
@@ -273,7 +311,9 @@ const HostWindowing::WindowRecord* HostWindowing::record(HostWindowId window) co
 HostWindowFrameResult HostWindowing::frame(HostWindowId window) {
     HostWindowFrameResult result;
     result.status = validate_window_request(HostCapability::window_frames, window);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     result = frame_impl(window);
     if (result.status.accepted() && !valid_frame(result.frame)) {
         result.status = reject(HostServiceError::backend_failure);
@@ -286,18 +326,26 @@ HostWindowFrameResult HostWindowing::frame(HostWindowId window) {
 
 HostServiceStatus HostWindowing::request_frame(HostWindowId window, Rect content) {
     HostServiceStatus status = validate_window_request(HostCapability::window_frames, window);
-    if (!status.accepted()) return status;
-    if (!valid_frame_request(content)) return reject(HostServiceError::invalid_argument);
+    if (!status.accepted()) {
+        return status;
+    }
+    if (!valid_frame_request(content)) {
+        return reject(HostServiceError::invalid_argument);
+    }
     ++snapshot_.frame_requests;
     status = request_frame_impl(window, content);
-    if (!status.accepted()) ++snapshot_.rejected_requests;
+    if (!status.accepted()) {
+        ++snapshot_.rejected_requests;
+    }
     return status;
 }
 
 HostScreenPointResult HostWindowing::pointer_position() {
     HostScreenPointResult result;
     result.status = validate_request(HostCapability::screen_pointer);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     result = pointer_position_impl();
     if (result.status.accepted() && !valid_desktop_point(result.position)) {
         result.status = reject(HostServiceError::backend_failure);
@@ -311,7 +359,9 @@ HostScreenPointResult HostWindowing::pointer_position() {
 HostWindowAtResult HostWindowing::window_at(DesktopLogicalPoint point) {
     HostWindowAtResult result;
     result.status = validate_request(HostCapability::window_at_point);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     if (!valid_desktop_point(point)) {
         result.status = reject(HostServiceError::invalid_argument);
         return result;
@@ -324,22 +374,32 @@ HostWindowAtResult HostWindowing::window_at(DesktopLogicalPoint point) {
     }
     // A native answer naming a window the table no longer holds (one being
     // destroyed in this turn) is reported as no window.
-    if (result.window.valid() && record(result.window) == nullptr) result.window = {};
+    if (result.window.valid() && record(result.window) == nullptr) {
+        result.window = {};
+    }
     return result;
 }
 
 HostServiceStatus HostWindowing::bring_to_front(HostWindowId window) {
     HostServiceStatus status = validate_window_request(HostCapability::window_ordering, window);
-    if (!status.accepted()) return status;
+    if (!status.accepted()) {
+        return status;
+    }
     status = bring_to_front_impl(window);
-    if (!status.accepted()) ++snapshot_.rejected_requests;
+    if (!status.accepted()) {
+        ++snapshot_.rejected_requests;
+    }
     return status;
 }
 
 HostServiceStatus HostWindowing::destroy_window(HostWindowId window) {
     HostServiceStatus status = validate_window_request(HostCapability::runtime_windows, window);
-    if (!status.accepted()) return status;
-    if (window == primary_) return reject(HostServiceError::invalid_argument);
+    if (!status.accepted()) {
+        return status;
+    }
+    if (window == primary_) {
+        return reject(HostServiceError::invalid_argument);
+    }
     // A window the program opened over this one refuses the destroy. The
     // popup-kind windows the run keeps for it do not: a Window's warm Popup
     // slots (PopupStandby: a drop-down's list, a menu) and its tooltip
@@ -366,14 +426,20 @@ HostServiceStatus HostWindowing::destroy_window(HostWindowId window) {
     // level only, however long a chain of popups is (STXC E1).
     for (;;) {
         HostWindowId popup = first_popup_of(windows_, window);
-        if (!popup.valid()) break;
+        if (!popup.valid()) {
+            break;
+        }
         while (!owns_other_than_popups(windows_, popup)) {
             const HostWindowId below = first_popup_of(windows_, popup);
-            if (!below.valid()) break;
+            if (!below.valid()) {
+                break;
+            }
             popup = below;
         }
         status = destroy_window(popup);
-        if (!status.accepted()) return status;
+        if (!status.accepted()) {
+            return status;
+        }
     }
     // A closed callback may have opened another window over this one.
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
@@ -405,16 +471,26 @@ struct ModalDepthScope final {
 
 HostServiceStatus HostWindowing::run_modal(HostWindowId window) {
     const HostServiceStatus status = validate_window_request(HostCapability::runtime_windows, window);
-    if (!status.accepted()) return status;
-    if (!supports_modal_windows()) return reject(HostServiceError::unsupported);
+    if (!status.accepted()) {
+        return status;
+    }
+    if (!supports_modal_windows()) {
+        return reject(HostServiceError::unsupported);
+    }
     const WindowRecord& entry = *record(window);
     const bool popup = entry.kind == HostWindowKind::popup;
     const bool floating = host_window_kind_traits(entry.kind).floating;
-    if (!entry.owner.valid() || popup || floating) return reject(HostServiceError::invalid_argument);
-    if (modal_depth_ >= maximum_modal_depth) return reject(HostServiceError::modal_limit);
+    if (!entry.owner.valid() || popup || floating) {
+        return reject(HostServiceError::invalid_argument);
+    }
+    if (modal_depth_ >= maximum_modal_depth) {
+        return reject(HostServiceError::modal_limit);
+    }
     const ModalDepthScope depth{modal_depth_};
     const HostServiceStatus ran = run_modal_impl(window);
-    if (!ran.accepted()) ++snapshot_.rejected_requests;
+    if (!ran.accepted()) {
+        ++snapshot_.rejected_requests;
+    }
     return ran;
 }
 
@@ -426,7 +502,9 @@ HostServiceStatus HostWindowing::run_modal_impl(HostWindowId) {
 HostMonitorResult HostWindowing::query_monitors() {
     HostMonitorResult result;
     result.status = validate_request(HostCapability::monitor_geometry);
-    if (!result.status.accepted()) return result;
+    if (!result.status.accepted()) {
+        return result;
+    }
     result = query_monitors_impl();
     if (result.status.accepted() && result.monitors.empty()) {
         result.status = reject(HostServiceError::backend_failure);
@@ -459,7 +537,9 @@ void HostWindowing::query_monitors_into_impl(HostMonitorResult& result) {
 
 stxlib::Optional<HostWindowId> HostWindowing::find(std::string_view stable_id) const noexcept {
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index].stable_id == stable_id) return stxlib::Optional<HostWindowId>::of(windows_[index].id);
+        if (windows_[index].stable_id == stable_id) {
+            return stxlib::Optional<HostWindowId>::of(windows_[index].id);
+        }
     }
     return stxlib::Optional<HostWindowId>::none();
 }
@@ -471,13 +551,17 @@ bool HostWindowing::live(HostWindowId window) const noexcept {
 
 stxlib::Optional<HostWindowKind> HostWindowing::kind(HostWindowId window) const noexcept {
     const WindowRecord* entry = record(window);
-    if (entry == nullptr) return stxlib::Optional<HostWindowKind>::none();
+    if (entry == nullptr) {
+        return stxlib::Optional<HostWindowKind>::none();
+    }
     return stxlib::Optional<HostWindowKind>::of((*entry).kind);
 }
 
 stxlib::Optional<HostWindowId> HostWindowing::owner(HostWindowId window) const noexcept {
     const WindowRecord* entry = record(window);
-    if (entry == nullptr) return stxlib::Optional<HostWindowId>::none();
+    if (entry == nullptr) {
+        return stxlib::Optional<HostWindowId>::none();
+    }
     return stxlib::Optional<HostWindowId>::of((*entry).owner);
 }
 
@@ -493,20 +577,32 @@ void HostWindowing::shutdown() noexcept {
 }
 
 bool HostWindowing::admission_valid(const HostWindowDescription& description) const noexcept {
-    if (!valid_stable_id(description.stable_id) || find(description.stable_id).present()) return false;
+    if (!valid_stable_id(description.stable_id) || find(description.stable_id).present()) {
+        return false;
+    }
     const bool has_owner = description.owner.valid();
-    if (has_owner && record(description.owner) == nullptr) return false;
+    if (has_owner && record(description.owner) == nullptr) {
+        return false;
+    }
     if (description.kind == HostWindowKind::primary) {
         // One primary window, admitted first, without an owner.
         const bool first_primary = !has_owner && !primary_.valid() && !snapshot_.started;
         return first_primary;
     }
-    if (!primary_.valid()) return false;
-    if (description.kind == HostWindowKind::standard && !has_owner) return false;
-    if (description.kind == HostWindowKind::popup && !has_owner) return false;
+    if (!primary_.valid()) {
+        return false;
+    }
+    if (description.kind == HostWindowKind::standard && !has_owner) {
+        return false;
+    }
+    if (description.kind == HostWindowKind::popup && !has_owner) {
+        return false;
+    }
     // A floating window is owned by the primary window itself.
     const bool floating = host_window_kind_traits(description.kind).floating;
-    if (floating && description.owner != primary_) return false;
+    if (floating && description.owner != primary_) {
+        return false;
+    }
     return true;
 }
 
@@ -567,7 +663,9 @@ HostWindowAdmission HostWindowing::admit(const HostWindowDescription& descriptio
     entry.kind = description.kind;
     ++next_window_;
     windows_.push_back(std::move(entry));
-    if (primary) primary_ = windows_.back().id;
+    if (primary) {
+        primary_ = windows_.back().id;
+    }
     ++snapshot_.admitted;
     result.window = windows_.back().id;
     return result;
@@ -579,7 +677,9 @@ void HostWindowing::mark_started() noexcept {
 
 void HostWindowing::retire(HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index].id != window) continue;
+        if (windows_[index].id != window) {
+            continue;
+        }
         windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(index));
         ++snapshot_.retired;
         return;
@@ -587,9 +687,13 @@ void HostWindowing::retire(HostWindowId window) noexcept {
 }
 
 void HostWindowing::report_frame(HostWindowId window, const HostWindowFrame& frame) {
-    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) return;
+    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) {
+        return;
+    }
     WindowRecord* entry = record(window);
-    if (entry == nullptr || !valid_frame(frame)) return;
+    if (entry == nullptr || !valid_frame(frame)) {
+        return;
+    }
     (*entry).frame.set(frame);
     ++snapshot_.frame_reports;
     const HostWindowFrameEvent event{window, frame};
@@ -598,10 +702,14 @@ void HostWindowing::report_frame(HostWindowId window, const HostWindowFrame& fra
     detail::call_out_held(frame_changed_, event);
     // A handler may have destroyed the window; look it up again.
     WindowRecord* reported = record(window);
-    if (reported == nullptr || snapshot_.shutdown) return;
+    if (reported == nullptr || snapshot_.shutdown) {
+        return;
+    }
     const HostWindowKindTraits traits = host_window_kind_traits((*reported).kind);
     if (window == primary_) {
-        if (!(*reported).minimized()) follow_primary(*reported);
+        if (!(*reported).minimized()) {
+            follow_primary(*reported);
+        }
     } else if (traits.follows_main_window) {
         learn_offset(*reported);
     }
@@ -641,11 +749,17 @@ void HostWindowing::fit_frame_to_work_area(HostWindowId window) {
     // against or with; asking would count a refusal at every report.
     const bool able = snapshot_.capabilities.supports(HostCapability::monitor_geometry) &&
                       snapshot_.capabilities.supports(HostCapability::window_frames);
-    if (!able) return;
+    if (!able) {
+        return;
+    }
     const WindowRecord* entry = record(window);
-    if (entry == nullptr || !(*entry).frame.present()) return;
+    if (entry == nullptr || !(*entry).frame.present()) {
+        return;
+    }
     const HostWindowFrame frame = *(*entry).frame.value();
-    if (!query_monitors(fit_monitors_).accepted() || fit_monitors_.monitors.empty()) return;
+    if (!query_monitors(fit_monitors_).accepted() || fit_monitors_.monitors.empty()) {
+        return;
+    }
     const Rect outer = frame.outer;
     const DesktopLogicalPoint centre{outer.x + outer.width * 0.5, outer.y + outer.height * 0.5};
     const std::span<const HostMonitor> monitors(fit_monitors_.monitors.data(), fit_monitors_.monitors.size());
@@ -683,16 +797,22 @@ void HostWindowing::fit_frame_to_work_area(HostWindowId window) {
 std::size_t HostWindowing::floating_window_count() const noexcept {
     std::size_t count = 0U;
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (host_window_kind_traits(windows_[index].kind).floating) ++count;
+        if (host_window_kind_traits(windows_[index].kind).floating) {
+            ++count;
+        }
     }
     return count;
 }
 
 bool HostWindowing::policy_visible(HostWindowId window) const noexcept {
     const WindowRecord* entry = record(window);
-    if (entry == nullptr) return false;
+    if (entry == nullptr) {
+        return false;
+    }
     const HostWindowKindTraits traits = host_window_kind_traits((*entry).kind);
-    if (!traits.floating) return (*entry).requested_visible;
+    if (!traits.floating) {
+        return (*entry).requested_visible;
+    }
     const WindowRecord* primary = record(primary_);
     const bool primary_minimized = primary != nullptr && (*primary).minimized();
     const bool hidden_by_inactivity = traits.hides_when_application_inactive &&
@@ -702,16 +822,25 @@ bool HostWindowing::policy_visible(HostWindowId window) const noexcept {
 }
 
 void HostWindowing::apply_visibility(WindowRecord& entry) {
-    if (!host_window_kind_traits(entry.kind).floating) return;
+    if (!host_window_kind_traits(entry.kind).floating) {
+        return;
+    }
     const HostWindowId window = entry.id;
     const bool wanted = policy_visible(window);
-    if (wanted == entry.shown()) return;
+    if (wanted == entry.shown()) {
+        return;
+    }
     const HostServiceStatus status = wanted ? show_impl(window) : hide_impl(window);
     WindowRecord* current = record(window);
-    if (current == nullptr || !status.accepted()) return;
+    if (current == nullptr || !status.accepted()) {
+        return;
+    }
     (*current).set_shown(wanted);
-    if (wanted) ++snapshot_.policy_shows;
-    else ++snapshot_.policy_hides;
+    if (wanted) {
+        ++snapshot_.policy_shows;
+    } else {
+        ++snapshot_.policy_hides;
+    }
 }
 
 void HostWindowing::apply_floating_visibility() {
@@ -727,13 +856,17 @@ void HostWindowing::apply_floating_visibility() {
     }
     for (std::size_t index = 0U; index < count; ++index) {
         WindowRecord* entry = record(identities[index]);
-        if (entry != nullptr) apply_visibility(*entry);
+        if (entry != nullptr) {
+            apply_visibility(*entry);
+        }
     }
 }
 
 void HostWindowing::window_created(HostWindowId window, bool initially_visible) noexcept {
     WindowRecord* entry = record(window);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     (*entry).requested_visible = initially_visible;
     // Created, and not yet shown by the policy.
     (*entry).state = WindowRecordState::hidden;
@@ -746,7 +879,9 @@ void HostWindowing::window_created(HostWindowId window, bool initially_visible) 
     }
     // The first frame was reported before the window was wired to its
     // model; now it is, an oversized frame can be fitted (stage VA).
-    if (traits.floating || traits.popup) return;
+    if (traits.floating || traits.popup) {
+        return;
+    }
     try {
         fit_frame_to_work_area(window);
     } catch (...) {
@@ -756,10 +891,16 @@ void HostWindowing::window_created(HostWindowId window, bool initially_visible) 
 }
 
 HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) {
-    if (stxlib::current_thread() != ui_thread_) return reject(HostServiceError::wrong_thread);
-    if (snapshot_.shutdown) return reject(HostServiceError::after_shutdown);
+    if (stxlib::current_thread() != ui_thread_) {
+        return reject(HostServiceError::wrong_thread);
+    }
+    if (snapshot_.shutdown) {
+        return reject(HostServiceError::after_shutdown);
+    }
     WindowRecord* entry = record(window);
-    if (entry == nullptr) return reject(HostServiceError::invalid_argument);
+    if (entry == nullptr) {
+        return reject(HostServiceError::invalid_argument);
+    }
     (*entry).requested_visible = visible;
     if (host_window_kind_traits((*entry).kind).floating) {
         apply_visibility(*entry);
@@ -767,44 +908,68 @@ HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) 
     }
     const HostServiceStatus status = visible ? show_impl(window) : hide_impl(window);
     WindowRecord* current = record(window);
-    if (current != nullptr && status.accepted()) (*current).set_shown(visible);
-    if (!status.accepted()) ++snapshot_.rejected_requests;
+    if (current != nullptr && status.accepted()) {
+        (*current).set_shown(visible);
+    }
+    if (!status.accepted()) {
+        ++snapshot_.rejected_requests;
+    }
     return status;
 }
 
 HostServiceStatus HostWindowing::set_shown_while_inactive(HostWindowId window, bool shown) {
-    if (stxlib::current_thread() != ui_thread_) return reject(HostServiceError::wrong_thread);
-    if (snapshot_.shutdown) return reject(HostServiceError::after_shutdown);
+    if (stxlib::current_thread() != ui_thread_) {
+        return reject(HostServiceError::wrong_thread);
+    }
+    if (snapshot_.shutdown) {
+        return reject(HostServiceError::after_shutdown);
+    }
     WindowRecord* entry = record(window);
-    if (entry == nullptr) return reject(HostServiceError::invalid_argument);
+    if (entry == nullptr) {
+        return reject(HostServiceError::invalid_argument);
+    }
     (*entry).shown_while_inactive = shown;
     apply_visibility(*entry);
     return {};
 }
 
 void HostWindowing::report_application_active(bool active) {
-    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) return;
-    if (snapshot_.application_active == active) return;
+    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) {
+        return;
+    }
+    if (snapshot_.application_active == active) {
+        return;
+    }
     snapshot_.application_active = active;
     apply_floating_visibility();
 }
 
 void HostWindowing::report_minimized(HostWindowId window, bool minimized) {
-    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) return;
+    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) {
+        return;
+    }
     WindowRecord* entry = record(window);
     // Only a created window has a native window the OS can minimise; a
     // window shown again after a minimise becomes shown.
-    if (entry == nullptr || !(*entry).created() || (*entry).minimized() == minimized) return;
+    if (entry == nullptr || !(*entry).created() || (*entry).minimized() == minimized) {
+        return;
+    }
     (*entry).state = minimized ? WindowRecordState::minimized : WindowRecordState::shown;
-    if (window == primary_) apply_floating_visibility();
+    if (window == primary_) {
+        apply_floating_visibility();
+    }
 }
 
 void HostWindowing::report_hidden_on_close(HostWindowId window) noexcept {
     WindowRecord* entry = record(window);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     (*entry).requested_visible = false;
     // Hidden, minimised or not (THROW_INVENTORY W8: minimized stayed set).
-    if ((*entry).created()) (*entry).state = WindowRecordState::hidden;
+    if ((*entry).created()) {
+        (*entry).state = WindowRecordState::hidden;
+    }
 }
 
 void HostWindowing::follow_primary(WindowRecord& primary) {
@@ -813,11 +978,15 @@ void HostWindowing::follow_primary(WindowRecord& primary) {
     // older than the native state (macOS posts move notifications late).
     const HostWindowFrameResult current = frame_impl(primary_id);
     WindowRecord* main = record(primary_id);
-    if (main == nullptr) return;
+    if (main == nullptr) {
+        return;
+    }
     // Without a report from either, the primary window is taken to be at
     // the origin with no size.
     HostWindowFrame main_frame = (*main).frame.value_or(HostWindowFrame{});
-    if (current.status.accepted()) main_frame = current.frame;
+    if (current.status.accepted()) {
+        main_frame = current.frame;
+    }
     const Point main_origin{main_frame.content.x, main_frame.content.y};
     (*main).followed_origin.set(main_origin);
 
@@ -825,38 +994,56 @@ void HostWindowing::follow_primary(WindowRecord& primary) {
     std::size_t count = 0U;
     for (std::size_t index = 0U; index < windows_.size() && count < followers.size(); ++index) {
         const WindowRecord& candidate = windows_[index];
-        if (candidate.owner != primary_id || candidate.frame.absent() || candidate.offset.absent()) continue;
-        if (!host_window_kind_traits(candidate.kind).follows_main_window) continue;
+        if (candidate.owner != primary_id || candidate.frame.absent() || candidate.offset.absent()) {
+            continue;
+        }
+        if (!host_window_kind_traits(candidate.kind).follows_main_window) {
+            continue;
+        }
         followers[count] = candidate.id;
         ++count;
     }
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     // The work areas to clamp to: none, so no clamping, when the platform
     // cannot list its monitors.
     HostMonitorResult monitors = query_monitors_impl();
-    if (!monitors.status.accepted()) monitors.monitors.clear();
+    if (!monitors.status.accepted()) {
+        monitors.monitors.clear();
+    }
     for (std::size_t index = 0U; index < count; ++index) {
         const HostWindowId follower_id = followers[index];
-        if (record(follower_id) == nullptr) continue;
+        if (record(follower_id) == nullptr) {
+            continue;
+        }
         // The follower's frame now; the native call may reach handlers that
         // destroy it, so its record is looked up again afterwards.
         const HostWindowFrameResult fresh = frame_impl(follower_id);
         WindowRecord* follower = record(follower_id);
-        if (follower == nullptr) continue;
+        if (follower == nullptr) {
+            continue;
+        }
         // Both were known when the follower was chosen and are never
         // forgotten; the empty values only answer a record that was replaced.
         HostWindowFrame frame = (*follower).frame.value_or(HostWindowFrame{});
-        if (fresh.status.accepted()) frame = fresh.frame;
+        if (fresh.status.accepted()) {
+            frame = fresh.frame;
+        }
         const Point offset = (*follower).offset.value_or(Point{});
         const FollowPlacement placement =
             follow_placement(frame, main_origin, offset, monitors.monitors, main_frame.outer);
         const Point placed_origin{placement.content.x, placement.content.y};
-        if (same_point(placed_origin, {frame.content.x, frame.content.y})) continue;
+        if (same_point(placed_origin, {frame.content.x, frame.content.y})) {
+            continue;
+        }
         // Remember the placement before asking for it: Win32 reports the
         // move before request_frame_impl returns.
         remember_policy_target(*follower, placed_origin);
         ++snapshot_.follow_moves;
-        if (placement.clamped) ++snapshot_.clamped_follow_moves;
+        if (placement.clamped) {
+            ++snapshot_.clamped_follow_moves;
+        }
         static_cast<void>(request_frame_impl(follower_id, placement.content));
     }
 }
@@ -868,39 +1055,57 @@ void HostWindowing::remember_policy_target(WindowRecord& follower, Point origin)
         follower.recent_targets[slot] = follower.recent_targets[slot - 1U];
     }
     follower.recent_targets[0] = origin;
-    if (follower.recent_target_count < follower.recent_targets.size()) ++follower.recent_target_count;
+    if (follower.recent_target_count < follower.recent_targets.size()) {
+        ++follower.recent_target_count;
+    }
 }
 
 void HostWindowing::learn_offset(WindowRecord& follower) {
     const HostWindowId follower_id = follower.id;
     const WindowRecord* main = record(follower.owner);
-    if (main == nullptr || (*main).frame.absent() || (*main).minimized()) return;
+    if (main == nullptr || (*main).frame.absent() || (*main).minimized()) {
+        return;
+    }
     const HostWindowId primary_id = (*main).id;
     const HostWindowFrameResult main_now = frame_impl(primary_id);
     main = record(primary_id);
-    if (main == nullptr) return;
+    if (main == nullptr) {
+        return;
+    }
     Rect main_content = (*main).frame.value_or(HostWindowFrame{}).content;
-    if (main_now.status.accepted()) main_content = main_now.frame.content;
+    if (main_now.status.accepted()) {
+        main_content = main_now.frame.content;
+    }
     const Point main_origin{main_content.x, main_content.y};
     // The primary window has moved since its followers were placed: this
     // move is the platform carrying the follower (macOS child windows), and
     // the primary window's own report places it.
     const Point* const followed = (*main).followed_origin.value();
-    if (followed != nullptr && !same_point(main_origin, *followed)) return;
+    if (followed != nullptr && !same_point(main_origin, *followed)) {
+        return;
+    }
     const HostWindowFrameResult follower_now = frame_impl(follower_id);
     WindowRecord* entry = record(follower_id);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     // Without a report from either, the follower is taken to be at the
     // origin.
     Rect content = (*entry).frame.value_or(HostWindowFrame{}).content;
-    if (follower_now.status.accepted()) content = follower_now.frame.content;
+    if (follower_now.status.accepted()) {
+        content = follower_now.frame.content;
+    }
     const Point origin{content.x, content.y};
     for (std::size_t slot = 0U; slot < (*entry).recent_target_count; ++slot) {
-        if (same_point(origin, (*entry).recent_targets[slot])) return;
+        if (same_point(origin, (*entry).recent_targets[slot])) {
+            return;
+        }
     }
     const Point offset{origin.x - main_origin.x, origin.y - main_origin.y};
     const Point* const known_offset = (*entry).offset.value();
-    if (known_offset != nullptr && same_point(offset, *known_offset)) return;
+    if (known_offset != nullptr && same_point(offset, *known_offset)) {
+        return;
+    }
     (*entry).offset.set(offset);
     (*entry).recent_target_count = 0U;
 }

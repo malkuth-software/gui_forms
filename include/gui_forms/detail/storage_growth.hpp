@@ -52,8 +52,12 @@ inline constexpr std::size_t minimum_growth_capacity = 8U;
         doubled = capacity * 2U;
     }
     std::size_t grown = needed;
-    if (doubled > grown) grown = doubled;
-    if (minimum_growth_capacity > grown) grown = minimum_growth_capacity;
+    if (doubled > grown) {
+        grown = doubled;
+    }
+    if (minimum_growth_capacity > grown) {
+        grown = minimum_growth_capacity;
+    }
     return grown;
 }
 
@@ -77,7 +81,9 @@ void reserve_at_least(Values& values, std::size_t count) {
         return;
     }
     std::size_t capacity = grown_capacity(values.capacity(), values.capacity());
-    if (count > capacity) capacity = count;
+    if (count > capacity) {
+        capacity = count;
+    }
     values.reserve(capacity);
 }
 
@@ -97,7 +103,9 @@ void reserve_more(Values& values, std::size_t extra) {
         return;
     }
     std::size_t capacity = grown_capacity(values.capacity(), values.capacity());
-    if (needed > capacity) capacity = needed;
+    if (needed > capacity) {
+        capacity = needed;
+    }
     values.reserve(capacity);
 }
 

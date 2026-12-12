@@ -57,7 +57,9 @@ namespace {
 // limit): the painter stands at the chunk's origin, the clip is in the
 // picture's device space.
 void clip_item(Painter& painter, const PaintItem& item, const double picture_scale) {
-    if (!(item.clip.width < maximum_paint_extent && item.clip.height < maximum_paint_extent)) return;
+    if (!(item.clip.width < maximum_paint_extent && item.clip.height < maximum_paint_extent)) {
+        return;
+    }
     const double inverse = 1.0 / picture_scale;
     painter.clip_rect(Rect{item.clip.x * inverse, item.clip.y * inverse, item.clip.width * inverse,
                            item.clip.height * inverse});
@@ -70,11 +72,15 @@ void clip_item(Painter& painter, const PaintItem& item, const double picture_sca
 [[nodiscard]] bool open_own(Painter& painter, const PaintItem& item, const double picture_scale,
                             const PaintTransform& transform, const Rect own_bounds, bool& grouped) {
     grouped = false;
-    if (!valid_paint_transform(transform)) return false;
+    if (!valid_paint_transform(transform)) {
+        return false;
+    }
     painter.save();
     clip_item(painter, item, picture_scale);
     if (paint_transform_is_translation(transform)) {
-        if (transform.dx != 0.0 || transform.dy != 0.0) painter.translate(Point{transform.dx, transform.dy});
+        if (transform.dx != 0.0 || transform.dy != 0.0) {
+            painter.translate(Point{transform.dx, transform.dy});
+        }
         return true;
     }
     PaintTransformGroup group{};
@@ -86,7 +92,9 @@ void clip_item(Painter& painter, const PaintItem& item, const double picture_sca
 }
 
 void close_own(Painter& painter, const bool grouped) {
-    if (grouped) painter.end_transform();
+    if (grouped) {
+        painter.end_transform();
+    }
     painter.restore();
 }
 
@@ -189,7 +197,9 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
     const PreparedTextPaintResult result = painter.draw_prepared_text(layout, authority, glyphs.origin, glyphs.color);
     const bool drawn =
         result.status == PreparedTextStatus::success && result.disposition != PreparedTextPaintDisposition::refused;
-    if (!drawn) stale = true;
+    if (!drawn) {
+        stale = true;
+    }
 }
 
 // A pattern pixels item (PixelsPayload::tiled): a hatch through fill_hatch,
@@ -200,7 +210,9 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
         painter.fill_hatch(pixels.destination, pixels.hatch);
         return true;
     }
-    if (pixels.source != PixelSource::image) return false;
+    if (pixels.source != PixelSource::image) {
+        return false;
+    }
     painter.fill_image_pattern(pixels.image, pixels.source_pixel_size, pixels.destination, pixels.tile_size,
                                pixels.wrap, pixels.opacity);
     return true;
@@ -272,7 +284,9 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
         // at Gather (SurfaceRoot::live_surface_window_cover); drawing does not
         // ask again.
         const LivePayload& live = list.live(item);
-        if (!live.surface) return false;
+        if (!live.surface) {
+            return false;
+        }
         painter.draw_live_surface(live.surface, live.destination, live.opacity);
         return true;
     }
@@ -286,7 +300,9 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
         // destination. A mapped call's renderer cache goes with it, as
         // replay_display_chunk draws it.
         const PixelsPayload& pixels = list.pixels(item);
-        if (pixels.tiled) return fill_pattern(painter, pixels);
+        if (pixels.tiled) {
+            return fill_pattern(painter, pixels);
+        }
         if (pixels.part_raster) {
             const std::shared_ptr<RetainedDrawCache>& retained = pixels.retained;
             if (pixels.material) {
@@ -339,7 +355,9 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
     constexpr double tolerance = 1.0e-6;
     const double edges[4] = {rect.x, rect.y, rect.right(), rect.bottom()};
     for (const double edge : edges) {
-        if (std::fabs(edge - std::round(edge)) > tolerance) return false;
+        if (std::fabs(edge - std::round(edge)) > tolerance) {
+            return false;
+        }
     }
     return true;
 }
@@ -441,7 +459,9 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
     const PaintPathView path = geometry.path();
     std::size_t arcs = 0U;
     for (const PaintPathVerb verb : path.verbs) {
-        if (verb == PaintPathVerb::arc_to) ++arcs;
+        if (verb == PaintPathVerb::arc_to) {
+            ++arcs;
+        }
     }
     verbs.reserve(path.verbs.size() + arcs * arc_cubics_most);
     points.reserve(path.points.size() + arcs * (3U * arc_cubics_most - 2U));
@@ -450,7 +470,9 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
     bool have_current = false;
     for (const PaintPathVerb verb : path.verbs) {
         const std::size_t taken = paint_path_points_for(verb);
-        if (taken > available - consumed) return;
+        if (taken > available - consumed) {
+            return;
+        }
         const Point* const operands = path.points.data() + consumed;
         consumed += taken;
         if (verb != PaintPathVerb::arc_to) {
@@ -458,7 +480,9 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
             for (std::size_t slot = 0U; slot < taken; ++slot) {
                 points.push_back(transform_paint_point(transform, operands[slot]));
             }
-            if (verb == PaintPathVerb::move_to) have_current = true;
+            if (verb == PaintPathVerb::move_to) {
+                have_current = true;
+            }
             continue;
         }
         const Point center = operands[0];
@@ -471,7 +495,9 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
         have_current = true;
         const double quarters = std::ceil(std::fabs(sweep_degrees) / quarter_turn_degrees);
         const std::size_t cubics = static_cast<std::size_t>(std::fmin(quarters, static_cast<double>(arc_cubics_most)));
-        if (cubics == 0U) continue;
+        if (cubics == 0U) {
+            continue;
+        }
         const double step = sweep / static_cast<double>(cubics);
         const double control = 4.0 / 3.0 * stxlib::math::tan(step / 4.0);
         for (std::size_t index = 0U; index < cubics; ++index) {
@@ -497,14 +523,20 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
 // be made.
 [[nodiscard]] std::shared_ptr<const PartRaster> coverage_raster(const CoverageMask& mask, const Color color,
                                                                 const double scale) {
-    if (mask.width <= 0 || mask.height <= 0 || mask.stride < mask.width) return nullptr;
+    if (mask.width <= 0 || mask.height <= 0 || mask.stride < mask.width) {
+        return nullptr;
+    }
     const std::size_t width = static_cast<std::size_t>(mask.width);
     const std::size_t height = static_cast<std::size_t>(mask.height);
     const std::size_t stride = static_cast<std::size_t>(mask.stride);
-    if (mask.coverage.size() < (height - 1U) * stride + width) return nullptr;
+    if (mask.coverage.size() < (height - 1U) * stride + width) {
+        return nullptr;
+    }
     const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
     std::shared_ptr<PartRaster> made = PartRaster::create(extent, DeviceScale{scale});
-    if (!made) return nullptr;
+    if (!made) {
+        return nullptr;
+    }
     const PartRasterView view = (*made).view();
     if (view.row_bytes < width * 4U || view.pixels.size() < (height - 1U) * view.row_bytes + width * 4U) {
         return nullptr;
@@ -533,10 +565,14 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
 [[nodiscard]] bool draw_coverage(Painter& painter, const PaintList& list, const PaintItem& item,
                                  const double picture_scale) {
     const CoveragePayload& coverage = list.coverage(item);
-    if (!coverage.mask || !item.map.axis_aligned()) return false;
+    if (!coverage.mask || !item.map.axis_aligned()) {
+        return false;
+    }
     const CoverageMask& mask = *coverage.mask;
     const std::shared_ptr<const PartRaster> raster = coverage_raster(mask, coverage.color, picture_scale);
-    if (!raster) return false;
+    if (!raster) {
+        return false;
+    }
     const Rect placed{coverage.origin.x, coverage.origin.y, static_cast<double>(mask.width),
                       static_cast<double>(mask.height)};
     painter.save();
@@ -550,7 +586,9 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
 
 bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale,
                          bool& stale) {
-    if (!std::isfinite(picture_scale) || picture_scale <= 0.0) return false;
+    if (!std::isfinite(picture_scale) || picture_scale <= 0.0) {
+        return false;
+    }
     switch (item.kind) {
     case PaintItemKind::fill:
         // The box is the fill (pixel aligned in the picture's device space).
@@ -614,7 +652,9 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
             std::vector<PaintPathVerb> verbs;
             std::vector<Point> outline;
             outline_path(geometry, verbs, outline);
-            for (Point& point : outline) point = transform_paint_point(transform, point);
+            for (Point& point : outline) {
+                point = transform_paint_point(transform, point);
+            }
             const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
                                      std::span<const Point>(outline.data(), outline.size())};
             painter.clip_path(path, PolygonFillRule::nonzero);
@@ -627,7 +667,9 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
             std::vector<PaintPathVerb> verbs;
             std::vector<Point> outline;
             outline_path(geometry, verbs, outline);
-            for (Point& point : outline) point = transform_paint_point(transform, point);
+            for (Point& point : outline) {
+                point = transform_paint_point(transform, point);
+            }
             const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
                                      std::span<const Point>(outline.data(), outline.size())};
             painter.clip_path(path, PolygonFillRule::nonzero);
@@ -671,21 +713,27 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
     if (item.kind == PaintItemKind::pixels) {
         const PixelsPayload& pixels = list.pixels(item);
         const bool drawable = pixels.tiled || pixels.part_raster || pixels.source == PixelSource::image;
-        if (!drawable) return false;
+        if (!drawable) {
+            return false;
+        }
     }
     // Any valid map, turned or skewed included: open_own draws a map that is
     // not a translation inside a transform group, whose bounds are the
     // item's box taken back to its own coordinates (the bounds of the box's
     // corners under the inverse map).
     const PaintTransform transform = local_transform(item.map, picture_scale);
-    if (!valid_paint_transform(transform)) return false;
+    if (!valid_paint_transform(transform)) {
+        return false;
+    }
     const double inverse_scale = 1.0 / picture_scale;
     const Rect box = item.box;
     const Rect local_box{box.x * inverse_scale, box.y * inverse_scale, box.width * inverse_scale,
                          box.height * inverse_scale};
     const Rect own_bounds = transformed_paint_bounds(inverse_transform(transform), local_box);
     bool grouped = false;
-    if (!open_own(painter, item, picture_scale, transform, own_bounds, grouped)) return false;
+    if (!open_own(painter, item, picture_scale, transform, own_bounds, grouped)) {
+        return false;
+    }
     const bool drawn = draw_own(painter, list, item, stale);
     close_own(painter, grouped);
     return drawn;

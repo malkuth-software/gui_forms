@@ -44,7 +44,9 @@ struct PieChart::State final {
 
 stxlib::Unique<PieChart::State> PieChart::make_state() {
     stxlib::OperationResult<stxlib::Unique<State>> made = stxlib::Unique<State>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<State> state = std::move(made).take_value();
     return state;
 }
@@ -158,7 +160,9 @@ PieChart::PieChart(StableId stable_id) : Control(std::move(stable_id)) {
 
 void PieChart::set_slices(std::vector<PieSlice> slices) {
     require_mutable();
-    if (slices.size() > maximum_slices) throw std::invalid_argument("PieChart has more slices than maximum_slices");
+    if (slices.size() > maximum_slices) {
+        throw std::invalid_argument("PieChart has more slices than maximum_slices");
+    }
     for (std::size_t index = 0; index < slices.size(); ++index) {
         if (!valid_slice(slices[index])) {
             throw std::invalid_argument(
@@ -177,21 +181,29 @@ void PieChart::set_slices(std::vector<PieSlice> slices) {
     hot_.reset();
     if (previous.present()) {
         const stxlib::Optional<std::size_t> kept = index_of(*previous.value());
-        if (kept.present()) selected_.set(*kept.value());
+        if (kept.present()) {
+            selected_.set(*kept.value());
+        }
     }
     recompute_total();
     invalidate(Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (previous != State::selected_copy(*this)) State::publish_selection(*this, std::move(previous));
+    if (previous != State::selected_copy(*this)) {
+        State::publish_selection(*this, std::move(previous));
+    }
 }
 
 void PieChart::set_slice_value(std::string_view slice_id, double value) {
     require_mutable();
     const stxlib::Optional<std::size_t> index = index_of(slice_id);
-    if (index.absent()) throw std::out_of_range("PieChart slice value names an unknown slice");
+    if (index.absent()) {
+        throw std::out_of_range("PieChart slice value names an unknown slice");
+    }
     if (!std::isfinite(value) || value < 0.0) {
         throw std::invalid_argument("PieChart slice value must be finite and not negative");
     }
-    if (slices_[*index.value()].value == value) return;
+    if (slices_[*index.value()].value == value) {
+        return;
+    }
     slices_[*index.value()].value = value;
     recompute_total();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -199,20 +211,28 @@ void PieChart::set_slice_value(std::string_view slice_id, double value) {
 
 void PieChart::recompute_total() noexcept {
     double sum = 0.0;
-    for (const PieSlice& slice : slices_) sum += slice.value;
+    for (const PieSlice& slice : slices_) {
+        sum += slice.value;
+    }
     total_ = sum;
 }
 
 double PieChart::share(std::size_t slice) const {
-    if (slice >= slices_.size()) throw std::out_of_range("PieChart share names a slice past the end");
-    if (total_ <= 0.0) return 0.0;
+    if (slice >= slices_.size()) {
+        throw std::out_of_range("PieChart share names a slice past the end");
+    }
+    if (total_ <= 0.0) {
+        return 0.0;
+    }
     const double result = slices_[slice].value / total_;
     return result;
 }
 
 stxlib::Optional<std::size_t> PieChart::index_of(std::string_view slice_id) const {
     for (std::size_t index = 0; index < slices_.size(); ++index) {
-        if (slices_[index].stable_id == slice_id) return stxlib::Optional<std::size_t>::of(index);
+        if (slices_[index].stable_id == slice_id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -220,14 +240,18 @@ stxlib::Optional<std::size_t> PieChart::index_of(std::string_view slice_id) cons
 // -- selection ----------------------------------------------------------------------------
 
 stxlib::Optional<std::string_view> PieChart::selected_id() const noexcept {
-    if (selected_.absent()) return stxlib::Optional<std::string_view>::none();
+    if (selected_.absent()) {
+        return stxlib::Optional<std::string_view>::none();
+    }
     const std::string_view id(slices_[*selected_.value()].stable_id);
     return stxlib::Optional<std::string_view>::of(id);
 }
 
 stxlib::Optional<String> PieChart::State::selected_copy(const PieChart& self) {
     stxlib::Optional<String> copy{};
-    if (self.selected_.present()) copy.set(self.slices_[*self.selected_.value()].stable_id);
+    if (self.selected_.present()) {
+        copy.set(self.slices_[*self.selected_.value()].stable_id);
+    }
     return copy;
 }
 
@@ -253,8 +277,12 @@ void PieChart::State::publish_selection(PieChart& self, stxlib::Optional<String>
 }
 
 void PieChart::choose_slice(std::size_t slice) {
-    if (slice >= slices_.size()) return;
-    if (selected_ == stxlib::Optional<std::size_t>::of(slice)) return;
+    if (slice >= slices_.size()) {
+        return;
+    }
+    if (selected_ == stxlib::Optional<std::size_t>::of(slice)) {
+        return;
+    }
     stxlib::Optional<String> previous = State::selected_copy(*this);
     selected_.set(slice);
     invalidate(Dirty::paint | Dirty::semantics);
@@ -262,7 +290,9 @@ void PieChart::choose_slice(std::size_t slice) {
 }
 
 void PieChart::activate_slice(std::size_t slice) {
-    if (slice >= slices_.size()) return;
+    if (slice >= slices_.size()) {
+        return;
+    }
     const PieSliceActivation activation{slices_[slice].stable_id};
     gui_forms::detail::call_out_last(slice_activated_, activation);
 }
@@ -316,13 +346,19 @@ PieChart::Layout PieChart::layout_for(Rect client) const {
 
 double PieChart::slice_start(std::size_t slice) const noexcept {
     double angle = start_angle.read() * std::numbers::pi / 180.0;
-    if (total_ <= 0.0) return angle;
-    for (std::size_t earlier = 0; earlier < slice; ++earlier) angle += slices_[earlier].value / total_ * whole_turn;
+    if (total_ <= 0.0) {
+        return angle;
+    }
+    for (std::size_t earlier = 0; earlier < slice; ++earlier) {
+        angle += slices_[earlier].value / total_ * whole_turn;
+    }
     return angle;
 }
 
 double PieChart::slice_sweep(std::size_t slice) const noexcept {
-    if (total_ <= 0.0) return 0.0;
+    if (total_ <= 0.0) {
+        return 0.0;
+    }
     const double sweep = slices_[slice].value / total_ * whole_turn;
     return sweep;
 }
@@ -381,9 +417,15 @@ PieChart::SliceParts PieChart::slice_parts(const Layout& placed, std::size_t sli
 AnatomyStateSet PieChart::slice_states(std::size_t slice) const {
     AnatomyStateSet states;
     const bool selected = selected_ == stxlib::Optional<std::size_t>::of(slice);
-    if (hot_ == stxlib::Optional<std::size_t>::of(slice)) states.insert(AnatomyState::hot);
-    if (selected) states.insert(AnatomyState::selected);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (hot_ == stxlib::Optional<std::size_t>::of(slice)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (selected) {
+        states.insert(AnatomyState::selected);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     if (focused_ && selected && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -391,7 +433,9 @@ AnatomyStateSet PieChart::slice_states(std::size_t slice) const {
 }
 
 Color PieChart::slice_color(std::size_t slice) const {
-    if (slices_[slice].color.present()) return *slices_[slice].color.value();
+    if (slices_[slice].color.present()) {
+        return *slices_[slice].color.value();
+    }
     const Color themed = plot_series_color(*this, slice);
     return themed;
 }
@@ -426,18 +470,24 @@ void PieChart::build_wedge(const Layout& placed, std::size_t slice, double scale
         std::clamp(gui_forms::detail::saturating_cast<std::size_t>(std::max(0.0, wanted)),
                    minimum_arc_segments, maximum_arc_segments);
     const double step = sweep / static_cast<double>(segments);
-    if (placed.inner_radius <= 0.0 && sweep < whole_turn - 1e-9) state.wedge_.push_back(shifted.centre);
+    if (placed.inner_radius <= 0.0 && sweep < whole_turn - 1e-9) {
+        state.wedge_.push_back(shifted.centre);
+    }
     for (std::size_t point = 0; point <= segments; ++point) {
         state.wedge_.push_back(polar(shifted, start + step * static_cast<double>(point), placed.radius));
     }
-    if (placed.inner_radius <= 0.0) return;
+    if (placed.inner_radius <= 0.0) {
+        return;
+    }
     for (std::size_t point = segments + 1U; point > 0U; --point) {
         state.wedge_.push_back(polar(shifted, start + step * static_cast<double>(point - 1U), placed.inner_radius));
     }
 }
 
 void PieChart::paint_slice(Painter& painter, const Layout& placed, std::size_t slice, double scale) {
-    if (slice_sweep(slice) <= 0.0 || placed.radius <= 0.0) return;
+    if (slice_sweep(slice) <= 0.0 || placed.radius <= 0.0) {
+        return;
+    }
     build_wedge(placed, slice, scale);
     const std::span<const Point> outline((*state_).wedge_.data(), (*state_).wedge_.size());
     painter.fill_polygon(outline, slice_color(slice), PolygonFillRule::even_odd);
@@ -539,9 +589,13 @@ void PieChart::on_paint(Painter& painter, Rect) {
 }
 
 Rect PieChart::focus_bounds(const Layout& placed) const {
-    if (selected_.absent()) return placed.plot;
+    if (selected_.absent()) {
+        return placed.plot;
+    }
     const SliceParts selected = slice_parts(placed, *selected_.value());
-    if (!selected.legend_label.present) return placed.plot;
+    if (!selected.legend_label.present) {
+        return placed.plot;
+    }
     const Rect entry = Rect::united(selected.legend_swatch.bounds, selected.legend_label.bounds);
     return entry;
 }
@@ -557,17 +611,23 @@ stxlib::Optional<std::size_t> PieChart::slice_at(Point local) const {
         // Clockwise from the top, then measured from the first slice's start.
         double angle = stxlib::math::atan2(across, -down) - start_angle.read() * std::numbers::pi / 180.0;
         angle = std::fmod(angle, whole_turn);
-        if (angle < 0.0) angle += whole_turn;
+        if (angle < 0.0) {
+            angle += whole_turn;
+        }
         double reached = 0.0;
         for (std::size_t slice = 0; slice < slices_.size(); ++slice) {
             reached += slice_sweep(slice);
-            if (slice_sweep(slice) > 0.0 && angle < reached) return stxlib::Optional<std::size_t>::of(slice);
+            if (slice_sweep(slice) > 0.0 && angle < reached) {
+                return stxlib::Optional<std::size_t>::of(slice);
+            }
         }
     }
     if (!placed.legend.empty() && placed.legend.contains(local) && placed.row_height > 0.0) {
         const std::size_t row =
             gui_forms::detail::saturating_cast<std::size_t>((local.y - placed.legend.y) / placed.row_height);
-        if (row < slices_.size()) return stxlib::Optional<std::size_t>::of(row);
+        if (row < slices_.size()) {
+            return stxlib::Optional<std::size_t>::of(row);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -576,30 +636,44 @@ stxlib::Optional<std::size_t> PieChart::slice_at(Point local) const {
 
 void PieChart::on_mouse_down(MouseEventArgs& arguments) {
     Control::on_mouse_down(arguments);
-    if (arguments.handled || !effectively_enabled() || arguments.button != PointerButton::primary) return;
+    if (arguments.handled || !effectively_enabled() || arguments.button != PointerButton::primary) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return;
+    }
     arguments.handled = true;
     // The focus handlers may have replaced the slices: the press is hit
     // again against the chart as they left it.
     const stxlib::Optional<std::size_t> slice = slice_at(arguments.location);
-    if (slice.absent()) return;
+    if (slice.absent()) {
+        return;
+    }
     choose_slice(*slice.value());
-    if (is_alive() && arguments.clicks >= 2U) activate_slice(*slice.value());
+    if (is_alive() && arguments.clicks >= 2U) {
+        activate_slice(*slice.value());
+    }
 }
 
 void PieChart::on_mouse_move(MouseEventArgs& arguments) {
     Control::on_mouse_move(arguments);
     const stxlib::Optional<std::size_t> next = slice_at(arguments.location);
-    if (next == hot_) return;
+    if (next == hot_) {
+        return;
+    }
     hot_ = next;
     invalidate(Dirty::paint);
 }
 
 void PieChart::on_mouse_leave() {
     Control::on_mouse_leave();
-    if (hot_.absent()) return;
+    if (hot_.absent()) {
+        return;
+    }
     hot_.reset();
     invalidate(Dirty::paint);
 }
@@ -608,7 +682,9 @@ void PieChart::on_mouse_leave() {
 // their sense along the legend: Down and Right step to the next slice.
 void PieChart::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !effectively_enabled() || slices_.empty()) return;
+    if (arguments.handled || !focused_ || !effectively_enabled() || slices_.empty()) {
+        return;
+    }
     const std::size_t last = slices_.size() - 1U;
     const std::size_t from = selected_.present() ? *selected_.value() : 0U;
     const std::uint32_t key = arguments.physical_key;
@@ -622,11 +698,15 @@ void PieChart::on_key_down(KeyEventArgs& arguments) {
     } else if (key == PhysicalKey::end) {
         target.set(last);
     } else if (key == PhysicalKey::enter) {
-        if (selected_.present()) activate_slice(from);
+        if (selected_.present()) {
+            activate_slice(from);
+        }
         arguments.handled = true;
         return;
     }
-    if (target.absent()) return;
+    if (target.absent()) {
+        return;
+    }
     arguments.handled = true;
     choose_slice(*target.value());
 }
@@ -643,7 +723,9 @@ SemanticDescriptor PieChart::semantic_descriptor() const {
     descriptor.role = SemanticRole::list;
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
-    if (selected_.present()) descriptor.value = slices_[*selected_.value()].label;
+    if (selected_.present()) {
+        descriptor.value = slices_[*selected_.value()].label;
+    }
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
     return descriptor;
@@ -673,8 +755,12 @@ std::vector<SemanticNode> PieChart::semantic_virtual_children() const {
         node.set_size.set(slices_.size());
         node.bounds = {absolute.x + bounds.x, absolute.y + bounds.y, bounds.width, bounds.height};
         node.states = SemanticState::visible | SemanticState::focusable | enabled_state;
-        if (selected_ == stxlib::Optional<std::size_t>::of(slice)) node.states |= SemanticState::selected;
-        if (focused_ && selected_ == stxlib::Optional<std::size_t>::of(slice)) node.states |= SemanticState::focused;
+        if (selected_ == stxlib::Optional<std::size_t>::of(slice)) {
+            node.states |= SemanticState::selected;
+        }
+        if (focused_ && selected_ == stxlib::Optional<std::size_t>::of(slice)) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::select, SemanticAction::press};
         children.push_back(std::move(node));
     }
@@ -682,20 +768,32 @@ std::vector<SemanticNode> PieChart::semantic_virtual_children() const {
 }
 
 bool PieChart::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
-    if (!effectively_enabled()) return false;
-    if (index_of(id).absent()) return false;
+    if (!effectively_enabled()) {
+        return false;
+    }
+    if (index_of(id).absent()) {
+        return false;
+    }
     if (action != SemanticAction::focus && action != SemanticAction::select && action != SemanticAction::press) {
         return false;
     }
     const Control::Ptr lifetime = shared_from_this();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return true;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return true;
+    }
     // The focus handlers may have replaced the slices: the slice is looked
     // up again by its identity.
     const stxlib::Optional<std::size_t> slice = index_of(id);
-    if (slice.absent()) return true;
+    if (slice.absent()) {
+        return true;
+    }
     choose_slice(*slice.value());
-    if (action == SemanticAction::press && is_alive()) activate_slice(*slice.value());
+    if (action == SemanticAction::press && is_alive()) {
+        activate_slice(*slice.value());
+    }
     return true;
 }
 
@@ -734,22 +832,30 @@ std::size_t PieChart::realized_item_count() const {
 }
 
 std::string PieChart::realized_item_stable_id(std::size_t item) const {
-    if (item >= slices_.size()) throw std::out_of_range("PieChart realized item is past the slices");
+    if (item >= slices_.size()) {
+        throw std::out_of_range("PieChart realized item is past the slices");
+    }
     return slices_[item].stable_id;
 }
 
 AnatomyStateSet PieChart::realized_item_anatomy_states(std::size_t item) const {
-    if (item >= slices_.size()) throw std::out_of_range("PieChart realized item is past the slices");
+    if (item >= slices_.size()) {
+        throw std::out_of_range("PieChart realized item is past the slices");
+    }
     return slice_states(item);
 }
 
 ItemSystemIndex PieChart::publish_realized_item_system(std::size_t item) const {
-    if (item >= slices_.size()) throw std::out_of_range("PieChart realized item is past the slices");
+    if (item >= slices_.size()) {
+        throw std::out_of_range("PieChart realized item is past the slices");
+    }
     return slice_system;
 }
 
 void PieChart::publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const {
-    if (item >= slices_.size()) throw std::out_of_range("PieChart realized item is past the slices");
+    if (item >= slices_.size()) {
+        throw std::out_of_range("PieChart realized item is past the slices");
+    }
     const Rect arranged = committed_arranged_bounds();
     const Layout placed = layout_for(Rect{0.0, 0.0, arranged.width, arranged.height});
     const SliceParts record = slice_parts(placed, item);
@@ -922,7 +1028,9 @@ void PieChart::written(const decltype(legend_visible)&) {
 
 void PieChart::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("PieChart font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("PieChart font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

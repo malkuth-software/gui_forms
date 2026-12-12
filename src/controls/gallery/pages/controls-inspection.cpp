@@ -49,7 +49,9 @@ std::string inspection_id(const InspectionRow& row, std::string_view state, std:
     id += row.stem;
     id += '.';
     // A caption's words ("default disabled") are dashed in the identity.
-    for (const char letter : state) id += letter == ' ' ? '-' : letter;
+    for (const char letter : state) {
+        id += letter == ' ' ? '-' : letter;
+    }
     if (!part.empty()) {
         id += '.';
         id += part;

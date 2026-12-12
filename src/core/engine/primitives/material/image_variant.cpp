@@ -97,7 +97,9 @@ void copy_line(const double* GUI_FORMS_RESTRICT source, LinePlace from_place, do
     for (std::size_t node = 0U; node < length; ++node) {
         const std::size_t read = from_place.offset + node * from_place.node_stride;
         const std::size_t write = to_place.offset + node * to_place.node_stride;
-        for (std::size_t lane = 0U; lane < lanes; ++lane) target[write + lane] = source[read + lane];
+        for (std::size_t lane = 0U; lane < lanes; ++lane) {
+            target[write + lane] = source[read + lane];
+        }
     }
 }
 
@@ -168,9 +170,15 @@ bool resample_region(const AxisRegion& across, const AxisRegion& down, std::size
     const std::size_t columns = across.target_end - across.target_start;
     const std::size_t rows = down.target_end - down.target_start;
     // A region with no source pixels stays transparent.
-    if (columns == 0U || rows == 0U || source_columns == 0U || source_rows == 0U) return true;
-    if (columns > source_columns) centre_positions(source_columns, columns, work.across_positions);
-    if (rows > source_rows) centre_positions(source_rows, rows, work.down_positions);
+    if (columns == 0U || rows == 0U || source_columns == 0U || source_rows == 0U) {
+        return true;
+    }
+    if (columns > source_columns) {
+        centre_positions(source_columns, columns, work.across_positions);
+    }
+    if (rows > source_rows) {
+        centre_positions(source_rows, rows, work.down_positions);
+    }
     const std::size_t source_row = source_width * lanes;
     const std::size_t first = (down.source_start * source_width + across.source_start) * lanes;
     const std::size_t first_byte = down.target_start * variant.row_bytes + across.target_start * lanes;
@@ -185,14 +193,18 @@ bool resample_region(const AxisRegion& across, const AxisRegion& down, std::size
             const LinePlace to{column * lanes, middle_row};
             const interpolation::Status status =
                 resample_one_line(source, from, source_rows, middle, to, rows, work.down_positions);
-            if (status != interpolation::Status::ok) return false;
+            if (status != interpolation::Status::ok) {
+                return false;
+            }
         }
         for (std::size_t row = 0U; row < rows; ++row) {
             const LinePlace from{row * middle_row, lanes};
             const interpolation::Status status = resample_one_line(middle, from, source_columns, line,
                                                                    LinePlace{0U, lanes}, columns,
                                                                    work.across_positions);
-            if (status != interpolation::Status::ok) return false;
+            if (status != interpolation::Status::ok) {
+                return false;
+            }
             store_line(line, columns, variant, first_byte + row * variant.row_bytes, lanes);
         }
         return true;
@@ -204,13 +216,17 @@ bool resample_region(const AxisRegion& across, const AxisRegion& down, std::size
         const LinePlace to{row * middle_row, lanes};
         const interpolation::Status status =
             resample_one_line(source, from, source_columns, middle, to, columns, work.across_positions);
-        if (status != interpolation::Status::ok) return false;
+        if (status != interpolation::Status::ok) {
+            return false;
+        }
     }
     for (std::size_t column = 0U; column < columns; ++column) {
         const LinePlace from{column * lanes, middle_row};
         const interpolation::Status status =
             resample_one_line(middle, from, source_rows, line, LinePlace{0U, lanes}, rows, work.down_positions);
-        if (status != interpolation::Status::ok) return false;
+        if (status != interpolation::Status::ok) {
+            return false;
+        }
         store_line(line, rows, variant, first_byte + column * lanes, variant.row_bytes);
     }
     return true;
@@ -246,7 +262,9 @@ bool image_variant_bounded(const ImageVariantRequest& request, const std::size_t
     const std::uint64_t source_width = request.source_width;
     const std::uint64_t source_height = request.source_height;
     const std::uint64_t raster = width * height * part_raster_bytes_per_pixel;
-    if (raster > raster_bytes) return false;
+    if (raster > raster_bytes) {
+        return false;
+    }
     const std::uint64_t sample_bytes = sizeof(double) * lanes;
     const std::uint64_t source = source_width * source_height * sample_bytes;
     const std::uint64_t middle = std::max(source_width * height, width * source_height) * sample_bytes;
@@ -259,9 +277,13 @@ bool image_variant_bounded(const ImageVariantRequest& request, const std::size_t
 std::shared_ptr<PartRaster> make_image_variant(const ImageRegistry& registry,
                                                const ImageVariantRequest& request) noexcept {
     try {
-        if (request.extent.width == 0U || request.extent.height == 0U) return nullptr;
+        if (request.extent.width == 0U || request.extent.height == 0U) {
+            return nullptr;
+        }
         std::shared_ptr<PartRaster> made = PartRaster::create(request.extent, request.scale);
-        if (!made) return nullptr;
+        if (!made) {
+            return nullptr;
+        }
         MaterialImagePixels pixels{};
         if (!read_material_image(registry, request.image, request.source_width, request.source_height, pixels)) {
             return nullptr;

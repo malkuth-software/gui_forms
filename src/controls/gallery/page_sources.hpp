@@ -44,15 +44,21 @@ inline constexpr std::array<std::string_view, 8> composition_pages{"lookups-and-
     // and are in range, and substr's out_of_range path would be a throw site.
     std::string_view name = path;
     const std::size_t slash = name.rfind('/');
-    if (slash != std::string_view::npos) name.remove_prefix(slash + 1U);
+    if (slash != std::string_view::npos) {
+        name.remove_prefix(slash + 1U);
+    }
     const std::size_t dot = name.rfind('.');
-    if (dot != std::string_view::npos) name.remove_suffix(name.size() - dot);
+    if (dot != std::string_view::npos) {
+        name.remove_suffix(name.size() - dot);
+    }
     return name;
 }
 
 [[nodiscard]] inline bool listed(std::string_view page_id, std::span<const std::string_view> pages) noexcept {
     for (const std::string_view page : pages) {
-        if (page == page_id) return true;
+        if (page == page_id) {
+            return true;
+        }
     }
     return false;
 }
@@ -84,7 +90,9 @@ inline constexpr std::array<std::string_view, 8> composition_pages{"lookups-and-
 // The embedded file's text.
 [[nodiscard]] inline std::string file_text(const EmbeddedSource& file) {
     std::string text(file.size, '\0');
-    for (std::size_t at = 0; at < file.size; ++at) text[at] = static_cast<char>(file.bytes[at]);
+    for (std::size_t at = 0; at < file.size; ++at) {
+        text[at] = static_cast<char>(file.bytes[at]);
+    }
     return text;
 }
 

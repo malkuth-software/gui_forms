@@ -67,8 +67,12 @@ constexpr ControlAnatomy radial_gauge_anatomy{
 };
 
 Rect joined(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -105,7 +109,9 @@ RadialGauge::RadialGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {
 RadialGauge::Face RadialGauge::face(Size size) const noexcept {
     Face placed;
     const double side = std::floor(std::min(size.width, size.height));
-    if (!(side > 0.0)) return placed;
+    if (!(side > 0.0)) {
+        return placed;
+    }
     placed.plot = Rect{std::floor((size.width - side) * 0.5), std::floor((size.height - side) * 0.5), side, side};
     placed.centre = Point{placed.plot.x + side * 0.5, placed.plot.y + side * 0.5};
     placed.mark = std::max(2.0, std::round(side * mark_share));

@@ -115,13 +115,19 @@ InfoBanner::InfoBanner(StableId stable_id) : Control(std::move(stable_id)) {
 
 Control::Ptr InfoBanner::set_action(Control::Ptr control) {
     require_mutable();
-    if (control && control == action_) return {};
+    if (control && control == action_) {
+        return {};
+    }
     if (control && (*control).parent()) {
         throw std::logic_error("InfoBanner action control already has a parent");
     }
     Control::Ptr previous = action_;
-    if (control) add_child(control);
-    if (action_) previous = remove_child((*action_).runtime_id());
+    if (control) {
+        add_child(control);
+    }
+    if (action_) {
+        previous = remove_child((*action_).runtime_id());
+    }
     action_ = std::move(control);
     action_size_ = Size{};
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -130,8 +136,12 @@ Control::Ptr InfoBanner::set_action(Control::Ptr control) {
 
 void InfoBanner::close() {
     require_mutable();
-    if (!visible.read()) return;
-    if (pressed_close_) set_pointer_capture(false);
+    if (!visible.read()) {
+        return;
+    }
+    if (pressed_close_) {
+        set_pointer_capture(false);
+    }
     hot_close_ = false;
     pressed_close_ = false;
     visible = false;
@@ -176,14 +186,22 @@ InfoBanner::Placement InfoBanner::placement(Size size) const {
     const std::string& heading = title.read();
     const std::string& body = message.read();
     Size heading_size{};
-    if (!heading.empty()) heading_size = measure_text_extent_utf8(heading, title_font()).logical_size;
+    if (!heading.empty()) {
+        heading_size = measure_text_extent_utf8(heading, title_font()).logical_size;
+    }
     Size body_size{};
-    if (!body.empty()) body_size = measure_text_extent_utf8(body, message_font()).logical_size;
+    if (!body.empty()) {
+        body_size = measure_text_extent_utf8(body, message_font()).logical_size;
+    }
     const double heading_height = std::ceil(heading_size.height);
     const double body_height = std::ceil(body_size.height);
     const double between = heading.empty() || body.empty() ? 0.0 : line_gap;
-    if (!heading.empty()) placed.caption = Rect{text_x, inset, text_width, heading_height};
-    if (!body.empty()) placed.label = Rect{text_x, inset + heading_height + between, text_width, body_height};
+    if (!heading.empty()) {
+        placed.caption = Rect{text_x, inset, text_width, heading_height};
+    }
+    if (!body.empty()) {
+        placed.label = Rect{text_x, inset + heading_height + between, text_width, body_height};
+    }
     tallest = std::max(tallest, heading_height + between + body_height);
     const double text_natural = std::ceil(std::max(heading_size.width, body_size.width));
     placed.natural = Size{text_x + text_natural + trailing_natural, inset + tallest + inset};
@@ -214,8 +232,12 @@ Size InfoBanner::measure(Size available) {
     const Placement placed = placement(Size{std::isfinite(available.width) ? available.width : 0.0, 0.0});
     double width = std::isfinite(available.width) ? available.width : placed.natural.width;
     double height = placed.natural.height;
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -225,7 +247,9 @@ Size InfoBanner::measure(Size available) {
 void InfoBanner::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr retained = action_;
-    if (!retained || !is_current_layout_child(retained)) return;
+    if (!retained || !is_current_layout_child(retained)) {
+        return;
+    }
     const Rect client = client_rectangle();
     Size desired{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width * 0.5, client.height}) ||
@@ -243,8 +267,12 @@ void InfoBanner::arrange(Rect final_bounds) {
 
 AnatomyStateSet InfoBanner::actuator_states() const {
     AnatomyStateSet states = anatomy_states();
-    if (hot_close_) states.insert(AnatomyState::hot);
-    if (pressed_close_) states.insert(AnatomyState::pressed);
+    if (hot_close_) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_close_) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -309,7 +337,9 @@ void InfoBanner::on_paint(Painter& painter, Rect) {
 // so the mark hit-tested right only for a banner at the window's origin).
 bool InfoBanner::over_close(Point window_position) const {
     const stxlib::Optional<Point> local = hit_point_from_window(window_position);
-    if (local.absent()) return false;
+    if (local.absent()) {
+        return false;
+    }
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
     const bool over = placed.actuator.contains(*local.value());
@@ -353,14 +383,18 @@ void InfoBanner::on_mouse_up(MouseEventArgs& arguments) {
         set_pointer_capture(false);
         invalidate(Dirty::paint);
         arguments.handled = true;
-        if (over) close();
+        if (over) {
+            close();
+        }
     }
     Control::on_mouse_up(arguments);
 }
 
 void InfoBanner::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !closable.read() || arguments.physical_key != PhysicalKey::escape) return;
+    if (arguments.handled || !closable.read() || arguments.physical_key != PhysicalKey::escape) {
+        return;
+    }
     arguments.handled = true;
     close();
 }
@@ -370,7 +404,9 @@ SemanticDescriptor InfoBanner::semantic_descriptor() const {
     descriptor.role = SemanticRole::live_region;
     descriptor.name = accessible_name.read().empty() ? title.read() : accessible_name.read();
     descriptor.description = accessible_description.read().empty() ? message.read() : accessible_description.read();
-    if (closable.read()) descriptor.actions = {SemanticAction::close};
+    if (closable.read()) {
+        descriptor.actions = {SemanticAction::close};
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -402,8 +438,12 @@ void InfoBanner::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.face = PartGeometry::from_bounds(placed.face);
     record.keyline = PartGeometry::from_bounds(placed.keyline);
     record.icon = PartGeometry::from_bounds(placed.icon);
-    if (!title.read().empty()) record.caption = PartGeometry::from_bounds(placed.caption);
-    if (!message.read().empty()) record.label = PartGeometry::from_bounds(placed.label);
+    if (!title.read().empty()) {
+        record.caption = PartGeometry::from_bounds(placed.caption);
+    }
+    if (!message.read().empty()) {
+        record.label = PartGeometry::from_bounds(placed.label);
+    }
     if (closable.read()) {
         record.actuator = PartGeometry::from_bounds(placed.actuator);
         if (hot_close_) record.actuator.states.insert(AnatomyState::hot);
@@ -440,7 +480,9 @@ void InfoBanner::prepare_write(const decltype(closable)&, bool&) {
 // mark's hot and pressed visuals (and a pointer capture it held).
 void InfoBanner::written(const decltype(closable)&) {
     focusable = closable.read();
-    if (pressed_close_) set_pointer_capture(false);
+    if (pressed_close_) {
+        set_pointer_capture(false);
+    }
     hot_close_ = false;
     pressed_close_ = false;
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -547,7 +589,9 @@ void InfoBanner::prepare_write(const decltype(severity)&, NoticeSeverity& incomi
     require_mutable();
     // The severity is the custom state index painting reads
     // (A-gf-controls-05-F3).
-    if (!notice_severity_known(incoming)) throw std::invalid_argument("InfoBanner severity is outside NoticeSeverity");
+    if (!notice_severity_known(incoming)) {
+        throw std::invalid_argument("InfoBanner severity is outside NoticeSeverity");
+    }
 }
 
 void InfoBanner::written(const decltype(severity)&) {

@@ -87,7 +87,9 @@ double ProgressRing::fraction() const noexcept {
 
 std::size_t ProgressRing::lit_dots() const noexcept {
     const double share = fraction();
-    if (!(share > 0.0)) return 0U;
+    if (!(share > 0.0)) {
+        return 0U;
+    }
     const double rounded = std::round(share * static_cast<double>(dot_count));
     const std::size_t lit =
         std::clamp(gui_forms::detail::saturating_cast<std::size_t>(rounded), std::size_t{1U}, dot_count);
@@ -96,7 +98,9 @@ std::size_t ProgressRing::lit_dots() const noexcept {
 
 bool ProgressRing::wants_motion() const noexcept {
     const Window* const host = attached_window();
-    if (host == nullptr || !indeterminate.read()) return false;
+    if (host == nullptr || !indeterminate.read()) {
+        return false;
+    }
     const bool moves = !(*host).motion_clock().ambient_suppressed();
     return moves;
 }
@@ -109,17 +113,23 @@ bool ProgressRing::moving() const noexcept {
 
 void ProgressRing::update_motion(bool painting) {
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     MotionClock& clock = (*host).motion_clock();
     if (!wants_motion()) {
         clock.withdraw_control_ambient(*this);
         phase_ = 0U;
         return;
     }
-    if (!painting && !clock.control_ambient(*this)) return;
+    if (!painting && !clock.control_ambient(*this)) {
+        return;
+    }
     // One frame per dot step: the ring advances a dot a frame.
     const bool started = clock.enlist_control_ambient(*this, step_interval);
-    if (!started) return;
+    if (!started) {
+        return;
+    }
     // The turn starts or resumes at twelve o'clock, with no catch-up for a
     // pause.
     motion_start_ = clock.now();
@@ -128,7 +138,9 @@ void ProgressRing::update_motion(bool painting) {
 }
 
 bool ProgressRing::on_ambient_frame(FrameTime now) {
-    if (paints_ == paints_seen_) return false;
+    if (paints_ == paints_seen_) {
+        return false;
+    }
     paints_seen_ = paints_;
     const std::int64_t steps = (now - motion_start_) / step_interval;
     const std::size_t next = steps > 0 ? static_cast<std::size_t>(steps) % dot_count : 0U;
@@ -141,15 +153,21 @@ bool ProgressRing::on_ambient_frame(FrameTime now) {
 
 void ProgressRing::on_detached_from_window() noexcept {
     Window* const host = attached_window();
-    if (host != nullptr) (*host).motion_clock().withdraw_control_ambient(*this);
+    if (host != nullptr) {
+        (*host).motion_clock().withdraw_control_ambient(*this);
+    }
     phase_ = 0U;
     Control::on_detached_from_window();
 }
 
 bool ProgressRing::draws_arc() const {
     const ProgressRingStyle style = ring_style.read();
-    if (style == ProgressRingStyle::arc) return true;
-    if (style != ProgressRingStyle::theme) return false;
+    if (style == ProgressRingStyle::arc) {
+        return true;
+    }
+    if (style != ProgressRingStyle::theme) {
+        return false;
+    }
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
     const ResolvedControlRecipe resolved =
@@ -179,7 +197,9 @@ void ProgressRing::paint_arc_ring(Painter& painter) const {
         start = whole_turn * static_cast<double>(phase_) / steps;
         sweep = whole_turn * static_cast<double>(run_count) / steps;
     }
-    if (!(sweep > 0.0)) return;
+    if (!(sweep > 0.0)) {
+        return;
+    }
     PartPaint lit = track;
     lit.bounds = declared.value_arc.bounds;
     lit.states = declared.value_arc.drawn_state_set();
@@ -265,7 +285,9 @@ const ControlAnatomy& ProgressRing::anatomy() const noexcept {
 
 AnatomyStateSet ProgressRing::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (indeterminate.read()) states.insert(AnatomyState::indeterminate);
+    if (indeterminate.read()) {
+        states.insert(AnatomyState::indeterminate);
+    }
     if (surface_presentation().reduced_motion) {
         states.insert(AnatomyState::reduced_motion);
     }
@@ -278,7 +300,9 @@ void ProgressRing::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.region = PartGeometry::from_bounds(client_rectangle());
     if (draws_arc()) {
         record.arc_track = PartGeometry::from_bounds(square);
-        if (indeterminate.read() || fraction() > 0.0) record.value_arc = PartGeometry::from_bounds(square);
+        if (indeterminate.read() || fraction() > 0.0) {
+            record.value_arc = PartGeometry::from_bounds(square);
+        }
         record.arc_track.drawn_states.set(anatomy_states());
         AnatomyStateSet lit_states = anatomy_states();
         lit_states.insert(AnatomyState::selected);
@@ -419,7 +443,9 @@ std::span<const PropertyEntry> ProgressRing::property_table() const noexcept {
 
 void ProgressRing::prepare_write(const decltype(value)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_value(incoming)) throw std::invalid_argument("ProgressRing value must be finite");
+    if (!ic::admits_value(incoming)) {
+        throw std::invalid_argument("ProgressRing value must be finite");
+    }
 }
 
 void ProgressRing::written(const decltype(value)&) {

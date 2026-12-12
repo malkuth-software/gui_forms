@@ -72,12 +72,16 @@ public:
     [[nodiscard]] std::size_t length() const noexcept { return length_; }
 
     void bytes(std::string_view text) noexcept {
-        if (storage_ != nullptr && !text.empty()) std::memcpy(storage_ + length_, text.data(), text.size());
+        if (storage_ != nullptr && !text.empty()) {
+            std::memcpy(storage_ + length_, text.data(), text.size());
+        }
         length_ += text.size();
     }
 
     void byte(char value) noexcept {
-        if (storage_ != nullptr) storage_[length_] = value;
+        if (storage_ != nullptr) {
+            storage_[length_] = value;
+        }
         ++length_;
     }
 
@@ -174,10 +178,14 @@ void write_document(std::span<const NodeRecord> nodes, std::span<const LinkRecor
     writer.whole(graph_document_version);
     writer.bytes(";\n");
     for (const NodeRecord& node : nodes) {
-        if (node.live) write_node(node, writer);
+        if (node.live) {
+            write_node(node, writer);
+        }
     }
     for (const LinkRecord& link : links) {
-        if (!link.live) continue;
+        if (!link.live) {
+            continue;
+        }
         writer.bytes("link ");
         writer.bytes(link.key);
         writer.byte(' ');
@@ -245,7 +253,9 @@ public:
     [[nodiscard]] char peek() const noexcept { return text_[offset_]; }
 
     void skip_space() noexcept {
-        while (offset_ < text_.size() && space_byte(text_[offset_])) ++offset_;
+        while (offset_ < text_.size() && space_byte(text_[offset_])) {
+            ++offset_;
+        }
     }
 
     GraphLoadError fail(GraphLoadError error, std::size_t at) noexcept {
@@ -259,7 +269,9 @@ public:
     // line end (truncated).
     GraphLoadError mismatch_at(std::size_t at, GraphLoadError mismatch) noexcept {
         const char byte = text_[at];
-        if (byte == '\r' && at + 1U == text_.size()) return fail(GraphLoadError::truncated, text_.size());
+        if (byte == '\r' && at + 1U == text_.size()) {
+            return fail(GraphLoadError::truncated, text_.size());
+        }
         const unsigned char code = static_cast<unsigned char>(byte);
         const bool printable = code >= 0x20U && code <= 0x7EU;
         const bool line_end = byte == '\n' || (byte == '\r' && at + 1U < text_.size() && text_[at + 1U] == '\n');
@@ -271,7 +283,9 @@ public:
     GraphLoadError line_end() noexcept {
         skip_space();
         if (offset_ < text_.size() && text_[offset_] == '#') {
-            while (offset_ < text_.size() && text_[offset_] != '\n') ++offset_;
+            while (offset_ < text_.size() && text_[offset_] != '\n') {
+                ++offset_;
+            }
             // A comment's "\r\n" ends it: step back onto the carriage return.
             if (offset_ < text_.size() && text_[offset_ - 1U] == '\r') --offset_;
         }
@@ -292,16 +306,22 @@ public:
     GraphLoadError blank_lines() noexcept {
         while (true) {
             skip_space();
-            if (offset_ >= text_.size()) return GraphLoadError::ok;
+            if (offset_ >= text_.size()) {
+                return GraphLoadError::ok;
+            }
             const char byte = text_[offset_];
-            if (byte != '#' && byte != '\n' && byte != '\r') return GraphLoadError::ok;
+            if (byte != '#' && byte != '\n' && byte != '\r') {
+                return GraphLoadError::ok;
+            }
             const GraphLoadError ended = line_end();
             if (ended == GraphLoadError::truncated) {
                 // A comment or line end cut by the input's end.
                 offset_ = text_.size();
                 return GraphLoadError::ok;
             }
-            if (ended != GraphLoadError::ok) return ended;
+            if (ended != GraphLoadError::ok) {
+                return ended;
+            }
         }
     }
 
@@ -309,8 +329,12 @@ public:
         skip_space();
         for (std::size_t index = 0U; index < expected.size(); ++index) {
             const std::size_t at = offset_ + index;
-            if (at >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
-            if (text_[at] != expected[index]) return mismatch_at(at, mismatch);
+            if (at >= text_.size()) {
+                return fail(GraphLoadError::truncated, text_.size());
+            }
+            if (text_[at] != expected[index]) {
+                return mismatch_at(at, mismatch);
+            }
         }
         offset_ += expected.size();
         return GraphLoadError::ok;
@@ -322,9 +346,15 @@ public:
         skip_space();
         const std::size_t start = offset_;
         std::size_t at = start;
-        while (at < text_.size() && node_graph_text::key_byte(text_[at])) ++at;
-        if (at >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
-        if (at == start) return mismatch_at(start, empty);
+        while (at < text_.size() && node_graph_text::key_byte(text_[at])) {
+            ++at;
+        }
+        if (at >= text_.size()) {
+            return fail(GraphLoadError::truncated, text_.size());
+        }
+        if (at == start) {
+            return mismatch_at(start, empty);
+        }
         out = text_slice(text_, start, at - start);
         offset_ = at;
         return GraphLoadError::ok;
@@ -335,8 +365,12 @@ public:
         skip_space();
         const std::size_t start = offset_;
         const GraphLoadError read = word(out, GraphLoadError::bad_key);
-        if (read != GraphLoadError::ok) return read;
-        if (out.size() > maximum_graph_key_bytes) return fail(GraphLoadError::bad_key, start);
+        if (read != GraphLoadError::ok) {
+            return read;
+        }
+        if (out.size() > maximum_graph_key_bytes) {
+            return fail(GraphLoadError::bad_key, start);
+        }
         return GraphLoadError::ok;
     }
 
@@ -347,13 +381,21 @@ public:
         std::size_t at = start;
         while (at < text_.size()) {
             const char byte = text_[at];
-            if (space_byte(byte) || byte == ';' || byte == '#' || byte == '\n' || byte == '\r') break;
+            if (space_byte(byte) || byte == ';' || byte == '#' || byte == '\n' || byte == '\r') {
+                break;
+            }
             const unsigned char code = static_cast<unsigned char>(byte);
-            if (code < 0x20U || code > 0x7EU) return fail(GraphLoadError::unexpected_character, at);
+            if (code < 0x20U || code > 0x7EU) {
+                return fail(GraphLoadError::unexpected_character, at);
+            }
             ++at;
         }
-        if (at >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
-        if (at == start) return mismatch_at(start, empty);
+        if (at >= text_.size()) {
+            return fail(GraphLoadError::truncated, text_.size());
+        }
+        if (at == start) {
+            return mismatch_at(start, empty);
+        }
         out = text_slice(text_, start, at - start);
         offset_ = at;
         return GraphLoadError::ok;
@@ -366,7 +408,9 @@ public:
         const std::size_t start = offset_;
         std::string_view text{};
         const GraphLoadError read = token(text, GraphLoadError::bad_number);
-        if (read != GraphLoadError::ok) return read;
+        if (read != GraphLoadError::ok) {
+            return read;
+        }
         double value = 0.0;
         const char* const last = text.data() + text.size();
         const std::from_chars_result parsed = std::from_chars(text.data(), last, value, std::chars_format::general);
@@ -378,7 +422,9 @@ public:
              value <= maximum_graph_coordinate) ||
             (range == NumberRange::extent && value >= 0.0 && value <= maximum_graph_coordinate) ||
             (range == NumberRange::unit && value >= 0.0 && value <= 1.0);
-        if (!in_range) return fail(GraphLoadError::bad_number, start);
+        if (!in_range) {
+            return fail(GraphLoadError::bad_number, start);
+        }
         out = value;
         return GraphLoadError::ok;
     }
@@ -389,7 +435,9 @@ public:
         const std::size_t start = offset_;
         std::string_view text{};
         const GraphLoadError read = token(text, GraphLoadError::bad_number);
-        if (read != GraphLoadError::ok) return read;
+        if (read != GraphLoadError::ok) {
+            return read;
+        }
         std::uint32_t value = 0U;
         const char* const last = text.data() + text.size();
         const std::from_chars_result parsed = std::from_chars(text.data(), last, value, 10);
@@ -406,10 +454,14 @@ public:
         skip_space();
         const std::size_t start = offset_;
         const GraphLoadError opened = punctuation("\"", GraphLoadError::syntax);
-        if (opened != GraphLoadError::ok) return opened;
+        if (opened != GraphLoadError::ok) {
+            return opened;
+        }
         out.clear();
         while (true) {
-            if (offset_ >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
+            if (offset_ >= text_.size()) {
+                return fail(GraphLoadError::truncated, text_.size());
+            }
             const char byte = text_[offset_];
             const unsigned char code = static_cast<unsigned char>(byte);
             char decoded = byte;
@@ -419,13 +471,17 @@ public:
             }
             if (byte == '\\') {
                 const GraphLoadError escaped = escape(decoded);
-                if (escaped != GraphLoadError::ok) return escaped;
+                if (escaped != GraphLoadError::ok) {
+                    return escaped;
+                }
             } else if (code < 0x20U || code == 0x7FU) {
                 return fail(GraphLoadError::bad_text, offset_);
             } else {
                 ++offset_;
             }
-            if (out.size() >= maximum_graph_text_bytes) return fail(GraphLoadError::limit, start);
+            if (out.size() >= maximum_graph_text_bytes) {
+                return fail(GraphLoadError::limit, start);
+            }
             out.push_back(decoded);
         }
     }
@@ -435,7 +491,9 @@ private:
     // either case for any byte.
     GraphLoadError escape(char& decoded) noexcept {
         const std::size_t start = offset_;
-        if (start + 1U >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
+        if (start + 1U >= text_.size()) {
+            return fail(GraphLoadError::truncated, text_.size());
+        }
         const char kind = text_[start + 1U];
         switch (kind) {
         case '\\': decoded = '\\'; break;
@@ -446,7 +504,9 @@ private:
         case 'x': {
             std::uint32_t code = 0U;
             for (std::size_t digit = 2U; digit < 4U; ++digit) {
-                if (start + digit >= text_.size()) return fail(GraphLoadError::truncated, text_.size());
+                if (start + digit >= text_.size()) {
+                    return fail(GraphLoadError::truncated, text_.size());
+                }
                 const char hex = text_[start + digit];
                 std::uint32_t value = 0U;
                 if (hex >= '0' && hex <= '9') {
@@ -481,9 +541,13 @@ GraphLoadError read_choice(DocumentReader& reader, std::span<const std::string_v
     const std::size_t start = reader.offset();
     std::string_view text{};
     const GraphLoadError read = reader.word(text, GraphLoadError::bad_word);
-    if (read != GraphLoadError::ok) return read;
+    if (read != GraphLoadError::ok) {
+        return read;
+    }
     for (std::size_t index = 0U; index < words.size(); ++index) {
-        if (words[index] != text) continue;
+        if (words[index] != text) {
+            continue;
+        }
         out = index;
         return GraphLoadError::ok;
     }
@@ -499,7 +563,9 @@ constexpr std::array<PortSide, 5> sides{PortSide::left, PortSide::right, PortSid
 // The end of a statement or field line: its semicolon and line end.
 GraphLoadError field_end(DocumentReader& reader) {
     GraphLoadError error = reader.punctuation(";", GraphLoadError::syntax);
-    if (error == GraphLoadError::ok) error = reader.line_end();
+    if (error == GraphLoadError::ok) {
+        error = reader.line_end();
+    }
     return error;
 }
 
@@ -509,13 +575,27 @@ GraphLoadError read_port(DocumentReader& reader, PortRecord& port) {
     std::size_t direction = 0U;
     std::size_t side = 0U;
     std::uint32_t socket = 0U;
-    if (error == GraphLoadError::ok) error = read_choice(reader, direction_words, direction);
-    if (error == GraphLoadError::ok) error = read_choice(reader, side_words, side);
-    if (error == GraphLoadError::ok) error = reader.real(port.offset, NumberRange::unit);
-    if (error == GraphLoadError::ok) error = reader.whole(socket, 65535U);
-    if (error == GraphLoadError::ok) error = reader.quoted(port.name);
-    if (error == GraphLoadError::ok) error = field_end(reader);
-    if (error != GraphLoadError::ok) return error;
+    if (error == GraphLoadError::ok) {
+        error = read_choice(reader, direction_words, direction);
+    }
+    if (error == GraphLoadError::ok) {
+        error = read_choice(reader, side_words, side);
+    }
+    if (error == GraphLoadError::ok) {
+        error = reader.real(port.offset, NumberRange::unit);
+    }
+    if (error == GraphLoadError::ok) {
+        error = reader.whole(socket, 65535U);
+    }
+    if (error == GraphLoadError::ok) {
+        error = reader.quoted(port.name);
+    }
+    if (error == GraphLoadError::ok) {
+        error = field_end(reader);
+    }
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     port.direction = directions[direction];
     port.side = sides[side];
     port.socket_type = static_cast<std::uint16_t>(socket);
@@ -525,16 +605,26 @@ GraphLoadError read_port(DocumentReader& reader, PortRecord& port) {
 // A property's name (starting at `start`) has been read.
 GraphLoadError read_property(DocumentReader& reader, std::string_view name, std::size_t start,
                              std::vector<NodeProperty>& properties) {
-    if (!node_graph_text::valid_property_name(name)) return reader.fail(GraphLoadError::bad_property, start);
+    if (!node_graph_text::valid_property_name(name)) {
+        return reader.fail(GraphLoadError::bad_property, start);
+    }
     for (const NodeProperty& earlier : properties) {
-        if (std::string_view(earlier.name) == name) return reader.fail(GraphLoadError::bad_property, start);
+        if (std::string_view(earlier.name) == name) {
+            return reader.fail(GraphLoadError::bad_property, start);
+        }
     }
     NodeProperty property{};
     property.name.assign(name);
     GraphLoadError error = reader.punctuation(":", GraphLoadError::syntax);
-    if (error == GraphLoadError::ok) error = reader.quoted(property.value);
-    if (error == GraphLoadError::ok) error = field_end(reader);
-    if (error != GraphLoadError::ok) return error;
+    if (error == GraphLoadError::ok) {
+        error = reader.quoted(property.value);
+    }
+    if (error == GraphLoadError::ok) {
+        error = field_end(reader);
+    }
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     properties.push_back(std::move(property));
     return GraphLoadError::ok;
 }
@@ -549,69 +639,119 @@ GraphLoadError read_node(DocumentReader& reader, NodeRecord& node, std::size_t& 
     key_offset = reader.offset();
     std::string_view key{};
     GraphLoadError error = reader.key(key);
-    if (error != GraphLoadError::ok) return error;
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     node.key.assign(key);
     error = reader.punctuation("{", GraphLoadError::syntax);
-    if (error == GraphLoadError::ok) error = reader.line_end();
-    if (error != GraphLoadError::ok) return error;
+    if (error == GraphLoadError::ok) {
+        error = reader.line_end();
+    }
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     NodeStage stage = NodeStage::kind;
     // One field per line until the closing brace. Each line is bounded, and
     // the counts are checked before each line is read. `line` is the
     // line's first token, where its structural errors are reported.
     while (true) {
         error = reader.blank_lines();
-        if (error != GraphLoadError::ok) return error;
-        if (reader.at_end()) return reader.fail(GraphLoadError::truncated, reader.offset());
+        if (error != GraphLoadError::ok) {
+            return error;
+        }
+        if (reader.at_end()) {
+            return reader.fail(GraphLoadError::truncated, reader.offset());
+        }
         const std::size_t line = reader.offset();
         if (reader.peek() == '}') {
-            if (stage != NodeStage::rest) return reader.fail(GraphLoadError::syntax, line);
+            if (stage != NodeStage::rest) {
+                return reader.fail(GraphLoadError::syntax, line);
+            }
             error = reader.punctuation("}", GraphLoadError::syntax);
-            if (error == GraphLoadError::ok) error = reader.line_end();
+            if (error == GraphLoadError::ok) {
+                error = reader.line_end();
+            }
             return error;
         }
         std::string_view name{};
         error = reader.word(name, GraphLoadError::syntax);
-        if (error != GraphLoadError::ok) return error;
+        if (error != GraphLoadError::ok) {
+            return error;
+        }
         switch (stage) {
         case NodeStage::kind:
-            if (name != "kind") return reader.fail(GraphLoadError::syntax, line);
+            if (name != "kind") {
+                return reader.fail(GraphLoadError::syntax, line);
+            }
             error = reader.punctuation(":", GraphLoadError::syntax);
-            if (error == GraphLoadError::ok) error = reader.quoted(node.kind);
-            if (error == GraphLoadError::ok) error = field_end(reader);
+            if (error == GraphLoadError::ok) {
+                error = reader.quoted(node.kind);
+            }
+            if (error == GraphLoadError::ok) {
+                error = field_end(reader);
+            }
             stage = NodeStage::title;
             break;
         case NodeStage::title:
-            if (name != "title") return reader.fail(GraphLoadError::syntax, line);
+            if (name != "title") {
+                return reader.fail(GraphLoadError::syntax, line);
+            }
             error = reader.punctuation(":", GraphLoadError::syntax);
-            if (error == GraphLoadError::ok) error = reader.quoted(node.title);
-            if (error == GraphLoadError::ok) error = field_end(reader);
+            if (error == GraphLoadError::ok) {
+                error = reader.quoted(node.title);
+            }
+            if (error == GraphLoadError::ok) {
+                error = field_end(reader);
+            }
             stage = NodeStage::bounds;
             break;
         case NodeStage::bounds:
-            if (name != "bounds") return reader.fail(GraphLoadError::syntax, line);
+            if (name != "bounds") {
+                return reader.fail(GraphLoadError::syntax, line);
+            }
             error = reader.punctuation(":", GraphLoadError::syntax);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.x, NumberRange::coordinate);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.y, NumberRange::coordinate);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.width, NumberRange::extent);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.height, NumberRange::extent);
-            if (error == GraphLoadError::ok) error = field_end(reader);
+            if (error == GraphLoadError::ok) {
+                error = reader.real(node.bounds.x, NumberRange::coordinate);
+            }
+            if (error == GraphLoadError::ok) {
+                error = reader.real(node.bounds.y, NumberRange::coordinate);
+            }
+            if (error == GraphLoadError::ok) {
+                error = reader.real(node.bounds.width, NumberRange::extent);
+            }
+            if (error == GraphLoadError::ok) {
+                error = reader.real(node.bounds.height, NumberRange::extent);
+            }
+            if (error == GraphLoadError::ok) {
+                error = field_end(reader);
+            }
             stage = NodeStage::rest;
             break;
         case NodeStage::rest:
         default:
             if (name == "port") {
-                if (!node.properties.empty()) return reader.fail(GraphLoadError::syntax, line);
-                if (node.ports.size() >= maximum_node_ports) return reader.fail(GraphLoadError::limit, line);
+                if (!node.properties.empty()) {
+                    return reader.fail(GraphLoadError::syntax, line);
+                }
+                if (node.ports.size() >= maximum_node_ports) {
+                    return reader.fail(GraphLoadError::limit, line);
+                }
                 PortRecord port{};
                 error = read_port(reader, port);
-                if (error == GraphLoadError::ok) node.ports.push_back(std::move(port));
+                if (error == GraphLoadError::ok) {
+                    node.ports.push_back(std::move(port));
+                }
                 break;
             }
-            if (node.properties.size() >= maximum_node_properties) return reader.fail(GraphLoadError::limit, line);
+            if (node.properties.size() >= maximum_node_properties) {
+                return reader.fail(GraphLoadError::limit, line);
+            }
             error = read_property(reader, name, line, node.properties);
             break;
         }
-        if (error != GraphLoadError::ok) return error;
+        if (error != GraphLoadError::ok) {
+            return error;
+        }
     }
 }
 
@@ -621,10 +761,14 @@ GraphLoadError read_end(DocumentReader& reader, std::string_view& key, std::size
     reader.skip_space();
     key_offset = reader.offset();
     GraphLoadError error = reader.key(key);
-    if (error == GraphLoadError::ok) error = reader.punctuation(":", GraphLoadError::syntax);
+    if (error == GraphLoadError::ok) {
+        error = reader.punctuation(":", GraphLoadError::syntax);
+    }
     reader.skip_space();
     port_offset = reader.offset();
-    if (error == GraphLoadError::ok) error = reader.whole(port, 65535U);
+    if (error == GraphLoadError::ok) {
+        error = reader.whole(port, 65535U);
+    }
     return error;
 }
 
@@ -634,14 +778,20 @@ GraphLoadError read_link(DocumentReader& reader, ParsedLink& link) {
     link.id_offset = reader.offset();
     std::string_view id{};
     GraphLoadError error = reader.key(id);
-    if (error != GraphLoadError::ok) return error;
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     link.id.assign(id);
     error = read_end(reader, link.from_key, link.from_key_offset, link.from_port, link.from_port_offset);
-    if (error == GraphLoadError::ok) error = reader.punctuation("->", GraphLoadError::syntax);
+    if (error == GraphLoadError::ok) {
+        error = reader.punctuation("->", GraphLoadError::syntax);
+    }
     if (error == GraphLoadError::ok) {
         error = read_end(reader, link.to_key, link.to_key_offset, link.to_port, link.to_port_offset);
     }
-    if (error == GraphLoadError::ok) error = field_end(reader);
+    if (error == GraphLoadError::ok) {
+        error = field_end(reader);
+    }
     return error;
 }
 
@@ -659,7 +809,9 @@ std::size_t count_occurrences(std::string_view text, std::string_view word, std:
     std::size_t at = 0U;
     while (count < cap) {
         const std::size_t found = text.find(word, at);
-        if (found == std::string_view::npos) break;
+        if (found == std::string_view::npos) {
+            break;
+        }
         ++count;
         at = found + word.size();
     }
@@ -670,9 +822,13 @@ std::size_t count_occurrences(std::string_view text, std::string_view word, std:
 // the input may end without a line end.
 GraphLoadError read_end_statement(DocumentReader& reader) {
     GraphLoadError error = reader.punctuation(";", GraphLoadError::syntax);
-    if (error != GraphLoadError::ok) return error;
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     reader.skip_space();
-    if (reader.at_end()) return GraphLoadError::ok;
+    if (reader.at_end()) {
+        return GraphLoadError::ok;
+    }
     if (reader.peek() == '#') {
         error = reader.blank_lines();
     } else {
@@ -687,20 +843,32 @@ GraphLoadError read_end_statement(DocumentReader& reader) {
 
 GraphLoadError read_document(std::string_view text, DocumentReader& reader, ParsedDocument& parsed) {
     GraphLoadError error = reader.blank_lines();
-    if (error != GraphLoadError::ok) return error;
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     const std::size_t header_offset = reader.offset();
     std::string_view header{};
     error = reader.word(header, GraphLoadError::bad_header);
-    if (error != GraphLoadError::ok) return error;
-    if (header != header_word) return reader.fail(GraphLoadError::bad_header, header_offset);
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
+    if (header != header_word) {
+        return reader.fail(GraphLoadError::bad_header, header_offset);
+    }
     reader.skip_space();
     const std::size_t version_offset = reader.offset();
     std::uint32_t version = 0U;
     error = reader.whole(version, 0xFFFFFFFFU);
-    if (error != GraphLoadError::ok) return error;
-    if (version != graph_document_version) return reader.fail(GraphLoadError::unsupported_version, version_offset);
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
+    if (version != graph_document_version) {
+        return reader.fail(GraphLoadError::unsupported_version, version_offset);
+    }
     error = field_end(reader);
-    if (error != GraphLoadError::ok) return error;
+    if (error != GraphLoadError::ok) {
+        return error;
+    }
     // One reserve for the whole parse. The words also count in comments and
     // texts, so the counts are bounded by the statements the document's bytes
     // can hold: a node statement (header, kind, title and bounds lines and
@@ -716,29 +884,47 @@ GraphLoadError read_document(std::string_view text, DocumentReader& reader, Pars
     parsed.links.reserve(links);
     while (true) {
         error = reader.blank_lines();
-        if (error != GraphLoadError::ok) return error;
-        if (reader.at_end()) return reader.fail(GraphLoadError::truncated, reader.offset());
+        if (error != GraphLoadError::ok) {
+            return error;
+        }
+        if (reader.at_end()) {
+            return reader.fail(GraphLoadError::truncated, reader.offset());
+        }
         const std::size_t start = reader.offset();
         std::string_view statement{};
         error = reader.word(statement, GraphLoadError::unknown_statement);
-        if (error != GraphLoadError::ok) return error;
+        if (error != GraphLoadError::ok) {
+            return error;
+        }
         if (statement == "node") {
-            if (!parsed.links.empty()) return reader.fail(GraphLoadError::unknown_statement, start);
-            if (parsed.nodes.size() >= maximum_document_nodes) return reader.fail(GraphLoadError::limit, start);
+            if (!parsed.links.empty()) {
+                return reader.fail(GraphLoadError::unknown_statement, start);
+            }
+            if (parsed.nodes.size() >= maximum_document_nodes) {
+                return reader.fail(GraphLoadError::limit, start);
+            }
             parsed.nodes.emplace_back();
             parsed.key_offsets.push_back(0U);
             error = read_node(reader, parsed.nodes.back(), parsed.key_offsets.back());
-            if (error != GraphLoadError::ok) return error;
+            if (error != GraphLoadError::ok) {
+                return error;
+            }
             continue;
         }
         if (statement == "link") {
-            if (parsed.links.size() >= maximum_document_links) return reader.fail(GraphLoadError::limit, start);
+            if (parsed.links.size() >= maximum_document_links) {
+                return reader.fail(GraphLoadError::limit, start);
+            }
             parsed.links.emplace_back();
             error = read_link(reader, parsed.links.back());
-            if (error != GraphLoadError::ok) return error;
+            if (error != GraphLoadError::ok) {
+                return error;
+            }
             continue;
         }
-        if (statement == "end") return read_end_statement(reader);
+        if (statement == "end") {
+            return read_end_statement(reader);
+        }
         return reader.fail(GraphLoadError::unknown_statement, start);
     }
 }
@@ -771,8 +957,12 @@ std::uint32_t parsed_node(const ParsedDocument& parsed, std::string_view key) no
     const std::vector<std::uint32_t>::const_iterator found =
         std::lower_bound(parsed.order.begin(), parsed.order.end(), key, before);
     const std::uint32_t none = static_cast<std::uint32_t>(parsed.nodes.size());
-    if (found == parsed.order.end()) return none;
-    if (std::string_view(parsed.nodes[*found].key) != key) return none;
+    if (found == parsed.order.end()) {
+        return none;
+    }
+    if (std::string_view(parsed.nodes[*found].key) != key) {
+        return none;
+    }
     return *found;
 }
 
@@ -784,9 +974,13 @@ std::size_t earliest_repeat(const std::vector<std::uint32_t>& order, Text text, 
                             std::size_t none) noexcept {
     std::size_t repeat = none;
     for (std::size_t index = 1U; index < order.size(); ++index) {
-        if (text(order[index - 1U]) != text(order[index])) continue;
+        if (text(order[index - 1U]) != text(order[index])) {
+            continue;
+        }
         const std::size_t at = offset(order[index]);
-        if (repeat == none || at < repeat) repeat = at;
+        if (repeat == none || at < repeat) {
+            repeat = at;
+        }
     }
     return repeat;
 }
@@ -818,11 +1012,15 @@ GraphLoadError resolve_document(DocumentReader& reader, ParsedDocument& parsed) 
     const std::size_t count = parsed.nodes.size();
     const std::size_t none = static_cast<std::size_t>(-1);
     parsed.order.resize(count);
-    for (std::size_t index = 0U; index < count; ++index) parsed.order[index] = static_cast<std::uint32_t>(index);
+    for (std::size_t index = 0U; index < count; ++index) {
+        parsed.order[index] = static_cast<std::uint32_t>(index);
+    }
     const ParsedKeyBefore key_before{&parsed.nodes};
     std::stable_sort(parsed.order.begin(), parsed.order.end(), key_before);
     const std::size_t node_repeat = earliest_repeat(parsed.order, NodeKeyText{&parsed}, NodeKeyOffset{&parsed}, none);
-    if (node_repeat != none) return reader.fail(GraphLoadError::duplicate_key, node_repeat);
+    if (node_repeat != none) {
+        return reader.fail(GraphLoadError::duplicate_key, node_repeat);
+    }
 
     const std::size_t link_count = parsed.links.size();
     parsed.link_order.resize(link_count);
@@ -833,7 +1031,9 @@ GraphLoadError resolve_document(DocumentReader& reader, ParsedDocument& parsed) 
     std::stable_sort(parsed.link_order.begin(), parsed.link_order.end(), id_before);
     const std::size_t link_repeat =
         earliest_repeat(parsed.link_order, LinkIdText{&parsed}, LinkIdOffset{&parsed}, none);
-    if (link_repeat != none) return reader.fail(GraphLoadError::duplicate_key, link_repeat);
+    if (link_repeat != none) {
+        return reader.fail(GraphLoadError::duplicate_key, link_repeat);
+    }
 
     // One occupancy flag per port, flat: port_base[node] is the node's first.
     std::vector<std::size_t> port_base(count + 1U, 0U);
@@ -844,14 +1044,24 @@ GraphLoadError resolve_document(DocumentReader& reader, ParsedDocument& parsed) 
     const std::uint32_t missing = static_cast<std::uint32_t>(count);
     for (ParsedLink& link : parsed.links) {
         link.from_node = parsed_node(parsed, link.from_key);
-        if (link.from_node == missing) return reader.fail(GraphLoadError::unknown_node, link.from_key_offset);
+        if (link.from_node == missing) {
+            return reader.fail(GraphLoadError::unknown_node, link.from_key_offset);
+        }
         link.to_node = parsed_node(parsed, link.to_key);
-        if (link.to_node == missing) return reader.fail(GraphLoadError::unknown_node, link.to_key_offset);
+        if (link.to_node == missing) {
+            return reader.fail(GraphLoadError::unknown_node, link.to_key_offset);
+        }
         const NodeRecord& source = parsed.nodes[link.from_node];
         const NodeRecord& target = parsed.nodes[link.to_node];
-        if (link.from_port >= source.ports.size()) return reader.fail(GraphLoadError::bad_port, link.from_port_offset);
-        if (link.to_port >= target.ports.size()) return reader.fail(GraphLoadError::bad_port, link.to_port_offset);
-        if (link.from_node == link.to_node) return reader.fail(GraphLoadError::same_node, link.to_key_offset);
+        if (link.from_port >= source.ports.size()) {
+            return reader.fail(GraphLoadError::bad_port, link.from_port_offset);
+        }
+        if (link.to_port >= target.ports.size()) {
+            return reader.fail(GraphLoadError::bad_port, link.to_port_offset);
+        }
+        if (link.from_node == link.to_node) {
+            return reader.fail(GraphLoadError::same_node, link.to_key_offset);
+        }
         if (source.ports[link.from_port].direction != PortDirection::output) {
             return reader.fail(GraphLoadError::wrong_direction, link.from_key_offset);
         }
@@ -859,7 +1069,9 @@ GraphLoadError resolve_document(DocumentReader& reader, ParsedDocument& parsed) 
             return reader.fail(GraphLoadError::wrong_direction, link.to_key_offset);
         }
         std::uint8_t& taken = occupied[port_base[link.to_node] + link.to_port];
-        if (taken != 0U) return reader.fail(GraphLoadError::occupied, link.to_key_offset);
+        if (taken != 0U) {
+            return reader.fail(GraphLoadError::occupied, link.to_key_offset);
+        }
         taken = 1U;
     }
     return GraphLoadError::ok;
@@ -871,7 +1083,9 @@ void locate(std::string_view text, GraphLoadResult& result) noexcept {
     std::size_t line = 1U;
     std::size_t line_start = 0U;
     for (std::size_t index = 0U; index < end; ++index) {
-        if (text[index] != '\n') continue;
+        if (text[index] != '\n') {
+            continue;
+        }
         ++line;
         line_start = index + 1U;
     }
@@ -881,7 +1095,9 @@ void locate(std::string_view text, GraphLoadResult& result) noexcept {
 
 std::uint32_t newer_generation(std::uint32_t generation) noexcept {
     std::uint32_t next = generation + 1U;
-    if (next == 0U) next = 1U;
+    if (next == 0U) {
+        next = 1U;
+    }
     return next;
 }
 
@@ -892,11 +1108,15 @@ std::uint64_t next_automatic_number(const std::vector<ParsedLink>& links) noexce
     std::uint64_t next = 1U;
     for (const ParsedLink& link : links) {
         const std::string_view id(link.id);
-        if (id.size() < 3U || text_slice(id, 0U, 2U) != "l.") continue;
+        if (id.size() < 3U || text_slice(id, 0U, 2U) != "l.") {
+            continue;
+        }
         std::uint64_t value = 0U;
         const char* const last = id.data() + id.size();
         const std::from_chars_result parsed = std::from_chars(id.data() + 2U, last, value, 10);
-        if (parsed.ec != std::errc{} || parsed.ptr != last || value == 0xFFFFFFFFFFFFFFFFULL) continue;
+        if (parsed.ec != std::errc{} || parsed.ptr != last || value == 0xFFFFFFFFFFFFFFFFULL) {
+            continue;
+        }
         next = std::max(next, value + 1U);
     }
     return next;
@@ -957,7 +1177,9 @@ GraphLoadResult NodeGraph::load(std::string_view document) {
     DocumentReader reader(document);
     ParsedDocument parsed{};
     GraphLoadError error = read_document(document, reader, parsed);
-    if (error == GraphLoadError::ok) error = resolve_document(reader, parsed);
+    if (error == GraphLoadError::ok) {
+        error = resolve_document(reader, parsed);
+    }
     if (error != GraphLoadError::ok) {
         result.error = error;
         result.offset = reader.failure();
