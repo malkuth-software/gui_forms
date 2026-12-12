@@ -152,6 +152,7 @@ private:
     // `with_veil`, the check, presenting. A capture at another scale
     // records as it paints and does not present.
     void settle_capture_for_presenting(std::span<const Control::Ptr> roots, bool with_veil);
+    [[nodiscard]] bool begin_paint();
     // paint_rectangles timed against the paint budget
     // (HousekeepingExpectation::paint_within_budget).
     stxlib::Optional<PaintReceipt> paint_timed(Painter& painter, std::span<const Rect> rectangles,

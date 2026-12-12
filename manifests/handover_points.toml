@@ -116,7 +116,7 @@ functions = ["Window::set_content_wash"]
 
 [[point]]
 file = "src/core/window/frame/frame_sequence.cpp"
-functions = ["detail::FrameSequence::capture_control", "detail::FrameSequence::capture_window", "detail::FrameSequence::paint_rectangles", "detail::FrameSequence::snapshot_control", "detail::FrameSequence::take_damage"]
+functions = ["detail::FrameSequence::begin_paint", "detail::FrameSequence::capture_control", "detail::FrameSequence::capture_window", "detail::FrameSequence::snapshot_control", "detail::FrameSequence::take_damage"]
 
 [[point]]
 file = "src/core/window/frame/window_frame.cpp"

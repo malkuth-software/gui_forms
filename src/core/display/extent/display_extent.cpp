@@ -83,16 +83,20 @@ Rect marks_reach(const DisplayCommand& command, bool& known) {
         const Rect bounds = point_bounds(marks.points);
         return is_nothing(bounds) ? nothing : grown(bounds, stroke_reach);
     }
-    case DisplayOperation::stroke_path: {
-        const Rect bounds = point_bounds(marks.path().points);
-        return is_nothing(bounds) ? nothing : grown(bounds, stroke_reach);
+    case DisplayOperation::stroke_path:
+    case DisplayOperation::fill_path: {
+        // An arc stores its centre, radii and angles in three point slots.
+        // Only the path decoder knows which slots are positions. Keep
+        // zero-width line bounds until the stroke has expanded them.
+        const PaintPathView path = marks.path();
+        if (path.points.empty()) {
+            return nothing;
+        }
+        const double reach = command.operation == DisplayOperation::stroke_path ? stroke_reach : 1.0;
+        return grown(paint_path_bounds(path), reach);
     }
     case DisplayOperation::fill_polygon: {
         const Rect bounds = point_bounds(marks.points);
-        return is_nothing(bounds) ? nothing : grown(bounds, 1.0);
-    }
-    case DisplayOperation::fill_path: {
-        const Rect bounds = point_bounds(marks.path().points);
         return is_nothing(bounds) ? nothing : grown(bounds, 1.0);
     }
     case DisplayOperation::fill_band: {
