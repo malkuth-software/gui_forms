@@ -71,6 +71,8 @@ forbidden = [
 "src/surface/windows/drawing/drawing_platform_windows.cpp" = "abi"
 "include/gui_forms/threading/" = "threading"
 "include/gui_forms/threading.hpp" = "threading"
+# The worker pool and higher layers share this standard-only lifetime holder.
+"include/gui_forms/detail/process_static.hpp" = "threading"
 "include/gui_forms/audio/" = "audio"
 "include/gui_forms/drawing/" = "drawing"
 "include/gui_forms/plots/" = "plots"
@@ -78,6 +80,9 @@ forbidden = [
 "include/gui_forms/components/" = "controls"
 "include/gui_forms/composites/" = "controls"
 "include/gui_forms/forms/" = "controls"
+# Page-file requests and completion storage live in core/resources/page_files.
+# Only the browser fetch itself lives in the surface.
+"include/gui_forms/platform/page_files.hpp" = "core"
 "include/gui_forms/platform/" = "host"
 "include/gui_forms/c/" = "abi"
 # A header whose implementation lives under another folder name maps to

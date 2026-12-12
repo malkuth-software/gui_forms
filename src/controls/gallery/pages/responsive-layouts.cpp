@@ -135,12 +135,15 @@ private:
     }
 
     void describe_width(const double width) {
+        const std::int32_t width_pixels = gui_forms::detail::saturating_cast<std::int32_t>(width);
+        const std::int32_t stage_minimum_pixels = gui_forms::detail::saturating_cast<std::int32_t>(stage_minimum);
+        const std::int32_t stage_maximum_pixels = gui_forms::detail::saturating_cast<std::int32_t>(stage_maximum);
         (*document_.gallery_responsive_width_value).text =
-            "Stage " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(width)) +
+            "Stage " + std::to_string(width_pixels) +
                                   " px · minimum " +
-                                  std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_minimum)) +
+                                  std::to_string(stage_minimum_pixels) +
                                   " · maximum " +
-                                  std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_maximum));
+                                  std::to_string(stage_maximum_pixels);
     }
 
     void describe_tracks() {

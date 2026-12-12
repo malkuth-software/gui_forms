@@ -418,6 +418,7 @@ __ZGVZN9gui_forms13HostedMessage*
 __ZGVZN9gui_forms13ImageMetadata*
 __ZGVZN9gui_forms13ImageRegistry*
 __ZGVZN9gui_forms13IndicatorLamp*
+__ZGVZN9gui_forms13InstrumentArc*
 __ZGVZN9gui_forms13LcdLampTiming*
 __ZGVZN9gui_forms13ListViewGroup*
 __ZGVZN9gui_forms13LocaleCatalog*
@@ -1805,6 +1806,7 @@ __ZGVZN9gui_forms7PartKey*
 __ZGVZN9gui_forms7PortRef*
 __ZGVZN9gui_forms7RuleSet*
 __ZGVZN9gui_forms7Spinner*
+__ZGVZN9gui_forms7SvgItem*
 __ZGVZN9gui_forms7TabPage*
 __ZGVZN9gui_forms7TextBox*
 __ZGVZN9gui_forms7TextRun*
@@ -2310,6 +2312,7 @@ __ZGVZNK9gui_forms13HostedMessage*
 __ZGVZNK9gui_forms13ImageMetadata*
 __ZGVZNK9gui_forms13ImageRegistry*
 __ZGVZNK9gui_forms13IndicatorLamp*
+__ZGVZNK9gui_forms13InstrumentArc*
 __ZGVZNK9gui_forms13LcdLampTiming*
 __ZGVZNK9gui_forms13ListViewGroup*
 __ZGVZNK9gui_forms13LocaleCatalog*
@@ -3697,6 +3700,7 @@ __ZGVZNK9gui_forms7PartKey*
 __ZGVZNK9gui_forms7PortRef*
 __ZGVZNK9gui_forms7RuleSet*
 __ZGVZNK9gui_forms7Spinner*
+__ZGVZNK9gui_forms7SvgItem*
 __ZGVZNK9gui_forms7TabPage*
 __ZGVZNK9gui_forms7TextBox*
 __ZGVZNK9gui_forms7TextRun*
@@ -4442,6 +4446,7 @@ __ZN9gui_forms13HostedMessage*
 __ZN9gui_forms13ImageMetadata*
 __ZN9gui_forms13ImageRegistry*
 __ZN9gui_forms13IndicatorLamp*
+__ZN9gui_forms13InstrumentArc*
 __ZN9gui_forms13LcdLampTiming*
 __ZN9gui_forms13ListViewGroup*
 __ZN9gui_forms13LocaleCatalog*
@@ -7541,6 +7546,7 @@ __ZN9gui_forms7PartKey*
 __ZN9gui_forms7PortRef*
 __ZN9gui_forms7RuleSet*
 __ZN9gui_forms7Spinner*
+__ZN9gui_forms7SvgItem*
 __ZN9gui_forms7TabPage*
 __ZN9gui_forms7TextBox*
 __ZN9gui_forms7TextRun*
@@ -8200,6 +8206,7 @@ __ZNK[RO]9gui_forms13HostedMessage*
 __ZNK[RO]9gui_forms13ImageMetadata*
 __ZNK[RO]9gui_forms13ImageRegistry*
 __ZNK[RO]9gui_forms13IndicatorLamp*
+__ZNK[RO]9gui_forms13InstrumentArc*
 __ZNK[RO]9gui_forms13LcdLampTiming*
 __ZNK[RO]9gui_forms13ListViewGroup*
 __ZNK[RO]9gui_forms13LocaleCatalog*
@@ -9587,6 +9594,7 @@ __ZNK[RO]9gui_forms7PartKey*
 __ZNK[RO]9gui_forms7PortRef*
 __ZNK[RO]9gui_forms7RuleSet*
 __ZNK[RO]9gui_forms7Spinner*
+__ZNK[RO]9gui_forms7SvgItem*
 __ZNK[RO]9gui_forms7TabPage*
 __ZNK[RO]9gui_forms7TextBox*
 __ZNK[RO]9gui_forms7TextRun*
@@ -10092,6 +10100,7 @@ __ZN[KRO]9gui_forms13HostedMessage*
 __ZN[KRO]9gui_forms13ImageMetadata*
 __ZN[KRO]9gui_forms13ImageRegistry*
 __ZN[KRO]9gui_forms13IndicatorLamp*
+__ZN[KRO]9gui_forms13InstrumentArc*
 __ZN[KRO]9gui_forms13LcdLampTiming*
 __ZN[KRO]9gui_forms13ListViewGroup*
 __ZN[KRO]9gui_forms13LocaleCatalog*
@@ -11479,6 +11488,7 @@ __ZN[KRO]9gui_forms7PartKey*
 __ZN[KRO]9gui_forms7PortRef*
 __ZN[KRO]9gui_forms7RuleSet*
 __ZN[KRO]9gui_forms7Spinner*
+__ZN[KRO]9gui_forms7SvgItem*
 __ZN[KRO]9gui_forms7TabPage*
 __ZN[KRO]9gui_forms7TextBox*
 __ZN[KRO]9gui_forms7TextRun*
@@ -11984,6 +11994,7 @@ __ZT[VIST]N9gui_forms13HostedMessage*E
 __ZT[VIST]N9gui_forms13ImageMetadata*E
 __ZT[VIST]N9gui_forms13ImageRegistry*E
 __ZT[VIST]N9gui_forms13IndicatorLamp*E
+__ZT[VIST]N9gui_forms13InstrumentArc*E
 __ZT[VIST]N9gui_forms13LcdLampTiming*E
 __ZT[VIST]N9gui_forms13ListViewGroup*E
 __ZT[VIST]N9gui_forms13LocaleCatalog*E
@@ -13371,6 +13382,7 @@ __ZT[VIST]N9gui_forms7PartKey*E
 __ZT[VIST]N9gui_forms7PortRef*E
 __ZT[VIST]N9gui_forms7RuleSet*E
 __ZT[VIST]N9gui_forms7Spinner*E
+__ZT[VIST]N9gui_forms7SvgItem*E
 __ZT[VIST]N9gui_forms7TabPage*E
 __ZT[VIST]N9gui_forms7TextBox*E
 __ZT[VIST]N9gui_forms7TextRun*E
@@ -13876,6 +13888,7 @@ __ZT[hvc]*9gui_forms13HostedMessage*
 __ZT[hvc]*9gui_forms13ImageMetadata*
 __ZT[hvc]*9gui_forms13ImageRegistry*
 __ZT[hvc]*9gui_forms13IndicatorLamp*
+__ZT[hvc]*9gui_forms13InstrumentArc*
 __ZT[hvc]*9gui_forms13LcdLampTiming*
 __ZT[hvc]*9gui_forms13ListViewGroup*
 __ZT[hvc]*9gui_forms13LocaleCatalog*
@@ -15263,6 +15276,7 @@ __ZT[hvc]*9gui_forms7PartKey*
 __ZT[hvc]*9gui_forms7PortRef*
 __ZT[hvc]*9gui_forms7RuleSet*
 __ZT[hvc]*9gui_forms7Spinner*
+__ZT[hvc]*9gui_forms7SvgItem*
 __ZT[hvc]*9gui_forms7TabPage*
 __ZT[hvc]*9gui_forms7TextBox*
 __ZT[hvc]*9gui_forms7TextRun*
@@ -15768,6 +15782,7 @@ __ZZN9gui_forms13HostedMessage*
 __ZZN9gui_forms13ImageMetadata*
 __ZZN9gui_forms13ImageRegistry*
 __ZZN9gui_forms13IndicatorLamp*
+__ZZN9gui_forms13InstrumentArc*
 __ZZN9gui_forms13LcdLampTiming*
 __ZZN9gui_forms13ListViewGroup*
 __ZZN9gui_forms13LocaleCatalog*
@@ -17155,6 +17170,7 @@ __ZZN9gui_forms7PartKey*
 __ZZN9gui_forms7PortRef*
 __ZZN9gui_forms7RuleSet*
 __ZZN9gui_forms7Spinner*
+__ZZN9gui_forms7SvgItem*
 __ZZN9gui_forms7TabPage*
 __ZZN9gui_forms7TextBox*
 __ZZN9gui_forms7TextRun*
@@ -17660,6 +17676,7 @@ __ZZNK9gui_forms13HostedMessage*
 __ZZNK9gui_forms13ImageMetadata*
 __ZZNK9gui_forms13ImageRegistry*
 __ZZNK9gui_forms13IndicatorLamp*
+__ZZNK9gui_forms13InstrumentArc*
 __ZZNK9gui_forms13LcdLampTiming*
 __ZZNK9gui_forms13ListViewGroup*
 __ZZNK9gui_forms13LocaleCatalog*
@@ -19047,6 +19064,7 @@ __ZZNK9gui_forms7PartKey*
 __ZZNK9gui_forms7PortRef*
 __ZZNK9gui_forms7RuleSet*
 __ZZNK9gui_forms7Spinner*
+__ZZNK9gui_forms7SvgItem*
 __ZZNK9gui_forms7TabPage*
 __ZZNK9gui_forms7TextBox*
 __ZZNK9gui_forms7TextRun*

@@ -1,5 +1,6 @@
 #include "gui_forms/platform/page_files.hpp"
 #include "content_arrival.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -17,9 +18,7 @@
 #if defined(__EMSCRIPTEN__)
 #include <cstdlib>
 #include <cstring>
-#include <emscripten/em_asm.h>
-#include <emscripten/emscripten.h>
-#include <emscripten/threading.h>
+#include "page_fetch.hpp"
 #endif
 
 namespace gui_forms {
@@ -113,8 +112,8 @@ struct PageFileTable final {
 
 PageFileTable& page_file_table() {
     // Never destroyed: an arrival or a lookup may come during exit.
-    static PageFileTable* const table = new PageFileTable();
-    return *table;
+    static gui_forms::detail::ProcessStatic<PageFileTable> table{};
+    return table.get();
 }
 
 // Needs the table's lock.
@@ -168,55 +167,6 @@ std::chrono::milliseconds back_off_after(std::uint32_t refusals) noexcept {
     return std::min(window, longest_back_off);
 }
 
-// Starts the page's fetch of entry `id`, whose path is at `path` while it is
-// pending, after `delay_ms`. The call is queued to the page's main thread,
-// which fetches without waiting: a failure is written to the console and
-// tried again on a timer (250 ms, doubling up to 60 s) until the file
-// arrives; the arrival, or a file over 64 MiB, is handed to
-// gf_page_file_arrived.
-void start_fetch(std::uint32_t id, const char* path, int delay_ms) {
-    // clang-format off
-    MAIN_THREAD_ASYNC_EM_ASM({
-        var id = $0;
-        var path = UTF8ToString($1);
-        var attempt = 0;
-        var deliver = function(bytes) {
-            var size = -1;
-            var at = 0;
-            if (bytes) {
-                at = _malloc(Math.max(bytes.length, 1));
-                if (at) {
-                    HEAPU8.set(bytes, at);
-                    size = bytes.length;
-                }
-            }
-            Module['_gf_page_file_arrived'](id, at, size);
-        };
-        var run = function() {
-            attempt += 1;
-            fetch(path).then(function(response) {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.arrayBuffer();
-            }).then(function(buffer) {
-                if (buffer.byteLength > 67108864) {
-                    console.error('GUI.Forms: the page file ' + path + ' is over 64 MiB and is not used.');
-                    deliver(null);
-                    return;
-                }
-                deliver(new Uint8Array(buffer));
-            }).catch(function(error) {
-                var wait = Math.min(250 * Math.pow(2, Math.min(attempt - 1, 16)), 60000);
-                console.warn('GUI.Forms: fetching the page file ' + path + ' failed (' +
-                             ((error && error.message) || error) + ', attempt ' + attempt + '); retrying in ' +
-                             wait + ' ms.');
-                setTimeout(run, wait);
-            });
-        };
-        if ($2 > 0) setTimeout(run, $2); else run();
-    }, static_cast<int>(id), path, delay_ms);
-    // clang-format on
-}
-
 struct ArrivalWait final {
     PageFileTable* table;
     std::uint32_t id;
@@ -237,9 +187,9 @@ bool arrival_wait_over(const void* context) noexcept {
 // freed here), or, for a size below 0, a file the page will not hand over.
 // On the page's main thread, which takes the table's lock only to store the
 // bytes, then asks the program's thread to lay its windows out.
-extern "C" EMSCRIPTEN_KEEPALIVE void gf_page_file_arrived(int id, int data, int size) {
+void gui_forms::detail::page_file_arrived(int id, void* data, int size) {
     // The bytes are kept where the page put them: nothing here allocates.
-    gui_forms::HeldBytes held(reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<unsigned int>(data))),
+    gui_forms::HeldBytes held(data,
                               size >= 0 ? static_cast<std::size_t>(size) : 0U);
     gui_forms::PageFileTable& table = gui_forms::page_file_table();
     bool stored = false;
@@ -302,7 +252,7 @@ PageFileAnswer request_page_file(std::string_view path) {
     }
     // The path stays where it is while the entry is pending.
     if (started != 0U) {
-        start_fetch(started, started_path, 0);
+        detail::start_page_fetch(started, started_path, 0);
     }
 #else
     static_cast<void>(maximum_page_file_bytes);
@@ -313,7 +263,7 @@ PageFileAnswer request_page_file(std::string_view path) {
 PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds limit) {
     PageFileAnswer answer = request_page_file(path);
 #if defined(__EMSCRIPTEN__)
-    if (answer.status != PageFileStatus::pending || emscripten_is_main_browser_thread()) {
+    if (answer.status != PageFileStatus::pending || detail::on_page_thread()) {
         return answer;
     }
     PageFileTable& table = page_file_table();
@@ -363,7 +313,7 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
                  shown.c_str(), reason.c_str(), static_cast<unsigned int>(refusals),
                  static_cast<long long>(window.count() / 1000));
     if (started != 0U) {
-        start_fetch(started, started_path, static_cast<int>(window.count()));
+        detail::start_page_fetch(started, started_path, static_cast<int>(window.count()));
     }
 #else
     static_cast<void>(why);

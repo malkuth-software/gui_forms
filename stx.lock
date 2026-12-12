@@ -89,4 +89,4 @@
 # fed1819 moves STXlib to its main with pool-claim-order.
 [stx]
 repository = "malkuth-software/stx"
-commit = "c8a30256abac79c1d964ebc2ef6c0e5f2e1621cc"
+commit = "baa1a070f2971030c43407e66b3dc0b80f619a1a"

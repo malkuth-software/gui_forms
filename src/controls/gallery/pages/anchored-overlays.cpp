@@ -198,10 +198,12 @@ private:
         }
         const AnchoredOverlayPlacementResult resolved = resolve_anchored_overlay(
             (*anchor).absolute_bounds(), (*window).client_size(), placement());
+        const std::int32_t resolved_bounds_x_pixels = gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.x);
+        const std::int32_t resolved_bounds_y_pixels = gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.y);
         std::string text = prefix + " · placed " + (resolved.placed_above ? "above" : "below") +
                            " at " +
-                           std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.x)) + "," +
-                           std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.y));
+                           std::to_string(resolved_bounds_x_pixels) + "," +
+                           std::to_string(resolved_bounds_y_pixels);
         if (resolved.width_clamped) {
             text += " · width clamped";
         }

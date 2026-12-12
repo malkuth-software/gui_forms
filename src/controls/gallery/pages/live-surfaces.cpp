@@ -343,12 +343,16 @@ void LiveSurfacesPage::refresh_status(const std::string_view event, const Rect d
         return;
     }
     const LiveSurfaceSnapshot snapshot = (*surface_).snapshot();
+    const std::int32_t damage_x_pixels = gui_forms::detail::saturating_cast<std::int32_t>(damage.x);
+    const std::int32_t damage_y_pixels = gui_forms::detail::saturating_cast<std::int32_t>(damage.y);
+    const std::int32_t damage_width_pixels = gui_forms::detail::saturating_cast<std::int32_t>(damage.width);
+    const std::int32_t damage_height_pixels = gui_forms::detail::saturating_cast<std::int32_t>(damage.height);
     const std::string damage_text = damage.empty()
         ? std::string("whole surface")
-        : std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.x)) + "," +
-              std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.y)) + " " +
-              std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.width)) + "×" +
-              std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.height));
+        : std::to_string(damage_x_pixels) + "," +
+              std::to_string(damage_y_pixels) + " " +
+              std::to_string(damage_width_pixels) + "×" +
+              std::to_string(damage_height_pixels);
     (*status_).text = std::string(event) + " · damage " + damage_text;
     (*telemetry_).text =
         std::to_string(snapshot.description.width) + "×" +

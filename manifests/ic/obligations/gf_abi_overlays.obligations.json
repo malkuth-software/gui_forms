@@ -15,7 +15,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.overlays.open_anchored.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_overlays.blocks.json",
+        "what": "the misuse block drives open_anchored in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.overlays.open_anchored.outside.disposed",
@@ -24,7 +32,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.overlays.open_anchored.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_overlays.blocks.json",
+        "what": "the misuse block drives open_anchored in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.overlays.tool_tips_shown.requires.tool_tips_shown_shown",

@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdio>
+#include <new>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -70,8 +72,12 @@ void report_left_out_theme_bake(std::string_view name) noexcept {
         text.append("). Declare the theme that names it, or name it in BAKES, in gui_forms_theme_bakes; a program "
                     "whose windows are made at run time declares DYNAMIC_WINDOWS and carries every bake.");
         report("theme_bakes.left_out", text);
-    } catch (...) {
-        // The text could not be made: the request is answered as not shipped.
+    } catch (const std::bad_alloc&) {
+        // No storage for a diagnostic. Leave the caller's decision intact.
+        return;
+    } catch (const std::length_error&) {
+        // The assembled diagnostic exceeds the string limit.
+        return;
     }
 }
 
@@ -83,8 +89,12 @@ void report_dynamic_window_in_fixed_program() noexcept {
         text.append("), so its build may have left out bakes the window's theme reaches. Declare DYNAMIC_WINDOWS "
                     "in gui_forms_theme_bakes instead.");
         report("theme_bakes.dynamic_window", text);
-    } catch (...) {
-        // The text could not be made: the window is made as asked.
+    } catch (const std::bad_alloc&) {
+        // No storage for a diagnostic. Leave the caller's decision intact.
+        return;
+    } catch (const std::length_error&) {
+        // The assembled diagnostic exceeds the string limit.
+        return;
     }
 }
 
