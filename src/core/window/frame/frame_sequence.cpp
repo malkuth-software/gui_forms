@@ -727,8 +727,13 @@ void detail::FrameSequence::draw_from_order(Painter* const direct, const std::sp
     }
 }
 
-stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
-                                          Rect requested_damage) {
+bool detail::FrameSequence::begin_paint() {
+    require_root_thread("paint");
+    // Preparation itself can run paint callbacks. Leave the frame unopened
+    // while hidden. Nested requests still go through the deferral path.
+    if (Access::occluded(surface_) && !Access::routines_running(surface_)) {
+        return false;
+    }
     // A paint no take_damage began begins its own frame before it prepares:
     // opened later (in the pass), the frame would move what this
     // preparation's routines owed to the next frame back to this one, and
@@ -740,6 +745,14 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
     // window's paint frame, as take_damage prepares: the routines it runs
     // are this paint's, and a failure names the frame.
     prepare_frame_in_shadow_frame();
+    return true;
+}
+
+stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
+                                          Rect requested_damage) {
+    if (!begin_paint()) {
+        return stxlib::Optional<PaintReceipt>::none();
+    }
     // One rectangle: the request, or else the bounds of all damage.
     if (!requested_damage.empty()) {
         const stx::Array<Rect, 1> request{requested_damage};
@@ -757,8 +770,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
 
 stxlib::Optional<PaintReceipt> detail::FrameSequence::paint(Painter& painter,
                                           std::span<const Rect> requested_damage) {
-    Access::open_frame(surface_);
-    prepare_frame_in_shadow_frame();
+    if (!begin_paint()) {
+        return stxlib::Optional<PaintReceipt>::none();
+    }
     if (!requested_damage.empty()) {
         return paint_timed(painter, requested_damage, true);
     }
@@ -816,7 +830,6 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_timed(Painter& paint
 
 stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
     Painter& painter, std::span<const Rect> rectangles, bool explicit_request) {
-    require_root_thread("paint");
     if (Access::routines_running(surface_)) {
         // Refresh/Update/native paint recursion requests a later pass. It must
         // never re-enter application painting while the exclusive lease is held.
