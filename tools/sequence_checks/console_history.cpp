@@ -13,6 +13,7 @@ int main() {
         assert(false);
     } catch (const std::bad_alloc&) {
         stxlib::detail::disarm_vocabulary_refusals();
+        if (log.serial() != 0 || !log.transcript_text().empty()) { return 1; }
     }
     assert(log.serial() == 0 && log.transcript_text().empty());
     log.set_session("first");

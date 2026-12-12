@@ -179,6 +179,14 @@ gui_forms::GaugeBase
 
       Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
+   .. cpp:function:: TickGrid tick_grid() const
+
+      *Protected.*
+
+   .. cpp:function:: Caption prepare_caption(double size) const
+
+      *Protected.*
+
    .. cpp:function:: FontSpec value_font(double size) const noexcept
 
       *Protected.*

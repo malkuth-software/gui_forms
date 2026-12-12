@@ -343,6 +343,18 @@ gui_forms::FlexPanel
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
+   .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      *Protected.*
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
+   .. cpp:function:: bool paints_scrolled_content() const noexcept override
+
+      *Protected.*
+
+      Overrides ``ScrollableControl::paints_scrolled_content``: True for a control that paints content of its own at the scroll position (a text box's lines), which a copy of its children's pixels would not move: its scrolls repaint the viewport. False by default: the scroll position moves only the children this class arranges.
+
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
       *Protected.*

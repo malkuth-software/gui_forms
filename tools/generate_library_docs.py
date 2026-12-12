@@ -228,6 +228,7 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     # editor's palette) are a catalogue, not a control.
     "include/gui_forms/controls/stock_specimens.hpp": "Diagnostics",
     "include/gui_forms/controls/notice_values.hpp": "Information display",
+    "include/gui_forms/controls/instrument_arc.hpp": "Information display",
     "include/gui_forms/controls/plot_values.hpp": "Information display",
     "include/gui_forms/controls/lcd_values.hpp": "Information display",
     "include/gui_forms/controls/anchored_overlay_placement.hpp": "Dialogs and overlays",

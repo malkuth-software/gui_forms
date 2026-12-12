@@ -1,4 +1,5 @@
 #include "content_arrival.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 
@@ -24,8 +25,8 @@ struct Registry final {
 
 Registry& registry() {
     // Never destroyed: an arrival or a lookup may come during exit.
-    static Registry* const kept = new Registry();
-    return *kept;
+    static gui_forms::detail::ProcessStatic<Registry> kept{};
+    return kept.get();
 }
 
 std::atomic<std::uint64_t>& arrival_generation() noexcept {

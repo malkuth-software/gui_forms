@@ -15,7 +15,17 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.component.dispose.alive",
+          "gui_forms.component.dispose.disposing",
+          "gui_forms.component.dispose.disposed"
+        ],
+        "file": "manifests/ic/blocks/component.blocks.json",
+        "what": "the legal blocks drive dispose and observe the state after it through component_state"
+      }
     },
     {
       "id": "gui_forms.component.own_revocable.outside.disposing",
@@ -24,7 +34,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.component.own_revocable.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/component.blocks.json",
+        "what": "the misuse block drives own_revocable in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.component.own_revocable.outside.disposed",
@@ -33,7 +51,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.component.own_revocable.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/component.blocks.json",
+        "what": "the misuse block drives own_revocable in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.component.own_subscription.outside.disposing",
@@ -42,7 +68,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.component.own_subscription.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/component.blocks.json",
+        "what": "the misuse block drives own_subscription in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.component.own_subscription.outside.disposed",
@@ -51,7 +85,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.component.own_subscription.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/component.blocks.json",
+        "what": "the misuse block drives own_subscription in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.component.dispose_once",

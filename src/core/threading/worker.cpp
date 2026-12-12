@@ -13,6 +13,7 @@
 // under, as gui_forms_atomic_pool_thread_ending did here before.
 
 #include "gui_forms/threading.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 
 #include <stxlib/error.hpp>
@@ -215,8 +216,10 @@ static_assert(std::is_trivially_destructible_v<SharedPool>);
 // ThreadSanitizer, which then reported the first calls of two threads as a
 // race.
 SharedPool& shared_pool() noexcept {
-    static constinit SharedPool shared{};
-    return shared;
+    using HeldPool = detail::ProcessStatic<SharedPool>;
+    static_assert(std::is_trivially_destructible_v<HeldPool>);
+    static constinit HeldPool shared{};
+    return shared.get();
 }
 
 // Whether this thread is running a task of a shared batch (a worker, or a

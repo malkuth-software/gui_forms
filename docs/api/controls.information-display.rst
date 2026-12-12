@@ -27,6 +27,8 @@ Labels, images, progress and review cards.
      - A brief notice shown for a while above the bottom of a window, such as "Message archived." with an Undo button after a deletion.
    * - :cpp:class:`PictureBox <gui_forms::PictureBox>`
      - A box that displays one image from its window's image registry.
+   * - :cpp:class:`SvgItem <gui_forms::SvgItem>`
+     - Displays a retained SVG drawing or a selected element in the drawing's original coordinates.
    * - :cpp:class:`ProgressBar <gui_forms::ProgressBar>`
      - A bar that shows how far an operation has progressed.
    * - :cpp:class:`ProgressRing <gui_forms::ProgressRing>`
@@ -81,6 +83,7 @@ Labels, images, progress and review cards.
    generated/gui_forms.EmptyState
    generated/gui_forms.Toast
    generated/gui_forms.PictureBox
+   generated/gui_forms.SvgItem
    generated/gui_forms.ProgressBar
    generated/gui_forms.ProgressRing
    generated/gui_forms.Spinner
@@ -280,6 +283,10 @@ Related types
      - How much the message matters: information, warning, success or error.
    * - :cpp:class:`InfoBannerTitleCapability <gui_forms::InfoBannerTitleCapability>`
      - The banner's title, drawn in a heavier weight before the message; it names the banner to assistive technology.
+   * - :cpp:class:`InstrumentArc <gui_forms::InstrumentArc>`
+     - The origin of a fill is independent of the domain minimum.
+   * - :cpp:class:`InstrumentArc::Band <gui_forms::InstrumentArc::Band>`
+     - The start bearing and signed sweep of a filled interval in degrees.
    * - :cpp:class:`Label::Parts <gui_forms::Label::Parts>`
      - The parts it publishes, as dot members (see Control::Parts); its states are Control's.
    * - :cpp:class:`LabelAlignmentCapability <gui_forms::LabelAlignmentCapability>`
@@ -2567,6 +2574,41 @@ Related types
    .. cpp:member:: PropertyCell<std::string, InfoBannerTitleCapability<Declaring>> title
 
       The banner's title, drawn in a heavier weight before the message; it names the banner to assistive technology. Must be valid UTF-8 (std::invalid_argument).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: InstrumentArc final
+
+   ``#include <gui_forms/controls/instrument_arc.hpp>`` (:src:`source <include/gui_forms/controls/instrument_arc.hpp>`)
+
+   The origin of a fill is independent of the domain minimum. Device coordinates here are clockwise degrees from twelve. Convert to radians only at a trigonometric or PartArc boundary. Direction is physical.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static std::optional<InstrumentArc> make(plots::Scale scale, double start, double sweep, double reference) noexcept
+
+   .. cpp:function:: static double bearing(double degrees) noexcept
+
+   .. cpp:function:: static double shortest_turn(double from, double to) noexcept
+
+   .. cpp:function:: double angle(double value) const noexcept
+
+   .. cpp:function:: Band fill(double value) const noexcept
+
+   .. cpp:function:: std::optional<double> pick(Point delta, double inner, double outer) const noexcept
+
+      Input is relative to the pivot. The caller decides how wide the interactive ring is. Preserve the last reading outside the sweep. A full circle owns its seam at the domain minimum.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: InstrumentArc::Band final
+
+   ``#include <gui_forms/controls/instrument_arc.hpp>`` (:src:`source <include/gui_forms/controls/instrument_arc.hpp>`)
+
+   The start bearing and signed sweep of a filled interval in degrees.
+
+   .. cpp:member:: double start; double sweep
 
 .. cpp:namespace:: gui_forms
 

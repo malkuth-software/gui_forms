@@ -19,6 +19,7 @@ class PublicationSlot final {
     static_assert(std::is_trivially_copyable_v<Value>);
     static_assert(std::is_nothrow_copy_constructible_v<Value>);
 public:
+    // The selected value and the ticket that completes its publication.
     struct Grant final {
         Value value;
         std::uint64_t ticket;

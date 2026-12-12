@@ -15,7 +15,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.get.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives get in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.get.outside.disposed",
@@ -24,7 +32,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.get.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives get in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.set.outside.disposing",
@@ -33,7 +49,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.set.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives set in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.set.outside.disposed",
@@ -42,7 +66,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.set.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives set in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.reset.outside.disposing",
@@ -51,7 +83,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.reset.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives reset in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.reset.outside.disposed",
@@ -60,7 +100,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.reset.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives reset in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.element_at.outside.disposing",
@@ -69,7 +117,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.element_at.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives element_at in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.element_at.outside.disposed",
@@ -78,7 +134,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.element_at.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives element_at in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.read_elements.requires.read_elements_text_buffer",
@@ -115,7 +179,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.read_elements.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives read_elements in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.read_elements.outside.disposed",
@@ -124,7 +196,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.read_elements.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives read_elements in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.get_at.outside.disposing",
@@ -133,7 +213,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.get_at.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives get_at in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.get_at.outside.disposed",
@@ -142,7 +230,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.get_at.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives get_at in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.set_at.outside.disposing",
@@ -151,7 +247,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.set_at.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives set_at in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.set_at.outside.disposed",
@@ -160,7 +264,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.properties.set_at.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_properties.blocks.json",
+        "what": "the misuse block drives set_at in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.properties.identity",

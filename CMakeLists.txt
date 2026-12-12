@@ -1008,6 +1008,9 @@ add_library(gui_forms_core STATIC
     src/core/commands/command_route/command_route.cpp
 )
 # Treat unchecked access to the root's poll scratch as a compile error.
+if(EMSCRIPTEN)
+    target_sources(gui_forms_core PRIVATE src/surface/web/page/page_fetch.cpp)
+endif()
 target_compile_options(gui_forms_core PRIVATE
     "$<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-Werror=thread-safety>")
 target_link_libraries(gui_forms_core PUBLIC Threads::Threads GUIForms::Threading GUIForms::Memory stx_zlib::stx_zlib

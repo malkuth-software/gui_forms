@@ -17,6 +17,7 @@
 #include "../out_of_flow.hpp"
 #include "flex_rules.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
@@ -895,7 +896,7 @@ void FlexPanel::on_paint(Painter& painter, Rect local_damage) {
         return;
     }
     const ControlVisualContext context = visual_context();
-    const ResolvedControlRecipe resolved = effective_theme().resolve(*this, ControlVisualRole::panel, context);
+    const ResolvedControlRecipe resolved = product::part_recipe(*this, ControlVisualRole::panel, context);
     Color ink = resolved.recipe().text;
     if (!context.high_contrast && !resolved.important_text()) {
         ink = ambient_fore_color().value_or(ink);
@@ -906,8 +907,13 @@ void FlexPanel::on_paint(Painter& painter, Rect local_damage) {
     const Rect viewport = scroll_snapshot().viewport_rectangle;
     painter.save();
     painter.clip_rect(viewport);
+    PartPaint fill{};
+    fill.family = ControlVisualRole::panel;
+    fill.role = PartRole::fill;
+    fill.content_color.set(ink);
     for (const Rect& rule : gap_rules_) {
-        painter.fill_rect({offset.x + rule.x, offset.y + rule.y, rule.width, rule.height}, ink);
+        fill.bounds = {offset.x + rule.x, offset.y + rule.y, rule.width, rule.height};
+        paint_part(painter, *this, fill);
     }
     painter.restore();
 }

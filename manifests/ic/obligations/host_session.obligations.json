@@ -119,7 +119,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.hostsession.dispatch.outside.shutdown"
+        ],
+        "file": "manifests/ic/blocks/host_session.blocks.json",
+        "what": "the misuse block drives dispatch in shutdown and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.hostsession.shutdown.moves",
@@ -128,7 +136,19 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.hostsession.shutdown.constructed",
+          "gui_forms.hostsession.shutdown.attached",
+          "gui_forms.hostsession.shutdown.close_authorized",
+          "gui_forms.hostsession.shutdown.closed",
+          "gui_forms.hostsession.shutdown.shutdown"
+        ],
+        "file": "manifests/ic/blocks/host_session.blocks.json",
+        "what": "the legal blocks drive shutdown and observe the state after it through snapshot"
+      }
     },
     {
       "id": "gui_forms.hostsession.dispatch_transitions",

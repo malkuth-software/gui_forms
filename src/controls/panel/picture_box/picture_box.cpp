@@ -158,9 +158,11 @@ SemanticDescriptor PictureBox::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     const Size source = image_size();
     if (source.width > 0.0 && source.height > 0.0) {
-        descriptor.value = std::to_string(gui_forms::detail::saturating_cast<std::uint32_t>(source.width)) +
+        const std::uint32_t source_width_pixels = gui_forms::detail::saturating_cast<std::uint32_t>(source.width);
+        const std::uint32_t source_height_pixels = gui_forms::detail::saturating_cast<std::uint32_t>(source.height);
+        descriptor.value = std::to_string(source_width_pixels) +
                            " x " +
-                           std::to_string(gui_forms::detail::saturating_cast<std::uint32_t>(source.height));
+                           std::to_string(source_height_pixels);
     }
     descriptor.exposed = has_valid_image() || !descriptor.name.empty() ||
                          !descriptor.description.empty();

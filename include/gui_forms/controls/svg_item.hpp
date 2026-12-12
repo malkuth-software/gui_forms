@@ -18,6 +18,7 @@ public:
     explicit SvgItem(StableId id, std::shared_ptr<const VectorDrawing> drawing = {})
         : Control(std::move(id)), drawing_(std::move(drawing)) {}
 
+    // Replace the drawing, or pass null to clear the item. A change in natural size requests layout.
     void set_drawing(std::shared_ptr<const VectorDrawing> drawing) {
         require_mutable();
         if (drawing_ == drawing) { return; }
@@ -28,10 +29,24 @@ public:
         invalidate(sizing | Dirty::paint | Dirty::semantics);
     }
 
+    // Supply the slot colours for this item without changing the shared drawing.
     void set_colours(VectorColours colours) {
         require_mutable();
         colours_ = std::move(colours);
         invalidate(Dirty::paint);
+    }
+
+    // Region and focus geometry are inherited from Control. The catalog
+    // needs a distinct type id even when no drawing is attached.
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override {
+        static const ControlAnatomy item{
+            .control_id = "svg_item",
+            .parts = base_control_anatomy().parts,
+            .states = base_control_anatomy().states,
+            .custom_states = {},
+            .item_systems = {},
+        };
+        return item;
     }
 
     [[nodiscard]] Size intrinsic_size() const noexcept {

@@ -43,7 +43,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.events.subscribe.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_events.blocks.json",
+        "what": "the misuse block drives subscribe in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.events.subscribe.outside.disposed",
@@ -52,7 +60,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.events.subscribe.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_events.blocks.json",
+        "what": "the misuse block drives subscribe in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.events.subscribe_property.requires.subscription_output",
@@ -89,7 +105,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.events.subscribe_property.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_events.blocks.json",
+        "what": "the misuse block drives subscribe_property in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.events.subscribe_property.outside.disposed",
@@ -98,7 +122,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.events.subscribe_property.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_events.blocks.json",
+        "what": "the misuse block drives subscribe_property in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.events.identity",

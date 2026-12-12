@@ -80,4 +80,30 @@ private:
     T* const object_;
 };
 
+// An object with no exit work may live directly in its holder. In
+// particular a constinit atomic state machine must not gain a first-call
+// guard around its initialization. The object still owns its synchronization.
+template <typename T>
+    requires (std::is_trivially_destructible_v<T> && !std::is_const_v<T>)
+class ProcessStatic<T> final {
+public:
+    constexpr ProcessStatic() noexcept(std::is_nothrow_default_constructible_v<T>) = default;
+
+    template <typename Make, typename... Arguments>
+    explicit ProcessStatic(Make&& make, Arguments&&... arguments) noexcept(
+        noexcept(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)))
+        : object_(std::forward<Make>(make)(std::forward<Arguments>(arguments)...)) {
+        static_assert(std::is_same_v<std::remove_cv_t<std::invoke_result_t<Make, Arguments...>>, T>);
+    }
+
+    ProcessStatic(const ProcessStatic&) = delete;
+    ProcessStatic& operator=(const ProcessStatic&) = delete;
+    ProcessStatic(ProcessStatic&&) = delete;
+    ProcessStatic& operator=(ProcessStatic&&) = delete;
+    [[nodiscard]] T& get() const noexcept { return object_; }
+
+private:
+    mutable T object_{};
+};
+
 } // namespace gui_forms::detail

@@ -88,7 +88,7 @@ functions = ["Window::prepare_write", "Window::set_title_note"]
 
 [[point]]
 file = "src/core/window/lifecycle/window_lifecycle.cpp"
-functions = ["Window::install_host_key_map", "Window::install_host_locale", "Window::resize", "Window::set_scale"]
+functions = ["Window::install_host_key_map", "Window::install_host_locale", "Window::note_host_locale", "Window::resize", "Window::set_scale"]
 
 [[point]]
 file = "src/core/window/model_sign/model_veil.cpp"

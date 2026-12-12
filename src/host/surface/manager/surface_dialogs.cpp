@@ -5,6 +5,7 @@
 // until the host answers. A folder dialog the host does not offer (the
 // browser has none) is the manager's own, drawn like the message box.
 #include "surface_manager_internal.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "../../../platform/library_files.hpp"
@@ -17,6 +18,7 @@
 #include <span>
 #include <string>
 #include <stxlib/ascii.hpp>
+#include <stxlib/gate.hpp>
 #include <stxlib/optional.hpp>
 #include <system_error>
 #include <variant>
@@ -290,6 +292,40 @@ void FolderActivate::operator()(std::size_t index) const {
 void FolderEnterPath::operator()(const std::string& text) const { (*state).show(std::filesystem::path(text)); }
 void FolderClosed::operator()() const { (*state).done = true; }
 
+struct OpenFolderWindow final {
+    Runtime& runtime;
+    SurfaceApplicationWindow& entry;
+    HostWindowId id;
+    Rect bounds;
+
+    std::shared_ptr<NativeWindow> operator()() {
+        return runtime.add(std::move(entry), id, bounds, false);
+    }
+};
+
+// The closed callback borrows FolderState. Close the modal window before
+// that state leaves scope, including when focus or a nested turn throws.
+struct FolderModal final {
+    Runtime& runtime;
+    HostWindowId id;
+    NativeWindow& native;
+
+    void close() const {
+        runtime.desk.end_modal(id);
+        native.close(HostCloseReason::application, true);
+    }
+    ~FolderModal() {
+        if (!finished) {
+            const stxlib::OperationStatus result = stxlib::call_as_result("folder.cleanup", *this);
+            if (result.failed()) {
+                gui_forms::fail_fast("folder.cleanup", "modal window could not release its borrowed state");
+            }
+        }
+    }
+    void operator()() const { close(); }
+    bool finished{};
+};
+
 } // namespace
 
 HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& request,
@@ -469,32 +505,26 @@ HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& req
         return refused;
     }
     const std::optional<Rect> placed = runtime.desk.content(id);
-    std::shared_ptr<NativeWindow> native;
-    try {
-        native = runtime.add(std::move(entry), id, placed.has_value() ? *placed : layer.content, false);
-    } catch (...) {
+    OpenFolderWindow open{runtime, entry, id, placed.value_or(layer.content)};
+    const stxlib::OperationResult<std::shared_ptr<NativeWindow>> opened =
+        stxlib::call_as_result("folder.open", open);
+    if (opened.failed()) {
         runtime.desk.remove(id);
         HostDialogResult failed;
         failed.request_id = request.request_id;
         failed.status.error = HostServiceError::backend_failure;
         return failed;
     }
+    NativeWindow& native = **opened.value();
+    FolderModal modal{runtime, id, native};
     runtime.begin_modal_scope(id);
     runtime.activate(id, true);
-    static_cast<void>((*(*native).entry.model).request_focus(state.list));
-    // A turn that throws closes the dialog's window before this frame
-    // unwinds (its closed callback points at state; A-gf-host-02-F9).
-    try {
-        while (!state.done && !owner.closed && !runtime.quitting) {
-            runtime.step();
-        }
-    } catch (...) {
-        runtime.desk.end_modal(id);
-        (*native).close(HostCloseReason::application, true);
-        throw;
+    static_cast<void>((*native.entry.model).request_focus(state.list));
+    while (!state.done && !owner.closed && !runtime.quitting) {
+        runtime.step();
     }
-    runtime.desk.end_modal(id);
-    (*native).close(HostCloseReason::application, true);
+    modal.finished = true;
+    modal.close();
     if (!owner.closed) {
         runtime.activate(owner.window_id, true);
     }

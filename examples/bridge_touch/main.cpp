@@ -1,4 +1,6 @@
 #include "gui_forms/application.hpp"
+#include <stxlib/casts.hpp>
+#include <stxlib/files.hpp>
 #include "gui_forms/capture/offscreen_raster/offscreen_raster.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
@@ -449,13 +451,12 @@ bool capture(gf::OffscreenAttachment& attached, const std::string& file) {
     if (!image || !gf::encode_window_capture_png(*image, bytes)) {
         return false;
     }
-    std::FILE* const output = std::fopen(file.c_str(), "wb");
-    if (output == nullptr) {
+    const stxlib::OperationResult<stxlib::Path> path = stxlib::Path::parse_bytes(file.data(), file.size());
+    if (path.failed()) {
         return false;
     }
-    const std::size_t written = std::fwrite(bytes.data(), 1U, bytes.size(), output);
-    const int closed = std::fclose(output);
-    return written == bytes.size() && closed == 0;
+    const stxlib::View<stxlib::Byte> content(stxlib::byte_view<const stxlib::Byte>(bytes.data()), bytes.size());
+    return stxlib::write_file(*path.value(), content, stxlib::Durability::none).succeeded();
 }
 
 

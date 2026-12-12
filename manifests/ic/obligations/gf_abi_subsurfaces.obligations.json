@@ -15,7 +15,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.set_content.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives set_content in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.set_content.outside.disposed",
@@ -24,7 +32,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.set_content.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives set_content in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.state.requires.state_state",
@@ -61,7 +77,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.state.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives state in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.state.outside.disposed",
@@ -70,7 +94,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.state.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives state in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.content_epoch.requires.content_epoch_epoch",
@@ -107,7 +139,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.content_epoch.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives content_epoch in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.content_epoch.outside.disposed",
@@ -116,7 +156,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.content_epoch.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives content_epoch in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.failure.outside.disposing",
@@ -125,7 +173,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.failure.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives failure in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.failure.outside.disposed",
@@ -134,7 +190,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.subsurfaces.failure.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_subsurfaces.blocks.json",
+        "what": "the misuse block drives failure in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.subsurfaces.identity",

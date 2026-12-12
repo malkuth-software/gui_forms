@@ -22,3 +22,4 @@
 #include "gui_forms/controls/panel.hpp"
 #include "gui_forms/controls/picture_box.hpp"
 #include "gui_forms/controls/svg_item.hpp"
+#include "gui_forms/controls/svg_item.hpp"
