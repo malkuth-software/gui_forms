@@ -74,6 +74,7 @@ public:
         result.role = SemanticRole::image;
         result.name = accessible_name.read();
         result.description = accessible_description.read();
+        result.exposed = drawing_ != nullptr || !result.name.empty() || !result.description.empty();
         return result;
     }
 private:
