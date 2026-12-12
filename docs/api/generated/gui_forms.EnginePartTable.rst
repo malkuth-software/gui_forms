@@ -130,6 +130,8 @@ gui_forms::EnginePartTable
         - Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, in place of the image held before; outside the shared budget.
       * - :cpp:func:`drop_window_backplane <gui_forms::EnginePartTable::drop_window_backplane>`
         - Drops the window's backplane image (clear_backplanes): the window outgrew the largest image, or a new one is about to be made, so that two are never held at once.
+      * - :cpp:func:`restamp_window_backplane <gui_forms::EnginePartTable::restamp_window_backplane>`
+        - The held image stands for ``generation`` too: it moved for a reason that changed none of its pixels.
       * - :cpp:func:`handle_in_slot <gui_forms::EnginePartTable::handle_in_slot>`
         - The handle of the live record in ``slot``, or none.
       * - :cpp:func:`bake_backplane_material <gui_forms::EnginePartTable::bake_backplane_material>`
@@ -348,6 +350,10 @@ gui_forms::EnginePartTable
    .. cpp:function:: void drop_window_backplane() noexcept
 
       Drops the window's backplane image (clear_backplanes): the window outgrew the largest image, or a new one is about to be made, so that two are never held at once.
+
+   .. cpp:function:: void restamp_window_backplane(std::uint64_t generation) noexcept
+
+      The held image stands for ``generation`` too: it moved for a reason that changed none of its pixels. Not a bake.
 
    .. cpp:function:: stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept
 

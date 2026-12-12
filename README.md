@@ -18,7 +18,7 @@ every control on the CPU, and opens to C, C# and Python through a C ABI.
 ![The GUI.Forms Gallery on its Control spectrum page: buttons in four styles, check boxes, radio buttons and typography roles, with the page list on the left](docs/images/gallery-macos.png)
 
 <!-- numbers:start -->
-**Version:** the package version is 1.0 (C ABI 1.7, host protocol 16,
+**Version:** the package version is 1.0 (C ABI 1.8, host protocol 16,
 drawing ABI 1.0). See the
 [release notes](https://gui-forms.readthedocs.io/en/latest/release/index.html)
 and [what 1.0 promises](https://gui-forms.readthedocs.io/en/latest/dev/roadmap.html#conditions-for-10).

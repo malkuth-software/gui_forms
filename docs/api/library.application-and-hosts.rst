@@ -1453,6 +1453,18 @@ Related types
 
       The platform's name for the locale, a BCP 47 tag where the platform gives one ("en-GB", "de-DE"), else as the platform writes it; "und" (undetermined) for the portable default. Default: ``{"und"}``.
 
+   .. cpp:member:: std::vector<std::string> languages
+
+      The user's preferred languages for the interface, most preferred first, each as normalize_language_tag gives it ("fr-ca", "zh-hant-tw"): macOS's preferred languages (CFLocaleCopyPreferredLanguages), Windows' preferred UI languages (GetUserPreferredUILanguages), the POSIX LANGUAGE list and message locale, the browser's navigator.languages. At most maximum_host_languages, each once. Empty where the host says nothing; host_preferred_languages then falls back to ``name``.
+
+   .. cpp:member:: std::string region
+
+      The user's region (ISO 3166-1 alpha-2 in upper case, "GB", or a UN M.49 area of three digits), from the platform's region setting where it has one, else from ``name``; empty when unknown.
+
+   .. cpp:member:: HostTextDirection direction
+
+      The direction of the user's first preferred language (language_text_direction of host_preferred_languages' first, or the platform's own answer where it gives one). Default: ``{HostTextDirection::left_to_right}``.
+
    .. cpp:member:: std::array<std::string, 12> month_names
 
       Default: ``{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}``.
@@ -3967,6 +3979,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: HostTextDirection
+
+   ``#include <gui_forms/host/types/host_locale/host_locale.hpp>`` (:src:`source <include/gui_forms/host/types/host_locale/host_locale.hpp>`)
+
+   .. cpp:enumerator:: left_to_right
+
+   .. cpp:enumerator:: right_to_left
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: HostTransientKind
 
    ``#include <gui_forms/host/windowing/host_windowing.hpp>`` (:src:`source <include/gui_forms/host/windowing/host_windowing.hpp>`)
@@ -4448,11 +4470,43 @@ Functions, constants and aliases
 
 .. cpp:function:: bool valid_host_locale(const HostLocale& locale)
 
-   Whether ``locale`` can be formatted with: every name and pattern non-empty valid UTF-8, the designators and separators valid UTF-8 (they may be empty), the decimal separator non-empty and different from the group separator, and a known first day.
+   Whether ``locale`` can be formatted with: every name and pattern non-empty valid UTF-8, the designators and separators valid UTF-8 (they may be empty), the decimal separator non-empty and different from the group separator, and a known first day; and whether its preferences are well formed: at most maximum_host_languages languages, each its own normalize_language_tag and listed once, a region of two upper-case letters, three digits or nothing, and a known direction.
 
 .. cpp:function:: std::string host_locale_json(const HostLocale& locale)
 
    ``locale`` as one JSON object (HostCapabilities::to_json writes it under "locale").
+
+.. cpp:function:: std::string normalize_language_tag(std::string_view tag)
+
+   The language tag ``tag`` names, in GUI.Forms' one spelling: lower case, subtags joined by '-', so "FR_ca.UTF-8" (a POSIX locale), "fr-CA" (BCP 47) and "fr_CA" (CoreFoundation) are all "fr-ca". A POSIX codeset or modifier (".UTF-8", "@euro") is dropped; the retired codes iw and in become he and id. Empty for the C and POSIX locales (they state no language), for text with any character other than letters, digits, '-' and '_' (so no path can pass), for a first subtag that is not 2 to 8 letters, for an empty subtag and for a tag longer than maximum_language_tag_bytes.
+
+.. cpp:function:: std::string language_tag_script(std::string_view tag)
+
+   The script ``tag`` is written in, as a lower-case ISO 15924 code: its own script subtag ("zh-hant-hk" is "hant"), else the script its language and region imply where one language is written in more than one (Chinese: "hant" in Taiwan, Hong Kong and Macao, else "hans"; Punjabi: "arab" in Pakistan, else "guru"; Serbian: "cyrl"); empty when neither says.
+
+.. cpp:function:: std::string language_tag_region(std::string_view tag)
+
+   The region subtag of ``tag`` in upper case ("pt-br" gives "BR", "es-419" gives "419"); empty when it has none.
+
+.. cpp:function:: HostTextDirection language_text_direction(std::string_view tag)
+
+   The direction ``tag``'s text runs in: right to left for a right-to-left script (Arabic, Hebrew, Thaana, Syriac, N'Ko, Adlam and Hanifi Rohingya, named or implied by language_tag_script), and for the languages written in one by default (ar, fa, he, ur, ps, sd, ug, yi, dv, ckb, syr); left to right otherwise.
+
+.. cpp:function:: std::vector<std::string> host_preferred_languages(const HostLocale& locale)
+
+   The user's preferred languages as ``locale`` gives them: its ``languages``, else its ``name`` normalized (unless the name is "und" or normalizes to nothing), else none.
+
+.. cpp:function:: void set_host_languages(HostLocale& locale, std::span<const std::string> tags)
+
+   Fills ``locale``'s languages from ``tags`` (each normalized; empty and repeated ones skipped; at most maximum_host_languages); a region still empty from ``name``, else from the first language that names one; and the direction from the first of host_preferred_languages. Hosts call it after reading ``name`` and the platform's list, and may then set what their platform answers better.
+
+.. cpp:var:: constexpr std::size_t maximum_host_languages
+
+   The most preferred languages a HostLocale carries; a host reads no more. Value: ``32U``.
+
+.. cpp:var:: constexpr std::size_t maximum_language_tag_bytes
+
+   The longest language tag normalize_language_tag gives, in bytes. Value: ``63U``.
 
 .. cpp:namespace:: gui_forms
 

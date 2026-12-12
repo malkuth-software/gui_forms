@@ -93,6 +93,8 @@ gui_forms::Application
         - Checks a set of windows against the rules :cpp:func:`run <gui_forms::Application::run>` applies, without presenting anything, and returns the first problem as an :cpp:class:`ApplicationResult <gui_forms::ApplicationResult>`.
       * - :cpp:func:`capabilities <gui_forms::Application::capabilities>`
         - The capability record of the linked native host: its name and the services it offers, such as dialogs, clipboard and cursors.
+      * - :cpp:func:`host_locale <gui_forms::Application::host_locale>`
+        - The user's locale and preferences as the host OS reports them now (capabilities().locale, read fresh): the preferred languages, region and text direction, and the date, time and number conventions.
       * - :cpp:func:`request_open_files <gui_forms::Application::request_open_files>`
         - Files the platform asks the running application to open, as a command line names them at launch: on macOS, a document double-clicked in Finder, dropped on the Dock icon or opened with "Open With", at launch or later (application:openURLs:).
       * - :cpp:func:`take_open_files <gui_forms::Application::take_open_files>`
@@ -319,6 +321,10 @@ gui_forms::Application
       services it offers, such as dialogs, clipboard and cursors. A build
       without a native host reports the name ``"unsupported"`` and no
       capabilities.
+
+   .. cpp:function:: static HostLocale host_locale()
+
+      The user's locale and preferences as the host OS reports them now (capabilities().locale, read fresh): the preferred languages, region and text direction, and the date, time and number conventions. The portable default (portable_host_locale) where the host reports none: a high-integrity build, the C locale on Linux, an unsupported platform. Callable before create and before any window, from any thread the host allows its capabilities to be read on (the main thread on macOS and the web's program thread). A program picks the language of its messages from it (choose_language); later changes arrive through ApplicationResources::host_locale_changed.
 
    .. cpp:function:: bool request_open_files(std::vector<std::string> paths)
 

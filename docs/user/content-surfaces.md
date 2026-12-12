@@ -303,8 +303,11 @@ Win32 primitives in place of the POSIX ones:
    opened with `FILE_FLAG_OVERLAPPED` at both ends. Each end is a stream
    of an STXlib io loop, which serves the pipe through its completion
    port: the application's hosted programs share one loop, and the
-   program runs its own. The application's sends never block: the loop's
-   lanes take them, and whole messages queue behind, never interleaved. Above 1 MiB of backlog,
+   program runs its own. The application sends without blocking. If the
+   send lanes accept part of a message, `stx::StreamWindow` keeps the
+   remaining bytes ahead of later messages. Each successful send advances
+   the head. A blocked send leaves it in place. The buffer can reuse the
+   space at the front when it needs room at the end. Above 1 MiB of backlog,
    key downs, text and pointer events other than releases are dropped and
    counted; key ups, pointer releases and focus are not. A backlog past
    8 MiB means the program stopped reading, and ends it as `failed`.

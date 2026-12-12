@@ -9,7 +9,6 @@ tested and where the evidence behind the documentation lives.
 :maxdepth: 1
 
 contributing
-style
 tools
 architecture
 frame-internals
@@ -19,6 +18,19 @@ parts-walkers
 part-differences
 decisions
 roadmap
-strict_forms
 evidence
+```
+
+```{toctree}
+:caption: Engineering rules
+:maxdepth: 1
+
+style
+../user/reliability-stxc
+../user/reliability-stxc-standards
+strict_forms
+assurance
+arinc-661
+openbridge
+control-capabilities
 ```

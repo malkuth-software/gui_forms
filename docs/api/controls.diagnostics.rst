@@ -429,7 +429,7 @@ Related types
 
    .. cpp:member:: std::uint64_t fresh_resolutions
 
-      Reads of a control's resolution (a recipe, a part plan, its font or its clarity) that found none the settle wrote, resolved fresh and kept nothing. The settle writes every resolution its controls' reads use, so in normal use this stays 0; a count names a key the settle is missing (the diagnostic line gui-forms-diagnostic=fresh_resolution gives it), which is fixed in the settle.
+      Reads of a control's resolution (a recipe, a part plan, its font or its clarity) that found none the settle wrote, resolved fresh and kept nothing. The settle writes every resolution its controls' reads use, so in normal use this stays 0. A read in the window's own paint names the key the settle is missing (the diagnostic line gui-forms-diagnostic=fresh_resolution gives it), which is fixed in the settle; a routine an application calls itself between frames is counted and not named.
 
    .. cpp:member:: std::uint64_t bundled_font_lookups_without_source
 

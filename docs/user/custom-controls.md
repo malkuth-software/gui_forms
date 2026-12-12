@@ -347,9 +347,9 @@ minimum="0" maximum="64" initial="16"/>` beside `<part>` and `<state>`;
 its lock gains `style thumb.--thumb-travel length`, and the kind may not
 change within a major version.
 
-Not yet built: a registered value that reads an engine input or a
-published value (refused, `E405`); see
-[the theme language](theme-language.md#not-yet-built).
+A registered value that reads an engine input or a published value
+produces `E405`. Use a supported [custom property](theme-language.md#custom-properties)
+for the part.
 
 ## Following the framework's states
 

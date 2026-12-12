@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 814" width="680" height="814" font-family="Portsmouth, sans-serif" role="img" aria-label="Lifecycle states and the separate lifetime of a registered window handle."><defs><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker><marker id="a9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><rect width="680" height="814" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms window lifecycle</text>
+<text x="20.0" y="58.0" font-size="14" fill="#303944">Follow window B through a run. Blue boxes show what the handle reports before, during</text>
+<text x="20.0" y="76.0" font-size="14" fill="#303944">and after the run.</text>
+<rect x="20.0" y="98.0" width="640.0" height="234.0" rx="8" fill="#fbfcfe" stroke="#0b57d0" stroke-width="1.3" stroke-dasharray="3 4"/>
+<text x="340.0" y="127.0" font-size="16" fill="#1f2328" text-anchor="middle" font-weight="700">The handle owns the window</text>
+<rect x="34.0" y="160.0" width="146.0" height="68.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
+<text x="107.0" y="190.0" font-size="14" fill="#042452" text-anchor="middle" font-weight="700">created</text>
+<text x="107.0" y="208.0" font-size="14" fill="#303944" text-anchor="middle">can start a run</text>
+<rect x="207.0" y="160.0" width="117.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="265.5" y="190.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">begin_run</text>
+<text x="265.5" y="208.0" font-size="14" fill="#303944" text-anchor="middle">reserve a run</text>
+<rect x="351.0" y="160.0" width="106.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="404.0" y="181.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">prepare</text>
+<text x="404.0" y="199.0" font-size="14" fill="#303944" text-anchor="middle">size and</text>
+<text x="404.0" y="217.0" font-size="14" fill="#303944" text-anchor="middle">theme</text>
+<rect x="484.0" y="160.0" width="162.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="565.0" y="190.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">take_for_run</text>
+<text x="565.0" y="208.0" font-size="14" fill="#303944" text-anchor="middle">move ownership</text>
+<polyline points="180.0,194.0 207.0,194.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="324.0,194.0 351.0,194.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="457.0,194.0 484.0,194.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<path d="M265.5,228.0 L265.5,252.0 Q265.5,260.0 257.5,260.0 L138.0,260.0 Q130.0,260.0 130.0,252.0 L130.0,233.0" fill="none" stroke="#9a6700" stroke-width="1.6"/>
+<circle cx="265.5" cy="228.0" r="3" fill="#9a6700"/>
+<polyline points="130.0,240.0 130.0,228.0" fill="none" stroke="#9a6700" stroke-width="1.6" marker-end="url(#a9a6700)"/>
+<text x="197.8" y="252.0" font-size="14" fill="#543300" text-anchor="middle">A is running</text>
+<path d="M404.0,228.0 L404.0,296.0 Q404.0,304.0 396.0,304.0 L90.0,304.0 Q82.0,304.0 82.0,296.0 L82.0,233.0" fill="none" stroke="#9a6700" stroke-width="1.6"/>
+<circle cx="404.0" cy="228.0" r="3" fill="#9a6700"/>
+<polyline points="82.0,240.0 82.0,228.0" fill="none" stroke="#9a6700" stroke-width="1.6" marker-end="url(#a9a6700)"/>
+<text x="243.0" y="296.0" font-size="14" fill="#543300" text-anchor="middle">setup failed • release the reservation</text>
+<rect x="20.0" y="376.0" width="640.0" height="230.0" rx="8" fill="#fbfcfe" stroke="#0b57d0" stroke-width="1.3" stroke-dasharray="3 4"/>
+<text x="340.0" y="405.0" font-size="16" fill="#1f2328" text-anchor="middle" font-weight="700">The application owns the window</text>
+<rect x="34.0" y="439.0" width="146.0" height="68.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
+<text x="107.0" y="469.0" font-size="14" fill="#042452" text-anchor="middle" font-weight="700">running</text>
+<text x="107.0" y="487.0" font-size="14" fill="#303944" text-anchor="middle">can request close</text>
+<rect x="207.0" y="439.0" width="117.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="265.5" y="460.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">closing</text>
+<text x="265.5" y="478.0" font-size="14" fill="#303944" text-anchor="middle">call the</text>
+<text x="265.5" y="496.0" font-size="14" fill="#303944" text-anchor="middle">handler</text>
+<rect x="351.0" y="439.0" width="106.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="404.0" y="460.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">closed</text>
+<text x="404.0" y="478.0" font-size="14" fill="#303944" text-anchor="middle">notify</text>
+<text x="404.0" y="496.0" font-size="14" fill="#303944" text-anchor="middle">caller</text>
+<rect x="484.0" y="439.0" width="162.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="565.0" y="460.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">end_run</text>
+<text x="565.0" y="478.0" font-size="14" fill="#303944" text-anchor="middle">clear the window</text>
+<text x="565.0" y="496.0" font-size="14" fill="#303944" text-anchor="middle">reference</text>
+<polyline points="180.0,473.0 207.0,473.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="324.0,473.0 351.0,473.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="457.0,473.0 484.0,473.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<path d="M565.0,228.0 L565.0,346.0 Q565.0,354.0 557.0,354.0 L115.0,354.0 Q107.0,354.0 107.0,362.0 L107.0,434.0" fill="none" stroke="#0b57d0" stroke-width="1.6"/>
+<circle cx="565.0" cy="228.0" r="3" fill="#0b57d0"/>
+<polyline points="107.0,427.0 107.0,439.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<text x="358.0" y="347.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#00377a" text-anchor="middle">Application::run</text>
+<path d="M265.5,507.0 L265.5,537.0 Q265.5,545.0 257.5,545.0 L140.0,545.0 Q132.0,545.0 132.0,537.0 L132.0,512.0" fill="none" stroke="#1a7f37" stroke-width="1.6"/>
+<circle cx="265.5" cy="507.0" r="3" fill="#1a7f37"/>
+<polyline points="132.0,519.0 132.0,507.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<text x="198.0" y="537.0" font-size="14" fill="#074623" text-anchor="middle">cancel close</text>
+<path d="M82.0,507.0 L82.0,572.0 Q82.0,580.0 90.0,580.0 L512.0,580.0 Q520.0,580.0 520.0,572.0 L520.0,512.0" fill="none" stroke="#1f2328" stroke-width="1.6"/>
+<circle cx="82.0" cy="507.0" r="3" fill="#1f2328"/>
+<polyline points="520.0,519.0 520.0,507.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<text x="313.0" y="573.0" font-size="14" fill="#1f2328" text-anchor="middle">host failure</text>
+<rect x="20.0" y="650.0" width="640.0" height="145.0" rx="8" fill="#fbfcfe" stroke="#0b57d0" stroke-width="1.3" stroke-dasharray="3 4"/>
+<text x="340.0" y="679.0" font-size="16" fill="#1f2328" text-anchor="middle" font-weight="700">The handle outlives the window</text>
+<rect x="34.0" y="708.0" width="146.0" height="68.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
+<text x="107.0" y="738.0" font-size="14" fill="#042452" text-anchor="middle" font-weight="700">ended</text>
+<text x="107.0" y="756.0" font-size="14" fill="#303944" text-anchor="middle">run is over</text>
+<rect x="207.0" y="708.0" width="166.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="290.0" y="738.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">last release</text>
+<text x="290.0" y="756.0" font-size="14" fill="#303944" text-anchor="middle">retire the identity</text>
+<rect x="418.0" y="708.0" width="228.0" height="68.0" rx="5" fill="#f6f8fa" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="532.0" y="738.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">stale handle</text>
+<text x="532.0" y="756.0" font-size="14" fill="#303944" text-anchor="middle">lookup fails before the query</text>
+<polyline points="180.0,742.0 207.0,742.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="373.0,742.0 418.0,742.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<path d="M565.0,507.0 L565.0,620.0 Q565.0,628.0 557.0,628.0 L115.0,628.0 Q107.0,628.0 107.0,636.0 L107.0,703.0" fill="none" stroke="#0b57d0" stroke-width="1.6"/>
+<circle cx="565.0" cy="507.0" r="3" fill="#0b57d0"/>
+<polyline points="107.0,696.0 107.0,708.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<text x="352.0" y="621.0" font-size="14" fill="#00377a" text-anchor="middle">run ends</text>
+</svg>

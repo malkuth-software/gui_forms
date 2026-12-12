@@ -20,11 +20,12 @@ sent messages that nest inside a running handler; layout runs at each
 layout-affecting write unless suspended; paint is a low-priority message
 per control window.
 
-The figure below shows the native entries, each ending in GUI.Forms damage
-collection; look at its seven steps and at where `take_damage` and the
-redraw request lead.
+A pointer move can change the pixels under the pointer while a caret
+waits for its next blink. Windows and AppKit collect the damage immediately
+and leave the caret’s deadline alone. The scheduler wakes independently
+to run due work and set the next deadline.
 
-![Five native entries (input and window events, dispatch wake, paint, schedule and live-surface wakes, wake timer, display tick) end in damage collection: poll the frame schedule, publish accessibility, take_damage, take scroll copies, ask the OS to redraw, start the display tick, arm the wake timer. take_damage leads to frame preparation; the redraw request leads to the OS's draw request.](diagrams/window-loop.svg)
+![Native events and wakes converge on damage collection. Windows and AppKit skip steps 1 and 7 on ordinary input and repaint. Taking damage prepares the frame. A redraw request returns through the operating system.](diagrams/window-loop.svg)
 
 The next figure shows what `take_damage` starts and what follows when the
 OS asks for the region; look at which draw steps are Generation and which
@@ -36,7 +37,7 @@ are Emission.
 
 | Host | Who runs the UI thread | Shape |
 |---|---|---|
-| macOS | the AppKit run loop | view, window and display-link callbacks call in; each ends in `collectDamage`; AppKit calls back to draw |
+| macOS | the AppKit run loop | view, window and display-link callbacks call in; the view collects damage with `collectDamageForTurn:`; AppKit calls back to draw |
 | Windows | the GUI.Forms Windows host, with a Win32 message loop (`MsgWaitForMultipleObjectsEx` on messages plus two waitable clocks) | one window procedure for each top-level window; a turn takes at most 32 messages or 4 ms, then `present_pending_frame` paints and presents |
 | Linux (X11) | the GUI.Forms Linux host, with `Runtime::step` | woken work, then every pending X event, then `service_windows`; it waits on the X connection and a wake pipe until the earliest `next_wake` |
 | headless (tests) | the test, which calls the entries itself | the same `Window` entry points, no native window |
@@ -84,10 +85,17 @@ does work on its calling thread.
 
 ## Damage collection
 
-Every entry ends in one step, damage collection: `-[GUIFormsView collectDamage]`
-on macOS; `collect_damage` on Windows, after every message its window
-handles; inside `service_windows` on Linux. A frame begins nowhere else.
-Damage collection runs, in order:
+Windows collects damage in `collect_damage`, AppKit in
+`collectDamageForTurn:` and X11 in `service_windows`.
+
+On Windows and AppKit, ordinary input and repaint wakes run steps 2
+through 6. A scheduler wake or display tick also runs steps 1 and 7.
+Lifecycle changes such as revealing a window can make a deadline
+eligible again, so the host polls and rearms then too.
+
+If the host cannot deliver an independent wake, it polls and rearms
+while handling events. Windows also does this during a native move or
+resize. See [schedule wakes](painting-and-damage.md#schedule-wakes).
 
 1. `poll_frame_schedule(now)` fires the requests that are due. There are
    four kinds: `deadline` (a control's scheduled paint), `motion_clock` (one

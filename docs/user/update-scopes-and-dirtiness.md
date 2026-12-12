@@ -1,11 +1,12 @@
 # GUI.Forms update scopes and dirtiness
 
-Every mutation in GUI.Forms records exactly what it invalidated, and the
-window decides when to act on those records. A text change does not lay out
-an unrelated panel again, and ten property changes in a row cause one layout
-pass. Windows Forms lays out at each layout-affecting write unless
-`SuspendLayout` is in force; GUI.Forms lays out before a frame, or when code
-reads arranged geometry.
+Group related property writes in an update scope when you want to defer
+layout. The writes take effect immediately. Reading geometry inside the
+scope can return the last arranged bounds. Call `scope.perform_layout()`
+if you need current geometry before the scope closes.
+
+![A text write marks an auto-sized label for measurement and arrangement before paint.](diagrams/gf-layout.svg)
+
 
 ## The dirty vocabulary
 
@@ -40,15 +41,25 @@ not how much of it was coalesced.
 
 ## Update scopes
 
-`Window::begin_update()` returns a move-only `UpdateScope`. While any scope is
-open the window records dirtiness, and reading geometry does not force a
-layout pass: read barriers wait for the scope to close. An explicit
-`perform_layout()` still runs, and paint damage is recorded as each change is
-made, so the host may be woken; nothing is painted until the host's next
-frame. Closing the outermost scope (or letting it go out of scope) runs one
-bounded flush: a settle and a layout. Scopes nest; an inner close does nothing but decrement depth.
-Always obtain a scope from `begin_update()`: a default-constructed
-`UpdateScope` opens nothing but still closes a scope when it is destroyed.
+`Window::begin_update()` increments the update depth and returns a
+move-only token. Close it explicitly or let it go out of scope.
+Closing an inner scope reduces the depth. Closing the outermost scope
+flushes pending layout work. A flush can require several passes.
+
+For example, a helper can open a second scope while an event handler
+updates the window. If neither calls `perform_layout()`, pending layout
+follows this sequence.
+
+| Operation | Depth after the operation | Layout |
+|---|---:|---|
+| Handler opens a scope | 1 | Deferred |
+| Helper opens a scope and changes a label | 2 | Deferred |
+| Helper returns and its token is destroyed | 1 | Still deferred |
+| Handler closes its scope | 0 | Flush pending work |
+
+Obtain the token from `begin_update()`. Constructing an
+`UpdateScope` directly from a `SurfaceRoot&` skips the depth increment.
+Closing that token can consume another scope’s level or cause an underflow.
 
 ```cpp
 {
@@ -56,7 +67,7 @@ Always obtain a scope from `begin_update()`: a default-constructed
     (*status).text = "Working…";
     (*progress).value = 0.0;
     (*cancel).enabled = true;
-}   // one layout pass, one damage publication
+}   // flush pending work if this is the outermost scope
 ```
 
 Inside a scope you may call `scope.perform_layout()` to force layout early

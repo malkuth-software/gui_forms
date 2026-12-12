@@ -420,3 +420,56 @@ html[data-theme=dark]  { --sd-color-primary: #2f6fbf; --sd-color-primary-highlig
 .sd-btn-primary { background-image: linear-gradient(#2a7bd2, #1663b6); border: 1px solid #0f4f96; }
 .sd-btn-primary:hover { box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.3); }
 figure.gf-figure .gf-mono, .gf-zoom .gf-mono { font-family: 'Portsmouth Mono', ui-monospace, monospace; }
+
+/* Keep the same question beside each answer on narrow screens. */
+.gf-comparison {
+  --grid: #a2a9b1;
+  --ink: #202122;
+  --label: #f8f9fa;
+  --neutral: #eaecf0;
+  --benefit: #c7efcb;
+  --cost: #ffd4d2;
+  margin: 1.2em 0;
+  overflow-x: auto;
+}
+html[data-theme="dark"] .gf-comparison {
+  --grid: #647382;
+  --ink: #eef2f6;
+  --label: #212c36;
+  --neutral: #303c49;
+  --benefit: #194a35;
+  --cost: #612d34;
+}
+.gf-comparison table {
+  width: 100%;
+  min-width: 45em;
+  font-size: .86em;
+  line-height: 1.32;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  border-spacing: 0;
+  border-collapse: separate;
+  border: solid var(--grid);
+  border-width: 1px 0 0 1px;
+}
+.gf-comparison table :is(th, td) {
+  border: solid var(--grid);
+  border-width: 0 1px 1px 0;
+  padding: .5em .38em;
+  text-align: center;
+  vertical-align: middle;
+  color: var(--ink);
+  background: var(--neutral);
+}
+.gf-comparison table th:first-child {
+  width: 29%;
+  position: sticky;
+  left: 0;
+  text-align: left;
+}
+.gf-comparison table th[scope="row"] {
+  background: var(--label);
+  font-weight: 500;
+}
+.gf-comparison table td.benefit { background: var(--benefit); }
+.gf-comparison table td.cost { background: var(--cost); }

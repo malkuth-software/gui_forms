@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 1034" width="680" height="1034" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms window loop: entries and damage collection"><defs><marker id="a8c959f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs><rect width="680" height="1034" fill="#ffffff"/>
 <text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms window loop: entries and damage collection</text>
-<text x="20.0" y="58.0" font-size="14" fill="#57606a">One native window, one retained tree. Its UI thread loop calls in; every entry ends in</text>
-<text x="20.0" y="76.0" font-size="14" fill="#57606a">damage collection; a frame begins only there.</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">A window collects damage when input changes the display. A separate wake runs</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">scheduled work and sets the next deadline.</text>
 <rect x="20" y="96.0" width="640" height="70.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
 <text x="32.0" y="118.0" font-size="14" fill="#1f2328" font-weight="700">UI thread loop</text>
 <text x="32.0" y="136.0" font-size="14" fill="#57606a">macOS: AppKit run loop · Windows: host loop over Win32 messages, bounded turns ·</text>
@@ -54,9 +54,9 @@
 <polyline points="598.0,280.0 598.0,450.0" fill="none" stroke="#8c959f" stroke-width="1.5" marker-end="url(#a8c959f)"/>
 <rect x="20" y="450.0" width="640" height="190.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
 <text x="32.0" y="472.0" font-size="14" fill="#1f2328" font-weight="700">DAMAGE COLLECTION</text>
-<text x="197.8" y="472.0" font-size="14" fill="#57606a">every entry ends here</text>
-<text x="32.0" y="490.0" font-size="14" fill="#57606a">collectDamage on macOS; collect_damage on Windows, after every message; inside</text>
-<text x="32.0" y="508.0" font-size="14" fill="#57606a">service_windows on Linux</text>
+<text x="197.8" y="472.0" font-size="14" fill="#57606a">Windows and AppKit</text>
+<text x="32.0" y="490.0" font-size="14" fill="#57606a">Ordinary input and repaint use steps 2 to 6. A scheduler wake, a display tick or a</text>
+<text x="32.0" y="508.0" font-size="14" fill="#57606a">lifecycle change also runs steps 1 and 7.</text>
 <rect x="32.0" y="522.0" width="146.5" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
 <text x="105.2" y="542.0" font-size="14" fill="#1f2328" text-anchor="middle">1  poll frame</text>
 <text x="105.2" y="560.0" font-size="14" fill="#1f2328" text-anchor="middle">schedule</text>
@@ -75,7 +75,7 @@
 <text x="261.8" y="600.0" font-size="14" fill="#1f2328" text-anchor="middle">6  start display</text>
 <text x="261.8" y="618.0" font-size="14" fill="#1f2328" text-anchor="middle">tick if wanted</text>
 <rect x="501.5" y="580.0" width="146.5" height="48.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
-<text x="574.8" y="609.0" font-size="14" fill="#1f2328" text-anchor="middle">7  arm wake timer</text>
+<text x="574.8" y="609.0" font-size="14" fill="#1f2328" text-anchor="middle">7  set next wake</text>
 <rect x="20.0" y="684.0" width="300.0" height="66.0" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
 <text x="170.0" y="704.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">draw request</text>
 <text x="170.0" y="722.0" font-size="14" fill="#57606a" text-anchor="middle">from the OS, for the asked region:</text>

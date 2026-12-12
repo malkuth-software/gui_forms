@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 617" width="680" height="617" font-family="Portsmouth, sans-serif" role="img" aria-label="A released handle for window B cannot address window C in the same registry slot."><defs><marker id="a9a6700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a6700"/></marker><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker><marker id="a57606a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker></defs><rect width="680" height="617" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">A delayed request for window B</text>
+<text x="20.0" y="58.0" font-size="14" fill="#303944">The low 32 bits of gf_object identify a registry slot. The high 32 bits identify the</text>
+<text x="20.0" y="76.0" font-size="14" fill="#303944">object that occupied it when the handle was issued.</text>
+<rect x="20" y="97.0" width="640" height="142.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="32.0" y="119.0" font-size="14" fill="#1f2328" font-weight="700">HANDLE</text>
+<text x="98.5" y="119.0" font-size="14" fill="#303944">value saved by the caller, before the last release</text>
+<polyline points="40.0,154.0 40.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="49.4,159.0 49.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="58.8,159.0 58.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="68.1,159.0 68.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="77.5,159.0 77.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="86.9,159.0 86.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="96.2,159.0 96.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="105.6,159.0 105.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="115.0,154.0 115.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="124.4,159.0 124.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="133.8,159.0 133.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="143.1,159.0 143.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="152.5,159.0 152.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="161.9,159.0 161.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="171.2,159.0 171.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="180.6,159.0 180.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="190.0,154.0 190.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="199.4,159.0 199.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="208.8,159.0 208.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="218.1,159.0 218.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="227.5,159.0 227.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="236.9,159.0 236.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="246.2,159.0 246.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="255.6,159.0 255.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="265.0,154.0 265.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="274.4,159.0 274.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="283.8,159.0 283.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="293.1,159.0 293.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="302.5,159.0 302.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="311.9,159.0 311.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="321.2,159.0 321.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="330.6,159.0 330.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="340.0,154.0 340.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="349.4,159.0 349.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="358.8,159.0 358.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="368.1,159.0 368.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="377.5,159.0 377.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="386.9,159.0 386.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="396.2,159.0 396.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="405.6,159.0 405.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="415.0,154.0 415.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="424.4,159.0 424.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="433.8,159.0 433.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="443.1,159.0 443.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="452.5,159.0 452.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="461.9,159.0 461.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="471.2,159.0 471.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="480.6,159.0 480.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="490.0,154.0 490.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="499.4,159.0 499.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="508.8,159.0 508.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="518.1,159.0 518.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="527.5,159.0 527.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="536.9,159.0 536.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="546.2,159.0 546.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="555.6,159.0 555.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="565.0,154.0 565.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="574.4,159.0 574.4,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="583.8,159.0 583.8,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="593.1,159.0 593.1,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="602.5,159.0 602.5,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="611.9,159.0 611.9,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="621.2,159.0 621.2,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="630.6,159.0 630.6,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<polyline points="640.0,154.0 640.0,163.0" fill="none" stroke="#57606a" stroke-width="1"/>
+<text x="40.0" y="148.0" font-size="14" fill="#303944" text-anchor="middle">63</text>
+<text x="333.0" y="148.0" font-size="14" fill="#303944" text-anchor="end">32</text>
+<text x="348.0" y="148.0" font-size="14" fill="#303944">31</text>
+<text x="640.0" y="148.0" font-size="14" fill="#303944" text-anchor="middle">0</text>
+<rect x="40.0" y="163.0" width="300.0" height="62.0" rx="1" fill="#ffe2a8" stroke="#8c959f" stroke-width="1.2"/>
+<text x="190.0" y="187.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">generation 7</text>
+<text x="190.0" y="209.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#303944" text-anchor="middle">0x00000007</text>
+<rect x="340.0" y="163.0" width="300.0" height="62.0" rx="1" fill="#cfe0ff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="490.0" y="187.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">slot 12</text>
+<text x="490.0" y="209.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#303944" text-anchor="middle">0x0000000C</text>
+<polyline points="190.0,225.0 190.0,302.0" fill="none" stroke="#9a6700" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a9a6700)"/>
+<polyline points="490.0,225.0 490.0,302.0" fill="none" stroke="#0b57d0" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a0b57d0)"/>
+<text x="180.0" y="277.0" font-size="14" fill="#543300" text-anchor="end" font-weight="700">compare with 7</text>
+<text x="500.0" y="277.0" font-size="14" fill="#00377a" font-weight="700">find slot 12</text>
+<rect x="20" y="303.0" width="640" height="246.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1"/>
+<text x="190.0" y="335.0" font-size="14" fill="#303944" text-anchor="middle" font-weight="700">generation</text>
+<text x="319.0" y="335.0" font-size="14" fill="#303944" text-anchor="middle" font-weight="700">contents</text>
+<text x="490.0" y="335.0" font-size="14" fill="#303944" text-anchor="middle" font-weight="700">slot</text>
+<text x="38.0" y="374.0" font-size="14" fill="#1f2328" font-weight="700">Retained</text>
+<rect x="151.0" y="350.0" width="78.0" height="38.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="1"/>
+<text x="190.0" y="374.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">7 = 7</text>
+<rect x="229.0" y="350.0" width="180.0" height="38.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="319.0" y="374.0" font-size="14" fill="#1f2328" text-anchor="middle">window B</text>
+<rect x="451.0" y="350.0" width="78.0" height="38.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="1"/>
+<text x="490.0" y="374.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">12</text>
+<polyline points="451.0,369.0 409.0,369.0" fill="none" stroke="#0b57d0" stroke-width="1.4" marker-end="url(#a0b57d0)"/>
+<text x="588.0" y="374.0" font-size="14" fill="#074623" text-anchor="middle" font-weight="700">B found</text>
+<polyline points="190.0,388.0 190.0,409.0" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#a57606a)"/>
+<text x="38.0" y="433.0" font-size="14" fill="#1f2328" font-weight="700">Released</text>
+<rect x="151.0" y="409.0" width="78.0" height="38.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="1"/>
+<text x="190.0" y="433.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">7 ≠ 8</text>
+<rect x="229.0" y="409.0" width="180.0" height="38.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="319.0" y="433.0" font-size="14" fill="#1f2328" text-anchor="middle">free</text>
+<rect x="451.0" y="409.0" width="78.0" height="38.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="1"/>
+<text x="490.0" y="433.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">12</text>
+<polyline points="451.0,428.0 409.0,428.0" fill="none" stroke="#0b57d0" stroke-width="1.4" marker-end="url(#a0b57d0)"/>
+<text x="588.0" y="433.0" font-size="14" fill="#810d1b" text-anchor="middle" font-weight="700">stale</text>
+<polyline points="190.0,447.0 190.0,468.0" fill="none" stroke="#57606a" stroke-width="1.5" marker-end="url(#a57606a)"/>
+<text x="38.0" y="492.0" font-size="14" fill="#1f2328" font-weight="700">Reused</text>
+<rect x="151.0" y="468.0" width="78.0" height="38.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="1"/>
+<text x="190.0" y="492.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">7 ≠ 8</text>
+<rect x="229.0" y="468.0" width="180.0" height="38.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="319.0" y="492.0" font-size="14" fill="#1f2328" text-anchor="middle">window C</text>
+<rect x="451.0" y="468.0" width="78.0" height="38.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="1"/>
+<text x="490.0" y="492.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">12</text>
+<polyline points="451.0,487.0 409.0,487.0" fill="none" stroke="#0b57d0" stroke-width="1.4" marker-end="url(#a0b57d0)"/>
+<text x="588.0" y="492.0" font-size="14" fill="#810d1b" text-anchor="middle" font-weight="700">stale</text>
+<text x="32.0" y="537.0" font-size="14" fill="#1f2328" font-weight="700">REGISTRY</text>
+<text x="118.2" y="537.0" font-size="14" fill="#303944">the same request at three points in time</text>
+<text x="20.0" y="577.0" font-size="14" fill="#303944">The old handle still locates slot 12. Generation 7 cannot select window C. The</text>
+<text x="20.0" y="595.0" font-size="14" fill="#303944">registry returns GF_STATUS_STALE_HANDLE before the operation reaches C.</text>
+</svg>

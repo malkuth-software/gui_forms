@@ -435,6 +435,10 @@ gui_forms::Painter
       its producer may publish from another thread. The base implementation
       draws nothing; the window's renderer draws the surface.
 
+   .. cpp:function:: virtual void take_painted_live_frames(std::vector<PaintedLiveFrame>& drawn)
+
+      Moves the frames draw_live_surface drew since the last call into ``drawn`` (appended); the window takes them after each paint. The default draws none.
+
    .. cpp:function:: virtual Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination, double opacity)
 
       The part of ``destination``, in the current coordinates, that the newest frame of ``surface`` covers if drawn now by draw_live_surface(surface, destination, opacity): the frame is promised opaque by its producer (so solid), the opacity is one and the transform a scale and translation (so it replaces: a copy), and the pixels are whole device pixels inside ``destination`` with no rounded, mask or path clip cutting holes. The window's batch asks it at Gather every frame, and hides what lies wholly beneath. Empty when the painter cannot promise it (the default). Reads only, and holds no frame.

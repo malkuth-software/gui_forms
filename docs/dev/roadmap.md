@@ -1,9 +1,7 @@
 # GUI.Forms roadmap
 
-This page states where GUI.Forms stands, what the long-term-support release
-completes, what follows it and what is not planned. It is the one page that
-names versions. Changes already made are in the
-[release notes](../release/index.md).
+Use this page to distinguish shipping features from release plans. See the
+[release notes](../release/index.md) for changes in each release.
 
 ## Where GUI.Forms stands
 
@@ -21,10 +19,10 @@ on these facts:
 - **Text.** GUI.Forms has its own type rasterizer and text engine, in
   STXlib, and interface text uses only the bundled families
   ([GUI.Forms text engine](../user/text-engine.md)).
-- **Arithmetic.** GUI.Forms' math gives the same bits on every host,
-  processor tier and architecture
+- **Arithmetic.** STXlib defines reproducible arithmetic for a given
+  operation and arithmetic mode
   ([Reproducible floating point](../user/reliability-math.md)).
-- **Automation.** Every program can offer its interface to an assistant, a
+- **Automation.** Desktop programs built with MCP can offer their interface to an assistant, a
   script or a test tool over MCP
   ([Talk to a running program](../user/talk-to-a-program.md)).
 - **Touch.** Touch and pen input is tested. Touches and gestures are
@@ -34,8 +32,8 @@ on these facts:
 - **Accessibility.** Each host publishes the semantic tree through its
   platform's accessibility API: NSAccessibility, UI Automation and MSAA,
   and AT-SPI.
-- **High integrity.** A high-integrity build (`GUI_FORMS_HIGH_INTEGRITY`)
-  serves every allocation from one fixed block
+- **High integrity.** High-integrity builds restrict external services.
+  Set `GUI_FORMS_HIGH_INTEGRITY_MEMORY` to opt into a fixed memory region
   ([GUI.Forms bounded memory](strict_forms.md)).
 
 ## Compatibility
@@ -45,8 +43,7 @@ stable ABI, and there have been few changes since 1.0.
 
 ## GUI.Forms 1.0.9, the long-term-support release
 
-GUI.Forms 1.0.9 is the long-term-support (LTS) release. It completes five
-pieces of work:
+The 1.0.9 long-term support (LTS) plan covers five areas.
 
 - **Surfaces.** A sub-surface and a content surface become one surface type
   with two modes: a surface holds either a GUI.Forms control tree or foreign
@@ -70,10 +67,10 @@ pieces of work:
   it does on macOS. Windows on arm64 is a target of this release (see
   [Platforms](#platforms)).
 
-The binary SDK ships with 1.0.9: one SDK per release tag and platform, with
+The distribution plan for 1.0.9 calls for one SDK per release tag and platform, with
 the identity of the toolchain that built it recorded and checked when the
-SDK is fetched. Releases before it ship the source SDK, which a consumer
-builds for its own host ([Consume the SDK](../user/consume-the-sdk.md)).
+SDK is fetched. For a prebuilt SDK, use the [devkit](../user/get-started.md). You can also
+build the SDK from source ([Consume the SDK](../user/consume-the-sdk.md)).
 
 ## After the LTS
 
@@ -113,7 +110,7 @@ Documentation
 
 ## Platforms
 
-GUI.Forms targets 64-bit platforms only.
+Native builds target 64-bit processors. The browser host targets wasm32.
 
 | Platform | Architectures | Host and notes |
 |---|---|---|
@@ -147,5 +144,16 @@ sessions run GUI.Forms through XWayland, with the same behavior.
 
 ## Long-term goal
 
-Compliance with ARINC 661, the Cockpit Display System interfaces
-specification.
+[ARINC 661](arinc-661.md) is a long-term interoperability goal. The first
+milestone is to import one display layer and exchange typed updates and
+events with a reference application. Extend coverage by widget family,
+including nonvisual services. Track Part 2 component import separately.
+
+[OpenBridge](openbridge.md) provides a second set of reference interfaces
+for instrument drawing, touch targets, display palettes and alert handling.
+Use Pocket Reference to display the specimens from both studies.
+
+
+## Validation records
+
+[Review testing scope, proof assumptions and benchmark results](../_static/validation-records.txt)
