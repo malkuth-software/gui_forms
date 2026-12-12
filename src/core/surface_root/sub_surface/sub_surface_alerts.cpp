@@ -63,12 +63,18 @@ void SubSurfaceAlertRequester::raise(AlertRecord record) {
 
 void SubSurfaceAlertRequester::withdraw(std::uint64_t id) {
     std::vector<Forwarded>::iterator found = forwarded_.begin();
-    while (found != forwarded_.end() && (*found).id != id) ++found;
-    if (found == forwarded_.end()) return;
+    while (found != forwarded_.end() && (*found).id != id) {
+        ++found;
+    }
+    if (found == forwarded_.end()) {
+        return;
+    }
     const Forwarded withdrawn = std::move(*found);
     forwarded_.erase(found);
     answer(withdrawn.id, withdrawn.answer, SurfaceRequestResult::revoked, HostDialogChoice::none);
-    if (!root_.channel_) return;
+    if (!root_.channel_) {
+        return;
+    }
     WindowDispatcher parent;
     std::weak_ptr<SubSurfaceRequestTarget> target;
     {
@@ -77,7 +83,9 @@ void SubSurfaceAlertRequester::withdraw(std::uint64_t id) {
         target = (*root_.channel_).request_target;
         ++(*root_.channel_).statistics.requests_revoked;
     }
-    if (target.expired()) return;
+    if (target.expired()) {
+        return;
+    }
     static_cast<void>(parent.begin_invoke(DeliverSubSurfaceRevoke(std::move(target), withdrawn.request)));
 }
 
@@ -87,8 +95,12 @@ void SubSurfaceAlertRequester::shutdown() noexcept {
 
 bool SubSurfaceAlertRequester::receive_outcome(const SurfaceRequestOutcome& outcome) {
     std::vector<Forwarded>::iterator found = forwarded_.begin();
-    while (found != forwarded_.end() && (*found).request != outcome.id) ++found;
-    if (found == forwarded_.end()) return false;
+    while (found != forwarded_.end() && (*found).request != outcome.id) {
+        ++found;
+    }
+    if (found == forwarded_.end()) {
+        return false;
+    }
     // An alert is answered once: whatever the parent says ends it here.
     const Forwarded answered = std::move(*found);
     forwarded_.erase(found);

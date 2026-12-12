@@ -16,7 +16,9 @@ namespace {
 // as the theme engine sizes a part's raster; zero when it does not fit.
 std::uint32_t raster_side(double logical, double scale) noexcept {
     const double device = std::ceil(logical * scale);
-    if (!(device > 0.0) || device > static_cast<double>(maximum_part_raster_side)) return 0U;
+    if (!(device > 0.0) || device > static_cast<double>(maximum_part_raster_side)) {
+        return 0U;
+    }
     const std::uint32_t side = static_cast<std::uint32_t>(device);
     return side;
 }
@@ -41,7 +43,9 @@ void record_material_interior(PartRaster& raster, const SurfaceMaterial& materia
     const bool usable = std::isfinite(left) && std::isfinite(top) && std::isfinite(right) &&
                         std::isfinite(bottom) && left >= 0.0 && top >= 0.0 && right > left && bottom > top &&
                         right <= static_cast<double>(extent.width) && bottom <= static_cast<double>(extent.height);
-    if (!usable) return;
+    if (!usable) {
+        return;
+    }
     PartRasterInterior interior{};
     interior.left = static_cast<std::uint32_t>(left);
     interior.top = static_cast<std::uint32_t>(top);
@@ -54,7 +58,9 @@ void record_material_interior(PartRaster& raster, const SurfaceMaterial& materia
 // material alone: solid and gradient fills, not images or patterns.
 bool fills_need_no_resources(const SurfaceMaterial& material) noexcept {
     for (const MaterialFillLayer& layer : material.fills) {
-        if (layer.kind == MaterialFillKind::image || layer.kind == MaterialFillKind::procedural) return false;
+        if (layer.kind == MaterialFillKind::image || layer.kind == MaterialFillKind::procedural) {
+            return false;
+        }
     }
     return true;
 }
@@ -75,8 +81,12 @@ bool lone_square_fill(const SurfaceMaterial& material) noexcept {
 } // namespace
 
 MaterialPainting material_painting(const SurfaceMaterial& material) noexcept {
-    if (!fills_need_no_resources(material)) return MaterialPainting::layers;
-    if (lone_square_fill(material)) return MaterialPainting::layers;
+    if (!fills_need_no_resources(material)) {
+        return MaterialPainting::layers;
+    }
+    if (lone_square_fill(material)) {
+        return MaterialPainting::layers;
+    }
     return MaterialPainting::kernel;
 }
 
@@ -84,7 +94,9 @@ std::optional<SurfaceMaterial> material_as_painted(const SurfaceMaterial& materi
     const bool unpainted = material.corner_radii.present() || material.colour_filter ||
                            material.drop_shadow.present() || material.filter_blur != 0.0 || !material.masks.empty() ||
                            material.reflection.present();
-    if (!unpainted) return std::nullopt;
+    if (!unpainted) {
+        return std::nullopt;
+    }
     std::optional<SurfaceMaterial> painted{material};
     (*painted).corner_radii.reset();
     (*painted).colour_filter.reset();
@@ -105,12 +117,18 @@ double material_raster_outset(const SurfaceMaterial& material) noexcept {
 std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& authored, Size logical_size,
                                                        DeviceScale scale, double outset) {
     const double value = scale.value;
-    if (!(value >= minimum_device_scale && value <= maximum_device_scale)) return nullptr;
-    if (!(outset >= 0.0) || !std::isfinite(outset)) return nullptr;
+    if (!(value >= minimum_device_scale && value <= maximum_device_scale)) {
+        return nullptr;
+    }
+    if (!(outset >= 0.0) || !std::isfinite(outset)) {
+        return nullptr;
+    }
     const double grown = outset * 2.0;
     const DeviceExtent extent{raster_side(logical_size.width + grown, value),
                               raster_side(logical_size.height + grown, value)};
-    if (extent.width == 0U || extent.height == 0U) return nullptr;
+    if (extent.width == 0U || extent.height == 0U) {
+        return nullptr;
+    }
     PrimitiveTarget target{};
     target.logical_size = logical_size;
     target.scale = scale;
@@ -138,16 +156,22 @@ std::shared_ptr<const PartRaster> bake_material_raster(const SurfaceMaterial& au
         baked_extent = plan.reference_extent;
     }
     const engine_primitives::BakeEffort effort = engine_primitives::material_bake_effort(material, baked, outset);
-    if (effort > engine_primitives::maximum_material_bake_effort) return nullptr;
+    if (effort > engine_primitives::maximum_material_bake_effort) {
+        return nullptr;
+    }
     const std::shared_ptr<PartRaster> drawn = PartRaster::create(baked_extent, scale);
-    if (!drawn) return nullptr;
+    if (!drawn) {
+        return nullptr;
+    }
     engine_primitives::bake_material(material, baked, (*drawn).view(), outset);
     if (!sliced) {
         record_material_interior(*drawn, material, logical_size, value, outset);
         return drawn;
     }
     const std::shared_ptr<PartRaster> assembled = PartRaster::create(extent, scale);
-    if (!assembled) return nullptr;
+    if (!assembled) {
+        return nullptr;
+    }
     assemble_slices(*drawn, plan, (*assembled).view());
     record_material_interior(*assembled, material, logical_size, value, outset);
     return assembled;

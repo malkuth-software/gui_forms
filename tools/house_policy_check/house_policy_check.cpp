@@ -99,16 +99,24 @@ struct AutoTypeRewrite final {
 
 [[nodiscard]] bool finding_less(const Finding& left,
                                 const Finding& right) noexcept {
-    if (left.path != right.path) return left.path < right.path;
-    if (left.line != right.line) return left.line < right.line;
-    if (left.column != right.column) return left.column < right.column;
+    if (left.path != right.path) {
+        return left.path < right.path;
+    }
+    if (left.line != right.line) {
+        return left.line < right.line;
+    }
+    if (left.column != right.column) {
+        return left.column < right.column;
+    }
     return left.construct_kind < right.construct_kind;
 }
 
 [[nodiscard]] bool pointer_rewrite_less(
     const PointerArrowRewrite& left,
     const PointerArrowRewrite& right) noexcept {
-    if (left.path != right.path) return left.path < right.path;
+    if (left.path != right.path) {
+        return left.path < right.path;
+    }
     if (left.base_offset != right.base_offset) {
         return left.base_offset < right.base_offset;
     }
@@ -118,7 +126,9 @@ struct AutoTypeRewrite final {
 [[nodiscard]] bool auto_type_rewrite_less(
     const AutoTypeRewrite& left,
     const AutoTypeRewrite& right) noexcept {
-    if (left.path != right.path) return left.path < right.path;
+    if (left.path != right.path) {
+        return left.path < right.path;
+    }
     return left.token_offset < right.token_offset;
 }
 
@@ -161,7 +171,9 @@ public:
         }
         const std::string absolute_path =
             normalized_path(source_manager_.getFilename(spelling));
-        if (!is_normative_path(absolute_path)) return;
+        if (!is_normative_path(absolute_path)) {
+            return;
+        }
         const llvm::StringRef relative = llvm::StringRef(absolute_path).drop_front(
             normalized_root_.size() + 1U);
         const std::string path(relative);
@@ -179,7 +191,9 @@ public:
 
         const std::string key = path + ":" + std::to_string(line) + ":" +
             std::to_string(column) + ":" + std::string(kind);
-        if (!keys_.insert(key).second) return;
+        if (!keys_.insert(key).second) {
+            return;
+        }
         findings_.push_back(Finding{path, line, column, enclosing,
                                     std::string(kind), std::string(replacement),
                                     effective_disposition, effective_exception});
@@ -189,9 +203,15 @@ public:
     void add_pointer_arrow(const MemberExpression& expression) {
         add("pointer_member_arrow", expression.getOperatorLoc(), expression,
             "explicit_dereference_member_access");
-        if (pointer_rewrite_output.empty()) return;
-        if (expression.isImplicitAccess()) return;
-        if ((*(*expression.getBase()).getType()).isObjCObjectPointerType()) return;
+        if (pointer_rewrite_output.empty()) {
+            return;
+        }
+        if (expression.isImplicitAccess()) {
+            return;
+        }
+        if ((*(*expression.getBase()).getType()).isObjCObjectPointerType()) {
+            return;
+        }
 
         const clang::SourceLocation base_location =
             source_manager_.getSpellingLoc((*expression.getBase()).getBeginLoc());
@@ -205,28 +225,38 @@ public:
         const clang::FileID base_file = source_manager_.getFileID(base_location);
         const clang::FileID operator_file =
             source_manager_.getFileID(operator_location);
-        if (base_file != operator_file) return;
+        if (base_file != operator_file) {
+            return;
+        }
 
         const std::string absolute_path =
             normalized_path(source_manager_.getFilename(operator_location));
-        if (!is_normative_path(absolute_path)) return;
+        if (!is_normative_path(absolute_path)) {
+            return;
+        }
         const llvm::StringRef operator_text = clang::Lexer::getSourceText(
             clang::CharSourceRange::getTokenRange(operator_location,
                                                    operator_location),
             source_manager_, context_.getLangOpts());
-        if (operator_text != "->") return;
+        if (operator_text != "->") {
+            return;
+        }
 
         const std::uint64_t base_offset =
             source_manager_.getFileOffset(base_location);
         const std::uint64_t operator_offset =
             source_manager_.getFileOffset(operator_location);
-        if (base_offset >= operator_offset) return;
+        if (base_offset >= operator_offset) {
+            return;
+        }
         const llvm::StringRef relative = llvm::StringRef(absolute_path).drop_front(
             normalized_root_.size() + 1U);
         const std::string path(relative);
         const std::string key = path + ":" + std::to_string(base_offset) + ":" +
             std::to_string(operator_offset);
-        if (!pointer_rewrite_keys_.insert(key).second) return;
+        if (!pointer_rewrite_keys_.insert(key).second) {
+            return;
+        }
         const std::uint64_t file_size =
             source_manager_.getBufferData(base_file).size();
         pointer_rewrites_.push_back(PointerArrowRewrite{
@@ -241,7 +271,9 @@ public:
             ? llvm::StringRef("decltype_auto") : llvm::StringRef("auto_type");
         add(kind, location.getBeginLoc(), location,
             "spell_explicit_named_type");
-        if (auto_rewrite_output.empty() || (*type).isDecltypeAuto()) return;
+        if (auto_rewrite_output.empty() || (*type).isDecltypeAuto()) {
+            return;
+        }
 
         const clang::SourceLocation spelling =
             source_manager_.getSpellingLoc(location.getBeginLoc());
@@ -252,7 +284,9 @@ public:
         const llvm::StringRef token_text = clang::Lexer::getSourceText(
             clang::CharSourceRange::getTokenRange(spelling, spelling),
             source_manager_, context_.getLangOpts());
-        if (token_text != "auto") return;
+        if (token_text != "auto") {
+            return;
+        }
 
         clang::QualType deduced = semantic_type.isNull()
             ? (*type).getDeducedType() : semantic_type;
@@ -274,7 +308,9 @@ public:
                 const llvm::StringRef declarator_prefix = buffer.slice(
                     auto_offset + 4U, declarator_offset);
                 for (const char character : declarator_prefix) {
-                    if (character != '*') continue;
+                    if (character != '*') {
+                        continue;
+                    }
                     if (deduced.isNull() || !(*deduced).isPointerType()) {
                         deduced = clang::QualType();
                         break;
@@ -441,7 +477,9 @@ public:
 private:
     [[nodiscard]] bool is_normative_path(const std::string& path) const {
         const llvm::StringRef value(path);
-        if (!value.starts_with(normalized_root_ + "/")) return false;
+        if (!value.starts_with(normalized_root_ + "/")) {
+            return false;
+        }
         if (source_scope == "production" &&
             !contains_component(value, "/include/") &&
             !contains_component(value, "/src/")) {
@@ -459,21 +497,29 @@ private:
         std::string nearest_named;
         for (unsigned depth = 0U; depth < 48U; ++depth) {
             const clang::DynTypedNodeList parents = context_.getParents(current);
-            if (parents.empty()) break;
+            if (parents.empty()) {
+                break;
+            }
             bool advanced = false;
             for (const clang::DynTypedNode& parent : parents) {
                 const clang::NamedDecl* named = parent.get<clang::NamedDecl>();
                 if (named != nullptr && !(*named).isImplicit()) {
                     const std::string qualified = (*named).getQualifiedNameAsString();
-                    if (nearest_named.empty()) nearest_named = qualified;
-                    if (llvm::isa<clang::FunctionDecl>(named)) return qualified;
+                    if (nearest_named.empty()) {
+                        nearest_named = qualified;
+                    }
+                    if (llvm::isa<clang::FunctionDecl>(named)) {
+                        return qualified;
+                    }
                 }
                 if (!advanced) {
                     current = parent;
                     advanced = true;
                 }
             }
-            if (!advanced) break;
+            if (!advanced) {
+                break;
+            }
         }
         return nearest_named;
     }
@@ -540,11 +586,15 @@ public:
     bool VisitVarDecl(clang::VarDecl* declaration) {
         const clang::TypeSourceInfo* source_info =
             (*declaration).getTypeSourceInfo();
-        if (source_info == nullptr) return true;
+        if (source_info == nullptr) {
+            return true;
+        }
         for (clang::TypeLoc current = (*source_info).getTypeLoc();
              !current.isNull(); current = current.getNextTypeLoc()) {
             const clang::AutoTypeLoc automatic = current.getAs<clang::AutoTypeLoc>();
-            if (automatic.isNull()) continue;
+            if (automatic.isNull()) {
+                continue;
+            }
             collector_.add_auto_type(automatic, (*declaration).getType(),
                                      (*declaration).getLocation());
             break;
@@ -580,7 +630,9 @@ public:
     }
 
     bool VisitFunctionDecl(clang::FunctionDecl* declaration) {
-        if ((*declaration).isImplicit()) return true;
+        if ((*declaration).isImplicit()) {
+            return true;
+        }
         const clang::TypeSourceInfo* source_info =
             (*declaration).getTypeSourceInfo();
         if (source_info != nullptr) {
@@ -592,7 +644,9 @@ public:
                  !current.isNull(); current = current.getNextTypeLoc()) {
                 const clang::AutoTypeLoc automatic =
                     current.getAs<clang::AutoTypeLoc>();
-                if (automatic.isNull()) continue;
+                if (automatic.isNull()) {
+                    continue;
+                }
                 const unsigned auto_offset =
                     context_source_offset(automatic.getBeginLoc());
                 if (function_offset != 0U && auto_offset < function_offset) {
@@ -716,7 +770,9 @@ public:
 
     bool VisitDeclRefExpr(clang::DeclRefExpr* expression) {
         const clang::NamedDecl* declaration = (*expression).getFoundDecl();
-        if (declaration == nullptr) return true;
+        if (declaration == nullptr) {
+            return true;
+        }
         const std::string qualified = (*declaration).getQualifiedNameAsString();
         const llvm::StringRef name(qualified);
         if (name.starts_with("std::any_cast")) {
@@ -885,7 +941,9 @@ private:
 
 [[nodiscard]] bool write_pointer_rewrites(
     const std::vector<PointerArrowRewrite>& rewrites) {
-    if (pointer_rewrite_output.empty()) return true;
+    if (pointer_rewrite_output.empty()) {
+        return true;
+    }
     std::error_code error;
     llvm::raw_fd_ostream output(pointer_rewrite_output, error);
     if (error) {
@@ -914,7 +972,9 @@ private:
 
 [[nodiscard]] bool write_auto_rewrites(
     const std::vector<AutoTypeRewrite>& rewrites) {
-    if (auto_rewrite_output.empty()) return true;
+    if (auto_rewrite_output.empty()) {
+        return true;
+    }
     std::error_code error;
     llvm::raw_fd_ostream output(auto_rewrite_output, error);
     if (error) {
@@ -933,7 +993,9 @@ private:
         record["safe"] = rewrite.safe;
         record["reason"] = rewrite.reason;
         records.push_back(std::move(record));
-        if (rewrite.safe) ++safe_count;
+        if (rewrite.safe) {
+            ++safe_count;
+        }
     }
     llvm::json::Object root;
     root["schema"] = "gui.forms.auto-type-rewrites/v1";
@@ -976,20 +1038,30 @@ int main(int argc, const char** argv) {
                                 pointer_rewrite_keys, auto_rewrites,
                                 auto_rewrite_indices);
     const int tool_result = tool.run(&factory);
-    if (tool_result != 0) return tool_result;
+    if (tool_result != 0) {
+        return tool_result;
+    }
 
     std::sort(findings.begin(), findings.end(), finding_less);
     std::sort(pointer_rewrites.begin(), pointer_rewrites.end(),
               pointer_rewrite_less);
     std::sort(auto_rewrites.begin(), auto_rewrites.end(),
               auto_type_rewrite_less);
-    if (!write_ledger(findings)) return EXIT_FAILURE;
-    if (!write_pointer_rewrites(pointer_rewrites)) return EXIT_FAILURE;
-    if (!write_auto_rewrites(auto_rewrites)) return EXIT_FAILURE;
+    if (!write_ledger(findings)) {
+        return EXIT_FAILURE;
+    }
+    if (!write_pointer_rewrites(pointer_rewrites)) {
+        return EXIT_FAILURE;
+    }
+    if (!write_auto_rewrites(auto_rewrites)) {
+        return EXIT_FAILURE;
+    }
 
     std::size_t violations = 0U;
     for (const Finding& finding : findings) {
-        if (finding.disposition == "violation") ++violations;
+        if (finding.disposition == "violation") {
+            ++violations;
+        }
         if (!quiet) {
             llvm::errs() << finding.path << ':' << finding.line << ':'
                          << finding.column << ": " << finding.disposition
@@ -1000,6 +1072,8 @@ int main(int argc, const char** argv) {
     }
     llvm::outs() << "house-policy: " << findings.size() << " findings, "
                  << violations << " violations\n";
-    if (policy_mode == "closure" && violations != 0U) return EXIT_FAILURE;
+    if (policy_mode == "closure" && violations != 0U) {
+        return EXIT_FAILURE;
+    }
     return EXIT_SUCCESS;
 }

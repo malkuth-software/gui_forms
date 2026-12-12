@@ -32,11 +32,17 @@ inline std::string fold_ascii(std::string_view text) {
 // fold_ascii(text).starts_with(folded_prefix), without allocating a folded
 // copy, so a type-ahead search allocates nothing per item.
 inline bool starts_with_folded(std::string_view text, std::string_view folded_prefix) noexcept {
-    if (text.size() < folded_prefix.size()) return false;
+    if (text.size() < folded_prefix.size()) {
+        return false;
+    }
     for (std::size_t index = 0; index < folded_prefix.size(); ++index) {
         char character = text[index];
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
-        if (character != folded_prefix[index]) return false;
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
+        if (character != folded_prefix[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -57,7 +63,9 @@ inline Color with_alpha(Color color, std::uint8_t alpha) noexcept {
 }
 
 inline Rect fit_image_rect(Rect bounds, Size source) noexcept {
-    if (bounds.empty() || source.width <= 0.0 || source.height <= 0.0) return {};
+    if (bounds.empty() || source.width <= 0.0 || source.height <= 0.0) {
+        return {};
+    }
     const double scale = std::min(bounds.width / source.width,
                                   bounds.height / source.height);
     const double width = source.width * scale;
@@ -73,7 +81,9 @@ inline Rect fit_image_rect(Rect bounds, Size source) noexcept {
 inline void paint_emphasized_text(Painter& painter, const Control& control, Point origin,
                                   std::string_view text, std::span<const std::string> terms,
                                   PartPaint run) {
-    if (text.empty()) return;
+    if (text.empty()) {
+        return;
+    }
     if (terms.empty()) {
         run.text = lend_paint_text(text);
         paint_text_part_at(painter, control, run, origin, 0.0);
@@ -86,7 +96,9 @@ inline void paint_emphasized_text(Painter& painter, const Control& control, Poin
         std::size_t next = text.size();
         std::size_t length{};
         for (const std::string& term : terms) {
-            if (term.empty()) continue;
+            if (term.empty()) {
+                continue;
+            }
             const std::string folded_term = fold_ascii(term);
             const std::size_t found = folded.find(folded_term, cursor);
             if (found < next || (found == next && folded_term.size() > length)) {

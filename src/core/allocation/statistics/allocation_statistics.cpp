@@ -67,7 +67,9 @@ std::string_view allocation_subsystem_name(AllocationSubsystem subsystem) noexce
 }
 
 AllocationCounts AllocationStatistics::of(AllocationSubsystem subsystem) const noexcept {
-    if (!counted_subsystem(subsystem)) return AllocationCounts{};
+    if (!counted_subsystem(subsystem)) {
+        return AllocationCounts{};
+    }
     const AllocationCounts counts = subsystems[static_cast<std::size_t>(subsystem)];
     return counts;
 }
@@ -140,7 +142,9 @@ void AllocationScope::restart() noexcept {
 namespace detail {
 
 void count_allocation(AllocationSubsystem subsystem, std::size_t bytes) noexcept {
-    if (!counted_subsystem(subsystem)) return;
+    if (!counted_subsystem(subsystem)) {
+        return;
+    }
     const std::size_t index = static_cast<std::size_t>(subsystem);
     const std::uint64_t byte_count = static_cast<std::uint64_t>(bytes);
     SharedCounts& shared = shared_counts[index];
@@ -152,7 +156,9 @@ void count_allocation(AllocationSubsystem subsystem, std::size_t bytes) noexcept
 }
 
 void count_release(AllocationSubsystem subsystem, std::size_t bytes) noexcept {
-    if (!counted_subsystem(subsystem)) return;
+    if (!counted_subsystem(subsystem)) {
+        return;
+    }
     const std::size_t index = static_cast<std::size_t>(subsystem);
     const std::uint64_t byte_count = static_cast<std::uint64_t>(bytes);
     SharedCounts& shared = shared_counts[index];

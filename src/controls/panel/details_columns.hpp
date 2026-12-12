@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
@@ -80,9 +81,13 @@ inline bool folded_text_less(std::string_view left, std::string_view right) noex
     for (std::size_t index = 0; index < shared; ++index) {
         const unsigned char a = folded_byte(static_cast<unsigned char>(left[index]));
         const unsigned char b = folded_byte(static_cast<unsigned char>(right[index]));
-        if (a != b) return a < b;
+        if (a != b) {
+            return a < b;
+        }
     }
-    if (left.size() != right.size()) return left.size() < right.size();
+    if (left.size() != right.size()) {
+        return left.size() < right.size();
+    }
     return left < right;
 }
 
@@ -100,7 +105,9 @@ inline void elide_to_width(Painter& painter, std::string_view text, FontSpec fon
         return;
     }
     out.assign(text);
-    if (painter.measure_text_utf8(text, font).width <= width) return;
+    if (painter.measure_text_utf8(text, font).width <= width) {
+        return;
+    }
     constexpr std::string_view ellipsis = "…";
     if (painter.measure_text_utf8(ellipsis, font).width > width) {
         out.clear();
@@ -136,7 +143,9 @@ inline void elide_to_width(const Control& measurer, std::string_view text, FontS
         return;
     }
     out.assign(text);
-    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= width) return;
+    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= width) {
+        return;
+    }
     constexpr std::string_view ellipsis = "…";
     if (measurer.measure_text_extent_utf8(ellipsis, font).logical_size.width > width) {
         out.clear();
@@ -165,7 +174,9 @@ inline void elide_to_width(const Control& measurer, std::string_view text, FontS
 // spaces an ellipsis would follow, as Painter's ellipsis cut drops them.
 inline std::size_t shortened_prefix(const TextStore& store, std::string_view text, std::size_t graphemes) {
     std::size_t bytes = store.utf8_offset(GraphemeIndex(graphemes)).value();
-    while (bytes > 0U && text[bytes - 1U] == ' ') --bytes;
+    while (bytes > 0U && text[bytes - 1U] == ' ') {
+        --bytes;
+    }
     return bytes;
 }
 
@@ -204,33 +215,45 @@ inline void shorten_to_width(const Control& measurer, std::string_view text, Fon
 
 // `reading` as drawn: mirrored about `frame` when `mirrored`.
 inline Rect shown_rect(Rect reading, Rect frame, bool mirrored) noexcept {
-    if (!mirrored || reading.empty()) return reading;
+    if (!mirrored || reading.empty()) {
+        return reading;
+    }
     const Rect drawn = horizontally_mirrored(reading, frame);
     return drawn;
 }
 
 // A drawn point in reading order (a mirror is its own inverse).
 inline Point reading_point(Point drawn, Rect frame, bool mirrored) noexcept {
-    if (!mirrored) return drawn;
+    if (!mirrored) {
+        return drawn;
+    }
     const Point reading{frame.x + frame.x + frame.width - drawn.x, drawn.y};
     return reading;
 }
 
 // Text alignment as drawn: start and end exchange right to left.
 inline PartTextAlignment shown_alignment(PartTextAlignment alignment, bool mirrored) noexcept {
-    if (!mirrored) return alignment;
-    if (alignment == PartTextAlignment::start) return PartTextAlignment::end;
-    if (alignment == PartTextAlignment::end) return PartTextAlignment::start;
+    if (!mirrored) {
+        return alignment;
+    }
+    if (alignment == PartTextAlignment::start) {
+        return PartTextAlignment::end;
+    }
+    if (alignment == PartTextAlignment::end) {
+        return PartTextAlignment::start;
+    }
     return alignment;
 }
 
 // Mirrors each present part of `record` (an anatomy record laid out in
 // reading order) about `frame`, before it is published.
 template <typename Record, std::size_t Count>
-void mirror_record(const std::array<PartField<Record>, Count>& fields, Record& record, Rect frame) noexcept {
-    for (std::size_t index = 0; index < Count; ++index) {
-        PartGeometry& part = record.*(fields[index].member);
-        if (part.present) part.bounds = horizontally_mirrored(part.bounds, frame);
+void mirror_record(const stx::Array<PartField<Record>, Count>& fields, Record& record, Rect frame) noexcept {
+    for (const PartField<Record>& field : fields.view()) {
+        PartGeometry& part = record.*(field.member);
+        if (part.present) {
+            part.bounds = horizontally_mirrored(part.bounds, frame);
+        }
     }
 }
 

@@ -167,13 +167,19 @@ std::vector<std::byte> make_tile_surface() {
 void install_grid_previews(Window& window, ImageId preview) {
     const std::shared_ptr<DataGridView> grid =
         std::dynamic_pointer_cast<DataGridView>(window.find("gallery.tree.grid"));
-    if (!grid) return;
+    if (!grid) {
+        return;
+    }
     const stxlib::Optional<std::size_t> kind = (*grid).column_index("kind");
     const stxlib::Optional<std::size_t> image = (*grid).column_index("preview");
-    if (kind.absent() || image.absent()) return;
+    if (kind.absent() || image.absent()) {
+        return;
+    }
     for (std::size_t position = 0U; position < (*grid).row_count(); ++position) {
         const DataGridViewRowPosition row{position};
-        if ((*grid).cell_text(row, *kind.value()) != "PNG image") continue;
+        if ((*grid).cell_text(row, *kind.value()) != "PNG image") {
+            continue;
+        }
         static_cast<void>((*grid).set_cell_value(row, *image.value(), BindingValue{preview}));
     }
 }
@@ -290,7 +296,9 @@ void install_page_fixtures(Window& window) {
 // A Gallery theme compile that refused or found anything is a defect of the
 // build: std::logic_error, naming the first finding.
 void require_clean_gallery_theme(bool succeeded, std::span<const ThemeCompileDiagnostic> findings) {
-    if (succeeded && findings.empty()) return;
+    if (succeeded && findings.empty()) {
+        return;
+    }
     std::string finding = "the Gallery theme package was not compiled cleanly";
     if (!findings.empty()) {
         const ThemeCompileDiagnostic& first = findings.front();
@@ -319,9 +327,15 @@ void select_gallery_theme(Window& window) {
 
 std::optional<ThemeBase> gallery_theme_base(std::string_view id) noexcept
 {
-    if (id.empty()) return default_theme_base;
-    if (id == "gui-forms") return ThemeBase::gui_forms;
-    if (id == "windows-professional") return ThemeBase::windows_professional;
+    if (id.empty()) {
+        return default_theme_base;
+    }
+    if (id == "gui-forms") {
+        return ThemeBase::gui_forms;
+    }
+    if (id == "windows-professional") {
+        return ThemeBase::windows_professional;
+    }
     return std::nullopt;
 }
 
@@ -356,7 +370,9 @@ std::unique_ptr<Window> make_gallery()
     // program set there (create_gallery_application, FD-5). With none
     // (tests), it compiles the Gallery theme into its own resources.
     std::unique_ptr<GalleryWindow> window = std::make_unique<GalleryWindow>((*context).model);
-    if ((*window).application() == nullptr) select_gallery_theme(*window);
+    if ((*window).application() == nullptr) {
+        select_gallery_theme(*window);
+    }
     (*context).attach(*window);
     GalleryContext& gallery = *context;
     build_gallery_shell(*window, std::move(context));

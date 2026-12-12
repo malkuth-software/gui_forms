@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/modal_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
@@ -23,7 +25,7 @@ namespace {
 // The margin the content keeps from the client edges, in logical units.
 constexpr double window_margin = 16.0;
 
-constexpr std::array<PartField<ModalLayer::Parts>, 3> modal_layer_part_fields{{
+constexpr stx::Array<PartField<ModalLayer::Parts>, 3> modal_layer_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ModalLayer::Parts::region},
     {.declaration = {.name = "scrim", .role = PartRole::scrim, .composed_from = {}, .states = {}},
@@ -32,9 +34,9 @@ constexpr std::array<PartField<ModalLayer::Parts>, 3> modal_layer_part_fields{{
      .member = &ModalLayer::Parts::shadow},
 }};
 
-constexpr std::array<PartDeclaration, 3> modal_layer_parts = part_declarations(modal_layer_part_fields);
+constexpr stx::Array<PartDeclaration, 3> modal_layer_parts = part_declarations(modal_layer_part_fields);
 
-constexpr std::array<AnatomyState, 3> modal_layer_states{
+constexpr stx::Array<AnatomyState, 3> modal_layer_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -72,7 +74,9 @@ ModalLayer::~ModalLayer() {
 
 Control::Ptr ModalLayer::content() const noexcept {
     const Shown* const shown = presentation_.shown_state();
-    if (shown == nullptr) return Control::Ptr{};
+    if (shown == nullptr) {
+        return Control::Ptr{};
+    }
     return (*shown).content;
 }
 
@@ -84,12 +88,16 @@ void ModalLayer::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     content_bounds_ = Rect{};
     const Control::Ptr content_shown = content();
-    if (!content_shown || !is_current_layout_child(content_shown)) return;
+    if (!content_shown || !is_current_layout_child(content_shown)) {
+        return;
+    }
     const double margin = window_margin * effective_text_scale();
     const Size available{std::max(0.0, final_bounds.width - margin * 2.0),
                          std::max(0.0, final_bounds.height - margin * 2.0)};
     Size wanted{};
-    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *content_shown, available)) return;
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *content_shown, available)) {
+        return;
+    }
     const double width = std::min(wanted.width, available.width);
     const double height = std::min(wanted.height, available.height);
     content_bounds_ = Rect{std::floor((final_bounds.width - width) * 0.5),
@@ -106,7 +114,9 @@ void ModalLayer::on_paint(Painter& painter, Rect) {
     scrim_fade_frames_.note_painted();
     const ModalLayer::Parts declared = parts();
     const Rect slot = declared.shadow.bounds;
-    if (slot.empty()) return;
+    if (slot.empty()) {
+        return;
+    }
     PartPaint scrim{.role = PartRole::scrim,
                     .bounds = declared.scrim.bounds,
                     .states = declared.scrim.drawn_state_set(),
@@ -114,9 +124,13 @@ void ModalLayer::on_paint(Painter& painter, Rect) {
     scrim.key.set(PartKey{"scrim", {}, {}});
     // While it fades in, the scrim draws in a group at the fade's opacity.
     const bool fading = scrim_opacity_ < 1.0;
-    if (fading) painter.begin_group(PaintGroup{.bounds = client_rectangle(), .opacity = scrim_opacity_});
+    if (fading) {
+        painter.begin_group(PaintGroup{.bounds = client_rectangle(), .opacity = scrim_opacity_});
+    }
     paint_part(painter, *this, scrim);
-    if (fading) painter.end_group();
+    if (fading) {
+        painter.end_group();
+    }
     PartPaint shadow{.role = PartRole::shadow,
                      .bounds = declared.shadow.bounds,
                      .states = declared.shadow.drawn_state_set(),
@@ -139,7 +153,9 @@ void ModalLayer::on_mouse_down(MouseEventArgs& arguments) {
     arguments.handled = true;
     Control::on_mouse_down(arguments);
     // Last: a handler may close the layer.
-    if (beside) gui_forms::detail::call_out_last(outside_pressed_);
+    if (beside) {
+        gui_forms::detail::call_out_last(outside_pressed_);
+    }
 }
 
 void ModalLayer::on_mouse_up(MouseEventArgs& arguments) {
@@ -153,8 +169,12 @@ void ModalLayer::on_mouse_wheel(MouseEventArgs& arguments) {
 }
 
 void ModalLayer::on_key_bubble(KeyEvent& event) {
-    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape) return;
-    if (!presentation_.is_shown() || !close_on_escape.read()) return;
+    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape) {
+        return;
+    }
+    if (!presentation_.is_shown() || !close_on_escape.read()) {
+        return;
+    }
     event.handled = true;
     static_cast<void>(close(DialogResult::cancel));
 }
@@ -165,7 +185,9 @@ SemanticDescriptor ModalLayer::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
     descriptor.modal = true;
-    if (close_on_escape.read()) descriptor.actions = {SemanticAction::close};
+    if (close_on_escape.read()) {
+        descriptor.actions = {SemanticAction::close};
+    }
     descriptor.exposed = presentation_.is_shown();
     return descriptor;
 }
@@ -187,7 +209,9 @@ void ModalLayer::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
     const Rect slot = content_slot();
-    if (!slot.empty()) record.scrim = PartGeometry::from_bounds(client_rectangle());
+    if (!slot.empty()) {
+        record.scrim = PartGeometry::from_bounds(client_rectangle());
+    }
     record.shadow = PartGeometry::from_bounds(slot);
     record.scrim.drawn_states.set(anatomy_states());
     record.shadow.drawn_states.set(anatomy_states());
@@ -204,7 +228,9 @@ ModalLayer::Parts ModalLayer::parts() const {
 bool ModalLayer::show(const Control::Ptr& owner, Control::Ptr content) {
     require_mutable();
     Window* const window = owner ? (*owner).attached_window() : nullptr;
-    if (!presentation_.is_closed() || window == nullptr || parent() || !content || (*content).parent()) return false;
+    if (!presentation_.is_closed() || window == nullptr || parent() || !content || (*content).parent()) {
+        return false;
+    }
     Window& host = *window;
     const Size client = host.client_size();
     // Held across the focus handlers begin_focus_scope runs.
@@ -237,7 +263,9 @@ bool ModalLayer::show(const Control::Ptr& owner, Control::Ptr content) {
         throw;
     }
     if (!presentation_.settle_open()) {
-        if (started) static_cast<void>(host.end_focus_scope(started));
+        if (started) {
+            static_cast<void>(host.end_focus_scope(started));
+        }
         return true;
     }
     (*presentation_.open_state()).lease.scope = started;
@@ -285,12 +313,20 @@ void ModalLayer::complete_scrim_fade() noexcept {
 
 bool ModalLayer::close(DialogResult result) {
     require_mutable();
-    if (!presentation_.is_shown()) return false;
+    if (!presentation_.is_shown()) {
+        return false;
+    }
     ModalLayerClosingEvent request{result, false};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), closing_, request)) return false;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), closing_, request)) {
+        return false;
+    }
     // A handler may have closed the layer itself.
-    if (!presentation_.is_shown()) return true;
-    if (request.cancel) return false;
+    if (!presentation_.is_shown()) {
+        return true;
+    }
+    if (request.cancel) {
+        return false;
+    }
     finish(result);
     return true;
 }
@@ -302,7 +338,9 @@ void ModalLayer::on_overlay_revoked() {
 void ModalLayer::finish(DialogResult result) {
     // Closing from here on: a handler the steps run can neither close nor
     // show the layer again until it is closed.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     Shown& closing = *presentation_.closing_state();
     complete_scrim_fade();
     Window* const host = attached_window();
@@ -318,7 +356,9 @@ void ModalLayer::finish(DialogResult result) {
     closing.lease.overlay_closed.disconnect();
     const Control::Ptr content = std::move(closing.content);
     content_bounds_ = Rect{};
-    if (content) static_cast<void>(remove_child((*content).runtime_id()));
+    if (content) {
+        static_cast<void>(remove_child((*content).runtime_id()));
+    }
     // Closing the overlay detaches the layer; the caller keeps it.
     closing.lease.overlay.disconnect();
     presentation_.finish_closing();
@@ -329,7 +369,9 @@ void ModalLayer::finish(DialogResult result) {
 // An opening whose scope was refused: the content leaves the layer and the
 // overlay closes, with nothing raised (no show was reported either).
 void ModalLayer::abandon_opening() noexcept {
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     Shown& closing = *presentation_.closing_state();
     closing.lease.overlay_closed.disconnect();
     const Control::Ptr content = std::move(closing.content);
@@ -348,9 +390,15 @@ bool ModalLayer::agrees_with_itself() const noexcept {
     // layer's child and the lease's overlay is in the window; open, its
     // scope is begun (unless the window had none to give).
     const Shown* const held = presentation_.held_state();
-    if (held == nullptr) return children().empty() && !scrim_fade_frames_.started();
-    if (!(*held).content || (*(*held).content).parent().get() != this) return presentation_.is_closing();
-    if (!presentation_.is_closing() && !(*held).lease.overlay.connected()) return false;
+    if (held == nullptr) {
+        return children().empty() && !scrim_fade_frames_.started();
+    }
+    if (!(*held).content || (*(*held).content).parent().get() != this) {
+        return presentation_.is_closing();
+    }
+    if (!presentation_.is_closing() && !(*held).lease.overlay.connected()) {
+        return false;
+    }
     return true;
 }
 
@@ -394,7 +442,7 @@ constexpr PropertySpec modal_layer_close_on_escape_spec{
 } // namespace
 
 const std::array<PropertyEntry, ModalLayer::modal_layer_property_count>& ModalLayer::modal_layer_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"close_on_escape", &describe_property<modal_layer_close_on_escape_spec>,
          &read_cell_entry<ModalLayer, decltype(&ModalLayer::close_on_escape), &ModalLayer::close_on_escape>,
          &write_cell_entry<ModalLayer, decltype(&ModalLayer::close_on_escape), &ModalLayer::close_on_escape>,
@@ -425,7 +473,7 @@ void ModalLayer::written(const decltype(close_on_escape)&) {
 namespace {
 
 // The events ModalLayer adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> modal_layer_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> modal_layer_interactions{{
     {.name = "closing", .payload = "ModalLayerClosingEvent", .mutable_payload = true},
     {.name = "closed", .payload = "DialogResult", .mutable_payload = false},
     {.name = "outside_pressed", .payload = "", .mutable_payload = false},

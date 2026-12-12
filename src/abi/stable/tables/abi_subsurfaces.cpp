@@ -89,7 +89,9 @@ public:
     // set_content failed before the host took this content: the caller
     // keeps the build callback, so its destruction releases nothing.
     void disarm() noexcept {
-        if (build_) (*build_).disarm();
+        if (build_) {
+            (*build_).disarm();
+        }
     }
 
 private:
@@ -189,7 +191,9 @@ gf_status subsurfaces_set_content_body(gf_object host, const gf_subsurface_conte
     } catch (...) {
         // No content (a stop) or content not taken: the failure stands.
         if (view == nullptr || made) {
-            if (view != nullptr) (*view).disarm();
+            if (view != nullptr) {
+                (*view).disarm();
+            }
             throw;
         }
     }

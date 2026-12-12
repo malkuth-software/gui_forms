@@ -75,13 +75,19 @@ OffscreenRasterCreateResult create_from_directory(const std::filesystem::path& d
 BundledFaceBytes bundled_face_bytes(std::string_view file_name) {
     BundledFaceBytes result{};
     const detail::BundledFontLocation location = default_font_location();
-    if (location.source == BundledFontSource::none) return result;
+    if (location.source == BundledFontSource::none) {
+        return result;
+    }
     const detail::SealedPageFunctions pages = platform_sealed_pages();
     const std::shared_ptr<detail::BundledFontSet> fonts = detail::shared_bundled_font_set(location, pages);
-    if (!fonts) return result;
+    if (!fonts) {
+        return result;
+    }
     const detail::FontFaceLoad load = (*fonts).face(file_name);
     const std::shared_ptr<const detail::SealedFontFace>* face = load.face();
-    if (face == nullptr) return result;
+    if (face == nullptr) {
+        return result;
+    }
     // The sealed face owns its pages and outlives the set for as long as
     // an owner is kept (bundled_font_set.hpp).
     result.bytes = (*(*face)).bytes();
@@ -98,7 +104,9 @@ OffscreenRasterCreateResult OffscreenRaster::create(const OffscreenRasterOptions
     if (location.source == BundledFontSource::none) {
         std::string detail = "no bundled font source";
         const std::string refusal = bundled_font_refusal();
-        if (!refusal.empty()) detail += ": " + refusal;
+        if (!refusal.empty()) {
+            detail += ": " + refusal;
+        }
         OffscreenRasterCreateResult result =
             OffscreenRasterCreateResult::refused(OffscreenRasterError::fonts_not_found, std::move(detail));
         return result;

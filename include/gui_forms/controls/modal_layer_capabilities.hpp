@@ -31,7 +31,9 @@ struct ModalLayerCloseOnEscapeCapability {
     static void assign(ModalLayerCloseOnEscapeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.close_on_escape), incoming);
-        if (!capability.close_on_escape.replace(std::move(incoming))) return;
+        if (!capability.close_on_escape.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.close_on_escape));
     }
 };

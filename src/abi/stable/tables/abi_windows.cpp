@@ -181,7 +181,9 @@ struct RunClosed {
         if (model != nullptr) {
             const stxlib::Optional<HostCloseReason> held = (*model).host_close_reason();
             const HostCloseReason* const host_reason = held.value();
-            if (host_reason != nullptr) reason = *host_reason;
+            if (host_reason != nullptr) {
+                reason = *host_reason;
+            }
         }
         (*callbacks).model.reset();
         static_cast<void>(call_run_callback(*callbacks, (*callbacks).closed.get(), "closed", reason));
@@ -203,9 +205,15 @@ gf_status read_optional_callback(const gf_callback* callback, std::unique_ptr<Ca
 }
 
 void disarm_all(RunCallbacks& callbacks) noexcept {
-    if (callbacks.ready) (*callbacks.ready).disarm();
-    if (callbacks.closing) (*callbacks.closing).disarm();
-    if (callbacks.closed) (*callbacks.closed).disarm();
+    if (callbacks.ready) {
+        (*callbacks.ready).disarm();
+    }
+    if (callbacks.closing) {
+        (*callbacks.closing).disarm();
+    }
+    if (callbacks.closed) {
+        (*callbacks.closed).disarm();
+    }
 }
 
 // A logical length for a failure message: whole units without a fraction.
@@ -330,8 +338,12 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     }
     ApplicationWindowOptions window_options{};
     Size client_size = window_options.initial_size;
-    if ((*options).width > 0.0) client_size.width = (*options).width;
-    if ((*options).height > 0.0) client_size.height = (*options).height;
+    if ((*options).width > 0.0) {
+        client_size.width = (*options).width;
+    }
+    if ((*options).height > 0.0) {
+        client_size.height = (*options).height;
+    }
     // Admitted first (N21): a run refused here (another run under way)
     // leaves a created window as it was and builds no window around a bare
     // root. Past this point the window is handed to Application::run, which
@@ -344,7 +356,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
     }
     std::unique_ptr<Window> window;
     try {
-        if (!title.empty()) window_options.title = std::string(title);
+        if (!title.empty()) {
+            window_options.title = std::string(title);
+        }
         window_options.initial_size = client_size;
         window_options.minimum_size = minimum;
         window_options.ready = RunReady{&callbacks};
@@ -380,7 +394,9 @@ gf_status run_window(gf_object root, const gf_run_options* options) {
         ApplicationCreateResult made{};
         if (application == nullptr) {
             made = Application::create(ApplicationConfig{});
-            if (!made) throw std::logic_error("GUI.Forms: the run's application was refused");
+            if (!made) {
+                throw std::logic_error("GUI.Forms: the run's application was refused");
+            }
             application = made.application.get();
         }
         result = (*application).run(std::move(window), std::move(window_options));
@@ -520,9 +536,15 @@ struct OwnedClosed {
 };
 
 void disarm_owned(OwnedWindow& owned) noexcept {
-    if (owned.ready) (*owned.ready).disarm();
-    if (owned.closing) (*owned.closing).disarm();
-    if (owned.closed) (*owned.closed).disarm();
+    if (owned.ready) {
+        (*owned.ready).disarm();
+    }
+    if (owned.closing) {
+        (*owned.closing).disarm();
+    }
+    if (owned.closed) {
+        (*owned.closed).disarm();
+    }
 }
 
 gf_status owned_status(const HostServiceStatus& status, SlotIdentity slot) noexcept {
@@ -626,9 +648,15 @@ gf_status prepare_owned(gf_object root, const gf_owned_window_options* options, 
     try {
         ApplicationWindowOptions window_options{};
         Size client_size = window_options.initial_size;
-        if ((*options).width > 0.0) client_size.width = (*options).width;
-        if ((*options).height > 0.0) client_size.height = (*options).height;
-        if (!title.empty()) window_options.title = std::string(title);
+        if ((*options).width > 0.0) {
+            client_size.width = (*options).width;
+        }
+        if ((*options).height > 0.0) {
+            client_size.height = (*options).height;
+        }
+        if (!title.empty()) {
+            window_options.title = std::string(title);
+        }
         window_options.initial_size = client_size;
         window_options.ready = OwnedReady{made};
         window_options.closing = OwnedClosing{made};
@@ -659,12 +687,16 @@ gf_status show_modal_window(gf_object root, const gf_owned_window_options* optio
     try {
         shown = windows.show_modal(std::move(entry));
     } catch (...) {
-        if (!(*owned).ready_seen) disarm_owned(*owned);
+        if (!(*owned).ready_seen) {
+            disarm_owned(*owned);
+        }
         throw;
     }
     if (!shown.status.accepted()) {
         // A window that never became ready took nothing.
-        if (!(*owned).ready_seen) disarm_owned(*owned);
+        if (!(*owned).ready_seen) {
+            disarm_owned(*owned);
+        }
         return owned_status(shown.status, show_modal_slot);
     }
     if ((*owned).window.active()) {
@@ -700,11 +732,15 @@ gf_status show_owned_window(gf_object root, const gf_owned_window_options* optio
     try {
         opened = windows.open_window(std::move(entry));
     } catch (...) {
-        if (!(*owned).ready_seen) disarm_owned(*owned);
+        if (!(*owned).ready_seen) {
+            disarm_owned(*owned);
+        }
         throw;
     }
     if (!opened.status.accepted()) {
-        if (!(*owned).ready_seen) disarm_owned(*owned);
+        if (!(*owned).ready_seen) {
+            disarm_owned(*owned);
+        }
         return owned_status(opened.status, show_owned_slot);
     }
     return GF_STATUS_OK;
@@ -896,8 +932,12 @@ gf_status report_window_properties(gf_object window, gf_window_property_flags* s
         return fail(GF_STATUS_DISPOSED, window_properties_slot, "the window has been disposed or has closed");
     }
     // WindowChromeField's bits are GF_WINDOW_PROPERTY_*'s.
-    if (supported != nullptr) *supported = (*held).supported_chrome().bits;
-    if (applied != nullptr) *applied = (*held).applied_chrome().bits;
+    if (supported != nullptr) {
+        *supported = (*held).supported_chrome().bits;
+    }
+    if (applied != nullptr) {
+        *applied = (*held).applied_chrome().bits;
+    }
     return GF_STATUS_OK;
 }
 
@@ -1062,7 +1102,9 @@ gf_status show_card(gf_object window_or_root, std::uint32_t* shown) {
         }
     }
     const bool came_out = show_business_card(*window);
-    if (shown != nullptr) *shown = came_out ? 1U : 0U;
+    if (shown != nullptr) {
+        *shown = came_out ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 
@@ -1159,7 +1201,9 @@ gf_status find_band_window(gf_object window_or_root, SlotIdentity slot, Window*&
 // The C++ declaration a caller's record gives, or empty when it is not
 // one the window accepts.
 std::optional<WindowBandOptions> band_options_from(const gf_window_band_options& record) noexcept {
-    if (record.reserved != 0U || (record.flags & ~GF_WINDOW_BAND_PER_EDGE) != 0U) return std::nullopt;
+    if (record.reserved != 0U || (record.flags & ~GF_WINDOW_BAND_PER_EDGE) != 0U) {
+        return std::nullopt;
+    }
     WindowBandOptions options{};
     if (record.full_screen == GF_WINDOW_BAND_FULL_SCREEN_STAYS) {
         options.full_screen = WindowBandFullScreen::stays;
@@ -1173,7 +1217,9 @@ std::optional<WindowBandOptions> band_options_from(const gf_window_band_options&
         options.width = 0.0;
         options.edges.set(WindowBandEdges{record.edges.left, record.edges.top, record.edges.right, record.edges.bottom});
     }
-    if (!window_band_options_valid(options)) return std::nullopt;
+    if (!window_band_options_valid(options)) {
+        return std::nullopt;
+    }
     return options;
 }
 
@@ -1205,16 +1251,22 @@ std::optional<WindowBandColourRole> band_role_from(gf_window_band_role role) noe
 // False for an unknown texture, kind or hatch style.
 bool band_texture_from(const gf_window_band_appearance& record, stxlib::Optional<WindowBandTexture>& texture) noexcept {
     texture.reset();
-    if (record.texture == GF_WINDOW_BAND_TEXTURE_NONE) return true;
+    if (record.texture == GF_WINDOW_BAND_TEXTURE_NONE) {
+        return true;
+    }
     WindowBandTexture made{};
     made.opacity = record.texture_opacity;
     if (record.texture == GF_WINDOW_BAND_TEXTURE_PROCEDURAL) {
-        if (record.texture_kind > GF_PROCEDURAL_PATTERN_CARBON_FIBRE) return false;
+        if (record.texture_kind > GF_PROCEDURAL_PATTERN_CARBON_FIBRE) {
+            return false;
+        }
         made.source = WindowBandTextureSource::procedural;
         made.procedural.pattern = static_cast<ProceduralPattern>(record.texture_kind);
         made.procedural.seed = record.texture_seed;
         if (record.texture_kind == GF_PROCEDURAL_PATTERN_HATCH) {
-            if (record.texture_seed > GF_HATCH_STYLE_DIAGONAL_CROSS) return false;
+            if (record.texture_seed > GF_HATCH_STYLE_DIAGONAL_CROSS) {
+                return false;
+            }
             made.procedural.seed = 0U;
             made.procedural.hatch_style = static_cast<HatchStyle>(record.texture_seed);
         }
@@ -1223,7 +1275,9 @@ bool band_texture_from(const gf_window_band_appearance& record, stxlib::Optional
         made.procedural.tile = record.texture_tile;
         made.procedural.strength = record.texture_strength;
     } else if (record.texture == GF_WINDOW_BAND_TEXTURE_FINISH) {
-        if (record.texture_kind > GF_FINISH_CLOTH_WEAVE) return false;
+        if (record.texture_kind > GF_FINISH_CLOTH_WEAVE) {
+            return false;
+        }
         made.source = WindowBandTextureSource::finish;
         made.finish.kind = static_cast<FinishKind>(record.texture_kind);
         made.finish.seed = static_cast<std::int32_t>(record.texture_seed);
@@ -1252,18 +1306,30 @@ static_assert(static_cast<std::uint32_t>(FinishKind::cloth_weave) == GF_FINISH_C
 
 std::optional<WindowBandAppearance> band_appearance_from(const gf_window_band_appearance& record) noexcept {
     const std::uint32_t known_flags = GF_WINDOW_BAND_REST_COLOUR | GF_WINDOW_BAND_LIT_COLOUR;
-    if (record.reserved != 0U || (record.flags & ~known_flags) != 0U) return std::nullopt;
+    if (record.reserved != 0U || (record.flags & ~known_flags) != 0U) {
+        return std::nullopt;
+    }
     const std::optional<WindowBandState> state = band_state_from(record.state);
     const std::optional<WindowBandColourRole> role = band_role_from(record.lit_role);
-    if (!state || !role) return std::nullopt;
+    if (!state || !role) {
+        return std::nullopt;
+    }
     WindowBandAppearance appearance{};
     appearance.state = *state;
     appearance.lit_role = *role;
     appearance.frequency = record.frequency;
-    if ((record.flags & GF_WINDOW_BAND_REST_COLOUR) != 0U) appearance.rest_colour.set(unpacked_color(record.rest_colour));
-    if ((record.flags & GF_WINDOW_BAND_LIT_COLOUR) != 0U) appearance.lit_colour.set(unpacked_color(record.lit_colour));
-    if (!band_texture_from(record, appearance.texture)) return std::nullopt;
-    if (!window_band_appearance_valid(appearance)) return std::nullopt;
+    if ((record.flags & GF_WINDOW_BAND_REST_COLOUR) != 0U) {
+        appearance.rest_colour.set(unpacked_color(record.rest_colour));
+    }
+    if ((record.flags & GF_WINDOW_BAND_LIT_COLOUR) != 0U) {
+        appearance.lit_colour.set(unpacked_color(record.lit_colour));
+    }
+    if (!band_texture_from(record, appearance.texture)) {
+        return std::nullopt;
+    }
+    if (!window_band_appearance_valid(appearance)) {
+        return std::nullopt;
+    }
     return appearance;
 }
 
@@ -1352,11 +1418,21 @@ gf_status report_window_band(gf_object window, gf_window_band_report* report) {
     }
     const WindowBandSnapshot snapshot = (*found).band_snapshot();
     gf_window_band_status status = 0U;
-    if (snapshot.declared) status = status | GF_WINDOW_BAND_DECLARED;
-    if (snapshot.reserved) status = status | GF_WINDOW_BAND_RESERVED;
-    if (snapshot.flashing) status = status | GF_WINDOW_BAND_FLASHING;
-    if (snapshot.cycling) status = status | GF_WINDOW_BAND_CYCLING;
-    if (snapshot.textured) status = status | GF_WINDOW_BAND_TEXTURED;
+    if (snapshot.declared) {
+        status = status | GF_WINDOW_BAND_DECLARED;
+    }
+    if (snapshot.reserved) {
+        status = status | GF_WINDOW_BAND_RESERVED;
+    }
+    if (snapshot.flashing) {
+        status = status | GF_WINDOW_BAND_FLASHING;
+    }
+    if (snapshot.cycling) {
+        status = status | GF_WINDOW_BAND_CYCLING;
+    }
+    if (snapshot.textured) {
+        status = status | GF_WINDOW_BAND_TEXTURED;
+    }
     gf_window_band_report complete{};
     complete.struct_size = sizeof(gf_window_band_report);
     complete.status = status;
@@ -1463,15 +1539,31 @@ gf_status report_window_shaping(gf_object window, gf_window_shaping* report) {
     }
     const WindowShapingReport shaping = (*found).shaping_report();
     gf_window_shaping_flags flags = 0U;
-    if (shaping.host_attached) flags = flags | GF_WINDOW_SHAPING_HOST_ATTACHED;
-    if (shaping.corners_reported) flags = flags | GF_WINDOW_SHAPING_CORNERS_REPORTED;
-    if (shaping.state_reported) flags = flags | GF_WINDOW_SHAPING_STATE_REPORTED;
-    if (shaping.native_border) flags = flags | GF_WINDOW_SHAPING_NATIVE_BORDER;
-    if (shaping.full_screen) flags = flags | GF_WINDOW_SHAPING_FULL_SCREEN;
-    if (shaping.corners.complied) flags = flags | GF_WINDOW_SHAPING_COMPLIED;
+    if (shaping.host_attached) {
+        flags = flags | GF_WINDOW_SHAPING_HOST_ATTACHED;
+    }
+    if (shaping.corners_reported) {
+        flags = flags | GF_WINDOW_SHAPING_CORNERS_REPORTED;
+    }
+    if (shaping.state_reported) {
+        flags = flags | GF_WINDOW_SHAPING_STATE_REPORTED;
+    }
+    if (shaping.native_border) {
+        flags = flags | GF_WINDOW_SHAPING_NATIVE_BORDER;
+    }
+    if (shaping.full_screen) {
+        flags = flags | GF_WINDOW_SHAPING_FULL_SCREEN;
+    }
+    if (shaping.corners.complied) {
+        flags = flags | GF_WINDOW_SHAPING_COMPLIED;
+    }
     std::uint32_t shapes = 0U;
-    if (shaping.square_corners) shapes = shapes | GF_WINDOW_CORNER_SHAPE_SQUARE;
-    if (shaping.rounded_corners) shapes = shapes | GF_WINDOW_CORNER_SHAPE_ROUNDED;
+    if (shaping.square_corners) {
+        shapes = shapes | GF_WINDOW_CORNER_SHAPE_SQUARE;
+    }
+    if (shaping.rounded_corners) {
+        shapes = shapes | GF_WINDOW_CORNER_SHAPE_ROUNDED;
+    }
     gf_window_shaping complete{};
     complete.struct_size = sizeof(gf_window_shaping);
     complete.flags = flags;

@@ -15,12 +15,18 @@ namespace {
 // stem the left-out list names.
 std::string_view bake_stem(std::string_view name) noexcept {
     for (const std::string_view suffix : {std::string_view("_up"), std::string_view("_down")}) {
-        if (name.size() > suffix.size() && name.ends_with(suffix)) return name.substr(0U, name.size() - suffix.size());
+        if (name.size() > suffix.size() && name.ends_with(suffix)) {
+            return name.substr(0U, name.size() - suffix.size());
+        }
     }
     const std::size_t dash = name.rfind('-');
-    if (dash == std::string_view::npos || dash + 1U >= name.size()) return name;
+    if (dash == std::string_view::npos || dash + 1U >= name.size()) {
+        return name;
+    }
     for (std::size_t at = dash + 1U; at < name.size(); ++at) {
-        if (name[at] < '0' || name[at] > '9') return name;
+        if (name[at] < '0' || name[at] > '9') {
+            return name;
+        }
     }
     return name.substr(0U, dash);
 }
@@ -37,7 +43,9 @@ void report(const stxlib::Operation site, const std::string& text) noexcept {
 #else
     static_cast<void>(site);
     // Nowhere to report a failed write to standard error.
-    if (!reported.exchange(true, std::memory_order_acq_rel)) static_cast<void>(std::fprintf(stderr, "%s\n", text.c_str()));
+    if (!reported.exchange(true, std::memory_order_acq_rel)) {
+        static_cast<void>(std::fprintf(stderr, "%s\n", text.c_str()));
+    }
 #endif
 }
 
@@ -46,7 +54,9 @@ void report(const stxlib::Operation site, const std::string& text) noexcept {
 bool theme_bake_left_out(std::string_view name) noexcept {
     const std::string_view stem = bake_stem(name);
     for (const std::string_view left_out : program_theme_bakes().left_out) {
-        if (left_out == name || left_out == stem) return true;
+        if (left_out == name || left_out == stem) {
+            return true;
+        }
     }
     return false;
 }

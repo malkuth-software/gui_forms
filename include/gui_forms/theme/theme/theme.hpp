@@ -194,7 +194,9 @@ public:
     // The overlay shadow's layers for ordinary or
     // high-contrast presentation; empty when the theme casts none.
     [[nodiscard]] const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept {
-        if (high_contrast) return definition_.high_contrast_overlay_shadow;
+        if (high_contrast) {
+            return definition_.high_contrast_overlay_shadow;
+        }
         return definition_.overlay_shadow;
     }
     // The theme's engine, which paint_part calls for every part. The theme

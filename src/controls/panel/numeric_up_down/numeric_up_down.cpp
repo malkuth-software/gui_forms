@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/numeric_up_down.hpp"
 
 #include "../up_down/spin_buttons.hpp"
@@ -30,7 +32,7 @@ namespace ic = detail::ic::numeric_up_down;
 namespace {
 
 // text_alignment's schema: HorizontalAlignment's values (Label's names).
-constexpr std::array<PropertyEnumChoiceSpec, 3U> numeric_text_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> numeric_text_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}}};
 constexpr PropertyEnumerationSpec numeric_text_alignment_enum_spec{"horizontal_alignment", numeric_text_alignment_enum_choices, false};
 constexpr PropertyEnumerationSource numeric_text_alignment_enum = &property_enumeration<numeric_text_alignment_enum_spec>;
 
@@ -48,7 +50,9 @@ std::string localized_decimal(const std::string& digits, const HostLocale& local
     written.reserve(digits.size() + groups * locale.group_separator.size() + locale.decimal_separator.size());
     written.append(digits, 0U, sign);
     for (std::size_t index = 0U; index < integer_length; ++index) {
-        if (grouped && index != 0U && (integer_length - index) % 3U == 0U) written += locale.group_separator;
+        if (grouped && index != 0U && (integer_length - index) % 3U == 0U) {
+            written += locale.group_separator;
+        }
         written.push_back(digits[sign + index]);
     }
     if (point != std::string::npos) {
@@ -109,7 +113,9 @@ public:
 // Ctrl snaps to the increment and the keyboard mode steps by it.
 bool NumericUpDownScrub::begin_scrub(ScrubRange& range) {
     const NumericUpDown& numeric = *numeric_;
-    if (!numeric.scrub.read() || !numeric.enabled.read()) return false;
+    if (!numeric.scrub.read() || !numeric.enabled.read()) {
+        return false;
+    }
     range.start = numeric.value.read();
     range.minimum = numeric.minimum.read();
     range.maximum = numeric.maximum.read();
@@ -134,7 +140,9 @@ void NumericUpDownScrub::preview_scrub(double value) {
     // Past the threshold: the field glows (a no-op after the first preview).
     numeric.set_scrub_glow_target(true);
     const double next = shown(value);
-    if (next != numeric.value.read()) numeric.value = next;
+    if (next != numeric.value.read()) {
+        numeric.value = next;
+    }
 }
 
 // A commit keeps the last value shown; a restore writes the start value
@@ -142,7 +150,9 @@ void NumericUpDownScrub::preview_scrub(double value) {
 void NumericUpDownScrub::end_scrub(ScrubEnd end, double value) {
     NumericUpDown& numeric = *numeric_;
     const double next = end == ScrubEnd::committed ? shown(value) : value;
-    if (next != numeric.value.read()) numeric.value = next;
+    if (next != numeric.value.read()) {
+        numeric.value = next;
+    }
     numeric.set_scrub_glow_target(false);
     numeric.invalidate(Dirty::paint);
 }
@@ -175,7 +185,9 @@ void NumericUpDown::EditorChangeCallback::operator()(
 
 void NumericUpDown::SpinnerStepCallback::operator()(std::int32_t direction) const {
     const std::shared_ptr<NumericUpDown> numeric = target.lock();
-    if (numeric) (*numeric).step(direction);
+    if (numeric) {
+        (*numeric).step(direction);
+    }
 }
 
 void NumericUpDown::initialize_control_tree() {
@@ -212,29 +224,39 @@ void NumericUpDown::set_range(double lowest, double highest) {
 // Windows Forms does, then clamps value into the range.
 void NumericUpDown::prepare_write(const decltype(minimum)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_minimum(incoming)) throw std::invalid_argument("NumericUpDown range must be finite and ordered");
+    if (!ic::admits_minimum(incoming)) {
+        throw std::invalid_argument("NumericUpDown range must be finite and ordered");
+    }
 }
 
 void NumericUpDown::written(const decltype(minimum)&) {
-    if (maximum.read() < minimum.read()) maximum = minimum.read();
+    if (maximum.read() < minimum.read()) {
+        maximum = minimum.read();
+    }
     clamp_value();
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void NumericUpDown::prepare_write(const decltype(maximum)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_maximum(incoming)) throw std::invalid_argument("NumericUpDown range must be finite and ordered");
+    if (!ic::admits_maximum(incoming)) {
+        throw std::invalid_argument("NumericUpDown range must be finite and ordered");
+    }
 }
 
 void NumericUpDown::written(const decltype(maximum)&) {
-    if (minimum.read() > maximum.read()) minimum = maximum.read();
+    if (minimum.read() > maximum.read()) {
+        minimum = maximum.read();
+    }
     clamp_value();
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void NumericUpDown::clamp_value() {
     const double clamped = std::clamp(value.read(), minimum.read(), maximum.read());
-    if (clamped != value.read()) value = clamped;
+    if (clamped != value.read()) {
+        value = clamped;
+    }
 }
 
 void NumericUpDown::prepare_write(const decltype(value)&, double& incoming) {
@@ -245,7 +267,9 @@ void NumericUpDown::prepare_write(const decltype(value)&, double& incoming) {
 }
 
 void NumericUpDown::written(const decltype(value)&) {
-    if (!committing_) synchronize_editor();
+    if (!committing_) {
+        synchronize_editor();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     on_value_changed();
 }
@@ -260,7 +284,9 @@ void NumericUpDown::prepare_write(const decltype(decimal_places)&, std::uint8_t&
 // Decimal places and hexadecimal exclude each other: each turns the other
 // off, then the editor shows the value again.
 void NumericUpDown::written(const decltype(decimal_places)&) {
-    if (hexadecimal.read() && decimal_places.read() != 0U) hexadecimal = false;
+    if (hexadecimal.read() && decimal_places.read() != 0U) {
+        hexadecimal = false;
+    }
     synchronize_editor();
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -270,7 +296,9 @@ void NumericUpDown::prepare_write(const decltype(hexadecimal)&, bool&) {
 }
 
 void NumericUpDown::written(const decltype(hexadecimal)&) {
-    if (hexadecimal.read()) decimal_places = std::uint8_t{0U};
+    if (hexadecimal.read()) {
+        decimal_places = std::uint8_t{0U};
+    }
     synchronize_editor();
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -291,7 +319,9 @@ std::string NumericUpDown::formatted_value() const {
 }
 
 void NumericUpDown::synchronize_editor() {
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     shown_locale_generation_ = effective_locale_generation();
     synchronizing_ = true;
     (*editor_).text = formatted_value();
@@ -299,7 +329,9 @@ void NumericUpDown::synchronize_editor() {
 }
 
 void NumericUpDown::commit_editor_text() {
-    if (!editor_ || (*editor_).text.read().empty()) return;
+    if (!editor_ || (*editor_).text.read().empty()) {
+        return;
+    }
     // Group separators are accepted whether or not the editor shows them.
     const std::string typed = hexadecimal.read() ? std::string((*editor_).text.read())
                                                  : delocalized_decimal((*editor_).text.read(), effective_locale());
@@ -314,7 +346,9 @@ void NumericUpDown::commit_editor_text() {
     }
     // Text that is not a number, or a number outside the range, leaves the
     // value as it was (audit F4: no locale, no exception).
-    if (!understood || parsed < minimum.read() || parsed > maximum.read() || parsed == value.read()) return;
+    if (!understood || parsed < minimum.read() || parsed > maximum.read() || parsed == value.read()) {
+        return;
+    }
     // The user's text stays as typed: the write does not reformat it.
     committing_ = true;
     try {
@@ -331,19 +365,25 @@ void NumericUpDown::commit_editor_text() {
 void NumericUpDown::up_button() {
     require_mutable();
     const double next = std::clamp(value.read() + increment.read(), minimum.read(), maximum.read());
-    if (next != value.read()) value = next;
+    if (next != value.read()) {
+        value = next;
+    }
 }
 
 void NumericUpDown::down_button() {
     require_mutable();
     const double next = std::clamp(value.read() - increment.read(), minimum.read(), maximum.read());
-    if (next != value.read()) value = next;
+    if (next != value.read()) {
+        value = next;
+    }
 }
 
 void NumericUpDown::step(std::int32_t direction) {
     const double next = std::clamp(value.read() + static_cast<double>(direction) * increment.read(),
                                    minimum.read(), maximum.read());
-    if (next != value.read()) value = next;
+    if (next != value.read()) {
+        value = next;
+    }
     if (editor_ && window() != nullptr) {
         static_cast<void>((*window()).request_focus(editor_));
         (*editor_).select_all();
@@ -360,9 +400,13 @@ void NumericUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
         paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_), names);
     }
     // The scrub glow over the field (and its editor), in the theme's accent.
-    if (scrub_glow_ <= 0.0 || field_bounds_.empty()) return;
+    if (scrub_glow_ <= 0.0 || field_bounds_.empty()) {
+        return;
+    }
     const EffectEntry* const entry = built_in_effect_registry().find(ScrubGlow::declaration.name);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     if (scrub_glow_effect_.entry() != entry) {
         scrub_glow_effect_.attach(*entry, effect_default_seed(stable_id().value(), ScrubGlow::declaration.name),
                                   FrameClock::now());
@@ -383,7 +427,9 @@ void NumericUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
 
 void NumericUpDown::set_scrub_glow_target(bool lit) {
     const double target = lit ? 1.0 : 0.0;
-    if (target == scrub_glow_to_) return;
+    if (target == scrub_glow_to_) {
+        return;
+    }
     scrub_glow_from_ = scrub_glow_;
     scrub_glow_to_ = target;
     invalidate(field_bounds_);
@@ -444,7 +490,9 @@ void NumericUpDown::arrange(Rect final_bounds) {
     // report after attach, or ApplicationResources::set_locale, which lays
     // every window out): the text is written again with its separators.
     // The editor's change asks the layout for a second pass.
-    if (shown_locale_generation_ != effective_locale_generation() && !committing_) synchronize_editor();
+    if (shown_locale_generation_ != effective_locale_generation() && !committing_) {
+        synchronize_editor();
+    }
     // The field and the spin column sit inside the control's own border
     // (the borderless editor draws none of its own).
     const double inset = border_style.read() == BorderStyle::none ? 0.0 : 1.0;
@@ -463,16 +511,24 @@ void NumericUpDown::arrange(Rect final_bounds) {
         column = horizontally_mirrored(column, frame);
     }
     field_bounds_ = field;
-    if (editor_) set_child_layout(editor_, field);
-    if (spinner_) set_child_layout(spinner_, column);
+    if (editor_) {
+        set_child_layout(editor_, field);
+    }
+    if (spinner_) {
+        set_child_layout(spinner_, column);
+    }
     // The glow is lit only during a scrub: the scrub owns that fact, and a
     // lit target with no scrub running (a stale or corrupted copy, bit-flip
     // run 7, F5) fades out here.
-    if (scrub_glow_to_ != 0.0 && !scrubbing()) set_scrub_glow_target(false);
+    if (scrub_glow_to_ != 0.0 && !scrubbing()) {
+        set_scrub_glow_target(false);
+    }
 }
 
 void NumericUpDown::on_key_preview(KeyEvent& event) {
-    if (!enabled.read() || event.action != KeyAction::down) return;
+    if (!enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::up || event.physical_key == PhysicalKey::down) {
         step(event.physical_key == PhysicalKey::up ? 1 : -1);
         event.handled = true;
@@ -488,18 +544,26 @@ void NumericUpDown::on_key_preview(KeyEvent& event) {
 // pointer stream goes to the gesture; its click focuses the field with the
 // text selected.
 void NumericUpDown::on_pointer_preview(PointerEvent& event) {
-    if (!enabled.read()) return;
+    if (!enabled.read()) {
+        return;
+    }
     if (event.action == PointerAction::wheel) {
-        if (event.wheel_delta.y == 0.0) return;
+        if (event.wheel_delta.y == 0.0) {
+            return;
+        }
         step(event.wheel_delta.y > 0.0 ? 1 : -1);
         event.handled = true;
         return;
     }
-    if (!scrub_) return;
+    if (!scrub_) {
+        return;
+    }
     ScrubGesture& gesture = (*scrub_).gesture;
     if (gesture.running()) {
         const ScrubPointerResult result = gesture.pointer(event);
-        if (result == ScrubPointerResult::ignored) return;
+        if (result == ScrubPointerResult::ignored) {
+            return;
+        }
         event.handled = true;
         if (result == ScrubPointerResult::clicked && editor_ && window() != nullptr) {
             static_cast<void>((*window()).request_focus(editor_));
@@ -507,18 +571,30 @@ void NumericUpDown::on_pointer_preview(PointerEvent& event) {
         }
         return;
     }
-    if (!scrub.read() || event.action != PointerAction::down || event.button != PointerButton::primary) return;
-    if (!editor_ || window() == nullptr || (*window()).focused_control() == editor_) return;
+    if (!scrub.read() || event.action != PointerAction::down || event.button != PointerButton::primary) {
+        return;
+    }
+    if (!editor_ || window() == nullptr || (*window()).focused_control() == editor_) {
+        return;
+    }
     const Rect field = (*editor_).absolute_bounds();
-    if (!field.contains(event.position)) return;
-    if (gesture.press(event, ScrubPointerLock::clamped)) event.handled = true;
+    if (!field.contains(event.position)) {
+        return;
+    }
+    if (gesture.press(event, ScrubPointerLock::clamped)) {
+        event.handled = true;
+    }
 }
 
 bool NumericUpDown::begin_keyboard_drag() {
-    if (!scrub.read() || !enabled.read() || !scrub_) return false;
+    if (!scrub.read() || !enabled.read() || !scrub_) {
+        return false;
+    }
     const bool started = (*scrub_).gesture.begin_keyboard();
     // The keyboard mode scrubs at once: the field glows.
-    if (started && scrubbing()) set_scrub_glow_target(true);
+    if (started && scrubbing()) {
+        set_scrub_glow_target(true);
+    }
     return started;
 }
 
@@ -554,10 +630,14 @@ bool NumericUpDown::on_semantic_action(SemanticAction action,
     }
     if (action == SemanticAction::set_value) {
         double parsed{};
-        if (!number_text::parse_finite_decimal(value_text, parsed)) return false;
+        if (!number_text::parse_finite_decimal(value_text, parsed)) {
+            return false;
+        }
         // A value outside the range is refused, not thrown (the client's
         // request fails; the value stays).
-        if (parsed < minimum.read() || parsed > maximum.read()) return false;
+        if (parsed < minimum.read() || parsed > maximum.read()) {
+            return false;
+        }
         // A refusal by a bound value's validation fails the request too.
         try {
             value = parsed;
@@ -575,9 +655,9 @@ bool NumericUpDown::on_semantic_action(SemanticAction action,
 namespace {
 
 // The spin arrows are hot under the pointer and pressed while held.
-constexpr std::array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<NumericUpDown::Parts>, 7> numeric_up_down_extra_part_fields{{
+constexpr stx::Array<PartField<NumericUpDown::Parts>, 7> numeric_up_down_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &NumericUpDown::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -598,7 +678,7 @@ constexpr std::array<PartField<NumericUpDown::Parts>, 7> numeric_up_down_extra_p
      .member = &NumericUpDown::Parts::decrement_glyph},
 }};
 
-constexpr std::array<StateField<NumericUpDown::States>, 9> numeric_up_down_state_fields{{
+constexpr stx::Array<StateField<NumericUpDown::States>, 9> numeric_up_down_state_fields{{
     {.state = AnatomyState::normal, .member = &NumericUpDown::States::normal},
     {.state = AnatomyState::pressed, .member = &NumericUpDown::States::pressed},
     {.state = AnatomyState::captured, .member = &NumericUpDown::States::captured},
@@ -610,10 +690,10 @@ constexpr std::array<StateField<NumericUpDown::States>, 9> numeric_up_down_state
     {.state = AnatomyState::pending, .member = &NumericUpDown::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7>
     numeric_up_down_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(numeric_up_down_extra_part_fields));
-constexpr std::array<AnatomyState, 9> numeric_up_down_states =
+constexpr stx::Array<AnatomyState, 9> numeric_up_down_states =
     state_declarations(numeric_up_down_state_fields);
 
 constexpr ControlAnatomy numeric_up_down_anatomy{
@@ -684,7 +764,7 @@ AnatomyStateSet NumericUpDown::anatomy_states() const {
 namespace {
 
 // The events NumericUpDown adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> numeric_up_down_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> numeric_up_down_interactions{{
     {.name = "value_changed", .payload = "double", .mutable_payload = false},
 }};
 
@@ -796,7 +876,7 @@ constexpr PropertySpec numeric_up_down_text_alignment_spec{
 } // namespace
 
 const std::array<PropertyEntry, NumericUpDown::numeric_up_down_property_count>& NumericUpDown::numeric_up_down_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 8U> own{{
+    static constexpr stx::Array<PropertyEntry, 8U> own{{
         {"value", &describe_property<numeric_up_down_value_spec>,
          &read_cell_entry<NumericUpDown, decltype(&NumericUpDown::value), &NumericUpDown::value>,
          &write_cell_entry<NumericUpDown, decltype(&NumericUpDown::value), &NumericUpDown::value>,
@@ -866,7 +946,9 @@ void NumericUpDown::prepare_write(const decltype(text_alignment)&, HorizontalAli
 }
 
 void NumericUpDown::written(const decltype(text_alignment)&) {
-    if (editor_) (*editor_).text_alignment = text_alignment.read();
+    if (editor_) {
+        (*editor_).text_alignment = text_alignment.read();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 

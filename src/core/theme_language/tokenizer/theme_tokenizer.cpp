@@ -23,7 +23,9 @@ struct CodePoint final {
 
 [[nodiscard]] CodePoint code_point_at(std::string_view text, std::size_t offset) noexcept {
     CodePoint result{};
-    if (offset >= text.size()) return result;
+    if (offset >= text.size()) {
+        return result;
+    }
     const unsigned char byte = static_cast<unsigned char>(text[offset]);
     if (byte < 0x80U) {
         result.scalar = byte;
@@ -47,7 +49,9 @@ struct CodePoint final {
 // CSS Syntax §4.2: an ident-start code point is a letter, '_' or any
 // non-ASCII code point; an ident code point adds digits and '-'.
 [[nodiscard]] bool name_start(CodePoint point) noexcept {
-    if (point.length == 0U) return false;
+    if (point.length == 0U) {
+        return false;
+    }
     const bool start = letter(point.scalar) || point.scalar == '_' || point.scalar >= 0x80U;
     return start;
 }
@@ -73,8 +77,12 @@ struct CodePoint final {
 }
 
 [[nodiscard]] std::uint32_t hex_value(char byte) noexcept {
-    if (byte >= '0' && byte <= '9') return static_cast<std::uint32_t>(byte - '0');
-    if (byte >= 'a' && byte <= 'f') return static_cast<std::uint32_t>(byte - 'a' + 10);
+    if (byte >= '0' && byte <= '9') {
+        return static_cast<std::uint32_t>(byte - '0');
+    }
+    if (byte >= 'a' && byte <= 'f') {
+        return static_cast<std::uint32_t>(byte - 'a' + 10);
+    }
     return static_cast<std::uint32_t>(byte - 'A' + 10);
 }
 
@@ -197,15 +205,21 @@ private:
 };
 
 bool SheetTokenizer::starts_escape(std::size_t offset) const noexcept {
-    if (escapes_ != NameEscapes::in_names) return false;
-    if (offset + 1U >= text_.size() || text_[offset] != '\\') return false;
+    if (escapes_ != NameEscapes::in_names) {
+        return false;
+    }
+    if (offset + 1U >= text_.size() || text_[offset] != '\\') {
+        return false;
+    }
     const bool starts = !newline_byte(text_[offset + 1U]) && at(offset + 1U).length != 0U;
     return starts;
 }
 
 bool SheetTokenizer::starts_identifier(std::size_t offset) const noexcept {
     const CodePoint first = at(offset);
-    if (first.length == 0U) return false;
+    if (first.length == 0U) {
+        return false;
+    }
     if (first.scalar == '-') {
         const CodePoint second = at(offset + 1U);
         const bool starts =
@@ -217,10 +231,14 @@ bool SheetTokenizer::starts_identifier(std::size_t offset) const noexcept {
 
 bool SheetTokenizer::starts_number(std::size_t offset) const noexcept {
     const CodePoint first = at(offset);
-    if (first.length == 0U) return false;
+    if (first.length == 0U) {
+        return false;
+    }
     const CodePoint second = at(offset + 1U);
     if (first.scalar == '+' || first.scalar == '-') {
-        if (second.length != 0U && digit(second.scalar)) return true;
+        if (second.length != 0U && digit(second.scalar)) {
+            return true;
+        }
         const CodePoint third = at(offset + 2U);
         const bool point_then_digit =
             second.length != 0U && second.scalar == '.' && third.length != 0U && digit(third.scalar);
@@ -243,7 +261,9 @@ std::size_t SheetTokenizer::name_end(std::size_t offset, bool& escaped) const no
             continue;
         }
         const CodePoint point = at(end);
-        if (!name_character(point)) break;
+        if (!name_character(point)) {
+            break;
+        }
         end += point.length;
     }
     return end;
@@ -269,18 +289,28 @@ bool SheetTokenizer::escapes_valid(std::size_t first, std::size_t end) {
 std::size_t SheetTokenizer::number_end(std::size_t offset) const noexcept {
     const std::size_t size = text_.size();
     std::size_t end = offset;
-    if (end < size && (text_[end] == '+' || text_[end] == '-')) ++end;
-    while (end < size && digit(static_cast<unsigned char>(text_[end]))) ++end;
+    if (end < size && (text_[end] == '+' || text_[end] == '-')) {
+        ++end;
+    }
+    while (end < size && digit(static_cast<unsigned char>(text_[end]))) {
+        ++end;
+    }
     if (end + 1U < size && text_[end] == '.' && digit(static_cast<unsigned char>(text_[end + 1U]))) {
         end += 1U;
-        while (end < size && digit(static_cast<unsigned char>(text_[end]))) ++end;
+        while (end < size && digit(static_cast<unsigned char>(text_[end]))) {
+            ++end;
+        }
     }
     if (end < size && (text_[end] == 'e' || text_[end] == 'E')) {
         std::size_t exponent = end + 1U;
-        if (exponent < size && (text_[exponent] == '+' || text_[exponent] == '-')) ++exponent;
+        if (exponent < size && (text_[exponent] == '+' || text_[exponent] == '-')) {
+            ++exponent;
+        }
         if (exponent < size && digit(static_cast<unsigned char>(text_[exponent]))) {
             end = exponent;
-            while (end < size && digit(static_cast<unsigned char>(text_[end]))) ++end;
+            while (end < size && digit(static_cast<unsigned char>(text_[end]))) {
+                ++end;
+            }
         }
     }
     return end;
@@ -308,7 +338,9 @@ void SheetTokenizer::report(DiagnosticCode code, std::size_t offset, std::string
 void SheetTokenizer::consume_whitespace() {
     const std::size_t first = index_;
     std::size_t end = first;
-    while (end < text_.size() && whitespace_byte(text_[end])) ++end;
+    while (end < text_.size() && whitespace_byte(text_[end])) {
+        ++end;
+    }
     emit(TokenKind::whitespace, first, end);
 }
 
@@ -337,10 +369,14 @@ void SheetTokenizer::consume_string() {
         }
         // An unescaped line break ends the string unterminated (CSS's bad
         // string), before the break.
-        if (newline_byte(byte)) break;
+        if (newline_byte(byte)) {
+            break;
+        }
         if (byte == '\\') {
             ++end;
-            if (end >= size) break;
+            if (end >= size) {
+                break;
+            }
             // An escaped line break continues the string; CR LF is one.
             if (text_[end] == '\r' && end + 1U < size && text_[end + 1U] == '\n') {
                 end += 2U;
@@ -380,7 +416,9 @@ void SheetTokenizer::consume_hash() {
         emit(TokenKind::invalid, first, end);
         return;
     }
-    if (escaped) flags = static_cast<std::uint8_t>(flags | token_flag_escaped);
+    if (escaped) {
+        flags = static_cast<std::uint8_t>(flags | token_flag_escaped);
+    }
     emit(TokenKind::hash, first, end, flags);
 }
 
@@ -429,7 +467,9 @@ void SheetTokenizer::consume_ident_like() {
         // owner 2026-11-16): after the parenthesis and any whitespace, a
         // quote or a '#' must follow.
         std::size_t next = end + 1U;
-        while (next < text_.size() && whitespace_byte(text_[next])) ++next;
+        while (next < text_.size() && whitespace_byte(text_[next])) {
+            ++next;
+        }
         const bool quoted = next < text_.size() && (text_[next] == '"' || text_[next] == '\'');
         const bool fragment = next < text_.size() && text_[next] == '#';
         if (!quoted && !fragment) {
@@ -487,7 +527,9 @@ void SheetTokenizer::consume_invalid_bytes() {
             continue;
         }
         const CodePoint point = at(end);
-        if (point.length != 0U) break;
+        if (point.length != 0U) {
+            break;
+        }
         ++end;
     }
     emit(TokenKind::invalid, first, end);
@@ -495,7 +537,9 @@ void SheetTokenizer::consume_invalid_bytes() {
 
 void SheetTokenizer::run() {
     const std::size_t size = text_.size();
-    if (starts_with(0U, "\xEF\xBB\xBF")) emit(TokenKind::byte_order_mark, 0U, 3U);
+    if (starts_with(0U, "\xEF\xBB\xBF")) {
+        emit(TokenKind::byte_order_mark, 0U, 3U);
+    }
     while (index_ < size) {
         const char byte = text_[index_];
         const std::size_t first = index_;
@@ -620,7 +664,9 @@ void append_decoded_name(std::string_view written, std::string& output) {
         const std::size_t backslash = written.find('\\', index);
         const std::size_t plain_end = backslash == std::string_view::npos ? written.size() : backslash;
         output.append(written.substr(index, plain_end - index));
-        if (plain_end == written.size()) return;
+        if (plain_end == written.size()) {
+            return;
+        }
         const Escape escape = read_escape(written, backslash);
         append_utf8(escape.scalar, output);
         index = escape.end;

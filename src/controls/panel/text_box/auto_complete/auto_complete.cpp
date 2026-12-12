@@ -31,7 +31,9 @@ bool matches_at(std::string_view candidate, std::size_t offset, std::string_view
     for (std::size_t index = 0U; index < pattern.size(); ++index) {
         const unsigned char left = static_cast<unsigned char>(window[index]);
         const unsigned char right = static_cast<unsigned char>(pattern[index]);
-        if (folded(left) != folded(right)) return false;
+        if (folded(left) != folded(right)) {
+            return false;
+        }
     }
     return true;
 }
@@ -68,15 +70,21 @@ stxlib::Optional<HostAutoCompleteSource> host_auto_complete_source(AutoCompleteS
 
 stxlib::Optional<std::size_t> find_text_match(std::string_view candidate, std::string_view pattern,
                                               TextMatchMode mode, bool case_sensitive) noexcept {
-    if (pattern.empty() || pattern.size() > candidate.size()) return stxlib::Optional<std::size_t>::none();
+    if (pattern.empty() || pattern.size() > candidate.size()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     if (mode == TextMatchMode::prefix) {
-        if (matches_at(candidate, 0U, pattern, case_sensitive)) return stxlib::Optional<std::size_t>::of(0U);
+        if (matches_at(candidate, 0U, pattern, case_sensitive)) {
+            return stxlib::Optional<std::size_t>::of(0U);
+        }
         return stxlib::Optional<std::size_t>::none();
     }
     // The last offset at which the whole pattern still fits.
     const std::size_t last = candidate.size() - pattern.size();
     for (std::size_t offset = 0U; offset <= last; ++offset) {
-        if (matches_at(candidate, offset, pattern, case_sensitive)) return stxlib::Optional<std::size_t>::of(offset);
+        if (matches_at(candidate, offset, pattern, case_sensitive)) {
+            return stxlib::Optional<std::size_t>::of(offset);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -95,7 +103,9 @@ bool AutoCompleteStringCollection::contains(std::string_view value) const noexce
 
 stxlib::Optional<std::size_t> AutoCompleteStringCollection::index_of(std::string_view value) const noexcept {
     for (std::size_t index = 0U; index < items_.size(); ++index) {
-        if (items_[index] == value) return stxlib::Optional<std::size_t>::of(index);
+        if (items_[index] == value) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -109,10 +119,16 @@ std::size_t AutoCompleteStringCollection::add(std::string value) {
 }
 
 void AutoCompleteStringCollection::add_range(std::vector<std::string> values) {
-    for (const std::string& value : values) require_utf8(value);
-    if (values.empty()) return;
+    for (const std::string& value : values) {
+        require_utf8(value);
+    }
+    if (values.empty()) {
+        return;
+    }
     detail::reserve_more(items_, values.size());
-    for (std::string& value : values) items_.push_back(std::move(value));
+    for (std::string& value : values) {
+        items_.push_back(std::move(value));
+    }
     gui_forms::detail::call_out_last(changed_);
 }
 
@@ -137,7 +153,9 @@ void AutoCompleteStringCollection::set(std::size_t index, std::string value) {
 bool AutoCompleteStringCollection::remove(std::string_view value) {
     const stxlib::Optional<std::size_t> held = index_of(value);
     const std::size_t* const found = held.value();
-    if (found == nullptr) return false;
+    if (found == nullptr) {
+        return false;
+    }
     items_.erase(items_.begin() + static_cast<std::ptrdiff_t>(*found));
     gui_forms::detail::call_out_last(changed_);
     return true;
@@ -152,7 +170,9 @@ void AutoCompleteStringCollection::remove_at(std::size_t index) {
 }
 
 void AutoCompleteStringCollection::clear() {
-    if (items_.empty()) return;
+    if (items_.empty()) {
+        return;
+    }
     items_.clear();
     gui_forms::detail::call_out_last(changed_);
 }

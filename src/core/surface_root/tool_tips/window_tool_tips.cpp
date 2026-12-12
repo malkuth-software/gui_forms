@@ -26,23 +26,31 @@ namespace {
 
 void SurfaceRoot::set_tool_tips_shown(stxlib::Optional<bool> shown) {
     require_root_thread("tooltip switch");
-    if (tool_tips_shown_ == shown) return;
+    if (tool_tips_shown_ == shown) {
+        return;
+    }
     tool_tips_shown_ = shown;
     (*tool_tips_).settings_changed();
 }
 
 void SurfaceRoot::hold_tool_tips(bool held) {
     require_root_thread("tooltip hold");
-    if (tool_tips_held_ == held) return;
+    if (tool_tips_held_ == held) {
+        return;
+    }
     tool_tips_held_ = held;
     // Held: what shows closes and what waits stops (settings_changed).
     (*tool_tips_).settings_changed();
 }
 
 bool SurfaceRoot::tool_tips_shown() const noexcept {
-    if (tool_tips_held_) return false;
+    if (tool_tips_held_) {
+        return false;
+    }
     bool program_shown = true;
-    if (application_tool_tips_shown_) program_shown = (*application_tool_tips_shown_).load(std::memory_order_relaxed);
+    if (application_tool_tips_shown_) {
+        program_shown = (*application_tool_tips_shown_).load(std::memory_order_relaxed);
+    }
     const bool shown = tool_tips_shown_.value_or(program_shown);
     return shown;
 }
@@ -62,7 +70,9 @@ void SurfaceRoot::set_tool_tip_settings(ToolTipSettings settings) {
                                   settings.show_on_focus != tool_tip_settings_.show_on_focus ||
                                   settings.show_when_disabled != tool_tip_settings_.show_when_disabled;
     tool_tip_settings_ = settings;
-    if (width_changed || switches_changed) (*tool_tips_).settings_changed();
+    if (width_changed || switches_changed) {
+        (*tool_tips_).settings_changed();
+    }
 }
 
 void SurfaceRoot::show_tool_tip(const Control::Ptr& target, stxlib::Optional<std::chrono::milliseconds> duration) {
@@ -78,7 +88,9 @@ void SurfaceRoot::show_tool_tip(const Control::Ptr& target, stxlib::Optional<std
     }
     // Blank text (white space only) never shows, whoever asks (owner rule,
     // 2026-11-09): the request is accepted and shows nothing.
-    if (!tool_tip_text_shows((*target).tool_tip_text.read())) return;
+    if (!tool_tip_text_shows((*target).tool_tip_text.read())) {
+        return;
+    }
     end_tool_tip_request(true);
     (*tool_tips_).show_program(target, duration);
 }
@@ -114,12 +126,16 @@ std::uint64_t SurfaceRoot::request_tool_tip(const Control::Ptr& owner, ToolTipRe
 
 void SurfaceRoot::withdraw_tool_tip_request(std::uint64_t id) {
     require_root_thread("tooltip request");
-    if (!tool_tip_request_ || (*tool_tip_request_).id != id) return;
+    if (!tool_tip_request_ || (*tool_tip_request_).id != id) {
+        return;
+    }
     end_tool_tip_request(false);
 }
 
 void SurfaceRoot::end_tool_tip_request(bool answer_revoked) {
-    if (!tool_tip_request_) return;
+    if (!tool_tip_request_) {
+        return;
+    }
     const ToolTipRequestRecord ended = std::move(*tool_tip_request_);
     tool_tip_request_.reset();
     if (answer_revoked && !ended.answer.expired()) {
@@ -132,12 +148,18 @@ void SurfaceRoot::end_tool_tip_request(bool answer_revoked) {
 }
 
 void SurfaceRoot::answer_tool_tip_request(std::uint64_t id, SurfaceRequestResult result) {
-    if (!tool_tip_request_ || (*tool_tip_request_).id != id) return;
+    if (!tool_tip_request_ || (*tool_tip_request_).id != id) {
+        return;
+    }
     const std::weak_ptr<SurfaceRequestAnswer> answer = (*tool_tip_request_).answer;
     const bool ends = result == SurfaceRequestResult::declined || result == SurfaceRequestResult::revoked ||
                       result == SurfaceRequestResult::stale;
-    if (ends) tool_tip_request_.reset();
-    if (answer.expired()) return;
+    if (ends) {
+        tool_tip_request_.reset();
+    }
+    if (answer.expired()) {
+        return;
+    }
     SurfaceRequestOutcome outcome;
     outcome.id = id;
     outcome.result = result;
@@ -145,9 +167,13 @@ void SurfaceRoot::answer_tool_tip_request(std::uint64_t id, SurfaceRequestResult
 }
 
 void SurfaceRoot::tool_tip_request_changed(const ToolTipEvent& change) {
-    if (!tool_tip_request_ || change.item_id != (*tool_tip_request_).item_id) return;
+    if (!tool_tip_request_ || change.item_id != (*tool_tip_request_).item_id) {
+        return;
+    }
     const Control::Ptr owner = (*tool_tip_request_).owner.lock();
-    if (!owner || (*owner).stable_id().value() != change.target_stable_id) return;
+    if (!owner || (*owner).stable_id().value() != change.target_stable_id) {
+        return;
+    }
     answer_tool_tip_request((*tool_tip_request_).id,
                             change.shown ? SurfaceRequestResult::shown : SurfaceRequestResult::closed);
 }

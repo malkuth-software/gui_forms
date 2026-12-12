@@ -224,7 +224,9 @@ template <typename Value>
 [[nodiscard]] inline std::filesystem::path standard_path(const stxlib::Path& path) {
 #if defined(_WIN32)
     const stxlib::OperationResult<stxlib::Buffer<stxlib::u16>> name = path.windows_name();
-    if (name.failed()) return std::filesystem::path{};
+    if (name.failed()) {
+        return std::filesystem::path{};
+    }
     const stxlib::Buffer<stxlib::u16>& units = *name.value();
     // The buffer ends in a NUL unit, which the path does not hold.
     // Copied unit by unit: STXlib's units are unsigned short, which
@@ -235,7 +237,9 @@ template <typename Value>
     return result;
 #else
     const stxlib::OperationResult<stxlib::Buffer<char>> name = path.posix_name();
-    if (name.failed()) return std::filesystem::path{};
+    if (name.failed()) {
+        return std::filesystem::path{};
+    }
     const stxlib::Buffer<char>& bytes = *name.value();
     // The buffer ends in a NUL, which the path does not hold.
     const std::string text(bytes.view().data(), static_cast<std::size_t>(bytes.count()) - 1U);

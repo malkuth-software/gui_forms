@@ -30,7 +30,9 @@ public:
     // Releases the seam when it is still `services`; another session's seam
     // stays.
     static void release_host_services(SurfaceRoot& root, const HostServices* services) noexcept {
-        if (root.host_services_ == services) root.host_services_ = nullptr;
+        if (root.host_services_ == services) {
+            root.host_services_ = nullptr;
+        }
     }
     // The host's report of the system's settings, as the window's own
     // (SurfaceRoot::set_host_presentation).

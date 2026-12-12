@@ -81,7 +81,9 @@ std::string picker_pattern_from_strftime(const std::string_view pattern) {
                     pattern[index] == '^' || pattern[index] == '#' ||
                     (pattern[index] >= '1' && pattern[index] <= '9') || pattern[index] == 'E' ||
                     pattern[index] == 'O')) {
-                if (pattern[index] == '-' || pattern[index] == '_') unpadded = true;
+                if (pattern[index] == '-' || pattern[index] == '_') {
+                    unpadded = true;
+                }
                 ++index;
             }
             if (index < pattern.size()) {
@@ -101,14 +103,20 @@ std::string picker_pattern_from_strftime(const std::string_view pattern) {
             output.push_back('\'');
             continue;
         }
-        if (character == '\'' || character == '\\') output.push_back('\\');
+        if (character == '\'' || character == '\\') {
+            output.push_back('\\');
+        }
         output.push_back(character);
         ++index;
     }
     std::size_t first = 0U;
-    while (first < output.size() && trimmable(output[first])) ++first;
+    while (first < output.size() && trimmable(output[first])) {
+        ++first;
+    }
     std::size_t last = output.size();
-    while (last > first && trimmable(output[last - 1U])) --last;
+    while (last > first && trimmable(output[last - 1U])) {
+        --last;
+    }
     const std::string trimmed = output.substr(first, last - first);
     return trimmed;
 }

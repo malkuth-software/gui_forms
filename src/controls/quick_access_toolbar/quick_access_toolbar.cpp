@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/quick_access_toolbar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -32,14 +33,18 @@ constexpr double customize_glyph_size = 7.0;
 
 // A square glyph of `side` centred in `area`, on whole units.
 Rect centred_glyph(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect glyph{std::floor(area.x + (area.width - side) * 0.5),
                      std::floor(area.y + (area.height - side) * 0.5), side, side};
     return glyph;
 }
 
 std::string placement_row_text(QuickAccessToolbarPlacement placement) {
-    if (placement == QuickAccessToolbarPlacement::above_ribbon) return "Show Below the Ribbon";
+    if (placement == QuickAccessToolbarPlacement::above_ribbon) {
+        return "Show Below the Ribbon";
+    }
     return "Show Above the Ribbon";
 }
 
@@ -107,7 +112,9 @@ void QuickAccessToolbar::set_commands(std::vector<QuickAccessToolbarCommand> com
     commands_ = std::move(commands);
     shown_ids_.clear();
     for (const QuickAccessToolbarCommand& declared : commands_) {
-        if (declared.shown) shown_ids_.push_back((*declared.command).stable_id());
+        if (declared.shown) {
+            shown_ids_.push_back((*declared.command).stable_id());
+        }
     }
     // Each declared command gets a private Command for its menu row.
     row_commands_.clear();
@@ -140,7 +147,9 @@ void QuickAccessToolbar::set_shown_command_ids(std::vector<std::string> ids) {
 
 std::size_t QuickAccessToolbar::declared_index(std::string_view command_id) const {
     for (std::size_t index = 0; index < commands_.size(); ++index) {
-        if ((*commands_[index].command).stable_id() == command_id) return index;
+        if ((*commands_[index].command).stable_id() == command_id) {
+            return index;
+        }
     }
     return commands_.size();
 }
@@ -172,7 +181,9 @@ void QuickAccessToolbar::set_command_shown(std::string_view command_id, bool sho
     const std::string id(command_id);
     const std::vector<std::string>::iterator found = std::find(shown_ids_.begin(), shown_ids_.end(), id);
     const bool was_shown = found != shown_ids_.end();
-    if (was_shown == shown) return;
+    if (was_shown == shown) {
+        return;
+    }
     if (shown) {
         if (shown_ids_.size() >= maximum_commands) {
             throw std::invalid_argument("A QuickAccessToolbar shows at most 20 commands");
@@ -193,7 +204,9 @@ void QuickAccessToolbar::rebuild_items() {
     for (const std::string& id : shown_ids_) {
         const std::size_t index = declared_index(id);
         // An ID that names no declared command is kept but shows nothing.
-        if (index == commands_.size()) continue;
+        if (index == commands_.size()) {
+            continue;
+        }
         const QuickAccessToolbarCommand& declared = commands_[index];
         ToolStripItemSpec item{};
         item.stable_id = id;
@@ -267,8 +280,12 @@ bool QuickAccessToolbar::show_customize_menu(MenuOpenMode mode) {
         throw std::invalid_argument("QuickAccessToolbar opening mode is invalid");
     }
     const Rect button = customize_geometry().button;
-    if (button.empty() || (attached_window() == nullptr)) return false;
-    if ((*menu_).is_open()) return true;
+    if (button.empty() || (attached_window() == nullptr)) {
+        return false;
+    }
+    if ((*menu_).is_open()) {
+        return true;
+    }
     close_drop_down();
     rebuild_menu();
     (*menu_).set_items(menu_items_);
@@ -276,14 +293,18 @@ bool QuickAccessToolbar::show_customize_menu(MenuOpenMode mode) {
     const Point anchor = frame_to_outer(local_frame, Point{button.x, button.y + button.height});
     (*menu_).show(shared_from_this(), anchor, mode);
     // A menu with nothing visible stays closed (A-gf-controls-06-F3).
-    if (!(*menu_).is_open()) return false;
+    if (!(*menu_).is_open()) {
+        return false;
+    }
     customize_open_ = true;
     invalidate(Dirty::paint | Dirty::semantics);
     return true;
 }
 
 void QuickAccessToolbar::close_customize_menu() noexcept {
-    if (menu_) (*menu_).close();
+    if (menu_) {
+        (*menu_).close();
+    }
 }
 
 bool QuickAccessToolbar::customize_menu_open() const noexcept {
@@ -292,11 +313,15 @@ bool QuickAccessToolbar::customize_menu_open() const noexcept {
 }
 
 void QuickAccessToolbar::on_menu_open_changed(bool open) {
-    if (open) return;
+    if (open) {
+        return;
+    }
     customize_open_ = false;
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -310,7 +335,9 @@ void QuickAccessToolbar::on_menu_invoked(const MenuItemInvocation& invocation) {
     }
     for (const QuickAccessToolbarCommand& declared : commands_) {
         const std::string& id = (*declared.command).stable_id();
-        if (customize_row_id(id) != invocation.item_id) continue;
+        if (customize_row_id(id) != invocation.item_id) {
+            continue;
+        }
         set_command_shown(id, !command_shown(id));
         return;
     }
@@ -321,7 +348,9 @@ void QuickAccessToolbar::on_menu_invoked(const MenuItemInvocation& invocation) {
 void QuickAccessToolbar::on_paint(Painter& painter, Rect local_damage) {
     ToolStrip::on_paint(painter, local_damage);
     const QuickAccessToolbar::Parts declared = parts();
-    if (declared.customize_button.bounds.empty()) return;
+    if (declared.customize_button.bounds.empty()) {
+        return;
+    }
     PartPaint customize;
     customize.family = ControlVisualRole::menu_item;
     customize.role = PartRole::actuator;
@@ -389,11 +418,15 @@ void QuickAccessToolbar::on_mouse_leave() {
 // buttons have no menus of their own. Other keys are ToolStrip's.
 void QuickAccessToolbar::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     const std::uint32_t open_key = orientation.read() == Orientation::vertical ? PhysicalKey::right : PhysicalKey::down;
     if (focused_ && arguments.physical_key == open_key && arguments.modifiers == Modifier::none) {
         arguments.handled = show_customize_menu(MenuOpenMode::keyboard);
-        if (arguments.handled) return;
+        if (arguments.handled) {
+            return;
+        }
     }
     strip_key_down(arguments);
 }
@@ -414,7 +447,9 @@ SemanticDescriptor QuickAccessToolbar::semantic_descriptor() const {
 std::vector<SemanticNode> QuickAccessToolbar::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes = ToolStrip::semantic_virtual_children();
     const Rect button = customize_geometry().button;
-    if (button.empty()) return nodes;
+    if (button.empty()) {
+        return nodes;
+    }
     const ScaleFrame local_frame = window_frame();
     SemanticNode node{};
     node.stable_id = std::string(stable_id().value()) + ".customize";
@@ -424,7 +459,9 @@ std::vector<SemanticNode> QuickAccessToolbar::semantic_virtual_children() const 
     node.has_popup = true;
     node.bounds = frame_to_outer(local_frame, button);
     node.states = SemanticState::visible | SemanticState::enabled | SemanticState::focusable;
-    if (customize_open_) node.states |= SemanticState::expanded;
+    if (customize_open_) {
+        node.states |= SemanticState::expanded;
+    }
     node.actions = {SemanticAction::press, SemanticAction::expand, SemanticAction::collapse};
     nodes.push_back(std::move(node));
     return nodes;
@@ -437,7 +474,9 @@ bool QuickAccessToolbar::on_semantic_child_action(std::string_view id, SemanticA
         return result;
     }
     if (action == SemanticAction::collapse) {
-        if (!customize_menu_open()) return false;
+        if (!customize_menu_open()) {
+            return false;
+        }
         close_customize_menu();
         return true;
     }
@@ -452,9 +491,9 @@ bool QuickAccessToolbar::on_semantic_child_action(std::string_view id, SemanticA
 
 namespace {
 
-constexpr std::array<AnatomyState, 2> end_button_states{{AnatomyState::hot, AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 2> end_button_states{{AnatomyState::hot, AnatomyState::open}};
 
-constexpr std::array<PartField<QuickAccessToolbar::Parts>, 8> quick_access_toolbar_part_fields{{
+constexpr stx::Array<PartField<QuickAccessToolbar::Parts>, 8> quick_access_toolbar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &QuickAccessToolbar::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -477,16 +516,16 @@ constexpr std::array<PartField<QuickAccessToolbar::Parts>, 8> quick_access_toolb
      .member = &QuickAccessToolbar::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 8> quick_access_toolbar_parts =
+constexpr stx::Array<PartDeclaration, 8> quick_access_toolbar_parts =
     part_declarations(quick_access_toolbar_part_fields);
-constexpr std::array<AnatomyState, 5> quick_access_toolbar_states{
+constexpr stx::Array<AnatomyState, 5> quick_access_toolbar_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
 // The events QuickAccessToolbar adds to those of ToolStrip, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 2> quick_access_toolbar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> quick_access_toolbar_interactions{{
     {.name = "customized", .payload = "QuickAccessToolbarCustomization", .mutable_payload = false},
     {.name = "placement_changed", .payload = "QuickAccessToolbarPlacementChange", .mutable_payload = false},
 }};

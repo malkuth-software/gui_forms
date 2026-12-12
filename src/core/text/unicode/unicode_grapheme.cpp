@@ -217,8 +217,10 @@ std::size_t fill_grapheme_arrays(const std::string_view utf8,
 
 GraphemeStorageRequirement grapheme_storage_requirement(std::string_view utf8) noexcept {
   const Utf8ValidationResult validation = validate_utf8(utf8);
-  if (!validation.valid()) return {};
-  const GraphemeStorageRequirement result = grapheme_workspace_requirement(validation.scalar_count);
+  if (!validation.valid()) {
+        return {};
+    }
+    const GraphemeStorageRequirement result = grapheme_workspace_requirement(validation.scalar_count);
   return result;
 }
 
@@ -264,15 +266,25 @@ GraphemeWorkspace& GraphemeWorkspace::operator=(GraphemeWorkspace&& other) noexc
 
 GraphemeStorageStatus GraphemeWorkspace::prepare(const std::size_t scalar_capacity,
     const std::size_t maximum_live_bytes) {
-  if (bytes_ > maximum_live_bytes) return GraphemeStorageStatus::budget_exceeded;
-  if (boundaries_ && scalar_capacity <= scalar_capacity_) return GraphemeStorageStatus::success;
-  const GraphemeStorageRequirement requirement = grapheme_workspace_requirement(scalar_capacity);
-  if (requirement.status != GraphemeStorageStatus::success) return requirement.status;
-  if (requirement.peak_bytes > maximum_live_bytes - bytes_) return GraphemeStorageStatus::budget_exceeded;
-  GraphemeWorkspace candidate{};
+  if (bytes_ > maximum_live_bytes) {
+        return GraphemeStorageStatus::budget_exceeded;
+    }
+    if (boundaries_ && scalar_capacity <= scalar_capacity_) {
+        return GraphemeStorageStatus::success;
+    }
+    const GraphemeStorageRequirement requirement = grapheme_workspace_requirement(scalar_capacity);
+  if (requirement.status != GraphemeStorageStatus::success) {
+        return requirement.status;
+    }
+    if (requirement.peak_bytes > maximum_live_bytes - bytes_) {
+        return GraphemeStorageStatus::budget_exceeded;
+    }
+    GraphemeWorkspace candidate{};
   try {
-    if (scalar_capacity != 0U) candidate.scalars_ = std::make_unique<Scalar[]>(scalar_capacity);
-    candidate.boundaries_ = std::make_unique<std::size_t[]>(requirement.boundary_capacity);
+    if (scalar_capacity != 0U) {
+            candidate.scalars_ = std::make_unique<Scalar[]>(scalar_capacity);
+        }
+        candidate.boundaries_ = std::make_unique<std::size_t[]>(requirement.boundary_capacity);
   } catch (const std::bad_alloc&) {
     return GraphemeStorageStatus::resource_failure;
   }
@@ -284,9 +296,13 @@ GraphemeStorageStatus GraphemeWorkspace::prepare(const std::size_t scalar_capaci
 
 GraphemeStorageStatus GraphemeWorkspace::fill(const std::string_view utf8) noexcept {
   const Utf8ValidationResult validation = validate_utf8(utf8);
-  if (!validation.valid()) return GraphemeStorageStatus::invalid_utf8;
-  if (!boundaries_ || validation.scalar_count > scalar_capacity_) return GraphemeStorageStatus::budget_exceeded;
-  const std::span<Scalar> scalars(scalars_.get(), validation.scalar_count);
+  if (!validation.valid()) {
+        return GraphemeStorageStatus::invalid_utf8;
+    }
+    if (!boundaries_ || validation.scalar_count > scalar_capacity_) {
+        return GraphemeStorageStatus::budget_exceeded;
+    }
+    const std::span<Scalar> scalars(scalars_.get(), validation.scalar_count);
   const std::span<std::size_t> boundaries(boundaries_.get(), scalar_capacity_ + 1U);
   count_ = fill_grapheme_arrays(utf8, scalars, boundaries);
   return GraphemeStorageStatus::success;
@@ -327,16 +343,20 @@ std::size_t GraphemeBoundaryBuffer::capacity_bytes() const noexcept {
 GraphemeStorageStatus bounded_grapheme_boundaries(std::string_view utf8,
     std::size_t maximum_live_bytes, GraphemeBoundaryBuffer& output) {
   const GraphemeStorageRequirement requirement = grapheme_storage_requirement(utf8);
-  if (requirement.status != GraphemeStorageStatus::success) return requirement.status;
-  const std::size_t retained = output.capacity_bytes();
+  if (requirement.status != GraphemeStorageStatus::success) {
+        return requirement.status;
+    }
+    const std::size_t retained = output.capacity_bytes();
   if (retained > maximum_live_bytes || requirement.peak_bytes > maximum_live_bytes - retained) {
     return GraphemeStorageStatus::budget_exceeded;
   }
   GraphemeBoundaryBuffer candidate{};
   try {
     std::unique_ptr<Scalar[]> scalars{};
-    if (requirement.scalar_count != 0U) scalars = std::make_unique<Scalar[]>(requirement.scalar_count);
-    candidate.values_ = std::make_unique<std::size_t[]>(requirement.boundary_capacity);
+    if (requirement.scalar_count != 0U) {
+            scalars = std::make_unique<Scalar[]>(requirement.scalar_count);
+        }
+        candidate.values_ = std::make_unique<std::size_t[]>(requirement.boundary_capacity);
     candidate.capacity_ = requirement.boundary_capacity;
     const std::span<Scalar> scalar_storage(scalars.get(), requirement.scalar_count);
     const std::span<std::size_t> boundary_storage(candidate.values_.get(), candidate.capacity_);

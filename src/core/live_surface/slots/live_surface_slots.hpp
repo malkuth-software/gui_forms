@@ -73,7 +73,9 @@ public:
     // ic: Admitted in free; then writing. In writing, granted, presenting: returns LiveSlotStep::violation, unchanged.
     // ic: Returns LiveSlotStep.
     [[nodiscard]] LiveSlotStep reserve() noexcept {
-        if (state_ != LiveSlotState::free) return LiveSlotStep::violation;
+        if (state_ != LiveSlotState::free) {
+            return LiveSlotStep::violation;
+        }
         state_ = LiveSlotState::writing;
         return LiveSlotStep::moved;
     }
@@ -82,7 +84,9 @@ public:
     // ic: Admitted in writing; then free. In free, granted, presenting: returns LiveSlotStep::violation, unchanged.
     // ic: Returns LiveSlotStep.
     [[nodiscard]] LiveSlotStep abandon() noexcept {
-        if (state_ != LiveSlotState::writing) return LiveSlotStep::violation;
+        if (state_ != LiveSlotState::writing) {
+            return LiveSlotStep::violation;
+        }
         state_ = LiveSlotState::free;
         generation_ = 0U;
         return LiveSlotStep::moved;
@@ -91,7 +95,9 @@ public:
     // ic: Admitted in writing; then granted. In free, granted, presenting: returns LiveSlotStep::violation, unchanged.
     // ic: Returns LiveSlotStep.
     [[nodiscard]] LiveSlotStep grant(const std::uint64_t generation) noexcept {
-        if (state_ != LiveSlotState::writing) return LiveSlotStep::violation;
+        if (state_ != LiveSlotState::writing) {
+            return LiveSlotStep::violation;
+        }
         state_ = LiveSlotState::granted;
         generation_ = generation;
         return LiveSlotStep::moved;
@@ -100,7 +106,9 @@ public:
     // ic: Admitted in granted; then presenting. In free, writing, presenting: returns LiveSlotStep::violation,
     // ic: unchanged. Returns LiveSlotStep.
     [[nodiscard]] LiveSlotStep take() noexcept {
-        if (state_ != LiveSlotState::granted) return LiveSlotStep::violation;
+        if (state_ != LiveSlotState::granted) {
+            return LiveSlotStep::violation;
+        }
         state_ = LiveSlotState::presenting;
         return LiveSlotStep::moved;
     }
@@ -112,7 +120,9 @@ public:
     // ic: Returns LiveSlotStep.
     [[nodiscard]] LiveSlotStep retire(const std::uint64_t generation) noexcept {
         const bool held = state_ == LiveSlotState::granted || state_ == LiveSlotState::presenting;
-        if (!held || generation != generation_) return LiveSlotStep::ignored;
+        if (!held || generation != generation_) {
+            return LiveSlotStep::ignored;
+        }
         state_ = LiveSlotState::free;
         return LiveSlotStep::moved;
     }
@@ -161,7 +171,9 @@ public:
     [[nodiscard]] std::uint32_t granted_count() const noexcept {
         std::uint32_t granted = 0U;
         for (std::size_t index = 0U; index < count_; ++index) {
-            if (slots_[index].state() == LiveSlotState::granted) ++granted;
+            if (slots_[index].state() == LiveSlotState::granted) {
+                ++granted;
+            }
         }
         return granted;
     }
@@ -171,9 +183,13 @@ public:
     // free slot is leased or none is free (WOULD_BLOCK). One writer at a
     // time: none while a slot is being written.
     [[nodiscard]] std::size_t reserve(const std::uint32_t leased) noexcept {
-        if (writing_ != none) return none;
+        if (writing_ != none) {
+            return none;
+        }
         const std::uint32_t candidates = free_mask_ & ~leased;
-        if (candidates == 0U) return none;
+        if (candidates == 0U) {
+            return none;
+        }
         const std::size_t index = static_cast<std::size_t>(std::countr_zero(candidates));
         checked(slots_[index].reserve());
         free_mask_ &= ~bit(index);
@@ -183,7 +199,9 @@ public:
 
     // The producer gives its slot back unpublished.
     void abandon() noexcept {
-        if (writing_ == none) return;
+        if (writing_ == none) {
+            return;
+        }
         checked(slots_[writing_].abandon());
         free_mask_ |= bit(writing_);
         writing_ = none;
@@ -198,14 +216,20 @@ public:
     // it stays granted or presenting for the presenter's tick or report,
     // which bounds the producer to the buffers.
     [[nodiscard]] std::uint32_t grant(const std::uint64_t generation, const bool retire_previous) noexcept {
-        if (writing_ == none) detail::fail_fast("live_surface.slots", "a grant with no slot being written");
+        if (writing_ == none) {
+            detail::fail_fast("live_surface.slots", "a grant with no slot being written");
+        }
         const std::size_t previous = latest_;
         checked(slots_[writing_].grant(generation));
         latest_ = writing_;
         writing_ = none;
-        if (!retire_previous || previous == none) return 0U;
+        if (!retire_previous || previous == none) {
+            return 0U;
+        }
         const LiveSlotState state = slots_[previous].state();
-        if (state != LiveSlotState::granted && state != LiveSlotState::presenting) return 0U;
+        if (state != LiveSlotState::granted && state != LiveSlotState::presenting) {
+            return 0U;
+        }
         retire_slot(previous);
         const std::uint32_t skipped = state == LiveSlotState::granted ? 1U : 0U;
         return skipped;
@@ -217,13 +241,23 @@ public:
     // (frames the presenter has moved past).
     [[nodiscard]] LiveSlotTake take_latest() noexcept {
         LiveSlotTake take;
-        if (latest_ == none) return take;
-        if (slots_[latest_].state() == LiveSlotState::granted) checked(slots_[latest_].take());
+        if (latest_ == none) {
+            return take;
+        }
+        if (slots_[latest_].state() == LiveSlotState::granted) {
+            checked(slots_[latest_].take());
+        }
         for (std::size_t index = 0U; index < count_; ++index) {
-            if (index == latest_) continue;
+            if (index == latest_) {
+                continue;
+            }
             const LiveSlotState state = slots_[index].state();
-            if (state != LiveSlotState::granted && state != LiveSlotState::presenting) continue;
-            if (state == LiveSlotState::granted) ++take.skipped;
+            if (state != LiveSlotState::granted && state != LiveSlotState::presenting) {
+                continue;
+            }
+            if (state == LiveSlotState::granted) {
+                ++take.skipped;
+            }
             retire_slot(index);
             ++take.retired;
         }
@@ -241,13 +275,19 @@ public:
     [[nodiscard]] std::uint32_t retire_presented(const std::uint64_t shown) noexcept {
         std::uint32_t skipped = 0U;
         for (std::size_t index = 0U; index < count_; ++index) {
-            if (index == latest_) continue;
+            if (index == latest_) {
+                continue;
+            }
             const LiveSurfaceSlot& held = slots_[index];
             const LiveSlotState state = held.state();
             const bool presented = state == LiveSlotState::presenting && held.generation() <= shown;
             const bool passed = state == LiveSlotState::granted && held.generation() < shown;
-            if (!presented && !passed) continue;
-            if (passed) ++skipped;
+            if (!presented && !passed) {
+                continue;
+            }
+            if (passed) {
+                ++skipped;
+            }
             retire_slot(index);
         }
         return skipped;
@@ -264,7 +304,9 @@ private:
     }
     void retire_slot(const std::size_t index) noexcept {
         const LiveSlotStep step = slots_[index].retire(slots_[index].generation());
-        if (step != LiveSlotStep::moved) detail::fail_fast("live_surface.slots", "a held buffer refused retirement");
+        if (step != LiveSlotStep::moved) {
+            detail::fail_fast("live_surface.slots", "a held buffer refused retirement");
+        }
         free_mask_ |= bit(index);
     }
 

@@ -41,7 +41,9 @@ constexpr PrimitiveDescriptor sheen_descriptor{
 double band_weight(double x, double width) noexcept {
     const double half = width * 0.5;
     const double t = (x - half) / half;
-    if (!(t > -1.0 && t < 1.0)) return 0.0;
+    if (!(t > -1.0 && t < 1.0)) {
+        return 0.0;
+    }
     const double inside = 1.0 - t * t;
     const double weight = inside * inside;
     return weight;

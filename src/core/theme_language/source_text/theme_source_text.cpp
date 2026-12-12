@@ -23,7 +23,9 @@ namespace {
 [[nodiscard]] std::uint32_t scalars_between(std::string_view text, std::size_t first, std::size_t end) noexcept {
     std::uint32_t scalars = 0U;
     for (std::size_t index = first; index < end; ++index) {
-        if (!continuation_byte(text[index])) ++scalars;
+        if (!continuation_byte(text[index])) {
+            ++scalars;
+        }
     }
     return scalars;
 }
@@ -38,7 +40,9 @@ void LineStartTable::reset(std::string_view text) {
     while (index < size) {
         const char byte = text[index];
         ++index;
-        if (byte == '\r' && index < size && text[index] == '\n') ++index;
+        if (byte == '\r' && index < size && text[index] == '\n') {
+            ++index;
+        }
         if (byte == '\n' || byte == '\r') {
             const ByteOffset start{static_cast<std::uint32_t>(index)};
             starts_.push_back(start);
@@ -49,7 +53,9 @@ void LineStartTable::reset(std::string_view text) {
 void LineStartTable::clear() noexcept { starts_.clear(); }
 
 std::size_t LineStartTable::line_index(ByteOffset offset) const noexcept {
-    if (starts_.empty()) return 0U;
+    if (starts_.empty()) {
+        return 0U;
+    }
     const std::span<const ByteOffset> starts(starts_);
     // The first start after `offset`; the line before it holds the offset.
     const std::size_t following = detail::upper_bound_index(starts, offset);
@@ -60,7 +66,9 @@ std::size_t LineStartTable::line_index(ByteOffset offset) const noexcept {
 SourcePosition LineStartTable::position(std::string_view text, ByteOffset offset) const noexcept {
     SourcePosition result{};
     result.offset = offset;
-    if (starts_.empty()) return result;
+    if (starts_.empty()) {
+        return result;
+    }
     const std::size_t index = line_index(offset);
     result.line = LineNumber{static_cast<std::uint32_t>(index + 1U)};
     const std::size_t first = starts_[index].value;
@@ -70,12 +78,16 @@ SourcePosition LineStartTable::position(std::string_view text, ByteOffset offset
 }
 
 bool equals_ascii_folded(std::string_view text, std::string_view lower_name) noexcept {
-    if (text.size() != lower_name.size()) return false;
+    if (text.size() != lower_name.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < text.size(); ++index) {
         const char character = text[index];
         const bool upper = character >= 'A' && character <= 'Z';
         const char lower = upper ? static_cast<char>(character - 'A' + 'a') : character;
-        if (lower != lower_name[index]) return false;
+        if (lower != lower_name[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -106,10 +118,16 @@ SourcePosition SourcePositionCursor::locate(ByteOffset offset) noexcept {
 std::string registered_name_from_kebab(std::string_view written) {
     std::string registered(written);
     for (char& character : registered) {
-        if (character == '_') return {};
-        if (character == '-') character = '_';
+        if (character == '_') {
+            return {};
+        }
+        if (character == '-') {
+            character = '_';
+        }
     }
-    if (!is_registered_name(registered)) return {};
+    if (!is_registered_name(registered)) {
+        return {};
+    }
     return registered;
 }
 

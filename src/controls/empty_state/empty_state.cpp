@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/empty_state.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -27,7 +29,7 @@ constexpr double image_side = 48.0;
 constexpr double gap = 12.0;
 constexpr double line_gap = 4.0;
 
-constexpr std::array<PartField<EmptyState::Parts>, 5> empty_state_part_fields{{
+constexpr stx::Array<PartField<EmptyState::Parts>, 5> empty_state_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &EmptyState::Parts::region},
     {.declaration = {.name = "icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -40,9 +42,9 @@ constexpr std::array<PartField<EmptyState::Parts>, 5> empty_state_part_fields{{
      .member = &EmptyState::Parts::content},
 }};
 
-constexpr std::array<PartDeclaration, 5> empty_state_parts = part_declarations(empty_state_part_fields);
+constexpr stx::Array<PartDeclaration, 5> empty_state_parts = part_declarations(empty_state_part_fields);
 
-constexpr std::array<AnatomyState, 3> empty_state_states{
+constexpr stx::Array<AnatomyState, 3> empty_state_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -70,19 +72,25 @@ EmptyState::EmptyState(StableId stable_id) : Control(std::move(stable_id)) {
 
 Control::Ptr EmptyState::set_action(Control::Ptr control) {
     require_mutable();
-    if (control && control == action_) return {};
+    if (control && control == action_) {
+        return {};
+    }
     if (control && (*control).parent()) {
         throw std::logic_error("EmptyState action control already has a parent");
     }
     Control::Ptr previous = action_;
-    if (control) add_child(control);
+    if (control) {
+        add_child(control);
+    }
     // A refused removal takes the new action out again, so it is never a
     // child that action_ does not name (Card::replace_section's rule).
     if (action_) {
         try {
             previous = remove_child((*action_).runtime_id());
         } catch (...) {
-            if (control) static_cast<void>(remove_child((*control).runtime_id()));
+            if (control) {
+                static_cast<void>(remove_child((*control).runtime_id()));
+            }
             throw;
         }
     }
@@ -111,43 +119,67 @@ EmptyState::Placement EmptyState::placement(Size size) const {
     const std::string& heading = title.read();
     const std::string& body = description.read();
     Size heading_size{};
-    if (!heading.empty()) heading_size = measure_text_extent_utf8(heading, title_font()).logical_size;
+    if (!heading.empty()) {
+        heading_size = measure_text_extent_utf8(heading, title_font()).logical_size;
+    }
     Size body_size{};
-    if (!body.empty()) body_size = measure_text_extent_utf8(body, description_font()).logical_size;
+    if (!body.empty()) {
+        body_size = measure_text_extent_utf8(body, description_font()).logical_size;
+    }
     heading_size = Size{std::ceil(heading_size.width), std::ceil(heading_size.height)};
     body_size = Size{std::ceil(body_size.width), std::ceil(body_size.height)};
     const bool texted = !heading.empty() || !body.empty();
     const bool acting = action_ && action_size_.width > 0.0 && action_size_.height > 0.0;
 
     double height{};
-    if (pictured) height += image_side;
-    if (pictured && (texted || acting)) height += gap;
+    if (pictured) {
+        height += image_side;
+    }
+    if (pictured && (texted || acting)) {
+        height += gap;
+    }
     height += heading_size.height + body_size.height;
-    if (!heading.empty() && !body.empty()) height += line_gap;
-    if (texted && acting) height += gap;
-    if (acting) height += action_size_.height;
+    if (!heading.empty() && !body.empty()) {
+        height += line_gap;
+    }
+    if (texted && acting) {
+        height += gap;
+    }
+    if (acting) {
+        height += action_size_.height;
+    }
     double width = std::max(heading_size.width, body_size.width);
-    if (pictured) width = std::max(width, image_side);
-    if (acting) width = std::max(width, action_size_.width);
+    if (pictured) {
+        width = std::max(width, image_side);
+    }
+    if (acting) {
+        width = std::max(width, action_size_.width);
+    }
     placed.natural = Size{width, height};
 
     double top = std::floor(std::max(0.0, (size.height - height) * 0.5));
     if (pictured) {
         placed.icon = centred(size.width, top, Size{image_side, image_side});
         top += image_side;
-        if (texted || acting) top += gap;
+        if (texted || acting) {
+            top += gap;
+        }
     }
     if (!heading.empty()) {
         placed.caption = Rect{0.0, top, size.width, heading_size.height};
         top += heading_size.height;
-        if (!body.empty()) top += line_gap;
+        if (!body.empty()) {
+            top += line_gap;
+        }
     }
     if (!body.empty()) {
         placed.label = Rect{0.0, top, size.width, body_size.height};
         top += body_size.height;
     }
     if (acting) {
-        if (texted) top += gap;
+        if (texted) {
+            top += gap;
+        }
         placed.content = centred(size.width, top, action_size_);
     }
     return placed;
@@ -173,8 +205,12 @@ Size EmptyState::measure(Size available) {
     const Placement placed = placement(Size{});
     double width = placed.natural.width;
     double height = placed.natural.height;
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -184,7 +220,9 @@ Size EmptyState::measure(Size available) {
 void EmptyState::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr retained = action_;
-    if (!retained || !is_current_layout_child(retained)) return;
+    if (!retained || !is_current_layout_child(retained)) {
+        return;
+    }
     const Rect client = client_rectangle();
     Size desired{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
@@ -317,7 +355,7 @@ constexpr PropertySpec empty_state_description_spec{
 } // namespace
 
 const std::array<PropertyEntry, EmptyState::empty_state_property_count>& EmptyState::empty_state_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"image", &describe_property<empty_state_image_spec>,
          &read_cell_entry<EmptyState, decltype(&EmptyState::image), &EmptyState::image>,
          &write_cell_entry<EmptyState, decltype(&EmptyState::image), &EmptyState::image>,

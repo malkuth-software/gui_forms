@@ -48,8 +48,11 @@ void EngineState::hold_theme_request(ApplicationResources& resources, ThemeBase 
     // Read first, so a process started without one copies nothing.
     ThemeRequest request = process_theme_request();
     const bool asked = request.kind != ThemeRequestKind::none || !request.error.empty();
-    if (!asked) return;
-    std::unique_ptr<DeferredThemeRequest> held = std::make_unique<DeferredThemeRequest>();
+    if (!asked) {
+        return;
+    }
+    std::unique_ptr<DeferredThemeRequest> held =
+        std::make_unique<DeferredThemeRequest>();
     (*held).request = std::move(request);
     (*held).context.folders = process_theme_folders();
     (*held).context.library = library_;

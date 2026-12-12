@@ -21,7 +21,9 @@ public:
     OwnedCfObject(const OwnedCfObject&) = delete;
     OwnedCfObject& operator=(const OwnedCfObject&) = delete;
     ~OwnedCfObject() {
-        if (object_ != nullptr) CFRelease(object_);
+        if (object_ != nullptr) {
+            CFRelease(object_);
+        }
     }
     [[nodiscard]] CFTypeRef get() const noexcept { return object_; }
 
@@ -32,10 +34,14 @@ private:
 // `text` as UTF-8; empty for a null or unconvertible string.
 std::string utf8_text(CFStringRef text) {
     std::string result;
-    if (text == nullptr) return result;
+    if (text == nullptr) {
+        return result;
+    }
     const CFIndex length = CFStringGetLength(text);
     const CFIndex capacity = CFStringGetMaximumSizeForEncoding(length, kCFStringEncodingUTF8);
-    if (capacity == kCFNotFound || capacity < 0) return result;
+    if (capacity == kCFNotFound || capacity < 0) {
+        return result;
+    }
     // One byte more for the terminator CFStringGetCString writes.
     result.resize(static_cast<std::size_t>(capacity) + 1U);
     if (!CFStringGetCString(text, result.data(), capacity + 1, kCFStringEncodingUTF8)) {
@@ -50,7 +56,9 @@ std::string utf8_text(CFStringRef text) {
 std::string formatter_pattern(CFLocaleRef locale, CFDateFormatterStyle date_style, CFDateFormatterStyle time_style,
                               const std::string& fallback) {
     const OwnedCfObject formatter(CFDateFormatterCreate(kCFAllocatorDefault, locale, date_style, time_style));
-    if (formatter.get() == nullptr) return fallback;
+    if (formatter.get() == nullptr) {
+        return fallback;
+    }
     // Get rule: the format belongs to the formatter.
     const CFStringRef format =
         CFDateFormatterGetFormat(static_cast<CFDateFormatterRef>(const_cast<void*>(formatter.get())));
@@ -63,29 +71,41 @@ std::string formatter_pattern(CFLocaleRef locale, CFDateFormatterStyle date_styl
 template <std::size_t Count>
 void fill_symbols(CFDateFormatterRef formatter, CFStringRef key, std::array<std::string, Count>& names) {
     const OwnedCfObject property(CFDateFormatterCopyProperty(formatter, key));
-    if (property.get() == nullptr || CFGetTypeID(property.get()) != CFArrayGetTypeID()) return;
+    if (property.get() == nullptr || CFGetTypeID(property.get()) != CFArrayGetTypeID()) {
+        return;
+    }
     const CFArrayRef symbols = static_cast<CFArrayRef>(property.get());
-    if (CFArrayGetCount(symbols) != static_cast<CFIndex>(Count)) return;
+    if (CFArrayGetCount(symbols) != static_cast<CFIndex>(Count)) {
+        return;
+    }
     std::array<std::string, Count> read{};
     for (std::size_t index = 0U; index < Count; ++index) {
         const void* value = CFArrayGetValueAtIndex(symbols, static_cast<CFIndex>(index));
-        if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) return;
+        if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) {
+            return;
+        }
         read[index] = utf8_text(static_cast<CFStringRef>(value));
-        if (read[index].empty()) return;
+        if (read[index].empty()) {
+            return;
+        }
     }
     names = read;
 }
 
 void fill_symbol(CFDateFormatterRef formatter, CFStringRef key, std::string& symbol) {
     const OwnedCfObject property(CFDateFormatterCopyProperty(formatter, key));
-    if (property.get() == nullptr || CFGetTypeID(property.get()) != CFStringGetTypeID()) return;
+    if (property.get() == nullptr || CFGetTypeID(property.get()) != CFStringGetTypeID()) {
+        return;
+    }
     symbol = utf8_text(static_cast<CFStringRef>(property.get()));
 }
 
 // A CFLocale string value (Get rule), or `fallback` when absent.
 std::string locale_text(CFLocaleRef locale, CFStringRef key, const std::string& fallback) {
     const CFTypeRef value = CFLocaleGetValue(locale, key);
-    if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) return fallback;
+    if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) {
+        return fallback;
+    }
     const std::string text = utf8_text(static_cast<CFStringRef>(value));
     return text;
 }
@@ -94,7 +114,9 @@ std::string locale_text(CFLocaleRef locale, CFStringRef key, const std::string& 
 std::string bcp47_name(const std::string& identifier) {
     std::string name = identifier.substr(0U, identifier.find('@'));
     for (char& character : name) {
-        if (character == '_') character = '-';
+        if (character == '_') {
+            character = '-';
+        }
     }
     return name;
 }
@@ -105,14 +127,20 @@ std::string bcp47_name(const std::string& identifier) {
 std::vector<std::string> preferred_languages() {
     std::vector<std::string> languages;
     const OwnedCfObject owned(CFLocaleCopyPreferredLanguages());
-    if (owned.get() == nullptr || CFGetTypeID(owned.get()) != CFArrayGetTypeID()) return languages;
+    if (owned.get() == nullptr || CFGetTypeID(owned.get()) != CFArrayGetTypeID()) {
+        return languages;
+    }
     const CFArrayRef list = static_cast<CFArrayRef>(owned.get());
     const CFIndex count = CFArrayGetCount(list);
     for (CFIndex index = 0; index < count && languages.size() < maximum_host_languages; ++index) {
         const void* value = CFArrayGetValueAtIndex(list, index);
-        if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) continue;
+        if (value == nullptr || CFGetTypeID(value) != CFStringGetTypeID()) {
+            continue;
+        }
         std::string language = utf8_text(static_cast<CFStringRef>(value));
-        if (!language.empty()) languages.push_back(std::move(language));
+        if (!language.empty()) {
+            languages.push_back(std::move(language));
+        }
     }
     return languages;
 }
@@ -124,11 +152,17 @@ HostTextDirection character_direction(const std::string& language, HostTextDirec
                                                       reinterpret_cast<const UInt8*>(language.data()),
                                                       static_cast<CFIndex>(language.size()), kCFStringEncodingUTF8,
                                                       false));
-    if (owned.get() == nullptr) return fallback;
+    if (owned.get() == nullptr) {
+        return fallback;
+    }
     const CFLocaleLanguageDirection direction =
         CFLocaleGetLanguageCharacterDirection(static_cast<CFStringRef>(owned.get()));
-    if (direction == kCFLocaleLanguageDirectionRightToLeft) return HostTextDirection::right_to_left;
-    if (direction == kCFLocaleLanguageDirectionLeftToRight) return HostTextDirection::left_to_right;
+    if (direction == kCFLocaleLanguageDirectionRightToLeft) {
+        return HostTextDirection::right_to_left;
+    }
+    if (direction == kCFLocaleLanguageDirectionLeftToRight) {
+        return HostTextDirection::left_to_right;
+    }
     return fallback;
 }
 
@@ -136,11 +170,15 @@ HostTextDirection character_direction(const std::string& language, HostTextDirec
 
 std::optional<HostLocale> read_macos_locale() {
     const OwnedCfObject owned_locale(CFLocaleCopyCurrent());
-    if (owned_locale.get() == nullptr) return std::nullopt;
+    if (owned_locale.get() == nullptr) {
+        return std::nullopt;
+    }
     const CFLocaleRef locale = static_cast<CFLocaleRef>(owned_locale.get());
     HostLocale record = portable_host_locale();
     const std::string name = bcp47_name(utf8_text(CFLocaleGetIdentifier(locale)));
-    if (!name.empty()) record.name = name;
+    if (!name.empty()) {
+        record.name = name;
+    }
 
     record.long_date_pattern =
         formatter_pattern(locale, kCFDateFormatterFullStyle, kCFDateFormatterNoStyle, record.long_date_pattern);
@@ -169,7 +207,9 @@ std::optional<HostLocale> read_macos_locale() {
         // CFCalendarGetFirstWeekday counts Sunday as 1.
         const CFIndex weekday =
             CFCalendarGetFirstWeekday(static_cast<CFCalendarRef>(const_cast<void*>(owned_calendar.get())));
-        if (weekday >= 1 && weekday <= 7) record.first_day_of_week = static_cast<HostWeekday>(weekday - 1);
+        if (weekday >= 1 && weekday <= 7) {
+            record.first_day_of_week = static_cast<HostWeekday>(weekday - 1);
+        }
     }
 
     // The region chosen in System Settings (the locale's country code, which
@@ -181,7 +221,9 @@ std::optional<HostLocale> read_macos_locale() {
         record.direction = character_direction(record.languages[0], record.direction);
     }
 
-    if (!valid_host_locale(record)) return std::nullopt;
+    if (!valid_host_locale(record)) {
+        return std::nullopt;
+    }
     return record;
 }
 

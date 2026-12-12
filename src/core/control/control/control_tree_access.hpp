@@ -52,7 +52,9 @@ public:
     // Presenting's guard (stage C, 2.3): under published checking, a hook below that runs control code fails
     // fast when the control's root is presenting (after the handover). One relaxed load when checking is off.
     static void guard_presenting(const Control& control, std::string_view hook) noexcept {
-        if (published_checking_flag.load(std::memory_order_relaxed)) control.check_not_presenting(hook);
+        if (published_checking_flag.load(std::memory_order_relaxed)) {
+            control.check_not_presenting(hook);
+        }
     }
     // Whether the control is being initialized (begin_init without its end_init): the specification pass leaves
     // it at its last specification until end_init (stage C, 2.3).
@@ -84,7 +86,9 @@ public:
     // on. And the root's sampling of them when a segment first indexes the control.
     [[nodiscard]] static const tracker::TypeConstants& type_constants(const Control& control) noexcept {
         const tracker::Own& own = tracker::own_facts(record(control));
-        if (own.sampled && !published_checking_flag.load(std::memory_order_relaxed)) return own.constants;
+        if (own.sampled && !published_checking_flag.load(std::memory_order_relaxed)) {
+            return own.constants;
+        }
         return control.checked_type_constants();
     }
     static void sample_type_constants(Control& control) noexcept { control.sample_type_constants(); }

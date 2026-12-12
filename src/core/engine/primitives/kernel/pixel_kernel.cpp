@@ -54,23 +54,39 @@ double separable_blend_function(const double backdrop, const double source, cons
     case MaterialBlendMode::difference: return std::abs(backdrop - source);
     case MaterialBlendMode::exclusion: return backdrop + source - 2.0 * backdrop * source;
     case MaterialBlendMode::hard_light:
-        if (source <= 0.5) return 2.0 * source * backdrop;
+        if (source <= 0.5) {
+            return 2.0 * source * backdrop;
+        }
         return 1.0 - 2.0 * (1.0 - source) * (1.0 - backdrop);
     case MaterialBlendMode::overlay:
-        if (backdrop <= 0.5) return 2.0 * source * backdrop;
+        if (backdrop <= 0.5) {
+            return 2.0 * source * backdrop;
+        }
         return 1.0 - 2.0 * (1.0 - source) * (1.0 - backdrop);
     case MaterialBlendMode::color_dodge:
-        if (backdrop <= 0.0) return 0.0;
-        if (source >= 1.0) return 1.0;
+        if (backdrop <= 0.0) {
+            return 0.0;
+        }
+        if (source >= 1.0) {
+            return 1.0;
+        }
         return std::min(1.0, backdrop / (1.0 - source));
     case MaterialBlendMode::color_burn:
-        if (backdrop >= 1.0) return 1.0;
-        if (source <= 0.0) return 0.0;
+        if (backdrop >= 1.0) {
+            return 1.0;
+        }
+        if (source <= 0.0) {
+            return 0.0;
+        }
         return 1.0 - std::min(1.0, (1.0 - backdrop) / source);
     case MaterialBlendMode::soft_light: {
-        if (source <= 0.5) return backdrop - (1.0 - 2.0 * source) * backdrop * (1.0 - backdrop);
+        if (source <= 0.5) {
+            return backdrop - (1.0 - 2.0 * source) * backdrop * (1.0 - backdrop);
+        }
         double lifted = std::sqrt(backdrop);
-        if (backdrop <= 0.25) lifted = ((16.0 * backdrop - 12.0) * backdrop + 4.0) * backdrop;
+        if (backdrop <= 0.25) {
+            lifted = ((16.0 * backdrop - 12.0) * backdrop + 4.0) * backdrop;
+        }
         return backdrop + (2.0 * source - 1.0) * (lifted - backdrop);
     }
     case MaterialBlendMode::normal: return source;
@@ -86,7 +102,9 @@ namespace {
 // The straight colour of premultiplied `channel` under `alpha`, held in
 // [0, 1]; 0 for a transparent pixel.
 double straight_channel(const double channel, const double alpha) noexcept {
-    if (!(alpha > 0.0)) return 0.0;
+    if (!(alpha > 0.0)) {
+        return 0.0;
+    }
     const double straight = std::clamp(channel / alpha, 0.0, 1.0);
     return straight;
 }

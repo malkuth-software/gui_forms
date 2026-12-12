@@ -54,14 +54,18 @@ std::uint64_t LiveSurfaceWriteLease::row_bytes() const noexcept {
 }
 
 BorrowedMutableSpan<std::byte> LiveSurfaceWriteLease::pixels() noexcept {
-    if (!buffer_) return BorrowedMutableSpan<std::byte>();
+    if (!buffer_) {
+        return BorrowedMutableSpan<std::byte>();
+    }
     std::vector<std::byte>& bytes = (*buffer_).pixels;
     BorrowedMutableSpan<std::byte> view = detail::lend_mutable_view(bytes.data(), bytes.size(), (*buffer_).lender);
     return view;
 }
 
 std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t content_tag) {
-    if (!state_ || !buffer_) return 0U;
+    if (!state_ || !buffer_) {
+        return 0U;
+    }
     std::uint64_t published{};
     {
         const stxlib::ScopedLock lock((*state_).mutex);
@@ -74,7 +78,9 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
             return 0U;
         }
         const Rect bounds = detail::full_live_surface_damage((*buffer_).description);
-        if (damage.empty()) damage = bounds;
+        if (damage.empty()) {
+            damage = bounds;
+        }
         damage = Rect::intersection(damage, bounds);
         // Granted as the latest frame. Under display pacing, or with no
         // presenter yet, the previous latest is retired now (latest wins, as
@@ -109,10 +115,14 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
 }
 
 void LiveSurfaceWriteLease::abandon() noexcept {
-    if (buffer_) (*buffer_).lender.invalidate();
+    if (buffer_) {
+        (*buffer_).lender.invalidate();
+    }
     if (state_) {
         const stxlib::ScopedLock lock((*state_).mutex);
-        if ((*state_).epoch == epoch_ && (*state_).slots.writing() == slot_) (*state_).slots.abandon();
+        if ((*state_).epoch == epoch_ && (*state_).slots.writing() == slot_) {
+            (*state_).slots.abandon();
+        }
     }
     state_.reset();
     buffer_.reset();

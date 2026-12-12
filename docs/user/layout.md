@@ -150,6 +150,71 @@ Each CSS container provides three inspection calls:
 
 Each panel's reference page lists every property, with examples.
 
+A form chooses the container. Its `style` attribute and the children's
+`item-style` attributes set layout, and a theme stylesheet can give the
+panel's class a colour. For example, the Gallery's CSS Layout Panels page
+uses a flex row that can wrap and puts a rule between neighbouring items.
+
+```xml
+<flex-panel id="actions" classes="divided"
+    style="flex-wrap: balance; row-gap: 6px; column-gap: var(--column-gap); place-content: start center; column-rule: 1px solid currentColor">
+  <button id="actions.back" text="Back" bounds="0 0 90 28" margin="0"/>
+  <button id="actions.next" text="Next" bounds="0 0 90 28" margin="0"/>
+</flex-panel>
+```
+
+```css
+flex-panel.divided {
+  --column-gap: 8px;
+  color: role(muted-ink-on-paper);
+}
+```
+
+`FlexPanel` and `GridPanel` can each read two typed theme lengths.
+Write `row-gap: var(--row-gap)` or `column-gap: var(--column-gap)` on
+the form and define the matching name on a type selector in the sheet.
+Use a type plus a class to vary the spacing between groups of panels.
+A value of `0`, a pixel length or an `em` length is resolved by the
+existing theme engine. Its initial value is zero. The control reads the
+result in logical pixels when it solves layout. An arrangement property
+in a state selector is dropped with W107, so a hover cannot move its own
+hit target.
+
+A literal gap in the form or a direct assignment to the corresponding
+property cell, even zero, replaces that binding. Setting the complete
+`style` again can restore it. A bound cell holds the numeric default,
+and reading back `style` preserves the reference. These two exact
+longhands are the only theme references in layout declarations. Arbitrary
+variable names, fallback expressions and references in `gap` are refused.
+
+Use `flex-wrap: balance` for a wrapping toolbar. It keeps the ordinary
+number of lines and chooses breaks that minimize the sum of squared
+unused lengths before flex growth. Four equal buttons that fit three
+across split two and two. Unequal buttons are balanced by width, or
+by height in a column. Ties fill the earlier lines first. Combine it
+with `wrap-reverse` for reversed line stacking. The same keywords work
+in `flex-flow`. Ordinary `wrap` remains the cheaper greedy policy.
+The balanced pass reuses solver storage and takes O(n log n) time.
+
+`place-content` sets `align-content` then `justify-content` on a FlexPanel
+or GridPanel. One value supplies both. A later longhand replaces just its
+own value. A program can change the same layout with the panel's property
+cells or replace the entire inline style with `set_property_value("style", ...)`.
+
+On a FlexPanel, `row-rule` draws a horizontal line and `column-rule` a
+vertical one. In a row, a vertical separator stops at its own flex line.
+When the buttons wrap onto separate lines that separator disappears.
+A horizontal rule would then run between the lines. A column exchanges
+the two roles. The panel centres each rule in the resolved space between
+margin boxes or lines. It leaves the layout and hit targets unchanged.
+
+The inline profile accepts a nonnegative pixel width, `solid` and optional
+`currentColor` in any order, or `none` to clear. The rule is clipped to
+the available gap. Its colour follows the panel's text colour, including
+high contrast. Unsupported values refuse the style before it changes the
+panel. The theme sheet continues to style the panel without choosing its
+layout algorithm.
+
 ### Grid spans and placement
 
 A `GridPanel` owns its **spans**: regions that fuse cells, each a

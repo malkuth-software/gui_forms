@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 
 #include "live-surfaces_form.hpp"
 
@@ -191,7 +192,9 @@ void LiveSurfacesPage::build_producer() {
 }
 
 bool LiveSurfacesPage::ensure_timer() {
-    if (timer_) return true;
+    if (timer_) {
+        return true;
+    }
     Window* const window = (*view_).attached_window();
     if (window == nullptr) {
         (*status_).text = "Producer needs an attached Window";
@@ -205,7 +208,9 @@ bool LiveSurfacesPage::ensure_timer() {
 }
 
 void LiveSurfacesPage::on_start() {
-    if (!surface_ || !ensure_timer()) return;
+    if (!surface_ || !ensure_timer()) {
+        return;
+    }
     (*timer_).start();
     (*status_).text = "Producer running · " +
                         std::to_string((*timer_).interval().count()) +
@@ -213,17 +218,23 @@ void LiveSurfacesPage::on_start() {
 }
 
 void LiveSurfacesPage::on_stop() {
-    if (timer_) (*timer_).stop();
+    if (timer_) {
+        (*timer_).stop();
+    }
     (*status_).text = "Producer stopped · zero idle wakeups";
 }
 
 void LiveSurfacesPage::on_publish_once() {
-    if (!surface_) return;
+    if (!surface_) {
+        return;
+    }
     publish_frame();
 }
 
 void LiveSurfacesPage::on_reconfigure() {
-    if (!surface_) return;
+    if (!surface_) {
+        return;
+    }
     large_ = !large_;
     const bool reconfigured = (*surface_).reconfigure(description());
     if (!reconfigured) {
@@ -240,7 +251,9 @@ void LiveSurfacesPage::on_reconfigure() {
 }
 
 void LiveSurfacesPage::on_interval_changed(const double milliseconds) {
-    if (!timer_) return;
+    if (!timer_) {
+        return;
+    }
     (*timer_).set_interval(
         std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
 }
@@ -288,8 +301,17 @@ void LiveSurfacesPage::publish_frame() {
         refresh_status("Frame dropped · no buffer is free until the window takes a frame", {});
         return;
     }
-    constexpr std::array<Color, 4> palette{accent, green, orange, violet};
-    const Color color = palette[static_cast<std::size_t>(frames_ % palette.size())];
+    constexpr stx::Array<Color, 4> palette{{accent, green, orange, violet}};
+    const std::size_t selected = static_cast<std::size_t>(frames_ % palette.size());
+    Color color = accent;
+    std::size_t palette_index = 0U;
+    for (const Color entry : palette.view()) {
+        if (palette_index == selected) {
+            color = entry;
+            break;
+        }
+        ++palette_index;
+    }
     Rect damage;
     if (needs_full_frame_) {
         for (std::uint32_t band = 0U; band < band_count; ++band) {

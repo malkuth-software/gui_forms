@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/form_layout.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../panel_anatomy.hpp"
@@ -33,8 +34,12 @@ FormLayout::FormLayout(StableId stable_id) : Panel(std::move(stable_id)) {}
 
 std::shared_ptr<Label> FormLayout::add_row(std::string caption, Control::Ptr control, double height) {
     require_mutable();
-    if (!control) throw std::invalid_argument("FormLayout row control may not be null");
-    if ((*control).parent()) throw std::invalid_argument("FormLayout row control already has a parent");
+    if (!control) {
+        throw std::invalid_argument("FormLayout row control may not be null");
+    }
+    if ((*control).parent()) {
+        throw std::invalid_argument("FormLayout row control already has a parent");
+    }
     if (!std::isfinite(height) || height < 0.0) {
         throw std::invalid_argument("FormLayout row height must be finite and not negative");
     }
@@ -43,7 +48,9 @@ std::shared_ptr<Label> FormLayout::add_row(std::string caption, Control::Ptr con
     (*label).alignment = caption_alignment.read();
     add_child(label);
     add_child(control);
-    if ((*control).accessible_name.read().empty()) (*control).accessible_name = caption;
+    if ((*control).accessible_name.read().empty()) {
+        (*control).accessible_name = caption;
+    }
     Row row{};
     row.caption = label;
     row.control = control;
@@ -55,14 +62,20 @@ std::shared_ptr<Label> FormLayout::add_row(std::string caption, Control::Ptr con
 
 Control::Ptr FormLayout::row_control(const Row& row) const {
     Control::Ptr control = row.control.lock();
-    if (!control) return {};
-    if ((*control).parent().get() != this) return {};
+    if (!control) {
+        return {};
+    }
+    if ((*control).parent().get() != this) {
+        return {};
+    }
     return control;
 }
 
 Control::Ptr FormLayout::shown_control(const Row& row) const {
     Control::Ptr control = row_control(row);
-    if (!control || !(*control).visible.read()) return {};
+    if (!control || !(*control).visible.read()) {
+        return {};
+    }
     return control;
 }
 
@@ -70,7 +83,9 @@ void FormLayout::erase_row(std::size_t index) {
     const Row row = rows_[index];
     rows_.erase(rows_.begin() + static_cast<std::ptrdiff_t>(index));
     const Control::Ptr control = row_control(row);
-    if (control) (void)remove_child((*control).runtime_id());
+    if (control) {
+        (void)remove_child((*control).runtime_id());
+    }
     if (row.caption && (*row.caption).parent().get() == this) {
         (void)remove_child((*row.caption).runtime_id());
     }
@@ -81,7 +96,9 @@ bool FormLayout::remove_row(const Control& control) {
     require_mutable();
     for (std::size_t index = 0U; index < rows_.size(); ++index) {
         const Control::Ptr held = rows_[index].control.lock();
-        if (held.get() != &control) continue;
+        if (held.get() != &control) {
+            continue;
+        }
         erase_row(index);
         return true;
     }
@@ -106,17 +123,23 @@ std::size_t FormLayout::forget_empty_rows() {
 std::shared_ptr<Label> FormLayout::caption_of(const Control& control) const {
     for (const Row& row : rows_) {
         const Control::Ptr held = row.control.lock();
-        if (held.get() == &control) return row.caption;
+        if (held.get() == &control) {
+            return row.caption;
+        }
     }
     return {};
 }
 
 double FormLayout::caption_column(Size available) const {
     const double fixed = caption_width.read();
-    if (fixed > 0.0) return fixed;
+    if (fixed > 0.0) {
+        return fixed;
+    }
     double widest = 0.0;
     for (const Row& row : rows_) {
-        if (!shown_control(row)) continue;
+        if (!shown_control(row)) {
+            continue;
+        }
         // Held: the row's caption, a library-made Label; its measure runs
         // no application code.
         const Size measured = detail::call_out_held_to(&Control::measure, *row.caption, available);
@@ -127,14 +150,18 @@ double FormLayout::caption_column(Size available) const {
 
 double FormLayout::row_height(const Row& row, double width) const {
     const Control::Ptr control = shown_control(row);
-    if (!control) return 0.0;
+    if (!control) {
+        return 0.0;
+    }
     const double unbounded = std::numeric_limits<double>::infinity();
     // Held: the row's caption, a library-made Label.
     const Size caption_size = detail::call_out_held_to(&Control::measure, *row.caption, Size{unbounded, unbounded});
     double control_height = row.height;
     if (control_height <= 0.0) {
         Size measured{};
-        if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *control, Size{width, unbounded})) return 0.0;
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *control, Size{width, unbounded})) {
+            return 0.0;
+        }
         control_height = measured.height;
     }
     const double result = std::max(caption_size.height, control_height);
@@ -153,8 +180,12 @@ Size FormLayout::measure(Size available) {
     double height = 0.0;
     std::size_t shown = 0U;
     for (const Row& row : rows_) {
-        if (!shown_control(row)) continue;
-        if (shown > 0U) height += row_spacing.read();
+        if (!shown_control(row)) {
+            continue;
+        }
+        if (shown > 0U) {
+            height += row_spacing.read();
+        }
         height += row_height(row, control_width);
         ++shown;
     }
@@ -176,10 +207,14 @@ void FormLayout::arrange(Rect final_bounds) {
     for (const Row& row : rows_) {
         const Control::Ptr control = shown_control(row);
         if (!control) {
-            if ((*row.caption).parent().get() == this) set_child_layout(row.caption, Rect{});
+            if ((*row.caption).parent().get() == this) {
+                set_child_layout(row.caption, Rect{});
+            }
             continue;
         }
-        if (shown > 0U) y += row_spacing.read();
+        if (shown > 0U) {
+            y += row_spacing.read();
+        }
         const double height = row_height(row, control_width);
         set_child_layout(row.caption, Rect{inset.left, y, caption, height});
         set_child_layout(control, Rect{control_x, y, control_width, height});
@@ -200,7 +235,9 @@ void FormLayout::prepare_write(const decltype(caption_alignment)&, HorizontalAli
 }
 
 void FormLayout::written(const decltype(caption_alignment)&) {
-    for (const Row& row : rows_) (*row.caption).alignment = caption_alignment.read();
+    for (const Row& row : rows_) {
+        (*row.caption).alignment = caption_alignment.read();
+    }
     invalidate(Dirty::paint);
 }
 
@@ -259,7 +296,7 @@ constexpr PropertySpec form_layout_column_spacing_spec{
 } // namespace
 
 const std::array<PropertyEntry, FormLayout::form_layout_property_count>& FormLayout::form_layout_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"caption_width", &describe_property<form_layout_caption_width_spec>,
          &read_cell_entry<FormLayout, decltype(&FormLayout::caption_width), &FormLayout::caption_width>,
          &write_cell_entry<FormLayout, decltype(&FormLayout::caption_width), &FormLayout::caption_width>,

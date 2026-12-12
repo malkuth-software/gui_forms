@@ -22,7 +22,9 @@ public:
     ComReference& operator=(const ComReference&) = delete;
     ~ComReference() { reset(); }
     void reset() noexcept {
-        if (pointer != nullptr) (*pointer).Release();
+        if (pointer != nullptr) {
+            (*pointer).Release();
+        }
         pointer = nullptr;
     }
     Interface* pointer{};
@@ -33,12 +35,18 @@ public:
 [[nodiscard]] IDXGIOutput* output_for(IDXGIFactory1& factory, HMONITOR monitor) noexcept {
     for (UINT adapter_index = 0U;; ++adapter_index) {
         ComReference<IDXGIAdapter1> adapter;
-        if (factory.EnumAdapters1(adapter_index, &adapter.pointer) != S_OK) return nullptr;
+        if (factory.EnumAdapters1(adapter_index, &adapter.pointer) != S_OK) {
+            return nullptr;
+        }
         for (UINT output_index = 0U;; ++output_index) {
             IDXGIOutput* output = nullptr;
-            if ((*adapter.pointer).EnumOutputs(output_index, &output) != S_OK) break;
+            if ((*adapter.pointer).EnumOutputs(output_index, &output) != S_OK) {
+                break;
+            }
             DXGI_OUTPUT_DESC description{};
-            if ((*output).GetDesc(&description) == S_OK && description.Monitor == monitor) return output;
+            if ((*output).GetDesc(&description) == S_OK && description.Monitor == monitor) {
+                return output;
+            }
             (*output).Release();
         }
     }
@@ -66,7 +74,9 @@ bool WindowsVBlankClock::wake_now(const void* const context) noexcept {
 HMONITOR WindowsVBlankClock::wanted_monitor() const noexcept {
     for (std::size_t index = 0U; index < want_count_; ++index) {
         const Want& entry = wants_[index];
-        if (entry.wanted && entry.monitor != nullptr) return entry.monitor;
+        if (entry.wanted && entry.monitor != nullptr) {
+            return entry.monitor;
+        }
     }
     return nullptr;
 }
@@ -77,25 +87,33 @@ void WindowsVBlankClock::notify_if_changed(const HMONITOR before) noexcept {
         const stxlib::ScopedLock lock(mutex_);
         after = wanted_monitor();
     }
-    if (after != before) changed_.notify_all();
+    if (after != before) {
+        changed_.notify_all();
+    }
 }
 
 WindowsVBlankClock::~WindowsVBlankClock() { stop(); }
 
 bool WindowsVBlankClock::start() {
-    if (thread_.identity().present()) return true;
+    if (thread_.identity().present()) {
+        return true;
+    }
     {
         const stxlib::ScopedLock lock(mutex_);
         stopping_ = false;
     }
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&WindowsVBlankClock::thread_main, this);
-    if (started.failed()) return false;
+    if (started.failed()) {
+        return false;
+    }
     thread_ = static_cast<stxlib::OperationResult<stxlib::Thread>&&>(started).take_value();
     return true;
 }
 
 void WindowsVBlankClock::stop() noexcept {
-    if (!thread_.identity().present()) return;
+    if (!thread_.identity().present()) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock(mutex_);
         stopping_ = true;
@@ -113,10 +131,14 @@ void WindowsVBlankClock::want(const void* const client, const HMONITOR monitor, 
         before = wanted_monitor();
         std::size_t found = want_count_;
         for (std::size_t index = 0U; index < want_count_; ++index) {
-            if (wants_[index].client == client) found = index;
+            if (wants_[index].client == client) {
+                found = index;
+            }
         }
         if (found == want_count_) {
-            if (want_count_ == maximum_clients) return;
+            if (want_count_ == maximum_clients) {
+                return;
+            }
             wants_[want_count_].client = client;
             want_count_ = want_count_ + 1U;
         }
@@ -133,11 +155,15 @@ void WindowsVBlankClock::forget(const void* const client) noexcept {
         before = wanted_monitor();
         std::size_t kept = 0U;
         for (std::size_t index = 0U; index < want_count_; ++index) {
-            if (wants_[index].client == client) continue;
+            if (wants_[index].client == client) {
+                continue;
+            }
             wants_[kept] = wants_[index];
             kept = kept + 1U;
         }
-        for (std::size_t index = kept; index < want_count_; ++index) wants_[index] = Want{};
+        for (std::size_t index = kept; index < want_count_; ++index) {
+            wants_[index] = Want{};
+        }
         want_count_ = kept;
     }
     notify_if_changed(before);
@@ -146,7 +172,9 @@ void WindowsVBlankClock::forget(const void* const client) noexcept {
 stxlib::Optional<DisplayTiming> WindowsVBlankClock::timing(HMONITOR monitor) const {
     const stxlib::ScopedLock lock(mutex_);
     stxlib::Optional<DisplayTiming> result;
-    if (monitor == nullptr || measured_monitor_ != monitor) return result;
+    if (monitor == nullptr || measured_monitor_ != monitor) {
+        return result;
+    }
     result = measured_;
     return result;
 }
@@ -156,10 +184,14 @@ void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
     // for it; it stays loaded for the process, as before.
     using CreateFactoryFunction = HRESULT(WINAPI*)(REFIID, void**);
     const HMODULE dxgi = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (dxgi == nullptr) return;
+    if (dxgi == nullptr) {
+        return;
+    }
     const CreateFactoryFunction create_factory = reinterpret_cast<CreateFactoryFunction>(
         reinterpret_cast<void*>(GetProcAddress(dxgi, "CreateDXGIFactory1")));
-    if (create_factory == nullptr) return;
+    if (create_factory == nullptr) {
+        return;
+    }
     // The factory comes back as void* (the declaration's out parameter) and
     // is owned from here.
     void* made = nullptr;
@@ -178,7 +210,9 @@ void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
         {
             stxlib::ScopedLock lock(mutex_);
             changed_.wait(lock, &WindowsVBlankClock::wake_now, this);
-            if (stopping_) return;
+            if (stopping_) {
+                return;
+            }
             monitor = wanted_monitor();
         }
         if (monitor != timed || output.pointer == nullptr) {
@@ -226,11 +260,15 @@ void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
         }
         immediate_returns = 0U;
         const stxlib::Optional<DisplayTiming> measured = estimator.take(blank);
-        if (measured.absent()) continue;
+        if (measured.absent()) {
+            continue;
+        }
         DisplayTiming timing = *measured.value();
         timing.source = DisplayTimingSource::display;
         const stxlib::ScopedLock lock(mutex_);
-        if (measured_monitor_ == timed) measured_.set(timing);
+        if (measured_monitor_ == timed) {
+            measured_.set(timing);
+        }
     }
 }
 

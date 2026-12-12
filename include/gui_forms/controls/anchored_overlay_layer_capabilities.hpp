@@ -32,7 +32,9 @@ struct AnchoredOverlayLayerPlacementCapability {
     static void assign(AnchoredOverlayLayerPlacementCapability& capability, AnchoredOverlayPlacement incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.placement), incoming);
-        if (!capability.placement.replace(std::move(incoming))) return;
+        if (!capability.placement.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.placement));
     }
 };
@@ -45,7 +47,9 @@ struct AnchoredOverlayLayerDismissOnClickAwayCapability {
     static void assign(AnchoredOverlayLayerDismissOnClickAwayCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.dismiss_on_click_away), incoming);
-        if (!capability.dismiss_on_click_away.replace(std::move(incoming))) return;
+        if (!capability.dismiss_on_click_away.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.dismiss_on_click_away));
     }
 };
@@ -58,7 +62,9 @@ struct AnchoredOverlayLayerDismissOnEscapeCapability {
     static void assign(AnchoredOverlayLayerDismissOnEscapeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.dismiss_on_escape), incoming);
-        if (!capability.dismiss_on_escape.replace(std::move(incoming))) return;
+        if (!capability.dismiss_on_escape.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.dismiss_on_escape));
     }
 };

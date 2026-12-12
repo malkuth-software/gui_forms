@@ -41,7 +41,9 @@ public:
         for (std::size_t index = 0U; index < count_; ++index) {
             const Entry& entry = entries_[index];
             const std::string_view previous(entry.bytes.data(), entry.length);
-            if (text == previous) return entry.width;
+            if (text == previous) {
+                return entry.width;
+            }
         }
         // Resolve before replacing a key: provider failure leaves this cache
         // coherent. Copy only the live key; unused fixed storage is never read.
@@ -51,9 +53,13 @@ public:
         std::copy(text.begin(), text.end(), entry.bytes.begin());
         entry.length = text.size();
         entry.width = width;
-        if (count_ < entries_.size()) ++count_;
+        if (count_ < entries_.size()) {
+            ++count_;
+        }
         ++next_;
-        if (next_ == entries_.size()) next_ = 0U;
+        if (next_ == entries_.size()) {
+            next_ = 0U;
+        }
         return width;
     }
 
@@ -155,7 +161,9 @@ bool valid_text_image_relation(TextImageRelation relation) noexcept {
 
 std::string elide_text_end(Painter& painter, std::string_view text, FontSpec font,
                            const double maximum_width) {
-    if (text.empty() || maximum_width <= 0.0) return {};
+    if (text.empty() || maximum_width <= 0.0) {
+        return {};
+    }
     if (painter.measure_text_utf8(text, font).width <= maximum_width) {
         return std::string(text);
     }
@@ -192,7 +200,9 @@ std::string elide_text_end(Painter& painter, std::string_view text, FontSpec fon
 
 std::string elide_text_end(const Control& measurer, std::string_view text, FontSpec font,
                            const double maximum_width) {
-    if (text.empty() || maximum_width <= 0.0) return {};
+    if (text.empty() || maximum_width <= 0.0) {
+        return {};
+    }
     if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= maximum_width) {
         return std::string(text);
     }
@@ -258,7 +268,9 @@ std::vector<std::string> label_lines(
             text.substr(paragraph_start, paragraph_end - paragraph_start);
         if (!wrap_paragraphs || paragraph.empty()) {
             lines.emplace_back(paragraph);
-            if (lines.size() >= line_limit) return lines;
+            if (lines.size() >= line_limit) {
+                return lines;
+            }
         } else {
             ParagraphWidths widths(resolve_width);
             // Build and measure in reusable line storage. Its capacity grows
@@ -296,7 +308,9 @@ std::vector<std::string> label_lines(
                             line.resize(previous_length);
                             if (line.back() == ' ') { line.pop_back(); }
                             lines.push_back(line);
-                            if (lines.size() >= line_limit) return lines;
+                            if (lines.size() >= line_limit) {
+                                return lines;
+                            }
                             line.assign(cluster);
                         }
                     }
@@ -311,14 +325,18 @@ std::vector<std::string> label_lines(
                 if (previous_length != 0U && widths.resolve(line) > width) {
                     line.resize(previous_length);
                     lines.push_back(line);
-                    if (lines.size() >= line_limit) return lines;
+                    if (lines.size() >= line_limit) {
+                        return lines;
+                    }
                     line.assign(word);
                 }
                 cursor = word_end;
             }
             if (!line.empty()) {
                 lines.push_back(line);
-                if (lines.size() >= line_limit) return lines;
+                if (lines.size() >= line_limit) {
+                    return lines;
+                }
             } else if (paragraph.empty()) {
                 lines.emplace_back();
             }

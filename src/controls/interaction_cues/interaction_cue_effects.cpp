@@ -3,6 +3,7 @@
 // recursion, allocation, globals, clocks or host maths; drawing through the
 // canvas alone.
 
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/dock_site_effects.hpp"
 #include "gui_forms/controls/numeric_up_down_effects.hpp"
 
@@ -60,43 +61,57 @@ void DropPulse::run(const EffectView<DockSite>& parent, const EffectFrame& frame
     const double level = frame.still ? 0.5 : wave;
     const double width = effect_clamp(parent.edge, 0.5, 8.0);
     const Rect edge = inner_edge(frame.part, width);
-    if (edge.width <= 0.0 || edge.height <= 0.0) return;
+    if (edge.width <= 0.0 || edge.height <= 0.0) {
+        return;
+    }
     if (!frame.still) {
         const Color tint = effect_faded(frame.colours.secondary, pulse_tint * level);
-        if (tint.alpha != 0U) canvas.fill_rect(Rect{0.0, 0.0, frame.part.width, frame.part.height}, tint);
+        if (tint.alpha != 0U) {
+            canvas.fill_rect(Rect{0.0, 0.0, frame.part.width, frame.part.height}, tint);
+        }
     }
     const Color stroke = effect_faded(frame.colours.primary, effect_mix(pulse_low, pulse_high, level));
-    if (stroke.alpha == 0U) return;
+    if (stroke.alpha == 0U) {
+        return;
+    }
     canvas.stroke_rect(edge, stroke, width);
 }
 
 void ScrubGlow::run(const EffectView<NumericUpDown>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
     const double level = effect_smoothstep(0.0, 1.0, effect_clamp(frame.transition, 0.0, 1.0));
-    if (!(level > 0.0)) return;
+    if (!(level > 0.0)) {
+        return;
+    }
     const double width = effect_clamp(parent.edge, 0.5, 8.0);
     const Rect edge = inner_edge(frame.part, width);
-    if (edge.width <= 0.0 || edge.height <= 0.0) return;
+    if (edge.width <= 0.0 || edge.height <= 0.0) {
+        return;
+    }
     const Color tint = effect_faded(frame.colours.secondary, glow_tint * level);
-    if (tint.alpha != 0U) canvas.fill_rect(Rect{0.0, 0.0, frame.part.width, frame.part.height}, tint);
+    if (tint.alpha != 0U) {
+        canvas.fill_rect(Rect{0.0, 0.0, frame.part.width, frame.part.height}, tint);
+    }
     const Color stroke = effect_faded(frame.colours.primary, glow_edge * level);
-    if (stroke.alpha == 0U) return;
+    if (stroke.alpha == 0U) {
+        return;
+    }
     canvas.stroke_rect(edge, stroke, width);
 }
 
 void register_dock_site_effects(EffectRegistry& registry) {
-    constexpr std::array<EffectEntry, 1> entries{
+    constexpr stx::Array<EffectEntry, 1> entries{
         make_effect_entry<DropPulse>(),
     };
-    for (const EffectEntry& entry : entries) {
+    for (const EffectEntry& entry : entries.view()) {
         static_cast<void>(registry.add(entry));
     }
 }
 
 void register_numeric_up_down_effects(EffectRegistry& registry) {
-    constexpr std::array<EffectEntry, 1> entries{
+    constexpr stx::Array<EffectEntry, 1> entries{
         make_effect_entry<ScrubGlow>(),
     };
-    for (const EffectEntry& entry : entries) {
+    for (const EffectEntry& entry : entries.view()) {
         static_cast<void>(registry.add(entry));
     }
 }

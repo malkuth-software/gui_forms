@@ -1,3 +1,5 @@
+#include "../../core/anatomy/field_tables.hpp"
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -59,7 +61,9 @@ constexpr std::string_view https_prefix = "https://";
 
 void require_utf8(std::string_view text, std::string_view field) {
     const Utf8ValidationResult checked = validate_utf8(text);
-    if (checked.valid()) return;
+    if (checked.valid()) {
+        return;
+    }
     std::string message = "ProgramIdentity ";
     message += field;
     message += " is not valid UTF-8";
@@ -69,9 +73,13 @@ void require_utf8(std::string_view text, std::string_view field) {
 // The leading bytes of `text` that fit in `capacity` and end on a whole
 // UTF-8 sequence (a continuation byte is 10xxxxxx).
 std::size_t whole_prefix(std::string_view text, std::size_t capacity) noexcept {
-    if (text.size() <= capacity) return text.size();
+    if (text.size() <= capacity) {
+        return text.size();
+    }
     std::size_t length = capacity;
-    while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) --length;
+    while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) {
+        --length;
+    }
     return length;
 }
 
@@ -131,7 +139,7 @@ constexpr double remark_fade_seconds = 0.6;
 constexpr FrameInterval remark_frame_interval = std::chrono::milliseconds(33);
 constexpr std::uint32_t remark_placement_attempts = 60U;
 
-constexpr std::array<PartField<BusinessCard::Parts>, 11> business_card_part_fields{{
+constexpr stx::Array<PartField<BusinessCard::Parts>, 11> business_card_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &BusinessCard::Parts::region},
     {.declaration = {.name = "shadow", .role = PartRole::shadow, .composed_from = {}, .states = {}},
@@ -156,9 +164,9 @@ constexpr std::array<PartField<BusinessCard::Parts>, 11> business_card_part_fiel
      .member = &BusinessCard::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 11> business_card_parts = part_declarations(business_card_part_fields);
+constexpr stx::Array<PartDeclaration, 11> business_card_parts = part_declarations(business_card_part_fields);
 
-constexpr std::array<AnatomyState, 7> business_card_states{
+constexpr stx::Array<AnatomyState, 7> business_card_states{
     AnatomyState::normal,  AnatomyState::hot,     AnatomyState::pressed,       AnatomyState::enabled,
     AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -224,7 +232,9 @@ double unit_random(std::uint32_t& state) noexcept {
 }
 
 double clamp_unit(double value) noexcept {
-    if (!std::isfinite(value)) return 0.0;
+    if (!std::isfinite(value)) {
+        return 0.0;
+    }
     const double clamped = std::clamp(value, -1.0, 1.0);
     return clamped;
 }
@@ -233,7 +243,9 @@ double clamp_unit(double value) noexcept {
 std::string product_line(const ProgramIdentity& identity) {
     std::string line = identity.product;
     if (!identity.version.empty()) {
-        if (!line.empty()) line += ' ';
+        if (!line.empty()) {
+            line += ' ';
+        }
         line += identity.version;
     }
     return line;
@@ -242,7 +254,9 @@ std::string product_line(const ProgramIdentity& identity) {
 // The website as printed: the address without its scheme.
 std::string_view printed_website(const ProgramIdentity& identity) noexcept {
     std::string_view address = identity.website;
-    if (text_slice(address, 0U, https_prefix.size()) == https_prefix) address.remove_prefix(https_prefix.size());
+    if (text_slice(address, 0U, https_prefix.size()) == https_prefix) {
+        address.remove_prefix(https_prefix.size());
+    }
     return address;
 }
 
@@ -292,7 +306,9 @@ public:
 std::size_t find_record(const std::vector<ShownCard>& records, const Window* window) noexcept {
     const stxlib::ThreadIdentity self = stxlib::current_thread();
     for (std::size_t index = 0U; index < records.size(); ++index) {
-        if (records[index].window == window && records[index].thread == self) return index;
+        if (records[index].window == window && records[index].thread == self) {
+            return index;
+        }
     }
     return records.size();
 }
@@ -300,8 +316,10 @@ std::size_t find_record(const std::vector<ShownCard>& records, const Window* win
 // Moves this thread's records whose layer is not shown, other than
 // `keep`'s, into `released`, which the caller destroys after the lock.
 // Nothing moves while a card handler runs on this thread.
-void sweep_records(std::vector<ShownCard>& records, const Window* keep, std::vector<ShownCard>& released) {
-    if (card_handlers_running != 0U) return;
+void sweep_records(std::vector<ShownCard>& records, const Window* keep, stx::Vector<ShownCard>& released) {
+    if (card_handlers_running != 0U) {
+        return;
+    }
     const stxlib::ThreadIdentity self = stxlib::current_thread();
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < records.size(); ++index) {
@@ -309,10 +327,19 @@ void sweep_records(std::vector<ShownCard>& records, const Window* keep, std::vec
         const bool mine = record.thread == self && record.window != keep;
         const bool idle = record.layer == nullptr || !(*record.layer).is_shown();
         if (mine && idle) {
-            released.push_back(std::move(record));
+            // Reserve before moving the first record. No further growth
+            // can be needed, even if every remaining card is idle.
+            if (released.empty() && released.reserve(records.size() - index).failed()) {
+                throw std::bad_alloc();
+            }
+            if (released.push(std::move(record)).failed()) {
+                throw std::bad_alloc();
+            }
             continue;
         }
-        if (kept != index) records[kept] = std::move(record);
+        if (kept != index) {
+            records[kept] = std::move(record);
+        }
         ++kept;
     }
     records.erase(records.begin() + static_cast<std::ptrdiff_t>(kept), records.end());
@@ -324,7 +351,9 @@ ShownCard copy_record(const Window* window) {
     ShownCards& cards = shown_cards();
     const stxlib::ScopedLock held(cards.lock);
     const std::size_t index = find_record(cards.records, window);
-    if (index == cards.records.size()) return ShownCard{};
+    if (index == cards.records.size()) {
+        return ShownCard{};
+    }
     ShownCard copy{};
     copy.window = cards.records[index].window;
     copy.thread = cards.records[index].thread;
@@ -388,7 +417,9 @@ BusinessCard::BusinessCard(StableId stable_id, BusinessCardPresentation presenta
       pitch_(*this, MotionCurve::spring(turn_response), 0.0) {
     const bool known =
         presentation == BusinessCardPresentation::page || presentation == BusinessCardPresentation::hand;
-    if (!known) throw std::invalid_argument("BusinessCard presentation is outside BusinessCardPresentation");
+    if (!known) {
+        throw std::invalid_argument("BusinessCard presentation is outside BusinessCardPresentation");
+    }
     focusable = true;
     tab_stop = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
@@ -429,7 +460,9 @@ BusinessCard::Layout BusinessCard::layout() const noexcept {
     Layout placed{};
     const Rect client = client_rectangle();
     const Size wanted = card_size();
-    if (client.empty() || wanted.width <= 0.0 || wanted.height <= 0.0) return placed;
+    if (client.empty() || wanted.width <= 0.0 || wanted.height <= 0.0) {
+        return placed;
+    }
     const double margin = wanted.height * margin_share;
     const double room_width = std::max(0.0, client.width - margin * 2.0);
     const double room_height = std::max(0.0, client.height - margin * 2.0);
@@ -507,8 +540,12 @@ bool BusinessCard::turn_available() const {
 // Whether the card is off its rest: being dragged, moving, tipped, or at a
 // turn that is not a whole number of half turns.
 bool BusinessCard::turning() const noexcept {
-    if (presentation_ != BusinessCardPresentation::hand) return false;
-    if (dragging_ || !turn_.settled() || !pitch_.settled()) return true;
+    if (presentation_ != BusinessCardPresentation::hand) {
+        return false;
+    }
+    if (dragging_ || !turn_.settled() || !pitch_.settled()) {
+        return true;
+    }
     const bool tipped = std::abs(pitch_.current()) > turn_rest_tolerance;
     const bool between = std::abs(turn_.current() - nearest_rest(turn_.current())) > turn_rest_tolerance;
     return tipped || between;
@@ -524,7 +561,9 @@ stxlib::Optional<Point> BusinessCard::face_point(Point local_point) const noexce
     const Layout placed = layout();
     const detail::CardTurnPose pose = turn_pose(placed.card, turn_.current(), pitch_.current());
     const detail::CardTurnHit hit = detail::turned_card_hit(pose, local_point);
-    if (!hit.hit || !hit.front) return stxlib::Optional<Point>::none();
+    if (!hit.hit || !hit.front) {
+        return stxlib::Optional<Point>::none();
+    }
     const Point on_face{placed.card.x + hit.u * placed.card.width, placed.card.y + hit.v * placed.card.height};
     return stxlib::Optional<Point>::of(on_face);
 }
@@ -534,9 +573,13 @@ stxlib::Optional<Point> BusinessCard::face_point(Point local_point) const noexce
 bool BusinessCard::render_face(SurfaceRoot& root, const Layout& at_origin, Size logical, double scale, bool front,
                                FacePixels& face) const {
     const std::unique_ptr<PaintFramebuffer> framebuffer = root.create_framebuffer(logical, scale);
-    if (!framebuffer) return false;
+    if (!framebuffer) {
+        return false;
+    }
     const Rect whole{0.0, 0.0, logical.width, logical.height};
-    if (!(*framebuffer).begin(root.image_resources(), whole)) return false;
+    if (!(*framebuffer).begin(root.image_resources(), whole)) {
+        return false;
+    }
     paint_face((*framebuffer).painter(), at_origin, Point{}, front, false);
     (*framebuffer).end();
     const std::uint32_t width = (*framebuffer).width();
@@ -544,7 +587,9 @@ bool BusinessCard::render_face(SurfaceRoot& root, const Layout& at_origin, Size 
     const std::size_t source_row = (*framebuffer).row_bytes();
     const std::size_t row = static_cast<std::size_t>(width) * 4U;
     const std::span<std::byte> pixels = (*framebuffer).pixels();
-    if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) return false;
+    if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) {
+        return false;
+    }
     face.pixels.resize(row * height);
     for (std::uint32_t y = 0U; y < height; ++y) {
         const std::byte* const from = pixels.data() + static_cast<std::size_t>(y) * source_row;
@@ -559,7 +604,9 @@ bool BusinessCard::render_face(SurfaceRoot& root, const Layout& at_origin, Size 
 bool BusinessCard::render_faces() {
     SurfaceRoot* const root = attached_surface_root();
     const Layout placed = layout();
-    if (root == nullptr || placed.card.empty()) return false;
+    if (root == nullptr || placed.card.empty()) {
+        return false;
+    }
     const double scale = surface_scale();
     const Point back_to_origin{-placed.card.x, -placed.card.y};
     Layout at_origin = placed;
@@ -576,7 +623,9 @@ bool BusinessCard::render_faces() {
     const bool painted = render_face(*root, at_origin, logical, scale, true, front) &&
                          render_face(*root, at_origin, logical, scale, false, back);
     faces_refused_ = !painted;
-    if (!painted) return false;
+    if (!painted) {
+        return false;
+    }
     front_face_ = std::move(front);
     back_face_ = std::move(back);
     return true;
@@ -585,7 +634,9 @@ bool BusinessCard::render_faces() {
 // Before a turn starts: the faces painted afresh (the identity, the theme
 // or the scale may have changed since the last turn).
 void BusinessCard::begin_turn_gesture() {
-    if (presentation_ != BusinessCardPresentation::hand) return;
+    if (presentation_ != BusinessCardPresentation::hand) {
+        return;
+    }
     static_cast<void>(render_faces());
 }
 
@@ -600,7 +651,9 @@ void BusinessCard::settle_turn() {
 // Left (-1) or Right (+1): over by half a turn from the rest it is going to.
 void BusinessCard::turn_over(double direction) {
     begin_turn_gesture();
-    if (!turn_available()) return;
+    if (!turn_available()) {
+        return;
+    }
     const double base = nearest_rest(turn_.target());
     static_cast<void>(turn_.animate_to(base + direction * pi));
     static_cast<void>(pitch_.animate_to(0.0));
@@ -626,18 +679,26 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     PartPaint stock{.role = PartRole::face, .bounds = stock_bounds, .states = stock_states,
                     .family = ControlVisualRole::card};
     stock.corner_radius.set(height * 0.03);
-    if (keyed) stock.key.set(PartKey{"stock", {}, {}});
+    if (keyed) {
+        stock.key.set(PartKey{"stock", {}, {}});
+    }
     paint_part(painter, *this, stock);
     // The back is the stock alone.
-    if (!front) return;
+    if (!front) {
+        return;
+    }
 
     FontSpec vendor_font{};
     vendor_font.size = height * 0.13;
     vendor_font.weight = 700;
     AnatomyStateSet vendor_states = states;
     vendor_states.erase(AnatomyState::hot);
-    if (keyed && vendor_hot_) vendor_states.insert(AnatomyState::hot);
-    if (from_declared) vendor_states = (*declared).vendor_name.drawn_state_set();
+    if (keyed && vendor_hot_) {
+        vendor_states.insert(AnatomyState::hot);
+    }
+    if (from_declared) {
+        vendor_states = (*declared).vendor_name.drawn_state_set();
+    }
     const Rect vendor_bounds =
         from_declared ? (*declared).vendor_name.drawn_bounds() : offset_rect(placed.vendor_name, offset);
     PartPaint vendor{.role = PartRole::label, .bounds = vendor_bounds, .states = vendor_states,
@@ -645,14 +706,18 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     vendor.text = lend_paint_text(identity.vendor);
     vendor.font = vendor_font;
     vendor.alignment = PartTextAlignment::center;
-    if (keyed) vendor.key.set(PartKey{"vendor_name", {}, {}});
+    if (keyed) {
+        vendor.key.set(PartKey{"vendor_name", {}, {}});
+    }
     paint_part(painter, *this, vendor);
 
     const Rect rule_bounds = from_declared ? (*declared).rule.drawn_bounds() : offset_rect(placed.rule, offset);
     const AnatomyStateSet rule_states = from_declared ? (*declared).rule.drawn_state_set() : states;
     PartPaint rule{.role = PartRole::divider, .bounds = rule_bounds, .states = rule_states,
                    .family = ControlVisualRole::card};
-    if (keyed) rule.key.set(PartKey{"rule", {}, {}});
+    if (keyed) {
+        rule.key.set(PartKey{"rule", {}, {}});
+    }
     paint_part(painter, *this, rule);
 
     const std::string product = product_line(identity);
@@ -666,14 +731,20 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
     product_part.text = lend_paint_text(product);
     product_part.font = line_font;
     product_part.alignment = PartTextAlignment::center;
-    if (keyed) product_part.key.set(PartKey{"product", {}, {}});
+    if (keyed) {
+        product_part.key.set(PartKey{"product", {}, {}});
+    }
     paint_part(painter, *this, product_part);
 
     if (!placed.website.empty()) {
         AnatomyStateSet website_states = states;
         website_states.erase(AnatomyState::hot);
-        if (keyed && website_hot_) website_states.insert(AnatomyState::hot);
-        if (from_declared) website_states = (*declared).website.drawn_state_set();
+        if (keyed && website_hot_) {
+            website_states.insert(AnatomyState::hot);
+        }
+        if (from_declared) {
+            website_states = (*declared).website.drawn_state_set();
+        }
         const Rect website_bounds =
             from_declared ? (*declared).website.drawn_bounds() : offset_rect(placed.website, offset);
         FontSpec website_font{};
@@ -684,7 +755,9 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
         website.font = website_font;
         website.alignment = PartTextAlignment::center;
         website.tone = PartTextTone::secondary;
-        if (keyed) website.key.set(PartKey{"website", {}, {}});
+        if (keyed) {
+            website.key.set(PartKey{"website", {}, {}});
+        }
         paint_part(painter, *this, website);
     }
 
@@ -700,21 +773,29 @@ void BusinessCard::paint_face(Painter& painter, const Layout& placed, Point offs
         copyright.font = copyright_font;
         copyright.alignment = PartTextAlignment::center;
         copyright.tone = PartTextTone::secondary;
-        if (keyed) copyright.key.set(PartKey{"copyright", {}, {}});
+        if (keyed) {
+            copyright.key.set(PartKey{"copyright", {}, {}});
+        }
         paint_part(painter, *this, copyright);
     }
 
     if (!placed.close_mark.empty()) {
         AnatomyStateSet close_states = states;
         close_states.erase(AnatomyState::hot);
-        if (keyed && close_hot_) close_states.insert(AnatomyState::hot);
-        if (from_declared) close_states = (*declared).close_mark.drawn_state_set();
+        if (keyed && close_hot_) {
+            close_states.insert(AnatomyState::hot);
+        }
+        if (from_declared) {
+            close_states = (*declared).close_mark.drawn_state_set();
+        }
         const Rect close_bounds =
             from_declared ? (*declared).close_mark.drawn_bounds() : offset_rect(placed.close_mark, offset);
         PartPaint close{.role = PartRole::glyph, .bounds = close_bounds, .states = close_states,
                         .family = ControlVisualRole::card};
         close.mark = PartMark::close;
-        if (keyed) close.key.set(PartKey{"close_mark", {}, {}});
+        if (keyed) {
+            close.key.set(PartKey{"close_mark", {}, {}});
+        }
         paint_part(painter, *this, close);
     }
 }
@@ -776,7 +857,9 @@ void BusinessCard::on_paint(Painter& painter, Rect) {
     // The remark timer waits for this paint after each damaging tick.
     remark_frames_.note_painted();
     const Layout placed = layout();
-    if (placed.card.empty()) return;
+    if (placed.card.empty()) {
+        return;
+    }
     const BusinessCard::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     const double height = placed.card.height;
@@ -808,7 +891,9 @@ void BusinessCard::on_paint(Painter& painter, Rect) {
             paint_part(painter, *this, ring);
         }
     }
-    if (clipped) painter.restore();
+    if (clipped) {
+        painter.restore();
+    }
     paint_remarks(painter);
 }
 
@@ -818,14 +903,18 @@ void BusinessCard::on_paint(Painter& painter, Rect) {
 // steady clock's while detached.
 FrameTime BusinessCard::card_now() const noexcept {
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return FrameClock::now();
+    if (root == nullptr) {
+        return FrameClock::now();
+    }
     return (*root).motion_clock().now();
 }
 
 const std::string& BusinessCard::remark() const& noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static detail::ProcessStatic<std::string> none{};
-    if (remarks_.empty()) return none.get();
+    if (remarks_.empty()) {
+        return none.get();
+    }
     return remarks_.back().text;
 }
 
@@ -833,20 +922,26 @@ const std::string& BusinessCard::remark() const& noexcept {
 // a remark may lie.
 Rect BusinessCard::remark_room() const noexcept {
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return client_rectangle();
+    if (root == nullptr) {
+        return client_rectangle();
+    }
     const Size client = (*root).client_size();
     // The window's client area less the margin, in this card's coordinates
     // (through its window frame, stage VA).
     const Rect window_room{remark_margin, remark_margin, std::max(0.0, client.width - remark_margin * 2.0),
                            std::max(0.0, client.height - remark_margin * 2.0)};
     const stxlib::Optional<Rect> room = hit_rectangle_from_window(window_room);
-    if (room.absent()) return client_rectangle();
+    if (room.absent()) {
+        return client_rectangle();
+    }
     return (*room.value());
 }
 
 Insets BusinessCard::visual_outsets() const noexcept {
     const SurfaceRoot* const root = attached_surface_root();
-    if (presentation_ != BusinessCardPresentation::hand || root == nullptr) return Control::visual_outsets();
+    if (presentation_ != BusinessCardPresentation::hand || root == nullptr) {
+        return Control::visual_outsets();
+    }
     const Size client = (*root).client_size();
     // The window's client area in this card's coordinates, through the
     // committed window frame (never the layout read barrier: the root asks
@@ -861,7 +956,9 @@ Insets BusinessCard::visual_outsets() const noexcept {
 }
 
 double BusinessCard::remark_opacity(const SaidRemark& remark, FrameTime now) const noexcept {
-    if (reduced_motion()) return 1.0;
+    if (reduced_motion()) {
+        return 1.0;
+    }
     const double age = std::chrono::duration<double>(now - remark.born).count();
     const double rising = std::clamp(age / remark_rise_seconds, 0.0, 1.0);
     const double fading = std::clamp((remark.life - age) / remark_fade_seconds, 0.0, 1.0);
@@ -870,7 +967,9 @@ double BusinessCard::remark_opacity(const SaidRemark& remark, FrameTime now) con
 }
 
 void BusinessCard::paint_remarks(Painter& painter) {
-    if (remarks_.empty()) return;
+    if (remarks_.empty()) {
+        return;
+    }
     const FrameTime now = card_now();
     const BusinessCard::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
@@ -880,9 +979,13 @@ void BusinessCard::paint_remarks(Painter& painter) {
     for (std::size_t said_index = 0U; said_index < remarks_.size(); ++said_index) {
         const SaidRemark& said = remarks_[said_index];
         const double opacity = remark_opacity(said, now);
-        if (!(opacity > 0.0)) continue;
+        if (!(opacity > 0.0)) {
+            continue;
+        }
         const bool fading = opacity < 1.0;
-        if (fading) painter.begin_group(PaintGroup{.bounds = said.box, .opacity = opacity});
+        if (fading) {
+            painter.begin_group(PaintGroup{.bounds = said.box, .opacity = opacity});
+        }
         const bool newest = &said == &remarks_.back();
         const Rect remark_bounds = newest ? declared.remark.bounds : said.box;
         const AnatomyStateSet remark_states = newest ? declared.remark.drawn_state_set() : states;
@@ -899,7 +1002,9 @@ void BusinessCard::paint_remarks(Painter& painter) {
             remark.key.set(PartKey{"earlier_remark", {}, stxlib::Optional<std::size_t>::of(said_index)});
         }
         paint_part(painter, *this, remark);
-        if (fading) painter.end_group();
+        if (fading) {
+            painter.end_group();
+        }
     }
 }
 
@@ -912,10 +1017,16 @@ AnimationTickResult BusinessCard::RemarkTick::operator()(FrameTime now) const {
 // The pointer came over the card in the hand: the first remark a moment
 // later, on the remark timer.
 void BusinessCard::start_remarks() {
-    if (presentation_ != BusinessCardPresentation::hand) return;
-    if (business_card_remark_source().write_remark == nullptr) return;
+    if (presentation_ != BusinessCardPresentation::hand) {
+        return;
+    }
+    if (business_card_remark_source().write_remark == nullptr) {
+        return;
+    }
     next_remark_ = card_now() + seconds_interval(first_remark_seconds);
-    if (remark_frames_.started()) return;
+    if (remark_frames_.started()) {
+        return;
+    }
     const std::shared_ptr<BusinessCard> self = std::static_pointer_cast<BusinessCard>(shared_from_this());
     remark_frames_.start(*this, remark_frame_interval, RemarkTick{self});
 }
@@ -933,7 +1044,9 @@ AnimationTickResult BusinessCard::on_remark_tick(FrameTime now) {
             changed = true;
             continue;
         }
-        if (kept != index) remarks_[kept] = std::move(remarks_[index]);
+        if (kept != index) {
+            remarks_[kept] = std::move(remarks_[index]);
+        }
         ++kept;
     }
     remarks_.erase(remarks_.begin() + static_cast<std::ptrdiff_t>(kept), remarks_.end());
@@ -945,9 +1058,15 @@ AnimationTickResult BusinessCard::on_remark_tick(FrameTime now) {
         changed = true;
     }
     // A shown remark rises or fades every tick.
-    if (!remarks_.empty()) changed = true;
-    if (remarks_.empty() && !pointer_over_) remark_frames_.stop();
-    if (!changed) return AnimationTickResult::unchanged;
+    if (!remarks_.empty()) {
+        changed = true;
+    }
+    if (remarks_.empty() && !pointer_over_) {
+        remark_frames_.stop();
+    }
+    if (!changed) {
+        return AnimationTickResult::unchanged;
+    }
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
 }
@@ -957,14 +1076,22 @@ AnimationTickResult BusinessCard::on_remark_tick(FrameTime now) {
 // inside the window. A remark with no room is not shown.
 void BusinessCard::say_remark(FrameTime now) {
     const BusinessCardRemarkSource source = business_card_remark_source();
-    if (source.write_remark == nullptr) return;
+    if (source.write_remark == nullptr) {
+        return;
+    }
     std::string text{};
     source.write_remark(source.context, text);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     text.resize(whole_prefix(text, maximum_business_card_remark));
-    if (text.empty() || !validate_utf8(text).valid()) return;
+    if (text.empty() || !validate_utf8(text).valid()) {
+        return;
+    }
     const Layout placed = layout();
-    if (placed.card.empty()) return;
+    if (placed.card.empty()) {
+        return;
+    }
     const double font = remark_font_size * effective_text_scale();
     const Rect room = remark_room();
     // An estimate of the line's width (half an em a byte), as wide as the
@@ -984,12 +1111,18 @@ void BusinessCard::say_remark(FrameTime now) {
                        centre_y + turn_sine * reach * 0.62 - height * 0.5, width, height};
         const bool inside = box.x >= room.x && box.y >= room.y && box.right() <= room.right() &&
                             box.bottom() <= room.bottom();
-        if (!inside || overlaps(box, card)) continue;
+        if (!inside || overlaps(box, card)) {
+            continue;
+        }
         bool crowded = false;
         for (const SaidRemark& other : remarks_) {
-            if (overlaps(inflated(box, remark_spacing), other.box)) crowded = true;
+            if (overlaps(inflated(box, remark_spacing), other.box)) {
+                crowded = true;
+            }
         }
-        if (crowded) continue;
+        if (crowded) {
+            continue;
+        }
         const double life = std::min(remark_longest_life_seconds,
                                      remark_life_seconds + remark_life_per_byte_seconds * static_cast<double>(text.size()));
         remarks_.push_back(SaidRemark{std::move(text), box, now, life});
@@ -1004,7 +1137,9 @@ void BusinessCard::say_remark(FrameTime now) {
 // heading band, nothing does.
 bool BusinessCard::hit_test_local(Point local_point) const {
     const stxlib::Optional<double> band = heading_band_bottom();
-    if (band.present() && local_point.y < (*band.value())) return false;
+    if (band.present() && local_point.y < (*band.value())) {
+        return false;
+    }
     if (turning()) {
         const detail::CardTurnPose pose = turn_pose(layout().card, turn_.current(), pitch_.current());
         const bool over = detail::turned_card_hit(pose, local_point).hit;
@@ -1030,11 +1165,15 @@ BusinessCard::PressTarget BusinessCard::target_at(Point local_point) const noexc
     } else if (!face_up()) {
         return placed.card.contains(point) ? PressTarget::card : PressTarget::none;
     }
-    if (placed.close_mark.contains(point)) return PressTarget::close_mark;
+    if (placed.close_mark.contains(point)) {
+        return PressTarget::close_mark;
+    }
     if (presentation_ == BusinessCardPresentation::hand && placed.website.contains(point)) {
         return PressTarget::website;
     }
-    if (placed.card.contains(point)) return PressTarget::card;
+    if (placed.card.contains(point)) {
+        return PressTarget::card;
+    }
     return PressTarget::none;
 }
 
@@ -1048,7 +1187,9 @@ void BusinessCard::follow_pointer(Point local_point) {
     if (presentation_ == BusinessCardPresentation::hand) {
         const bool arrived = over && !pointer_over_;
         pointer_over_ = over;
-        if (arrived) start_remarks();
+        if (arrived) {
+            start_remarks();
+        }
     }
     const bool flat = !turning() && face_up();
     Point tilt{};
@@ -1074,7 +1215,9 @@ void BusinessCard::follow_pointer(Point local_point) {
     vendor_hot_ = vendor;
     website_hot_ = website;
     close_hot_ = close;
-    if (changed) invalidate(Dirty::paint);
+    if (changed) {
+        invalidate(Dirty::paint);
+    }
 }
 
 void BusinessCard::on_mouse_move(MouseEventArgs& arguments) {
@@ -1126,8 +1269,12 @@ void BusinessCard::on_mouse_leave() {
     website_hot_ = false;
     close_hot_ = false;
     pointer_over_ = false;
-    if (!dragging_) press_target_ = PressTarget::none;
-    if (changed) invalidate(Dirty::paint);
+    if (!dragging_) {
+        press_target_ = PressTarget::none;
+    }
+    if (changed) {
+        invalidate(Dirty::paint);
+    }
     Control::on_mouse_leave();
 }
 
@@ -1175,7 +1322,9 @@ void BusinessCard::on_mouse_up(MouseEventArgs& arguments) {
             case PressTarget::close_mark: put_self_away(); break;
             case PressTarget::website: ask_for_website(); break;
             case PressTarget::card:
-                if (presentation_ == BusinessCardPresentation::page) ask_to_open();
+                if (presentation_ == BusinessCardPresentation::page) {
+                    ask_to_open();
+                }
                 break;
             case PressTarget::none:
             default: break;
@@ -1187,15 +1336,23 @@ void BusinessCard::on_mouse_up(MouseEventArgs& arguments) {
 
 void BusinessCard::on_key_bubble(KeyEvent& event) {
     const CardHandlerScope running;
-    if (event.action != KeyAction::down || event.handled) return;
-    if (take_key(event.physical_key)) event.handled = true;
+    if (event.action != KeyAction::down || event.handled) {
+        return;
+    }
+    if (take_key(event.physical_key)) {
+        event.handled = true;
+    }
 }
 
 void BusinessCard::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !is_alive()) return;
+    if (arguments.handled || !is_alive()) {
+        return;
+    }
     const CardHandlerScope running;
-    if (take_key(arguments.physical_key)) arguments.handled = true;
+    if (take_key(arguments.physical_key)) {
+        arguments.handled = true;
+    }
 }
 
 bool BusinessCard::take_key(const std::uint32_t physical_key) {
@@ -1209,7 +1366,9 @@ bool BusinessCard::take_key(const std::uint32_t physical_key) {
         return true;
     }
     const bool activation = physical_key == PhysicalKey::enter || physical_key == PhysicalKey::space;
-    if (!activation) return false;
+    if (!activation) {
+        return false;
+    }
     if (!hand) {
         ask_to_open();
     } else {
@@ -1220,20 +1379,32 @@ bool BusinessCard::take_key(const std::uint32_t physical_key) {
 
 void BusinessCard::ask_to_open() {
     BusinessCardRequest request{};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), open_requested_, request)) return;
-    if (request.handled || !is_alive()) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), open_requested_, request)) {
+        return;
+    }
+    if (request.handled || !is_alive()) {
+        return;
+    }
     Window* const window = attached_window();
-    if (window != nullptr) static_cast<void>(show_business_card(*window));
+    if (window != nullptr) {
+        static_cast<void>(show_business_card(*window));
+    }
 }
 
 // Unhandled, the address goes to the window's host (its open-URL
 // capability); the outcome is kept for the program and for tests.
 void BusinessCard::ask_for_website() {
     const ProgramIdentity& identity = program_identity();
-    if (identity.website.empty()) return;
+    if (identity.website.empty()) {
+        return;
+    }
     BusinessCardRequest request{};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), website_requested_, request)) return;
-    if (!is_alive()) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), website_requested_, request)) {
+        return;
+    }
+    if (!is_alive()) {
+        return;
+    }
     if (request.handled) {
         last_website_request_ = BusinessCardLinkOutcome::handled;
         return;
@@ -1254,7 +1425,9 @@ void BusinessCard::ask_for_website() {
 
 void BusinessCard::put_self_away() {
     Window* const window = attached_window();
-    if (window != nullptr) hide_business_card(*window);
+    if (window != nullptr) {
+        hide_business_card(*window);
+    }
 }
 
 // A press beside the card in the hand (the layer's outside_pressed).
@@ -1288,17 +1461,27 @@ void BusinessCard::set_heading_band(const std::shared_ptr<const Control>& band) 
 }
 
 stxlib::Optional<double> BusinessCard::heading_band_bottom() const noexcept {
-    if (presentation_ != BusinessCardPresentation::page) return stxlib::Optional<double>::none();
+    if (presentation_ != BusinessCardPresentation::page) {
+        return stxlib::Optional<double>::none();
+    }
     const std::shared_ptr<const Control> band = heading_band_.lock();
-    if (!band) return stxlib::Optional<double>::none();
+    if (!band) {
+        return stxlib::Optional<double>::none();
+    }
     const SurfaceRoot* const mine = attached_surface_root();
     const SurfaceRoot* const theirs = (*band).attached_surface_root();
-    if (mine == nullptr || mine != theirs) return stxlib::Optional<double>::none();
+    if (mine == nullptr || mine != theirs) {
+        return stxlib::Optional<double>::none();
+    }
     // The band's bottom edge in this card's coordinates.
     const stxlib::Optional<Rect> band_bounds = (*band).hit_absolute_bounds();
-    if (band_bounds.absent()) return stxlib::Optional<double>::none();
+    if (band_bounds.absent()) {
+        return stxlib::Optional<double>::none();
+    }
     const stxlib::Optional<Point> bottom = hit_point_from_window(Point{0.0, (*band_bounds.value()).bottom()});
-    if (bottom.absent()) return stxlib::Optional<double>::none();
+    if (bottom.absent()) {
+        return stxlib::Optional<double>::none();
+    }
     return stxlib::Optional<double>::of((*bottom.value()).y);
 }
 
@@ -1315,12 +1498,18 @@ SemanticDescriptor BusinessCard::semantic_descriptor() const {
     descriptor.value = identity.website;
     std::string description = product_line(identity);
     if (!identity.credits.empty()) {
-        if (!description.empty()) description += ". ";
+        if (!description.empty()) {
+            description += ". ";
+        }
         description += identity.credits;
     }
     descriptor.description = accessible_description.read().empty() ? description : accessible_description.read();
-    if (!hand || !identity.website.empty()) descriptor.actions.push_back(SemanticAction::press);
-    if (hand) descriptor.actions.push_back(SemanticAction::close);
+    if (!hand || !identity.website.empty()) {
+        descriptor.actions.push_back(SemanticAction::press);
+    }
+    if (hand) {
+        descriptor.actions.push_back(SemanticAction::close);
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -1333,7 +1522,9 @@ bool BusinessCard::on_semantic_action(SemanticAction action, std::string_view va
             ask_to_open();
             return true;
         }
-        if (program_identity().website.empty()) return false;
+        if (program_identity().website.empty()) {
+            return false;
+        }
         ask_for_website();
         return true;
     }
@@ -1351,7 +1542,9 @@ const ControlAnatomy& BusinessCard::anatomy() const noexcept {
 
 AnatomyStateSet BusinessCard::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (press_target_ != PressTarget::none) states.insert(AnatomyState::pressed);
+    if (press_target_ != PressTarget::none) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -1367,12 +1560,16 @@ void BusinessCard::publish_part_geometry(std::span<PartGeometry> geometry) const
         record.vendor_name = PartGeometry::from_bounds(offset_rect(placed.vendor_name, tilt_));
         record.rule = PartGeometry::from_bounds(offset_rect(placed.rule, tilt_));
         record.product = PartGeometry::from_bounds(offset_rect(placed.product, tilt_));
-        if (!placed.website.empty()) record.website = PartGeometry::from_bounds(offset_rect(placed.website, tilt_));
+        if (!placed.website.empty()) {
+            record.website = PartGeometry::from_bounds(offset_rect(placed.website, tilt_));
+        }
         if (!placed.copyright.empty()) {
             record.copyright = PartGeometry::from_bounds(offset_rect(placed.copyright, tilt_));
         }
         // The newest remark around the card.
-        if (!remarks_.empty()) record.remark = PartGeometry::from_bounds(remarks_.back().box);
+        if (!remarks_.empty()) {
+            record.remark = PartGeometry::from_bounds(remarks_.back().box);
+        }
         if (!placed.close_mark.empty()) {
             record.close_mark = PartGeometry::from_bounds(offset_rect(placed.close_mark, tilt_));
         }
@@ -1402,15 +1599,21 @@ void BusinessCard::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.remark.drawn_states.set(drawn_states);
     AnatomyStateSet vendor_states = drawn_states;
     vendor_states.erase(AnatomyState::hot);
-    if (vendor_hot_) vendor_states.insert(AnatomyState::hot);
+    if (vendor_hot_) {
+        vendor_states.insert(AnatomyState::hot);
+    }
     record.vendor_name.drawn_states.set(vendor_states);
     AnatomyStateSet website_states = drawn_states;
     website_states.erase(AnatomyState::hot);
-    if (website_hot_) website_states.insert(AnatomyState::hot);
+    if (website_hot_) {
+        website_states.insert(AnatomyState::hot);
+    }
     record.website.drawn_states.set(website_states);
     AnatomyStateSet close_states = drawn_states;
     close_states.erase(AnatomyState::hot);
-    if (close_hot_) close_states.insert(AnatomyState::hot);
+    if (close_hot_) {
+        close_states.insert(AnatomyState::hot);
+    }
     record.close_mark.drawn_states.set(close_states);
     write_parts(anatomy(), business_card_part_fields, record, geometry);
 }
@@ -1425,7 +1628,7 @@ BusinessCard::Parts BusinessCard::parts() const {
 namespace {
 
 // The events BusinessCard adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> business_card_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> business_card_interactions{{
     {.name = "open_requested", .payload = "BusinessCardRequest", .mutable_payload = true},
     {.name = "put_away", .payload = "", .mutable_payload = false},
     {.name = "website_requested", .payload = "BusinessCardRequest", .mutable_payload = true},
@@ -1454,7 +1657,7 @@ public:
 
 bool show_business_card(Window& window) {
     ShownCards& cards = shown_cards();
-    std::vector<ShownCard> released{};
+    stx::Vector<ShownCard> released;
     ShownCard record{};
     {
         const stxlib::ScopedLock held(cards.lock);
@@ -1462,7 +1665,9 @@ bool show_business_card(Window& window) {
         const std::size_t index = find_record(cards.records, &window);
         if (index != cards.records.size()) {
             ShownCard& found = cards.records[index];
-            if (found.layer != nullptr && (*found.layer).is_shown()) return false;
+            if (found.layer != nullptr && (*found.layer).is_shown()) {
+                return false;
+            }
             record.window = found.window;
             record.thread = found.thread;
             record.layer = found.layer;
@@ -1480,7 +1685,9 @@ bool show_business_card(Window& window) {
     }
     const Control::Ptr owner = window.root();
     const bool shown = (*record.layer).show(owner, record.card);
-    if (!shown) return false;
+    if (!shown) {
+        return false;
+    }
     if (made) {
         const stxlib::ScopedLock held(cards.lock);
         cards.records.push_back(std::move(record));
@@ -1490,10 +1697,14 @@ bool show_business_card(Window& window) {
 
 void hide_business_card(Window& window) {
     const ShownCard record = copy_record(&window);
-    if (record.layer == nullptr || !(*record.layer).is_shown()) return;
+    if (record.layer == nullptr || !(*record.layer).is_shown()) {
+        return;
+    }
     const CardHandlerScope running;
     const bool closed = (*record.layer).close(DialogResult::cancel);
-    if (closed) BusinessCardShowing::announce_put_away(*record.card);
+    if (closed) {
+        BusinessCardShowing::announce_put_away(*record.card);
+    }
 }
 
 bool business_card_shown(const Window& window) noexcept {
@@ -1504,7 +1715,9 @@ bool business_card_shown(const Window& window) noexcept {
 
 std::shared_ptr<BusinessCard> shown_business_card(const Window& window) noexcept {
     const ShownCard record = copy_record(&window);
-    if (record.layer == nullptr || !(*record.layer).is_shown()) return nullptr;
+    if (record.layer == nullptr || !(*record.layer).is_shown()) {
+        return nullptr;
+    }
     return record.card;
 }
 

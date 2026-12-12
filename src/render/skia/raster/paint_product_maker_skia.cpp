@@ -69,7 +69,9 @@ struct SkiaProductScratch final : public detail::PaintProductScratch {
 
 // The keeper's map (axis-aligned, PaintKeeper::land) as the generators'.
 [[nodiscard]] std::optional<kernels::DeviceMap> device_map_of(const detail::PaintMap& map) noexcept {
-    if (map.b != 0.0 || map.c != 0.0) return std::nullopt;
+    if (map.b != 0.0 || map.c != 0.0) {
+        return std::nullopt;
+    }
     kernels::DeviceMap device{};
     device.scale_x = static_cast<float>(map.a);
     device.scale_y = static_cast<float>(map.d);
@@ -88,8 +90,12 @@ struct SkiaProductScratch final : public detail::PaintProductScratch {
     const std::int64_t top = box.top - margin;
     const std::int64_t side = kernels::maximum_generator_side;
     const std::int64_t most = std::int64_t{1} << 30;
-    if (width <= 0 || height <= 0 || width > side || height > side) return std::nullopt;
-    if (left < -most || top < -most || left > most || top > most) return std::nullopt;
+    if (width <= 0 || height <= 0 || width > side || height > side) {
+        return std::nullopt;
+    }
+    if (left < -most || top < -most || left > most || top > most) {
+        return std::nullopt;
+    }
     const SkIRect area = SkIRect::MakeXYWH(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
                                            static_cast<std::int32_t>(width), static_cast<std::int32_t>(height));
     return area;
@@ -209,11 +215,15 @@ public:
         }
         outer_.setRectRadii(outer, outer_corners.data());
         ringed_ = !inner.isEmpty();
-        if (ringed_) inner_.setRectRadii(inner, inner_corners.data());
+        if (ringed_) {
+            inner_.setRectRadii(inner, inner_corners.data());
+        }
     }
     kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
         const kernels::DeviceMap identity = kernels::identity_map();
-        if (!ringed_) return kernels::rrect_coverage(identity, outer_, kernels::Edges::antialiased, area_, scratch);
+        if (!ringed_) {
+            return kernels::rrect_coverage(identity, outer_, kernels::Edges::antialiased, area_, scratch);
+        }
         return kernels::drrect_coverage(identity, outer_, inner_, area_, scratch);
     }
 
@@ -287,14 +297,18 @@ void copy_generated(const GeneratedArea& generated, const detail::PaintDeviceBox
         std::min(generated.left + generated.width, box.left + static_cast<std::int64_t>(box.width));
     const std::int64_t bottom =
         std::min(generated.top + generated.height, box.top + static_cast<std::int64_t>(box.height));
-    if (right <= left || bottom <= top) return;
+    if (right <= left || bottom <= top) {
+        return;
+    }
     const std::size_t run = static_cast<std::size_t>(right - left) * bytes_per_pixel;
     for (std::int64_t row = top; row < bottom; ++row) {
         const std::size_t from = static_cast<std::size_t>(row - generated.top) * generated.row_bytes +
                                  static_cast<std::size_t>(left - generated.left) * bytes_per_pixel;
         const std::size_t to = static_cast<std::size_t>(row - box.top) * out_row_bytes +
                                static_cast<std::size_t>(left - box.left) * bytes_per_pixel;
-        if (from + run > generated.pixels.size() || to + run > out.size()) return;
+        if (from + run > generated.pixels.size() || to + run > out.size()) {
+            return;
+        }
         std::memcpy(out.data() + to, generated.pixels.data() + from, run);
     }
 }
@@ -385,7 +399,9 @@ template <typename Generator>
     switch (geometry.outline) {
     case detail::PaintOutline::rect:
     case detail::PaintOutline::rounded_rect: {
-        if (geometry.rect.empty() || !geometry.rect.finite()) return kernels::GeneratorStatus::nothing;
+        if (geometry.rect.empty() || !geometry.rect.finite()) {
+            return kernels::GeneratorStatus::nothing;
+        }
         const bool rounded = geometry.outline == detail::PaintOutline::rounded_rect;
         const PaintCornerRadii radii = rounded ? geometry.radii : PaintCornerRadii{};
         const kernels::Edges edges = rounded ? kernels::Edges::antialiased : kernels::Edges::hard;
@@ -435,7 +451,9 @@ public:
         SkiaProductScratch& work = static_cast<SkiaProductScratch&>(scratch);
         const std::optional<kernels::DeviceMap> device = device_map_of(map);
         const std::optional<SkIRect> area = area_of(box, 0);
-        if (!device || !area) return false;
+        if (!device || !area) {
+            return false;
+        }
         const std::span<std::uint8_t> out(mask.coverage.data(), mask.coverage.size());
         const std::size_t out_row = static_cast<std::size_t>(mask.stride);
         const detail::PaintGeometry& geometry = shape.geometry;
@@ -456,7 +474,9 @@ public:
                 status = generate_reserved(work.coverage, *area, 0U, line);
             } else if (plain && style.join == StrokeJoin::miter && geometry.outline != detail::PaintOutline::path) {
                 // The ring's square corners are the miter join's.
-                if (geometry.rect.empty() || !geometry.rect.finite() || !(style.width > 0.0)) return true;
+                if (geometry.rect.empty() || !geometry.rect.finite() || !(style.width > 0.0)) {
+                    return true;
+                }
                 const PaintCornerRadii radii =
                     geometry.outline == detail::PaintOutline::rounded_rect ? geometry.radii : PaintCornerRadii{};
                 const SnappedRingStroke ring(*device, geometry.rect, radii, style.width, *area);
@@ -466,12 +486,20 @@ public:
                 // cut in the core, as Painter::stroke_path cuts it.
                 PaintPathView drawn = view_of(geometry);
                 if (!whole) {
-                    if (geometry.outline != detail::PaintOutline::path) return false;
+                    if (geometry.outline != detail::PaintOutline::path) {
+                        return false;
+                    }
                     const PaintPathTrimResult trimmed =
                         trim_paint_path(drawn, style.trim, stroke_trim_tolerance, work.trimmed);
-                    if (trimmed == PaintPathTrimResult::refused) return false;
-                    if (trimmed == PaintPathTrimResult::empty) return true;
-                    if (trimmed == PaintPathTrimResult::trimmed) drawn = work.trimmed.view();
+                    if (trimmed == PaintPathTrimResult::refused) {
+                        return false;
+                    }
+                    if (trimmed == PaintPathTrimResult::empty) {
+                        return true;
+                    }
+                    if (trimmed == PaintPathTrimResult::trimmed) {
+                        drawn = work.trimmed.view();
+                    }
                 }
                 std::array<float, maximum_dash_intervals> intervals{};
                 for (std::size_t index = 0U; index < dashes; ++index) {
@@ -482,17 +510,23 @@ public:
                                                      static_cast<float>(style.miter_limit),
                                                      SkSpan<const float>(intervals.data(), dashes),
                                                      static_cast<float>(style.dash_phase));
-                if (!prepared) return false;
+                if (!prepared) {
+                    return false;
+                }
                 const SkPath path = stroked_path(geometry, drawn);
                 const float resolution = std::max(std::fabs((*device).scale_x), std::fabs((*device).scale_y));
                 kernels::PreparedStrokeOutline outline;
-                if (!outline.prepare(path, stroke, resolution)) return false;
+                if (!outline.prepare(path, stroke, resolution)) {
+                    return false;
+                }
                 const OutlineStroke run(*device, outline, *area);
                 status = generate_reserved(work.coverage, *area,
                                            static_cast<std::size_t>(outline.outline().countPoints()), run);
             }
         }
-        if (!written_or_nothing(status)) return false;
+        if (!written_or_nothing(status)) {
+            return false;
+        }
         if (status == kernels::GeneratorStatus::written) {
             copy_generated(generated_of(work.coverage.view()), box, 1U, out, out_row);
         }
@@ -509,9 +543,13 @@ public:
                                        detail::CoverageMask& mask) const override {
         namespace shadow_kernels = stx_skia::shadow;
         SkiaProductScratch& work = static_cast<SkiaProductScratch&>(scratch);
-        if (map.b != 0.0 || map.c != 0.0 || !(map.a > 0.0) || !(map.d > 0.0) || !(shadow.blur > 0.0)) return false;
+        if (map.b != 0.0 || map.c != 0.0 || !(map.a > 0.0) || !(map.d > 0.0) || !(shadow.blur > 0.0)) {
+            return false;
+        }
         const std::optional<SkIRect> area = area_of(box, 0);
-        if (!area) return false;
+        if (!area) {
+            return false;
+        }
         const SkMatrix matrix =
             SkMatrix::MakeAll(static_cast<float>(map.a), 0.0F, static_cast<float>(map.e), 0.0F,
                               static_cast<float>(map.d), static_cast<float>(map.f), 0.0F, 0.0F, 1.0F);
@@ -519,8 +557,12 @@ public:
                                              shadow.blur, shadow.spread, shadow.inset};
         const frame::DeviceShadow device =
             frame::device_shadow(geometry, matrix, map.a, map.d, stx_skia::blit::StraightColour{});
-        if (device.form == frame::DeviceShadowForm::none) return true;
-        if (device.form == frame::DeviceShadowForm::invalid) return false;
+        if (device.form == frame::DeviceShadowForm::none) {
+            return true;
+        }
+        if (device.form == frame::DeviceShadowForm::invalid) {
+            return false;
+        }
         const std::span<std::uint8_t> out(mask.coverage.data(), mask.coverage.size());
         const std::size_t row_bytes = static_cast<std::size_t>(mask.stride);
         // A call that needs more scratch says how much; the inset's second
@@ -533,7 +575,9 @@ public:
             if (status == shadow_kernels::ShadowStatus::drawn || status == shadow_kernels::ShadowStatus::nothing) {
                 return true;
             }
-            if (status != shadow_kernels::ShadowStatus::scratch_too_small) return false;
+            if (status != shadow_kernels::ShadowStatus::scratch_too_small) {
+                return false;
+            }
             work.shadow.reserve(work.shadow.needed_pixels(), work.shadow.needed_side());
         }
         return false;
@@ -545,16 +589,22 @@ public:
         SkiaProductScratch& work = static_cast<SkiaProductScratch&>(scratch);
         const std::optional<kernels::DeviceMap> device = device_map_of(map);
         const std::optional<SkIRect> area = area_of(box, 0);
-        if (!device || !area) return false;
+        if (!device || !area) {
+            return false;
+        }
         const PartRasterView view = raster.view();
-        if (view.extent.width != box.width || view.extent.height != box.height) return false;
+        if (view.extent.width != box.width || view.extent.height != box.height) {
+            return false;
+        }
         // The ramp in linear light, expanded as SkiaRaster expands it
         // (to_sk_gradient).
         std::array<GradientStop, maximum_linear_light_stops> expanded{};
         const stxlib::View<GradientStop> stop_view(gradient.stops.data(), gradient.stops.size());
         const stxlib::MutableView<GradientStop> expanded_view(expanded.data(), expanded.size());
         const std::size_t count = expand_linear_light_stops(stop_view, expanded_view);
-        if (count == 0U) return false;
+        if (count == 0U) {
+            return false;
+        }
         std::array<SkColor, maximum_linear_light_stops> colours{};
         std::array<float, maximum_linear_light_stops> offsets{};
         for (std::size_t index = 0U; index < count; ++index) {
@@ -563,11 +613,17 @@ public:
             offsets[index] = static_cast<float>(expanded[index].offset);
         }
         kernels::GradientSpread spread = kernels::GradientSpread::pad;
-        if (gradient.spread == GradientSpreadMode::repeat) spread = kernels::GradientSpread::repeat;
-        if (gradient.spread == GradientSpreadMode::reflect) spread = kernels::GradientSpread::reflect;
+        if (gradient.spread == GradientSpreadMode::repeat) {
+            spread = kernels::GradientSpread::repeat;
+        }
+        if (gradient.spread == GradientSpreadMode::reflect) {
+            spread = kernels::GradientSpread::reflect;
+        }
         const bool ramp_prepared = work.ramp.prepare(SkSpan<const SkColor>(colours.data(), count),
                                                      SkSpan<const float>(offsets.data(), count), spread);
-        if (!ramp_prepared) return false;
+        if (!ramp_prepared) {
+            return false;
+        }
         const SkPoint start = sk_point(gradient.start);
         SkPoint end = sk_point(gradient.end);
         // A radial or focal ellipse is the circle of its across radius
@@ -581,7 +637,9 @@ public:
                                 gradient.gradient == detail::PaintGradientKind::focal;
         float circle_radius = 0.0F;
         if (elliptical) {
-            if (!(gradient.radii.width > 0.0) || !(gradient.radii.height > 0.0)) return false;
+            if (!(gradient.radii.width > 0.0) || !(gradient.radii.height > 0.0)) {
+                return false;
+            }
             const double stretch = gradient.radii.height / gradient.radii.width;
             ramp_device.scale_y = static_cast<float>(map.d * stretch);
             ramp_device.translate_y = static_cast<float>(map.d * gradient.start.y * (1.0 - stretch) + map.f);
@@ -612,14 +670,24 @@ public:
         work.pixels.reserve(area_pixels(*area));
         const kernels::GeneratorStatus ramped =
             kernels::gradient_pixels(ramp_device, geometry, work.ramp, *area, work.pixels);
-        if (!written_or_nothing(ramped)) return false;
-        if (ramped == kernels::GeneratorStatus::nothing) return true;
+        if (!written_or_nothing(ramped)) {
+            return false;
+        }
+        if (ramped == kernels::GeneratorStatus::nothing) {
+            return true;
+        }
         // Within the outline: the ramp times its coverage.
         const kernels::GeneratorStatus outlined = outline_fill(gradient.geometry, *device, *area, work.outline);
-        if (!written_or_nothing(outlined)) return false;
-        if (outlined == kernels::GeneratorStatus::nothing) return true;
+        if (!written_or_nothing(outlined)) {
+            return false;
+        }
+        if (outlined == kernels::GeneratorStatus::nothing) {
+            return true;
+        }
         const kernels::GeneratorStatus limited = kernels::apply_coverage(work.pixels, work.outline.view());
-        if (limited != kernels::GeneratorStatus::written) return false;
+        if (limited != kernels::GeneratorStatus::written) {
+            return false;
+        }
         copy_generated(generated_of(work.pixels.view()), box, 4U, view.pixels, view.row_bytes);
         return true;
     }

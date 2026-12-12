@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/help_book_viewer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -37,7 +38,9 @@ public:
     void add_row(const Control::Ptr& control, double height, const Control::Ptr& companion = {}) {
         rows_.push_back(Row{control, companion, height});
         add_child(control);
-        if (companion) add_child(companion);
+        if (companion) {
+            add_child(companion);
+        }
     }
 
     void arrange(Rect final_bounds) override;
@@ -102,7 +105,7 @@ constexpr double preferred_width = 760.0;
 constexpr double preferred_height = 540.0;
 
 // The events HelpBookViewer adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> help_book_viewer_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> help_book_viewer_interactions{{
     {.name = "navigated", .payload = "std::string", .mutable_payload = false},
     {.name = "external_link", .payload = "HelpLinkActivation", .mutable_payload = true},
     {.name = "popup_requested", .payload = "HelpLinkActivation", .mutable_payload = true},
@@ -124,7 +127,9 @@ void detail::HelpNavigationColumn::arrange(Rect final_bounds) {
     double fixed = 0.0;
     std::size_t shown = 0U;
     for (const Row& row : rows_) {
-        if (!(*row.control).visible.read()) continue;
+        if (!(*row.control).visible.read()) {
+            continue;
+        }
         fixed += row.height;
         ++shown;
     }
@@ -132,7 +137,9 @@ void detail::HelpNavigationColumn::arrange(Rect final_bounds) {
     const double fill = std::max(0.0, final_bounds.height - 2.0 * viewer_margin - fixed - gaps);
     double top = viewer_margin;
     for (const Row& row : rows_) {
-        if (!(*row.control).visible.read()) continue;
+        if (!(*row.control).visible.read()) {
+            continue;
+        }
         const double height = row.height > 0.0 ? row.height : fill;
         if (row.companion) {
             const double half = std::max(0.0, (width - viewer_gap) / 2.0);
@@ -196,7 +203,9 @@ private:
 // The rows of the contents tree for `section` (none: no rows).
 [[nodiscard]] std::vector<TreeViewItem> contents_items_of(const HelpBookSection* section) {
     std::vector<TreeViewItem> items;
-    if (section == nullptr) return items;
+    if (section == nullptr) {
+        return items;
+    }
     const std::vector<HelpContentsNode>& nodes = (*section).contents.nodes;
     items.reserve(nodes.size());
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
@@ -214,9 +223,13 @@ private:
 
 // The title `section` gives `stable_id`, or the ID itself.
 [[nodiscard]] std::string record_title_in(const HelpBookSection* section, std::string_view stable_id) {
-    if (section == nullptr) return std::string(stable_id);
+    if (section == nullptr) {
+        return std::string(stable_id);
+    }
     const stxlib::Optional<std::size_t> record = (*section).find(stable_id);
-    if (record.absent()) return std::string(stable_id);
+    if (record.absent()) {
+        return std::string(stable_id);
+    }
     const std::string& title = (*section).records[(*record.value())].title;
     return title.empty() ? std::string(stable_id) : title;
 }
@@ -234,12 +247,16 @@ struct IndexListing final {
 
 [[nodiscard]] IndexListing index_listing_of(const HelpBookSection* section) {
     IndexListing listing;
-    if (section == nullptr) return listing;
+    if (section == nullptr) {
+        return listing;
+    }
     const std::vector<HelpKeywordEntry>& keywords = (*section).keywords;
     std::size_t first = 0U;
     while (first < keywords.size()) {
         std::size_t end = first + 1U;
-        while (end < keywords.size() && same_index_row(keywords[first], keywords[end])) ++end;
+        while (end < keywords.size() && same_index_row(keywords[first], keywords[end])) {
+            ++end;
+        }
         const HelpKeywordEntry& entry = keywords[first];
         if (!entry.subkeyword.empty()) {
             // A subkeyword whose keyword has no row of its own gets a
@@ -265,7 +282,9 @@ struct IndexListing final {
                                                           const std::vector<std::string>& stable_ids) {
     std::vector<std::string> titles;
     titles.reserve(stable_ids.size());
-    for (const std::string& bookmark : stable_ids) titles.push_back(record_title_in(section, bookmark));
+    for (const std::string& bookmark : stable_ids) {
+        titles.push_back(record_title_in(section, bookmark));
+    }
     return titles;
 }
 
@@ -273,7 +292,9 @@ struct IndexListing final {
 
 void detail::HelpNavigationSplitter::on_mouse_down(MouseEventArgs& arguments) {
     Control::on_mouse_down(arguments);
-    if (arguments.handled || arguments.button != PointerButton::primary) return;
+    if (arguments.handled || arguments.button != PointerButton::primary) {
+        return;
+    }
     const double viewer_width = (*owner_).client_rectangle().width;
     dragging_ = true;
     start_x_ = arguments.window_position.x;
@@ -284,7 +305,9 @@ void detail::HelpNavigationSplitter::on_mouse_down(MouseEventArgs& arguments) {
 
 void detail::HelpNavigationSplitter::on_mouse_move(MouseEventArgs& arguments) {
     Control::on_mouse_move(arguments);
-    if (!dragging_) return;
+    if (!dragging_) {
+        return;
+    }
     const double viewer_width = (*owner_).client_rectangle().width;
     const double widest = std::max(minimum_navigation_width, navigation_share(viewer_width));
     const double wanted = start_width_ + (arguments.window_position.x - start_x_);
@@ -295,7 +318,9 @@ void detail::HelpNavigationSplitter::on_mouse_move(MouseEventArgs& arguments) {
 
 void detail::HelpNavigationSplitter::on_mouse_up(MouseEventArgs& arguments) {
     Control::on_mouse_up(arguments);
-    if (!dragging_ || arguments.button != PointerButton::primary) return;
+    if (!dragging_ || arguments.button != PointerButton::primary) {
+        return;
+    }
     dragging_ = false;
     set_pointer_capture(false);
     arguments.handled = true;
@@ -303,7 +328,9 @@ void detail::HelpNavigationSplitter::on_mouse_up(MouseEventArgs& arguments) {
 
 void detail::HelpNavigationSplitter::on_mouse_capture_changed() {
     Control::on_mouse_capture_changed();
-    if (!has_pointer_capture()) dragging_ = false;
+    if (!has_pointer_capture()) {
+        dragging_ = false;
+    }
 }
 
 HelpBookViewer::HelpBookViewer(StableId stable_id) : Control(std::move(stable_id)) {
@@ -418,12 +445,16 @@ void HelpBookViewer::initialize_control_tree() {
 // the other lists change, which can no longer refuse.
 void HelpBookViewer::set_section(std::shared_ptr<const HelpBookSection> section) {
     require_mutable();
-    if (section) require_utf8_section(*section);
+    if (section) {
+        require_utf8_section(*section);
+    }
     std::vector<TreeViewItem> contents = contents_items_of(section.get());
     IndexListing listing = index_listing_of(section.get());
     std::vector<IndexRow> rows;
     rows.reserve(listing.rows.size());
-    for (const IndexListing::Row& row : listing.rows) rows.push_back(IndexRow{row.first, row.count});
+    for (const IndexListing::Row& row : listing.rows) {
+        rows.push_back(IndexRow{row.first, row.count});
+    }
     std::vector<std::string> bookmark_titles = bookmark_titles_of(section.get(), bookmarks_);
     {
         const FlagScope syncing(syncing_contents_);
@@ -456,13 +487,21 @@ void HelpBookViewer::set_home(std::string stable_id) {
 }
 
 std::string HelpBookViewer::home_page() const {
-    if (!section_) return {};
-    const HelpBookSection& section = *section_;
-    if (!home_.empty() && section.find(home_).present()) return home_;
-    for (const HelpContentsNode& node : section.contents.nodes) {
-        if (section.find(node.stable_id).present()) return node.stable_id;
+    if (!section_) {
+        return {};
     }
-    if (!section.records.empty()) return section.records.front().stable_id;
+    const HelpBookSection& section = *section_;
+    if (!home_.empty() && section.find(home_).present()) {
+        return home_;
+    }
+    for (const HelpContentsNode& node : section.contents.nodes) {
+        if (section.find(node.stable_id).present()) {
+            return node.stable_id;
+        }
+    }
+    if (!section.records.empty()) {
+        return section.records.front().stable_id;
+    }
     return {};
 }
 
@@ -475,7 +514,9 @@ bool HelpBookViewer::show(std::string_view stable_id, std::string_view anchor) {
     require_mutable();
     // A page is a record with a node in the contents; a control with no
     // body has a record but no page.
-    if (!section_ || (*section_).contents.find(stable_id) == help_no_parent) return false;
+    if (!section_ || (*section_).contents.find(stable_id) == help_no_parent) {
+        return false;
+    }
     navigate_to(stable_id, anchor, true);
     return true;
 }
@@ -490,9 +531,13 @@ void HelpBookViewer::navigate_to(std::string_view stable_id, std::string_view an
         (*book_).scroll_to_anchor(anchor);
     }
     if (record_history && !same_page) {
-        if (!history_.empty()) history_.resize(history_position_ + 1U);
+        if (!history_.empty()) {
+            history_.resize(history_position_ + 1U);
+        }
         history_.push_back(page);
-        if (history_.size() > maximum_history) history_.erase(history_.begin());
+        if (history_.size() > maximum_history) {
+            history_.erase(history_.begin());
+        }
         history_position_ = history_.size() - 1U;
     }
     locate();
@@ -503,10 +548,14 @@ void HelpBookViewer::navigate_to(std::string_view stable_id, std::string_view an
 
 void HelpBookViewer::locate() {
     const std::string page = current_page();
-    if (!section_ || page.empty()) return;
+    if (!section_ || page.empty()) {
+        return;
+    }
     // find answers help_no_parent for a page with no node: nothing to locate.
     const std::uint32_t node = (*section_).contents.find(page);
-    if (node == help_no_parent || node >= (*section_).contents.nodes.size()) return;
+    if (node == help_no_parent || node >= (*section_).contents.nodes.size()) {
+        return;
+    }
     // Open the books above the page, then select it, without navigating.
     syncing_contents_ = true;
     std::uint32_t parent = (*section_).contents.nodes[node].parent;
@@ -521,13 +570,17 @@ void HelpBookViewer::locate() {
 }
 
 std::string HelpBookViewer::current_page() const {
-    if (history_.empty()) return {};
+    if (history_.empty()) {
+        return {};
+    }
     return history_[history_position_];
 }
 
 bool HelpBookViewer::back() {
     require_mutable();
-    if (!can_go_back()) return false;
+    if (!can_go_back()) {
+        return false;
+    }
     --history_position_;
     navigate_to(history_[history_position_], {}, false);
     return true;
@@ -535,7 +588,9 @@ bool HelpBookViewer::back() {
 
 bool HelpBookViewer::forward() {
     require_mutable();
-    if (!can_go_forward()) return false;
+    if (!can_go_forward()) {
+        return false;
+    }
     ++history_position_;
     navigate_to(history_[history_position_], {}, false);
     return true;
@@ -543,7 +598,9 @@ bool HelpBookViewer::forward() {
 
 bool HelpBookViewer::home() {
     const std::string start = home_page();
-    if (start.empty()) return false;
+    if (start.empty()) {
+        return false;
+    }
     return show(start);
 }
 
@@ -556,7 +613,9 @@ void HelpBookViewer::select_tab(HelpNavigationTab tab) {
     if (static_cast<std::size_t>(tab) > static_cast<std::size_t>(HelpNavigationTab::bookmarks)) {
         throw std::invalid_argument("help navigation tab is outside the viewer's tabs");
     }
-    if (!navigation_visible_) set_navigation_visible(true);
+    if (!navigation_visible_) {
+        set_navigation_visible(true);
+    }
     (*tabs_).selected_index = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(tab));
 }
 
@@ -592,7 +651,9 @@ void HelpBookViewer::show_contents() {
 // The field refuses text that is not UTF-8; checked before the tab moves
 // (state hunt N4).
 void HelpBookViewer::show_index(std::string_view keyword) {
-    if (!utf8(keyword)) throw std::invalid_argument("help index keyword must be valid UTF-8");
+    if (!utf8(keyword)) {
+        throw std::invalid_argument("help index keyword must be valid UTF-8");
+    }
     select_tab(HelpNavigationTab::index);
     const std::string typed(keyword);
     (*index_field_).text = typed;
@@ -601,7 +662,9 @@ void HelpBookViewer::show_index(std::string_view keyword) {
 }
 
 void HelpBookViewer::show_search(std::string_view text) {
-    if (!utf8(text)) throw std::invalid_argument("help search text must be valid UTF-8");
+    if (!utf8(text)) {
+        throw std::invalid_argument("help search text must be valid UTF-8");
+    }
     select_tab(HelpNavigationTab::search);
     (*search_field_).text = std::string(text);
     run_search();
@@ -611,12 +674,16 @@ void HelpBookViewer::show_search(std::string_view text) {
 // --- Contents -----------------------------------------------------------------------------
 
 void HelpBookViewer::on_contents_activated(const std::string& stable_id) {
-    if (syncing_contents_) return;
+    if (syncing_contents_) {
+        return;
+    }
     show(stable_id);
 }
 
 void HelpBookViewer::on_contents_selected(const TreeSelectionChange& change) {
-    if (syncing_contents_ || change.current_id.empty()) return;
+    if (syncing_contents_ || change.current_id.empty()) {
+        return;
+    }
     show(change.current_id);
 }
 
@@ -624,7 +691,9 @@ void HelpBookViewer::on_contents_selected(const TreeSelectionChange& change) {
 
 void HelpBookViewer::on_index_text(const std::string& text) {
     close_chooser();
-    if (!section_ || index_rows_.empty()) return;
+    if (!section_ || index_rows_.empty()) {
+        return;
+    }
     std::string folded;
     fold_help_text(text, folded);
     const std::size_t position = (*section_).keyword_position(folded);
@@ -640,13 +709,19 @@ void HelpBookViewer::on_index_text(const std::string& text) {
 
 bool HelpBookViewer::open_index_row(std::size_t row) {
     require_mutable();
-    if (!section_ || row >= index_rows_.size()) return false;
+    if (!section_ || row >= index_rows_.size()) {
+        return false;
+    }
     const IndexRow index_row = index_rows_[row];
-    if (index_row.count == 0U) return true;
+    if (index_row.count == 0U) {
+        return true;
+    }
     std::vector<std::uint32_t> records;
     for (std::size_t entry = index_row.first; entry < index_row.first + index_row.count; ++entry) {
         const std::uint32_t record = (*section_).keywords[entry].record;
-        if (std::find(records.begin(), records.end(), record) == records.end()) records.push_back(record);
+        if (std::find(records.begin(), records.end(), record) == records.end()) {
+            records.push_back(record);
+        }
     }
     if (records.size() == 1U) {
         close_chooser();
@@ -656,7 +731,9 @@ bool HelpBookViewer::open_index_row(std::size_t row) {
     chooser_ = std::move(records);
     std::vector<std::string> titles;
     titles.reserve(chooser_.size());
-    for (const std::uint32_t record : chooser_) titles.push_back(record_title((*section_).records[record].stable_id));
+    for (const std::uint32_t record : chooser_) {
+        titles.push_back(record_title((*section_).records[record].stable_id));
+    }
     (*index_chooser_).items = std::move(titles);
     (*index_chooser_).visible = true;
     (*index_column_).invalidate(Dirty::layout);
@@ -667,7 +744,9 @@ bool HelpBookViewer::open_index_row(std::size_t row) {
 
 void HelpBookViewer::close_chooser() {
     chooser_.clear();
-    if (!index_chooser_ || !(*index_chooser_).visible.read()) return;
+    if (!index_chooser_ || !(*index_chooser_).visible.read()) {
+        return;
+    }
     (*index_chooser_).items = std::vector<std::string>{};
     (*index_chooser_).visible = false;
     (*index_column_).invalidate(Dirty::layout);
@@ -675,15 +754,21 @@ void HelpBookViewer::close_chooser() {
 
 std::vector<std::string> HelpBookViewer::chooser_records() const {
     std::vector<std::string> ids;
-    if (!section_) return ids;
+    if (!section_) {
+        return ids;
+    }
     ids.reserve(chooser_.size());
-    for (const std::uint32_t record : chooser_) ids.push_back((*section_).records[record].stable_id);
+    for (const std::uint32_t record : chooser_) {
+        ids.push_back((*section_).records[record].stable_id);
+    }
     return ids;
 }
 
 bool HelpBookViewer::open_chooser_entry(std::size_t entry) {
     require_mutable();
-    if (!section_ || entry >= chooser_.size()) return false;
+    if (!section_ || entry >= chooser_.size()) {
+        return false;
+    }
     const std::string target = (*section_).records[chooser_[entry]].stable_id;
     return show(target);
 }
@@ -707,35 +792,51 @@ void HelpBookViewer::run_search() {
     ++searches_;
     std::vector<std::string> titles;
     titles.reserve(hits_.size());
-    for (const HelpSearchHit& hit : hits_) titles.push_back(record_title((*section_).records[hit.record].stable_id));
+    for (const HelpSearchHit& hit : hits_) {
+        titles.push_back(record_title((*section_).records[hit.record].stable_id));
+    }
     (*search_list_).items = std::move(titles);
 }
 
 std::vector<std::string> HelpBookViewer::search_results() const {
     std::vector<std::string> ids;
-    if (!section_) return ids;
+    if (!section_) {
+        return ids;
+    }
     ids.reserve(hits_.size());
-    for (const HelpSearchHit& hit : hits_) ids.push_back((*section_).records[hit.record].stable_id);
+    for (const HelpSearchHit& hit : hits_) {
+        ids.push_back((*section_).records[hit.record].stable_id);
+    }
     return ids;
 }
 
 bool HelpBookViewer::open_search_result(std::size_t result) {
     require_mutable();
-    if (!section_ || result >= hits_.size()) return false;
+    if (!section_ || result >= hits_.size()) {
+        return false;
+    }
     const std::string target = (*section_).records[hits_[result].record].stable_id;
-    if (!show(target)) return false;
+    if (!show(target)) {
+        return false;
+    }
     // Mark every word the query asked for, phrases included.
     std::vector<std::string> words = query_.words;
-    for (const std::vector<std::string>& phrase : query_.phrases) words.insert(words.end(), phrase.begin(), phrase.end());
+    for (const std::vector<std::string>& phrase : query_.phrases) {
+        words.insert(words.end(), phrase.begin(), phrase.end());
+    }
     (*book_).set_highlight(std::move(words));
     return true;
 }
 
 void HelpBookViewer::set_titles_only(bool titles_only) {
     require_mutable();
-    if (titles_only_ == titles_only) return;
+    if (titles_only_ == titles_only) {
+        return;
+    }
     titles_only_ = titles_only;
-    if ((*titles_only_box_).checked.read() != titles_only) (*titles_only_box_).checked = titles_only;
+    if ((*titles_only_box_).checked.read() != titles_only) {
+        (*titles_only_box_).checked = titles_only;
+    }
     run_search();
 }
 
@@ -747,7 +848,9 @@ void HelpBookViewer::on_search_text(const std::string& text) {
 void HelpBookViewer::on_search_committed(const std::string& text) {
     static_cast<void>(text);
     run_search();
-    if (!hits_.empty()) (*search_list_).select_index(0U);
+    if (!hits_.empty()) {
+        (*search_list_).select_index(0U);
+    }
 }
 
 void HelpBookViewer::on_search_activated(std::size_t result) { open_search_result(result); }
@@ -772,7 +875,9 @@ void HelpBookViewer::refresh_bookmark_list() {
 bool HelpBookViewer::add_bookmark() {
     require_mutable();
     const std::string page = current_page();
-    if (page.empty() || std::find(bookmarks_.begin(), bookmarks_.end(), page) != bookmarks_.end()) return false;
+    if (page.empty() || std::find(bookmarks_.begin(), bookmarks_.end(), page) != bookmarks_.end()) {
+        return false;
+    }
     bookmarks_.push_back(page);
     refresh_bookmark_list();
     refresh_buttons();
@@ -783,7 +888,9 @@ bool HelpBookViewer::add_bookmark() {
 bool HelpBookViewer::remove_selected_bookmark() {
     require_mutable();
     const stxlib::Optional<std::size_t> selected = (*bookmarks_list_).selected_index();
-    if (selected.absent() || *selected.value() >= bookmarks_.size()) return false;
+    if (selected.absent() || *selected.value() >= bookmarks_.size()) {
+        return false;
+    }
     bookmarks_.erase(bookmarks_.begin() + static_cast<std::ptrdiff_t>(*selected.value()));
     refresh_bookmark_list();
     refresh_buttons();
@@ -799,7 +906,9 @@ void HelpBookViewer::publish_bookmarks() {
 }
 
 void HelpBookViewer::on_bookmark_activated(std::size_t entry) {
-    if (entry >= bookmarks_.size()) return;
+    if (entry >= bookmarks_.size()) {
+        return;
+    }
     const std::string target = bookmarks_[entry];
     show(target);
 }
@@ -835,7 +944,9 @@ void HelpBookViewer::on_print_clicked(ButtonBase& button) {
     static_cast<void>(button);
     HelpPrintRequest request{};
     request.page = current_page();
-    if (request.page.empty()) return;
+    if (request.page.empty()) {
+        return;
+    }
     gui_forms::detail::call_out_last(print_requested_, request);
 }
 
@@ -855,7 +966,9 @@ void HelpBookViewer::on_language_clicked(ButtonBase& button) {
 }
 
 void HelpBookViewer::refresh_buttons() {
-    if (!back_button_) return;
+    if (!back_button_) {
+        return;
+    }
     const bool has_page = !current_page().empty();
     (*back_button_).enabled = can_go_back();
     (*forward_button_).enabled = can_go_forward();
@@ -869,7 +982,9 @@ void HelpBookViewer::refresh_buttons() {
 }
 
 void HelpBookViewer::apply_labels() {
-    if (!back_button_) return;
+    if (!back_button_) {
+        return;
+    }
     (*back_button_).text = labels_.back;
     (*forward_button_).text = labels_.forward;
     (*home_button_).text = labels_.home;
@@ -906,7 +1021,9 @@ void HelpBookViewer::set_images(std::vector<HelpBookImage> images) {
 
 void HelpBookViewer::set_navigation_visible(bool visible) {
     require_mutable();
-    if (navigation_visible_ == visible) return;
+    if (navigation_visible_ == visible) {
+        return;
+    }
     navigation_visible_ = visible;
     (*tabs_).visible = visible;
     (*navigation_splitter_).visible = visible;
@@ -918,9 +1035,13 @@ void HelpBookViewer::set_navigation_width(double width) {
     require_mutable();
     // NaN passes std::clamp unchanged and made every later layout throw
     // (state hunt O6): refused before anything changes.
-    if (std::isnan(width)) throw std::invalid_argument("help navigation width must be a number");
+    if (std::isnan(width)) {
+        throw std::invalid_argument("help navigation width must be a number");
+    }
     const double clamped = std::clamp(width, minimum_navigation_width, maximum_navigation_width);
-    if (same_value(clamped, navigation_width_)) return;
+    if (same_value(clamped, navigation_width_)) {
+        return;
+    }
     navigation_width_ = clamped;
     invalidate(Dirty::layout);
 }
@@ -956,18 +1077,24 @@ void HelpBookViewer::on_link(HelpLinkActivation& activation) {
 
 void HelpBookViewer::focus_child(const Control::Ptr& child) {
     SurfaceRoot* const root = surface_root();
-    if (root == nullptr || !child) return;
+    if (root == nullptr || !child) {
+        return;
+    }
     (*root).request_focus(child);
 }
 
 bool HelpBookViewer::book_holds_focus() const {
     SurfaceRoot* const root = surface_root();
-    if (root == nullptr) return false;
+    if (root == nullptr) {
+        return false;
+    }
     Control::Ptr control = (*root).focused_control();
     // The focused control's ancestors, bounded by the tree's depth.
     std::size_t steps = 0U;
     while (control && steps < 256U) {
-        if (control.get() == book_.get()) return true;
+        if (control.get() == book_.get()) {
+            return true;
+        }
         control = (*control).parent();
         ++steps;
     }
@@ -976,7 +1103,9 @@ bool HelpBookViewer::book_holds_focus() const {
 
 void HelpBookViewer::on_key_preview(KeyEvent& event) {
     Control::on_key_preview(event);
-    if (event.handled || event.action != KeyAction::down) return;
+    if (event.handled || event.action != KeyAction::down) {
+        return;
+    }
     const std::uint32_t key = event.physical_key;
     if (event.modifiers == Modifier::alt) {
         if (key == PhysicalKey::c) {
@@ -1006,7 +1135,9 @@ void HelpBookViewer::on_key_preview(KeyEvent& event) {
         HelpPrintRequest request{};
         request.page = current_page();
         if (!request.page.empty() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                                  print_requested_, request)) return;
+                                                                  print_requested_, request)) {
+            return;
+        }
         event.handled = true;
         return;
     }
@@ -1054,29 +1185,37 @@ Size HelpBookViewer::measure(Size available) {
 bool HelpBookViewer::reassert_navigation_visibility() {
     if ((*tabs_).visible.read() != navigation_visible_) {
         (*tabs_).visible = navigation_visible_;
-        if (!is_alive()) return false;
+        if (!is_alive()) {
+            return false;
+        }
     }
     if ((*navigation_splitter_).visible.read() != navigation_visible_) {
         (*navigation_splitter_).visible = navigation_visible_;
-        if (!is_alive()) return false;
+        if (!is_alive()) {
+            return false;
+        }
     }
     return true;
 }
 
 void HelpBookViewer::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
-    if (!book_) return;
+    if (!book_) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
-    if (!reassert_navigation_visibility()) return;
+    if (!reassert_navigation_visibility()) {
+        return;
+    }
     const double unbounded = std::numeric_limits<double>::infinity();
     // The toolbar: the commands from the left, the way back at the right.
-    const std::array<Control::Ptr, 6> commands{hide_button_, back_button_, forward_button_,
+    const stx::Array<Control::Ptr, 6> commands{hide_button_, back_button_, forward_button_,
                                                home_button_, print_button_, locate_button_};
     const double button_top = (toolbar_height - toolbar_button_height) / 2.0;
     double left = viewer_margin;
     // Held: the viewer's own toolbar buttons, library-made; their measure
     // runs no application code.
-    for (const Control::Ptr& command : commands) {
+    for (const Control::Ptr& command : commands.view()) {
         const Size wanted = detail::call_out_held_to(&Control::measure, *command, Size{unbounded, toolbar_button_height});
         const double width = std::max(wanted.width, toolbar_button_minimum);
         set_child_layout(command, Rect{left, button_top, width, toolbar_button_height});

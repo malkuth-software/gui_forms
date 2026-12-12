@@ -86,7 +86,9 @@ struct GroupSpecCapability {
                        stxlib::Optional<CommandOverflowGroupSpec> value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(child, value);
-        if (!container.replace_group_spec(child, std::move(value))) return;
+        if (!container.replace_group_spec(child, std::move(value))) {
+            return;
+        }
         container.written(child);
     }
 

@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 
 #include <array>
@@ -10,7 +11,7 @@ namespace {
 
 // Indexed by the enumerator's value; the static_asserts keep the tables and
 // the enumerations the same length.
-constexpr std::array<std::string_view, part_role_count> part_role_names{
+constexpr stx::Array<std::string_view, part_role_count> part_role_names{
     "region",
     "shadow",
     "face",
@@ -71,7 +72,7 @@ constexpr std::array<std::string_view, part_role_count> part_role_names{
 };
 static_assert(part_role_names.size() == part_role_count);
 
-constexpr std::array<std::string_view, anatomy_state_count> anatomy_state_names{
+constexpr stx::Array<std::string_view, anatomy_state_count> anatomy_state_names{
     "normal",
     "hot",
     "pressed",
@@ -106,7 +107,7 @@ constexpr std::array<std::string_view, anatomy_state_count> anatomy_state_names{
 };
 static_assert(anatomy_state_names.size() == anatomy_state_count);
 
-constexpr std::array<std::string_view, 41> anatomy_defect_names{
+constexpr stx::Array<std::string_view, 41> anatomy_defect_names{
     "none",
     "control_id_not_snake_case",
     "no_parts",
@@ -153,29 +154,37 @@ static_assert(anatomy_defect_names.size() ==
               static_cast<std::size_t>(AnatomyDefect::style_property_not_animatable) + 1U);
 
 // Indexed by StylePropertyKind and StylePropertyUse.
-constexpr std::array<std::string_view, 7> style_property_kind_names{
+constexpr stx::Array<std::string_view, 7> style_property_kind_names{
     "number", "length", "angle", "integer", "colour", "choice", "boolean",
 };
 static_assert(style_property_kind_names.size() == static_cast<std::size_t>(StylePropertyKind::boolean) + 1U);
-constexpr std::array<std::string_view, 2> style_property_use_names{"paint", "arrangement"};
+constexpr stx::Array<std::string_view, 2> style_property_use_names{"paint", "arrangement"};
 static_assert(style_property_use_names.size() == static_cast<std::size_t>(StylePropertyUse::arrangement) + 1U);
 
 // Whether `text` is kebab case: [a-z][a-z0-9]*(-[a-z0-9]+)*.
 [[nodiscard]] bool is_kebab_name(const std::string_view text) noexcept {
-    if (text.empty()) return false;
+    if (text.empty()) {
+        return false;
+    }
     const char first = text.front();
-    if (first < 'a' || first > 'z') return false;
+    if (first < 'a' || first > 'z') {
+        return false;
+    }
     bool after_hyphen = false;
     for (std::size_t index = 1U; index < text.size(); ++index) {
         const char letter = text[index];
         const bool lower = letter >= 'a' && letter <= 'z';
         const bool digit = letter >= '0' && letter <= '9';
         if (letter == '-') {
-            if (after_hyphen) return false;
+            if (after_hyphen) {
+                return false;
+            }
             after_hyphen = true;
             continue;
         }
-        if (!lower && !digit) return false;
+        if (!lower && !digit) {
+            return false;
+        }
         after_hyphen = false;
     }
     const bool complete = !after_hyphen;
@@ -184,7 +193,9 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
 
 // Whether `name` is `--` followed by a kebab-case name.
 [[nodiscard]] bool is_style_property_name(const std::string_view name) noexcept {
-    if (name.size() < 3U || name[0] != '-' || name[1] != '-') return false;
+    if (name.size() < 3U || name[0] != '-' || name[1] != '-') {
+        return false;
+    }
     const bool kebab = is_kebab_name(name.substr(2U));
     return kebab;
 }
@@ -195,7 +206,9 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
     const std::string_view written = name.substr(2U);
     for (std::size_t input = 0U; input < engine_input_count; ++input) {
         const std::string_view registered = engine_input_name(static_cast<EngineInput>(input));
-        if (registered.size() != written.size()) continue;
+        if (registered.size() != written.size()) {
+            continue;
+        }
         bool same = true;
         for (std::size_t index = 0U; index < written.size(); ++index) {
             const char stored = registered[index] == '_' ? '-' : registered[index];
@@ -204,7 +217,9 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
                 break;
             }
         }
-        if (same) return true;
+        if (same) {
+            return true;
+        }
     }
     return false;
 }
@@ -256,7 +271,9 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
     }
     if (kind_has_range(property.kind)) {
         const bool finite = std::isfinite(property.minimum) && std::isfinite(property.maximum);
-        if (!finite || property.minimum >= property.maximum) return AnatomyDefect::style_property_range_invalid;
+        if (!finite || property.minimum >= property.maximum) {
+            return AnatomyDefect::style_property_range_invalid;
+        }
         const bool integer = property.kind == StylePropertyKind::integer;
         if (integer && (!is_whole(property.minimum) || !is_whole(property.maximum))) {
             return AnatomyDefect::style_property_range_invalid;
@@ -268,9 +285,13 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
         }
     }
     if (property.kind == StylePropertyKind::choice) {
-        if (property.choices.empty()) return AnatomyDefect::style_property_choices_invalid;
+        if (property.choices.empty()) {
+            return AnatomyDefect::style_property_choices_invalid;
+        }
         for (std::size_t index = 0U; index < property.choices.size(); ++index) {
-            if (!is_kebab_name(property.choices[index])) return AnatomyDefect::style_property_choices_invalid;
+            if (!is_kebab_name(property.choices[index])) {
+                return AnatomyDefect::style_property_choices_invalid;
+            }
             for (std::size_t earlier = 0U; earlier < index; ++earlier) {
                 if (property.choices[earlier] == property.choices[index]) {
                     return AnatomyDefect::style_property_choices_invalid;
@@ -311,7 +332,9 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
             }
         }
         const AnatomyDefect value_defect = style_property_value_defect(property);
-        if (value_defect != AnatomyDefect::none) return defect_at(value_defect, index);
+        if (value_defect != AnatomyDefect::none) {
+            return defect_at(value_defect, index);
+        }
     }
     AnatomyValidation valid;
     return valid;
@@ -434,7 +457,7 @@ std::string_view part_role_name(PartRole role) noexcept {
     if (index >= part_role_names.size()) {
         return {};
     }
-    return part_role_names[index];
+    return *(part_role_names.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 std::string_view anatomy_state_name(AnatomyState state) noexcept {
@@ -442,7 +465,7 @@ std::string_view anatomy_state_name(AnatomyState state) noexcept {
     if (index >= anatomy_state_names.size()) {
         return {};
     }
-    return anatomy_state_names[index];
+    return *(anatomy_state_names.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 std::string_view engine_input_name(EngineInput input) noexcept {
@@ -458,19 +481,23 @@ std::string_view engine_input_name(EngineInput input) noexcept {
 }
 
 stxlib::Optional<PartRole> part_role_from_name(std::string_view name) noexcept {
-    for (std::size_t index = 0; index < part_role_names.size(); ++index) {
-        if (part_role_names[index] == name) {
+    std::size_t index = 0;
+    for (const std::string_view candidate : part_role_names.view()) {
+        if (candidate == name) {
             return stxlib::Optional<PartRole>::of(static_cast<PartRole>(index));
         }
+        ++index;
     }
     return stxlib::Optional<PartRole>::none();
 }
 
 stxlib::Optional<AnatomyState> anatomy_state_from_name(std::string_view name) noexcept {
-    for (std::size_t index = 0; index < anatomy_state_names.size(); ++index) {
-        if (anatomy_state_names[index] == name) {
+    std::size_t index = 0;
+    for (const std::string_view candidate : anatomy_state_names.view()) {
+        if (candidate == name) {
             return stxlib::Optional<AnatomyState>::of(static_cast<AnatomyState>(index));
         }
+        ++index;
     }
     return stxlib::Optional<AnatomyState>::none();
 }
@@ -564,30 +591,38 @@ bool declares_part_state(const PartDeclaration& part, AnatomyState state) noexce
 
 std::string_view style_property_kind_name(const StylePropertyKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= style_property_kind_names.size()) return {};
-    return style_property_kind_names[index];
+    if (index >= style_property_kind_names.size()) {
+        return {};
+    }
+    return *(style_property_kind_names.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 std::string_view style_property_use_name(const StylePropertyUse use) noexcept {
     const std::size_t index = static_cast<std::size_t>(use);
-    if (index >= style_property_use_names.size()) return {};
-    return style_property_use_names[index];
+    if (index >= style_property_use_names.size()) {
+        return {};
+    }
+    return *(style_property_use_names.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 stxlib::Optional<StylePropertyKind> style_property_kind_from_name(const std::string_view name) noexcept {
-    for (std::size_t index = 0U; index < style_property_kind_names.size(); ++index) {
-        if (style_property_kind_names[index] == name) {
+    std::size_t index = 0;
+    for (const std::string_view candidate : style_property_kind_names.view()) {
+        if (candidate == name) {
             return stxlib::Optional<StylePropertyKind>::of(static_cast<StylePropertyKind>(index));
         }
+        ++index;
     }
     return stxlib::Optional<StylePropertyKind>::none();
 }
 
 stxlib::Optional<StylePropertyUse> style_property_use_from_name(const std::string_view name) noexcept {
-    for (std::size_t index = 0U; index < style_property_use_names.size(); ++index) {
-        if (style_property_use_names[index] == name) {
+    std::size_t index = 0;
+    for (const std::string_view candidate : style_property_use_names.view()) {
+        if (candidate == name) {
             return stxlib::Optional<StylePropertyUse>::of(static_cast<StylePropertyUse>(index));
         }
+        ++index;
     }
     return stxlib::Optional<StylePropertyUse>::none();
 }
@@ -596,7 +631,9 @@ stxlib::Optional<std::size_t> find_style_property(const ControlAnatomy& anatomy,
                                                   const std::string_view name) noexcept {
     for (std::size_t index = 0U; index < anatomy.style_properties.size(); ++index) {
         const StylePropertyDeclaration& property = anatomy.style_properties[index];
-        if (property.name == name && property.part == part) return stxlib::Optional<std::size_t>::of(index);
+        if (property.name == name && property.part == part) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -619,7 +656,7 @@ std::string_view anatomy_defect_name(AnatomyDefect defect) noexcept {
     if (index >= anatomy_defect_names.size()) {
         return {};
     }
-    return anatomy_defect_names[index];
+    return *(anatomy_defect_names.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 AnatomyValidation validate_control_anatomy(const ControlAnatomy& anatomy) noexcept {

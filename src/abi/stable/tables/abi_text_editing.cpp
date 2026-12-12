@@ -80,34 +80,50 @@ constexpr std::uint32_t known_decoration_fields =
 // or the reserved field is set.
 bool decoration_from_record(const gf_text_decoration& record, std::size_t text_size,
                             TextDecoration& decoration) noexcept {
-    if ((record.fields & ~known_decoration_fields) != 0U || record.reserved != 0U) return false;
-    if (record.start > record.end || record.end > text_size) return false;
+    if ((record.fields & ~known_decoration_fields) != 0U || record.reserved != 0U) {
+        return false;
+    }
+    if (record.start > record.end || record.end > text_size) {
+        return false;
+    }
     decoration = TextDecoration{};
     decoration.range = Utf8Range{Utf8Offset{static_cast<std::size_t>(record.start)},
                                  Utf8Offset{static_cast<std::size_t>(record.end)}};
     decoration.tag = record.tag;
     TextDecorationStyle& style = decoration.style;
     if ((record.fields & GF_TEXT_DECORATION_INK) != 0U) {
-        if (record.ink >= ink_roles.size()) return false;
+        if (record.ink >= ink_roles.size()) {
+            return false;
+        }
         style.ink.set(ink_roles[record.ink]);
     }
-    if ((record.fields & GF_TEXT_DECORATION_FOREGROUND) != 0U) style.foreground.set(unpacked_color(record.foreground));
+    if ((record.fields & GF_TEXT_DECORATION_FOREGROUND) != 0U) {
+        style.foreground.set(unpacked_color(record.foreground));
+    }
     if ((record.fields & GF_TEXT_DECORATION_WEIGHT) != 0U) {
-        if (record.weight < 1U || record.weight > 1000U) return false;
+        if (record.weight < 1U || record.weight > 1000U) {
+            return false;
+        }
         style.weight.set(static_cast<std::uint16_t>(record.weight));
     }
     if ((record.fields & GF_TEXT_DECORATION_ITALIC) != 0U) {
-        if (record.italic > 1U) return false;
+        if (record.italic > 1U) {
+            return false;
+        }
         style.italic.set(record.italic == 1U);
     }
     if ((record.fields & GF_TEXT_DECORATION_UNDERLINE) != 0U) {
-        if (record.underline >= underlines.size()) return false;
+        if (record.underline >= underlines.size()) {
+            return false;
+        }
         style.underline.set(underlines[record.underline]);
     }
     if ((record.fields & GF_TEXT_DECORATION_UNDERLINE_COLOR) != 0U) {
         style.underline_color.set(unpacked_color(record.underline_color));
     }
-    if ((record.fields & GF_TEXT_DECORATION_BACKGROUND) != 0U) style.background.set(unpacked_color(record.background));
+    if ((record.fields & GF_TEXT_DECORATION_BACKGROUND) != 0U) {
+        style.background.set(unpacked_color(record.background));
+    }
     return true;
 }
 
@@ -117,7 +133,9 @@ template <typename Enumeration, std::size_t Count>
 std::uint32_t vocabulary_index(const std::array<Enumeration, Count>& table, Enumeration value) noexcept {
     std::uint32_t index = 0U;
     for (std::size_t position = 0U; position < Count; ++position) {
-        if (table[position] == value) index = static_cast<std::uint32_t>(position);
+        if (table[position] == value) {
+            index = static_cast<std::uint32_t>(position);
+        }
     }
     return index;
 }
@@ -165,7 +183,9 @@ gf_text_decoration record_from_decoration(const TextDecoration& decoration) noex
 gf_status read_decorations(const gf_text_decoration* records, std::uint64_t count, std::size_t text_size,
                            SlotIdentity slot, std::vector<TextDecoration>& decorations) {
     decorations.clear();
-    if (count == 0U) return GF_STATUS_OK;
+    if (count == 0U) {
+        return GF_STATUS_OK;
+    }
     if (records == nullptr) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "decorations are null with a count");
     }

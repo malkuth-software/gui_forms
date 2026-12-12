@@ -68,7 +68,9 @@ void emit_column(const Source& source, const EnvelopeColumn& column, const PlotT
     const std::array<std::size_t, 4> ordered{column.first, low, high, column.last};
     std::size_t previous = static_cast<std::size_t>(-1);
     for (const std::size_t index : ordered) {
-        if (index == previous) continue;
+        if (index == previous) {
+            continue;
+        }
         previous = index;
         static_cast<void>(writer.put(transform.to_device(source.x(index), source.y(index))));
     }
@@ -94,9 +96,13 @@ DecimationStatistics decimate_envelope(const Source& source, ElementRange range,
         const double y = source.y(index);
         const Point device = transform.to_device(x, y);
         if (!detail::finite_point(device)) {
-            if (open) detail::emit_column(source, column, transform, writer);
+            if (open) {
+                detail::emit_column(source, column, transform, writer);
+            }
             open = false;
-            if (!after_gap) static_cast<void>(writer.put(detail::gap_point()));
+            if (!after_gap) {
+                static_cast<void>(writer.put(detail::gap_point()));
+            }
             after_gap = true;
             continue;
         }
@@ -113,13 +119,19 @@ DecimationStatistics decimate_envelope(const Source& source, ElementRange range,
             }
             continue;
         }
-        if (open) detail::emit_column(source, column, transform, writer);
-        if (after_gap) statistics.runs = statistics.runs + 1U;
+        if (open) {
+            detail::emit_column(source, column, transform, writer);
+        }
+        if (after_gap) {
+            statistics.runs = statistics.runs + 1U;
+        }
         open = true;
         after_gap = false;
         column = detail::EnvelopeColumn{index, index, index, index, y, y, current};
     }
-    if (open) detail::emit_column(source, column, transform, writer);
+    if (open) {
+        detail::emit_column(source, column, transform, writer);
+    }
     statistics.points_out = writer.written;
     statistics.truncated = writer.truncated;
     return statistics;
@@ -137,13 +149,19 @@ DecimationStatistics map_all(const Source& source, ElementRange range, const Plo
     for (std::size_t index = range.first; index < end; ++index) {
         const Point device = transform.to_device(source.x(index), source.y(index));
         if (!detail::finite_point(device)) {
-            if (!after_gap) static_cast<void>(writer.put(detail::gap_point()));
+            if (!after_gap) {
+                static_cast<void>(writer.put(detail::gap_point()));
+            }
             after_gap = true;
             continue;
         }
-        if (after_gap) statistics.runs = statistics.runs + 1U;
+        if (after_gap) {
+            statistics.runs = statistics.runs + 1U;
+        }
         after_gap = false;
-        if (!writer.put(device)) break;
+        if (!writer.put(device)) {
+            break;
+        }
     }
     statistics.points_out = writer.written;
     statistics.truncated = writer.truncated;
@@ -171,9 +189,13 @@ inline void EnvelopePyramid::reserve(std::size_t capacity) {
 }
 
 inline std::size_t EnvelopePyramid::bucket_count(std::size_t level) const noexcept {
-    if (level >= level_count_) return 0U;
+    if (level >= level_count_) {
+        return 0U;
+    }
     std::size_t buckets = size_ / pyramid_base;
-    for (std::size_t step = 0U; step < level; ++step) buckets = buckets / 2U;
+    for (std::size_t step = 0U; step < level; ++step) {
+        buckets = buckets / 2U;
+    }
     return buckets;
 }
 
@@ -232,10 +254,16 @@ PyramidOutcome EnvelopePyramid::build(const Source& source) noexcept {
     size_ = 0U;
     level_count_ = 0U;
     const std::size_t size = source.size();
-    if (size > capacity_) return PyramidOutcome::declined_capacity;
-    if (size > std::numeric_limits<std::uint32_t>::max()) return PyramidOutcome::declined_size;
+    if (size > capacity_) {
+        return PyramidOutcome::declined_capacity;
+    }
+    if (size > std::numeric_limits<std::uint32_t>::max()) {
+        return PyramidOutcome::declined_size;
+    }
     for (std::size_t index = 0U; index < size; ++index) {
-        if (std::isnan(source.y(index))) return PyramidOutcome::declined_gaps;
+        if (std::isnan(source.y(index))) {
+            return PyramidOutcome::declined_gaps;
+        }
     }
     size_ = size;
     std::size_t buckets = size / pyramid_base;
@@ -243,9 +271,13 @@ PyramidOutcome EnvelopePyramid::build(const Source& source) noexcept {
         level_count_ = level_count_ + 1U;
         buckets = buckets / 2U;
     }
-    if (level_count_ == 0U) return PyramidOutcome::built;
+    if (level_count_ == 0U) {
+        return PyramidOutcome::built;
+    }
     compute_level_zero(source, 0U);
-    for (std::size_t level = 1U; level < level_count_; ++level) compute_level(source, level, 0U);
+    for (std::size_t level = 1U; level < level_count_; ++level) {
+        compute_level(source, level, 0U);
+    }
     return PyramidOutcome::built;
 }
 
@@ -261,9 +293,13 @@ PyramidOutcome EnvelopePyramid::extend(const Source& source, std::size_t previou
         level_count_ = 0U;
         return PyramidOutcome::declined_capacity;
     }
-    if (size > std::numeric_limits<std::uint32_t>::max()) return PyramidOutcome::declined_size;
+    if (size > std::numeric_limits<std::uint32_t>::max()) {
+        return PyramidOutcome::declined_size;
+    }
     for (std::size_t index = previous_size; index < size; ++index) {
-        if (!std::isnan(source.y(index))) continue;
+        if (!std::isnan(source.y(index))) {
+            continue;
+        }
         size_ = 0U;
         level_count_ = 0U;
         return PyramidOutcome::declined_gaps;
@@ -277,7 +313,9 @@ PyramidOutcome EnvelopePyramid::extend(const Source& source, std::size_t previou
     }
     // The first bucket an appended element can reach, level by level.
     std::size_t first = previous_size / pyramid_base;
-    if (level_count_ == 0U) return PyramidOutcome::built;
+    if (level_count_ == 0U) {
+        return PyramidOutcome::built;
+    }
     compute_level_zero(source, first);
     for (std::size_t level = 1U; level < level_count_; ++level) {
         first = first / 2U;
@@ -305,7 +343,9 @@ void EnvelopePyramid::range_extremes(const Source& source, std::size_t first, st
             while (level + 1U < level_count_) {
                 const std::size_t width = pyramid_base << (level + 1U);
                 const std::size_t bucket = index / width;
-                if (index % width != 0U || index + width > end || bucket >= bucket_count(level + 1U)) break;
+                if (index % width != 0U || index + width > end || bucket >= bucket_count(level + 1U)) {
+                    break;
+                }
                 level = level + 1U;
             }
             const std::size_t width = pyramid_base << level;
@@ -336,7 +376,9 @@ DecimationStatistics EnvelopePyramid::envelope(const Source& source, ElementRang
     writer.out = out;
     const std::size_t end = range.end < size_ ? range.end : size_;
     statistics.points_in = end > range.first ? end - range.first : 0U;
-    if (statistics.points_in != 0U) statistics.runs = 1U;
+    if (statistics.points_in != 0U) {
+        statistics.runs = 1U;
+    }
     std::size_t index = range.first;
     while (index < end) {
         const DeviceColumn column = transform.column_of(transform.x().forward(source.x(index)));
@@ -367,12 +409,18 @@ DecimationStatistics EnvelopePyramid::envelope(const Source& source, ElementRang
 }
 
 inline bool operator==(const EnvelopePyramid& left, const EnvelopePyramid& right) noexcept {
-    if (left.size_ != right.size_ || left.level_count_ != right.level_count_) return false;
+    if (left.size_ != right.size_ || left.level_count_ != right.level_count_) {
+        return false;
+    }
     for (std::size_t level = 0U; level < left.level_count_; ++level) {
         const std::size_t buckets = left.bucket_count(level);
         for (std::size_t bucket = 0U; bucket < buckets; ++bucket) {
-            if (left.minimum_index(level, bucket) != right.minimum_index(level, bucket)) return false;
-            if (left.maximum_index(level, bucket) != right.maximum_index(level, bucket)) return false;
+            if (left.minimum_index(level, bucket) != right.minimum_index(level, bucket)) {
+                return false;
+            }
+            if (left.maximum_index(level, bucket) != right.maximum_index(level, bucket)) {
+                return false;
+            }
         }
     }
     return true;
@@ -408,18 +456,28 @@ DecimationStatistics OccupancyGrid::thin(const Source& source, const PlotTransfo
     }
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const Point device = transform.to_device(source.x(index), source.y(index));
-        if (!detail::finite_point(device)) continue;
+        if (!detail::finite_point(device)) {
+            continue;
+        }
         const double column_pixel = std::floor((device.x - plot.x) * scale);
         const double row_pixel = std::floor((device.y - plot.y) * scale);
-        if (column_pixel < 0.0 || row_pixel < 0.0) continue;
-        if (column_pixel >= static_cast<double>(columns) || row_pixel >= static_cast<double>(rows)) continue;
+        if (column_pixel < 0.0 || row_pixel < 0.0) {
+            continue;
+        }
+        if (column_pixel >= static_cast<double>(columns) || row_pixel >= static_cast<double>(rows)) {
+            continue;
+        }
         const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(column_pixel);
         const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(row_pixel);
         std::uint8_t& cell = cells_[row * columns_ + column];
-        if (cell != 0U) continue;
+        if (cell != 0U) {
+            continue;
+        }
         cell = 1U;
         const Point centre{plot.x + (column_pixel + 0.5) / scale, plot.y + (row_pixel + 0.5) / scale};
-        if (!writer.put(centre)) break;
+        if (!writer.put(centre)) {
+            break;
+        }
     }
     statistics.points_out = writer.written;
     statistics.truncated = writer.truncated;
@@ -441,13 +499,19 @@ inline std::size_t bin_of(double value, const BinSpec& spec) noexcept {
     // A NaN estimate (an infinite extent from a spec built past valid_bins)
     // would survive the clamp and make the cast undefined (audit H5): it
     // takes the first bin, which the edge corrections below then adjust.
-    if (std::isnan(estimate)) estimate = 0.0;
+    if (std::isnan(estimate)) {
+        estimate = 0.0;
+    }
     estimate = std::clamp(estimate, 0.0, count - 1.0);
     std::size_t bin = gui_forms::detail::saturating_cast<std::size_t>(estimate);
     const double next_edge = spec.minimum + extent * static_cast<double>(bin + 1U) / count;
-    if (bin + 1U < spec.count && value >= next_edge) bin = bin + 1U;
+    if (bin + 1U < spec.count && value >= next_edge) {
+        bin = bin + 1U;
+    }
     const double edge = spec.minimum + extent * static_cast<double>(bin) / count;
-    if (bin > 0U && value < edge) bin = bin - 1U;
+    if (bin > 0U && value < edge) {
+        bin = bin - 1U;
+    }
     return bin;
 }
 
@@ -491,7 +555,9 @@ BinTally bin_values(SeriesSpans<Element> values, const BinSpec& spec, std::span<
     for (std::size_t index = 0U; index < values.size(); ++index) {
         const double value = series_value(values.at(ElementIndex{index}));
         std::size_t bin = 0U;
-        if (!detail::tally(value, spec, result, bin)) continue;
+        if (!detail::tally(value, spec, result, bin)) {
+            continue;
+        }
         counts[bin] = counts[bin] + 1U;
         result.binned = result.binned + 1U;
     }
@@ -523,8 +589,12 @@ BinTally bin_points(const Source& source, const BinSpec& x_spec, const BinSpec& 
     for (std::size_t index = 0U; index < source.size(); ++index) {
         std::size_t column = 0U;
         std::size_t row = 0U;
-        if (!detail::tally(source.x(index), x_spec, result, column)) continue;
-        if (!detail::tally(source.y(index), y_spec, result, row)) continue;
+        if (!detail::tally(source.x(index), x_spec, result, column)) {
+            continue;
+        }
+        if (!detail::tally(source.y(index), y_spec, result, row)) {
+            continue;
+        }
         std::uint64_t& cell = counts[row * x_spec.count + column];
         cell = cell + 1U;
         result.binned = result.binned + 1U;

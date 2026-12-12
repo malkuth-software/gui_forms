@@ -32,17 +32,27 @@ using theme_language::ThemeDiagnostic;
 // two pointers.
 const PropertyEntry* schema_table_entry(const FormSchema& schema, const FormModel& model,
                                         const FormProperty& property, const Control& control) noexcept {
-    if (property.provider != FormPropertyProvider::object_type) return nullptr;
+    if (property.provider != FormPropertyProvider::object_type) {
+        return nullptr;
+    }
     const FormSchemaType& type = schema.types[model.objects[property.object.value].schema_type];
-    if (property.schema_property >= type.property_entries.size()) return nullptr;
+    if (property.schema_property >= type.property_entries.size()) {
+        return nullptr;
+    }
     const PropertyEntry* const entry = type.property_entries[property.schema_property];
-    if (entry == nullptr) return nullptr;
+    if (entry == nullptr) {
+        return nullptr;
+    }
     const std::span<const PropertyEntry> table = control.property_table();
-    if (table.empty()) return nullptr;
+    if (table.empty()) {
+        return nullptr;
+    }
     const std::less<const PropertyEntry*> before{};
     const PropertyEntry* const first = table.data();
     const PropertyEntry* const last = first + table.size();
-    if (before(entry, first) || !before(entry, last)) return nullptr;
+    if (before(entry, first) || !before(entry, last)) {
+        return nullptr;
+    }
     return entry;
 }
 
@@ -83,21 +93,37 @@ FormLoader::FormLoader(const theme_language::ThemeSource& source, const FormSche
 bool FormLoader::run(LoadedForm& scratch) {
     scratch.objects.assign(model_.objects.size(), Component::Ptr{});
     form_root_ = schema_.types[model_.objects[0].schema_type].name == form_root_type_name;
-    if (form_root_) scratch.window = LoadedWindow{};
+    if (form_root_) {
+        scratch.window = LoadedWindow{};
+    }
     // Parents come before their children in the model, so each parent is
     // made by the time its children are added.
-    for (std::size_t index = 0U; index < model_.objects.size(); ++index) make_object(index, scratch);
-    if (refused_) return false;
+    for (std::size_t index = 0U; index < model_.objects.size(); ++index) {
+        make_object(index, scratch);
+    }
+    if (refused_) {
+        return false;
+    }
     // Spans before any placement, so that `area` and `cell` find them.
-    for (const FormSpan& span : model_.spans) define_span(span, scratch);
-    if (refused_) return false;
-    for (const FormProperty& property : model_.properties) set_property(property, scratch);
-    if (refused_) return false;
+    for (const FormSpan& span : model_.spans) {
+        define_span(span, scratch);
+    }
+    if (refused_) {
+        return false;
+    }
+    for (const FormProperty& property : model_.properties) {
+        set_property(property, scratch);
+    }
+    if (refused_) {
+        return false;
+    }
     if (form_root_) {
         // The model admits exactly one control among the form's children.
         for (const ObjectIndex child : model_.objects[0].children) {
             const Control::Ptr control = std::dynamic_pointer_cast<Control>(scratch.objects[child.value]);
-            if (control) scratch.root = control;
+            if (control) {
+                scratch.root = control;
+            }
         }
     } else {
         scratch.root = std::dynamic_pointer_cast<Control>(scratch.objects[0]);
@@ -114,7 +140,9 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
     const FormObject& object = model_.objects[index];
     const FormSchemaType& type = schema_.types[object.schema_type];
     // A form root is the window, which the caller owns.
-    if (index == 0U && form_root_) return;
+    if (index == 0U && form_root_) {
+        return;
+    }
     // A composite loaded at run time is made from its definition (cp34).
     const bool from_definition = type.create_composite != nullptr && type.composite != nullptr;
     if (type.create == nullptr && !from_definition) {
@@ -131,12 +159,16 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
         report(DiagnosticCode::form_load_refused, object.position, object.stable_id, {}, refusal.what());
         return;
     }
-    if (!object.parent) return;
+    if (!object.parent) {
+        return;
+    }
     const Control::Ptr parent = std::dynamic_pointer_cast<Control>(scratch.objects[(*object.parent).value]);
     const Control::Ptr child = std::dynamic_pointer_cast<Control>(scratch.objects[index]);
     // A component is the form's, not its parent's: it stays in `objects`.
     // A parent that was refused has already been reported.
-    if (!parent || !child) return;
+    if (!parent || !child) {
+        return;
+    }
     // A composite parent takes its document children into its slot.
     const FormSchemaType& parent_type = schema_.types[model_.objects[(*object.parent).value].schema_type];
     Control::Ptr host = parent;
@@ -150,7 +182,9 @@ void FormLoader::make_object(std::size_t index, LoadedForm& scratch) {
     }
     try {
         const bool adopted = parent_type.adopt_child != nullptr && (*parent_type.adopt_child)(*host, child);
-        if (!adopted) (*host).add_child(child);
+        if (!adopted) {
+            (*host).add_child(child);
+        }
     } catch (const std::exception& refusal) {
         report(DiagnosticCode::form_load_refused, object.position, object.stable_id, {}, refusal.what());
     }
@@ -234,7 +268,9 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
         if (command_slot) {
             Command* const* command = std::get_if<Command*>(found);
             matched = command != nullptr;
-            if (matched) (*type.bind_command)(control, **command);
+            if (matched) {
+                (*type.bind_command)(control, **command);
+            }
         } else if (!binding.field.empty()) {
             const std::shared_ptr<BindingSource>* records = std::get_if<std::shared_ptr<BindingSource>>(found);
             matched = records != nullptr;
@@ -245,17 +281,23 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
         } else if (descriptor.kind == BindingValueKind::boolean) {
             Value<bool>* const* scalar = std::get_if<Value<bool>*>(found);
             matched = scalar != nullptr;
-            if (matched) bind_form_value(control, descriptor.name, **scalar, binding.direction);
+            if (matched) {
+                bind_form_value(control, descriptor.name, **scalar, binding.direction);
+            }
         } else if (descriptor.kind == BindingValueKind::signed_integer) {
             Value<std::int32_t>* const* scalar = std::get_if<Value<std::int32_t>*>(found);
             matched = scalar != nullptr;
-            if (matched) bind_form_value(control, descriptor.name, **scalar, binding.direction);
+            if (matched) {
+                bind_form_value(control, descriptor.name, **scalar, binding.direction);
+            }
         } else {
             // The model admits a Value source only for the three scalar
             // kinds; this is the number's.
             Value<double>* const* scalar = std::get_if<Value<double>*>(found);
             matched = scalar != nullptr;
-            if (matched) bind_form_value(control, descriptor.name, **scalar, binding.direction);
+            if (matched) {
+                bind_form_value(control, descriptor.name, **scalar, binding.direction);
+            }
         }
     } catch (const std::exception& refusal) {
         report(DiagnosticCode::form_binding_source_refused, property.position, object.stable_id, descriptor.name,
@@ -313,13 +355,17 @@ void FormSources::add(std::string name, Command& source) {
 }
 
 void FormSources::add(std::string name, std::shared_ptr<BindingSource> source) {
-    if (!source) throw std::invalid_argument("FormSources: a null BindingSource");
+    if (!source) {
+        throw std::invalid_argument("FormSources: a null BindingSource");
+    }
     add_entry(std::move(name), FormSourceReference{std::move(source)});
 }
 
 const FormSourceReference* FormSources::find(std::string_view name) const noexcept {
     for (const NamedFormSource& entry : entries_) {
-        if (entry.name == name) return &entry.source;
+        if (entry.name == name) {
+            return &entry.source;
+        }
     }
     return nullptr;
 }
@@ -333,8 +379,12 @@ void FormSources::add_entry(std::string name, FormSourceReference source) {
         const bool digit = character >= '0' && character <= '9';
         identifier = letter || (digit && index != 0U);
     }
-    if (!identifier) throw std::invalid_argument("FormSources: a source's name is one C++ identifier");
-    if (find(name) != nullptr) throw std::invalid_argument("FormSources: a source's name is added twice");
+    if (!identifier) {
+        throw std::invalid_argument("FormSources: a source's name is one C++ identifier");
+    }
+    if (find(name) != nullptr) {
+        throw std::invalid_argument("FormSources: a source's name is added twice");
+    }
     NamedFormSource entry{};
     entry.name = std::move(name);
     entry.source = std::move(source);
@@ -347,10 +397,14 @@ FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormS
     // A built model has its root object; an empty one (a refused or never
     // built model) is the caller's error, as generate_form_cpp says (audit
     // P16).
-    if (model.objects.empty()) throw std::invalid_argument("load_form: the model has no objects");
+    if (model.objects.empty()) {
+        throw std::invalid_argument("load_form: the model has no objects");
+    }
     LoadedForm scratch{};
     FormLoader loader(source, schema, model, sources, diagnostics);
-    if (!loader.run(scratch)) return FormLoadOutcome::refused;
+    if (!loader.run(scratch)) {
+        return FormLoadOutcome::refused;
+    }
     loaded = std::move(scratch);
     return FormLoadOutcome::loaded;
 }

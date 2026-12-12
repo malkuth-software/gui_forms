@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/master_detail_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
@@ -48,16 +49,28 @@ bool collapse_for_mode(SplitContainer& split, MasterDetailDisplayMode mode,
                        SplitCollapseOrigin origin) {
     switch (mode) {
     case MasterDetailDisplayMode::side_by_side:
-        if (split.first_collapsed()) split.set_first_collapsed(false, origin);
-        if (split.second_collapsed()) split.set_second_collapsed(false, origin);
+        if (split.first_collapsed()) {
+            split.set_first_collapsed(false, origin);
+        }
+        if (split.second_collapsed()) {
+            split.set_second_collapsed(false, origin);
+        }
         return true;
     case MasterDetailDisplayMode::master_only:
-        if (split.first_collapsed()) split.set_first_collapsed(false, origin);
-        if (!split.second_collapsed()) split.set_second_collapsed(true, origin);
+        if (split.first_collapsed()) {
+            split.set_first_collapsed(false, origin);
+        }
+        if (!split.second_collapsed()) {
+            split.set_second_collapsed(true, origin);
+        }
         return true;
     case MasterDetailDisplayMode::detail_only:
-        if (split.second_collapsed()) split.set_second_collapsed(false, origin);
-        if (!split.first_collapsed()) split.set_first_collapsed(true, origin);
+        if (split.second_collapsed()) {
+            split.set_second_collapsed(false, origin);
+        }
+        if (!split.first_collapsed()) {
+            split.set_first_collapsed(true, origin);
+        }
         return true;
     case MasterDetailDisplayMode::automatic:
         // Resolved to one of the others before it is applied.
@@ -77,7 +90,9 @@ MasterDetailView::MasterDetailView(StableId stable_id)
 }
 
 void MasterDetailView::initialize_control_tree() {
-    if (initialized_) return;
+    if (initialized_) {
+        return;
+    }
     add_child(split_);
     initialized_ = true;
 }
@@ -87,7 +102,9 @@ Control::Ptr MasterDetailView::replace_role(
     Control::Ptr replacement) {
     require_mutable();
     if (replacement && (replacement == master_ || replacement == detail_)) {
-        if (replacement == slot) return {};
+        if (replacement == slot) {
+            return {};
+        }
         throw std::logic_error(
             "one control cannot occupy both master/detail roles");
     }
@@ -111,7 +128,9 @@ Control::Ptr MasterDetailView::replace_role(
         (*panel).add_child(replacement);
         (*replacement).dock = DockStyle::fill;
     }
-    if (slot) previous = (*panel).remove_child((*slot).runtime_id());
+    if (slot) {
+        previous = (*panel).remove_child((*slot).runtime_id());
+    }
     slot = std::move(replacement);
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint |
                Dirty::hit_test | Dirty::semantics);
@@ -150,7 +169,9 @@ void MasterDetailView::set_master_detail_layout(MasterDetailLayout layout) {
         throw std::invalid_argument(
             "master/detail layout values must be finite, ordered, and bounded");
     }
-    if (!uses_theme_layout_ && layout_ == layout) return;
+    if (!uses_theme_layout_ && layout_ == layout) {
+        return;
+    }
     layout_ = layout;
     uses_theme_layout_ = false;
     configure_split();
@@ -160,7 +181,9 @@ void MasterDetailView::set_master_detail_layout(MasterDetailLayout layout) {
 
 void MasterDetailView::reset_master_detail_layout_to_theme() {
     require_mutable();
-    if (uses_theme_layout_) return;
+    if (uses_theme_layout_) {
+        return;
+    }
     uses_theme_layout_ = true;
     configure_split();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint |
@@ -187,14 +210,20 @@ MasterDetailDisplayMode MasterDetailView::resolve_display_mode(
         layout.compact_threshold,
         layout.master_minimum + layout.splitter_width +
             layout.detail_minimum);
-    if (axis >= required) return MasterDetailDisplayMode::side_by_side;
+    if (axis >= required) {
+        return MasterDetailDisplayMode::side_by_side;
+    }
     return compact_detail_visible.read() ? MasterDetailDisplayMode::detail_only
                                    : MasterDetailDisplayMode::master_only;
 }
 
 MasterDetailDisplayMode MasterDetailView::effective_display_mode() const noexcept {
-    if ((*split_).second_collapsed()) return MasterDetailDisplayMode::master_only;
-    if ((*split_).first_collapsed()) return MasterDetailDisplayMode::detail_only;
+    if ((*split_).second_collapsed()) {
+        return MasterDetailDisplayMode::master_only;
+    }
+    if ((*split_).first_collapsed()) {
+        return MasterDetailDisplayMode::detail_only;
+    }
     return MasterDetailDisplayMode::side_by_side;
 }
 
@@ -209,13 +238,21 @@ MasterDetailDisplayMode MasterDetailView::effective_display_mode() const noexcep
 void MasterDetailView::apply_display_mode(MasterDetailDisplayMode mode,
                                           bool automatic) {
     const MasterDetailDisplayMode previous = effective_display_mode();
-    if (previous == mode) return;
+    if (previous == mode) {
+        return;
+    }
     const SplitCollapseOrigin origin = automatic
         ? SplitCollapseOrigin::automatic_accommodation : SplitCollapseOrigin::programmatic;
-    if (!collapse_for_mode(*split_, mode, origin)) return;
-    if (!is_alive()) return;
+    if (!collapse_for_mode(*split_, mode, origin)) {
+        return;
+    }
+    if (!is_alive()) {
+        return;
+    }
     const MasterDetailDisplayMode current = effective_display_mode();
-    if (current == previous) return;
+    if (current == previous) {
+        return;
+    }
     publish_change(presentation_changed_,
                    MasterDetailPresentationChange{previous, current, automatic});
 }
@@ -253,8 +290,12 @@ Size MasterDetailView::measure(Size available) {
             invalidate(Dirty::measure | Dirty::arrange);
         }
     }
-    if (mode == MasterDetailDisplayMode::master_only) return master_desired;
-    if (mode == MasterDetailDisplayMode::detail_only) return detail_desired;
+    if (mode == MasterDetailDisplayMode::master_only) {
+        return master_desired;
+    }
+    if (mode == MasterDetailDisplayMode::detail_only) {
+        return detail_desired;
+    }
     if (layout.orientation == Orientation::vertical) {
         return {master_desired.width + layout.splitter_width +
                     detail_desired.width,
@@ -273,7 +314,9 @@ void MasterDetailView::arrange(Rect final_bounds) {
     apply_display_mode(resolve_display_mode(
                            {final_bounds.width, final_bounds.height}),
                        display_mode.read() == MasterDetailDisplayMode::automatic);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     set_child_layout(split_,
                      {0.0, 0.0, final_bounds.width, final_bounds.height});
 }
@@ -314,7 +357,7 @@ const ControlAnatomy& MasterDetailView::anatomy() const noexcept {
 namespace {
 
 // The events MasterDetailView adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> master_detail_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> master_detail_view_interactions{{
     {.name = "presentation_changed", .payload = "MasterDetailPresentationChange", .mutable_payload = false},
 }};
 

@@ -22,9 +22,15 @@ enum class HorizontalAlignment : std::uint8_t {
 // alignment under RightToLeft. A value outside the enumeration is kept.
 [[nodiscard]] constexpr HorizontalAlignment directed_alignment(HorizontalAlignment alignment,
                                                                LayoutDirection direction) noexcept {
-    if (direction != LayoutDirection::right_to_left) return alignment;
-    if (alignment == HorizontalAlignment::start) return HorizontalAlignment::end;
-    if (alignment == HorizontalAlignment::end) return HorizontalAlignment::start;
+    if (direction != LayoutDirection::right_to_left) {
+        return alignment;
+    }
+    if (alignment == HorizontalAlignment::start) {
+        return HorizontalAlignment::end;
+    }
+    if (alignment == HorizontalAlignment::end) {
+        return HorizontalAlignment::start;
+    }
     return alignment;
 }
 

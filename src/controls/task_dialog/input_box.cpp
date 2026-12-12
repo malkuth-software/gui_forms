@@ -28,7 +28,9 @@ TaskDialogPage input_box_page(const InputBoxRequest& request) {
 InputBoxResult input_box_result(const TaskDialogResult& result) {
     InputBoxResult answer{};
     answer.accepted = result.button_id == "ok";
-    if (answer.accepted) answer.text = result.input_text;
+    if (answer.accepted) {
+        answer.text = result.input_text;
+    }
     return answer;
 }
 
@@ -36,11 +38,15 @@ std::shared_ptr<TaskDialog> show_input_box(const Control::Ptr& owner, const Inpu
                                            StableId stable_id) {
     std::shared_ptr<TaskDialog> dialog = make_control<TaskDialog>(std::move(stable_id));
     (*dialog).set_page(input_box_page(request));
-    if (!(*dialog).show(owner)) return nullptr;
+    if (!(*dialog).show(owner)) {
+        return nullptr;
+    }
     // The default response is selected, as InputBox's is, so typing
     // replaces it.
     const std::shared_ptr<TextBox> field = (*dialog).input_box();
-    if (field) (*field).select_all();
+    if (field) {
+        (*field).select_all();
+    }
     return dialog;
 }
 

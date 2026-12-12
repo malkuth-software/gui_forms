@@ -66,8 +66,12 @@ public:
         add(static_cast<std::uint64_t>(geometry.fill_rule));
         const PaintPathView path = geometry.path();
         add(static_cast<std::uint64_t>(path.verbs.size()));
-        for (const PaintPathVerb verb : path.verbs) add(static_cast<std::uint64_t>(verb));
-        for (const Point& point : path.points) add(point);
+        for (const PaintPathVerb verb : path.verbs) {
+            add(static_cast<std::uint64_t>(verb));
+        }
+        for (const Point& point : path.points) {
+            add(point);
+        }
     }
     [[nodiscard]] std::uint64_t value() const noexcept { return value_; }
 
@@ -121,7 +125,9 @@ std::uint64_t shape_coverage_hash(const ShapePayload& shape) noexcept {
         hash.add(stroke.miter_limit);
         hash.add(static_cast<std::uint64_t>(stroke.cap));
         hash.add(static_cast<std::uint64_t>(stroke.dash_count));
-        for (const double dash : stroke.dashes) hash.add(dash);
+        for (const double dash : stroke.dashes) {
+            hash.add(dash);
+        }
         hash.add(stroke.dash_phase);
         hash.add(stroke.trim.start);
         hash.add(stroke.trim.end);
@@ -187,21 +193,27 @@ void PaintKeeper::clear() noexcept {
 }
 
 PaintProductScratch* PaintKeeper::scratch() {
-    if (!scratch_ && maker_ != nullptr) scratch_ = (*maker_).make_scratch();
+    if (!scratch_ && maker_ != nullptr) {
+        scratch_ = (*maker_).make_scratch();
+    }
     return scratch_.get();
 }
 
 PaintKeeper::Landing PaintKeeper::land(const PaintPlacement& placement, const Rect bounds) noexcept {
     Landing landing{};
     const PaintMap& map = placement.map;
-    if (!map.finite() || !map.axis_aligned() || !valid_paint_rect(bounds) || bounds.empty()) return landing;
+    if (!map.finite() || !map.axis_aligned() || !valid_paint_rect(bounds) || bounds.empty()) {
+        return landing;
+    }
     const Rect mapped = map.bounds_of(bounds);
     const double left = std::floor(mapped.x);
     const double top = std::floor(mapped.y);
     const double right = std::ceil(mapped.right());
     const double bottom = std::ceil(mapped.bottom());
     const double most_side = 32768.0;
-    if (!(right > left) || !(bottom > top) || right - left > most_side || bottom - top > most_side) return landing;
+    if (!(right > left) || !(bottom > top) || right - left > most_side || bottom - top > most_side) {
+        return landing;
+    }
     landing.whole_x = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(map.e));
     landing.whole_y = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(map.f));
     landing.phase_x = map.e - std::floor(map.e);
@@ -227,10 +239,18 @@ std::size_t PaintKeeper::find(const PaintItemKind kind, const std::uint64_t hash
                             entry.phase_y == landing.phase_y;
         if (landed) {
             bool same = false;
-            if (shape != nullptr) same = same_shape_coverage(entry.shape, *shape);
-            if (gradient != nullptr) same = same_gradient_payload(entry.gradient, *gradient);
-            if (shadow != nullptr) same = same_shadow_coverage(entry.shadow, *shadow);
-            if (same) return slot;
+            if (shape != nullptr) {
+                same = same_shape_coverage(entry.shape, *shape);
+            }
+            if (gradient != nullptr) {
+                same = same_gradient_payload(entry.gradient, *gradient);
+            }
+            if (shadow != nullptr) {
+                same = same_shadow_coverage(entry.shadow, *shadow);
+            }
+            if (same) {
+                return slot;
+            }
         }
         slot = entry.chain;
     }
@@ -268,7 +288,9 @@ void PaintKeeper::link_newest(const std::uint32_t slot) noexcept {
 void PaintKeeper::touch(const std::size_t index) noexcept {
     const std::uint32_t slot = static_cast<std::uint32_t>(index);
     entries_[index].last_written = ++serial_;
-    if (newest_ == slot) return;
+    if (newest_ == slot) {
+        return;
+    }
     unlink_order(slot);
     link_newest(slot);
 }
@@ -280,7 +302,9 @@ void PaintKeeper::erase(const std::size_t index) noexcept {
     bytes_ = bytes_ - entries_[index].bytes;
     unlink_order(slot);
     std::uint32_t* link = &buckets_[static_cast<std::size_t>(entries_[index].hash) & (bucket_count - 1U)];
-    while (*link != slot) link = &entries_[*link].chain;
+    while (*link != slot) {
+        link = &entries_[*link].chain;
+    }
     *link = entries_[index].chain;
     entries_[index] = Entry{};
     entries_[index].chain = free_;
@@ -298,17 +322,25 @@ std::size_t PaintKeeper::make_room(const std::size_t bytes, const std::size_t sp
     for (;;) {
         const bool fits = bytes <= budget_ && bytes_ <= budget_ - bytes;
         const bool counted = !entry_needed || live_ < maximum_keep_entries;
-        if (fits && counted) break;
+        if (fits && counted) {
+            break;
+        }
         std::uint32_t oldest = oldest_;
-        if (oldest != no_slot && oldest == spared) oldest = entries_[oldest].newer;
-        if (oldest == no_slot) break;
+        if (oldest != no_slot && oldest == spared) {
+            oldest = entries_[oldest].newer;
+        }
+        if (oldest == no_slot) {
+            break;
+        }
         erase(oldest);
     }
     return spared;
 }
 
 std::size_t PaintKeeper::claim(const PaintItemKind kind, const std::uint64_t hash, const Landing& landing) {
-    if (live_ >= maximum_keep_entries) static_cast<void>(make_room(0U, no_entry, true));
+    if (live_ >= maximum_keep_entries) {
+        static_cast<void>(make_room(0U, no_entry, true));
+    }
     std::uint32_t slot = free_;
     if (slot != no_slot) {
         free_ = entries_[slot].chain;
@@ -413,7 +445,9 @@ KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Lan
             } else {
                 made = (*maker_).shape_coverage(entry.shape, placed, landing.box, *work, mask);
             }
-            if (made) entry.mask = gui_forms::detail::make_library_shared<const CoverageMask>(std::move(mask));
+            if (made) {
+                entry.mask = gui_forms::detail::make_library_shared<const CoverageMask>(std::move(mask));
+            }
         }
     } catch (const std::bad_alloc&) {
         // No product: the item stays a drawing kind, the entry its history.
@@ -432,7 +466,9 @@ KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Lan
 
 KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const Rect bounds, const ShapePayload& shape) {
     const KeptPaintProduct none{};
-    if (maker_ == nullptr) return none;
+    if (maker_ == nullptr) {
+        return none;
+    }
     if (paint_keeping_suspended()) {
         ++counts_.drawn;
         return none;
@@ -464,7 +500,9 @@ KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const 
 KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, const Rect bounds,
                                             const GradientPayload& gradient) {
     const KeptPaintProduct none{};
-    if (maker_ == nullptr) return none;
+    if (maker_ == nullptr) {
+        return none;
+    }
     if (paint_keeping_suspended()) {
         ++counts_.drawn;
         return none;
@@ -496,7 +534,9 @@ KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, con
 KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const Rect bounds,
                                           const ShadowPayload& shadow) {
     const KeptPaintProduct none{};
-    if (maker_ == nullptr) return none;
+    if (maker_ == nullptr) {
+        return none;
+    }
     if (paint_keeping_suspended()) {
         ++counts_.drawn;
         return none;
@@ -527,7 +567,9 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
 
 bool PaintKeeper::holds_shape(const PaintPlacement& placement, const Rect bounds, const ShapePayload& shape) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid || paint_keeping_suspended()) return false;
+    if (!landing.valid || paint_keeping_suspended()) {
+        return false;
+    }
     const std::size_t index = find(PaintItemKind::shape, shape_coverage_hash(shape), landing, &shape, nullptr, nullptr);
     const bool held = index != no_entry && entries_[index].mask != nullptr;
     return held;
@@ -536,7 +578,9 @@ bool PaintKeeper::holds_shape(const PaintPlacement& placement, const Rect bounds
 bool PaintKeeper::holds_gradient(const PaintPlacement& placement, const Rect bounds,
                                  const GradientPayload& gradient) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid || paint_keeping_suspended()) return false;
+    if (!landing.valid || paint_keeping_suspended()) {
+        return false;
+    }
     const std::size_t index = find(PaintItemKind::gradient, gradient_hash(gradient), landing, nullptr, &gradient, nullptr);
     const bool held = index != no_entry && entries_[index].raster != nullptr;
     return held;
@@ -544,7 +588,9 @@ bool PaintKeeper::holds_gradient(const PaintPlacement& placement, const Rect bou
 
 bool PaintKeeper::holds_shadow(const PaintPlacement& placement, const Rect bounds, const ShadowPayload& shadow) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid || paint_keeping_suspended()) return false;
+    if (!landing.valid || paint_keeping_suspended()) {
+        return false;
+    }
     const std::size_t index = find(PaintItemKind::shadow, shadow_coverage_hash(shadow), landing, nullptr, nullptr, &shadow);
     const bool held = index != no_entry && entries_[index].mask != nullptr;
     return held;

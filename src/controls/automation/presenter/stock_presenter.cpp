@@ -39,8 +39,12 @@ constexpr Color white{255U, 255U, 255U, 255U};
 // The model as the title note names it: its own name when the client gives
 // one, else the client's, else "A model".
 std::string model_label(const ClientIdentity& client) {
-    if (!client.model_name.empty()) return client.model_name;
-    if (!client.client_name.empty()) return client.client_name;
+    if (!client.model_name.empty()) {
+        return client.model_name;
+    }
+    if (!client.client_name.empty()) {
+        return client.client_name;
+    }
     return std::string("A model");
 }
 
@@ -122,7 +126,9 @@ public:
 
     // Places `label` at `top` at its measured height; `top` moves below it.
     void place_paragraph(const std::shared_ptr<Label>& label, double width, double height, double& top) {
-        if (!label) return;
+        if (!label) {
+            return;
+        }
         // Held: a library-made Label; its measure runs no application code.
         const Size wanted = gui_forms::detail::call_out_held_to(&Control::measure, *label, Size{width, height});
         set_child_layout(label, Rect{margin, top, width, wanted.height});
@@ -130,10 +136,14 @@ public:
     }
 
     void accept_clicked(ButtonBase&) {
-        if (presenter_ != nullptr) (*presenter_).dialog_chosen(dialog_, true);
+        if (presenter_ != nullptr) {
+            (*presenter_).dialog_chosen(dialog_, true);
+        }
     }
     void decline_clicked(ButtonBase&) {
-        if (presenter_ != nullptr) (*presenter_).dialog_chosen(dialog_, false);
+        if (presenter_ != nullptr) {
+            (*presenter_).dialog_chosen(dialog_, false);
+        }
     }
     [[nodiscard]] const std::shared_ptr<Label>& text_label() const noexcept { return text_label_; }
 
@@ -160,7 +170,9 @@ struct CentreOnOwner final {
     void operator()(Window&, ApplicationWindowHandle dialog) const {
         const HostWindowFrameResult owner_frame = owner.frame();
         const HostWindowFrameResult dialog_frame = dialog.frame();
-        if (!owner_frame.status.accepted() || !dialog_frame.status.accepted()) return;
+        if (!owner_frame.status.accepted() || !dialog_frame.status.accepted()) {
+            return;
+        }
         const HostMonitorResult screens = dialog.windows().monitors();
         const std::vector<HostMonitor> none{};
         const Rect content = presenter_dialog_place(owner_frame.frame, dialog_frame.frame,
@@ -183,7 +195,9 @@ struct DeferredClose final {
     std::uint64_t generation{};
     void operator()() const noexcept {
         const std::shared_ptr<StockPresenter*> live = presenter.lock();
-        if (live) (**live).close_posted_dialog(dialog, generation);
+        if (live) {
+            (**live).close_posted_dialog(dialog, generation);
+        }
     }
 };
 
@@ -192,7 +206,9 @@ struct CountdownTick final {
     std::weak_ptr<StockPresenter*> presenter{};
     void operator()(FrameTime) const noexcept {
         const std::shared_ptr<StockPresenter*> live = presenter.lock();
-        if (live) (**live).countdown_ticked();
+        if (live) {
+            (**live).countdown_ticked();
+        }
     }
 };
 
@@ -251,7 +267,9 @@ Rect presenter_dialog_place(const HostWindowFrame& owner, const HostWindowFrame&
 
 void StockPresenter::set_windowing(const ApplicationWindowHandle& owner, std::string_view owner_id,
                                    const WindowRef& owner_model) {
-    if (owner_.active()) return;
+    if (owner_.active()) {
+        return;
+    }
     owner_ = owner;
     owner_id_ = std::string(owner_id);
     owner_model_ = owner_model;
@@ -259,14 +277,18 @@ void StockPresenter::set_windowing(const ApplicationWindowHandle& owner, std::st
 
 StockPresenter::BandWindow* StockPresenter::find_band(const Window& window) noexcept {
     for (BandWindow& entry : windows_) {
-        if (entry.window.get() == &window) return &entry;
+        if (entry.window.get() == &window) {
+            return &entry;
+        }
     }
     return nullptr;
 }
 
 void StockPresenter::window_attached(Window& window) {
     // Unsigned: the window is never entered, so no band or note reaches it.
-    if (unsigned_ || find_band(window) != nullptr) return;
+    if (unsigned_ || find_band(window) != nullptr) {
+        return;
+    }
     const Size client = window.client_size();
     const Rect content = window.content_rect();
     // A window that reserves a band of its own keeps it; the presenter only
@@ -287,7 +309,9 @@ void StockPresenter::window_attached(Window& window) {
 WindowBandAppearance StockPresenter::sign_appearance(const Window& window, bool moving) const {
     WindowBandAppearance appearance{};
     // No model: the band reserves its width and draws nothing.
-    if (!connected_) return appearance;
+    if (!connected_) {
+        return appearance;
+    }
     const Control::Ptr root = window.root();
     const Color accent = root ? product::basic_style((*root)).accent : Color{38U, 114U, 185U, 255U};
     // The accent, solid; in motion a white glint runs round it (the band
@@ -310,7 +334,9 @@ void StockPresenter::show_sign(Window& window) noexcept {
         // Windows 11's own border joins the sign in the accent.
         stxlib::Optional<Color> border{};
         const Control::Ptr root = window.root();
-        if (connected && root) border = stxlib::Optional<Color>::of(product::basic_style((*root)).accent);
+        if (connected && root) {
+            border = stxlib::Optional<Color>::of(product::basic_style((*root)).accent);
+        }
         window.set_system_border_colour(border);
         if (!connected) {
             window.set_title_note(nullptr);
@@ -327,7 +353,9 @@ void StockPresenter::show_sign(Window& window) noexcept {
 
 void StockPresenter::window_detached(Window& window) noexcept {
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index].window.get() != &window) continue;
+        if (windows_[index].window.get() != &window) {
+            continue;
+        }
         windows_[index].glint_end.disconnect();
         const bool connected = connected_;
         connected_ = false;
@@ -343,7 +371,9 @@ void StockPresenter::client_changed(const ClientIdentity& client) {
     connected_ = true;
     for (BandWindow& entry : windows_) {
         Window* const window = entry.window.get();
-        if (window == nullptr) continue;
+        if (window == nullptr) {
+            continue;
+        }
         (*window).set_band_appearance(sign_appearance(*window, entry.steady));
         show_sign(*window);
     }
@@ -352,13 +382,17 @@ void StockPresenter::client_changed(const ClientIdentity& client) {
 
 void StockPresenter::activity(Window& window, AutomationActivity activity) {
     BandWindow* const entry = find_band(window);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     (*entry).glint_end.disconnect();
     switch (activity) {
     case AutomationActivity::reading: {
         // A read moves the band for a moment; while acts run it moves
         // already.
-        if ((*entry).steady) return;
+        if ((*entry).steady) {
+            return;
+        }
         window.set_band_appearance(sign_appearance(window, true));
         (*entry).glint_end = detail::SurfaceScheduleAccess::request_ambient_wake(
             window, FrameClock::now() + glint_moment, GlintEnd{this, window.window_ref()});
@@ -380,7 +414,9 @@ void StockPresenter::rest(BandWindow& entry) noexcept {
     entry.glint_end.disconnect();
     entry.steady = false;
     Window* const window = entry.window.get();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     try {
         (*window).set_band_appearance(sign_appearance(*window, false));
     } catch (...) {
@@ -390,7 +426,9 @@ void StockPresenter::rest(BandWindow& entry) noexcept {
 
 void StockPresenter::glint_ended(const WindowRef& window) noexcept {
     for (BandWindow& entry : windows_) {
-        if (entry.window.get() == window.get() && !entry.steady) rest(entry);
+        if (entry.window.get() == window.get() && !entry.steady) {
+            rest(entry);
+        }
     }
 }
 
@@ -402,7 +440,9 @@ void StockPresenter::calls_finished() noexcept {
     // The motion runs on a moment after the last call, so a quick act still
     // shows it; a new call before then keeps it moving.
     for (BandWindow& entry : windows_) {
-        if (!entry.steady) continue;
+        if (!entry.steady) {
+            continue;
+        }
         entry.steady = false;
         Window* const window = entry.window.get();
         if (window == nullptr) {
@@ -424,11 +464,17 @@ void StockPresenter::control_changed(ControlState state, const ClientIdentity& c
     in_control_ = state == ControlState::model_control;
     for (BandWindow& entry : windows_) {
         Window* const window = entry.window.get();
-        if (window != nullptr) show_sign(*window);
+        if (window != nullptr) {
+            show_sign(*window);
+        }
     }
     update_console();
-    if (!in_control_) close_dialog(PresenterDialog::take_back);
-    if (control_hook_ != nullptr) control_hook_(control_context_, state);
+    if (!in_control_) {
+        close_dialog(PresenterDialog::take_back);
+    }
+    if (control_hook_ != nullptr) {
+        control_hook_(control_context_, state);
+    }
     if (state != ControlState::asking) {
         countdown_tick_.disconnect();
         close_dialog(PresenterDialog::take);
@@ -453,7 +499,9 @@ void StockPresenter::ask_take(const ClientIdentity& client, std::chrono::millise
     // Nobody can be asked: refused (a question that cannot be shown is
     // never Allow).
     if (!opened) {
-        if (control_ != nullptr) (*control_).refuse_take();
+        if (control_ != nullptr) {
+            (*control_).refuse_take();
+        }
         return;
     }
     arm_countdown();
@@ -464,7 +512,9 @@ void StockPresenter::arm_countdown() noexcept {
     for (const BandWindow& entry : windows_) {
         Window* const window = entry.window.get();
         const Control::Ptr root = window == nullptr ? Control::Ptr{} : (*window).root();
-        if (!root) continue;
+        if (!root) {
+            continue;
+        }
         try {
             countdown_tick_ = (*window).schedule_ui_timer(*root, countdown_tick, FrameClock::now() + countdown_tick,
                                                           CountdownTick{self_});
@@ -477,7 +527,9 @@ void StockPresenter::arm_countdown() noexcept {
 
 void StockPresenter::countdown_ticked() noexcept {
     countdown_tick_.disconnect();
-    if (control_ == nullptr || (*control_).state() != ControlState::asking) return;
+    if (control_ == nullptr || (*control_).state() != ControlState::asking) {
+        return;
+    }
     const FrameTime now = FrameClock::now();
     const std::size_t take = dialog_index(PresenterDialog::take);
     if (dialogs_[take].get() == nullptr || dialog_closing_[take]) {
@@ -513,7 +565,9 @@ void StockPresenter::countdown_ticked() noexcept {
 void StockPresenter::offer_take_back(const ClientIdentity& client) {
     client_ = client;
     const std::size_t take_back = dialog_index(PresenterDialog::take_back);
-    if (dialogs_[take_back].get() != nullptr && !dialog_closing_[take_back]) return;
+    if (dialogs_[take_back].get() != nullptr && !dialog_closing_[take_back]) {
+        return;
+    }
     std::string why{};
     const std::string label = model_label(client);
     static_cast<void>(open_dialog(PresenterDialog::take_back, "Do you want to take back control of this program?",
@@ -533,12 +587,16 @@ void StockPresenter::ask_consent(const ClientIdentity& client) {
                                     std::string{}, why);
     // No windowing to ask with: the question stays unasked, and the act
     // says it could not be shown (round 2: never "the user did not allow").
-    if (!opened && control_ != nullptr) (*control_).consent_not_shown(why);
+    if (!opened && control_ != nullptr) {
+        (*control_).consent_not_shown(why);
+    }
 }
 
 void StockPresenter::user_step_needed(Window& window, const SemanticNode& node, std::string_view what) {
     const Control::Ptr root = window.root();
-    if (unsigned_ || !root) return;
+    if (unsigned_ || !root) {
+        return;
+    }
     ToolTipRequest request{};
     request.text = std::string(what);
     request.description = client_label(client_) + " is waiting for you";
@@ -562,7 +620,9 @@ void StockPresenter::disconnected() noexcept {
         // rest() reads connected_, now false: the plain band.
         rest(entry);
         Window* const window = entry.window.get();
-        if (window == nullptr) continue;
+        if (window == nullptr) {
+            continue;
+        }
         show_sign(*window);
     }
     update_console();
@@ -571,7 +631,9 @@ void StockPresenter::disconnected() noexcept {
 bool StockPresenter::presenter_window(const SurfaceRoot& window) const noexcept {
     for (const WindowRef& dialog : dialogs_) {
         const SurfaceRoot* const own = dialog.get();
-        if (own != nullptr && own == &window) return true;
+        if (own != nullptr && own == &window) {
+            return true;
+        }
     }
     return console_.owns(window);
 }
@@ -595,7 +657,9 @@ void StockPresenter::console_changed() {
 }
 
 void StockPresenter::console_pressed() {
-    if (control_ == nullptr || (*control_).state() != ControlState::model_control) return;
+    if (control_ == nullptr || (*control_).state() != ControlState::model_control) {
+        return;
+    }
     (*control_).offer_take_back();
 }
 
@@ -611,8 +675,12 @@ bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& head
     // posted is not (audit M24: the take question re-asked before the user's
     // Don't Allow closed it counted as shown, and its countdown then
     // allowed with nothing on screen): it closes now and a fresh one opens.
-    if (dialogs_[index].get() != nullptr && !dialog_closing_[index]) return true;
-    if (dialogs_[index].get() != nullptr) close_dialog_now(dialog);
+    if (dialogs_[index].get() != nullptr && !dialog_closing_[index]) {
+        return true;
+    }
+    if (dialogs_[index].get() != nullptr) {
+        close_dialog_now(dialog);
+    }
     if (!owner_.active()) {
         why = "the program has no window to ask from";
         return false;
@@ -625,7 +693,9 @@ bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& head
     const char* const id = dialog_id(dialog);
     const std::shared_ptr<PresenterPanel> panel =
         make_control<PresenterPanel>(StableId(std::string(id)), this, dialog, heading, text, warning);
-    if (dialog == PresenterDialog::take) countdown_label_ = (*panel).text_label();
+    if (dialog == PresenterDialog::take) {
+        countdown_label_ = (*panel).text_label();
+    }
     std::unique_ptr<Window> model = std::make_unique<Window>(panel, dialog_size);
     const WindowRef reference = (*model).window_ref();
     ApplicationWindow entry{};
@@ -663,7 +733,9 @@ void StockPresenter::close_dialog(PresenterDialog dialog) noexcept {
     if (self_ && dialogs_[index].get() != nullptr) {
         for (const BandWindow& entry : windows_) {
             Window* const window = entry.window.get();
-            if (window == nullptr) continue;
+            if (window == nullptr) {
+                continue;
+            }
             try {
                 static_cast<void>(
                     (*window).begin_invoke(DeferredClose{self_, dialog, dialog_generations_[index]}));
@@ -680,7 +752,9 @@ void StockPresenter::close_dialog(PresenterDialog dialog) noexcept {
 
 void StockPresenter::close_posted_dialog(PresenterDialog dialog, std::uint64_t generation) noexcept {
     const std::size_t index = dialog_index(dialog);
-    if (generation != dialog_generations_[index]) return;
+    if (generation != dialog_generations_[index]) {
+        return;
+    }
     close_dialog_now(dialog);
 }
 
@@ -711,7 +785,9 @@ void StockPresenter::dialog_closed(PresenterDialog dialog) noexcept {
     handle = ApplicationWindowHandle{};
     dialogs_[index] = WindowRef{};
     dialog_closing_[index] = false;
-    if (!by_user || control_ == nullptr) return;
+    if (!by_user || control_ == nullptr) {
+        return;
+    }
     try {
         // Closing the take question or the destructive-act question is
         // Don't Allow; closing the take-back dialog keeps waiting.
@@ -719,7 +795,9 @@ void StockPresenter::dialog_closed(PresenterDialog dialog) noexcept {
             countdown_tick_.disconnect();
             (*control_).answer_take(false);
         } else if (dialog == PresenterDialog::consent) {
-            if ((*control_).consent() == ConsentState::asking) (*control_).answer_consent(false);
+            if ((*control_).consent() == ConsentState::asking) {
+                (*control_).answer_consent(false);
+            }
         }
     } catch (...) {
         // The control's presenter call failed: the state already changed
@@ -729,17 +807,23 @@ void StockPresenter::dialog_closed(PresenterDialog dialog) noexcept {
 
 void StockPresenter::dialog_chosen(PresenterDialog dialog, bool accepted) {
     close_dialog(dialog);
-    if (control_ == nullptr) return;
+    if (control_ == nullptr) {
+        return;
+    }
     switch (dialog) {
     case PresenterDialog::take:
         countdown_tick_.disconnect();
         (*control_).answer_take(accepted);
         return;
     case PresenterDialog::take_back:
-        if (accepted) (*control_).user_took_back();
+        if (accepted) {
+            (*control_).user_took_back();
+        }
         return;
     case PresenterDialog::consent:
-        if ((*control_).consent() == ConsentState::asking) (*control_).answer_consent(accepted);
+        if ((*control_).consent() == ConsentState::asking) {
+            (*control_).answer_consent(accepted);
+        }
         return;
     }
     // A value outside PresenterDialog: no dialog of the presenter's, nothing

@@ -17,7 +17,9 @@ void destroy_presenter_records(void* object) noexcept {
 
 engine_light::LightPlaneRaster& PresenterRecords::raster_for(const std::string_view part, const std::uint32_t ordinal) {
     for (PartRaster& kept : rasters_) {
-        if (kept.ordinal == ordinal && kept.part == part) return kept.raster;
+        if (kept.ordinal == ordinal && kept.part == part) {
+            return kept.raster;
+        }
     }
     PartRaster made{};
     made.part = std::string(part);
@@ -39,7 +41,9 @@ PresenterRecords* presenter_records_of(const Segment& segment, const Slot slot) 
 
 PresenterRecords& ensure_presenter_records(Segment& segment, const Slot slot) {
     PresenterRecords* const held = presenter_records_of(segment, slot);
-    if (held != nullptr) return *held;
+    if (held != nullptr) {
+        return *held;
+    }
     if (segment.record_at(slot) == nullptr) {
         throw std::logic_error("GUI.Forms presenter records of a slot that is not live");
     }

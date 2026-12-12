@@ -31,7 +31,9 @@ inline constexpr double wrap_fit_tolerance = 1.0 / 1024.0;
 // line end (CR, LF) is not text.
 [[nodiscard]] inline std::size_t wrapped_content_end(std::string_view text, std::size_t begin,
                                                      std::size_t end) noexcept {
-    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\n' || text[end - 1U] == '\r')) --end;
+    while (end > begin && (text[end - 1U] == ' ' || text[end - 1U] == '\n' || text[end - 1U] == '\r')) {
+        --end;
+    }
     return end;
 }
 
@@ -42,7 +44,9 @@ struct ControlRunWidth final {
     FontSpec font{};
 
     double operator()(std::string_view run) const {
-        if (run.empty()) return 0.0;
+        if (run.empty()) {
+            return 0.0;
+        }
         const ResolvedTextLayout layout = (*control).resolve_text_layout_utf8(run, font);
         return layout.logical_size.width;
     }
@@ -63,7 +67,9 @@ void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportu
     for (std::size_t position = begin + 1U; position <= finish; ++position) {
         const bool last = position == finish;
         const LineBreakOpportunity opportunity = opportunities[position - 1U];
-        if (!last && opportunity != LineBreakOpportunity::allowed) continue;
+        if (!last && opportunity != LineBreakOpportunity::allowed) {
+            continue;
+        }
         const std::size_t end = wrapped_content_end(text, line_begin, position);
         const double run = run_width(text.substr(line_begin, end - line_begin));
         if (!has_fit || run <= width + wrap_fit_tolerance) {
@@ -79,7 +85,9 @@ void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportu
             fitted_next = position;
         }
     }
-    if (has_fit) lines.push_back(fitted);
+    if (has_fit) {
+        lines.push_back(fitted);
+    }
 }
 
 // Fills `lines` with `text` wrapped greedily at `width`, as CSS fills lines:
@@ -108,7 +116,9 @@ void wrap_lines_greedy(std::string_view text, std::span<const LineBreakOpportuni
                        const Measure& run_width, std::vector<Line>& lines) {
     lines.clear();
     const std::size_t size = text.size();
-    if (size == 0U) return;
+    if (size == 0U) {
+        return;
+    }
     if (opportunities.size() != size) {
         const std::size_t end = wrapped_content_end(text, 0U, size);
         lines.push_back(Line{0U, end, run_width(text.substr(0U, end))});
@@ -118,7 +128,9 @@ void wrap_lines_greedy(std::string_view text, std::span<const LineBreakOpportuni
     std::size_t begin = 0U;
     while (begin < size) {
         std::size_t finish = begin + 1U;
-        while (finish < size && opportunities[finish - 1U] != LineBreakOpportunity::mandatory) ++finish;
+        while (finish < size && opportunities[finish - 1U] != LineBreakOpportunity::mandatory) {
+            ++finish;
+        }
         if (unbounded) {
             const std::size_t end = wrapped_content_end(text, begin, finish);
             const double run = run_width(text.substr(begin, end - begin));

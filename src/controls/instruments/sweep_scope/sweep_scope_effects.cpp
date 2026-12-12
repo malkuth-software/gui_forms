@@ -3,6 +3,7 @@
 // recursion, allocation, globals, clocks or host maths; drawing through the
 // canvas alone.
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/sweep_scope_effects.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
@@ -38,10 +39,14 @@ double advanced_sweep_phase(double phase, std::uint32_t ticks, double period) no
 } // namespace
 
 void ScopeSweep::run(const EffectView<SweepScope>& parent, const EffectFrame& frame, EffectCanvas& canvas) {
-    if (!frame.still) phase_ = advanced_sweep_phase(phase_, frame.ticks, parent.period_seconds);
+    if (!frame.still) {
+        phase_ = advanced_sweep_phase(phase_, frame.ticks, parent.period_seconds);
+    }
     const double width = parent.plot.width;
     const double height = parent.plot.height;
-    if (!(width > trace_margin * 2.0) || !(height > trace_margin * 2.0)) return;
+    if (!(width > trace_margin * 2.0) || !(height > trace_margin * 2.0)) {
+        return;
+    }
     // The trace: a rise to the peak above the level's place, then a fall to
     // the middle of the right edge.
     const double fraction = parent.fraction < 0.0 ? 0.0 : (parent.fraction > 1.0 ? 1.0 : parent.fraction);
@@ -60,10 +65,10 @@ void ScopeSweep::run(const EffectView<SweepScope>& parent, const EffectFrame& fr
 }
 
 void register_sweep_scope_effects(EffectRegistry& registry) {
-    constexpr std::array<EffectEntry, 1> entries{
+    constexpr stx::Array<EffectEntry, 1> entries{
         make_effect_entry<ScopeSweep>(),
     };
-    for (const EffectEntry& entry : entries) {
+    for (const EffectEntry& entry : entries.view()) {
         static_cast<void>(registry.add(entry));
     }
 }

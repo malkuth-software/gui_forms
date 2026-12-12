@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/resources.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -18,7 +19,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<std::uint8_t, 8> png_signature{
+constexpr stx::Array<std::uint8_t, 8> png_signature{
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 constexpr std::uint64_t slot_mask = 0xffffULL;
 // Generations stop below bit 47, so an id never sets the top bit: ids with
@@ -163,8 +164,11 @@ PngValidationResult validate_png_chunks(std::span<const std::byte> encoded,
     if (encoded.size() < png_signature.size()) {
         return PngValidationResult::failure(ImageResourceError::invalid_signature);
     }
-    for (std::size_t index = 0; index < png_signature.size(); ++index) {
-        if (std::to_integer<std::uint8_t>(encoded[index]) != png_signature[index]) {
+    std::size_t next_png_signature_position = 0;
+    for (const std::uint8_t& png_signature_item : png_signature.view()) {
+        const std::size_t index = next_png_signature_position;
+        ++next_png_signature_position;
+        if (std::to_integer<std::uint8_t>(encoded[index]) != png_signature_item) {
             return PngValidationResult::failure(ImageResourceError::invalid_signature);
         }
     }
@@ -400,12 +404,16 @@ ImageRegistry::ImageRegistry(ImageRegistry&& other) noexcept
       resource_count_(other.resource_count_), encoded_bytes_(other.encoded_bytes_),
       decoded_bytes_(other.decoded_bytes_), liveness_(std::move(other.liveness_)) {
     // The images, and so the owners holding the handle, move here.
-    if (liveness_ != nullptr) (*liveness_).registry = this;
+    if (liveness_ != nullptr) {
+        (*liveness_).registry = this;
+    }
     other.release_moved_contents();
 }
 
 ImageRegistry& ImageRegistry::operator=(ImageRegistry&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     // Above both previous revisions: a consumer of either must resynchronize.
     const std::uint64_t revision = std::max(revision_, other.revision_) + 1U;
     limits_ = other.limits_;
@@ -417,7 +425,9 @@ ImageRegistry& ImageRegistry::operator=(ImageRegistry&& other) noexcept {
     // This registry's own images are gone: the handle on them expires, and
     // the moved images' handle names this registry.
     liveness_ = std::move(other.liveness_);
-    if (liveness_ != nullptr) (*liveness_).registry = this;
+    if (liveness_ != nullptr) {
+        (*liveness_).registry = this;
+    }
     other.release_moved_contents();
     return *this;
 }
@@ -813,7 +823,9 @@ ImageLoadResult ImageRegistry::patch_pixels(
         slot.patched.width = static_cast<std::uint32_t>(run_right - left);
         slot.patched.height = static_cast<std::uint32_t>(run_bottom - top);
     }
-    if (advance_generation) slot.generation = next_generation(slot.generation);
+    if (advance_generation) {
+        slot.generation = next_generation(slot.generation);
+    }
     // This is an opaque cache revision, as in the full-surface update path.
     // A bounded patch must not scan the rest of a potentially large canvas.
     slot.content_hash = slot.content_hash ==
@@ -872,7 +884,9 @@ stxlib::Optional<ImageResourceView> ImageRegistry::find(ImageId image) const noe
     // An image that ships with GUI.Forms (`url("bundle:<name>")`) is held
     // once for the process, not in this registry, and is found from every
     // registry: a built-in theme naming one is compiled before any window's.
-    if (detail::is_bundled_image(image)) return detail::bundled_image_view(image);
+    if (detail::is_bundled_image(image)) {
+        return detail::bundled_image_view(image);
+    }
     std::size_t slot_index = 0;
     std::uint64_t generation = 0;
     if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {

@@ -34,7 +34,9 @@ void forget_command(const Command& command) noexcept {
     CommandDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (std::size_t index = 0U; index < table.commands.size(); ++index) {
-        if (table.commands[index] != &command) continue;
+        if (table.commands[index] != &command) {
+            continue;
+        }
         // Order is kept: the tool list follows the order commands were made.
         table.commands.erase(table.commands.begin() + static_cast<std::ptrdiff_t>(index));
         ++table.generation;

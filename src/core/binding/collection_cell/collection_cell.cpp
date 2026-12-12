@@ -45,14 +45,22 @@ CollectionEdit CollectionEdit::replaced(std::size_t index) noexcept {
 stxlib::Optional<std::size_t> CollectionEdit::remap(std::size_t before) const noexcept {
     switch (kind_) {
     case CollectionEditKind::assign:
-        if (before < count_) return stxlib::Optional<std::size_t>::of(before);
+        if (before < count_) {
+            return stxlib::Optional<std::size_t>::of(before);
+        }
         return stxlib::Optional<std::size_t>::none();
     case CollectionEditKind::insert:
-        if (before < index_) return stxlib::Optional<std::size_t>::of(before);
+        if (before < index_) {
+            return stxlib::Optional<std::size_t>::of(before);
+        }
         return stxlib::Optional<std::size_t>::of(before + count_);
     case CollectionEditKind::erase:
-        if (before < index_) return stxlib::Optional<std::size_t>::of(before);
-        if (before - index_ < count_) return stxlib::Optional<std::size_t>::none();
+        if (before < index_) {
+            return stxlib::Optional<std::size_t>::of(before);
+        }
+        if (before - index_ < count_) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return stxlib::Optional<std::size_t>::of(before - count_);
     case CollectionEditKind::replace:
         return stxlib::Optional<std::size_t>::of(before);
@@ -72,7 +80,9 @@ void CollectionDirty::reserve(std::size_t length) {
 void CollectionDirty::record(const CollectionEdit& edit) noexcept {
     if (edit.kind() == CollectionEditKind::replace) {
         const std::size_t position = edit.index();
-        if (structural_from_.present() && position >= *structural_from_.value()) return;
+        if (structural_from_.present() && position >= *structural_from_.value()) {
+            return;
+        }
         if (position >= bit_reach) {
             structural_from_.set(position);
             return;
@@ -83,8 +93,12 @@ void CollectionDirty::record(const CollectionEdit& edit) noexcept {
     // An assignment moves everything; an insertion or erasure everything
     // from its index.
     const std::size_t from = edit.kind() == CollectionEditKind::assign ? 0U : edit.index();
-    if (structural_from_.absent() || from < *structural_from_.value()) structural_from_.set(from);
-    if (from == 0U) replaced_.clear();
+    if (structural_from_.absent() || from < *structural_from_.value()) {
+        structural_from_.set(from);
+    }
+    if (from == 0U) {
+        replaced_.clear();
+    }
 }
 
 bool CollectionDirty::any() const noexcept {

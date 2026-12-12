@@ -111,8 +111,12 @@ public:
     [[nodiscard]] DockDragEnd end() const noexcept {
         const Ended* const other = std::get_if<Ended>(&state_);
         DockDragEnd end = DockDragEnd::dropped;
-        if (std::holds_alternative<Floated>(state_)) end = DockDragEnd::floated;
-        if (other != nullptr) end = (*other).end;
+        if (std::holds_alternative<Floated>(state_)) {
+            end = DockDragEnd::floated;
+        }
+        if (other != nullptr) {
+            end = (*other).end;
+        }
         return end;
     }
     [[nodiscard]] const DockSubject& subject() const noexcept {
@@ -131,8 +135,12 @@ public:
         const Dropped* const drop = std::get_if<Dropped>(&state_);
         const Floated* const floating = std::get_if<Floated>(&state_);
         const DockTransactionResult* found = nullptr;
-        if (drop != nullptr) found = &(*drop).result;
-        if (floating != nullptr) found = &(*floating).result;
+        if (drop != nullptr) {
+            found = &(*drop).result;
+        }
+        if (floating != nullptr) {
+            found = &(*floating).result;
+        }
         return found;
     }
     // For `dropped`: whether the target was in another site's window (a drag

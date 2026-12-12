@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/schema/types/schema_types.hpp"
 
 #include <array>
@@ -7,7 +8,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<std::string_view, 4> interaction_defect_names{
+constexpr stx::Array<std::string_view, 4> interaction_defect_names{
     "none",
     "too_many_interactions",
     "name_not_snake_case",
@@ -165,7 +166,7 @@ std::string_view interaction_defect_name(InteractionDefect defect) noexcept {
     if (index >= interaction_defect_names.size()) {
         return {};
     }
-    return interaction_defect_names[index];
+    return *(interaction_defect_names.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 InteractionValidation validate_interactions(

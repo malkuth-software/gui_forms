@@ -25,14 +25,20 @@ void Control::set_active_border(stxlib::Optional<ActiveBorder> border) {
             "frequency of at least 0");
     }
     if (border.absent()) {
-        if (!active_border_) return;
+        if (!active_border_) {
+            return;
+        }
         (*active_border_).timer.stop();
         active_border_.reset();
         invalidate(Dirty::paint);
         return;
     }
-    if (active_border_ && same_value((*active_border_).border, *border.value())) return;
-    if (!active_border_) active_border_ = std::make_unique<ActiveBorderState>();
+    if (active_border_ && same_value((*active_border_).border, *border.value())) {
+        return;
+    }
+    if (!active_border_) {
+        active_border_ = std::make_unique<ActiveBorderState>();
+    }
     ActiveBorderState& state = *active_border_;
     state.border = *border.value();
     // The next paint resolves the new pose and restarts its motion lit.
@@ -42,13 +48,17 @@ void Control::set_active_border(stxlib::Optional<ActiveBorder> border) {
 }
 
 stxlib::Optional<ActiveBorder> Control::active_border() const {
-    if (!active_border_) return stxlib::Optional<ActiveBorder>::none();
+    if (!active_border_) {
+        return stxlib::Optional<ActiveBorder>::none();
+    }
     const stxlib::Optional<ActiveBorder> border = stxlib::Optional<ActiveBorder>::of((*active_border_).border);
     return border;
 }
 
 stxlib::Optional<ActiveBorderPose> Control::active_border_pose() const noexcept {
-    if (!active_border_) return stxlib::Optional<ActiveBorderPose>::none();
+    if (!active_border_) {
+        return stxlib::Optional<ActiveBorderPose>::none();
+    }
     return (*active_border_).pose;
 }
 
@@ -65,14 +75,18 @@ AnimationTickResult Control::ActiveBorderTick::operator()(FrameTime now) const {
 }
 
 bool Control::on_active_border_tick(FrameTime now) {
-    if (!active_border_) return false;
+    if (!active_border_) {
+        return false;
+    }
     (*active_border_).shown = now;
     invalidate(Dirty::paint);
     return true;
 }
 
 void Control::paint_active_border(Painter& painter) {
-    if (!active_border_) return;
+    if (!active_border_) {
+        return;
+    }
     ActiveBorderState& state = *active_border_;
     // The timer waits for this paint after each damaging tick.
     state.timer.note_painted();
@@ -104,11 +118,15 @@ void Control::paint_active_border(Painter& painter) {
     state.pose.set(pose);
     const std::chrono::duration<double> elapsed = state.shown - state.start;
     const Color colour = active_border_colour_at(pose, elapsed.count());
-    if (colour.alpha == 0U) return;
+    if (colour.alpha == 0U) {
+        return;
+    }
     ActiveBorder drawn = state.border;
     drawn.width = pose.width;
     const ActiveBorderPath path = active_border_path(drawn, Size{arranged_bounds_.width, arranged_bounds_.height});
-    if (path.rect.width <= 0.0 || path.rect.height <= 0.0) return;
+    if (path.rect.width <= 0.0 || path.rect.height <= 0.0) {
+        return;
+    }
     if (path.radius > 0.0) {
         painter.stroke_rounded_rect(path.rect, path.radius, colour, pose.width);
     } else {

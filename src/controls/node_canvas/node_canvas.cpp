@@ -4,6 +4,8 @@
 // the published part geometry of the theme's canvas anatomy.
 // Input is in node_canvas_input.cpp and painting in node_canvas_paint.cpp.
 
+#include "../../core/collections/vector.hpp"
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/node_canvas.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
@@ -46,7 +48,7 @@ constexpr double preferred_extent = 240.0;
 }
 
 void append_decimal(std::string& text, std::uint64_t value) {
-    std::array<char, 24U> digits{};
+    stx::Array<char, 24U> digits{};
     const std::size_t length = write_decimal(digits, value);
     text.append(digits.data(), length);
 }
@@ -55,10 +57,16 @@ void append_decimal(std::string& text, std::uint64_t value) {
 // characters it read (0 for none, a leading zero before more digits, or an
 // overflow).
 [[nodiscard]] std::size_t read_decimal(std::string_view text, std::uint32_t& value) noexcept {
-    if (text.empty() || text.front() < '0' || text.front() > '9') return 0U;
-    if (text.front() == '0' && text.size() > 1U && text[1] >= '0' && text[1] <= '9') return 0U;
+    if (text.empty() || text.front() < '0' || text.front() > '9') {
+        return 0U;
+    }
+    if (text.front() == '0' && text.size() > 1U && text[1] >= '0' && text[1] <= '9') {
+        return 0U;
+    }
     const std::from_chars_result parsed = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (parsed.ec != std::errc{}) return 0U;
+    if (parsed.ec != std::errc{}) {
+        return 0U;
+    }
     const std::size_t read = static_cast<std::size_t>(parsed.ptr - text.data());
     return read;
 }
@@ -74,7 +82,7 @@ private:
 };
 
 // The events NodeCanvas adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> node_canvas_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> node_canvas_interactions{{
     {.name = "selection_changed", .payload = "NodeCanvasSelection", .mutable_payload = false},
     {.name = "link_connected", .payload = "NodeLinkConnected", .mutable_payload = false},
     {.name = "graph_edited", .payload = "NodeGraphEdited", .mutable_payload = false},
@@ -133,8 +141,12 @@ Size NodeCanvas::measure(Size available) {
     // A canvas takes what it is given; unconstrained, a modest square.
     double width = available.width;
     double height = available.height;
-    if (!std::isfinite(width)) width = preferred_extent;
-    if (!std::isfinite(height)) height = preferred_extent;
+    if (!std::isfinite(width)) {
+        width = preferred_extent;
+    }
+    if (!std::isfinite(height)) {
+        height = preferred_extent;
+    }
     const Size size{width, height};
     return size;
 }
@@ -142,21 +154,31 @@ Size NodeCanvas::measure(Size available) {
 void NodeCanvas::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // The edit host's slot follows the node through pans and zooms.
-    if (editor_ != nullptr) set_child_layout(editor_, edit_bounds());
+    if (editor_ != nullptr) {
+        set_child_layout(editor_, edit_bounds());
+    }
 }
 
 DragTrackerStatistics NodeCanvas::drag_statistics() const {
-    if (drag_ == nullptr) return DragTrackerStatistics{};
+    if (drag_ == nullptr) {
+        return DragTrackerStatistics{};
+    }
     return (*drag_).statistics();
 }
 
 // -- graph and targets -------------------------------------------------------------------
 
 void NodeCanvas::set_graph(NodeGraph* graph) {
-    if (in_callback_ || graph == graph_) return;
-    if (drag_ != nullptr && (*drag_).running()) (*drag_).cancel(DragEnd::model_changed);
+    if (in_callback_ || graph == graph_) {
+        return;
+    }
+    if (drag_ != nullptr && (*drag_).running()) {
+        (*drag_).cancel(DragEnd::model_changed);
+    }
     settle_unplanned_gesture();
-    if (editor_ != nullptr) end_edit(NodeEditEnd::cancel);
+    if (editor_ != nullptr) {
+        end_edit(NodeEditEnd::cancel);
+    }
     if (graph_ != nullptr && (gesture_group_open_ || edit_group_open_)) {
         static_cast<void>((*graph_).rollback_undo_group());
     }
@@ -178,26 +200,36 @@ void NodeCanvas::set_graph(NodeGraph* graph) {
 }
 
 void NodeCanvas::set_callbacks(NodeCanvasCallbacks callbacks) {
-    if (in_callback_) return;
+    if (in_callback_) {
+        return;
+    }
     callbacks_ = callbacks;
     invalidate(Dirty::paint);
 }
 
 void NodeCanvas::refresh() {
     refresh_selection_flags();
-    if (graph_ != nullptr && (*graph_).lamp_revision() != painted_lamp_revision_) ++statistics_.lamp_repaints;
+    if (graph_ != nullptr && (*graph_).lamp_revision() != painted_lamp_revision_) {
+        ++statistics_.lamp_repaints;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 // -- view ---------------------------------------------------------------------------------
 
 bool NodeCanvas::set_view(const SceneViewTransform& view) {
-    if (!valid_scene_view(view)) return false;
+    if (!valid_scene_view(view)) {
+        return false;
+    }
     SceneViewTransform held = view;
     held.zoom = clamp_scene_zoom(view.zoom, zoom_range_);
-    if (held == view_) return true;
+    if (held == view_) {
+        return true;
+    }
     view_ = held;
-    if (editor_ != nullptr) invalidate(Dirty::arrange);
+    if (editor_ != nullptr) {
+        invalidate(Dirty::arrange);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     on_view_changed(view_);
     return true;
@@ -214,15 +246,21 @@ void NodeCanvas::pan_by(Point delta) {
 }
 
 void NodeCanvas::frame_all() {
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     bool any = false;
     WorldRect box{};
     for (const NodeRecord& node : (*graph_).node_slots()) {
-        if (!node.live) continue;
+        if (!node.live) {
+            continue;
+        }
         box = any ? world_rect_union(box, node.bounds) : node.bounds;
         any = true;
     }
-    if (!any) return;
+    if (!any) {
+        return;
+    }
     const Rect client = client_rectangle();
     const SceneViewTransform framed =
         scene_framed(view_, box, Size{client.width, client.height}, frame_all_margin, zoom_range_);
@@ -230,16 +268,22 @@ void NodeCanvas::frame_all() {
 }
 
 void NodeCanvas::frame_selection() {
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     bool any = false;
     WorldRect box{};
     for (const NodeId id : selection_) {
         const NodeRecord* node = (*graph_).node(id);
-        if (node == nullptr) continue;
+        if (node == nullptr) {
+            continue;
+        }
         box = any ? world_rect_union(box, (*node).bounds) : (*node).bounds;
         any = true;
     }
-    if (!any) return;
+    if (!any) {
+        return;
+    }
     const Rect client = client_rectangle();
     const SceneViewTransform framed =
         scene_framed(view_, box, Size{client.width, client.height}, frame_selection_margin, zoom_range_);
@@ -247,32 +291,54 @@ void NodeCanvas::frame_selection() {
 }
 
 void NodeCanvas::reveal_node(NodeId node) {
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     const NodeRecord* record = (*graph_).node(node);
-    if (record == nullptr) return;
+    if (record == nullptr) {
+        return;
+    }
     const Rect client = client_rectangle();
     const Rect shown = inflated(view_.rect_to_view((*record).bounds), reveal_margin);
     double dx = 0.0;
     double dy = 0.0;
-    if (shown.x < client.x) dx = client.x - shown.x;
-    if (shown.x + shown.width > client.x + client.width) dx = client.x + client.width - (shown.x + shown.width);
-    if (shown.y < client.y) dy = client.y - shown.y;
-    if (shown.y + shown.height > client.y + client.height) dy = client.y + client.height - (shown.y + shown.height);
+    if (shown.x < client.x) {
+        dx = client.x - shown.x;
+    }
+    if (shown.x + shown.width > client.x + client.width) {
+        dx = client.x + client.width - (shown.x + shown.width);
+    }
+    if (shown.y < client.y) {
+        dy = client.y - shown.y;
+    }
+    if (shown.y + shown.height > client.y + client.height) {
+        dy = client.y + client.height - (shown.y + shown.height);
+    }
     // Larger than the view: its top-left corner wins.
-    if (shown.width > client.width) dx = client.x - shown.x;
-    if (shown.height > client.height) dy = client.y - shown.y;
-    if (dx != 0.0 || dy != 0.0) pan_by(Point{dx, dy});
+    if (shown.width > client.width) {
+        dx = client.x - shown.x;
+    }
+    if (shown.height > client.height) {
+        dy = client.y - shown.y;
+    }
+    if (dx != 0.0 || dy != 0.0) {
+        pan_by(Point{dx, dy});
+    }
 }
 
 bool NodeCanvas::set_detail_thresholds(const SceneDetailThresholds& thresholds) {
-    if (!valid_scene_detail_thresholds(thresholds)) return false;
+    if (!valid_scene_detail_thresholds(thresholds)) {
+        return false;
+    }
     thresholds_ = thresholds;
     invalidate(Dirty::paint);
     return true;
 }
 
 void NodeCanvas::set_link_style(NodeLinkStyle style) {
-    if (style == link_style_) return;
+    if (style == link_style_) {
+        return;
+    }
     link_style_ = style;
     invalidate(Dirty::paint);
 }
@@ -286,15 +352,21 @@ void NodeCanvas::set_router_options(const LinkRouterOptions& options) {
 }
 
 bool NodeCanvas::set_grid_spacing(double spacing) {
-    if (!std::isfinite(spacing) || spacing < 1.0) return false;
+    if (!std::isfinite(spacing) || spacing < 1.0) {
+        return false;
+    }
     grid_spacing_set_.set(spacing);
-    if (look_resolved_) look_.grid.spacing = spacing;
+    if (look_resolved_) {
+        look_.grid.spacing = spacing;
+    }
     invalidate(Dirty::paint);
     return true;
 }
 
 void NodeCanvas::clear_grid_spacing() {
-    if (!grid_spacing_set_.present()) return;
+    if (!grid_spacing_set_.present()) {
+        return;
+    }
     grid_spacing_set_.reset();
     // The theme's spacing comes back with the next resolution.
     look_resolved_ = false;
@@ -302,9 +374,15 @@ void NodeCanvas::clear_grid_spacing() {
 }
 
 double NodeCanvas::grid_spacing() {
-    if (grid_spacing_set_.present()) return *grid_spacing_set_.value();
-    if (attached_surface_root() != nullptr) ensure_look();
-    if (look_resolved_) return look_.grid.spacing;
+    if (grid_spacing_set_.present()) {
+        return *grid_spacing_set_.value();
+    }
+    if (attached_surface_root() != nullptr) {
+        ensure_look();
+    }
+    if (look_resolved_) {
+        return look_.grid.spacing;
+    }
     return default_grid_spacing;
 }
 
@@ -316,11 +394,17 @@ const CanvasLook& NodeCanvas::canvas_look() {
 // -- flow -----------------------------------------------------------------------------------
 
 bool NodeCanvas::set_link_flowing(LinkId link, bool flowing) {
-    if (graph_ == nullptr || in_callback_ || (*graph_).link(link) == nullptr) return false;
+    if (graph_ == nullptr || in_callback_ || (*graph_).link(link) == nullptr) {
+        return false;
+    }
     const std::vector<LinkId>::iterator place = std::lower_bound(flowing_.begin(), flowing_.end(), link, link_before);
     const bool present = place != flowing_.end() && *place == link;
-    if (flowing && !present) flowing_.insert(place, link);
-    if (!flowing && present) flowing_.erase(place);
+    if (flowing && !present) {
+        flowing_.insert(place, link);
+    }
+    if (!flowing && present) {
+        flowing_.erase(place);
+    }
     // The next paint fills the flow's snapshot and enlists or withdraws it.
     invalidate(Dirty::paint);
     return true;
@@ -328,31 +412,43 @@ bool NodeCanvas::set_link_flowing(LinkId link, bool flowing) {
 
 bool NodeCanvas::link_flowing(LinkId link) const noexcept {
     const bool present = std::binary_search(flowing_.begin(), flowing_.end(), link, link_before);
-    if (!present || graph_ == nullptr) return false;
+    if (!present || graph_ == nullptr) {
+        return false;
+    }
     return (*graph_).link(link) != nullptr;
 }
 
 bool NodeCanvas::flow_running() const noexcept {
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return false;
+    if (root == nullptr) {
+        return false;
+    }
     return (*root).motion_clock().control_ambient(*this);
 }
 
 stxlib::Optional<CanvasPreviewState> NodeCanvas::link_preview_state() const noexcept {
     const bool linking = (gesture_ == NodeCanvasGesture::link && gesture_planned_) || keyboard_link_;
-    if (!linking) return stxlib::Optional<CanvasPreviewState>::none();
-    if (keyboard_link_ && keyboard_target_ < candidates_.size()) return stxlib::Optional<CanvasPreviewState>::of(CanvasPreviewState::accepted);
+    if (!linking) {
+        return stxlib::Optional<CanvasPreviewState>::none();
+    }
+    if (keyboard_link_ && keyboard_target_ < candidates_.size()) {
+        return stxlib::Optional<CanvasPreviewState>::of(CanvasPreviewState::accepted);
+    }
     if (!keyboard_link_ && link_hit_.present() && *link_hit_.value() < candidates_.size()) {
         return stxlib::Optional<CanvasPreviewState>::of(CanvasPreviewState::accepted);
     }
-    if (link_refused_) return stxlib::Optional<CanvasPreviewState>::of(CanvasPreviewState::refused);
+    if (link_refused_) {
+        return stxlib::Optional<CanvasPreviewState>::of(CanvasPreviewState::refused);
+    }
     return stxlib::Optional<CanvasPreviewState>::of(CanvasPreviewState::seeking);
 }
 
 // -- caches ---------------------------------------------------------------------------------
 
 bool NodeCanvas::fresh_caches() const noexcept {
-    if (graph_ == nullptr) return false;
+    if (graph_ == nullptr) {
+        return false;
+    }
     const std::uint64_t revision = (*graph_).revision();
     const bool nodes = node_cache_revision_ == revision;
     const bool links = link_cache_revision_ == revision && link_cache_style_ == link_style_;
@@ -368,9 +464,13 @@ void NodeCanvas::drop_caches() noexcept {
 }
 
 void NodeCanvas::ensure_caches() {
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     const std::uint64_t revision = (*graph_).revision();
-    if (node_cache_revision_ != revision) rebuild_node_cache();
+    if (node_cache_revision_ != revision) {
+        rebuild_node_cache();
+    }
     if (link_style_ == NodeLinkStyle::routed && router_.routed_revision() != revision) {
         // The statistics are discarded here, so the quadratic crossing count
         // is skipped; it runs on every frame of a node drag
@@ -382,7 +482,9 @@ void NodeCanvas::ensure_caches() {
         ++statistics_.router_runs;
         link_cache_revision_ = 0U;
     }
-    if (link_cache_revision_ != revision || link_cache_style_ != link_style_) rebuild_link_index();
+    if (link_cache_revision_ != revision || link_cache_style_ != link_style_) {
+        rebuild_link_index();
+    }
 }
 
 void NodeCanvas::rebuild_node_cache() {
@@ -394,7 +496,9 @@ void NodeCanvas::rebuild_node_cache() {
     for (std::size_t slot = 0U; slot < nodes.size(); ++slot) {
         const NodeRecord& node = nodes[slot];
         entries_[slot] = SpatialEntry{node.bounds, node.live};
-        if (!node.live) continue;
+        if (!node.live) {
+            continue;
+        }
         ++live_nodes;
     }
     node_index_.build(std::span<const SpatialEntry>(entries_.data(), nodes.size()), SpatialIndexOptions{});
@@ -404,20 +508,32 @@ void NodeCanvas::rebuild_node_cache() {
     node_link_start_.assign(nodes.size() + 1U, 0U);
     std::size_t touching = 0U;
     for (const LinkRecord& link : links) {
-        if (!link.live) continue;
-        if (link.from.node.index < nodes.size()) ++node_link_start_[link.from.node.index + 1U];
-        if (link.to.node.index < nodes.size()) ++node_link_start_[link.to.node.index + 1U];
+        if (!link.live) {
+            continue;
+        }
+        if (link.from.node.index < nodes.size()) {
+            ++node_link_start_[link.from.node.index + 1U];
+        }
+        if (link.to.node.index < nodes.size()) {
+            ++node_link_start_[link.to.node.index + 1U];
+        }
         touching += 2U;
     }
-    for (std::size_t slot = 0U; slot < nodes.size(); ++slot) node_link_start_[slot + 1U] += node_link_start_[slot];
+    for (std::size_t slot = 0U; slot < nodes.size(); ++slot) {
+        node_link_start_[slot + 1U] += node_link_start_[slot];
+    }
     node_links_.resize(touching);
     query_.assign(nodes.size(), 0U);
     for (std::size_t link_slot = 0U; link_slot < links.size(); ++link_slot) {
         const LinkRecord& link = links[link_slot];
-        if (!link.live) continue;
-        const std::array<std::uint32_t, 2> ends{link.from.node.index, link.to.node.index};
-        for (const std::uint32_t end : ends) {
-            if (end >= nodes.size()) continue;
+        if (!link.live) {
+            continue;
+        }
+        const stx::Array<std::uint32_t, 2> ends{link.from.node.index, link.to.node.index};
+        for (const std::uint32_t end : ends.view()) {
+            if (end >= nodes.size()) {
+                continue;
+            }
             // query_ serves as the per-node fill counter here.
             node_links_[node_link_start_[end] + query_[end]] = static_cast<std::uint32_t>(link_slot);
             ++query_[end];
@@ -486,14 +602,20 @@ void NodeCanvas::rebuild_link_index() {
         const LinkRecord& link = links[slot];
         bool present = link.live;
         WorldRect bounds{};
-        if (present) bounds = link_world_bounds(static_cast<std::uint32_t>(slot), link);
+        if (present) {
+            bounds = link_world_bounds(static_cast<std::uint32_t>(slot), link);
+        }
         // A link the canvas cannot place (stale ends) is left out.
-        if (!valid_world_rect(bounds)) present = false;
+        if (!valid_world_rect(bounds)) {
+            present = false;
+        }
         entries_[slot] = SpatialEntry{bounds, present};
     }
     link_index_.build(std::span<const SpatialEntry>(entries_.data(), links.size()), SpatialIndexOptions{});
     ++statistics_.link_index_builds;
-    if (query_.size() < links.size()) query_.resize(links.size());
+    if (query_.size() < links.size()) {
+        query_.resize(links.size());
+    }
     crossing_.resize(links.size());
     visible_links_.reserve(links.size());
     link_cache_revision_ = graph.revision();
@@ -510,20 +632,30 @@ void NodeCanvas::update_moved_entries() {
     bool kept = true;
     for (const NodeId id : selection_) {
         const NodeRecord* node = graph.node(id);
-        if (node == nullptr) continue;
+        if (node == nullptr) {
+            continue;
+        }
         if (!node_index_.move_entry(id.index, (*node).bounds)) {
             kept = false;
             break;
         }
         ++statistics_.index_moves_in_place;
-        if (link_style_ != NodeLinkStyle::soft || id.index + 1U >= node_link_start_.size()) continue;
+        if (link_style_ != NodeLinkStyle::soft || id.index + 1U >= node_link_start_.size()) {
+            continue;
+        }
         for (std::uint32_t at = node_link_start_[id.index]; at < node_link_start_[id.index + 1U] && kept; ++at) {
             const std::uint32_t link_slot = node_links_[at];
-            if (link_slot >= links.size() || !links[link_slot].live) continue;
+            if (link_slot >= links.size() || !links[link_slot].live) {
+                continue;
+            }
             const WorldRect bounds = link_world_bounds(link_slot, links[link_slot]);
-            if (!link_index_.move_entry(link_slot, bounds)) kept = false;
+            if (!link_index_.move_entry(link_slot, bounds)) {
+                kept = false;
+            }
         }
-        if (!kept) break;
+        if (!kept) {
+            break;
+        }
     }
     if (!kept) {
         ++statistics_.index_moves_refused;
@@ -531,7 +663,9 @@ void NodeCanvas::update_moved_entries() {
     }
     node_cache_revision_ = graph.revision();
     // Routed links are routed again for the new revision (ensure_caches).
-    if (link_style_ == NodeLinkStyle::soft) link_cache_revision_ = graph.revision();
+    if (link_style_ == NodeLinkStyle::soft) {
+        link_cache_revision_ = graph.revision();
+    }
 }
 
 // -- model helpers --------------------------------------------------------------------------
@@ -543,19 +677,29 @@ bool NodeCanvas::can_mutate() const noexcept {
 }
 
 NodeId NodeCanvas::id_of_slot(std::uint32_t slot) const noexcept {
-    if (graph_ == nullptr) return NodeId{slot, 0U};
+    if (graph_ == nullptr) {
+        return NodeId{slot, 0U};
+    }
     const std::span<const NodeRecord> slots = (*graph_).node_slots();
-    if (slot >= slots.size()) return NodeId{slot, 0U};
+    if (slot >= slots.size()) {
+        return NodeId{slot, 0U};
+    }
     const NodeId id{slot, slots[slot].generation};
     return id;
 }
 
 bool NodeCanvas::link_accepted(PortRef from, PortRef to) const {
-    if (graph_ == nullptr) return false;
+    if (graph_ == nullptr) {
+        return false;
+    }
     const PortRecord* source = (*graph_).port(from);
     const PortRecord* target = (*graph_).port(to);
-    if (source == nullptr || target == nullptr) return false;
-    if ((*source).direction != PortDirection::output || (*target).direction != PortDirection::input) return false;
+    if (source == nullptr || target == nullptr) {
+        return false;
+    }
+    if ((*source).direction != PortDirection::output || (*target).direction != PortDirection::input) {
+        return false;
+    }
     NodeLinkCheck check{};
     check.from = from;
     check.to = to;
@@ -586,26 +730,36 @@ void NodeCanvas::refresh_selection_flags() {
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < selection_.size(); ++index) {
         const NodeId id = selection_[index];
-        if (graph.node(id) == nullptr || selected_flags_[id.index] != 0U) continue;
+        if (graph.node(id) == nullptr || selected_flags_[id.index] != 0U) {
+            continue;
+        }
         selected_flags_[id.index] = 1U;
         selection_[kept] = id;
         ++kept;
     }
     selection_.resize(kept);
-    if (selected_link_.present() && graph.link(*selected_link_.value()) == nullptr) selected_link_.reset();
+    if (selected_link_.present() && graph.link(*selected_link_.value()) == nullptr) {
+        selected_link_.reset();
+    }
     if (focused_node_.present() && graph.node(*focused_node_.value()) == nullptr) {
         focused_node_.reset();
         focused_port_.reset();
     }
     if (focused_node_.present() && focused_port_.present()) {
         const NodeRecord* node = graph.node(*focused_node_.value());
-        if (node == nullptr || (*focused_port_.value()).value >= (*node).ports.size()) focused_port_.reset();
+        if (node == nullptr || (*focused_port_.value()).value >= (*node).ports.size()) {
+            focused_port_.reset();
+        }
     }
-    if (hot_node_.present() && *hot_node_.value() >= selected_flags_.size()) hot_node_.reset();
+    if (hot_node_.present() && *hot_node_.value() >= selected_flags_.size()) {
+        hot_node_.reset();
+    }
 }
 
 bool NodeCanvas::selected(NodeId node) const noexcept {
-    if (node.index >= selected_flags_.size() || selected_flags_[node.index] == 0U) return false;
+    if (node.index >= selected_flags_.size() || selected_flags_[node.index] == 0U) {
+        return false;
+    }
     const NodeId current = id_of_slot(node.index);
     return current == node;
 }
@@ -619,30 +773,46 @@ void NodeCanvas::emit_selection() {
 void NodeCanvas::after_edit(NodeGraphEditKind kind) {
     refresh_selection_flags();
     invalidate(Dirty::paint | Dirty::semantics);
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     const NodeGraphEdited edited{kind, (*graph_).revision()};
     on_graph_edited(edited);
 }
 
 void NodeCanvas::set_announcement(std::string_view text) {
-    if (announcement_ == text) return;
+    if (announcement_ == text) {
+        return;
+    }
     announcement_.assign(text);
     invalidate(Dirty::semantics);
 }
 
 void NodeCanvas::node_states_into(std::uint32_t slot, AnatomyStateSet& states) const {
-    if (slot < selected_flags_.size() && selected_flags_[slot] != 0U) states.insert(AnatomyState::selected);
-    if (hot_node_.present() && *hot_node_.value() == slot) states.insert(AnatomyState::hot);
+    if (slot < selected_flags_.size() && selected_flags_[slot] != 0U) {
+        states.insert(AnatomyState::selected);
+    }
+    if (hot_node_.present() && *hot_node_.value() == slot) {
+        states.insert(AnatomyState::hot);
+    }
     const bool current = focused_node_.present() && (*focused_node_.value()).index == slot && focused_;
-    if (current) states.insert(AnatomyState::current);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
-    if (current && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+    if (current) {
+        states.insert(AnatomyState::current);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
+    if (current && surface_focus_cue_visible()) {
+        states.insert(AnatomyState::focus_visible);
+    }
 }
 
 // -- selection ------------------------------------------------------------------------------
 
 void NodeCanvas::select_only(NodeId node) {
-    if (graph_ == nullptr || in_callback_) return;
+    if (graph_ == nullptr || in_callback_) {
+        return;
+    }
     selection_.clear();
     selected_link_.reset();
     if ((*graph_).node(node) != nullptr) {
@@ -655,7 +825,9 @@ void NodeCanvas::select_only(NodeId node) {
 }
 
 void NodeCanvas::add_to_selection(NodeId node) {
-    if (graph_ == nullptr || in_callback_ || (*graph_).node(node) == nullptr || selected(node)) return;
+    if (graph_ == nullptr || in_callback_ || (*graph_).node(node) == nullptr || selected(node)) {
+        return;
+    }
     selection_.push_back(node);
     selected_link_.reset();
     focused_node_.set(node);
@@ -664,14 +836,18 @@ void NodeCanvas::add_to_selection(NodeId node) {
 }
 
 void NodeCanvas::toggle_selection(NodeId node) {
-    if (graph_ == nullptr || in_callback_) return;
+    if (graph_ == nullptr || in_callback_) {
+        return;
+    }
     if (!selected(node)) {
         add_to_selection(node);
         return;
     }
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < selection_.size(); ++index) {
-        if (selection_[index] == node) continue;
+        if (selection_[index] == node) {
+            continue;
+        }
         selection_[kept] = selection_[index];
         ++kept;
     }
@@ -681,7 +857,9 @@ void NodeCanvas::toggle_selection(NodeId node) {
 }
 
 void NodeCanvas::select_link(LinkId link) {
-    if (graph_ == nullptr || in_callback_ || (*graph_).link(link) == nullptr) return;
+    if (graph_ == nullptr || in_callback_ || (*graph_).link(link) == nullptr) {
+        return;
+    }
     selection_.clear();
     selected_link_.set(link);
     refresh_selection_flags();
@@ -689,7 +867,9 @@ void NodeCanvas::select_link(LinkId link) {
 }
 
 void NodeCanvas::clear_selection() {
-    if (in_callback_ || (selection_.empty() && !selected_link_.present())) return;
+    if (in_callback_ || (selection_.empty() && !selected_link_.present())) {
+        return;
+    }
     selection_.clear();
     selected_link_.reset();
     refresh_selection_flags();
@@ -697,28 +877,38 @@ void NodeCanvas::clear_selection() {
 }
 
 void NodeCanvas::select_all() {
-    if (graph_ == nullptr || in_callback_) return;
+    if (graph_ == nullptr || in_callback_) {
+        return;
+    }
     selection_.clear();
     selected_link_.reset();
     const std::span<const NodeRecord> slots = (*graph_).node_slots();
     for (std::size_t slot = 0U; slot < slots.size(); ++slot) {
-        if (slots[slot].live) selection_.push_back(NodeId{static_cast<std::uint32_t>(slot), slots[slot].generation});
+        if (slots[slot].live) {
+            selection_.push_back(NodeId{static_cast<std::uint32_t>(slot), slots[slot].generation});
+        }
     }
     refresh_selection_flags();
     emit_selection();
 }
 
 std::size_t NodeCanvas::select_in_rect(const WorldRect& area, SpatialQueryMode mode, bool add) {
-    if (graph_ == nullptr || in_callback_) return 0U;
+    if (graph_ == nullptr || in_callback_) {
+        return 0U;
+    }
     ensure_caches();
     const SpatialQueryResult found = node_index_.query(area, mode, std::span<std::uint32_t>(query_.data(), query_.size()));
-    if (!add) selection_.clear();
+    if (!add) {
+        selection_.clear();
+    }
     selected_link_.reset();
     refresh_selection_flags();
     std::size_t added = 0U;
     for (std::size_t index = 0U; index < found.written; ++index) {
         const std::uint32_t slot = query_[index];
-        if (slot >= selected_flags_.size() || selected_flags_[slot] != 0U) continue;
+        if (slot >= selected_flags_.size() || selected_flags_[slot] != 0U) {
+            continue;
+        }
         selection_.push_back(id_of_slot(slot));
         selected_flags_[slot] = 1U;
         ++added;
@@ -728,7 +918,9 @@ std::size_t NodeCanvas::select_in_rect(const WorldRect& area, SpatialQueryMode m
 }
 
 bool NodeCanvas::set_focused_node(NodeId node) {
-    if (graph_ == nullptr || (*graph_).node(node) == nullptr) return false;
+    if (graph_ == nullptr || (*graph_).node(node) == nullptr) {
+        return false;
+    }
     focused_node_.set(node);
     focused_port_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -738,12 +930,20 @@ bool NodeCanvas::set_focused_node(NodeId node) {
 // -- operations -----------------------------------------------------------------------------
 
 bool NodeCanvas::delete_selection() {
-    if (!can_mutate()) return false;
+    if (!can_mutate()) {
+        return false;
+    }
     NodeGraph& graph = *graph_;
-    if (selection_.empty() && !selected_link_.present()) return false;
+    if (selection_.empty() && !selected_link_.present()) {
+        return false;
+    }
     graph.begin_undo_group();
-    for (const NodeId id : selection_) static_cast<void>(graph.remove_node(id));
-    if (selected_link_.present()) static_cast<void>(graph.disconnect(*selected_link_.value()));
+    for (const NodeId id : selection_) {
+        static_cast<void>(graph.remove_node(id));
+    }
+    if (selected_link_.present()) {
+        static_cast<void>(graph.disconnect(*selected_link_.value()));
+    }
     static_cast<void>(graph.end_undo_group());
     selection_.clear();
     selected_link_.reset();
@@ -753,44 +953,64 @@ bool NodeCanvas::delete_selection() {
 }
 
 bool NodeCanvas::undo() {
-    if (!can_mutate()) return false;
+    if (!can_mutate()) {
+        return false;
+    }
     const GraphResult result = (*graph_).undo();
-    if (result.status != GraphStatus::ok) return false;
+    if (result.status != GraphStatus::ok) {
+        return false;
+    }
     after_edit(NodeGraphEditKind::undone);
     return true;
 }
 
 bool NodeCanvas::redo() {
-    if (!can_mutate()) return false;
+    if (!can_mutate()) {
+        return false;
+    }
     const GraphResult result = (*graph_).redo();
-    if (result.status != GraphStatus::ok) return false;
+    if (result.status != GraphStatus::ok) {
+        return false;
+    }
     after_edit(NodeGraphEditKind::redone);
     return true;
 }
 
 bool NodeCanvas::move_selection(WorldPoint delta) {
-    if (!can_mutate() || selection_.empty()) return false;
+    if (!can_mutate() || selection_.empty()) {
+        return false;
+    }
     const bool fresh = fresh_caches();
     const GraphResult result =
         (*graph_).move_nodes(std::span<const NodeId>(selection_.data(), selection_.size()), delta);
-    if (result.status != GraphStatus::ok) return false;
-    if (fresh) update_moved_entries();
+    if (result.status != GraphStatus::ok) {
+        return false;
+    }
+    if (fresh) {
+        update_moved_entries();
+    }
     after_edit(NodeGraphEditKind::moved);
     return true;
 }
 
 std::size_t NodeCanvas::cut_links(Point from, Point to) {
-    if (!can_mutate()) return 0U;
+    if (!can_mutate()) {
+        return 0U;
+    }
     ensure_caches();
     const std::size_t crossing = links_crossing(from, to, std::span<LinkId>(crossing_.data(), crossing_.size()));
     const std::size_t listed = std::min(crossing, crossing_.size());
-    if (listed == 0U) return 0U;
+    if (listed == 0U) {
+        return 0U;
+    }
     NodeGraph& graph = *graph_;
     graph.begin_undo_group();
     std::size_t cut = 0U;
     for (std::size_t index = 0U; index < listed; ++index) {
         const GraphResult result = graph.disconnect(crossing_[index]);
-        if (result.status == GraphStatus::ok) ++cut;
+        if (result.status == GraphStatus::ok) {
+            ++cut;
+        }
     }
     static_cast<void>(graph.end_undo_group());
     statistics_.knife_cuts += cut;
@@ -819,14 +1039,20 @@ GraphResult NodeCanvas::connect_ports(PortRef from, PortRef to) {
 
 void NodeCanvas::collect_link_candidates(Point around, bool within_margin) {
     for (const LinkCandidate& candidate : candidates_) {
-        if (candidate.port.node.index < candidate_flags_.size()) candidate_flags_[candidate.port.node.index] = 0U;
+        if (candidate.port.node.index < candidate_flags_.size()) {
+            candidate_flags_[candidate.port.node.index] = 0U;
+        }
     }
     candidates_.clear();
     targets_.clear();
-    if (graph_ == nullptr) return;
+    if (graph_ == nullptr) {
+        return;
+    }
     const NodeGraph& graph = *graph_;
     const PortRecord* source = graph.port(link_from_);
-    if (source == nullptr) return;
+    if (source == nullptr) {
+        return;
+    }
     ensure_caches();
     const std::span<const NodeRecord> slots = graph.node_slots();
     std::size_t listed = 0U;
@@ -837,21 +1063,31 @@ void NodeCanvas::collect_link_candidates(Point around, bool within_margin) {
         listed = found.written;
     } else {
         for (std::size_t slot = 0U; slot < slots.size() && listed < query_.size(); ++slot) {
-            if (!slots[slot].live) continue;
+            if (!slots[slot].live) {
+                continue;
+            }
             query_[listed] = static_cast<std::uint32_t>(slot);
             ++listed;
         }
     }
     for (std::size_t index = 0U; index < listed; ++index) {
         const std::uint32_t slot = query_[index];
-        if (slot == link_from_.node.index || slot >= slots.size()) continue;
+        if (slot == link_from_.node.index || slot >= slots.size()) {
+            continue;
+        }
         const NodeRecord& node = slots[slot];
         for (std::size_t port = 0U; port < node.ports.size(); ++port) {
             const PortRecord& record = node.ports[port];
-            if (record.direction != PortDirection::input) continue;
+            if (record.direction != PortDirection::input) {
+                continue;
+            }
             const PortRef ref = port_ref(slot, node, port);
-            if (graph.link(graph.link_into(ref)) != nullptr) continue;
-            if (!link_accepted(link_from_, ref)) continue;
+            if (graph.link(graph.link_into(ref)) != nullptr) {
+                continue;
+            }
+            if (!link_accepted(link_from_, ref)) {
+                continue;
+            }
             const Point anchor = view_.to_view(port_world(node, record));
             candidates_.push_back(LinkCandidate{ref, anchor, distance_between(anchor, around)});
         }
@@ -859,31 +1095,45 @@ void NodeCanvas::collect_link_candidates(Point around, bool within_margin) {
     // Nearest first, capped at the tracker's target limit (the tracker
     // refuses more rather than truncating; the provider caps).
     std::sort(candidates_.begin(), candidates_.end(), CandidateNearer{});
-    if (candidates_.size() > maximum_drag_targets) candidates_.resize(maximum_drag_targets);
+    if (candidates_.size() > maximum_drag_targets) {
+        candidates_.resize(maximum_drag_targets);
+    }
     for (const LinkCandidate& candidate : candidates_) {
-        if (candidate.port.node.index < candidate_flags_.size()) candidate_flags_[candidate.port.node.index] = 1U;
+        if (candidate.port.node.index < candidate_flags_.size()) {
+            candidate_flags_[candidate.port.node.index] = 1U;
+        }
     }
     statistics_.magnet_candidates += candidates_.size();
 }
 
 bool NodeCanvas::link_to_nearest(PortRef from) {
-    if (!can_mutate()) return false;
+    if (!can_mutate()) {
+        return false;
+    }
     const PortRecord* source = (*graph_).port(from);
-    if (source == nullptr || (*source).direction != PortDirection::output) return false;
+    if (source == nullptr || (*source).direction != PortDirection::output) {
+        return false;
+    }
     const stxlib::Optional<Point> anchor = port_view_anchor(from);
-    if (anchor.absent()) return false;
+    if (anchor.absent()) {
+        return false;
+    }
     link_from_ = from;
     collect_link_candidates(*anchor.value(), false);
     const std::size_t tries = std::min(candidates_.size(), keyboard_link_tries);
     for (std::size_t index = 0U; index < tries; ++index) {
         const GraphResult result = connect_ports(from, candidates_[index].port);
-        if (result.status == GraphStatus::ok) return true;
+        if (result.status == GraphStatus::ok) {
+            return true;
+        }
     }
     return false;
 }
 
 stxlib::Optional<std::uint32_t> NodeCanvas::nearest_node_in_direction(double dx, double dy) const {
-    if (graph_ == nullptr) return stxlib::Optional<std::uint32_t>::none();
+    if (graph_ == nullptr) {
+        return stxlib::Optional<std::uint32_t>::none();
+    }
     const std::span<const NodeRecord> slots = (*graph_).node_slots();
     WorldPoint origin = view_.to_world(Point{client_rectangle().width / 2.0, client_rectangle().height / 2.0});
     stxlib::Optional<std::uint32_t> from{};
@@ -899,14 +1149,18 @@ stxlib::Optional<std::uint32_t> NodeCanvas::nearest_node_in_direction(double dx,
     double best_score = std::numeric_limits<double>::infinity();
     for (std::size_t slot = 0U; slot < slots.size(); ++slot) {
         const NodeRecord& node = slots[slot];
-        if (!node.live || (from.present() && *from.value() == slot)) continue;
+        if (!node.live || (from.present() && *from.value() == slot)) {
+            continue;
+        }
         const double cx = node.bounds.x + node.bounds.width / 2.0 - origin.x;
         const double cy = node.bounds.y + node.bounds.height / 2.0 - origin.y;
         const double along = cx * dx + cy * dy;
         const double across = std::fabs(cx * dy - cy * dx);
         // Within 45 degrees either side of the direction (a focused node's
         // own centre is never a candidate; without one, any node ahead).
-        if (along <= 0.0 || across > along) continue;
+        if (along <= 0.0 || across > along) {
+            continue;
+        }
         const double score = along + 2.0 * across;
         if (score < best_score) {
             best_score = score;
@@ -919,10 +1173,14 @@ stxlib::Optional<std::uint32_t> NodeCanvas::nearest_node_in_direction(double dx,
 // -- geometry -------------------------------------------------------------------------------
 
 stxlib::Optional<Point> NodeCanvas::port_view_anchor(PortRef port) const {
-    if (graph_ == nullptr) return stxlib::Optional<Point>::none();
+    if (graph_ == nullptr) {
+        return stxlib::Optional<Point>::none();
+    }
     const NodeRecord* node = (*graph_).node(port.node);
     const PortRecord* record = (*graph_).port(port);
-    if (node == nullptr || record == nullptr) return stxlib::Optional<Point>::none();
+    if (node == nullptr || record == nullptr) {
+        return stxlib::Optional<Point>::none();
+    }
     const stxlib::Optional<Point> view = stxlib::Optional<Point>::of(view_.to_view(port_world(*node, *record)));
     return view;
 }
@@ -940,13 +1198,17 @@ std::size_t NodeCanvas::curve_segments() const noexcept {
 
 std::size_t NodeCanvas::link_path(std::uint32_t slot, const LinkRecord& link, std::size_t segments,
                                   std::span<Point> out) const {
-    if (graph_ == nullptr) return 0U;
+    if (graph_ == nullptr) {
+        return 0U;
+    }
     if (link_style_ == NodeLinkStyle::routed) {
         const RoutedLink* route = router_.find(LinkId{slot, link.generation});
         if (route != nullptr) {
             const std::span<const WorldPoint> drawn = router_.drawn(*route);
             const std::size_t count = std::min(drawn.size(), out.size());
-            for (std::size_t index = 0U; index < count; ++index) out[index] = view_.to_view(drawn[index]);
+            for (std::size_t index = 0U; index < count; ++index) {
+                out[index] = view_.to_view(drawn[index]);
+            }
             return count;
         }
     }
@@ -955,7 +1217,9 @@ std::size_t NodeCanvas::link_path(std::uint32_t slot, const LinkRecord& link, st
     const NodeRecord* to_node = graph.node(link.to.node);
     const PortRecord* from_port = graph.port(link.from);
     const PortRecord* to_port = graph.port(link.to);
-    if (from_node == nullptr || to_node == nullptr || from_port == nullptr || to_port == nullptr) return 0U;
+    if (from_node == nullptr || to_node == nullptr || from_port == nullptr || to_port == nullptr) {
+        return 0U;
+    }
     const SceneCubic cubic =
         soft_link_cubic(port_world(*from_node, *from_port), edge_of(effective_side(*from_port)),
                         port_world(*to_node, *to_port), edge_of(effective_side(*to_port)), SoftLinkShape{});
@@ -968,7 +1232,9 @@ std::size_t NodeCanvas::link_path(std::uint32_t slot, const LinkRecord& link, st
 NodeCanvasHit NodeCanvas::hit_test(Point local) {
     ++statistics_.hit_tests;
     NodeCanvasHit hit{};
-    if (graph_ == nullptr) return hit;
+    if (graph_ == nullptr) {
+        return hit;
+    }
     ensure_caches();
     const NodeGraph& graph = *graph_;
     const std::span<const NodeRecord> slots = graph.node_slots();
@@ -986,20 +1252,28 @@ NodeCanvasHit NodeCanvas::hit_test(Point local) {
         for (std::size_t port = 0U; port < node.ports.size(); ++port) {
             const Point anchor = view_.to_view(port_world(node, node.ports[port]));
             const double distance = distance_between(anchor, local);
-            if (distance > nearest) continue;
+            if (distance > nearest) {
+                continue;
+            }
             nearest = distance;
             hit.kind = NodeCanvasHitKind::port;
             hit.node = NodeId{slot, node.generation};
             hit.port = PortIndex{static_cast<std::uint16_t>(port)};
         }
     }
-    if (hit.kind == NodeCanvasHitKind::port) return hit;
+    if (hit.kind == NodeCanvasHitKind::port) {
+        return hit;
+    }
     // Then bodies: the topmost (the latest slot, painted last).
     std::optional<std::uint32_t> top{};
     for (std::size_t index = 0U; index < near_nodes.written; ++index) {
         const std::uint32_t slot = query_[index];
-        if (!slots[slot].bounds.contains(world)) continue;
-        if (!top.has_value() || slot > *top) top = slot;
+        if (!slots[slot].bounds.contains(world)) {
+            continue;
+        }
+        if (!top.has_value() || slot > *top) {
+            top = slot;
+        }
     }
     if (top.has_value()) {
         const NodeRecord& node = slots[*top];
@@ -1017,11 +1291,15 @@ NodeCanvasHit NodeCanvas::hit_test(Point local) {
     double closest = link_hit_distance;
     for (std::size_t index = 0U; index < near_links.written; ++index) {
         const std::uint32_t slot = query_[index];
-        if (slot >= links.size() || !links[slot].live) continue;
+        if (slot >= links.size() || !links[slot].live) {
+            continue;
+        }
         const std::size_t count = link_path(slot, links[slot], 24U, points);
         const double distance =
             scene_distance_to_polyline(std::span<const Point>(link_points_.data(), count), local);
-        if (distance > closest) continue;
+        if (distance > closest) {
+            continue;
+        }
         closest = distance;
         hit.kind = NodeCanvasHitKind::link;
         hit.link = LinkId{slot, links[slot].generation};
@@ -1030,7 +1308,9 @@ NodeCanvasHit NodeCanvas::hit_test(Point local) {
 }
 
 std::size_t NodeCanvas::links_crossing(Point from, Point to, std::span<LinkId> out) {
-    if (graph_ == nullptr) return 0U;
+    if (graph_ == nullptr) {
+        return 0U;
+    }
     ensure_caches();
     const NodeGraph& graph = *graph_;
     const std::span<const LinkRecord> links = graph.link_slots();
@@ -1043,10 +1323,16 @@ std::size_t NodeCanvas::links_crossing(Point from, Point to, std::span<LinkId> o
     std::size_t crossing = 0U;
     for (std::size_t index = 0U; index < found.written; ++index) {
         const std::uint32_t slot = query_[index];
-        if (slot >= links.size() || !links[slot].live) continue;
+        if (slot >= links.size() || !links[slot].live) {
+            continue;
+        }
         const std::size_t count = link_path(slot, links[slot], 24U, points);
-        if (!scene_polyline_crosses_segment(std::span<const Point>(link_points_.data(), count), from, to)) continue;
-        if (crossing < out.size()) out[crossing] = LinkId{slot, links[slot].generation};
+        if (!scene_polyline_crosses_segment(std::span<const Point>(link_points_.data(), count), from, to)) {
+            continue;
+        }
+        if (crossing < out.size()) {
+            out[crossing] = LinkId{slot, links[slot].generation};
+        }
         ++crossing;
     }
     return crossing;
@@ -1055,14 +1341,20 @@ std::size_t NodeCanvas::links_crossing(Point from, Point to, std::span<LinkId> o
 // -- editing --------------------------------------------------------------------------------
 
 stxlib::Optional<NodeId> NodeCanvas::edited_node() const noexcept {
-    if (editor_ == nullptr) return stxlib::Optional<NodeId>::none();
+    if (editor_ == nullptr) {
+        return stxlib::Optional<NodeId>::none();
+    }
     return stxlib::Optional<NodeId>::of(edit_node_);
 }
 
 Rect NodeCanvas::edit_bounds() const {
-    if (graph_ == nullptr) return Rect{};
+    if (graph_ == nullptr) {
+        return Rect{};
+    }
     const NodeRecord* node = (*graph_).node(edit_node_);
-    if (node == nullptr) return Rect{};
+    if (node == nullptr) {
+        return Rect{};
+    }
     const Rect whole = view_.rect_to_view((*node).bounds);
     const double caption = std::min(caption_height * view_.zoom, whole.height);
     if (edit_part_ == NodeEditPart::caption) {
@@ -1074,9 +1366,13 @@ Rect NodeCanvas::edit_bounds() const {
 }
 
 bool NodeCanvas::begin_edit(NodeId node, NodeEditPart part) {
-    if (!can_mutate() || (*graph_).node(node) == nullptr) return false;
+    if (!can_mutate() || (*graph_).node(node) == nullptr) {
+        return false;
+    }
     ++statistics_.edit_requests;
-    if (!callbacks_.edit) return false;
+    if (!callbacks_.edit) {
+        return false;
+    }
     edit_node_ = node;
     edit_part_ = part;
     NodeEditRequest request{};
@@ -1090,7 +1386,9 @@ bool NodeCanvas::begin_edit(NodeId node, NodeEditPart part) {
             return false;
         }
     }
-    if (request.editor == nullptr || !is_alive()) return false;
+    if (request.editor == nullptr || !is_alive()) {
+        return false;
+    }
     NodeGraph& graph = *graph_;
     graph.begin_undo_group();
     try {
@@ -1103,12 +1401,16 @@ bool NodeCanvas::begin_edit(NodeId node, NodeEditPart part) {
     editor_ = std::move(request.editor);
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
     SurfaceRoot* root = attached_surface_root();
-    if (root != nullptr) static_cast<void>((*root).request_focus(editor_));
+    if (root != nullptr) {
+        static_cast<void>((*root).request_focus(editor_));
+    }
     return true;
 }
 
 void NodeCanvas::end_edit(NodeEditEnd end) {
-    if (editor_ == nullptr) return;
+    if (editor_ == nullptr) {
+        return;
+    }
     const Control::Ptr editor = std::move(editor_);
     editor_.reset();
     const Control::Ptr removed = remove_child((*editor).runtime_id());
@@ -1129,9 +1431,13 @@ void NodeCanvas::end_edit(NodeEditEnd end) {
     after_edit(NodeGraphEditKind::edited);
     const NodeEditEnded ended{edit_node_, edit_part_, end};
     on_edit_ended(ended);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     SurfaceRoot* root = attached_surface_root();
-    if (root != nullptr) static_cast<void>((*root).request_focus(shared_from_this()));
+    if (root != nullptr) {
+        static_cast<void>((*root).request_focus(shared_from_this()));
+    }
 }
 
 // -- focus ----------------------------------------------------------------------------------
@@ -1142,12 +1448,18 @@ void NodeCanvas::on_focus_changed(bool focused) {
     // becomes current, so arrows have somewhere to start.
     if (focused && !focused_node_.present() && graph_ != nullptr) {
         std::optional<std::uint32_t> first{};
-        if (!visible_nodes_.empty()) first = visible_nodes_.front();
+        if (!visible_nodes_.empty()) {
+            first = visible_nodes_.front();
+        }
         const std::span<const NodeRecord> slots = (*graph_).node_slots();
         for (std::size_t slot = 0U; slot < slots.size() && !first.has_value(); ++slot) {
-            if (slots[slot].live) first = static_cast<std::uint32_t>(slot);
+            if (slots[slot].live) {
+                first = static_cast<std::uint32_t>(slot);
+            }
         }
-        if (first.has_value() && *first < slots.size() && slots[*first].live) focused_node_.set(id_of_slot(*first));
+        if (first.has_value() && *first < slots.size() && slots[*first].live) {
+            focused_node_.set(id_of_slot(*first));
+        }
     }
     invalidate(Dirty::paint | Dirty::semantics);
     Control::on_focus_changed(focused);
@@ -1165,28 +1477,44 @@ void NodeCanvas::node_identity(std::uint32_t slot, std::string& identity) const 
 
 stxlib::Optional<NodeId> NodeCanvas::node_of_child_id(std::string_view stable_id_text) const {
     const std::string_view own = stable_id().value();
-    if (stable_id_text.size() <= own.size() + node_segment.size()) return stxlib::Optional<NodeId>::none();
-    if (stable_id_text.substr(0U, own.size()) != own) return stxlib::Optional<NodeId>::none();
+    if (stable_id_text.size() <= own.size() + node_segment.size()) {
+        return stxlib::Optional<NodeId>::none();
+    }
+    if (stable_id_text.substr(0U, own.size()) != own) {
+        return stxlib::Optional<NodeId>::none();
+    }
     std::string_view rest = stable_id_text.substr(own.size());
-    if (rest.substr(0U, node_segment.size()) != node_segment) return stxlib::Optional<NodeId>::none();
+    if (rest.substr(0U, node_segment.size()) != node_segment) {
+        return stxlib::Optional<NodeId>::none();
+    }
     rest = rest.substr(node_segment.size());
     std::uint32_t slot = 0U;
     const std::size_t slot_digits = read_decimal(rest, slot);
-    if (slot_digits == 0U || slot_digits >= rest.size() || rest[slot_digits] != '-') return stxlib::Optional<NodeId>::none();
+    if (slot_digits == 0U || slot_digits >= rest.size() || rest[slot_digits] != '-') {
+        return stxlib::Optional<NodeId>::none();
+    }
     rest = rest.substr(slot_digits + 1U);
     std::uint32_t generation = 0U;
     const std::size_t generation_digits = read_decimal(rest, generation);
-    if (generation_digits == 0U) return stxlib::Optional<NodeId>::none();
+    if (generation_digits == 0U) {
+        return stxlib::Optional<NodeId>::none();
+    }
     rest = rest.substr(generation_digits);
     // A port child names its node too: "<node>.port-<n>".
     if (!rest.empty()) {
-        if (rest.substr(0U, port_segment.size()) != port_segment) return stxlib::Optional<NodeId>::none();
+        if (rest.substr(0U, port_segment.size()) != port_segment) {
+            return stxlib::Optional<NodeId>::none();
+        }
         std::uint32_t port = 0U;
         const std::string_view digits = rest.substr(port_segment.size());
-        if (read_decimal(digits, port) != digits.size() || digits.empty()) return stxlib::Optional<NodeId>::none();
+        if (read_decimal(digits, port) != digits.size() || digits.empty()) {
+            return stxlib::Optional<NodeId>::none();
+        }
     }
     const NodeId node{slot, generation};
-    if (graph_ == nullptr || (*graph_).node(node) == nullptr) return stxlib::Optional<NodeId>::none();
+    if (graph_ == nullptr || (*graph_).node(node) == nullptr) {
+        return stxlib::Optional<NodeId>::none();
+    }
     return stxlib::Optional<NodeId>::of(node);
 }
 
@@ -1224,19 +1552,27 @@ std::vector<SemanticNode> NodeCanvas::semantic_virtual_children() const {
         // first paint, or between a pan and its paint, a stale list, and a
         // paint marks no semantics dirty.
         const WorldRect shown_world = view_.rect_to_world(client_rectangle());
-        std::vector<std::uint32_t> listed{};
-        listed.reserve(slots.size() + 1U);
+        stx::Vector<std::uint32_t> listed{};
+        listed.reserve_or_throw(slots.size() + 1U);
         bool focused_listed = !focused_node_.present();
         for (std::size_t slot = 0U; slot < slots.size(); ++slot) {
             const bool shown = slots[slot].live && world_rects_intersect(shown_world, slots[slot].bounds);
-            if (!shown) continue;
-            listed.push_back(static_cast<std::uint32_t>(slot));
-            if (focused_node_.present() && (*focused_node_.value()).index == slot) focused_listed = true;
+            if (!shown) {
+                continue;
+            }
+            listed.append_or_throw(static_cast<std::uint32_t>(slot));
+            if (focused_node_.present() && (*focused_node_.value()).index == slot) {
+                focused_listed = true;
+            }
         }
-        if (!focused_listed) listed.push_back((*focused_node_.value()).index);
+        if (!focused_listed) {
+            listed.append_or_throw((*focused_node_.value()).index);
+        }
         children.reserve(listed.size() + 1U);
-        for (const std::uint32_t slot : listed) {
-            if (slot >= slots.size() || !slots[slot].live) continue;
+        for (const std::uint32_t slot : listed.view()) {
+            if (slot >= slots.size() || !slots[slot].live) {
+                continue;
+            }
             const NodeRecord& node = slots[slot];
             SemanticNode item{};
             node_identity(slot, item.stable_id);
@@ -1248,10 +1584,16 @@ std::vector<SemanticNode> NodeCanvas::semantic_virtual_children() const {
             const Rect shown = view_.rect_to_view(node.bounds);
             item.bounds = frame_to_outer(local_frame, shown);
             item.states = SemanticState::visible | SemanticState::focusable;
-            if (enabled) item.states |= SemanticState::enabled;
-            if (slot < selected_flags_.size() && selected_flags_[slot] != 0U) item.states |= SemanticState::selected;
+            if (enabled) {
+                item.states |= SemanticState::enabled;
+            }
+            if (slot < selected_flags_.size() && selected_flags_[slot] != 0U) {
+                item.states |= SemanticState::selected;
+            }
             const bool current = focused_node_.present() && (*focused_node_.value()).index == slot;
-            if (current && focused_ && !focused_port_.present()) item.states |= SemanticState::focused;
+            if (current && focused_ && !focused_port_.present()) {
+                item.states |= SemanticState::focused;
+            }
             item.actions = {SemanticAction::focus, SemanticAction::select, SemanticAction::press};
             item.children.reserve(node.ports.size());
             for (std::size_t port = 0U; port < node.ports.size(); ++port) {
@@ -1273,15 +1615,21 @@ std::vector<SemanticNode> NodeCanvas::semantic_virtual_children() const {
                         child.name.append((*source).title);
                     }
                 }
-                if (record.lamp == PortLamp::on) child.value = "on";
-                if (record.lamp == PortLamp::error) child.value = "error";
+                if (record.lamp == PortLamp::on) {
+                    child.value = "on";
+                }
+                if (record.lamp == PortLamp::error) {
+                    child.value = "error";
+                }
                 const Point anchor = view_.to_view(port_world(node, record));
                 child.bounds = frame_to_outer(local_frame, Rect{anchor.x - port_hit_radius, anchor.y - port_hit_radius,
                                                                   2.0 * port_hit_radius, 2.0 * port_hit_radius});
                 child.position_in_set.set(port + 1U);
                 child.set_size.set(node.ports.size());
                 child.states = SemanticState::visible;
-                if (enabled) child.states |= SemanticState::enabled;
+                if (enabled) {
+                    child.states |= SemanticState::enabled;
+                }
                 if (current && focused_ && focused_port_.present() && (*focused_port_.value()).value == port) {
                     child.states |= SemanticState::focused;
                 }
@@ -1300,26 +1648,38 @@ std::vector<SemanticNode> NodeCanvas::semantic_virtual_children() const {
     const Rect client = client_rectangle();
     announcements.bounds = frame_to_outer(local_frame, client);
     announcements.states = SemanticState::visible;
-    if (enabled) announcements.states |= SemanticState::enabled;
+    if (enabled) {
+        announcements.states |= SemanticState::enabled;
+    }
     children.push_back(std::move(announcements));
     return children;
 }
 
 bool NodeCanvas::on_semantic_child_action(std::string_view stable_id_text, SemanticAction action, std::string_view) {
-    if (!effectively_enabled() || in_callback_) return false;
+    if (!effectively_enabled() || in_callback_) {
+        return false;
+    }
     if (action != SemanticAction::focus && action != SemanticAction::select && action != SemanticAction::press) {
         return false;
     }
     const stxlib::Optional<NodeId> found = node_of_child_id(stable_id_text);
-    if (found.absent()) return false;
+    if (found.absent()) {
+        return false;
+    }
     const NodeId node = *found.value();
     const Control::Ptr lifetime = shared_from_this();
     SurfaceRoot* root = attached_surface_root();
-    if (root != nullptr) static_cast<void>((*root).request_focus(lifetime));
-    if (!is_alive()) return true;
+    if (root != nullptr) {
+        static_cast<void>((*root).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return true;
+    }
     select_only(node);
     reveal_node(node);
-    if (action == SemanticAction::press && is_alive()) static_cast<void>(begin_edit(node, NodeEditPart::body));
+    if (action == SemanticAction::press && is_alive()) {
+        static_cast<void>(begin_edit(node, NodeEditPart::body));
+    }
     return true;
 }
 
@@ -1390,7 +1750,9 @@ void NodeCanvas::publish_part_geometry(std::span<PartGeometry> geometry) const {
             bounds[canvas_part_port] = Rect{anchor.x - radius, anchor.y - radius, 2.0 * radius, 2.0 * radius};
         }
         for (const PortRecord& port : (*node).ports) {
-            if (port.direction != PortDirection::output) continue;
+            if (port.direction != PortDirection::output) {
+                continue;
+            }
             const Point centre = lamp_centre(*node, port, view_.zoom, view_);
             const double radius = lamp_radius(view_.zoom);
             bounds[canvas_part_lamp] = Rect{centre.x - radius, centre.y - radius, 2.0 * radius, 2.0 * radius};
@@ -1402,8 +1764,12 @@ void NodeCanvas::publish_part_geometry(std::span<PartGeometry> geometry) const {
                                          std::fabs(current_view_.x - press_view_.x),
                                          std::fabs(current_view_.y - press_view_.y)};
     }
-    if (focused_ && node == nullptr) bounds[canvas_part_focus] = client;
-    if (node != nullptr) bounds[canvas_part_focus] = inflated(bounds[canvas_part_node].value_or(client), canvas_focus_gap);
+    if (focused_ && node == nullptr) {
+        bounds[canvas_part_focus] = client;
+    }
+    if (node != nullptr) {
+        bounds[canvas_part_focus] = inflated(bounds[canvas_part_node].value_or(client), canvas_focus_gap);
+    }
     const LinkRecord* link = graph_ != nullptr && selected_link_.present() ? (*graph_).link(*selected_link_.value()) : nullptr;
     if (link != nullptr) {
         const WorldRect world = link_world_bounds((*selected_link_.value()).index, *link);
@@ -1413,7 +1779,9 @@ void NodeCanvas::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const std::size_t count = std::min(parts.size(), geometry.size());
     for (std::size_t index = 0U; index < count; ++index) {
         const std::optional<std::size_t> known = canvas_part_index(parts[index].name);
-        if (!known.has_value() || !bounds[*known].has_value()) continue;
+        if (!known.has_value() || !bounds[*known].has_value()) {
+            continue;
+        }
         geometry[index] = PartGeometry::from_bounds(*bounds[*known]);
     }
 }

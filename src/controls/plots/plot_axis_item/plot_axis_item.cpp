@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/plot_axis_item.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -15,11 +17,11 @@ namespace {
 
 // The PlotAxisDirection and PlotAxisScale enumerations, numbered as
 // declared. Static storage; any thread may read them.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> plot_axis_direction_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> plot_axis_direction_enum_choices{{{"horizontal", 0}, {"vertical", 1}}};
 constexpr PropertyEnumerationSpec plot_axis_direction_enum_spec{"plot_axis_direction", plot_axis_direction_enum_choices, false};
 constexpr PropertyEnumerationSource plot_axis_direction_enum = &property_enumeration<plot_axis_direction_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 5U> plot_axis_scale_enum_choices{{{"linear", 0}, {"log10", 1}, {"symlog", 2}, {"time", 3}, {"category", 4}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 5U> plot_axis_scale_enum_choices{{{"linear", 0}, {"log10", 1}, {"symlog", 2}, {"time", 3}, {"category", 4}}};
 constexpr PropertyEnumerationSpec plot_axis_scale_enum_spec{"plot_axis_scale", plot_axis_scale_enum_choices, false};
 constexpr PropertyEnumerationSource plot_axis_scale_enum = &property_enumeration<plot_axis_scale_enum_spec>;
 
@@ -40,7 +42,9 @@ plots::ScaleKind scale_kind(PlotAxisScale scale) noexcept {
 }
 
 void require_finite(double value, const char* message) {
-    if (!std::isfinite(value)) throw std::invalid_argument(message);
+    if (!std::isfinite(value)) {
+        throw std::invalid_argument(message);
+    }
 }
 
 } // namespace
@@ -79,7 +83,9 @@ SemanticDescriptor PlotAxisItem::semantic_descriptor() const {
 void PlotAxisItem::notify_plot() {
     revision_ = revision_ + 1U;
     const Control::Ptr owner = parent();
-    if (owner) (*owner).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    if (owner) {
+        (*owner).invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
+    }
 }
 
 // -- property hooks --------------------------------------------------------------
@@ -260,7 +266,7 @@ PlotAxisScale PropertyValueTraits<PlotAxisScale>::from_binding(const BindingValu
 }
 
 const std::array<PropertyEntry, PlotAxisItem::plot_axis_item_property_count>& PlotAxisItem::plot_axis_item_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 7U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"direction", &describe_property<plot_axis_item_direction_spec>,
          &read_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::direction), &PlotAxisItem::direction>,
          &write_cell_entry<PlotAxisItem, decltype(&PlotAxisItem::direction), &PlotAxisItem::direction>,

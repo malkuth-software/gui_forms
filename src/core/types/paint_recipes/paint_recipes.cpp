@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 #include "../../theme/contrast/theme_contrast.hpp"
 
@@ -13,7 +14,9 @@ namespace {
 // nothing.
 void draw_text_in_band(Painter& painter, Rect band, Point origin, std::string_view text, FontSpec font,
                        Color color) {
-    if (band.empty()) return;
+    if (band.empty()) {
+        return;
+    }
     painter.save();
     painter.clip_rect(band);
     painter.draw_text_utf8(origin, text, font, color);
@@ -39,7 +42,9 @@ Rect proportion_rect(Rect track, double proportion, FillDirection direction) noe
 void paint_masked_fill(Painter& painter, Rect track, PaintCornerRadii track_radii, double proportion,
                        FillDirection direction, Color fill) {
     const Rect portion = proportion_rect(track, proportion, direction);
-    if (portion.empty() || !portion.finite()) return;
+    if (portion.empty() || !portion.finite()) {
+        return;
+    }
     painter.save();
     painter.clip_rounded_rect_corners(track, track_radii);
     painter.fill_rect(portion, fill);
@@ -58,7 +63,9 @@ Color contrasting_text_color(Color background, Color light, Color dark) noexcept
 
 void paint_text_over_fill(Painter& painter, Rect track, Rect fill, Point origin, std::string_view text,
                           FontSpec font, Color text_color, Color on_fill_color) {
-    if (track.empty() || !track.finite()) return;
+    if (track.empty() || !track.finite()) {
+        return;
+    }
     const Rect covered = Rect::intersection(track, fill);
     if (covered.empty()) {
         draw_text_in_band(painter, track, origin, text, font, text_color);
@@ -72,16 +79,22 @@ void paint_text_over_fill(Painter& painter, Rect track, Rect fill, Point origin,
     const Rect below{track.x, covered.bottom(), track.width, track.bottom() - covered.bottom()};
     const Rect left{track.x, covered.y, covered.x - track.x, covered.height};
     const Rect right{covered.right(), covered.y, track.right() - covered.right(), covered.height};
-    const std::array<Rect, 4> bands{above, below, left, right};
-    for (const Rect band : bands) {
+    const stx::Array<Rect, 4> bands{above, below, left, right};
+    for (const Rect band : bands.view()) {
         draw_text_in_band(painter, band, origin, text, font, text_color);
     }
 }
 
 JoinedSegmentPosition joined_segment_position(std::size_t index, std::size_t count) noexcept {
-    if (count <= 1U) return JoinedSegmentPosition::only;
-    if (index == 0U) return JoinedSegmentPosition::first;
-    if (index + 1U >= count) return JoinedSegmentPosition::last;
+    if (count <= 1U) {
+        return JoinedSegmentPosition::only;
+    }
+    if (index == 0U) {
+        return JoinedSegmentPosition::first;
+    }
+    if (index + 1U >= count) {
+        return JoinedSegmentPosition::last;
+    }
     return JoinedSegmentPosition::middle;
 }
 
@@ -107,7 +120,9 @@ void paint_joined_segments(Painter& painter, std::span<const Rect> segments, std
                            JoinAxis axis, const JoinedSegmentsStyle& style) {
     const bool valid_style = std::isfinite(style.radius) && style.radius >= 0.0 &&
                              std::isfinite(style.edge_width) && style.edge_width >= 0.0;
-    if (segments.empty() || segments.size() != faces.size() || !valid_style) return;
+    if (segments.empty() || segments.size() != faces.size() || !valid_style) {
+        return;
+    }
     Rect bounds = segments[0];
     for (std::size_t index = 0U; index < segments.size(); ++index) {
         const JoinedSegmentPosition position = joined_segment_position(index, segments.size());
@@ -115,7 +130,9 @@ void paint_joined_segments(Painter& painter, std::span<const Rect> segments, std
         painter.fill_rounded_rect_corners(segments[index], radii, faces[index]);
         bounds = Rect::united(bounds, segments[index]);
     }
-    if (style.edge_width <= 0.0) return;
+    if (style.edge_width <= 0.0) {
+        return;
+    }
     // One seam centred in each gap (or on each shared edge).
     if (axis == JoinAxis::row) {
         for (std::size_t index = 0U; index + 1U < segments.size(); ++index) {

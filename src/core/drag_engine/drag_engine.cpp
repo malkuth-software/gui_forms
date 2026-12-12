@@ -1,6 +1,7 @@
 // The drag engine (drag_engine.hpp): the plan builder, the evaluation
 // kernel, the keyboard stepping and the session's state machine.
 
+#include "../collections/array.hpp"
 #include "drag_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -116,7 +117,9 @@ double projected_value(const DragProjection& projection, double raw) noexcept {
 // The trace's number format: rounded to 1/64 unit, without trailing zeros.
 void append_number(double value, std::string& out) {
     double rounded = std::round(value * 64.0) / 64.0;
-    if (rounded == 0.0) rounded = 0.0;
+    if (rounded == 0.0) {
+        rounded = 0.0;
+    }
     std::array<char, 64> buffer{};
     const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%.6f", rounded);
     if (written <= 0) {
@@ -125,15 +128,21 @@ void append_number(double value, std::string& out) {
     }
     std::size_t length = static_cast<std::size_t>(written) < buffer.size() ? static_cast<std::size_t>(written)
                                                                             : buffer.size() - 1U;
-    while (length > 0U && buffer[length - 1U] == '0') --length;
-    if (length > 0U && buffer[length - 1U] == '.') --length;
+    while (length > 0U && buffer[length - 1U] == '0') {
+        --length;
+    }
+    if (length > 0U && buffer[length - 1U] == '.') {
+        --length;
+    }
     out.append(buffer.data(), length);
 }
 
 void append_unsigned(std::uint64_t value, std::string& out) {
-    std::array<char, 32> buffer{};
+    stx::Array<char, 32> buffer{};
     const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%llu", static_cast<unsigned long long>(value));
-    if (written > 0) out.append(buffer.data(), static_cast<std::size_t>(written));
+    if (written > 0) {
+        out.append(buffer.data(), static_cast<std::size_t>(written));
+    }
 }
 
 std::string_view trace_event_name(DragTraceEvent event) noexcept {
@@ -161,7 +170,9 @@ public:
         ++engine_.client_calls_;
     }
     ~ClientCall() {
-        if (!watch_.gone()) --engine_.client_calls_;
+        if (!watch_.gone()) {
+            --engine_.client_calls_;
+        }
     }
     ClientCall(const ClientCall&) = delete;
     ClientCall& operator=(const ClientCall&) = delete;
@@ -177,7 +188,9 @@ void DragAnnouncement::assign(std::string_view text) noexcept {
     std::size_t length = std::min(text.size(), bytes_.size());
     if (length < text.size()) {
         // Back off to the start of the character that would be cut.
-        while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) --length;
+        while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) {
+            --length;
+        }
     }
     std::copy_n(text.data(), length, bytes_.data());
     length_ = length;
@@ -279,11 +292,15 @@ DragInteractionEvents* DragClient::drag_interactions() noexcept { return nullptr
 // -- the plan builder --------------------------------------------------------------
 
 void DragPlanBuilder::refuse(DragPlanRefusal refusal) noexcept {
-    if (refusal_ == DragPlanRefusal::none) refusal_ = refusal;
+    if (refusal_ == DragPlanRefusal::none) {
+        refusal_ = refusal;
+    }
 }
 
 bool DragPlanBuilder::admit_operator() noexcept {
-    if (refusal_ != DragPlanRefusal::none) return false;
+    if (refusal_ != DragPlanRefusal::none) {
+        return false;
+    }
     if ((*engine_).operator_count_ >= maximum_drag_operators) {
         refuse(DragPlanRefusal::too_many_operators);
         return false;
@@ -300,7 +317,9 @@ bool DragPlanBuilder::admit_range(const DragCandidateRange& range) noexcept {
     const DragEngine& engine = *engine_;
     for (std::size_t index = 0U; index < engine.added_count_; ++index) {
         const DragCandidateRange& added = engine.added_[index];
-        if (added.first == range.first && added.count == range.count) return true;
+        if (added.first == range.first && added.count == range.count) {
+            return true;
+        }
     }
     refuse(DragPlanRefusal::bad_value);
     return false;
@@ -318,7 +337,9 @@ DragNodeIndex DragPlanBuilder::append(const DragOperator& record) {
 
 DragCandidateRange DragPlanBuilder::store(std::span<const DragLanding> landings) {
     DragCandidateRange range{};
-    if (refusal_ != DragPlanRefusal::none) return range;
+    if (refusal_ != DragPlanRefusal::none) {
+        return range;
+    }
     DragEngine& engine = *engine_;
     if (engine.added_count_ >= engine.added_.size()) {
         refuse(DragPlanRefusal::too_many_operators);
@@ -340,7 +361,9 @@ DragCandidateRange DragPlanBuilder::store(std::span<const DragLanding> landings)
         }
     }
     // Within the capacity reserved at the first planning: no growth.
-    for (const DragLanding& landing : landings) engine.landings_.push_back(landing);
+    for (const DragLanding& landing : landings) {
+        engine.landings_.push_back(landing);
+    }
     range.first = static_cast<std::uint32_t>(present);
     range.count = static_cast<std::uint32_t>(landings.size());
     engine.added_[engine.added_count_] = range;
@@ -355,7 +378,9 @@ DragCandidateRange DragPlanBuilder::add_landings(std::span<const DragLanding> la
 
 DragCandidateRange DragPlanBuilder::add_list(const DragListGeometry& list) {
     DragCandidateRange range{};
-    if (refusal_ != DragPlanRefusal::none) return range;
+    if (refusal_ != DragPlanRefusal::none) {
+        return range;
+    }
     const std::size_t count = list.slots.size();
     if (count == 0U || list.subject >= count || list.group.value >= maximum_drag_groups) {
         refuse(DragPlanRefusal::bad_value);
@@ -420,7 +445,9 @@ DragCandidateRange DragPlanBuilder::add_list(const DragListGeometry& list) {
 }
 
 DragNodeIndex DragPlanBuilder::nearest(const DragCandidateRange& range, DragMetric metric, double stickiness) {
-    if (!admit_operator() || !admit_range(range)) return no_drag_node;
+    if (!admit_operator() || !admit_range(range)) {
+        return no_drag_node;
+    }
     if (!(stickiness >= 0.0) || !std::isfinite(stickiness)) {
         refuse(DragPlanRefusal::bad_value);
         return no_drag_node;
@@ -435,7 +462,9 @@ DragNodeIndex DragPlanBuilder::nearest(const DragCandidateRange& range, DragMetr
 }
 
 DragNodeIndex DragPlanBuilder::target(const DragCandidateRange& range) {
-    if (!admit_operator() || !admit_range(range)) return no_drag_node;
+    if (!admit_operator() || !admit_range(range)) {
+        return no_drag_node;
+    }
     DragOperator record{};
     record.kind = DragOperatorKind::target;
     record.range = range;
@@ -444,9 +473,13 @@ DragNodeIndex DragPlanBuilder::target(const DragCandidateRange& range) {
 }
 
 DragNodeIndex DragPlanBuilder::foreign_targets(std::span<const DragLanding> landings) {
-    if (!admit_operator()) return no_drag_node;
+    if (!admit_operator()) {
+        return no_drag_node;
+    }
     const DragCandidateRange range = store(landings);
-    if (refusal_ != DragPlanRefusal::none) return no_drag_node;
+    if (refusal_ != DragPlanRefusal::none) {
+        return no_drag_node;
+    }
     DragOperator record{};
     record.kind = DragOperatorKind::target;
     record.range = range;
@@ -456,7 +489,9 @@ DragNodeIndex DragPlanBuilder::foreign_targets(std::span<const DragLanding> land
 }
 
 DragNodeIndex DragPlanBuilder::project(const DragProjection& projection) {
-    if (!admit_operator()) return no_drag_node;
+    if (!admit_operator()) {
+        return no_drag_node;
+    }
     const bool finite = std::isfinite(projection.origin_value) && std::isfinite(projection.scale) &&
                         std::isfinite(projection.minimum) && std::isfinite(projection.maximum) &&
                         std::isfinite(projection.step) && std::isfinite(projection.keyboard_step);
@@ -477,7 +512,9 @@ DragNodeIndex DragPlanBuilder::project(const DragProjection& projection) {
 }
 
 DragNodeIndex DragPlanBuilder::free(const DragFreeArea& area) {
-    if (!admit_operator()) return no_drag_node;
+    if (!admit_operator()) {
+        return no_drag_node;
+    }
     const bool grid = std::isfinite(area.grid.width) && std::isfinite(area.grid.height) && area.grid.width >= 0.0 &&
                       area.grid.height >= 0.0;
     if (!finite_rect(area.bounds) || !grid) {
@@ -496,7 +533,9 @@ DragNodeIndex DragPlanBuilder::free(const DragFreeArea& area) {
 }
 
 DragNodeIndex DragPlanBuilder::fallback(DragNodeIndex primary, DragNodeIndex secondary, double gap) {
-    if (!admit_operator()) return no_drag_node;
+    if (!admit_operator()) {
+        return no_drag_node;
+    }
     if (!valid_child(primary) || !valid_child(secondary)) {
         refuse(DragPlanRefusal::bad_child);
         return no_drag_node;
@@ -520,7 +559,9 @@ DragNodeIndex DragPlanBuilder::snap(DragNodeIndex child, double radius, DragChai
 }
 
 DragNodeIndex DragPlanBuilder::snap(DragNodeIndex child, double radius, DragChain chain, double release_radius) {
-    if (!admit_operator()) return no_drag_node;
+    if (!admit_operator()) {
+        return no_drag_node;
+    }
     if (!valid_child(child)) {
         refuse(DragPlanRefusal::bad_child);
         return no_drag_node;
@@ -540,7 +581,9 @@ DragNodeIndex DragPlanBuilder::snap(DragNodeIndex child, double radius, DragChai
 }
 
 DragNodeIndex DragPlanBuilder::suppress(DragNodeIndex child, Modifier suppressed_by) {
-    if (!admit_operator()) return no_drag_node;
+    if (!admit_operator()) {
+        return no_drag_node;
+    }
     if (!valid_child(child)) {
         refuse(DragPlanRefusal::bad_child);
         return no_drag_node;
@@ -554,7 +597,9 @@ DragNodeIndex DragPlanBuilder::suppress(DragNodeIndex child, Modifier suppressed
 }
 
 void DragPlanBuilder::group_container(DragGroup group, Control& container) {
-    if (refusal_ != DragPlanRefusal::none) return;
+    if (refusal_ != DragPlanRefusal::none) {
+        return;
+    }
     if (group.value >= maximum_drag_groups) {
         refuse(DragPlanRefusal::too_many_groups);
         return;
@@ -563,12 +608,16 @@ void DragPlanBuilder::group_container(DragGroup group, Control& container) {
 }
 
 void DragPlanBuilder::drop_motion(bool settles) noexcept {
-    if (refusal_ != DragPlanRefusal::none) return;
+    if (refusal_ != DragPlanRefusal::none) {
+        return;
+    }
     (*engine_).settles_ = settles;
 }
 
 DragPlanRefusal DragPlanBuilder::finish(DragNodeIndex root) {
-    if (refusal_ != DragPlanRefusal::none) return refusal_;
+    if (refusal_ != DragPlanRefusal::none) {
+        return refusal_;
+    }
     if (!valid_child(root)) {
         refuse(DragPlanRefusal::empty);
         return refusal_;
@@ -582,7 +631,9 @@ DragPlanRefusal DragPlanBuilder::finish(DragNodeIndex root) {
 DragEngine::DragEngine(SurfaceRoot& root) noexcept : root_(&root) {}
 
 void DragEngine::reserve_storage() {
-    if (reserved_) return;
+    if (reserved_) {
+        return;
+    }
     landings_.reserve(maximum_drag_candidates);
     reachable_.reserve(maximum_drag_candidates);
     trace_.reserve(drag_trace_capacity);
@@ -591,9 +642,15 @@ void DragEngine::reserve_storage() {
 
 void DragEngine::note_growth(std::size_t landings_capacity, std::size_t flags_capacity,
                              std::size_t trace_capacity) noexcept {
-    if (landings_.capacity() != landings_capacity) ++statistics_.storage_growths;
-    if (reachable_.capacity() != flags_capacity) ++statistics_.storage_growths;
-    if (trace_.capacity() != trace_capacity) ++statistics_.storage_growths;
+    if (landings_.capacity() != landings_capacity) {
+        ++statistics_.storage_growths;
+    }
+    if (reachable_.capacity() != flags_capacity) {
+        ++statistics_.storage_growths;
+    }
+    if (trace_.capacity() != trace_capacity) {
+        ++statistics_.storage_growths;
+    }
 }
 
 std::span<const DragLanding> DragEngine::landings() const noexcept {
@@ -617,16 +674,24 @@ bool DragEngine::runs(const DragClient& client) const noexcept {
 }
 
 bool DragEngine::drags(const Control& control) const noexcept {
-    if (phase_ != DragPhase::planning && phase_ != DragPhase::dragging && phase_ != DragPhase::settling) return false;
+    if (phase_ != DragPhase::planning && phase_ != DragPhase::dragging && phase_ != DragPhase::settling) {
+        return false;
+    }
     const Control::Ptr subject = subject_.lock();
-    if (!subject) return false;
+    if (!subject) {
+        return false;
+    }
     const bool dragging = subject.get() == &control || control.contains(*subject);
     return dragging;
 }
 
 bool DragEngine::drop_candidate(const Control& control) const noexcept {
-    if (phase_ != DragPhase::dragging || selection_.kind == DragSelectionKind::none) return false;
-    if (selection_.group.value >= maximum_drag_groups) return false;
+    if (phase_ != DragPhase::dragging || selection_.kind == DragSelectionKind::none) {
+        return false;
+    }
+    if (selection_.group.value >= maximum_drag_groups) {
+        return false;
+    }
     const Control::Ptr container = containers_[selection_.group.value].lock();
     const bool candidate = container && container.get() == &control;
     return candidate;
@@ -665,7 +730,9 @@ void DragEngine::record(DragTraceEvent event, DragEnd ending) noexcept {
     }
     entry.end = ending;
     entry.ties = statistics_.ties;
-    if (trace_.capacity() < drag_trace_capacity) return;
+    if (trace_.capacity() < drag_trace_capacity) {
+        return;
+    }
     if (trace_.size() < drag_trace_capacity) {
         // Within the reserved capacity: no growth.
         push_within_capacity(trace_, entry, "drag_engine.record");
@@ -716,7 +783,9 @@ DragEngine::Evaluation DragEngine::evaluate_nearest(const DragOperator& record, 
                                                     bool sticky) const noexcept {
     Evaluation result{};
     const DragCandidateRange range = record.range;
-    if (range.count == 0U) return result;
+    if (range.count == 0U) {
+        return result;
+    }
     std::size_t low = range.first;
     std::size_t high = static_cast<std::size_t>(range.first) + range.count;
     const bool indexed = range.uniform && ((record.metric == DragMetric::axis_x && range.axis == DragAxis::x) ||
@@ -772,7 +841,9 @@ DragEngine::Evaluation DragEngine::evaluate_target(const DragOperator& record, P
     Evaluation result{};
     const std::size_t end_index = static_cast<std::size_t>(record.range.first) + record.range.count;
     for (std::size_t index = record.range.first; index < end_index; ++index) {
-        if (!contains_point(landings_[index].rect, pointer)) continue;
+        if (!contains_point(landings_[index].rect, pointer)) {
+            continue;
+        }
         if (result.selection.kind == DragSelectionKind::candidate) {
             // Overlapping targets: the earlier one stays.
             result.tied = true;
@@ -828,7 +899,9 @@ DragSelection DragEngine::evaluate_free(const DragOperator& record, Point pointe
 DragEngine::Evaluation DragEngine::evaluate(DragNodeIndex node, Point pointer, Modifier modifiers,
                                             bool sticky) const noexcept {
     Evaluation result{};
-    if (node == no_drag_node || node.value >= operator_count_) return result;
+    if (node == no_drag_node || node.value >= operator_count_) {
+        return result;
+    }
     const DragOperator& record = operators_[node.value];
     switch (record.kind) {
     case DragOperatorKind::nearest:
@@ -890,7 +963,9 @@ DragEngine::Evaluation DragEngine::evaluate(DragNodeIndex node, Point pointer, M
         return result;
     }
     case DragOperatorKind::suppress:
-        if (modifiers_held(modifiers, record.suppressed_by)) return result;
+        if (modifiers_held(modifiers, record.suppressed_by)) {
+            return result;
+        }
         result = evaluate(record.primary, pointer, modifiers, sticky);
         return result;
     case DragOperatorKind::none:
@@ -898,7 +973,9 @@ DragEngine::Evaluation DragEngine::evaluate(DragNodeIndex node, Point pointer, M
         // The builder makes no other kind; an unknown record selects nothing.
         return result;
     }
-    if (result.selection.decided_by == no_drag_node) result.selection.decided_by = node;
+    if (result.selection.decided_by == no_drag_node) {
+        result.selection.decided_by = node;
+    }
     return result;
 }
 
@@ -912,15 +989,21 @@ DragSelection DragEngine::probe(Point pointer, Modifier modifiers) const noexcep
 }
 
 bool DragEngine::sample_drop_zones(Rect area, Size cell, std::span<std::int32_t> out) const noexcept {
-    if (!(cell.width > 0.0) || !(cell.height > 0.0) || !finite_rect(area)) return false;
+    if (!(cell.width > 0.0) || !(cell.height > 0.0) || !finite_rect(area)) {
+        return false;
+    }
     const double column_count = std::ceil(area.width / cell.width);
     const double row_count = std::ceil(area.height / cell.height);
     // The map is a diagnostic: refuse anything past a million cells rather
     // than overflow the count.
-    if (column_count * row_count > 1.0e6) return false;
+    if (column_count * row_count > 1.0e6) {
+        return false;
+    }
     const std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(column_count);
     const std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(row_count);
-    if (columns * rows != out.size()) return false;
+    if (columns * rows != out.size()) {
+        return false;
+    }
     for (std::size_t row = 0U; row < rows; ++row) {
         for (std::size_t column = 0U; column < columns; ++column) {
             const Point sample{area.x + (static_cast<double>(column) + 0.5) * cell.width,
@@ -945,7 +1028,9 @@ Point DragEngine::pointer_for(const DragSelection& selection) const noexcept {
     }
     case DragSelectionKind::value: {
         const DragNodeIndex node = find_operator(DragOperatorKind::project);
-        if (node == no_drag_node) return press_;
+        if (node == no_drag_node) {
+            return press_;
+        }
         const DragProjection& projection = operators_[node.value].projection;
         const double moved = (selection.value - projection.origin_value) / projection.scale;
         Point pointer = press_;
@@ -968,7 +1053,9 @@ Point DragEngine::pointer_for(const DragSelection& selection) const noexcept {
 }
 
 DragNodeIndex DragEngine::find_operator(DragOperatorKind kind) const noexcept {
-    if (root_node_ == no_drag_node) return no_drag_node;
+    if (root_node_ == no_drag_node) {
+        return no_drag_node;
+    }
     // A depth-first walk from the root with a fixed stack: every node is
     // pushed at most once per parent, and there are at most
     // maximum_drag_operators nodes with two children each.
@@ -979,9 +1066,13 @@ DragNodeIndex DragEngine::find_operator(DragOperatorKind kind) const noexcept {
     while (depth > 0U) {
         --depth;
         const DragNodeIndex node = pending[depth];
-        if (node == no_drag_node || node.value >= operator_count_) continue;
+        if (node == no_drag_node || node.value >= operator_count_) {
+            continue;
+        }
         const DragOperator& record = operators_[node.value];
-        if (record.kind == kind) return node;
+        if (record.kind == kind) {
+            return node;
+        }
         if (!(record.secondary == no_drag_node) && depth < pending.size()) {
             pending[depth] = record.secondary;
             ++depth;
@@ -997,7 +1088,9 @@ DragNodeIndex DragEngine::find_operator(DragOperatorKind kind) const noexcept {
 // -- the engine: sessions ------------------------------------------------------------
 
 bool DragEngine::client_alive() const noexcept {
-    if (client_ == nullptr) return false;
+    if (client_ == nullptr) {
+        return false;
+    }
     const Control::Ptr owner = owner_.lock();
     const bool alive = owner && (*owner).is_alive();
     return alive;
@@ -1012,14 +1105,20 @@ void DragEngine::reset_session() noexcept {
     client_ = nullptr;
     owner_.reset();
     subject_.reset();
-    for (Control::WeakPtr& container : containers_) container.reset();
+    for (Control::WeakPtr& container : containers_) {
+        container.reset();
+    }
     settles_ = false;
 }
 
 bool DragEngine::start_session(DragClient& client, Control& owner, Control& subject, std::uint64_t key,
                                DragInputMode mode, Point press, Rect source) {
-    if (phase_ != DragPhase::idle) return false;
-    if (subject.attached_surface_root() != root_ || !finite_point(press) || !finite_rect(source)) return false;
+    if (phase_ != DragPhase::idle) {
+        return false;
+    }
+    if (subject.attached_surface_root() != root_ || !finite_point(press) || !finite_rect(source)) {
+        return false;
+    }
     reserve_storage();
     ++serial_;
     ++statistics_.sessions;
@@ -1046,15 +1145,23 @@ bool DragEngine::start_session(DragClient& client, Control& owner, Control& subj
 
 bool DragEngine::arm(DragClient& client, Control& owner, Control& subject, std::uint64_t key, Point press,
                      Rect source, double threshold) {
-    if (!std::isfinite(threshold)) return false;
-    if (!start_session(client, owner, subject, key, DragInputMode::pointer, press, source)) return false;
+    if (!std::isfinite(threshold)) {
+        return false;
+    }
+    if (!start_session(client, owner, subject, key, DragInputMode::pointer, press, source)) {
+        return false;
+    }
     threshold_ = threshold;
     phase_ = DragPhase::armed;
     const RootWatch watch(*root_);
     subject.set_pointer_capture(true);
-    if (watch.gone()) return false;
+    if (watch.gone()) {
+        return false;
+    }
     record(DragTraceEvent::arm);
-    if (threshold > 0.0) return true;
+    if (threshold > 0.0) {
+        return true;
+    }
     const bool planned = plan();
     return planned;
 }
@@ -1062,11 +1169,17 @@ bool DragEngine::arm(DragClient& client, Control& owner, Control& subject, std::
 bool DragEngine::begin_keyboard(DragClient& client, Control& owner, Control& subject, std::uint64_t key) {
     const Rect source = subject.absolute_bounds();
     const Point centre = centre_of(source);
-    if (!start_session(client, owner, subject, key, DragInputMode::keyboard, centre, source)) return false;
+    if (!start_session(client, owner, subject, key, DragInputMode::keyboard, centre, source)) {
+        return false;
+    }
     const std::uint64_t serial = serial_;
     const RootWatch watch(*root_);
-    if (!plan()) return false;
-    if (watch.gone() || !still(serial)) return false;
+    if (!plan()) {
+        return false;
+    }
+    if (watch.gone() || !still(serial)) {
+        return false;
+    }
     pointer_ = pointer_for(selection_);
     const DragFrame frame = frame_now();
     announce(frame);
@@ -1094,7 +1207,9 @@ void DragEngine::compact_refused() {
                 const ClientCall call(*this, watch);
                 accepted = (*client_).accepts_drag_candidate(landing);
             }
-            if (watch.gone() || !still(serial)) return;
+            if (watch.gone() || !still(serial)) {
+                return;
+            }
             if (!accepted) {
                 ++statistics_.refused_candidates;
                 removed = true;
@@ -1104,14 +1219,18 @@ void DragEngine::compact_refused() {
             ++write;
         }
         compacted.count = static_cast<std::uint32_t>(write - compacted.first);
-        if (removed) compacted.uniform = false;
+        if (removed) {
+            compacted.uniform = false;
+        }
         kept[index] = compacted;
     }
     // Shrinking keeps the capacity.
     landings_.resize(write);
     for (std::size_t node = 0U; node < operator_count_; ++node) {
         DragOperator& record = operators_[node];
-        if (record.kind != DragOperatorKind::nearest && record.kind != DragOperatorKind::target) continue;
+        if (record.kind != DragOperatorKind::nearest && record.kind != DragOperatorKind::target) {
+            continue;
+        }
         for (std::size_t index = 0U; index < added_count_; ++index) {
             if (added_[index].first == record.range.first && added_[index].count == record.range.count) {
                 record.range = kept[index];
@@ -1119,7 +1238,9 @@ void DragEngine::compact_refused() {
             }
         }
     }
-    for (std::size_t index = 0U; index < added_count_; ++index) added_[index] = kept[index];
+    for (std::size_t index = 0U; index < added_count_; ++index) {
+        added_[index] = kept[index];
+    }
 }
 
 void DragEngine::mark_keyboard_reachable() {
@@ -1138,7 +1259,9 @@ void DragEngine::mark_keyboard_reachable() {
                                at_anchor.selection.landing == index;
         const bool by_grab = at_grab.selection.kind == DragSelectionKind::candidate &&
                              at_grab.selection.landing == index;
-        if (by_anchor || by_grab) reachable_[index] = 1U;
+        if (by_anchor || by_grab) {
+            reachable_[index] = 1U;
+        }
     }
 }
 
@@ -1146,8 +1269,12 @@ void DragEngine::choose_keyboard_start() {
     DragSelection start{};
     std::size_t first_reachable = landings_.size();
     for (std::size_t index = 0U; index < landings_.size(); ++index) {
-        if (reachable_[index] == 0U) continue;
-        if (first_reachable == landings_.size()) first_reachable = index;
+        if (reachable_[index] == 0U) {
+            continue;
+        }
+        if (first_reachable == landings_.size()) {
+            first_reachable = index;
+        }
         if (landings_[index].home) {
             first_reachable = index;
             break;
@@ -1189,7 +1316,9 @@ bool DragEngine::plan() {
     reachable_.clear();
     added_count_ = 0U;
     settles_ = false;
-    for (Control::WeakPtr& container : containers_) container.reset();
+    for (Control::WeakPtr& container : containers_) {
+        container.reset();
+    }
     const std::uint64_t serial = serial_;
     const RootWatch watch(*root_);
     const Control::Ptr subject = subject_.lock();
@@ -1210,17 +1339,25 @@ bool DragEngine::plan() {
         const ClientCall call(*this, watch);
         refusal = (*client_).plan_drag(builder, declared);
     }
-    if (watch.gone() || !still(serial)) return false;
+    if (watch.gone() || !still(serial)) {
+        return false;
+    }
     ++statistics_.plans;
-    if (refusal == DragPlanRefusal::none) refusal = builder.refusal();
-    if (refusal == DragPlanRefusal::none && root_node_ == no_drag_node) refusal = DragPlanRefusal::empty;
+    if (refusal == DragPlanRefusal::none) {
+        refusal = builder.refusal();
+    }
+    if (refusal == DragPlanRefusal::none && root_node_ == no_drag_node) {
+        refusal = DragPlanRefusal::empty;
+    }
     if (refusal != DragPlanRefusal::none) {
         ++statistics_.refused_plans;
         end(DragEnd::rejected);
         return false;
     }
     compact_refused();
-    if (watch.gone() || !still(serial)) return false;
+    if (watch.gone() || !still(serial)) {
+        return false;
+    }
     if (mode_ == DragInputMode::keyboard) {
         mark_keyboard_reachable();
         choose_keyboard_start();
@@ -1231,7 +1368,9 @@ bool DragEngine::plan() {
     phase_ = DragPhase::dragging;
     record(DragTraceEvent::plan);
     // A chain point plans again within the same drag, which started once.
-    if (epoch_.value != 1U) return true;
+    if (epoch_.value != 1U) {
+        return true;
+    }
     raise(&DragInteractionEvents::started, DragEnd::none);
     const bool running = !watch.gone() && still(serial);
     return running;
@@ -1256,22 +1395,32 @@ DragFrame DragEngine::frame_now() const noexcept {
 // and the host reads the new text. The copy is fixed storage, so nothing is
 // allocated.
 void DragEngine::announce(const DragFrame& frame) {
-    if (!client_alive()) return;
+    if (!client_alive()) {
+        return;
+    }
     const DragAnnouncement before = announcement_;
     const RootWatch watch(*root_);
     {
         const ClientCall call(*this, watch);
         (*client_).announce_drag(frame, announcement_);
     }
-    if (watch.gone() || announcement_.view() == before.view()) return;
+    if (watch.gone() || announcement_.view() == before.view()) {
+        return;
+    }
     const Control::Ptr root = (*root_).root();
-    if (root) (*root).invalidate(Dirty::semantics);
+    if (root) {
+        (*root).invalidate(Dirty::semantics);
+    }
 }
 
 void DragEngine::raise(Event<const DragInteraction&> DragInteractionEvents::*which, DragEnd ending) {
-    if (!client_alive()) return;
+    if (!client_alive()) {
+        return;
+    }
     DragInteractionEvents* const events = (*client_).drag_interactions();
-    if (events == nullptr) return;
+    if (events == nullptr) {
+        return;
+    }
     // An end that restores commits nothing, so it carries no selection.
     const bool restores = ending != DragEnd::none && ending != DragEnd::dropped && ending != DragEnd::free;
     DragInteraction interaction{};
@@ -1297,7 +1446,9 @@ void DragEngine::select(const DragSelection& selection, DragTraceEvent event) {
                                             selection_.kind == DragSelectionKind::candidate);
     selection_ = selection;
     record(event);
-    if (!changed && !continuous) return;
+    if (!changed && !continuous) {
+        return;
+    }
     const std::uint64_t serial = serial_;
     const DragFrame frame = frame_now();
     const RootWatch watch(*root_);
@@ -1305,9 +1456,15 @@ void DragEngine::select(const DragSelection& selection, DragTraceEvent event) {
         const ClientCall call(*this, watch);
         (*client_).preview_drag(frame);
     }
-    if (watch.gone() || !still(serial)) return;
-    if (changed) announce(frame);
-    if (!target_changed || watch.gone() || !still(serial)) return;
+    if (watch.gone() || !still(serial)) {
+        return;
+    }
+    if (changed) {
+        announce(frame);
+    }
+    if (!target_changed || watch.gone() || !still(serial)) {
+        return;
+    }
     raise(&DragInteractionEvents::target_changed, DragEnd::none);
 }
 
@@ -1316,7 +1473,9 @@ void DragEngine::drag_to(Point pointer, Modifier modifiers, DragTraceEvent event
     modifiers_ = modifiers;
     const Evaluation evaluation = evaluate(root_node_, pointer, modifiers, true);
     ++statistics_.evaluations;
-    if (evaluation.tied) ++statistics_.ties;
+    if (evaluation.tied) {
+        ++statistics_.ties;
+    }
     const bool chains = evaluation.chain && !(evaluation.selection.token == selection_.token &&
                                               selection_.kind == DragSelectionKind::candidate);
     if (!chains) {
@@ -1340,26 +1499,40 @@ void DragEngine::drag_to(Point pointer, Modifier modifiers, DragTraceEvent event
         const ClientCall call(*this, watch);
         (*client_).commit_drag_chain(outcome);
     }
-    if (watch.gone() || !still(serial)) return;
+    if (watch.gone() || !still(serial)) {
+        return;
+    }
     const Point centre = centre_of(source_);
     const Point grab{press_.x - centre.x, press_.y - centre.y};
     source_ = landings_[selection_.landing].rect;
     const Point moved_centre = centre_of(source_);
     press_ = Point{moved_centre.x + grab.x, moved_centre.y + grab.y};
-    if (!plan()) return;
-    if (watch.gone() || !still(serial)) return;
+    if (!plan()) {
+        return;
+    }
+    if (watch.gone() || !still(serial)) {
+        return;
+    }
     const Evaluation replanned = evaluate(root_node_, pointer, modifiers, false);
     select(replanned.selection, event);
 }
 
 bool DragEngine::pointer(const PointerEvent& event) {
-    if (mode_ != DragInputMode::pointer) return false;
+    if (mode_ != DragInputMode::pointer) {
+        return false;
+    }
     // A non-finite position is refused as the press is (A-gf-core-04-F2):
     // past this point it would plan a session and reach the indexed slot
     // search's conversion to an index, which is undefined for NaN.
-    if (!finite_point(event.position)) return false;
-    if (phase_ != DragPhase::armed && phase_ != DragPhase::dragging) return false;
-    if (event.action != PointerAction::move && event.action != PointerAction::up) return false;
+    if (!finite_point(event.position)) {
+        return false;
+    }
+    if (phase_ != DragPhase::armed && phase_ != DragPhase::dragging) {
+        return false;
+    }
+    if (event.action != PointerAction::move && event.action != PointerAction::up) {
+        return false;
+    }
     const std::size_t landings_capacity = landings_.capacity();
     const std::size_t flags_capacity = reachable_.capacity();
     const std::size_t trace_capacity = trace_.capacity();
@@ -1384,23 +1557,33 @@ bool DragEngine::pointer(const PointerEvent& event) {
         }
         const double dx = std::fabs(event.position.x - press_.x);
         const double dy = std::fabs(event.position.y - press_.y);
-        if (dx < threshold_ && dy < threshold_) return true;
+        if (dx < threshold_ && dy < threshold_) {
+            return true;
+        }
         const std::uint64_t serial = serial_;
         pointer_ = event.position;
         modifiers_ = event.modifiers;
-        if (!plan()) return true;
-        if (watch.gone() || !still(serial)) return true;
+        if (!plan()) {
+            return true;
+        }
+        if (watch.gone() || !still(serial)) {
+            return true;
+        }
         // The first dragging frame is a change from nothing, so the client
         // previews and announces it.
         selection_ = DragSelection{};
         drag_to(event.position, event.modifiers, DragTraceEvent::move);
-        if (watch.gone()) return true;
+        if (watch.gone()) {
+            return true;
+        }
         note_growth(landings_capacity, flags_capacity, trace_capacity);
         return true;
     }
     if (event.action == PointerAction::move) {
         drag_to(event.position, event.modifiers, DragTraceEvent::move);
-        if (watch.gone()) return true;
+        if (watch.gone()) {
+            return true;
+        }
         note_growth(landings_capacity, flags_capacity, trace_capacity);
         return true;
     }
@@ -1409,10 +1592,14 @@ bool DragEngine::pointer(const PointerEvent& event) {
     modifiers_ = event.modifiers;
     const Evaluation evaluation = evaluate(root_node_, event.position, event.modifiers, true);
     ++statistics_.evaluations;
-    if (evaluation.tied) ++statistics_.ties;
+    if (evaluation.tied) {
+        ++statistics_.ties;
+    }
     selection_ = evaluation.selection;
     DragEnd ending = DragEnd::rejected;
-    if (selection_.kind == DragSelectionKind::candidate) ending = DragEnd::dropped;
+    if (selection_.kind == DragSelectionKind::candidate) {
+        ending = DragEnd::dropped;
+    }
     if (selection_.kind == DragSelectionKind::value || selection_.kind == DragSelectionKind::point) {
         ending = DragEnd::free;
     }
@@ -1422,16 +1609,22 @@ bool DragEngine::pointer(const PointerEvent& event) {
 }
 
 bool DragEngine::step_spatial(double dx, double dy) {
-    if (selection_.kind != DragSelectionKind::candidate) return false;
+    if (selection_.kind != DragSelectionKind::candidate) {
+        return false;
+    }
     const Point from = landings_[selection_.landing].anchor;
     double best = infinite_distance;
     std::size_t best_index = landings_.size();
     for (std::size_t index = 0U; index < landings_.size(); ++index) {
-        if (reachable_[index] == 0U || index == selection_.landing) continue;
+        if (reachable_[index] == 0U || index == selection_.landing) {
+            continue;
+        }
         const double vx = landings_[index].anchor.x - from.x;
         const double vy = landings_[index].anchor.y - from.y;
         const double ahead = vx * dx + vy * dy;
-        if (ahead <= drag_tie_tolerance) continue;
+        if (ahead <= drag_tie_tolerance) {
+            continue;
+        }
         // Straight ahead is preferred: the sideways offset counts double.
         const double sideways = std::fabs(vx * dy - vy * dx);
         const double score = ahead + 2.0 * sideways;
@@ -1440,7 +1633,9 @@ bool DragEngine::step_spatial(double dx, double dy) {
             best_index = index;
         }
     }
-    if (best_index == landings_.size()) return false;
+    if (best_index == landings_.size()) {
+        return false;
+    }
     DragSelection next{};
     next.kind = DragSelectionKind::candidate;
     next.landing = static_cast<std::uint32_t>(best_index);
@@ -1452,27 +1647,39 @@ bool DragEngine::step_spatial(double dx, double dy) {
 }
 
 bool DragEngine::step_group(bool forward) {
-    if (selection_.kind != DragSelectionKind::candidate) return false;
+    if (selection_.kind != DragSelectionKind::candidate) {
+        return false;
+    }
     // The groups in declaration order of their first reachable landing.
     std::array<std::size_t, maximum_drag_groups> first_of{};
     std::array<std::uint16_t, maximum_drag_groups> order{};
     std::size_t group_count = 0U;
     for (std::size_t index = 0U; index < landings_.size(); ++index) {
-        if (reachable_[index] == 0U) continue;
+        if (reachable_[index] == 0U) {
+            continue;
+        }
         const std::uint16_t group = landings_[index].group.value;
         bool seen = false;
         for (std::size_t known = 0U; known < group_count; ++known) {
-            if (order[known] == group) seen = true;
+            if (order[known] == group) {
+                seen = true;
+            }
         }
-        if (seen || group_count >= order.size()) continue;
+        if (seen || group_count >= order.size()) {
+            continue;
+        }
         order[group_count] = group;
         first_of[group_count] = index;
         ++group_count;
     }
-    if (group_count < 2U) return false;
+    if (group_count < 2U) {
+        return false;
+    }
     std::size_t current = 0U;
     for (std::size_t known = 0U; known < group_count; ++known) {
-        if (order[known] == selection_.group.value) current = known;
+        if (order[known] == selection_.group.value) {
+            current = known;
+        }
     }
     const std::size_t next_group = forward ? (current + 1U) % group_count : (current + group_count - 1U) % group_count;
     const std::size_t index = first_of[next_group];
@@ -1488,14 +1695,22 @@ bool DragEngine::step_group(bool forward) {
 
 bool DragEngine::step_continuous(double dx, double dy, Modifier modifiers) {
     double factor = 1.0;
-    if (has_modifier(modifiers, Modifier::control)) factor = drag_coarse_factor;
-    if (has_modifier(modifiers, Modifier::shift)) factor = drag_fine_factor;
+    if (has_modifier(modifiers, Modifier::control)) {
+        factor = drag_coarse_factor;
+    }
+    if (has_modifier(modifiers, Modifier::shift)) {
+        factor = drag_fine_factor;
+    }
     if (selection_.kind == DragSelectionKind::value) {
         const DragNodeIndex node = find_operator(DragOperatorKind::project);
-        if (node == no_drag_node) return false;
+        if (node == no_drag_node) {
+            return false;
+        }
         const DragProjection& projection = operators_[node.value].projection;
         const double direction = projection.axis == DragAxis::x ? dx : dy;
-        if (direction == 0.0) return false;
+        if (direction == 0.0) {
+            return false;
+        }
         // The arrow moves the virtual pointer; the value follows the
         // projection's sign.
         const double sign = projection.scale > 0.0 ? 1.0 : -1.0;
@@ -1509,7 +1724,9 @@ bool DragEngine::step_continuous(double dx, double dy, Modifier modifiers) {
     }
     if (selection_.kind == DragSelectionKind::point) {
         const DragNodeIndex node = find_operator(DragOperatorKind::free);
-        if (node == no_drag_node) return false;
+        if (node == no_drag_node) {
+            return false;
+        }
         const DragFreeArea& area = operators_[node.value].free_area;
         const double step_x = area.grid.width > 0.0 ? area.grid.width : 1.0;
         const double step_y = area.grid.height > 0.0 ? area.grid.height : 1.0;
@@ -1526,8 +1743,12 @@ bool DragEngine::step_continuous(double dx, double dy, Modifier modifiers) {
 }
 
 bool DragEngine::key(const KeyEvent& event) {
-    if (phase_ != DragPhase::armed && phase_ != DragPhase::dragging) return false;
-    if (event.action != KeyAction::down) return false;
+    if (phase_ != DragPhase::armed && phase_ != DragPhase::dragging) {
+        return false;
+    }
+    if (event.action != KeyAction::down) {
+        return false;
+    }
     const std::size_t landings_capacity = landings_.capacity();
     const std::size_t flags_capacity = reachable_.capacity();
     const std::size_t trace_capacity = trace_.capacity();
@@ -1540,7 +1761,9 @@ bool DragEngine::key(const KeyEvent& event) {
         }
         return true;
     }
-    if (mode_ != DragInputMode::keyboard || phase_ != DragPhase::dragging) return false;
+    if (mode_ != DragInputMode::keyboard || phase_ != DragPhase::dragging) {
+        return false;
+    }
     if (!client_alive() || subject_.expired()) {
         end(DragEnd::subject_gone);
         return true;
@@ -1555,13 +1778,17 @@ bool DragEngine::key(const KeyEvent& event) {
     case PhysicalKey::tab: {
         const bool forward = !has_modifier(event.modifiers, Modifier::shift);
         static_cast<void>(step_group(forward));
-        if (watch.gone()) return true;
+        if (watch.gone()) {
+            return true;
+        }
         note_growth(landings_capacity, flags_capacity, trace_capacity);
         return true;
     }
     case PhysicalKey::enter: {
         DragEnd ending = DragEnd::rejected;
-        if (selection_.kind == DragSelectionKind::candidate) ending = DragEnd::dropped;
+        if (selection_.kind == DragSelectionKind::candidate) {
+            ending = DragEnd::dropped;
+        }
         if (selection_.kind == DragSelectionKind::value || selection_.kind == DragSelectionKind::point) {
             ending = DragEnd::free;
         }
@@ -1579,15 +1806,21 @@ bool DragEngine::key(const KeyEvent& event) {
     } else {
         static_cast<void>(step_continuous(dx, dy, event.modifiers));
     }
-    if (watch.gone()) return true;
+    if (watch.gone()) {
+        return true;
+    }
     note_growth(landings_capacity, flags_capacity, trace_capacity);
     return true;
 }
 
 void DragEngine::release_capture() {
-    if (mode_ != DragInputMode::pointer) return;
+    if (mode_ != DragInputMode::pointer) {
+        return;
+    }
     const Control::Ptr subject = subject_.lock();
-    if (subject && (*subject).has_pointer_capture()) (*subject).set_pointer_capture(false);
+    if (subject && (*subject).has_pointer_capture()) {
+        (*subject).set_pointer_capture(false);
+    }
 }
 
 void DragEngine::disarm() {
@@ -1595,14 +1828,18 @@ void DragEngine::disarm() {
     phase_ = DragPhase::idle;
     const RootWatch watch(*root_);
     release_capture();
-    if (watch.gone()) return;
+    if (watch.gone()) {
+        return;
+    }
     record(DragTraceEvent::end);
     reset_session();
     ending_ = false;
 }
 
 void DragEngine::end(DragEnd ending) {
-    if (phase_ == DragPhase::idle) return;
+    if (phase_ == DragPhase::idle) {
+        return;
+    }
     const std::uint64_t serial = serial_;
     ending_ = true;
     const bool commits = ending == DragEnd::dropped || ending == DragEnd::free;
@@ -1616,11 +1853,15 @@ void DragEngine::end(DragEnd ending) {
     outcome.pointer = pointer_;
     outcome.animate = settles_ && alive && !suppressed;
     const std::size_t end_index = static_cast<std::size_t>(ending);
-    if (end_index < statistics_.ends.size()) ++statistics_.ends[end_index];
+    if (end_index < statistics_.ends.size()) {
+        ++statistics_.ends[end_index];
+    }
     phase_ = outcome.animate ? DragPhase::settling : DragPhase::idle;
     const RootWatch watch(*root_);
     release_capture();
-    if (watch.gone()) return;
+    if (watch.gone()) {
+        return;
+    }
     record(DragTraceEvent::end, ending);
     if (alive) {
         DragEnd reported = ending;
@@ -1629,7 +1870,9 @@ void DragEngine::end(DragEnd ending) {
                 const ClientCall call(*this, watch);
                 (*client_).rewrite_drag_outcome(outcome);
             }
-            if (watch.gone()) return;
+            if (watch.gone()) {
+                return;
+            }
             // A rewrite keeps a committing end or turns it into rejected (the
             // candidate went away); any other end it writes is rejected too.
             const bool still_commits = outcome.end == DragEnd::dropped || outcome.end == DragEnd::free;
@@ -1647,36 +1890,60 @@ void DragEngine::end(DragEnd ending) {
             const ClientCall call(*this, watch);
             (*client_).end_drag(outcome);
         }
-        if (watch.gone()) return;
+        if (watch.gone()) {
+            return;
+        }
         if (serial == serial_ && client_alive()) {
             DragFrame frame = frame_now();
             frame.end = reported;
             announce(frame);
-            if (watch.gone()) return;
+            if (watch.gone()) {
+                return;
+            }
         }
-        if (serial == serial_ && reported_commits) raise(&DragInteractionEvents::dropped, reported);
-        if (watch.gone()) return;
-        if (serial == serial_) raise(&DragInteractionEvents::ended, reported);
-        if (watch.gone()) return;
+        if (serial == serial_ && reported_commits) {
+            raise(&DragInteractionEvents::dropped, reported);
+        }
+        if (watch.gone()) {
+            return;
+        }
+        if (serial == serial_) {
+            raise(&DragInteractionEvents::ended, reported);
+        }
+        if (watch.gone()) {
+            return;
+        }
     }
-    if (serial == serial_ && phase_ == DragPhase::idle) reset_session();
+    if (serial == serial_ && phase_ == DragPhase::idle) {
+        reset_session();
+    }
     ending_ = false;
 }
 
 void DragEngine::cancel(DragEnd ending) {
-    if (ending != DragEnd::escaped && ending != DragEnd::deactivated && ending != DragEnd::model_changed) return;
+    if (ending != DragEnd::escaped && ending != DragEnd::deactivated && ending != DragEnd::model_changed) {
+        return;
+    }
     if (phase_ == DragPhase::armed) {
         disarm();
         return;
     }
-    if (phase_ != DragPhase::dragging && phase_ != DragPhase::planning) return;
+    if (phase_ != DragPhase::dragging && phase_ != DragPhase::planning) {
+        return;
+    }
     end(ending);
 }
 
 bool DragEngine::replan(const DragClient& client, Point moved) {
-    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::pointer || client_ != &client) return false;
-    if (client_calls_ != 0U) return false;
-    if (!finite_point(moved)) return false;
+    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::pointer || client_ != &client) {
+        return false;
+    }
+    if (client_calls_ != 0U) {
+        return false;
+    }
+    if (!finite_point(moved)) {
+        return false;
+    }
     const std::size_t landings_capacity = landings_.capacity();
     const std::size_t flags_capacity = reachable_.capacity();
     const std::size_t trace_capacity = trace_.capacity();
@@ -1689,25 +1956,37 @@ bool DragEngine::replan(const DragClient& client, Point moved) {
     const DragSelection shown = selection_;
     ++statistics_.replans;
     const RootWatch watch(*root_);
-    if (!plan()) return false;
-    if (watch.gone() || !still(serial)) return false;
+    if (!plan()) {
+        return false;
+    }
+    if (watch.gone() || !still(serial)) {
+        return false;
+    }
     selection_ = shown;
     const Evaluation evaluation = evaluate(root_node_, pointer_, modifiers_, false);
     ++statistics_.evaluations;
-    if (evaluation.tied) ++statistics_.ties;
+    if (evaluation.tied) {
+        ++statistics_.ties;
+    }
     select(evaluation.selection, DragTraceEvent::move);
-    if (watch.gone()) return false;
+    if (watch.gone()) {
+        return false;
+    }
     note_growth(landings_capacity, flags_capacity, trace_capacity);
     const bool running = still(serial) && phase_ == DragPhase::dragging;
     return running;
 }
 
 bool DragEngine::withdraw_keyboard_stop(const DragClient& client, DragCandidateToken token) noexcept {
-    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::keyboard || client_ != &client) return false;
+    if (phase_ != DragPhase::dragging || mode_ != DragInputMode::keyboard || client_ != &client) {
+        return false;
+    }
     bool removed = false;
     const std::size_t count = std::min(landings_.size(), reachable_.size());
     for (std::size_t index = 0U; index < count; ++index) {
-        if (!(landings_[index].token == token) || reachable_[index] == 0U) continue;
+        if (!(landings_[index].token == token) || reachable_[index] == 0U) {
+            continue;
+        }
         reachable_[index] = 0U;
         removed = true;
     }
@@ -1715,20 +1994,32 @@ bool DragEngine::withdraw_keyboard_stop(const DragClient& client, DragCandidateT
 }
 
 bool DragEngine::set_announcement(const DragClient& client, std::string_view text) {
-    if (phase_ == DragPhase::idle || client_ != &client) return false;
+    if (phase_ == DragPhase::idle || client_ != &client) {
+        return false;
+    }
     const DragAnnouncement before = announcement_;
     announcement_.assign(text);
-    if (announcement_.view() == before.view()) return true;
+    if (announcement_.view() == before.view()) {
+        return true;
+    }
     const Control::Ptr root = (*root_).root();
-    if (root) (*root).invalidate(Dirty::semantics);
+    if (root) {
+        (*root).invalidate(Dirty::semantics);
+    }
     return true;
 }
 
 void DragEngine::note_capture_lost(const Control& control) {
-    if (ending_ || mode_ != DragInputMode::pointer) return;
-    if (phase_ != DragPhase::armed && phase_ != DragPhase::dragging) return;
+    if (ending_ || mode_ != DragInputMode::pointer) {
+        return;
+    }
+    if (phase_ != DragPhase::armed && phase_ != DragPhase::dragging) {
+        return;
+    }
     const Control::Ptr subject = subject_.lock();
-    if (subject && subject.get() != &control) return;
+    if (subject && subject.get() != &control) {
+        return;
+    }
     if (phase_ == DragPhase::armed) {
         disarm();
         return;
@@ -1737,7 +2028,9 @@ void DragEngine::note_capture_lost(const Control& control) {
 }
 
 void DragEngine::client_gone(const DragClient& client) noexcept {
-    if (phase_ == DragPhase::idle || client_ != &client) return;
+    if (phase_ == DragPhase::idle || client_ != &client) {
+        return;
+    }
     ending_ = true;
     phase_ = DragPhase::idle;
     const std::size_t end_index = static_cast<std::size_t>(DragEnd::subject_gone);
@@ -1755,7 +2048,9 @@ void DragEngine::client_gone(const DragClient& client) noexcept {
 }
 
 void DragEngine::finish_settling() noexcept {
-    if (phase_ != DragPhase::settling) return;
+    if (phase_ != DragPhase::settling) {
+        return;
+    }
     phase_ = DragPhase::idle;
     reset_session();
 }

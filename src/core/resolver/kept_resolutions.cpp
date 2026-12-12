@@ -1,3 +1,4 @@
+#include "../collections/array.hpp"
 #include "kept_resolutions.hpp"
 
 #include "style_place.hpp"
@@ -101,15 +102,21 @@ namespace {
 
 const KeptResolutions* current_kept_resolutions(const Control& control) {
     const tracker::OwnedSlot& slot = tracker::resolver_slot(ControlTreeAccess::record(control));
-    if (slot.get() == nullptr) return nullptr;
+    if (slot.get() == nullptr) {
+        return nullptr;
+    }
     const KeptResolutions& kept = *static_cast<const KeptResolutions*>(slot.get());
-    if (!kept_facts_stand(control, kept)) return nullptr;
+    if (!kept_facts_stand(control, kept)) {
+        return nullptr;
+    }
     return &kept;
 }
 
 bool resolution_writing(const Control& control) noexcept {
     const SurfaceRoot* const root = control.attached_surface_root();
-    if (root == nullptr) return true;
+    if (root == nullptr) {
+        return true;
+    }
     const bool writing = SurfaceTreeAccess::resolution_writing(*root);
     return writing;
 }
@@ -117,21 +124,25 @@ bool resolution_writing(const Control& control) noexcept {
 void note_fresh_resolution(const Control& control, const std::string_view kind, const std::string_view part,
                            const std::string_view control_type, const AnatomyStateSet states) noexcept {
     const SurfaceRoot* const root = control.attached_surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     // Counted wherever it is read. Named only when the window's own paint
     // read it (SurfaceTreeAccess::painting): there the settle should have
     // written it. A routine an application or a test calls itself between
     // frames (on_paint on a painter of its own) is no frame of the window,
     // and no settle was asked for what it reads.
     const bool report = SurfaceTreeAccess::note_fresh_resolution(*root);
-    if (!report || !SurfaceTreeAccess::painting(*root)) return;
+    if (!report || !SurfaceTreeAccess::painting(*root)) {
+        return;
+    }
     // The key as the diagnostic line gives it; a fixed buffer, since the
     // report must not allocate or throw. Each name is cut at 96 bytes.
     const std::int32_t part_shown = static_cast<std::int32_t>(std::min<std::size_t>(part.size(), 96U));
     const std::int32_t type_shown = static_cast<std::int32_t>(std::min<std::size_t>(control_type.size(), 96U));
     const std::uint64_t standard = states.standard_bits();
     const std::uint32_t custom = states.custom_bits();
-    std::array<char, 320U> key{};
+    stx::Array<char, 320U> key{};
     const std::int32_t written =
         std::snprintf(key.data(), key.size(), "part=%.*s;type=%.*s;states=%016" PRIx64 ".%04" PRIx32, part_shown,
                       part.data(), type_shown, control_type.data(), standard, custom);
@@ -157,20 +168,26 @@ void write_settled_resolutions(const Control& control) {
     // engine (the control's effective theme has changed since) names one
     // no read asks for now.
     for (const KeptRecipe& entry : recipes) {
-        if (entry.resolver != &theme) continue;
+        if (entry.resolver != &theme) {
+            continue;
+        }
         static_cast<void>(
             theme.resolve(control, entry.role, entry.context, entry.states, entry.part, entry.control_type));
     }
     const ThemeEngine& engine = theme.engine();
     for (const KeptPlan& entry : plans) {
-        if (entry.resolver != &engine) continue;
+        if (entry.resolver != &engine) {
+            continue;
+        }
         PartPaint part{};
         part.role = entry.role;
         part.bounds = Rect{0.0, 0.0, entry.width, entry.height};
         part.states = entry.states;
         part.family = entry.family;
         part.control_type = entry.control_type;
-        if (!entry.part.empty()) part.key = stxlib::Optional<PartKey>::of(PartKey{entry.part});
+        if (!entry.part.empty()) {
+            part.key = stxlib::Optional<PartKey>::of(PartKey{entry.part});
+        }
         static_cast<void>(engine.plan(control, part));
     }
     static_cast<void>(theme.declares_clarity(control));
@@ -195,7 +212,9 @@ void fill_ancestor_states(const Control& control, std::vector<AnatomyStateSet>& 
 bool ancestor_states_match(const Control& control, const std::vector<AnatomyStateSet>& states) {
     std::size_t index = 0U;
     for (Control::Ptr above = control.parent(); above != nullptr; above = (*above).parent()) {
-        if (index >= states.size() || !(detail::ControlTreeAccess::published_states(*above) == states[index])) return false;
+        if (index >= states.size() || !(detail::ControlTreeAccess::published_states(*above) == states[index])) {
+            return false;
+        }
         ++index;
     }
     const bool whole = index == states.size();
@@ -218,10 +237,14 @@ bool same_resolution(const CompiledThemeRules::Resolution& left, const CompiledT
         return false;
     }
     for (std::size_t index = 0U; index < left.parameters.count; ++index) {
-        if (!(left.parameters.values[index] == right.parameters.values[index])) return false;
+        if (!(left.parameters.values[index] == right.parameters.values[index])) {
+            return false;
+        }
     }
     for (std::size_t index = 0U; index < left.transition_count; ++index) {
-        if (left.transitions[index] != right.transitions[index]) return false;
+        if (left.transitions[index] != right.transitions[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -281,28 +304,40 @@ void publish_activity_reading(const Control& control, const KeptResolutions& kep
     bool reads = (kept.recipes.empty() && kept.plans.empty() && kept.style_values.empty()) ||
                  kept.cleared_reads_activity;
     for (const KeptRecipe& entry : kept.recipes) {
-        if (entry.reads_activity || entry.reads_ancestor_states) reads = true;
+        if (entry.reads_activity || entry.reads_ancestor_states) {
+            reads = true;
+        }
     }
     for (const KeptPlan& entry : kept.plans) {
-        if (entry.reads_activity || entry.reads_ancestor_states) reads = true;
+        if (entry.reads_activity || entry.reads_ancestor_states) {
+            reads = true;
+        }
     }
     for (const KeptStyleValue& entry : kept.style_values) {
-        if (entry.reads_activity) reads = true;
+        if (entry.reads_activity) {
+            reads = true;
+        }
     }
     tracker::writable_activity_reading(ControlTreeAccess::record(control)).free_at_content_marks =
         reads ? 0U : kept.marks;
 }
 
 void check_kept_recipe(const Control& control, const KeptRecipe& entry, const ResolvedControlRecipe& fresh) {
-    if (!same_recipe(entry.recipe, fresh)) kept_differs(control, "recipe", entry.part, "control type", entry.control_type);
+    if (!same_recipe(entry.recipe, fresh)) {
+        kept_differs(control, "recipe", entry.part, "control type", entry.control_type);
+    }
 }
 
 void check_kept_style_value(const Control& control, const KeptStyleValue& entry, const StyleValue& fresh) {
-    if (!(entry.value == fresh)) kept_differs(control, "style value", entry.part, "property", entry.name);
+    if (!(entry.value == fresh)) {
+        kept_differs(control, "style value", entry.part, "property", entry.name);
+    }
 }
 
 void check_kept_plan(const Control& control, const KeptPlan& entry, const ThemeEngine::PartPlan& fresh) {
-    if (!same_plan(entry.plan, fresh)) kept_differs(control, "plan", entry.part, "control type", entry.control_type);
+    if (!same_plan(entry.plan, fresh)) {
+        kept_differs(control, "plan", entry.part, "control type", entry.control_type);
+    }
 }
 
 KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules) {

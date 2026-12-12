@@ -33,7 +33,9 @@ struct PlotSeriesItemKindCapability {
     static void assign(PlotSeriesItemKindCapability& capability, PlotSeriesKind incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.kind), incoming);
-        if (!capability.kind.replace(std::move(incoming))) return;
+        if (!capability.kind.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.kind));
     }
 };
@@ -46,7 +48,9 @@ struct PlotSeriesItemLabelCapability {
     static void assign(PlotSeriesItemLabelCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.label), incoming);
-        if (!capability.label.replace(std::move(incoming))) return;
+        if (!capability.label.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.label));
     }
 };
@@ -59,7 +63,9 @@ struct PlotSeriesItemSourceCapability {
     static void assign(PlotSeriesItemSourceCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.source), incoming);
-        if (!capability.source.replace(std::move(incoming))) return;
+        if (!capability.source.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.source));
     }
 };
@@ -72,7 +78,9 @@ struct PlotSeriesItemHiddenCapability {
     static void assign(PlotSeriesItemHiddenCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.hidden), incoming);
-        if (!capability.hidden.replace(std::move(incoming))) return;
+        if (!capability.hidden.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.hidden));
     }
 };
@@ -85,7 +93,9 @@ struct PlotSeriesItemXAxisCapability {
     static void assign(PlotSeriesItemXAxisCapability& capability, RequestedIndex incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.x_axis), incoming);
-        if (!capability.x_axis.replace(std::move(incoming))) return;
+        if (!capability.x_axis.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.x_axis));
     }
 };
@@ -98,7 +108,9 @@ struct PlotSeriesItemYAxisCapability {
     static void assign(PlotSeriesItemYAxisCapability& capability, RequestedIndex incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.y_axis), incoming);
-        if (!capability.y_axis.replace(std::move(incoming))) return;
+        if (!capability.y_axis.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.y_axis));
     }
 };

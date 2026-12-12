@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -40,42 +41,44 @@ private:
         // copy of the child list keeps the iteration valid while the root
         // shrinks.
         Control& root = *document_.gallery_controls_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
     }
 
     void connect_buttons() {
-        const std::array<std::shared_ptr<Button>, 4> buttons{
+        const stx::Array<std::shared_ptr<Button>, 4> buttons{{
             document_.gallery_controls_button_0, document_.gallery_controls_button_1,
-            document_.gallery_controls_button_2, document_.gallery_controls_button_3};
-        for (std::size_t index = 0; index < buttons.size(); ++index) {
-            on((*buttons[index]).clicked(), *this, &ControlSpectrumPage::on_style_button,
+            document_.gallery_controls_button_2, document_.gallery_controls_button_3}};
+        std::size_t index = 0U;
+        for (const std::shared_ptr<Button>& button : buttons.view()) {
+            on((*button).clicked(), *this, &ControlSpectrumPage::on_style_button,
                static_cast<std::int32_t>(index));
+            ++index;
         }
         on((*document_.gallery_controls_button_default).clicked(), *this,
            &ControlSpectrumPage::on_default_action);
     }
 
     void connect_choices() {
-        const std::array<std::shared_ptr<CheckBox>, 3> checks{
+        const stx::Array<std::shared_ptr<CheckBox>, 3> checks{{
             document_.gallery_controls_check_0, document_.gallery_controls_check_1,
-            document_.gallery_controls_check_2};
-        for (std::size_t index = 0; index < checks.size(); ++index) {
+            document_.gallery_controls_check_2}};
+        std::size_t index = 0U;
+        for (const std::shared_ptr<CheckBox>& check : checks.view()) {
             // State event: fires for pointer, keyboard, and programmatic changes alike.
-            on((*checks[index]).checked_changed(), *this, &ControlSpectrumPage::on_check_changed,
+            on((*check).checked_changed(), *this, &ControlSpectrumPage::on_check_changed,
                static_cast<std::int32_t>(index));
+            ++index;
         }
         on((*document_.gallery_controls_check_tri).check_state_changed(), *this,
            &ControlSpectrumPage::on_tri_state_changed);
-        const std::array<std::shared_ptr<RadioButton>, 3> radios{
+        const stx::Array<std::shared_ptr<RadioButton>, 3> radios{{
             document_.gallery_controls_radio_0, document_.gallery_controls_radio_1,
-            document_.gallery_controls_radio_2};
-        for (std::size_t index = 0; index < radios.size(); ++index) {
-            on((*radios[index]).checked_changed(), *this, &ControlSpectrumPage::on_radio_changed,
+            document_.gallery_controls_radio_2}};
+        index = 0U;
+        for (const std::shared_ptr<RadioButton>& radio : radios.view()) {
+            on((*radio).checked_changed(), *this, &ControlSpectrumPage::on_radio_changed,
                static_cast<std::int32_t>(index));
+            ++index;
         }
     }
 
@@ -85,12 +88,14 @@ private:
         // every change regardless of its origin.
         (*document_.gallery_controls_sound_enabled).bind(sound_enabled_);
         on(sound_enabled_.changed(), *this, &ControlSpectrumPage::on_sound_enabled_changed);
-        const std::array<std::shared_ptr<Button>, 4> cue_buttons{
+        const stx::Array<std::shared_ptr<Button>, 4> cue_buttons{{
             document_.gallery_controls_sound_0, document_.gallery_controls_sound_1,
-            document_.gallery_controls_sound_2, document_.gallery_controls_sound_3};
-        for (std::size_t index = 0U; index < cue_buttons.size(); ++index) {
-            on((*cue_buttons[index]).clicked(), *this, &ControlSpectrumPage::on_cue_clicked,
+            document_.gallery_controls_sound_2, document_.gallery_controls_sound_3}};
+        std::size_t index = 0U;
+        for (const std::shared_ptr<Button>& button : cue_buttons.view()) {
+            on((*button).clicked(), *this, &ControlSpectrumPage::on_cue_clicked,
                static_cast<std::int32_t>(index));
+            ++index;
         }
     }
 
@@ -121,7 +126,9 @@ private:
     }
 
     void on_radio_changed(const std::int32_t index, const bool checked) {
-        if (!checked) return;
+        if (!checked) {
+            return;
+        }
         (*status_).text = "Radio " + std::to_string(index + 1) +
                             " checked · its group mates unchecked themselves";
     }

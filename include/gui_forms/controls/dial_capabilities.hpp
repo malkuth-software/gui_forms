@@ -32,7 +32,9 @@ struct DialTickFrequencyCapability {
     static void assign(DialTickFrequencyCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.tick_frequency), incoming);
-        if (!capability.tick_frequency.replace(std::move(incoming))) return;
+        if (!capability.tick_frequency.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.tick_frequency));
     }
 };
@@ -45,7 +47,9 @@ struct DialShowArcCapability {
     static void assign(DialShowArcCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_arc), incoming);
-        if (!capability.show_arc.replace(std::move(incoming))) return;
+        if (!capability.show_arc.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_arc));
     }
 };

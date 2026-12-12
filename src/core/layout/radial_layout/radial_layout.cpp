@@ -38,8 +38,12 @@ double normalised_degrees(double degrees) noexcept {
 // way it grows away from the centre, otherwise it is centred. An infinite
 // threshold centres every box.
 double box_start(double anchor, double extent, double lean, double threshold) noexcept {
-    if (lean > threshold) return anchor;
-    if (lean < -threshold) return anchor - extent;
+    if (lean > threshold) {
+        return anchor;
+    }
+    if (lean < -threshold) {
+        return anchor - extent;
+    }
     const double centred = anchor - extent * 0.5;
     return centred;
 }
@@ -71,7 +75,9 @@ bool valid_radial_layout(const RadialLayout& layout) noexcept {
 }
 
 std::size_t place_radial_items(const RadialLayout& layout, std::span<RadialSlot> slots) noexcept {
-    if (!valid_radial_layout(layout) || slots.size() < layout.count) return 0U;
+    if (!valid_radial_layout(layout) || slots.size() < layout.count) {
+        return 0U;
+    }
     const double sweep = 360.0 / static_cast<double>(layout.count);
     const double threshold =
         layout.alignment == RadialItemAlignment::outward ? axis_lean : std::numeric_limits<double>::infinity();
@@ -98,11 +104,15 @@ std::size_t place_radial_items(const RadialLayout& layout, std::span<RadialSlot>
 
 RadialPick pick_radial_item(const RadialLayout& layout, Point pointer, double dead_zone) noexcept {
     RadialPick pick{};
-    if (!valid_radial_layout(layout) || !finite_point(pointer) || !std::isfinite(dead_zone)) return pick;
+    if (!valid_radial_layout(layout) || !finite_point(pointer) || !std::isfinite(dead_zone)) {
+        return pick;
+    }
     const double dx = pointer.x - layout.center.x;
     const double dy = pointer.y - layout.center.y;
     const double distance = stxlib::math::hypot(dx, dy);
-    if (!(distance > 0.0) || distance <= dead_zone) return pick;
+    if (!(distance > 0.0) || distance <= dead_zone) {
+        return pick;
+    }
     const double direction = normalised_degrees(stxlib::math::atan2(dy, dx) * radians_to_degrees);
     const double sweep = 360.0 / static_cast<double>(layout.count);
     // From the first sector's start, so sector k spans [k sweep, (k+1) sweep).
@@ -119,12 +129,16 @@ void paint_direction_ring(Painter& painter, const RadialLayout& layout, const Ra
                           const DirectionRingStyle& style) {
     const bool radii = std::isfinite(style.inner_radius) && std::isfinite(style.outer_radius) &&
                        style.inner_radius >= 0.0 && style.inner_radius < style.outer_radius;
-    if (!valid_radial_layout(layout) || !radii) return;
+    if (!valid_radial_layout(layout) || !radii) {
+        return;
+    }
     const double middle = (style.inner_radius + style.outer_radius) * 0.5;
     const double width = style.outer_radius - style.inner_radius;
     const Rect ring{layout.center.x - middle, layout.center.y - middle, middle * 2.0, middle * 2.0};
     painter.stroke_rounded_rect(ring, middle, style.track, width);
-    if (!pick.picked || pick.index >= layout.count) return;
+    if (!pick.picked || pick.index >= layout.count) {
+        return;
+    }
     if (layout.count == 1U) {
         painter.stroke_rounded_rect(ring, middle, style.pick, width);
         return;

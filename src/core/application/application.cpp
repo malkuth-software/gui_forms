@@ -1,3 +1,4 @@
+#include "../collections/vector.hpp"
 #include "application_state.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "splashscreen_surface.hpp"
@@ -77,7 +78,9 @@ public:
         state_.*operation_ = nullptr;
     }
     ~HeldOperation() {
-        if (!state_.closed && !(state_.*operation_)) state_.*operation_ = std::move(action_);
+        if (!state_.closed && !(state_.*operation_)) {
+            state_.*operation_ = std::move(action_);
+        }
     }
     HeldOperation(const HeldOperation&) = delete;
     HeldOperation& operator=(const HeldOperation&) = delete;
@@ -95,9 +98,15 @@ HostServiceStatus request(const std::weak_ptr<detail::ApplicationWindowState>& w
                           bool hiding) {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(weak, status);
-    if (!state) return status;
-    if (hiding && !(*state).can_hide) return {HostServiceError::invalid_argument};
-    if (!((*state).*operation)) return {HostServiceError::unsupported};
+    if (!state) {
+        return status;
+    }
+    if (hiding && !(*state).can_hide) {
+        return {HostServiceError::invalid_argument};
+    }
+    if (!((*state).*operation)) {
+        return {HostServiceError::unsupported};
+    }
     try {
         // A native request may synchronously close and clear its state. The
         // callable is moved out (never copied: a copy allocates) and kept
@@ -115,7 +124,9 @@ HostServiceStatus request(const std::weak_ptr<detail::ApplicationWindowState>& w
 // has it.
 std::size_t entry_index(const std::vector<ApplicationWindow>& windows, std::string_view stable_id) {
     std::size_t index = 0U;
-    while (index < windows.size() && windows[index].stable_id != stable_id) ++index;
+    while (index < windows.size() && windows[index].stable_id != stable_id) {
+        ++index;
+    }
     return index;
 }
 
@@ -127,11 +138,17 @@ bool owner_chain_valid(const std::vector<ApplicationWindow>& windows, std::size_
     const ApplicationWindow& entry = windows[index];
     std::string_view owner = entry.owner_id;
     for (std::size_t depth = 0U; !owner.empty(); ++depth) {
-        if (depth >= windows.size()) return false;
+        if (depth >= windows.size()) {
+            return false;
+        }
         const std::size_t parent = entry_index(windows, owner);
-        if (parent == windows.size()) return false;
+        if (parent == windows.size()) {
+            return false;
+        }
         const bool floating_owner = depth == 0U && entry.floating != HostWindowFloating::none;
-        if (floating_owner && !detail::primary_window_entry(windows[parent])) return false;
+        if (floating_owner && !detail::primary_window_entry(windows[parent])) {
+            return false;
+        }
         owner = windows[parent].owner_id;
     }
     return true;
@@ -171,16 +188,24 @@ bool valid_window_entry(const ApplicationWindow& entry) {
 }
 
 ApplicationWindowRefusal window_entry_refusal(const ApplicationWindow& entry) {
-    if (!entry.model) return ApplicationWindowRefusal::no_model;
+    if (!entry.model) {
+        return ApplicationWindowRefusal::no_model;
+    }
     // UTF-8 without NUL; the stable id is not empty and is not its owner's.
     const bool texts_valid = valid_text(entry.stable_id, 1024U, false) &&
         valid_text(entry.owner_id, 1024U, true) &&
         valid_text(entry.options.title, 65536U, true);
-    if (!texts_valid || entry.owner_id == entry.stable_id) return ApplicationWindowRefusal::invalid_text;
+    if (!texts_valid || entry.owner_id == entry.stable_id) {
+        return ApplicationWindowRefusal::invalid_text;
+    }
     const Size initial = entry.options.initial_size;
     const Size minimum = entry.options.minimum_size;
-    if (!valid_size(initial)) return ApplicationWindowRefusal::invalid_initial_size;
-    if (!valid_minimum_size(minimum)) return ApplicationWindowRefusal::invalid_minimum_size;
+    if (!valid_size(initial)) {
+        return ApplicationWindowRefusal::invalid_initial_size;
+    }
+    if (!valid_minimum_size(minimum)) {
+        return ApplicationWindowRefusal::invalid_minimum_size;
+    }
     if (minimum.width > initial.width || minimum.height > initial.height) {
         return ApplicationWindowRefusal::below_minimum_size;
     }
@@ -202,7 +227,9 @@ ApplicationWindowRefusal window_entry_refusal(const ApplicationWindow& entry) {
     }
     // A floating window has an owner and is not a tool window in the host's
     // sense (HostWindowFloating).
-    if (entry.floating == HostWindowFloating::none) return ApplicationWindowRefusal::none;
+    if (entry.floating == HostWindowFloating::none) {
+        return ApplicationWindowRefusal::none;
+    }
     const bool floating_valid = !entry.tool_window && !entry.owner_id.empty();
     const ApplicationWindowRefusal floating_refusal =
         floating_valid ? ApplicationWindowRefusal::none : ApplicationWindowRefusal::invalid_floating;
@@ -246,7 +273,9 @@ struct DirectRunReady final {
             detail::call_out_held_relaying("application.direct_run_ready", inner, wake, request_close, show_dialog,
                                          read_clipboard_text, write_clipboard_text);
         }
-        if ((*state).ready || (*state).closed) return;
+        if ((*state).ready || (*state).closed) {
+            return;
+        }
         (*state).thread = stxlib::current_thread();
         (*state).ready = true;
         const ApplicationWindowHandle handle = ApplicationHandleAccess::make(state);
@@ -256,7 +285,9 @@ struct DirectRunReady final {
 } // namespace
 
 void adopt_opening_title(Window& window, std::string_view title) {
-    if (title.empty() || !window.text.read().empty()) return;
+    if (title.empty() || !window.text.read().empty()) {
+        return;
+    }
     window.text = std::string(title);
 }
 
@@ -292,7 +323,9 @@ struct RunFrameRouter final {
     std::weak_ptr<ApplicationRunState> run{};
     void operator()(const HostWindowFrameEvent& event) const {
         const std::shared_ptr<ApplicationRunState> state = run.lock();
-        if (!state || (*state).closed) return;
+        if (!state || (*state).closed) {
+            return;
+        }
         std::shared_ptr<ApplicationWindowState> target{};
         for (std::size_t index = 0U; index < (*state).windows.size(); ++index) {
             if ((*state).windows[index].id == event.window) {
@@ -300,7 +333,9 @@ struct RunFrameRouter final {
                 break;
             }
         }
-        if (!target || (*target).closed || !(*target).frame_changed) return;
+        if (!target || (*target).closed || !(*target).frame_changed) {
+            return;
+        }
         // A handler may close this window; keep the callable alive through
         // the call.
         const std::function<void(const HostWindowFrameEvent&)> handler = (*target).frame_changed;
@@ -328,13 +363,19 @@ void detach_run_windowing(ApplicationRunState& run) noexcept {
 
 void register_run_window(const std::shared_ptr<ApplicationWindowState>& state) {
     const std::shared_ptr<ApplicationRunState> run = (*state).run.lock();
-    if (!run || (*run).closed || (*run).windowing == nullptr) return;
+    if (!run || (*run).closed || (*run).windowing == nullptr) {
+        return;
+    }
     const stxlib::Optional<HostWindowId> found = (*(*run).windowing).find((*state).stable_id);
     const HostWindowId* const id = found.value();
-    if (id == nullptr) return;
+    if (id == nullptr) {
+        return;
+    }
     (*state).id = *id;
     for (std::size_t index = 0U; index < (*run).windows.size(); ++index) {
-        if ((*run).windows[index].id == *id) return;
+        if ((*run).windows[index].id == *id) {
+            return;
+        }
     }
     // Bounded by the windowing table: at most maximum_windows identities are
     // live, and closed windows are removed below.
@@ -343,9 +384,13 @@ void register_run_window(const std::shared_ptr<ApplicationWindowState>& state) {
 
 void unregister_run_window(ApplicationWindowState& state) noexcept {
     const std::shared_ptr<ApplicationRunState> run = state.run.lock();
-    if (!run) return;
+    if (!run) {
+        return;
+    }
     for (std::size_t index = 0U; index < (*run).windows.size(); ++index) {
-        if ((*run).windows[index].id != state.id) continue;
+        if ((*run).windows[index].id != state.id) {
+            continue;
+        }
         (*run).windows.erase((*run).windows.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -353,9 +398,13 @@ void unregister_run_window(ApplicationWindowState& state) noexcept {
 
 void PolicyVisibility::operator()() const {
     const std::shared_ptr<ApplicationWindowState> target = state.lock();
-    if (!target || (*target).closed) return;
+    if (!target || (*target).closed) {
+        return;
+    }
     const std::shared_ptr<ApplicationRunState> run = (*target).run.lock();
-    if (!run || (*run).closed || (*run).windowing == nullptr) return;
+    if (!run || (*run).closed || (*run).windowing == nullptr) {
+        return;
+    }
     static_cast<void>((*(*run).windowing).set_visible((*target).id, visible));
 }
 } // namespace detail
@@ -399,7 +448,9 @@ std::atomic<Application*> current_application{nullptr};
 std::span<const ControlAnatomy> theme_anatomies(std::span<const ControlAnatomy> own,
                                                 std::vector<ControlAnatomy>& storage) {
     const std::span<const ControlAnatomy> stock = stock_control_anatomies();
-    if (own.empty()) return stock;
+    if (own.empty()) {
+        return stock;
+    }
     storage.reserve(stock.size() + own.size());
     storage.insert(storage.end(), stock.begin(), stock.end());
     storage.insert(storage.end(), own.begin(), own.end());
@@ -442,7 +493,9 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
             (*resources).compile_theme_packages(config.theme.packages, config.theme.library, options);
         result.findings.assign(compiled.diagnostics().begin(), compiled.diagnostics().end());
         if (!compiled.succeeded()) {
-            if (host_connected) detail::release_host();
+            if (host_connected) {
+                detail::release_host();
+            }
             result.error = ApplicationCreateError::theme_refused;
             return result;
         }
@@ -528,12 +581,18 @@ Application::~Application() {
         Application* expected = this;
         static_cast<void>(current_application.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel));
     }
-    if (host_connected_) detail::release_host();
+    if (host_connected_) {
+        detail::release_host();
+    }
 }
 
 ApplicationResult Application::close() {
-    if (closed_) return {};
-    if (window_count_ > 0U) return {ApplicationError::windows_alive};
+    if (closed_) {
+        return {};
+    }
+    if (window_count_ > 0U) {
+        return {ApplicationError::windows_alive};
+    }
     closed_ = true;
     core_fonts_.reset();
     if (host_connected_) {
@@ -579,33 +638,43 @@ void Application::leave(Window& window) noexcept {
 
 void Application::set_presentation_settings(PresentationSettings settings) {
     validate_presentation_settings(settings);
-    if (presentation_ == settings) return;
+    if (presentation_ == settings) {
+        return;
+    }
     presentation_ = settings;
     // A window's handlers may destroy windows: each is reached through its
     // lifetime record, taken before the first is told.
-    std::vector<std::shared_ptr<detail::WindowLifetime>> windows;
-    windows.reserve(window_count_);
+    stx::Vector<std::shared_ptr<detail::WindowLifetime>> windows;
+    windows.reserve_or_throw(window_count_);
     for (Window* window = first_window_; window != nullptr; window = (*window).next_in_application_) {
-        windows.push_back(detail::SurfaceLifetimeAccess::observe(*window).lock());
+        windows.append_or_throw(detail::SurfaceLifetimeAccess::observe(*window).lock());
     }
-    for (const std::shared_ptr<detail::WindowLifetime>& lifetime : windows) {
+    for (const std::shared_ptr<detail::WindowLifetime>& lifetime : windows.view()) {
         Window* const window = (*lifetime).window;
-        if (window == nullptr || (*window).application_ != this) continue;
+        if (window == nullptr || (*window).application_ != this) {
+            continue;
+        }
         (*window).set_presentation_settings(presentation_);
     }
 }
 
 void Application::set_theme(std::shared_ptr<const Theme> theme) {
-    if (!theme) throw std::invalid_argument("GUI.Forms application theme may not be null");
+    if (!theme) {
+        throw std::invalid_argument("GUI.Forms application theme may not be null");
+    }
     // The shared resources first: their refusal changes nothing.
     (*resources_).set_theme(theme);
-    std::vector<std::shared_ptr<ApplicationResources>> own;
+    stx::Vector<std::shared_ptr<ApplicationResources>> own;
     for (Window* window = first_window_; window != nullptr; window = (*window).next_in_application_) {
         const std::shared_ptr<ApplicationResources> resources = (*window).resources();
-        const bool listed = std::find(own.begin(), own.end(), resources) != own.end();
-        if (resources != resources_ && !listed) own.push_back(resources);
+        const bool listed = own.contains(resources);
+        if (resources != resources_ && !listed) {
+            own.append_or_throw(resources);
+        }
     }
-    for (const std::shared_ptr<ApplicationResources>& resources : own) (*resources).set_theme(theme);
+    for (const std::shared_ptr<ApplicationResources>& resources : own.view()) {
+        (*resources).set_theme(theme);
+    }
 }
 
 void Application::set_tool_tips_shown(bool shown) noexcept {
@@ -627,9 +696,13 @@ bool Application::invalidation_overlay() const noexcept {
 }
 
 bool Application::request_open_files(std::vector<std::string> paths) {
-    if (paths.empty() || paths.size() > maximum_pending_open_files - pending_open_files_.size()) return false;
+    if (paths.empty() || paths.size() > maximum_pending_open_files - pending_open_files_.size()) {
+        return false;
+    }
     pending_open_files_.reserve(pending_open_files_.size() + paths.size());
-    for (std::string& path : paths) pending_open_files_.push_back(std::move(path));
+    for (std::string& path : paths) {
+        pending_open_files_.push_back(std::move(path));
+    }
     gui_forms::detail::call_out_last(open_files_requested_);
     return true;
 }
@@ -656,10 +729,14 @@ ApplicationResult Application::validate(const std::vector<ApplicationWindow>& wi
             invalid.minimum_size = entry.options.minimum_size;
             invalid.initial_size = entry.options.initial_size;
         }
-        if (invalid.refusal != ApplicationWindowRefusal::none) return invalid;
+        if (invalid.refusal != ApplicationWindowRefusal::none) {
+            return invalid;
+        }
         // A popup opens during the run only (Window::open_native_popup).
         invalid.refusal = ApplicationWindowRefusal::invalid_popup;
-        if (entry.popup.present()) return invalid;
+        if (entry.popup.present()) {
+            return invalid;
+        }
         if (!(*entry.model).check_access()) {
             invalid.error = ApplicationError::wrong_thread;
             invalid.refusal = ApplicationWindowRefusal::none;
@@ -668,13 +745,19 @@ ApplicationResult Application::validate(const std::vector<ApplicationWindow>& wi
         if (detail::primary_window_entry(entry)) {
             ++primary_count;
             invalid.refusal = ApplicationWindowRefusal::hidden_primary;
-            if (!entry.options.initially_visible || entry.options.hide_on_close) return invalid;
+            if (!entry.options.initially_visible || entry.options.hide_on_close) {
+                return invalid;
+            }
         }
         // Stable ids are unique: an earlier entry with this one refuses it.
         invalid.refusal = ApplicationWindowRefusal::duplicate_stable_id;
-        if (entry_index(windows, entry.stable_id) < index) return invalid;
+        if (entry_index(windows, entry.stable_id) < index) {
+            return invalid;
+        }
         invalid.refusal = ApplicationWindowRefusal::invalid_owner;
-        if (!owner_chain_valid(windows, index)) return invalid;
+        if (!owner_chain_valid(windows, index)) {
+            return invalid;
+        }
     }
     if (primary_count != 1U) {
         ApplicationResult primaries{ApplicationError::invalid_argument};
@@ -686,9 +769,15 @@ ApplicationResult Application::validate(const std::vector<ApplicationWindow>& wi
 HostServiceStatus ApplicationWindowHandle::set_title(const std::string_view title) const {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(state_, status);
-    if (!state) return status;
-    if (!valid_text(title, 65536U, true)) return {HostServiceError::invalid_argument};
-    if (!(*state).set_title) return {HostServiceError::unsupported};
+    if (!state) {
+        return status;
+    }
+    if (!valid_text(title, 65536U, true)) {
+        return {HostServiceError::invalid_argument};
+    }
+    if (!(*state).set_title) {
+        return {HostServiceError::unsupported};
+    }
     try {
         const std::function<HostServiceStatus(std::string_view)> action = (*state).set_title;
         const HostServiceStatus result = action(title);
@@ -698,9 +787,15 @@ HostServiceStatus ApplicationWindowHandle::set_title(const std::string_view titl
 HostServiceStatus ApplicationWindowHandle::request_client_size(const Size client_size) const {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(state_, status);
-    if (!state) return status;
-    if (!valid_size(client_size)) return {HostServiceError::invalid_argument};
-    if (!(*state).request_client_size) return {HostServiceError::unsupported};
+    if (!state) {
+        return status;
+    }
+    if (!valid_size(client_size)) {
+        return {HostServiceError::invalid_argument};
+    }
+    if (!(*state).request_client_size) {
+        return {HostServiceError::unsupported};
+    }
     try {
         // The native request may resize the model synchronously; keep the
         // callable alive until it returns.
@@ -745,15 +840,21 @@ std::shared_ptr<detail::ApplicationRunState> live_run(
 
 HostWindowId ApplicationWindowHandle::id() const noexcept {
     const std::shared_ptr<detail::ApplicationWindowState> state = state_.lock();
-    if (!state || (*state).closed || !(*state).ready) return {};
+    if (!state || (*state).closed || !(*state).ready) {
+        return {};
+    }
     return (*state).id;
 }
 
 ApplicationWindows ApplicationWindowHandle::windows() const noexcept {
     const std::shared_ptr<detail::ApplicationWindowState> state = state_.lock();
-    if (!state || (*state).closed) return {};
+    if (!state || (*state).closed) {
+        return {};
+    }
     const std::shared_ptr<detail::ApplicationRunState> run = (*state).run.lock();
-    if (!run) return {};
+    if (!run) {
+        return {};
+    }
     const ApplicationWindows result = detail::ApplicationHandleAccess::make_windows(run);
     return result;
 }
@@ -761,9 +862,13 @@ ApplicationWindows ApplicationWindowHandle::windows() const noexcept {
 HostWindowFrameResult ApplicationWindowHandle::frame() const {
     HostWindowFrameResult result;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(state_, result.status);
-    if (!state) return result;
+    if (!state) {
+        return result;
+    }
     HostWindowing* windowing = run_windowing(*state, result.status);
-    if (windowing == nullptr) return result;
+    if (windowing == nullptr) {
+        return result;
+    }
     try {
         result = (*windowing).frame((*state).id);
     } catch (...) {
@@ -776,9 +881,13 @@ HostWindowFrameResult ApplicationWindowHandle::frame() const {
 HostServiceStatus ApplicationWindowHandle::request_frame(const Rect content) const {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(state_, status);
-    if (!state) return status;
+    if (!state) {
+        return status;
+    }
     HostWindowing* windowing = run_windowing(*state, status);
-    if (windowing == nullptr) return status;
+    if (windowing == nullptr) {
+        return status;
+    }
     try {
         // A native request may report the new frame synchronously and its
         // handlers may close this window; `state` is held through the call.
@@ -790,9 +899,13 @@ HostServiceStatus ApplicationWindowHandle::request_frame(const Rect content) con
 HostServiceStatus ApplicationWindowHandle::set_shown_while_inactive(const bool shown) const {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(state_, status);
-    if (!state) return status;
+    if (!state) {
+        return status;
+    }
     HostWindowing* windowing = run_windowing(*state, status);
-    if (windowing == nullptr) return status;
+    if (windowing == nullptr) {
+        return status;
+    }
     try {
         // A native show may reach handlers that close this window; `state`
         // is held through the call.
@@ -804,9 +917,13 @@ HostServiceStatus ApplicationWindowHandle::set_shown_while_inactive(const bool s
 HostServiceStatus ApplicationWindowHandle::bring_to_front() const {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationWindowState> state = ready_state(state_, status);
-    if (!state) return status;
+    if (!state) {
+        return status;
+    }
     HostWindowing* windowing = run_windowing(*state, status);
-    if (windowing == nullptr) return status;
+    if (windowing == nullptr) {
+        return status;
+    }
     try {
         status = (*windowing).bring_to_front((*state).id);
     } catch (...) { status.error = HostServiceError::backend_failure; }
@@ -838,7 +955,9 @@ HostCapabilities ApplicationWindows::capabilities() const {
 ApplicationWindowOpenResult ApplicationWindows::open_window(ApplicationWindow&& window) const {
     ApplicationWindowOpenResult result;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, result.status);
-    if (!run) return result;
+    if (!run) {
+        return result;
+    }
     if (!(*(*run).windowing).capabilities().supports(HostCapability::runtime_windows) ||
         !(*run).open_window) {
         result.status.error = HostServiceError::unsupported;
@@ -846,7 +965,9 @@ ApplicationWindowOpenResult ApplicationWindows::open_window(ApplicationWindow&& 
     }
     // Before the native window exists (stage T5). A model already bound to
     // a host session keeps its declaration.
-    if (window.options.non_opaque && window.model) static_cast<void>((*window.model).declare_non_opaque());
+    if (window.options.non_opaque && window.model) {
+        static_cast<void>((*window.model).declare_non_opaque());
+    }
     try {
         // The open operation runs the new window's callbacks, which may
         // change the run; keep the callable alive through the call.
@@ -879,7 +1000,9 @@ struct ModalDialogResultChanged final {
     std::shared_ptr<ModalOutcome> outcome{};
     void operator()(DialogResult result) const {
         (*outcome).dialog_result = result;
-        if (result == DialogResult::none || !(*outcome).window.active()) return;
+        if (result == DialogResult::none || !(*outcome).window.active()) {
+            return;
+        }
         static_cast<void>((*outcome).window.request_close());
     }
 };
@@ -893,8 +1016,12 @@ namespace {
 void restore_owner_focus(const detail::ApplicationRunState& run, std::string_view owner_id) {
     for (std::size_t index = 0U; index < run.windows.size(); ++index) {
         const std::shared_ptr<detail::ApplicationWindowState> state = run.windows[index].state.lock();
-        if (!state || (*state).closed || (*state).stable_id != owner_id) continue;
-        if ((*state).restore_focus) detail::call_out_last_relaying("application.restore_focus", (*state).restore_focus);
+        if (!state || (*state).closed || (*state).stable_id != owner_id) {
+            continue;
+        }
+        if ((*state).restore_focus) {
+            detail::call_out_last_relaying("application.restore_focus", (*state).restore_focus);
+        }
         return;
     }
 }
@@ -903,7 +1030,9 @@ void restore_owner_focus(const detail::ApplicationRunState& run, std::string_vie
 ApplicationModalResult ApplicationWindows::show_modal(ApplicationWindow&& window) const {
     ApplicationModalResult result;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, result.status);
-    if (!run) return result;
+    if (!run) {
+        return result;
+    }
     if (!window.model || window.owner_id.empty() || window.popup.present() ||
         window.floating != HostWindowFloating::none) {
         result.status.error = HostServiceError::invalid_argument;
@@ -942,7 +1071,9 @@ ApplicationModalResult ApplicationWindows::show_modal(ApplicationWindow&& window
     // The open's callbacks may already have closed the window.
     const HostWindowId id = opened.window.id();
     if (id.valid() && windowing.live(id)) {
-        if (Window* const live = modal_model.get()) gui_forms::detail::note_shown_modally(*live, true);
+        if (Window* const live = modal_model.get()) {
+            gui_forms::detail::note_shown_modally(*live, true);
+        }
         try {
             result.status = windowing.run_modal(id);
         } catch (...) {
@@ -951,8 +1082,12 @@ ApplicationModalResult ApplicationWindows::show_modal(ApplicationWindow&& window
         }
     }
     subscription.disconnect();
-    if (Window* const live = modal_model.get()) gui_forms::detail::note_shown_modally(*live, false);
-    if (!(*run).closed) restore_owner_focus(*run, owner_id);
+    if (Window* const live = modal_model.get()) {
+        gui_forms::detail::note_shown_modally(*live, false);
+    }
+    if (!(*run).closed) {
+        restore_owner_focus(*run, owner_id);
+    }
     result.dialog_result = (*outcome).dialog_result == DialogResult::none
         ? DialogResult::cancel : (*outcome).dialog_result;
     return result;
@@ -961,10 +1096,14 @@ ApplicationModalResult ApplicationWindows::show_modal(ApplicationWindow&& window
 HostServiceStatus ApplicationWindows::destroy_window(const ApplicationWindowHandle& window) const {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, status);
-    if (!run) return status;
+    if (!run) {
+        return status;
+    }
     const std::shared_ptr<detail::ApplicationWindowState> state =
         detail::ApplicationHandleAccess::state(window);
-    if (!state || (*state).closed) return {HostServiceError::after_shutdown};
+    if (!state || (*state).closed) {
+        return {HostServiceError::after_shutdown};
+    }
     if ((*state).run.lock() != run || !(*state).id.valid()) {
         return {HostServiceError::invalid_argument};
     }
@@ -977,7 +1116,9 @@ HostServiceStatus ApplicationWindows::destroy_window(const ApplicationWindowHand
 HostScreenPointResult ApplicationWindows::pointer_position() const {
     HostScreenPointResult result;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, result.status);
-    if (!run) return result;
+    if (!run) {
+        return result;
+    }
     try {
         result = (*(*run).windowing).pointer_position();
     } catch (...) {
@@ -990,7 +1131,9 @@ HostScreenPointResult ApplicationWindows::pointer_position() const {
 ApplicationWindowAtResult ApplicationWindows::window_at(const DesktopLogicalPoint point) const {
     ApplicationWindowAtResult result;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, result.status);
-    if (!run) return result;
+    if (!run) {
+        return result;
+    }
     HostWindowAtResult native;
     try {
         native = (*(*run).windowing).window_at(point);
@@ -999,12 +1142,18 @@ ApplicationWindowAtResult ApplicationWindows::window_at(const DesktopLogicalPoin
         native.status.error = HostServiceError::backend_failure;
     }
     result.status = native.status;
-    if (!native.status.accepted() || !native.window.valid()) return result;
+    if (!native.status.accepted() || !native.window.valid()) {
+        return result;
+    }
     for (std::size_t index = 0U; index < (*run).windows.size(); ++index) {
-        if ((*run).windows[index].id != native.window) continue;
+        if ((*run).windows[index].id != native.window) {
+            continue;
+        }
         const std::shared_ptr<detail::ApplicationWindowState> state =
             (*run).windows[index].state.lock();
-        if (!state || (*state).closed) break;
+        if (!state || (*state).closed) {
+            break;
+        }
         result.found = true;
         result.window = detail::ApplicationHandleAccess::make(state);
         break;
@@ -1015,7 +1164,9 @@ ApplicationWindowAtResult ApplicationWindows::window_at(const DesktopLogicalPoin
 HostMonitorResult ApplicationWindows::monitors() const {
     HostMonitorResult result;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, result.status);
-    if (!run) return result;
+    if (!run) {
+        return result;
+    }
     try {
         result = (*(*run).windowing).query_monitors();
     } catch (...) {
@@ -1028,7 +1179,9 @@ HostMonitorResult ApplicationWindows::monitors() const {
 std::size_t ApplicationWindows::window_count() const noexcept {
     HostServiceStatus status;
     const std::shared_ptr<detail::ApplicationRunState> run = live_run(run_, status);
-    if (!run) return 0U;
+    if (!run) {
+        return 0U;
+    }
     const std::size_t result = (*(*run).windowing).window_count();
     return result;
 }

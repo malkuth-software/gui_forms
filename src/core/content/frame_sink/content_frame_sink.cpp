@@ -34,24 +34,32 @@ ContentFrameSink::ContentFrameSink(std::shared_ptr<detail::ContentChannel> chann
     : channel_(std::move(channel)) {}
 
 ContentPublishResult ContentFrameSink::publish(const ContentFrame& frame) {
-    if (!channel_) return ContentPublishResult::revoked;
+    if (!channel_) {
+        return ContentPublishResult::revoked;
+    }
     const ContentPublishResult result = detail::publish_content_frame(*channel_, frame);
     return result;
 }
 
 void ContentFrameSink::heartbeat() noexcept {
-    if (!channel_) return;
+    if (!channel_) {
+        return;
+    }
     detail::record_content_heartbeat(*channel_);
 }
 
 ContentSemanticsResult ContentFrameSink::publish_semantics(ContentSemantics semantics) {
-    if (!channel_) return ContentSemanticsResult::revoked;
+    if (!channel_) {
+        return ContentSemanticsResult::revoked;
+    }
     const ContentSemanticsResult result = detail::publish_content_semantics(*channel_, std::move(semantics));
     return result;
 }
 
 ContentRequest ContentFrameSink::request() const noexcept {
-    if (!channel_) return ContentRequest{};
+    if (!channel_) {
+        return ContentRequest{};
+    }
     const stxlib::ScopedLock lock((*channel_).request_mutex);
     const ContentRequest result = (*channel_).request;
     return result;
@@ -59,7 +67,9 @@ ContentRequest ContentFrameSink::request() const noexcept {
 
 ContentRequest ContentFrameSink::wait_for_request(std::uint64_t seen_generation,
                                                   std::chrono::milliseconds timeout) const {
-    if (!channel_) return ContentRequest{};
+    if (!channel_) {
+        return ContentRequest{};
+    }
     detail::ContentChannel& channel = *channel_;
     const RequestWait wait{.channel = &channel, .seen_generation = seen_generation};
     stxlib::ScopedLock lock(channel.request_mutex);
@@ -73,25 +83,33 @@ ContentRequest ContentFrameSink::wait_for_request(std::uint64_t seen_generation,
 }
 
 bool ContentFrameSink::revoked() const noexcept {
-    if (!channel_) return true;
+    if (!channel_) {
+        return true;
+    }
     const bool result = (*channel_).revoked.load(std::memory_order_acquire);
     return result;
 }
 
 stxlib::StopToken ContentFrameSink::stop_token() const noexcept {
-    if (!channel_) return stxlib::StopToken{};
+    if (!channel_) {
+        return stxlib::StopToken{};
+    }
     stxlib::StopToken token = (*channel_).stop.token();
     return token;
 }
 
 bool ContentFrameSink::stop_requested() const noexcept {
-    if (!channel_) return false;
+    if (!channel_) {
+        return false;
+    }
     const bool result = (*channel_).stop.stop_requested();
     return result;
 }
 
 ContentSurfaceStatistics ContentFrameSink::statistics() const noexcept {
-    if (!channel_) return ContentSurfaceStatistics{};
+    if (!channel_) {
+        return ContentSurfaceStatistics{};
+    }
     const ContentSurfaceStatistics result = detail::content_channel_statistics(*channel_);
     return result;
 }

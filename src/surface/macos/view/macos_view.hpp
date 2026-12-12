@@ -23,6 +23,7 @@
 // Every message is sent on the main thread.
 
 #include "../application/macos_host_private.hpp"
+#include "../../../core/host/windowing/frame_turn.hpp"
 #include "../accessibility/macos_accessibility_element.hpp"
 #include "macos_view_diagnostics.hpp"
 #include "macos_presentation.hpp"
@@ -314,6 +315,7 @@ NS_ASSUME_NONNULL_BEGIN
 // (macos_view_scheduling.mm).
 @interface GUIFormsView (Scheduling)
 - (void)collectDamage;
+- (void)collectDamageForTurn:(gui_forms::detail::FrameTurn)turn;
 - (void)takeScrollCopies;
 - (void)armWakeTimer;
 - (void)startDisplayLinkIfNeeded;

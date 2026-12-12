@@ -32,7 +32,9 @@ struct AutoScrollCapability {
     static void assign(AutoScrollCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_scroll), incoming);
-        if (!capability.auto_scroll.replace(std::move(incoming))) return;
+        if (!capability.auto_scroll.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_scroll));
     }
 };
@@ -45,7 +47,9 @@ struct AutoScrollMarginCapability {
     static void assign(AutoScrollMarginCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_scroll_margin), incoming);
-        if (!capability.auto_scroll_margin.replace(std::move(incoming))) return;
+        if (!capability.auto_scroll_margin.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_scroll_margin));
     }
 };
@@ -58,7 +62,9 @@ struct AutoScrollMinSizeCapability {
     static void assign(AutoScrollMinSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_scroll_min_size), incoming);
-        if (!capability.auto_scroll_min_size.replace(std::move(incoming))) return;
+        if (!capability.auto_scroll_min_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_scroll_min_size));
     }
 };
@@ -88,7 +94,9 @@ struct WheelScrollsCapability {
     static void assign(WheelScrollsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.wheel_scrolls), incoming);
-        if (!capability.wheel_scrolls.replace(std::move(incoming))) return;
+        if (!capability.wheel_scrolls.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.wheel_scrolls));
     }
 };

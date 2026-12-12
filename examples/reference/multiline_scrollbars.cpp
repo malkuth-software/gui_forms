@@ -9,7 +9,9 @@
 
 namespace {
 void require(const bool condition, const char* const message) {
-    if (!condition) throw std::runtime_error(message);
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
 }
 
 void document_viewport(gui_forms::Application& application) {
@@ -48,7 +50,9 @@ int main() {
     try {
         // The program's application first: the window joins it.
         gui_forms::ApplicationCreateResult created = gui_forms::Application::create(gui_forms::ApplicationConfig{});
-        if (!created) return 1;
+        if (!created) {
+            return 1;
+        }
         document_viewport(*created.application);
         std::cout << "installed multiline scrollbar contract passed\n";
         return 0;

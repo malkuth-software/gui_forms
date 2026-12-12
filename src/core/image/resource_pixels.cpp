@@ -25,16 +25,22 @@ ResourcePixelError png_error(PngPixelError error) noexcept {
 bool alpha_all_opaque(const std::span<const std::byte> pixels, const std::size_t row_bytes,
                       const std::uint32_t width, const std::uint32_t height) noexcept {
     const std::size_t row_length = static_cast<std::size_t>(width) * 4U;
-    if (row_bytes < row_length || height == 0U) return false;
+    if (row_bytes < row_length || height == 0U) {
+        return false;
+    }
     const std::size_t needed = static_cast<std::size_t>(height - 1U) * row_bytes + row_length;
-    if (pixels.size() < needed) return false;
+    if (pixels.size() < needed) {
+        return false;
+    }
     for (std::uint32_t y = 0U; y < height; ++y) {
         const std::byte* const row = pixels.data() + static_cast<std::size_t>(y) * row_bytes;
         std::uint32_t all = 255U;
         for (std::size_t offset = 3U; offset < row_length; offset += 4U) {
             all &= std::to_integer<std::uint32_t>(row[offset]);
         }
-        if (all != 255U) return false;
+        if (all != 255U) {
+            return false;
+        }
     }
     return true;
 }

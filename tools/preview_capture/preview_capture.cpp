@@ -96,7 +96,9 @@ void print_usage() {
 // The value after `argv[index]`, or null when there is none.
 const char* option_value(std::int32_t argc, char** argv, std::int32_t index) {
     const std::int32_t next = index + 1;
-    if (next >= argc) return nullptr;
+    if (next >= argc) {
+        return nullptr;
+    }
     return argv[next];
 }
 
@@ -173,7 +175,9 @@ StableId specimen_id(std::string_view control_id) {
 }
 
 bool is_selected(const CaptureOptions& options, std::string_view control_id) {
-    if (options.only.empty()) return true;
+    if (options.only.empty()) {
+        return true;
+    }
     const std::vector<std::string>::const_iterator found =
         std::find(options.only.begin(), options.only.end(), control_id);
     const bool selected = found != options.only.end();
@@ -186,7 +190,9 @@ bool paint_frame(Window& window, PaintFramebuffer& framebuffer) {
     window.perform_layout();
     static_cast<void>(window.take_damage());
     const Rect whole{0.0, 0.0, window.client_size().width, window.client_size().height};
-    if (!framebuffer.begin(window.image_resources(), whole)) return false;
+    if (!framebuffer.begin(window.image_resources(), whole)) {
+        return false;
+    }
     const stxlib::Optional<PaintReceipt> receipt = window.paint(framebuffer.painter(), whole);
     framebuffer.end();
     const bool painted = receipt.present();
@@ -202,7 +208,9 @@ bool engine_work_waiting(const Window& window) {
 // opened or written whole; a partial file may then be left behind.
 bool write_file(const std::filesystem::path& path, const std::vector<std::byte>& bytes) {
     gui_forms::platform::OutputFile file = gui_forms::platform::OutputFile::create(path);
-    if (!file.is_open()) return false;
+    if (!file.is_open()) {
+        return false;
+    }
     static_cast<void>(file.write(std::span<const std::byte>(bytes)));
     const bool written = file.close();
     return written;
@@ -305,7 +313,9 @@ std::int32_t run(const CaptureOptions& options) {
     std::size_t taken = 0U;
     std::size_t failed = 0U;
     for (const StockSpecimen& row : rows) {
-        if (!is_selected(options, row.control_id)) continue;
+        if (!is_selected(options, row.control_id)) {
+            continue;
+        }
         taken = taken + 1U;
         if (!row.blank_reason.empty()) {
             print_skipped_line(row.control_id, row.blank_reason);
@@ -321,7 +331,9 @@ std::int32_t run(const CaptureOptions& options) {
                                            error.what()));
         }
         print_saved_line(row.control_id, saved, path);
-        if (!saved) failed = failed + 1U;
+        if (!saved) {
+            failed = failed + 1U;
+        }
     }
     if (taken < options.only.size()) {
         static_cast<void>(std::fprintf(stderr, "an --only id names no row of the stock specimen catalogue\n"));
@@ -343,7 +355,9 @@ struct ProgramRun final {
 
     std::int32_t operator()() const {
         const std::optional<CaptureOptions> options = parse_options(argc, argv);
-        if (!options) return 2;
+        if (!options) {
+            return 2;
+        }
         const std::int32_t exit_code = run(*options);
         return exit_code;
     }

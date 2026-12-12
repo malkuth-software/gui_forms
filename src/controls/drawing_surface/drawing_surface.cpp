@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -23,7 +24,9 @@ void DrawingSurface::on_paint(Painter& painter, Rect local_damage) {
     painter.fill_rect(bounds, background.read());
     // The paint callback is application code, called behind the fail-fast
     // gate.
-    if (paint_callback_) detail::call_out_last_gated("drawing_surface.paint", paint_callback_, painter, bounds, local_damage);
+    if (paint_callback_) {
+        detail::call_out_last_gated("drawing_surface.paint", paint_callback_, painter, bounds, local_damage);
+    }
 }
 
 bool DrawingSurface::hit_test_local(Point local_point) const {
@@ -41,7 +44,7 @@ SemanticDescriptor DrawingSurface::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<DrawingSurface::Parts>, 3> drawing_surface_part_fields{{
+constexpr stx::Array<PartField<DrawingSurface::Parts>, 3> drawing_surface_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DrawingSurface::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -50,7 +53,7 @@ constexpr std::array<PartField<DrawingSurface::Parts>, 3> drawing_surface_part_f
      .member = &DrawingSurface::Parts::focus},
 }};
 
-constexpr std::array<StateField<DrawingSurface::States>, 5> drawing_surface_state_fields{{
+constexpr stx::Array<StateField<DrawingSurface::States>, 5> drawing_surface_state_fields{{
     {.state = AnatomyState::normal, .member = &DrawingSurface::States::normal},
     {.state = AnatomyState::enabled, .member = &DrawingSurface::States::enabled},
     {.state = AnatomyState::disabled, .member = &DrawingSurface::States::disabled},
@@ -58,9 +61,9 @@ constexpr std::array<StateField<DrawingSurface::States>, 5> drawing_surface_stat
     {.state = AnatomyState::focus_visible, .member = &DrawingSurface::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 3> drawing_surface_parts =
+constexpr stx::Array<PartDeclaration, 3> drawing_surface_parts =
     part_declarations(drawing_surface_part_fields);
-constexpr std::array<AnatomyState, 5> drawing_surface_states =
+constexpr stx::Array<AnatomyState, 5> drawing_surface_states =
     state_declarations(drawing_surface_state_fields);
 
 constexpr ControlAnatomy drawing_surface_anatomy{

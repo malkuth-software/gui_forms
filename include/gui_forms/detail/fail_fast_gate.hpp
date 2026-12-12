@@ -184,12 +184,16 @@ std::invoke_result_t<Target&, std::remove_reference_t<Arguments>&...> call_objec
     std::exception_ptr delivered{};
     if constexpr (std::is_void_v<Result>) {
         call_object_delivering(site, target, delivered, arguments...);
-        if (delivered) rethrow_delivered(delivered);
+        if (delivered) {
+            rethrow_delivered(delivered);
+        }
     } else {
         std::optional<Result> result{};
         const RelayingCall<Target, Result> call{&target, &delivered, &result};
         call_object_failing_fast(site, call, arguments...);
-        if (delivered) rethrow_delivered(delivered);
+        if (delivered) {
+            rethrow_delivered(delivered);
+        }
         return std::move(*result);
     }
 }

@@ -90,7 +90,9 @@ HelpBookPage::HelpBookPage(const std::shared_ptr<Surface>& body) {
     (*paper_).set_close_visible(true);
     (*document_.gallery_help_book_popup_host).add_child(paper_);
     const std::shared_ptr<const HelpBookSection> section = help_.section();
-    if (section) static_cast<void>((*paper_).show_record(*section, "gallery.help.popups"));
+    if (section) {
+        static_cast<void>((*paper_).show_record(*section, "gallery.help.popups"));
+    }
     on((*paper_).link_activated(), *this, &HelpBookPage::on_popup_link);
 }
 
@@ -99,11 +101,7 @@ void HelpBookPage::mount_document(const std::shared_ptr<Surface>& body) {
     // into the shell's page body. The copy of the child list keeps the
     // iteration valid while the root shrinks.
     Control& root = *document_.gallery_help_book_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void HelpBookPage::on_external_link(HelpLinkActivation& activation) {
@@ -112,7 +110,9 @@ void HelpBookPage::on_external_link(HelpLinkActivation& activation) {
 }
 
 void HelpBookPage::on_popup_link(HelpLinkActivation& activation) {
-    if (activation.kind != HelpLinkKind::topic) return;
+    if (activation.kind != HelpLinkKind::topic) {
+        return;
+    }
     activation.handled = help_.show(activation.target, activation.fragment);
 }
 

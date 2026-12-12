@@ -35,8 +35,12 @@ Color Color::from_name(std::string_view name) {
 }
 
 Color Color::from_html(std::string_view value) {
-    if (value.empty()) return Color::empty();
-    if (value.front() != '#') return from_name(value);
+    if (value.empty()) {
+        return Color::empty();
+    }
+    if (value.front() != '#') {
+        return from_name(value);
+    }
     const std::string_view digits = value.substr(1);
     if (digits.size() == 3) {
         const std::uint32_t compact = parse_hex(digits);
@@ -45,13 +49,19 @@ Color Color::from_html(std::string_view value) {
         const std::uint8_t blue = static_cast<std::uint8_t>((compact & 0xfU) * 17U);
         return from_rgb(red, green, blue);
     }
-    if (digits.size() == 6) return from_argb(UINT32_C(0xff000000) | parse_hex(digits));
-    if (digits.size() == 8) return from_argb(parse_hex(digits));
+    if (digits.size() == 6) {
+        return from_argb(UINT32_C(0xff000000) | parse_hex(digits));
+    }
+    if (digits.size() == 8) {
+        return from_argb(parse_hex(digits));
+    }
     throw std::invalid_argument("HTML color must have 3, 6, or 8 hexadecimal digits");
 }
 
 double Color::brightness() const noexcept {
-    if (empty_) return 0.0;
+    if (empty_) {
+        return 0.0;
+    }
     const unsigned char minimum = std::min({red(), green(), blue()});
     const unsigned char maximum = std::max({red(), green(), blue()});
     return (static_cast<double>(minimum) + maximum) / 510.0;
@@ -90,7 +100,9 @@ void require_oklab(Oklab color) {
 
 [[nodiscard]] double normalized_hue(double degrees) noexcept {
     double result = std::fmod(degrees, 360.0);
-    if (result < 0.0) result += 360.0;
+    if (result < 0.0) {
+        result += 360.0;
+    }
     return result == 360.0 ? 0.0 : result;
 }
 
@@ -117,7 +129,9 @@ void require_oklch(Oklch color) {
 } // namespace
 
 LinearSrgb srgb_to_linear(Color color) {
-    if (color.is_empty()) return {};
+    if (color.is_empty()) {
+        return {};
+    }
     return {decode_srgb(color.red() / 255.0),
             decode_srgb(color.green() / 255.0),
             decode_srgb(color.blue() / 255.0),
@@ -256,7 +270,9 @@ OklchGamutMapping map_oklch_to_srgb_gamut(Oklch color) {
     require_oklch(color);
     color.hue_degrees = normalized_hue(color.hue_degrees);
     SrgbConversion requested = oklch_to_srgb(color);
-    if (requested.in_gamut) return {color, color, requested};
+    if (requested.in_gamut) {
+        return {color, color, requested};
+    }
 
     Oklch neutral = color;
     neutral.chroma = 0.0;

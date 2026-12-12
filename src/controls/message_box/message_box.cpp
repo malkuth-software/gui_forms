@@ -28,13 +28,19 @@ public:
         : window_(SurfaceLifetimeAccess::observe(owner)), request_id_(request_id), failure_(&failure) {}
 
     void operator()(const HostDialogHelpEvent& event) const {
-        if (event.request_id != request_id_) return;
+        if (event.request_id != request_id_) {
+            return;
+        }
         const std::shared_ptr<WindowLifetime> alive = window_.lock();
-        if (!alive || (*alive).window == nullptr) return;
+        if (!alive || (*alive).window == nullptr) {
+            return;
+        }
         try {
             static_cast<void>((*(*alive).window).request_help(event.keyboard_initiated));
         } catch (...) {
-            if (!*failure_) *failure_ = std::current_exception();
+            if (!*failure_) {
+                *failure_ = std::current_exception();
+            }
         }
     }
 
@@ -114,20 +120,40 @@ struct ButtonOrder final {
                                               MessageBoxDefaultButton button) noexcept {
     const ButtonOrder order = button_order(buttons, help_button);
     std::size_t position = static_cast<std::size_t>(button);
-    if (position >= order.count) position = 0U;
+    if (position >= order.count) {
+        position = 0U;
+    }
     return order.choices[position];
 }
 
 [[nodiscard]] DialogResult dialog_result(HostDialogChoice choice) noexcept {
-    if (choice == HostDialogChoice::ok) return DialogResult::ok;
-    if (choice == HostDialogChoice::cancel) return DialogResult::cancel;
-    if (choice == HostDialogChoice::yes) return DialogResult::yes;
-    if (choice == HostDialogChoice::no) return DialogResult::no;
-    if (choice == HostDialogChoice::retry) return DialogResult::retry;
-    if (choice == HostDialogChoice::abort) return DialogResult::abort;
-    if (choice == HostDialogChoice::ignore) return DialogResult::ignore;
-    if (choice == HostDialogChoice::try_again) return DialogResult::try_again;
-    if (choice == HostDialogChoice::continue_) return DialogResult::continue_;
+    if (choice == HostDialogChoice::ok) {
+        return DialogResult::ok;
+    }
+    if (choice == HostDialogChoice::cancel) {
+        return DialogResult::cancel;
+    }
+    if (choice == HostDialogChoice::yes) {
+        return DialogResult::yes;
+    }
+    if (choice == HostDialogChoice::no) {
+        return DialogResult::no;
+    }
+    if (choice == HostDialogChoice::retry) {
+        return DialogResult::retry;
+    }
+    if (choice == HostDialogChoice::abort) {
+        return DialogResult::abort;
+    }
+    if (choice == HostDialogChoice::ignore) {
+        return DialogResult::ignore;
+    }
+    if (choice == HostDialogChoice::try_again) {
+        return DialogResult::try_again;
+    }
+    if (choice == HostDialogChoice::continue_) {
+        return DialogResult::continue_;
+    }
     return DialogResult::none;
 }
 
@@ -135,7 +161,9 @@ struct ButtonOrder final {
 // OK-only box, and none for Yes/No and Abort, Retry, Ignore, which have
 // neither.
 [[nodiscard]] DialogResult dismissed_result(HostMessageButtons buttons) noexcept {
-    if (buttons == HostMessageButtons::ok) return DialogResult::ok;
+    if (buttons == HostMessageButtons::ok) {
+        return DialogResult::ok;
+    }
     if (buttons == HostMessageButtons::yes_no || buttons == HostMessageButtons::abort_retry_ignore) {
         return DialogResult::none;
     }
@@ -161,13 +189,17 @@ bool MessageBoxResult::shown() const noexcept { return std::holds_alternative<Me
 
 DialogResult MessageBoxResult::result() const noexcept {
     const MessageBoxClosed* const closed_box = std::get_if<MessageBoxClosed>(&state_);
-    if (closed_box == nullptr) return DialogResult::none;
+    if (closed_box == nullptr) {
+        return DialogResult::none;
+    }
     return (*closed_box).result;
 }
 
 HostServiceError MessageBoxResult::error() const noexcept {
     const MessageBoxRefused* const refusal = std::get_if<MessageBoxRefused>(&state_);
-    if (refusal == nullptr) return HostServiceError::none;
+    if (refusal == nullptr) {
+        return HostServiceError::none;
+    }
     return (*refusal).error;
 }
 
@@ -182,7 +214,9 @@ MessageBoxResult show_message_box(Window& owner, const MessageBoxRequest& reques
     }
     owner.verify_access("show_message_box");
     HostServices* const services = owner.host_services();
-    if (services == nullptr) return MessageBoxResult::refused(HostServiceError::unsupported);
+    if (services == nullptr) {
+        return MessageBoxResult::refused(HostServiceError::unsupported);
+    }
     HostMessageDialogRequest payload;
     payload.title = request.caption;
     payload.message = request.text;
@@ -196,7 +230,9 @@ MessageBoxResult show_message_box(Window& owner, const MessageBoxRequest& reques
     HostDialogRequest host_request;
     host_request.request_id = detail::take_dialog_request_id();
     const Control::Ptr root = owner.root();
-    if (root) host_request.owner_id.assign((*root).stable_id().value());
+    if (root) {
+        host_request.owner_id.assign((*root).stable_id().value());
+    }
     host_request.payload = std::move(payload);
     // The host's modal loop may run other callbacks, which may destroy
     // `owner`; nothing of it is read after the call. Help requests reach it
@@ -206,13 +242,19 @@ MessageBoxResult show_message_box(Window& owner, const MessageBoxRequest& reques
         detail::MessageBoxHelpRoute(owner, host_request.request_id, help_failure));
     const HostDialogResult answer = (*services).show_dialog(host_request);
     help_route.disconnect();
-    if (help_failure) std::rethrow_exception(help_failure);
-    if (!answer.status.accepted()) return MessageBoxResult::refused(answer.status.error);
+    if (help_failure) {
+        std::rethrow_exception(help_failure);
+    }
+    if (!answer.status.accepted()) {
+        return MessageBoxResult::refused(answer.status.error);
+    }
     // HostServices has checked that an accepted answer to a message request
     // carries a message result whose choice the buttons allow. An answer
     // without one is the host's failure: the one fallback.
     const HostMessageDialogResult* const message = std::get_if<HostMessageDialogResult>(&answer.payload);
-    if (message == nullptr) return MessageBoxResult::refused(HostServiceError::backend_failure);
+    if (message == nullptr) {
+        return MessageBoxResult::refused(HostServiceError::backend_failure);
+    }
     if ((*message).outcome == HostDialogOutcome::accepted) {
         return MessageBoxResult::closed(dialog_result((*message).choice));
     }

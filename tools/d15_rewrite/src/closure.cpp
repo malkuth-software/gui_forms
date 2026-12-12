@@ -22,7 +22,9 @@ namespace {
 class Components final {
 public:
     explicit Components(const std::size_t count) : parents_(count) {
-        for (std::size_t index = 0U; index < count; ++index) parents_[index] = index;
+        for (std::size_t index = 0U; index < count; ++index) {
+            parents_[index] = index;
+        }
     }
 
     [[nodiscard]] std::size_t root(std::size_t index) {
@@ -38,7 +40,9 @@ public:
     void join(const std::size_t first, const std::size_t second) {
         const std::size_t first_root = root(first);
         const std::size_t second_root = root(second);
-        if (first_root == second_root) return;
+        if (first_root == second_root) {
+            return;
+        }
         if (first_root < second_root) {
             parents_[second_root] = first_root;
         } else {
@@ -51,8 +55,12 @@ private:
 };
 
 [[nodiscard]] bool fact_location_less(const EntityFact& left, const EntityFact& right) noexcept {
-    if (left.path != right.path) return left.path < right.path;
-    if (left.line != right.line) return left.line < right.line;
+    if (left.path != right.path) {
+        return left.path < right.path;
+    }
+    if (left.line != right.line) {
+        return left.line < right.line;
+    }
     return left.column < right.column;
 }
 
@@ -64,12 +72,24 @@ private:
 }
 
 [[nodiscard]] EntityKind kind_from_name(llvm::StringRef name) noexcept {
-    if (name == "variable") return EntityKind::variable;
-    if (name == "local") return EntityKind::local;
-    if (name == "parameter") return EntityKind::parameter;
-    if (name == "return") return EntityKind::function_return;
-    if (name == "alias") return EntityKind::alias;
-    if (name == "shared_base") return EntityKind::shared_base;
+    if (name == "variable") {
+        return EntityKind::variable;
+    }
+    if (name == "local") {
+        return EntityKind::local;
+    }
+    if (name == "parameter") {
+        return EntityKind::parameter;
+    }
+    if (name == "return") {
+        return EntityKind::function_return;
+    }
+    if (name == "alias") {
+        return EntityKind::alias;
+    }
+    if (name == "shared_base") {
+        return EntityKind::shared_base;
+    }
     return EntityKind::field;
 }
 
@@ -78,7 +98,9 @@ private:
                                Family::vector, Family::view, Family::mutable_view, Family::shared,
                                Family::weak, Family::unique, Family::shared_from_this};
     for (const Family family : families) {
-        if (name == family_name(family)) return family;
+        if (name == family_name(family)) {
+            return family;
+        }
     }
     return Family::none;
 }
@@ -99,9 +121,13 @@ void close_plan(const std::vector<EntityFact>& facts, const std::vector<EdgeFact
         const bool surface = merged.surface || fact.surface;
         std::string ineligible = merged.ineligible;
         if (ineligible.empty() || (!fact.ineligible.empty() && fact.ineligible < ineligible)) {
-            if (!fact.ineligible.empty()) ineligible = fact.ineligible;
+            if (!fact.ineligible.empty()) {
+                ineligible = fact.ineligible;
+            }
         }
-        if (fact_location_less(fact, merged)) merged = fact;
+        if (fact_location_less(fact, merged)) {
+            merged = fact;
+        }
         merged.seeded = seeded;
         merged.surface = surface;
         merged.ineligible = ineligible;
@@ -120,17 +146,23 @@ void close_plan(const std::vector<EntityFact>& facts, const std::vector<EdgeFact
     for (const EdgeFact& edge : edges) {
         std::map<std::string, std::size_t>::const_iterator first = indices.find(edge.first);
         std::map<std::string, std::size_t>::const_iterator second = indices.find(edge.second);
-        if (first == indices.end() || second == indices.end()) continue;
+        if (first == indices.end() || second == indices.end()) {
+            continue;
+        }
         if (edge.flow && (off_surface(closure.entities[edge.first]) || off_surface(closure.entities[edge.second]))) {
             continue;
         }
         all.join((*first).second, (*second).second);
-        if (edge.strict) strict.join((*first).second, (*second).second);
+        if (edge.strict) {
+            strict.join((*first).second, (*second).second);
+        }
     }
     std::map<std::size_t, std::string> strict_reasons;
     for (std::size_t index = 0U; index < keys.size(); ++index) {
         const EntityFact& fact = closure.entities[keys[index]];
-        if (fact.ineligible.empty()) continue;
+        if (fact.ineligible.empty()) {
+            continue;
+        }
         const std::size_t root = strict.root(index);
         if (strict_reasons.find(root) == strict_reasons.end()) {
             strict_reasons.emplace(root, "tied to " + fact.qualified_name + " (" + fact.path + ":" +
@@ -140,9 +172,13 @@ void close_plan(const std::vector<EntityFact>& facts, const std::vector<EdgeFact
     }
     for (std::size_t index = 0U; index < keys.size(); ++index) {
         EntityFact& fact = closure.entities[keys[index]];
-        if (!fact.ineligible.empty()) continue;
+        if (!fact.ineligible.empty()) {
+            continue;
+        }
         std::map<std::size_t, std::string>::const_iterator reason = strict_reasons.find(strict.root(index));
-        if (reason != strict_reasons.end()) fact.ineligible = (*reason).second;
+        if (reason != strict_reasons.end()) {
+            fact.ineligible = (*reason).second;
+        }
     }
 
     // A component changes when it holds a seeded, eligible entity.
@@ -152,7 +188,9 @@ void close_plan(const std::vector<EntityFact>& facts, const std::vector<EdgeFact
         const EntityFact& fact = closure.entities[keys[index]];
         const std::size_t root = all.root(index);
         roots.insert(root);
-        if (fact.seeded && fact.ineligible.empty()) converting.insert(root);
+        if (fact.seeded && fact.ineligible.empty()) {
+            converting.insert(root);
+        }
     }
     closure.components = roots.size();
     closure.converting_components = converting.size();
@@ -163,8 +201,12 @@ void close_plan(const std::vector<EntityFact>& facts, const std::vector<EdgeFact
             closure.converted.insert(keys[index]);
             continue;
         }
-        if (fact.ineligible.empty()) continue;
-        if (!component_changes && !fact.seeded) continue;
+        if (fact.ineligible.empty()) {
+            continue;
+        }
+        if (!component_changes && !fact.seeded) {
+            continue;
+        }
         Residue item;
         item.path = fact.path;
         item.line = fact.line;
@@ -179,7 +221,9 @@ bool write_plan(const std::string& path, const Stage stage, const std::vector<En
                 const std::vector<EdgeFact>& edges) {
     std::error_code error;
     llvm::raw_fd_ostream output(path, error);
-    if (error) return false;
+    if (error) {
+        return false;
+    }
     llvm::json::Array entity_records;
     for (const EntityFact& fact : facts) {
         llvm::json::Object record;
@@ -244,7 +288,9 @@ bool read_plan(const std::string& path, const Stage stage, std::vector<EntityFac
     }
     for (const llvm::json::Value& value : *entity_records) {
         const llvm::json::Object* const record = value.getAsObject();
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         EntityFact fact;
         fact.key = std::string((*record).getString("key").value_or(""));
         fact.path = std::string((*record).getString("path").value_or(""));
@@ -261,7 +307,9 @@ bool read_plan(const std::string& path, const Stage stage, std::vector<EntityFac
     }
     for (const llvm::json::Value& value : *edge_records) {
         const llvm::json::Object* const record = value.getAsObject();
-        if (record == nullptr) continue;
+        if (record == nullptr) {
+            continue;
+        }
         EdgeFact edge;
         edge.first = std::string((*record).getString("first").value_or(""));
         edge.second = std::string((*record).getString("second").value_or(""));

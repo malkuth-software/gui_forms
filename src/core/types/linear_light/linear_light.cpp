@@ -82,14 +82,22 @@ struct SpanPart final {
 
 // recursion-bound: maximum_split_depth; stack 112 bytes per level
 void split_span(const GradientStop& low, const GradientStop& high, SpanPart part, StopWriter& writer) noexcept {
-    if (part.depth >= maximum_split_depth || part.to - part.from < 2U) return;
-    if (!room_to_add(writer)) return;
+    if (part.depth >= maximum_split_depth || part.to - part.from < 2U) {
+        return;
+    }
+    if (!room_to_add(writer)) {
+        return;
+    }
     const std::uint32_t middle = part.from + (part.to - part.from) / 2U;
     const Color middle_colour = interpolate_linear_light(low.color, high.color, middle);
-    if (chord_follows(part.from_colour, middle_colour, part.to_colour)) return;
+    if (chord_follows(part.from_colour, middle_colour, part.to_colour)) {
+        return;
+    }
     const SpanPart left{part.from, part.from_colour, middle, middle_colour, part.depth + 1U};
     split_span(low, high, left, writer);
-    if (!room_to_add(writer)) return;
+    if (!room_to_add(writer)) {
+        return;
+    }
     const double span = high.offset - low.offset;
     const double fraction = static_cast<double>(middle) / static_cast<double>(linear_light_weight_one);
     const double along = span * fraction;
@@ -133,7 +141,9 @@ bool part_follows_srgb(const GradientStop& low, const GradientStop& high, const 
             channel_follows_srgb(from.green, from.alpha, to.green, to.alpha, drawn.green, drawn.alpha, weight);
         const bool blue =
             channel_follows_srgb(from.blue, from.alpha, to.blue, to.alpha, drawn.blue, drawn.alpha, weight);
-        if (!(red && green && blue)) return false;
+        if (!(red && green && blue)) {
+            return false;
+        }
     }
     return true;
 }
@@ -144,14 +154,22 @@ bool part_follows_srgb(const GradientStop& low, const GradientStop& high, const 
 // recursion-bound: maximum_split_depth; stack 112 bytes per level
 void split_srgb_span(const GradientStop& low, const GradientStop& high, SpanPart part,
                      StopWriter& writer) noexcept {
-    if (part.depth >= maximum_split_depth || part.to - part.from < 2U) return;
-    if (!room_to_add(writer)) return;
-    if (part_follows_srgb(low, high, part)) return;
+    if (part.depth >= maximum_split_depth || part.to - part.from < 2U) {
+        return;
+    }
+    if (!room_to_add(writer)) {
+        return;
+    }
+    if (part_follows_srgb(low, high, part)) {
+        return;
+    }
     const std::uint32_t middle = part.from + (part.to - part.from) / 2U;
     const Color middle_colour = interpolate_srgb(low.color, high.color, middle);
     const SpanPart left{part.from, part.from_colour, middle, middle_colour, part.depth + 1U};
     split_srgb_span(low, high, left, writer);
-    if (!room_to_add(writer)) return;
+    if (!room_to_add(writer)) {
+        return;
+    }
     const double span = high.offset - low.offset;
     const double fraction = static_cast<double>(middle) / static_cast<double>(linear_light_weight_one);
     const double along = span * fraction;
@@ -165,7 +183,9 @@ void split_srgb_span(const GradientStop& low, const GradientStop& high, SpanPart
 } // namespace
 
 std::size_t expand_srgb_stops(stxlib::View<GradientStop> stops, stxlib::MutableView<GradientStop> expanded) noexcept {
-    if (stops.empty() || expanded.count() < stops.count()) return 0U;
+    if (stops.empty() || expanded.count() < stops.count()) {
+        return 0U;
+    }
     StopWriter writer{expanded, 0U, stops.count()};
     writer.out[0] = stops[0];
     writer.count = 1U;
@@ -187,7 +207,9 @@ std::size_t expand_srgb_stops(stxlib::View<GradientStop> stops, stxlib::MutableV
 
 std::size_t expand_linear_light_stops(stxlib::View<GradientStop> stops,
                                       stxlib::MutableView<GradientStop> expanded) noexcept {
-    if (stops.empty() || expanded.count() < stops.count()) return 0U;
+    if (stops.empty() || expanded.count() < stops.count()) {
+        return 0U;
+    }
     StopWriter writer{expanded, 0U, stops.count()};
     writer.out[0] = stops[0];
     writer.count = 1U;

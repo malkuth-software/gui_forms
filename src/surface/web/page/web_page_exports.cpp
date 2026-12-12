@@ -41,8 +41,12 @@ void split_lines(const char* joined, std::vector<std::string>& lines) {
     std::size_t start = 0U;
     while (start < text.size()) {
         std::size_t end = text.find('\n', start);
-        if (end == std::string::npos) end = text.size();
-        if (end > start) lines.push_back(text.substr(start, end - start));
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        if (end > start) {
+            lines.push_back(text.substr(start, end - start));
+        }
         start = end + 1U;
     }
 }
@@ -79,7 +83,9 @@ GF_WEB_EXPORT void gf_web_post_pointer(int action, double x, double y, int butto
                                        unsigned int modifiers, double time) {
     static_cast<void>(pointer);
     const std::optional<SurfacePointerAction> known = gui_forms::host::web_detail::web_pointer_action(action);
-    if (!known.has_value()) return;
+    if (!known.has_value()) {
+        return;
+    }
     SurfaceInputRecord record;
     record.kind = SurfaceInputKind::pointer;
     record.action = *known;

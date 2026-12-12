@@ -14,7 +14,9 @@ PropertyEditorDropDownLayer::PropertyEditorDropDownLayer(StableId stable_id)
 
 void PropertyEditorDropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) {
+            return;
+        }
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -23,7 +25,9 @@ void PropertyEditorDropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
 void PropertyEditorDropDownLayer::on_key_preview(KeyEvent& event) {
     if (event.action == KeyAction::down &&
         event.physical_key == PhysicalKey::escape) {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) {
+            return;
+        }
         event.handled = true;
     }
 }

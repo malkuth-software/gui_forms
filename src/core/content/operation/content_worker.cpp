@@ -239,7 +239,9 @@ void content_worker_thread_main(const stxlib::StopSignal& stop, void* argument) 
 // Gives a started thread up: it runs until its code returns or the process
 // exits, and STXlib releases its thread state when it returns.
 void detach_thread(detail::ContentWorkerThread& thread) noexcept {
-    if (!thread.joinable) return;
+    if (!thread.joinable) {
+        return;
+    }
     thread.joinable = false;
     static_cast<void>(thread.thread.abandon());
 }
@@ -248,7 +250,9 @@ void detach_thread(detail::ContentWorkerThread& thread) noexcept {
 // itself, which a content program cannot do through its own worker) gives
 // the thread up instead.
 void join_thread(detail::ContentWorkerThread& thread) noexcept {
-    if (!thread.joinable) return;
+    if (!thread.joinable) {
+        return;
+    }
     const stxlib::JoinResult joined = thread.thread.join();
     if (joined == stxlib::JoinResult::joined) {
         thread.joinable = false;
@@ -292,9 +296,13 @@ ContentRequest ContentContext::wait_for_request(std::uint64_t seen_generation, s
 }
 
 ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFrameSink sink) {
-    if (!program) throw std::invalid_argument("ContentWorker needs a program");
+    if (!program) {
+        throw std::invalid_argument("ContentWorker needs a program");
+    }
     std::shared_ptr<detail::ContentChannel> channel = detail::ContentSinkAccess::channel(sink);
-    if (!channel) throw std::invalid_argument("ContentWorker needs an open sink");
+    if (!channel) {
+        throw std::invalid_argument("ContentWorker needs an open sink");
+    }
     shared_ = gui_forms::detail::make_library_shared<detail::ContentWorkerShared>();
     (*shared_).program = std::move(program);
     (*shared_).sink = std::move(sink);
@@ -308,7 +316,9 @@ ContentWorker::ContentWorker(std::unique_ptr<ContentProgram> program, ContentFra
     stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&content_worker_thread_main, start.get());
     if (started.failed()) {
         // The thread never ran: the start block is still ours, freed here.
-        if ((*started.error()).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+        if ((*started.error()).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc();
+        }
         throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again),
                                 "ContentWorker could not start its thread");
     }
@@ -323,20 +333,28 @@ ContentWorker::~ContentWorker() {
 }
 
 void ContentWorker::request_stop() noexcept {
-    if (!shared_) return;
+    if (!shared_) {
+        return;
+    }
     detail::request_content_stop(*(*shared_).channel);
 }
 
 bool ContentWorker::done() const noexcept {
-    if (!shared_) return true;
+    if (!shared_) {
+        return true;
+    }
     const stxlib::ScopedLock lock((*shared_).mutex);
     const bool result = (*shared_).done;
     return result;
 }
 
 bool ContentWorker::join_if_done() noexcept {
-    if (!thread_ || !(*thread_).joinable) return true;
-    if (!done()) return false;
+    if (!thread_ || !(*thread_).joinable) {
+        return true;
+    }
+    if (!done()) {
+        return false;
+    }
     // The thread has set done and returns without taking another lock (a
     // worker abandoned meanwhile takes the root's, briefly), so the join
     // waits only for its return.
@@ -345,7 +363,9 @@ bool ContentWorker::join_if_done() noexcept {
 }
 
 void ContentWorker::abandon() noexcept {
-    if (!shared_ || !thread_ || !(*thread_).joinable) return;
+    if (!shared_ || !thread_ || !(*thread_).joinable) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock((*shared_).mutex);
         if (!(*shared_).done) {
@@ -362,14 +382,18 @@ void ContentWorker::abandon() noexcept {
             (*shared_).start_in_root = keep_abandoned_start(start);
         }
     }
-    if (join_if_done()) return;
+    if (join_if_done()) {
+        return;
+    }
     // Nothing the thread does from now on reaches what the interface reads.
     detail::revoke_content_channel(*(*shared_).channel);
     detach_thread(*thread_);
 }
 
 ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept {
-    if (!shared_) return ContentWorkerState::finished;
+    if (!shared_) {
+        return ContentWorkerState::finished;
+    }
     request_stop();
     if (thread_ && (*thread_).joinable) {
         const std::chrono::milliseconds bounded =
@@ -379,21 +403,27 @@ ContentWorkerState ContentWorker::stop(std::chrono::milliseconds grace) noexcept
             static_cast<void>((*shared_).finished.wait_for(lock, &worker_done, shared_.get(),
                                                            stxlib::Duration::milliseconds(bounded.count())));
         }
-        if (!join_if_done()) abandon();
+        if (!join_if_done()) {
+            abandon();
+        }
     }
     const ContentWorkerState result = state();
     return result;
 }
 
 ContentWorkerState ContentWorker::state() const noexcept {
-    if (!shared_) return ContentWorkerState::finished;
+    if (!shared_) {
+        return ContentWorkerState::finished;
+    }
     const stxlib::ScopedLock lock((*shared_).mutex);
     const ContentWorkerState result = (*shared_).state;
     return result;
 }
 
 std::string ContentWorker::failure() const {
-    if (!shared_) return std::string{};
+    if (!shared_) {
+        return std::string{};
+    }
     const stxlib::ScopedLock lock((*shared_).mutex);
     std::string result = (*shared_).failure;
     return result;

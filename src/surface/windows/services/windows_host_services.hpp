@@ -19,7 +19,9 @@ public:
     // WM_HELP at the owner window: a help request of the open message box,
     // if one is open. F1 held down tells the key from the Help button.
     bool publish_message_help() {
-        if (message_help_request_ == 0U) return false;
+        if (message_help_request_ == 0U) {
+            return false;
+        }
         HostDialogHelpEvent event{};
         event.request_id = message_help_request_;
         event.keyboard_initiated = (GetKeyState(VK_F1) & 0x8000) != 0;
@@ -32,7 +34,9 @@ public:
     // window's services publish, and an equal record is not raised again.
     void report_host_locale() {
         const HostCapabilities current = windows_capabilities();
-        if (current.supports(HostCapability::locale)) static_cast<void>(publish_host_locale(current.locale));
+        if (current.supports(HostCapability::locale)) {
+            static_cast<void>(publish_host_locale(current.locale));
+        }
     }
     bool maintain_hidden_cursor() noexcept {
         Window* const model = cursor_model_.get();
@@ -129,9 +133,13 @@ protected:
                 return {};
             }
         }
-        if (cursors_.capacity() < 32) cursors_.reserve(32);
+        if (cursors_.capacity() < 32) {
+            cursors_.reserve(32);
+        }
         HCURSOR cursor = windows_detail::create_image_cursor(*images, image);
-        if (cursor == nullptr) return {HostServiceError::backend_failure};
+        if (cursor == nullptr) {
+            return {HostServiceError::backend_failure};
+        }
         if (!cursor_hidden()) { SetCursor(cursor); }
         if (cursors_.size() >= 32) {
             DestroyCursor(cursors_.front().native);
@@ -153,15 +161,21 @@ protected:
         return (*notify_icons_).add(icon_id, request);
     }
     HostServiceStatus update_tray_icon_impl(HostTrayIconId icon_id, const HostTrayIconRequest& request) override {
-        if (!notify_icons_) return {HostServiceError::backend_failure};
+        if (!notify_icons_) {
+            return {HostServiceError::backend_failure};
+        }
         return (*notify_icons_).update(icon_id, request);
     }
     void remove_tray_icon_impl(HostTrayIconId icon_id) noexcept override {
-        if (notify_icons_) (*notify_icons_).remove(icon_id);
+        if (notify_icons_) {
+            (*notify_icons_).remove(icon_id);
+        }
     }
     HostServiceStatus show_tray_notification_impl(HostTrayIconId icon_id,
                                                   const HostTrayNotificationRequest& request) override {
-        if (!notify_icons_) return {HostServiceError::backend_failure};
+        if (!notify_icons_) {
+            return {HostServiceError::backend_failure};
+        }
         return (*notify_icons_).notify(icon_id, request);
     }
     HostTrayMenuResult show_tray_menu_impl(HostTrayIconId icon_id, const HostTrayMenuRequest& request) override {
@@ -187,7 +201,9 @@ protected:
         return (*toasts_).show(notification_id, request);
     }
     void withdraw_desktop_notification_impl(HostDesktopNotificationId notification_id) noexcept override {
-        if (toasts_) (*toasts_).withdraw(notification_id);
+        if (toasts_) {
+            (*toasts_).withdraw(notification_id);
+        }
     }
 #endif
 
@@ -197,7 +213,9 @@ protected:
         toasts_.reset();
 #endif
         for (const CursorEntry& entry : cursors_) {
-            if (GetCursor() == entry.native) apply_system_cursor(CursorKind::arrow);
+            if (GetCursor() == entry.native) {
+                apply_system_cursor(CursorKind::arrow);
+            }
             DestroyCursor(entry.native);
         }
         cursors_.clear();
@@ -243,7 +261,9 @@ protected:
         const bool visible = IsWindowVisible(owner_) != FALSE;
         if (fields.contains(WindowChromeField::text)) {
             const std::wstring title = wide_from_utf8(chrome.text);
-            if (SetWindowTextW(owner_, title.c_str())) result.applied.add(WindowChromeField::text);
+            if (SetWindowTextW(owner_, title.c_str())) {
+                result.applied.add(WindowChromeField::text);
+            }
         }
         if (fields.contains(WindowChromeField::icon) && apply_chrome_icon(chrome.icon)) {
             result.applied.add(WindowChromeField::icon);
@@ -297,9 +317,13 @@ public:
     // window state was written while the window was hidden. Before the first
     // show it also places the window for its start position.
     [[nodiscard]] int show_command(int ordinary) noexcept {
-        if (owner_ != nullptr && !shown_once_) place_for_start_position();
+        if (owner_ != nullptr && !shown_once_) {
+            place_for_start_position();
+        }
         shown_once_ = true;
-        if (!pending_window_state_set_) return ordinary;
+        if (!pending_window_state_set_) {
+            return ordinary;
+        }
         pending_window_state_set_ = false;
         const int command = show_command_for(pending_window_state_, ordinary);
         return command;
@@ -309,7 +333,9 @@ protected:
 
     HostServiceStatus set_pointer_capture_impl(bool captured,
                                                std::uint64_t) override {
-        if (owner_ == nullptr) return {HostServiceError::backend_failure};
+        if (owner_ == nullptr) {
+            return {HostServiceError::backend_failure};
+        }
         if (captured) {
             SetCapture(owner_);
             return GetCapture() == owner_ ? HostServiceStatus{}
@@ -325,7 +351,9 @@ protected:
     HostClipboardTextResult read_clipboard_text_impl() override {
         HostClipboardTextResult result;
         result.generation = static_cast<std::uint64_t>(GetClipboardSequenceNumber());
-        if (!IsClipboardFormatAvailable(CF_UNICODETEXT)) return result;
+        if (!IsClipboardFormatAvailable(CF_UNICODETEXT)) {
+            return result;
+        }
         if (!gui_forms::host::detail::open_clipboard_with_retry(owner_)) {
             result.status.error = HostServiceError::backend_failure;
             return result;
@@ -363,8 +391,12 @@ protected:
 
     HostServiceStatus write_clipboard_text_impl(std::string_view text) override {
         const std::wstring wide = wide_from_utf8(text);
-        if (!text.empty() && wide.empty()) return {HostServiceError::invalid_utf8};
-        if (!gui_forms::host::detail::open_clipboard_with_retry(owner_)) return {HostServiceError::backend_failure};
+        if (!text.empty() && wide.empty()) {
+            return {HostServiceError::invalid_utf8};
+        }
+        if (!gui_forms::host::detail::open_clipboard_with_retry(owner_)) {
+            return {HostServiceError::backend_failure};
+        }
         if (!EmptyClipboard()) {
             CloseClipboard();
             return {HostServiceError::backend_failure};
@@ -397,7 +429,9 @@ protected:
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     HostClipboardFilesResult read_clipboard_files_impl() override {
         HostClipboardFilesResult result;
-        if (!IsClipboardFormatAvailable(CF_HDROP)) return result;
+        if (!IsClipboardFormatAvailable(CF_HDROP)) {
+            return result;
+        }
         if (!gui_forms::host::detail::open_clipboard_with_retry(owner_)) {
             result.status.error = HostServiceError::backend_failure;
             return result;
@@ -447,10 +481,14 @@ protected:
     // ends the drag cancelled; these services outlive it (the run releases a
     // window's state only at the end of an outermost loop turn).
     HostServiceStatus start_drag_impl(std::uint64_t session_id, const HostDragSourceRequest& request) override {
-        if (source_window_destroyed_) return {HostServiceError::backend_failure};
+        if (source_window_destroyed_) {
+            return {HostServiceError::backend_failure};
+        }
         const gui_forms::host::detail::WindowsDragOutcome outcome =
             gui_forms::host::detail::run_windows_drag(request, source_window_destroyed_);
-        if (!outcome.status.accepted()) return outcome.status;
+        if (!outcome.status.accepted()) {
+            return outcome.status;
+        }
         publish_drag_source_end(HostDragSourceEnd{session_id, outcome.performed_effect});
         return {};
     }
@@ -548,7 +586,9 @@ private:
             *reinterpret_cast<std::vector<HostMonitor>*>(context);
         MONITORINFOEXW info{};
         info.cbSize = sizeof(info);
-        if (!GetMonitorInfoW(monitor, &info)) return TRUE;
+        if (!GetMonitorInfoW(monitor, &info)) {
+            return TRUE;
+        }
         HostMonitor value;
         value.id = utf8_from_wide(info.szDevice);
         if (value.id.empty()) {
@@ -654,29 +694,43 @@ private:
             big_icon = gui_forms::host::detail::create_notify_icon_handle(images, GetSystemMetrics(SM_CXICON));
             small_icon = gui_forms::host::detail::create_notify_icon_handle(images, GetSystemMetrics(SM_CXSMICON));
             if (big_icon == nullptr || small_icon == nullptr) {
-                if (big_icon != nullptr) DestroyIcon(big_icon);
-                if (small_icon != nullptr) DestroyIcon(small_icon);
+                if (big_icon != nullptr) {
+                    DestroyIcon(big_icon);
+                }
+                if (small_icon != nullptr) {
+                    DestroyIcon(small_icon);
+                }
                 return false;
             }
         }
         SendMessageW(owner_, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(big_icon));
         SendMessageW(owner_, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small_icon));
         // The window no longer uses the previous handles.
-        if (big_icon_ != nullptr) DestroyIcon(big_icon_);
-        if (small_icon_ != nullptr) DestroyIcon(small_icon_);
+        if (big_icon_ != nullptr) {
+            DestroyIcon(big_icon_);
+        }
+        if (small_icon_ != nullptr) {
+            DestroyIcon(small_icon_);
+        }
         big_icon_ = big_icon;
         small_icon_ = small_icon;
         return true;
     }
 
     void release_chrome_icons() noexcept {
-        if (big_icon_ == nullptr && small_icon_ == nullptr) return;
+        if (big_icon_ == nullptr && small_icon_ == nullptr) {
+            return;
+        }
         if (owner_ != nullptr && IsWindow(owner_)) {
             SendMessageW(owner_, WM_SETICON, ICON_BIG, 0);
             SendMessageW(owner_, WM_SETICON, ICON_SMALL, 0);
         }
-        if (big_icon_ != nullptr) DestroyIcon(big_icon_);
-        if (small_icon_ != nullptr) DestroyIcon(small_icon_);
+        if (big_icon_ != nullptr) {
+            DestroyIcon(big_icon_);
+        }
+        if (small_icon_ != nullptr) {
+            DestroyIcon(small_icon_);
+        }
         big_icon_ = nullptr;
         small_icon_ = nullptr;
     }
@@ -702,11 +756,15 @@ private:
     // is hidden and shown again.
     bool apply_chrome_taskbar(bool shown, bool visible) noexcept {
         const bool owned = GetWindow(owner_, GW_OWNER) != nullptr;
-        if (!owned && !shown) return false;
+        if (!owned && !shown) {
+            return false;
+        }
         const DWORD extended = static_cast<DWORD>(GetWindowLongPtrW(owner_, GWL_EXSTYLE));
         const DWORD wanted =
             shown && owned ? (extended | WS_EX_APPWINDOW) : (extended & ~static_cast<DWORD>(WS_EX_APPWINDOW));
-        if (wanted == extended) return true;
+        if (wanted == extended) {
+            return true;
+        }
         SetWindowLongPtrW(owner_, GWL_EXSTYLE, static_cast<LONG_PTR>(wanted));
         if (visible) {
             ShowWindow(owner_, SW_HIDE);
@@ -721,9 +779,13 @@ private:
     // positions keep where the window was created.
     void place_for_start_position() noexcept {
         const FormStartPosition position = pending_start_position_;
-        if (position != FormStartPosition::center_screen && position != FormStartPosition::center_parent) return;
+        if (position != FormStartPosition::center_screen && position != FormStartPosition::center_parent) {
+            return;
+        }
         RECT frame{};
-        if (!GetWindowRect(owner_, &frame)) return;
+        if (!GetWindowRect(owner_, &frame)) {
+            return;
+        }
         RECT around{};
         const HWND parent = GetWindow(owner_, GW_OWNER);
         const bool over_parent =
@@ -732,7 +794,9 @@ private:
             MONITORINFO monitor{};
             monitor.cbSize = sizeof(MONITORINFO);
             const HMONITOR native = MonitorFromWindow(owner_, MONITOR_DEFAULTTOPRIMARY);
-            if (!GetMonitorInfoW(native, &monitor)) return;
+            if (!GetMonitorInfoW(native, &monitor)) {
+                return;
+            }
             around = monitor.rcWork;
         }
         const LONG width = frame.right - frame.left;

@@ -40,20 +40,26 @@ constexpr std::string_view item_element = "item";
 
 [[nodiscard]] bool xml_space_only(std::string_view text) noexcept {
     for (const char byte : text) {
-        if (!xml_space(byte)) return false;
+        if (!xml_space(byte)) {
+            return false;
+        }
     }
     return true;
 }
 
 // Whether `name` is one C++ identifier: a source's name (FormSources).
 [[nodiscard]] bool identifier(std::string_view name) noexcept {
-    if (name.empty()) return false;
+    if (name.empty()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < name.size(); ++index) {
         const char character = name[index];
         const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
                             character == '_';
         const bool digit = character >= '0' && character <= '9';
-        if (!letter && !(digit && index != 0U)) return false;
+        if (!letter && !(digit && index != 0U)) {
+            return false;
+        }
     }
     return true;
 }
@@ -79,19 +85,27 @@ struct ListReading final {
         const std::size_t item_start = position;
         const char quote = text[position];
         if (quote != '"' && quote != '\'') {
-            while (position < text.size() && !xml_space(text[position])) ++position;
+            while (position < text.size() && !xml_space(text[position])) {
+                ++position;
+            }
             reading.items.emplace_back(text.substr(item_start, position - item_start));
             continue;
         }
         ++position;
         while (position < text.size() && text[position] != quote) {
-            if (text[position] == '\\') ++position;
+            if (text[position] == '\\') {
+                ++position;
+            }
             ++position;
         }
         const bool closed = position < text.size();
-        if (closed) ++position;
+        if (closed) {
+            ++position;
+        }
         const bool separated = position >= text.size() || xml_space(text[position]);
-        if (!closed || !separated) return reading;
+        if (!closed || !separated) {
+            return reading;
+        }
         FormStringReading item = read_form_string(text.substr(item_start, position - item_start));
         if (!item.valid) {
             reading.escape = std::move(item.escape);
@@ -108,7 +122,9 @@ struct ListReading final {
     const std::size_t colon = written.find(':');
     BindingColumn column{};
     column.name = std::string(written.substr(0U, colon));
-    if (column.name.empty()) return std::nullopt;
+    if (column.name.empty()) {
+        return std::nullopt;
+    }
     if (colon == std::string_view::npos) {
         column.kind = BindingValueKind::text;
         return column;
@@ -140,7 +156,9 @@ struct ListReading final {
 // BindingSchema folds them.
 [[nodiscard]] bool column_name_repeated(const FixtureRecords& records, std::string_view name) noexcept {
     for (const BindingColumn& column : records.columns) {
-        if (column.name.size() != name.size()) continue;
+        if (column.name.size() != name.size()) {
+            continue;
+        }
         bool same = true;
         for (std::size_t index = 0U; same && index < name.size(); ++index) {
             const char left = column.name[index];
@@ -149,7 +167,9 @@ struct ListReading final {
             const char folded_right = right >= 'A' && right <= 'Z' ? static_cast<char>(right - 'A' + 'a') : right;
             same = folded_left == folded_right;
         }
-        if (same) return true;
+        if (same) {
+            return true;
+        }
     }
     return false;
 }
@@ -242,7 +262,9 @@ bool FixtureReader::run(FormFixture& scratch) {
     const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(root));
     for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
         const std::string_view name = detail::xml_attribute_name(document_, root, attribute);
-        if (name == form_namespace_attribute) continue;
+        if (name == form_namespace_attribute) {
+            continue;
+        }
         report(DiagnosticCode::form_property_unknown, attribute_position(root_index, attribute), root_name, name,
                "a fixture's root has only xmlns");
     }
@@ -270,8 +292,12 @@ void FixtureReader::read_value(std::uint32_t index, FormFixture& scratch) {
     check_text(index);
     const std::optional<std::string_view> name = required(index, attributes.name, "name");
     const std::optional<std::string_view> value = required(index, attributes.value, "value");
-    if (!name || !value) return;
-    if (!admit_name(*name, index, *attributes.name)) return;
+    if (!name || !value) {
+        return;
+    }
+    if (!admit_name(*name, index, *attributes.name)) {
+        return;
+    }
     FixtureValue read{};
     read.name = std::string(*name);
     read.text = std::string(*value);
@@ -288,7 +314,9 @@ void FixtureReader::read_records(std::uint32_t index, FormFixture& scratch) {
     const std::optional<std::string_view> name = required(index, attributes.name, "name");
     const std::optional<std::string_view> columns = required(index, attributes.columns, "columns");
     bool usable = name && columns && admit_name(*name, index, *attributes.name);
-    if (name) records.name = std::string(*name);
+    if (name) {
+        records.name = std::string(*name);
+    }
     if (columns) {
         const std::optional<std::vector<std::string>> written = list_of(index, *attributes.columns);
         usable = usable && written.has_value();
@@ -309,7 +337,9 @@ void FixtureReader::read_records(std::uint32_t index, FormFixture& scratch) {
     }
     if (attributes.shown_in) {
         const std::optional<std::vector<std::string>> shown = list_of(index, *attributes.shown_in);
-        if (shown) records.shown_in = *shown;
+        if (shown) {
+            records.shown_in = *shown;
+        }
     }
     const stxlib::xml::NodeRef element{index};
     for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document_, element);
@@ -327,7 +357,9 @@ void FixtureReader::read_records(std::uint32_t index, FormFixture& scratch) {
             static_cast<void>(attributes_of(child_index, "id values"));
         }
     }
-    if (usable) scratch.records.push_back(std::move(records));
+    if (usable) {
+        scratch.records.push_back(std::move(records));
+    }
 }
 
 void FixtureReader::read_row(std::uint32_t index, FixtureRecords& records) {
@@ -336,16 +368,22 @@ void FixtureReader::read_row(std::uint32_t index, FixtureRecords& records) {
     check_text(index);
     BindingRow row{};
     row.stable_id = "row-" + std::to_string(records.rows.size() + 1U);
-    if (attributes.id) row.stable_id = std::string(attribute_value(index, *attributes.id));
+    if (attributes.id) {
+        row.stable_id = std::string(attribute_value(index, *attributes.id));
+    }
     for (const BindingRow& earlier : records.rows) {
-        if (earlier.stable_id != row.stable_id) continue;
+        if (earlier.stable_id != row.stable_id) {
+            continue;
+        }
         report(DiagnosticCode::form_identity_repeated, element_position(index), element_name, "id",
                "a row's stable ID is used once in its records: " + row.stable_id);
         return;
     }
     if (attributes.values) {
         const std::optional<std::vector<std::string>> written = list_of(index, *attributes.values);
-        if (!written) return;
+        if (!written) {
+            return;
+        }
         if ((*written).size() > records.columns.size()) {
             report(DiagnosticCode::form_value_invalid, attribute_position(index, *attributes.values), element_name,
                    "values", "more values than the records' columns");
@@ -373,7 +411,9 @@ void FixtureReader::read_tree(std::uint32_t index, FormFixture& scratch) {
     const std::optional<std::string_view> shown = required(index, attributes.shown_in, "shown-in");
     if (shown) {
         const std::optional<std::vector<std::string>> named = list_of(index, *attributes.shown_in);
-        if (named) tree.shown_in = *named;
+        if (named) {
+            tree.shown_in = *named;
+        }
     }
     // The tree is at walk depth 1, its items at 2, theirs at 3: an item at
     // walk depth d is at item depth d - 2. Any other element is reported
@@ -381,7 +421,9 @@ void FixtureReader::read_tree(std::uint32_t index, FormFixture& scratch) {
     stxlib::xml::Walk walk(document_, stxlib::xml::NodeRef{index});
     for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
          step = walk.next()) {
-        if (step.event != stxlib::xml::WalkEvent::start_element || step.depth == 1U) continue;
+        if (step.event != stxlib::xml::WalkEvent::start_element || step.depth == 1U) {
+            continue;
+        }
         const std::uint32_t child_index = step.node.index;
         const std::string_view child_name = name_of(child_index);
         if (child_name != item_element) {
@@ -403,13 +445,17 @@ void FixtureReader::read_item(std::uint32_t index, std::size_t depth, FixtureTre
     FixtureTreeItem item{};
     item.depth = depth;
     item.stable_id = "item-" + std::to_string(item_count_);
-    if (attributes.id) item.stable_id = std::string(attribute_value(index, *attributes.id));
+    if (attributes.id) {
+        item.stable_id = std::string(attribute_value(index, *attributes.id));
+    }
     if (!item_ids_.insert(item.stable_id).second) {
         report(DiagnosticCode::form_identity_repeated, element_position(index), element_name, "id",
                "an item's stable ID is used once in the fixture: " + item.stable_id);
     }
     const std::optional<std::string_view> text = required(index, attributes.text, "text");
-    if (text) item.text = std::string(*text);
+    if (text) {
+        item.text = std::string(*text);
+    }
     if (attributes.expanded) {
         const std::string_view written = attribute_value(index, *attributes.expanded);
         item.expanded = written == "true";
@@ -422,7 +468,9 @@ void FixtureReader::read_item(std::uint32_t index, std::size_t depth, FixtureTre
     const stxlib::xml::NodeRef element{index};
     for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document_, element);
          child.has_value(); child = detail::xml_next_element(document_, *child)) {
-        if (name_of((*child).index) == item_element) item.expandable = true;
+        if (name_of((*child).index) == item_element) {
+            item.expandable = true;
+        }
     }
     tree.items.push_back(std::move(item));
 }
@@ -442,8 +490,12 @@ ElementAttributes FixtureReader::attributes_of(std::uint32_t index, std::string_
             const std::size_t end = admitted.find(' ', start);
             const std::string_view candidate =
                 admitted.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
-            if (candidate == name) listed = true;
-            if (end == std::string_view::npos) break;
+            if (candidate == name) {
+                listed = true;
+            }
+            if (end == std::string_view::npos) {
+                break;
+            }
             start = end + 1U;
         }
         if (!listed) {
@@ -474,7 +526,9 @@ ElementAttributes FixtureReader::attributes_of(std::uint32_t index, std::string_
 }
 
 void FixtureReader::check_text(std::uint32_t index) {
-    if (xml_space_only(detail::xml_element_text(document_, stxlib::xml::NodeRef{index}))) return;
+    if (xml_space_only(detail::xml_element_text(document_, stxlib::xml::NodeRef{index}))) {
+        return;
+    }
     report(DiagnosticCode::form_xml_invalid, element_position(index), name_of(index), {},
            "a fixture's elements hold no text: write values in attributes");
 }
@@ -495,7 +549,9 @@ std::optional<std::vector<std::string>> FixtureReader::list_of(std::uint32_t ind
     const std::string_view element_name = name_of(index);
     const std::string_view written_name = detail::xml_attribute_name(document_, stxlib::xml::NodeRef{index}, attribute);
     ListReading reading = read_list(attribute_value(index, attribute));
-    if (reading.valid) return std::move(reading.items);
+    if (reading.valid) {
+        return std::move(reading.items);
+    }
     if (!reading.escape.empty()) {
         report(DiagnosticCode::form_escape_invalid, attribute_position(index, attribute), element_name, written_name,
                reading.escape);
@@ -521,16 +577,22 @@ bool FixtureReader::admit_name(std::string_view name, std::uint32_t index, std::
 }
 
 SourcePosition FixtureReader::element_position(std::uint32_t index) noexcept {
-    if (index >= document_.node_count()) return SourcePosition{};
+    if (index >= document_.node_count()) {
+        return SourcePosition{};
+    }
     const std::size_t offset = document_.location(stxlib::xml::NodeRef{index}).start_offset;
     const SourcePosition position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(offset)});
     return position;
 }
 
 SourcePosition FixtureReader::attribute_position(std::uint32_t index, std::uint32_t attribute) noexcept {
-    if (index >= document_.node_count()) return SourcePosition{};
+    if (index >= document_.node_count()) {
+        return SourcePosition{};
+    }
     const stxlib::xml::NodeRef element{index};
-    if (attribute >= document_.attribute_count(element)) return element_position(index);
+    if (attribute >= document_.attribute_count(element)) {
+        return element_position(index);
+    }
     const std::size_t offset = document_.attribute_location(element, attribute).name_offset;
     const SourcePosition position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(offset)});
     return position;
@@ -560,12 +622,16 @@ FormFixtureOutcome read_form_fixture(const theme_language::ThemeSource& source, 
     // Read into the form reader and given back before returning (the
     // syntax ends here), so a fixture read never keeps it.
     FormSyntax syntax{};
-    if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) return FormFixtureOutcome::refused;
+    if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) {
+        return FormFixtureOutcome::refused;
+    }
     FormFixture scratch{};
     FixtureReader reader(source, syntax, diagnostics);
     const bool read = reader.run(scratch);
     syntax.release();
-    if (!read) return FormFixtureOutcome::refused;
+    if (!read) {
+        return FormFixtureOutcome::refused;
+    }
     fixture = std::move(scratch);
     return FormFixtureOutcome::read;
 }

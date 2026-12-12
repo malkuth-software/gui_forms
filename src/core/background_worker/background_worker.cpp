@@ -1,3 +1,4 @@
+#include "../collections/array.hpp"
 #include "gui_forms/background_worker/background_worker.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -62,7 +63,9 @@ struct BackgroundWorkerDelivery final {
     void operator()() const {
         const std::shared_ptr<BackgroundWorkerTarget> target = (*run).target.lock();
         BackgroundWorker* const owner = target ? (*target).owner : nullptr;
-        if (owner == nullptr || !(*owner).is_alive()) return;
+        if (owner == nullptr || !(*owner).is_alive()) {
+            return;
+        }
         if (progress) {
             (*owner).deliver_progress(run, *progress);
         } else {
@@ -80,19 +83,27 @@ namespace {
 // dropped. The wait ends when the UI thread starts stopping the run.
 bool post_from_worker(const BackgroundWorkerRun& run, BackgroundWorkerDelivery delivery, bool wait_for_room) {
     for (;;) {
-        if (run.stopping.load(std::memory_order_acquire)) return false;
+        if (run.stopping.load(std::memory_order_acquire)) {
+            return false;
+        }
         DispatchOperation operation;
         const PostOutcome outcome = post_dispatch_outcome(run.dispatcher, {}, false,
                                                           std::function<void()>(delivery), false, false,
                                                           operation);
-        if (outcome == PostOutcome::posted) return true;
-        if (outcome != PostOutcome::queue_full || !wait_for_room) return false;
+        if (outcome == PostOutcome::posted) {
+            return true;
+        }
+        if (outcome != PostOutcome::queue_full || !wait_for_room) {
+            return false;
+        }
         stxlib::sleep_for(stxlib::Duration::milliseconds(1));
     }
 }
 
 std::string exception_message(const std::exception_ptr& error) {
-    if (!error) return {};
+    if (!error) {
+        return {};
+    }
     try {
         std::rethrow_exception(error);
     } catch (const std::exception& thrown) {
@@ -149,7 +160,9 @@ BackgroundWorker::BackgroundWorker(Window& window)
 }
 
 BackgroundWorker::~BackgroundWorker() {
-    if (target_) (*target_).owner = nullptr;
+    if (target_) {
+        (*target_).owner = nullptr;
+    }
     stop_run();
 }
 
@@ -159,9 +172,13 @@ Window* BackgroundWorker::bound_window() const noexcept {
 }
 
 void BackgroundWorker::require_ui(std::string_view operation) const {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot use a disposed BackgroundWorker");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot use a disposed BackgroundWorker");
+    }
     Window* owner = bound_window();
-    if (owner == nullptr) throw std::logic_error("GUI.Forms cannot use a BackgroundWorker after Window shutdown");
+    if (owner == nullptr) {
+        throw std::logic_error("GUI.Forms cannot use a BackgroundWorker after Window shutdown");
+    }
     (*owner).verify_access(operation);
 }
 
@@ -214,7 +231,9 @@ void BackgroundWorker::run_entry(const CancellationFlag& cancellation, void* con
 
 void BackgroundWorker::run_worker_async(BindingValue argument) {
     require_ui("BackgroundWorker start");
-    if (is_busy()) throw std::logic_error("GUI.Forms BackgroundWorker is already running");
+    if (is_busy()) {
+        throw std::logic_error("GUI.Forms BackgroundWorker is already running");
+    }
     if (!(*dispatcher_).accepting()) {
         throw std::logic_error("GUI.Forms BackgroundWorker cannot start after its dispatcher shut down");
     }
@@ -243,7 +262,9 @@ void BackgroundWorker::cancel_async() {
     if (!supports_cancellation_) {
         throw std::logic_error("GUI.Forms BackgroundWorker does not support cancellation");
     }
-    if (!is_busy() || !worker_) return;
+    if (!is_busy() || !worker_) {
+        return;
+    }
     cancellation_requested_ = true;
     (*worker_).request_cancel();
 }
@@ -251,15 +272,21 @@ void BackgroundWorker::cancel_async() {
 void BackgroundWorker::deliver_progress(const std::shared_ptr<Run>& run, const BackgroundWorkerProgress& progress) {
     // Reports from a run that already completed, or from an earlier run, are
     // dropped.
-    if (run != run_) return;
+    if (run != run_) {
+        return;
+    }
     gui_forms::detail::call_out_last(progress_changed_, progress);
 }
 
 void BackgroundWorker::deliver_completion(const std::shared_ptr<Run>& run) {
-    if (run != run_) return;
+    if (run != run_) {
+        return;
+    }
     // The work posted this completion as its last act: joining waits only
     // for its thread to return.
-    if (worker_) (*worker_).join();
+    if (worker_) {
+        (*worker_).join();
+    }
     worker_.reset();
     BackgroundWorkerCompleted completed{};
     completed.result = (*run).result;
@@ -275,7 +302,9 @@ void BackgroundWorker::deliver_completion(const std::shared_ptr<Run>& run) {
 void BackgroundWorker::stop_run() noexcept {
     // Mark the run before the join, so a worker waiting for room to post its
     // completion gives up instead of waiting on this blocked thread.
-    if (run_) (*run_).stopping.store(true, std::memory_order_release);
+    if (run_) {
+        (*run_).stopping.store(true, std::memory_order_release);
+    }
     if (worker_) {
         (*worker_).request_cancel();
         try {
@@ -296,7 +325,9 @@ void BackgroundWorker::verify_dispose_thread() {
 
 void BackgroundWorker::on_dispose() noexcept {
     // No event follows disposal: callbacks already posted find no owner.
-    if (target_) (*target_).owner = nullptr;
+    if (target_) {
+        (*target_).owner = nullptr;
+    }
     stop_run();
     window_lifetime_.reset();
 }
@@ -304,7 +335,7 @@ void BackgroundWorker::on_dispose() noexcept {
 namespace {
 
 // The events BackgroundWorker adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> background_worker_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> background_worker_interactions{{
     {.name = "progress_changed", .payload = "BackgroundWorkerProgress", .mutable_payload = false},
     {.name = "run_worker_completed", .payload = "BackgroundWorkerCompleted", .mutable_payload = false},
 }};

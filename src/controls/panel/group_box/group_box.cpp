@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/group_box.hpp"
 #include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/text.hpp"
@@ -71,7 +73,7 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     const double right = std::max(0.0, bounds.width - inset);
     const double bottom = std::max(top, bounds.height - inset);
     const double height = std::max(0.0, bottom + 1.0 - top);
-    const std::array<Rect, 5> sides{{
+    const stx::Array<Rect, 5> sides{{
         {0.0, top, std::max(0.0, gap.x), 1.0},
         {gap_right, top, std::max(0.0, right + 1.0 - gap_right), 1.0},
         {0.0, bottom, right + 1.0, 1.0},
@@ -81,12 +83,17 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     PartPaint rule;
     rule.family = ControlVisualRole::panel;
     rule.role = PartRole::keyline;
-    if (etched) rule.authored_foreground.set((*edges.top.value()).color);
+    if (etched) {
+        rule.authored_foreground.set((*edges.top.value()).color);
+    }
     // The rules are the edge part's pieces, keyed by their index (the
     // checked comparison compares no indexed key; the edge is published as
     // the whole frame).
-    for (std::size_t side = 0U; side < sides.size(); ++side) {
-        rule.bounds = sides[side];
+    std::size_t next_sides_position = 0;
+    for (const Rect& sides_item : sides.view()) {
+        const std::size_t side = next_sides_position;
+        ++next_sides_position;
+        rule.bounds = sides_item;
         rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
         paint_part(painter, *this, rule);
     }
@@ -94,15 +101,18 @@ void GroupBox::on_paint(Painter& painter, Rect) {
         // The light lines: each rule moved one pixel down (a horizontal
         // rule) or right (a vertical one).
         rule.authored_foreground.set((*edges.bottom.value()).color);
-        const std::array<Rect, 5> lights{{
+        const stx::Array<Rect, 5> lights{{
             {1.0, top + 1.0, std::max(0.0, gap.x - 1.0), 1.0},
             {gap_right, top + 1.0, std::max(0.0, right - gap_right), 1.0},
             {0.0, bottom + 1.0, right + 2.0, 1.0},
             {1.0, top + 1.0, 1.0, std::max(0.0, height - 2.0)},
             {right + 1.0, top, 1.0, height + 1.0},
         }};
-        for (std::size_t side = 0U; side < lights.size(); ++side) {
-            rule.bounds = lights[side];
+        std::size_t next_lights_position = 0;
+        for (const Rect& lights_item : lights.view()) {
+            const std::size_t side = next_lights_position;
+            ++next_lights_position;
+            rule.bounds = lights_item;
             rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(sides.size() + side)});
             paint_part(painter, *this, rule);
         }
@@ -117,7 +127,9 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     label.font = caption_font;
     // Four units into the caption's gap, on the caption's baseline: the line
     // box the declaration gives.
-    if (caption.empty()) return;
+    if (caption.empty()) {
+        return;
+    }
     label.bounds = declared.caption.drawn_bounds();
     label.alignment = PartTextAlignment::start;
     label.orientation = TextOrientation::horizontal;
@@ -129,7 +141,9 @@ bool GroupBox::mnemonic_matches(char32_t character) const noexcept {
 }
 
 bool GroupBox::process_mnemonic_self(char32_t character) {
-    if (!mnemonic_matches(character)) return false;
+    if (!mnemonic_matches(character)) {
+        return false;
+    }
     static_cast<void>(focus_next_after_self());
     return true;
 }
@@ -141,7 +155,9 @@ SemanticDescriptor GroupBox::semantic_descriptor() const {
         ? (use_mnemonic.read() ? parse_mnemonic_text(text.read()).display_text : text.read())
         : accessible_name.read();
     descriptor.description = accessible_description.read();
-    if (use_mnemonic.read()) descriptor.access_key = mnemonic_access_key(text.read());
+    if (use_mnemonic.read()) {
+        descriptor.access_key = mnemonic_access_key(text.read());
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -227,7 +243,7 @@ namespace {
 
 // The events GroupBox adds to those of ScrollableControl, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 1> group_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> group_box_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
 }};
 
@@ -273,7 +289,7 @@ constexpr PropertySpec group_box_font_spec{
 } // namespace
 
 const std::array<PropertyEntry, GroupBox::group_box_property_count>& GroupBox::group_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"text", &describe_property<group_box_text_spec>,
          &read_cell_entry<GroupBox, decltype(&GroupBox::text), &GroupBox::text>,
          &write_cell_entry<GroupBox, decltype(&GroupBox::text), &GroupBox::text>,
@@ -311,7 +327,9 @@ void GroupBox::on_text_changed() {
 
 void GroupBox::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("GroupBox font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("GroupBox font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

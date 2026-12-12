@@ -31,7 +31,9 @@ struct FolderBrowserDialogDescriptionCapability {
     static void assign(FolderBrowserDialogDescriptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.description), incoming);
-        if (!capability.description.replace(std::move(incoming))) return;
+        if (!capability.description.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.description));
     }
 };
@@ -44,7 +46,9 @@ struct FolderBrowserDialogInitialDirectoryCapability {
     static void assign(FolderBrowserDialogInitialDirectoryCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.initial_directory), incoming);
-        if (!capability.initial_directory.replace(std::move(incoming))) return;
+        if (!capability.initial_directory.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.initial_directory));
     }
 };

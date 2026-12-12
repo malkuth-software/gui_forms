@@ -1,5 +1,6 @@
 // The view index. See binding_view.hpp.
 
+#include "../../collections/vector.hpp"
 #include "binding_view.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -292,20 +293,20 @@ void BindingView::insert_rows(std::size_t row, std::size_t count, BindingKeyRead
 }
 
 void BindingView::remove_rows(std::size_t row, std::size_t count, std::vector<std::size_t>& removed) {
-    std::vector<std::uint32_t> slots;
-    slots.reserve(count);
+    stx::Vector<std::uint32_t> slots;
+    slots.reserve_or_throw(count);
     for (std::size_t index = 0U; index < count; ++index) {
-        slots.push_back(source_order_.select(row + index));
+        slots.append_or_throw(source_order_.select(row + index));
     }
     const std::size_t first_removed = removed.size();
-    for (const std::uint32_t slot : slots) {
+    for (const std::uint32_t slot : slots.view()) {
         if (member_[slot] != 0U) {
             removed.push_back(view_order_.rank(slot));
         }
     }
     std::sort(removed.begin() + static_cast<std::ptrdiff_t>(first_removed), removed.end(),
               std::greater<std::size_t>{});
-    for (const std::uint32_t slot : slots) {
+    for (const std::uint32_t slot : slots.view()) {
         if (member_[slot] != 0U) {
             view_order_.erase(slot);
         }

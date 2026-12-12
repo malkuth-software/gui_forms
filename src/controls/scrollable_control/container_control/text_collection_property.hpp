@@ -22,7 +22,9 @@ namespace gui_forms::text_collection_property {
 [[nodiscard]] inline BindingValue value_of(std::span<const std::string> items) {
     std::vector<BindingValue> values{};
     values.reserve(items.size());
-    for (const std::string& item : items) values.emplace_back(item);
+    for (const std::string& item : items) {
+        values.emplace_back(item);
+    }
     BindingValue value{make_property_collection("String", BindingValueKind::text, std::move(values))};
     return value;
 }
@@ -38,7 +40,9 @@ namespace gui_forms::text_collection_property {
     const std::span<const BindingValue> values = property_collection_items(*collection);
     std::vector<std::string> items{};
     items.reserve(values.size());
-    for (const BindingValue& item : values) items.push_back(std::get<std::string>(item));
+    for (const BindingValue& item : values) {
+        items.push_back(std::get<std::string>(item));
+    }
     return items;
 }
 
@@ -48,10 +52,16 @@ namespace gui_forms::text_collection_property {
     std::vector<std::string_view> words{};
     std::size_t position = 0U;
     while (position < item.size()) {
-        while (position < item.size() && item[position] == ' ') ++position;
+        while (position < item.size() && item[position] == ' ') {
+            ++position;
+        }
         const std::size_t start = position;
-        while (position < item.size() && item[position] != ' ') ++position;
-        if (position > start) words.push_back(item.substr(start, position - start));
+        while (position < item.size() && item[position] != ' ') {
+            ++position;
+        }
+        if (position > start) {
+            words.push_back(item.substr(start, position - start));
+        }
     }
     return words;
 }

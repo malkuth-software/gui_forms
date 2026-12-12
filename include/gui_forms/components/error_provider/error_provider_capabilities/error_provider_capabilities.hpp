@@ -38,7 +38,9 @@ struct ErrorProviderIconSizeCapability {
     static void assign(ErrorProviderIconSizeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.icon_size), incoming);
-        if (!capability.icon_size.replace(std::move(incoming))) return;
+        if (!capability.icon_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.icon_size));
     }
 };
@@ -51,7 +53,9 @@ struct ErrorProviderBlinkRateCapability {
     static void assign(ErrorProviderBlinkRateCapability& capability, std::chrono::milliseconds incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.blink_rate), incoming);
-        if (!capability.blink_rate.replace(std::move(incoming))) return;
+        if (!capability.blink_rate.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.blink_rate));
     }
 };
@@ -64,7 +68,9 @@ struct ErrorProviderBlinkStyleCapability {
     static void assign(ErrorProviderBlinkStyleCapability& capability, ErrorBlinkStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.blink_style), incoming);
-        if (!capability.blink_style.replace(std::move(incoming))) return;
+        if (!capability.blink_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.blink_style));
     }
 };
@@ -77,7 +83,9 @@ struct ErrorProviderRightToLeftCapability {
     static void assign(ErrorProviderRightToLeftCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.right_to_left), incoming);
-        if (!capability.right_to_left.replace(std::move(incoming))) return;
+        if (!capability.right_to_left.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.right_to_left));
     }
 };
@@ -90,7 +98,9 @@ struct ErrorProviderIconCapability {
     static void assign(ErrorProviderIconCapability& capability, stxlib::Optional<ImageId> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.icon), incoming);
-        if (!capability.icon.replace(std::move(incoming))) return;
+        if (!capability.icon.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.icon));
     }
 };
@@ -120,7 +130,9 @@ struct ErrorProviderDataMemberCapability {
     static void assign(ErrorProviderDataMemberCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.data_member), incoming);
-        if (!capability.data_member.replace(std::move(incoming))) return;
+        if (!capability.data_member.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.data_member));
     }
 };

@@ -14,6 +14,7 @@
 // canvas, an image, a document, a label) is left clear. The surfaces are
 // gathered again when the window's semantics or layout change.
 
+#include "../../collections/vector.hpp"
 #include "model_sign_state.hpp"
 
 #include "gui_forms/window.hpp"
@@ -133,50 +134,72 @@ void SurfaceRoot::gather_veil_surfaces(detail::ModelSignState& sign) {
     sign.veil_rects.clear();
     sign.veil_semantics = semantic_generation_;
     sign.veil_layout = layout_pass_sequence_;
-    if (!root_ || !(*root_).is_alive()) return;
-    std::vector<VeilVisit> pending{};
-    pending.push_back(VeilVisit{root_, 0U});
+    if (!root_ || !(*root_).is_alive()) {
+        return;
+    }
+    stx::Vector<VeilVisit> pending{};
+    pending.append_or_throw(VeilVisit{root_, 0U});
     while (!pending.empty()) {
-        const VeilVisit visit = std::move(pending.back());
-        pending.pop_back();
+        const VeilVisit visit = pending.take_last();
         const Control::Ptr& control = visit.control;
-        if (!control || !(*control).is_alive() || !(*control).effectively_visible()) continue;
+        if (!control || !(*control).is_alive() || !(*control).effectively_visible()) {
+            continue;
+        }
         const SemanticDescriptor descriptor = (*control).semantic_descriptor();
         const VeilKind kind = visit.depth == 0U ? VeilKind::container : veil_kind(descriptor.role);
-        if (kind == VeilKind::content) continue;
+        if (kind == VeilKind::content) {
+            continue;
+        }
         if (kind == VeilKind::surface) {
             const Rect bounds = absolute_bounds_of(*control);
-            if (!bounds.empty() && bounds.finite()) sign.veil_rects.push_back(bounds);
+            if (!bounds.empty() && bounds.finite()) {
+                sign.veil_rects.push_back(bounds);
+            }
             continue;
         }
         // A container's own parts that are surfaces (a scrolling control's
         // scroll bars, a tab control's tabs, a ribbon's commands inside its
         // groups: parts nest, round 3), then its children.
         const std::vector<SemanticNode> parts = (*control).semantic_virtual_children();
-        std::vector<const SemanticNode*> part_work{};
-        for (const SemanticNode& part : parts) part_work.push_back(&part);
+        stx::Vector<const SemanticNode*> part_work{};
+        for (const SemanticNode& part : parts) {
+            part_work.append_or_throw(&part);
+        }
         while (!part_work.empty()) {
-            const SemanticNode& part = *part_work.back();
-            part_work.pop_back();
+            const SemanticNode& part = *part_work.take_last();
             const VeilKind part_kind = veil_kind(part.role);
             if (part_kind == VeilKind::surface) {
-                if (!part.bounds.empty() && part.bounds.finite()) sign.veil_rects.push_back(part.bounds);
+                if (!part.bounds.empty() && part.bounds.finite()) {
+                    sign.veil_rects.push_back(part.bounds);
+                }
                 continue;
             }
-            if (part_kind == VeilKind::content) continue;
-            for (const SemanticNode& inner : part.children) part_work.push_back(&inner);
+            if (part_kind == VeilKind::content) {
+                continue;
+            }
+            for (const SemanticNode& inner : part.children) {
+                part_work.append_or_throw(&inner);
+            }
         }
-        if (visit.depth >= veil_depth_limit) continue;
-        for (const Control::Ptr& child : (*control).children()) pending.push_back(VeilVisit{child, visit.depth + 1U});
+        if (visit.depth >= veil_depth_limit) {
+            continue;
+        }
+        for (const Control::Ptr& child : (*control).children()) {
+            pending.append_or_throw(VeilVisit{child, visit.depth + 1U});
+        }
     }
 }
 
 void SurfaceRoot::damage_veil(const detail::ModelSignState& sign) {
-    for (const Rect& rect : sign.veil_rects) add_damage_all_planes(rect);
+    for (const Rect& rect : sign.veil_rects) {
+        add_damage_all_planes(rect);
+    }
 }
 
 void SurfaceRoot::gather_model_veil_if_due() {
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+        return;
+    }
     detail::ModelSignState& sign = *model_sign_;
     if (sign.veil_semantics != semantic_generation_ || sign.veil_layout != layout_pass_sequence_) {
         gather_veil_surfaces(sign);
@@ -184,18 +207,24 @@ void SurfaceRoot::gather_model_veil_if_due() {
 }
 
 void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> painted) {
-    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+        return;
+    }
     // Drawn from the last gather (gather_model_veil_if_due, at the
     // handover): the semantic descriptors are application code.
     const detail::ModelSignState& sign = *model_sign_;
-    if (sign.veil_rects.empty()) return;
+    if (sign.veil_rects.empty()) {
+        return;
+    }
     const bool dark = presentation_settings_.colour_scheme == ColourScheme::dark;
     const Color colour = dark ? veil_dark : veil_light;
     const double band = veil_pitch * veil_band_ratio;
     for (const Rect& surface : sign.veil_rects) {
         for (const Rect& rectangle : painted) {
             const Rect area = Rect::intersection(surface, rectangle);
-            if (area.empty()) continue;
+            if (area.empty()) {
+                continue;
+            }
             candidate.save();
             candidate.clip_rect(area);
             // Bands in window space: a band at `along` covers x from along
@@ -210,8 +239,10 @@ void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> pai
             // computed from it, never accumulated.
             for (std::size_t band_index = 0U;; ++band_index) {
                 const double along = (first + static_cast<double>(band_index)) * veil_pitch;
-                if (!(along <= last)) break;
-                const std::array<Point, 4> quad{Point{along + slant, top}, Point{along + slant + band, top},
+                if (!(along <= last)) {
+                    break;
+                }
+                const stx::Array<Point, 4> quad{Point{along + slant, top}, Point{along + slant + band, top},
                                                 Point{along + band, bottom}, Point{along, bottom}};
                 candidate.fill_polygon(std::span<const Point>(quad), colour, PolygonFillRule::nonzero);
             }
@@ -239,7 +270,9 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::veil_items_chunk(const 
         for (const Rect& surface : sign.veil_rects) {
             for (const Rect& rectangle : painted) {
                 const Rect area = Rect::intersection(surface, rectangle);
-                if (area.empty()) continue;
+                if (area.empty()) {
+                    continue;
+                }
                 const detail::PaintPlacement placement = detail::picture_placement(scale, Point{}, true, area);
                 const double top = area.y;
                 const double bottom = area.y + area.height;
@@ -249,7 +282,9 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::veil_items_chunk(const 
                 // An integer band counter (CERT FLP30-C), as paint_model_veil.
                 for (std::size_t band_index = 0U;; ++band_index) {
                     const double along = (first + static_cast<double>(band_index)) * veil_pitch;
-                    if (!(along <= last)) break;
+                    if (!(along <= last)) {
+                        break;
+                    }
                     detail::ShapePayload shape{};
                     shape.geometry.outline = detail::PaintOutline::path;
                     shape.geometry.verbs = {PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
@@ -297,7 +332,9 @@ CursorImage x_cursor_image(std::int32_t scale) {
             // black inside a one-unit white rim.
             const bool in_outer = y >= 0.0 && y <= 16.0 && x >= 0.0 && x <= y * 0.72 + 0.6;
             const bool in_inner = y >= 1.6 && y <= 14.6 && x >= 1.0 && x <= (y - 1.6) * 0.72 + 0.4;
-            if (in_outer) pixel = in_inner ? Color{0U, 0U, 0U, 255U} : Color{255U, 255U, 255U, 255U};
+            if (in_outer) {
+                pixel = in_inner ? Color{0U, 0U, 0U, 255U} : Color{255U, 255U, 255U, 255U};
+            }
             // The cross: two strokes 2.4 units wide over a white rim, in the
             // lower right square from (12, 12) to (22, 22).
             const double cx = x - 17.0;
@@ -306,8 +343,12 @@ CursorImage x_cursor_image(std::int32_t scale) {
                 const double first = std::abs(cx - cy) / 1.41421356;
                 const double second = std::abs(cx + cy) / 1.41421356;
                 const double nearest = std::min(first, second);
-                if (nearest <= 2.4) pixel = Color{255U, 255U, 255U, 255U};
-                if (nearest <= 1.3 && std::abs(cx) <= 4.6 && std::abs(cy) <= 4.6) pixel = Color{200U, 32U, 32U, 255U};
+                if (nearest <= 2.4) {
+                    pixel = Color{255U, 255U, 255U, 255U};
+                }
+                if (nearest <= 1.3 && std::abs(cx) <= 4.6 && std::abs(cy) <= 4.6) {
+                    pixel = Color{200U, 32U, 32U, 255U};
+                }
             }
         }
     }
@@ -317,7 +358,9 @@ CursorImage x_cursor_image(std::int32_t scale) {
 } // namespace
 
 bool SurfaceRoot::model_cursor(CursorImagesPtr& images, CursorKind& fallback) const {
-    if (!model_sign_ || !(*model_sign_).veil_shown) return false;
+    if (!model_sign_ || !(*model_sign_).veil_shown) {
+        return false;
+    }
     // Never destroyed (exit releases nothing).
     static const CursorImagesPtr* const shared =
         new CursorImagesPtr(CursorImages::create({x_cursor_image(1), x_cursor_image(2)}, 0.0, 0.0));

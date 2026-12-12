@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/events/key_commands/key_commands.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -8,7 +9,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<std::string_view, key_command_count> key_command_names{{
+constexpr stx::Array<std::string_view, key_command_count> key_command_names{{
     "close_document",
     "next_tab",
     "previous_tab",
@@ -40,13 +41,19 @@ constexpr std::uint8_t modifier_bits = static_cast<std::uint8_t>(
 
 [[nodiscard]] bool chord_valid(KeyChord chord) noexcept {
     const std::uint8_t bits = static_cast<std::uint8_t>(chord.modifiers);
-    if ((bits & static_cast<std::uint8_t>(~modifier_bits)) != 0U) return false;
-    if (chord.empty() && chord.modifiers != Modifier::none) return false;
+    if ((bits & static_cast<std::uint8_t>(~modifier_bits)) != 0U) {
+        return false;
+    }
+    if (chord.empty() && chord.modifiers != Modifier::none) {
+        return false;
+    }
     return true;
 }
 
 [[nodiscard]] bool chord_matches(KeyChord chord, const KeyEvent& event) noexcept {
-    if (chord.empty()) return false;
+    if (chord.empty()) {
+        return false;
+    }
     const bool matched = event.physical_key == chord.physical_key && event.modifiers == chord.modifiers;
     return matched;
 }
@@ -54,24 +61,32 @@ constexpr std::uint8_t modifier_bits = static_cast<std::uint8_t>(
 } // namespace
 
 std::string_view key_command_name(KeyCommand command) noexcept {
-    if (!command_valid(command)) return "unknown";
-    const std::string_view name = key_command_names[static_cast<std::size_t>(command)];
+    if (!command_valid(command)) {
+        return "unknown";
+    }
+    const std::string_view name = *(key_command_names.begin() + static_cast<std::ptrdiff_t>(command));
     return name;
 }
 
 bool KeyBinding::matches(const KeyEvent& event) const noexcept {
-    if (event.action != KeyAction::down) return false;
+    if (event.action != KeyAction::down) {
+        return false;
+    }
     const bool matched = chord_matches(primary, event) || chord_matches(secondary, event);
     return matched;
 }
 
 const KeyBinding& KeyMap::binding(KeyCommand command) const {
-    if (!command_valid(command)) throw std::invalid_argument("KeyMap command is outside KeyCommand");
+    if (!command_valid(command)) {
+        throw std::invalid_argument("KeyMap command is outside KeyCommand");
+    }
     return bindings_[static_cast<std::size_t>(command)];
 }
 
 void KeyMap::set_binding(KeyCommand command, KeyBinding binding) {
-    if (!command_valid(command)) throw std::invalid_argument("KeyMap command is outside KeyCommand");
+    if (!command_valid(command)) {
+        throw std::invalid_argument("KeyMap command is outside KeyCommand");
+    }
     if (!chord_valid(binding.primary) || !chord_valid(binding.secondary)) {
         throw std::invalid_argument("KeyMap chord has unknown modifiers or modifiers without a key");
     }
@@ -79,7 +94,9 @@ void KeyMap::set_binding(KeyCommand command, KeyBinding binding) {
 }
 
 bool KeyMap::matches(KeyCommand command, const KeyEvent& event) const noexcept {
-    if (!command_valid(command)) return false;
+    if (!command_valid(command)) {
+        return false;
+    }
     const bool matched = bindings_[static_cast<std::size_t>(command)].matches(event);
     return matched;
 }
@@ -132,11 +149,15 @@ void KeyBindings::restore(KeyCommand command) {
 }
 
 bool KeyBindings::seed(const KeyMap& defaults) {
-    if (seeded_) return false;
+    if (seeded_) {
+        return false;
+    }
     seeded_ = true;
     defaults_ = defaults;
     for (std::size_t index = 0; index < key_command_count; ++index) {
-        if (rebound_[index]) continue;
+        if (rebound_[index]) {
+            continue;
+        }
         const KeyCommand command = static_cast<KeyCommand>(index);
         effective_.set_binding(command, defaults_.binding(command));
     }

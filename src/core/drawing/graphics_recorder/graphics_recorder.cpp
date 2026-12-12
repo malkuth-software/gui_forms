@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "../support/drawing_support.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include <stxlib/optional.hpp>
@@ -51,7 +52,9 @@ void GraphicsRecorder::translate(double x, double y) {
 
 void GraphicsRecorder::set_transform(Matrix transform) {
     require_recordable();
-    if (!transform.finite()) throw std::invalid_argument("graphics transform must be finite");
+    if (!transform.finite()) {
+        throw std::invalid_argument("graphics transform must be finite");
+    }
     state_.transform = transform;
     DrawingCommand command;
     command.kind = CommandKind::set_transform;
@@ -304,7 +307,9 @@ void GraphicsRecorder::fill_polygon(const Brush& brush,
     if (points.size() < 3U || points.size() > GraphicsPath::maximum_elements) {
         throw std::invalid_argument("polygon must contain 3 through 1000000 points");
     }
-    for (const PointF point : points) require_finite(point, "polygon point");
+    for (const PointF point : points) {
+        require_finite(point, "polygon point");
+    }
     DrawingCommand command;
     command.kind = CommandKind::fill_polygon;
     command.state = state_;
@@ -387,7 +392,9 @@ constexpr double unclipped_extent = 1073741824.0;
 void GraphicsRecorder::draw_lines(const Pen& pen, std::span<const PointF> points) {
     require_recordable();
     require_batch_count(points.size(), 2U, "polyline point");
-    for (const PointF point : points) require_finite(point, "polyline point");
+    for (const PointF point : points) {
+        require_finite(point, "polyline point");
+    }
     DrawingCommand command;
     command.kind = CommandKind::draw_lines;
     command.state = state_;
@@ -399,7 +406,9 @@ void GraphicsRecorder::draw_lines(const Pen& pen, std::span<const PointF> points
 void GraphicsRecorder::fill_rectangles(const Brush& brush, std::span<const RectF> rects) {
     require_recordable();
     require_batch_count(rects.size(), 1U, "fill rectangles");
-    for (const RectF rect : rects) require_finite(rect, "fill rectangles entry");
+    for (const RectF rect : rects) {
+        require_finite(rect, "fill rectangles entry");
+    }
     DrawingCommand command;
     command.kind = CommandKind::fill_rectangles;
     command.state = state_;
@@ -412,8 +421,12 @@ void GraphicsRecorder::fill_rectangles(const Brush& brush, std::span<const RectF
 void GraphicsRecorder::draw_line_segments(const Pen& pen, std::span<const PointF> points) {
     require_recordable();
     require_batch_count(points.size(), 2U, "line segment point");
-    if (points.size() % 2U != 0U) throw std::invalid_argument("line segments take their points in pairs");
-    for (const PointF point : points) require_finite(point, "line segment point");
+    if (points.size() % 2U != 0U) {
+        throw std::invalid_argument("line segments take their points in pairs");
+    }
+    for (const PointF point : points) {
+        require_finite(point, "line segment point");
+    }
     DrawingCommand command;
     command.kind = CommandKind::draw_line_segments;
     command.state = state_;
@@ -431,7 +444,9 @@ void GraphicsRecorder::draw_markers(std::span<const PointF> centers, const Marke
     if (style.size <= 0.0 || style.edge_width < 0.0) {
         throw std::invalid_argument("marker size must be positive and its edge width non-negative");
     }
-    for (const PointF center : centers) require_finite(center, "marker center");
+    for (const PointF center : centers) {
+        require_finite(center, "marker center");
+    }
     DrawingCommand command;
     command.kind = CommandKind::draw_markers;
     command.state = state_;
@@ -467,10 +482,12 @@ void GraphicsRecorder::fill_proportion(const Brush& brush, RectF track, CornerRa
     require_finite(track, "proportion track");
     require_finite(proportion, "proportion");
     require_enum(direction, 3U, "fill direction");
-    const std::array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
-    for (const double radius : given) {
+    const stx::Array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+    for (const double radius : given.view()) {
         require_finite(radius, "track corner radius");
-        if (radius < 0.0) throw std::invalid_argument("track corner radii may not be negative");
+        if (radius < 0.0) {
+            throw std::invalid_argument("track corner radii may not be negative");
+        }
     }
     DrawingCommand command;
     command.kind = CommandKind::fill_proportion;
@@ -525,7 +542,9 @@ void GraphicsRecorder::draw_string_over_fill(std::string_view utf8, const Font& 
     const FontSnapshot font_snapshot = font.snapshot();
     const StringFormatSnapshot format_snapshot = format.snapshot();
     for (std::size_t index = 0U; index < part_count; ++index) {
-        if (parts[index].empty()) continue;
+        if (parts[index].empty()) {
+            continue;
+        }
         DrawingCommand command;
         command.kind = CommandKind::draw_string;
         command.state = state_;
@@ -548,7 +567,9 @@ namespace {
 
 // A gapped mark's point: a break, or finite (an infinity is refused).
 void require_finite_or_break(PointF point, std::string_view field) {
-    if (is_break(point)) return;
+    if (is_break(point)) {
+        return;
+    }
     require_finite(point, field);
 }
 
@@ -566,10 +587,16 @@ void collect_runs(std::span<const PointF> first, std::span<const PointF> second,
     const std::size_t count = first.size();
     for (std::size_t index = 0U; index <= count; ++index) {
         bool broken = index == count || is_break(first[index]);
-        if (!broken && !second.empty()) broken = is_break(second[index]);
-        if (!broken) continue;
+        if (!broken && !second.empty()) {
+            broken = is_break(second[index]);
+        }
+        if (!broken) {
+            continue;
+        }
         const std::size_t length = index - start;
-        if (length >= 2U) runs.push_back({start, length});
+        if (length >= 2U) {
+            runs.push_back({start, length});
+        }
         start = index + 1U;
     }
 }
@@ -587,16 +614,20 @@ void GraphicsRecorder::fill_band(const Brush& brush, std::span<const PointF> upp
     if (upper.size() != lower.size() || upper.size() < 2U || upper.size() > maximum_band_samples) {
         throw std::invalid_argument("a band takes 2 or more bounded samples, as many lower as upper");
     }
-    for (const PointF point : upper) require_finite_or_break(point, "band upper point");
-    for (const PointF point : lower) require_finite_or_break(point, "band lower point");
+    for (const PointF point : upper) {
+        require_finite_or_break(point, "band upper point");
+    }
+    for (const PointF point : lower) {
+        require_finite_or_break(point, "band lower point");
+    }
     std::vector<SampleRun> runs;
     collect_runs(upper, lower, runs);
     require_command_room(commands_.size(), runs.size());
     // Every command is built before any is recorded, so that a failed
     // allocation records nothing.
     const BrushSnapshot fill = brush.snapshot();
-    std::vector<DrawingCommand> pending;
-    pending.reserve(runs.size());
+    stx::Vector<DrawingCommand> pending;
+    pending.reserve_or_throw(runs.size());
     for (const SampleRun run : runs) {
         DrawingCommand command;
         command.kind = CommandKind::fill_polygon;
@@ -611,22 +642,26 @@ void GraphicsRecorder::fill_band(const Brush& brush, std::span<const PointF> upp
         for (std::size_t index = run.count; index > 0U; --index) {
             command.points.push_back(lower[run.first + index - 1U]);
         }
-        pending.push_back(std::move(command));
+        pending.append_or_throw(std::move(command));
     }
     gui_forms::detail::reserve_more(commands_, pending.size());
-    for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
+    for (DrawingCommand& command : pending.mutable_view()) {
+        commands_.push_back(std::move(command));
+    }
 }
 
 void GraphicsRecorder::draw_polyline_runs(const Pen& pen, std::span<const PointF> points) {
     require_recordable();
     require_batch_count(points.size(), 2U, "polyline run point");
-    for (const PointF point : points) require_finite_or_break(point, "polyline run point");
+    for (const PointF point : points) {
+        require_finite_or_break(point, "polyline run point");
+    }
     std::vector<SampleRun> runs;
     collect_runs(points, std::span<const PointF>{}, runs);
     require_command_room(commands_.size(), runs.size());
     const PenSnapshot stroke = pen.snapshot();
-    std::vector<DrawingCommand> pending;
-    pending.reserve(runs.size());
+    stx::Vector<DrawingCommand> pending;
+    pending.reserve_or_throw(runs.size());
     for (const SampleRun run : runs) {
         DrawingCommand command;
         command.kind = CommandKind::draw_lines;
@@ -634,10 +669,12 @@ void GraphicsRecorder::draw_polyline_runs(const Pen& pen, std::span<const PointF
         command.pen = stroke;
         const std::span<const PointF> run_points = points.subspan(run.first, run.count);
         command.points.assign(run_points.begin(), run_points.end());
-        pending.push_back(std::move(command));
+        pending.append_or_throw(std::move(command));
     }
     gui_forms::detail::reserve_more(commands_, pending.size());
-    for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
+    for (DrawingCommand& command : pending.mutable_view()) {
+        commands_.push_back(std::move(command));
+    }
 }
 
 void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::span<const Color> colors) {
@@ -646,18 +683,24 @@ void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::s
     if (colors.size() != rects.size()) {
         throw std::invalid_argument("fill rectangles each takes one color per rectangle");
     }
-    for (const RectF rect : rects) require_finite(rect, "fill rectangles each entry");
+    for (const RectF rect : rects) {
+        require_finite(rect, "fill rectangles each entry");
+    }
     // One command per run of equal colours.
     std::size_t run_count = 1U;
     for (std::size_t index = 1U; index < colors.size(); ++index) {
-        if (!(colors[index] == colors[index - 1U])) ++run_count;
+        if (!(colors[index] == colors[index - 1U])) {
+            ++run_count;
+        }
     }
     require_command_room(commands_.size(), run_count);
-    std::vector<DrawingCommand> pending;
-    pending.reserve(run_count);
+    stx::Vector<DrawingCommand> pending;
+    pending.reserve_or_throw(run_count);
     std::size_t start = 0U;
     for (std::size_t index = 1U; index <= colors.size(); ++index) {
-        if (index < colors.size() && colors[index] == colors[start]) continue;
+        if (index < colors.size() && colors[index] == colors[start]) {
+            continue;
+        }
         DrawingCommand command;
         command.kind = CommandKind::fill_rectangles;
         command.state = state_;
@@ -666,24 +709,38 @@ void GraphicsRecorder::fill_rectangles_each(std::span<const RectF> rects, std::s
         command.color = colors[start];
         const std::span<const RectF> run_rects = rects.subspan(start, index - start);
         command.rects.assign(run_rects.begin(), run_rects.end());
-        pending.push_back(std::move(command));
+        pending.append_or_throw(std::move(command));
         start = index;
     }
     gui_forms::detail::reserve_more(commands_, pending.size());
-    for (DrawingCommand& command : pending) commands_.push_back(std::move(command));
+    for (DrawingCommand& command : pending.mutable_view()) {
+        commands_.push_back(std::move(command));
+    }
 }
 
 TriangleFillStatus GraphicsRecorder::fill_triangles(std::span<const PointF> points, std::span<const Color> colors) {
     require_alive();
     // Every refusal is decided before anything changes.
-    if (closed_) return TriangleFillStatus::closed;
-    if (commands_.size() >= maximum_commands) return TriangleFillStatus::command_limit;
-    if (points.size() != colors.size()) return TriangleFillStatus::count_mismatch;
-    if (points.empty() || points.size() % 3U != 0U) return TriangleFillStatus::not_whole_triangles;
-    if (points.size() > maximum_batch_elements) return TriangleFillStatus::too_many_points;
+    if (closed_) {
+        return TriangleFillStatus::closed;
+    }
+    if (commands_.size() >= maximum_commands) {
+        return TriangleFillStatus::command_limit;
+    }
+    if (points.size() != colors.size()) {
+        return TriangleFillStatus::count_mismatch;
+    }
+    if (points.empty() || points.size() % 3U != 0U) {
+        return TriangleFillStatus::not_whole_triangles;
+    }
+    if (points.size() > maximum_batch_elements) {
+        return TriangleFillStatus::too_many_points;
+    }
     for (const PointF point : points) {
         const bool finite = std::isfinite(point.x) && std::isfinite(point.y);
-        if (!finite) return TriangleFillStatus::non_finite_point;
+        if (!finite) {
+            return TriangleFillStatus::non_finite_point;
+        }
     }
     // Built whole before it is appended, so a failed allocation records
     // nothing.
@@ -739,7 +796,9 @@ namespace {
 void GraphicsRecorder::frame_into(GraphicsRecorder& target, const double scale, const RectF device_clip) const {
     require_alive();
     target.require_alive();
-    if (&target == this) throw std::invalid_argument("a recording cannot be framed into itself");
+    if (&target == this) {
+        throw std::invalid_argument("a recording cannot be framed into itself");
+    }
     if (!std::isfinite(scale) || scale <= 0.0) {
         throw std::invalid_argument("a frame's scale must be finite and positive");
     }
@@ -774,7 +833,9 @@ namespace {
 std::string rects_text(std::span<const RectF> rects) {
     std::string result;
     for (std::size_t index = 0; index < rects.size(); ++index) {
-        if (index != 0U) result += ";";
+        if (index != 0U) {
+            result += ";";
+        }
         result += rect_text(rects[index]);
     }
     return result;
@@ -785,7 +846,9 @@ std::string rects_text(std::span<const RectF> rects) {
 std::string colors_text(std::span<const Color> colors) {
     std::string result;
     for (std::size_t index = 0; index < colors.size(); ++index) {
-        if (index != 0U) result += ";";
+        if (index != 0U) {
+            result += ";";
+        }
         result += color_text(colors[index]);
     }
     return result;
@@ -846,7 +909,9 @@ void append_command_fields(const DrawingCommand& command, std::string& trace) {
                  "," + std::to_string(static_cast<std::uint32_t>(command.format.trimming)) +
                  "," + std::to_string(command.format.flags) +
                  "|text=" + escaped(command.text);
-        if (command.laid_out) trace += "|layout=" + rect_text(command.rect);
+        if (command.laid_out) {
+            trace += "|layout=" + rect_text(command.rect);
+        }
         return;
     case CommandKind::draw_ellipse:
         trace += "|bounds=" + rect_text(command.rect) +
@@ -945,7 +1010,9 @@ void GraphicsRecorder::on_dispose() noexcept {
 
 void GraphicsRecorder::require_recordable() const {
     require_alive();
-    if (closed_) throw std::logic_error("GUI.Drawing recorder is closed");
+    if (closed_) {
+        throw std::logic_error("GUI.Drawing recorder is closed");
+    }
     if (commands_.size() >= maximum_commands) {
         throw std::length_error("GUI.Drawing command limit exceeded");
     }

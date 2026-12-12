@@ -49,7 +49,9 @@ struct CardInteractiveCapability {
     static void assign(CardInteractiveCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.interactive), incoming);
-        if (!capability.interactive.replace(std::move(incoming))) return;
+        if (!capability.interactive.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.interactive));
     }
 };
@@ -62,7 +64,9 @@ struct CardSelectedCapability {
     static void assign(CardSelectedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selected), incoming);
-        if (!capability.selected.replace(std::move(incoming))) return;
+        if (!capability.selected.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selected));
     }
 };
@@ -75,7 +79,9 @@ struct CardSelectionBehaviorPropertyCapability {
     static void assign(CardSelectionBehaviorPropertyCapability& capability, CardSelectionBehavior incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selection_behavior), incoming);
-        if (!capability.selection_behavior.replace(std::move(incoming))) return;
+        if (!capability.selection_behavior.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selection_behavior));
     }
 };

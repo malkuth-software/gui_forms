@@ -54,10 +54,18 @@ struct TextRead final {
 // layout: what a call that reads only the value, the selection or the
 // states needs (S8). Throws std::bad_alloc when memory runs out.
 HRESULT locate_text(SemanticSource& source, SemanticElementId id, TextRead& read) {
-    if (!source.snapshot(read.client)) return element_not_available;
-    if (!locate_semantic_element(*read.client, id, read.self)) return element_not_available;
-    if (read.self.parent == nullptr || !text_pattern(*read.self.node)) return invalid_operation;
-    if (source.model.get() == nullptr) return element_not_available;
+    if (!source.snapshot(read.client)) {
+        return element_not_available;
+    }
+    if (!locate_semantic_element(*read.client, id, read.self)) {
+        return element_not_available;
+    }
+    if (read.self.parent == nullptr || !text_pattern(*read.self.node)) {
+        return invalid_operation;
+    }
+    if (source.model.get() == nullptr) {
+        return element_not_available;
+    }
     return S_OK;
 }
 
@@ -75,10 +83,16 @@ HRESULT lay_out_text(SemanticSource& source, TextRead& read) {
     }
     std::shared_ptr<SemanticTextLayout> built = gui_forms::detail::make_library_shared<SemanticTextLayout>();
     Window* const window = source.model.get();
-    if (window == nullptr) return element_not_available;
+    if (window == nullptr) {
+        return element_not_available;
+    }
     const SemanticTextResult result = (*window).semantic_text_layout(RuntimeId{control_id}, *built);
-    if (result == SemanticTextResult::stale_identity) return element_not_available;
-    if (result != SemanticTextResult::done) return invalid_operation;
+    if (result == SemanticTextResult::stale_identity) {
+        return element_not_available;
+    }
+    if (result != SemanticTextResult::done) {
+        return invalid_operation;
+    }
     ++source.text_layouts_built;
     source.text_layout_tree = read.client;
     source.text_layout_control = control_id;
@@ -91,7 +105,9 @@ HRESULT lay_out_text(SemanticSource& source, TextRead& read) {
 // Throws std::bad_alloc when memory runs out.
 HRESULT read_text(SemanticSource& source, SemanticElementId id, TextRead& read) {
     const HRESULT located = locate_text(source, id, read);
-    if (FAILED(located)) return located;
+    if (FAILED(located)) {
+        return located;
+    }
     const HRESULT laid_out = lay_out_text(source, read);
     return laid_out;
 }
@@ -164,7 +180,9 @@ std::size_t first_at_or_after(const std::vector<Utf8Offset>& boundaries, std::si
 std::optional<std::size_t> boundary_after(const std::vector<Utf8Offset>& boundaries,
                                           std::size_t offset) noexcept {
     const std::size_t index = first_after(boundaries, offset);
-    if (index == boundaries.size()) return std::nullopt;
+    if (index == boundaries.size()) {
+        return std::nullopt;
+    }
     return boundaries[index].value();
 }
 
@@ -172,7 +190,9 @@ std::optional<std::size_t> boundary_after(const std::vector<Utf8Offset>& boundar
 std::optional<std::size_t> boundary_before(const std::vector<Utf8Offset>& boundaries,
                                            std::size_t offset) noexcept {
     const std::size_t index = first_at_or_after(boundaries, offset);
-    if (index == 0U) return std::nullopt;
+    if (index == 0U) {
+        return std::nullopt;
+    }
     return boundaries[index - 1U].value();
 }
 
@@ -203,7 +223,9 @@ int move_across(const std::vector<Utf8Offset>& boundaries, std::size_t size, int
         std::size_t next = first_after(boundaries, offset);
         while (moved < count && next < boundaries.size()) {
             const std::size_t boundary = boundaries[next].value();
-            if (stop_before_end && boundary >= size) break;
+            if (stop_before_end && boundary >= size) {
+                break;
+            }
             offset = boundary;
             ++next;
             ++moved;
@@ -242,7 +264,9 @@ void range_boxes(const TextRead& read, std::size_t start, std::size_t end, doubl
     const Rect visible = (*read.self.node).bounds;
     const std::vector<SemanticTextLine>& lines = (*read.layout).lines;
     if (start == end) {
-        if (lines.empty()) return;
+        if (lines.empty()) {
+            return;
+        }
         std::size_t line = 0U;
         double x = lines[0].bounds.x;
         bool placed = false;
@@ -262,22 +286,34 @@ void range_boxes(const TextRead& read, std::size_t start, std::size_t end, doubl
                 }
             }
         }
-        if (line >= lines.size()) return;
+        if (line >= lines.size()) {
+            return;
+        }
         const Rect caret{x, lines[line].bounds.y, 1.0 / scale, lines[line].bounds.height};
         const Rect shown = Rect::intersection(caret, visible);
-        if (!shown.empty()) boxes.push_back(shown);
+        if (!shown.empty()) {
+            boxes.push_back(shown);
+        }
         return;
     }
     for (std::size_t line = 0U; line < lines.size(); ++line) {
         std::optional<Rect> united;
         for (const SemanticTextGrapheme& grapheme : (*read.layout).graphemes) {
-            if (grapheme.line.value() != line) continue;
-            if (grapheme.range.start.value() < start || grapheme.range.end.value() > end) continue;
+            if (grapheme.line.value() != line) {
+                continue;
+            }
+            if (grapheme.range.start.value() < start || grapheme.range.end.value() > end) {
+                continue;
+            }
             united = united ? Rect::united(*united, grapheme.bounds) : grapheme.bounds;
         }
-        if (!united) continue;
+        if (!united) {
+            continue;
+        }
         const Rect shown = Rect::intersection(*united, visible);
-        if (!shown.empty()) boxes.push_back(shown);
+        if (!shown.empty()) {
+            boxes.push_back(shown);
+        }
     }
 }
 
@@ -292,7 +328,9 @@ void range_boxes(const TextRead& read, std::size_t start, std::size_t end, doubl
 // folding and grapheme snapping wait for case data in the text engine.
 void fold_ascii_case(std::string& text) noexcept {
     for (char& character : text) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
     }
 }
 
@@ -401,7 +439,9 @@ private:
 HRESULT make_range(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                    std::size_t start, std::size_t end, ITextRangeProvider** out) noexcept {
     UiaTextRange* range = new (std::nothrow) UiaTextRange(source, id, start, end);
-    if (range == nullptr) return E_OUTOFMEMORY;
+    if (range == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     *out = static_cast<ITextRangeProvider*>(range);
     return S_OK;
 }
@@ -421,7 +461,9 @@ HRESULT range_array(std::vector<ITextRangeProvider*>& ranges, SAFEARRAY** out) n
     }
     ranges.clear();
     if (FAILED(status)) {
-        if (array != nullptr) SafeArrayDestroy(array);
+        if (array != nullptr) {
+            SafeArrayDestroy(array);
+        }
         return status;
     }
     *out = array;
@@ -430,26 +472,38 @@ HRESULT range_array(std::vector<ITextRangeProvider*>& ranges, SAFEARRAY** out) n
 
 HRESULT UiaTextRange::read(TextRead& read) {
     const HRESULT status = read_text(*source_, id_, read);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     start_ = clamp_offset(read.value(), start_);
     end_ = clamp_offset(read.value(), end_);
-    if (end_ < start_) end_ = start_;
+    if (end_ < start_) {
+        end_ = start_;
+    }
     return S_OK;
 }
 
 HRESULT UiaTextRange::locate(TextRead& read) {
     const HRESULT status = locate_text(*source_, id_, read);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     start_ = clamp_offset(read.value(), start_);
     end_ = clamp_offset(read.value(), end_);
-    if (end_ < start_) end_ = start_;
+    if (end_ < start_) {
+        end_ = start_;
+    }
     return S_OK;
 }
 
 UiaTextRange* UiaTextRange::same_element_range(ITextRangeProvider* range) const noexcept {
-    if (range == nullptr) return nullptr;
+    if (range == nullptr) {
+        return nullptr;
+    }
     void* found = nullptr;
-    if (FAILED((*range).QueryInterface(iid_gui_forms_text_range, &found)) || found == nullptr) return nullptr;
+    if (FAILED((*range).QueryInterface(iid_gui_forms_text_range, &found)) || found == nullptr) {
+        return nullptr;
+    }
     UiaTextRange* other = static_cast<UiaTextRange*>(found);
     if ((*other).source_ != source_ || (*other).id_ != id_) {
         (*other).Release();
@@ -461,15 +515,21 @@ UiaTextRange* UiaTextRange::same_element_range(ITextRangeProvider* range) const 
 void UiaTextRange::set_endpoint(TextPatternRangeEndpoint which, std::size_t offset) noexcept {
     if (which == TextPatternRangeEndpoint_Start) {
         start_ = offset;
-        if (end_ < start_) end_ = start_;
+        if (end_ < start_) {
+            end_ = start_;
+        }
     } else {
         end_ = offset;
-        if (start_ > end_) start_ = end_;
+        if (start_ > end_) {
+            start_ = end_;
+        }
     }
 }
 
 HRESULT UiaTextRange::answer_QueryInterface(REFIID iid, void** out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
     if (iid == IID_IUnknown || iid == IID_ITextRangeProvider) {
         *out = static_cast<ITextRangeProvider*>(this);
@@ -495,7 +555,9 @@ ULONG STDMETHODCALLTYPE UiaTextRange::AddRef() {
 
 ULONG UiaTextRange::answer_Release() {
     const ULONG count = --references_;
-    if (count == 0U) delete this;
+    if (count == 0U) {
+        delete this;
+    }
     return count;
 }
 ULONG STDMETHODCALLTYPE UiaTextRange::Release() {
@@ -503,7 +565,9 @@ ULONG STDMETHODCALLTYPE UiaTextRange::Release() {
 }
 
 HRESULT UiaTextRange::answer_Clone(ITextRangeProvider** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return make_range(source_, id_, start_, end_, out);
 }
@@ -512,10 +576,14 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::Clone(ITextRangeProvider** out) {
 }
 
 HRESULT UiaTextRange::answer_Compare(ITextRangeProvider* range, BOOL* out) {
-    if (out == nullptr || range == nullptr) return E_INVALIDARG;
+    if (out == nullptr || range == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = FALSE;
     UiaTextRange* other = same_element_range(range);
-    if (other == nullptr) return S_OK;
+    if (other == nullptr) {
+        return S_OK;
+    }
     const bool same = (*other).start_ == start_ && (*other).end_ == end_;
     (*other).Release();
     *out = same ? TRUE : FALSE;
@@ -529,10 +597,14 @@ HRESULT UiaTextRange::answer_CompareEndpoints(TextPatternRangeEndpoint endpoint,
                                                          ITextRangeProvider* target,
                                                          TextPatternRangeEndpoint target_endpoint,
                                                          int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     UiaTextRange* other = same_element_range(target);
-    if (other == nullptr) return E_INVALIDARG;
+    if (other == nullptr) {
+        return E_INVALIDARG;
+    }
     const std::size_t mine = endpoint_offset(endpoint);
     const std::size_t theirs = (*other).endpoint_offset(target_endpoint);
     (*other).Release();
@@ -546,7 +618,9 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::CompareEndpoints(TextPatternRangeEndpoin
 HRESULT UiaTextRange::expand(TextUnit unit) {
     TextRead text;
     const HRESULT status = read(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     fill_semantic_text_boundaries(*text.layout, text.value(), semantic_unit(unit), text.boundaries);
     enclosing_unit(text.boundaries, text.value().size(), start_, start_, end_);
     return S_OK;
@@ -563,15 +637,23 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::ExpandToEnclosingUnit(TextUnit unit) {
 // this range; any other attribute or value finds nothing.
 HRESULT UiaTextRange::answer_FindAttribute(TEXTATTRIBUTEID attribute, VARIANT value, BOOL,
                                                       ITextRangeProvider** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
-    if (attribute != UIA_IsReadOnlyAttributeId || value.vt != VT_BOOL) return S_OK;
+    if (attribute != UIA_IsReadOnlyAttributeId || value.vt != VT_BOOL) {
+        return S_OK;
+    }
     TextRead text;
     const HRESULT status = locate(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const bool read_only = has_semantic_state((*text.self.node).states, SemanticState::read_only);
     const bool wanted = value.boolVal != VARIANT_FALSE;
-    if (read_only != wanted) return S_OK;
+    if (read_only != wanted) {
+        return S_OK;
+    }
     return make_range(source_, id_, start_, end_, out);
 }
 HRESULT STDMETHODCALLTYPE UiaTextRange::FindAttribute(TEXTATTRIBUTEID attribute, VARIANT value, BOOL unnamed_2, ITextRangeProvider** out) {
@@ -581,25 +663,35 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::FindAttribute(TEXTATTRIBUTEID attribute,
 HRESULT UiaTextRange::find_text(BSTR text, BOOL backward, BOOL ignore_case, ITextRangeProvider** out) {
     TextRead read_back;
     const HRESULT status = locate(read_back);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::wstring_view wanted_wide(text, SysStringLen(text));
     std::string wanted;
-    if (!utf8_from_wide(wanted_wide, wanted)) return E_INVALIDARG;
-    if (wanted.empty()) return S_OK;
+    if (!utf8_from_wide(wanted_wide, wanted)) {
+        return E_INVALIDARG;
+    }
+    if (wanted.empty()) {
+        return S_OK;
+    }
     std::string within = read_back.value().substr(start_, end_ - start_);
     if (ignore_case != FALSE) {
         fold_ascii_case(within);
         fold_ascii_case(wanted);
     }
     const std::size_t found = backward != FALSE ? within.rfind(wanted) : within.find(wanted);
-    if (found == std::string::npos) return S_OK;
+    if (found == std::string::npos) {
+        return S_OK;
+    }
     const std::size_t match_start = start_ + found;
     return make_range(source_, id_, match_start, match_start + wanted.size(), out);
 }
 
 HRESULT UiaTextRange::answer_FindText(BSTR text, BOOL backward, BOOL ignore_case,
                                                  ITextRangeProvider** out) {
-    if (out == nullptr || text == nullptr) return E_INVALIDARG;
+    if (out == nullptr || text == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return find_text(text, backward, ignore_case, out);
 }
@@ -608,7 +700,9 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::FindText(BSTR text, BOOL backward, BOOL 
 }
 
 HRESULT UiaTextRange::answer_GetAttributeValue(TEXTATTRIBUTEID attribute, VARIANT* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     VariantInit(out);
     if (attribute != UIA_IsReadOnlyAttributeId) {
         // Not published: the reserved value, which UI Automation owns.
@@ -617,7 +711,9 @@ HRESULT UiaTextRange::answer_GetAttributeValue(TEXTATTRIBUTEID attribute, VARIAN
     }
     TextRead text;
     const HRESULT status = locate(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const bool read_only = has_semantic_state((*text.self.node).states, SemanticState::read_only);
     (*out).vt = VT_BOOL;
     (*out).boolVal = read_only ? VARIANT_TRUE : VARIANT_FALSE;
@@ -630,12 +726,16 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::GetAttributeValue(TEXTATTRIBUTEID attrib
 HRESULT UiaTextRange::bounding_rectangles(SAFEARRAY** out) {
     TextRead text;
     const HRESULT status = read(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     std::vector<Rect> boxes;
     range_boxes(text, start_, end_, (*source_).scale, boxes);
     // Four doubles per box: left, top, width and height in screen pixels.
     SAFEARRAY* array = SafeArrayCreateVector(VT_R8, 0, static_cast<ULONG>(boxes.size() * 4U));
-    if (array == nullptr) return E_OUTOFMEMORY;
+    if (array == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     for (std::size_t index = 0U; index < boxes.size(); ++index) {
         const UiaRect screen = to_screen(*source_, boxes[index]);
         const double values[4] = {screen.left, screen.top, screen.width, screen.height};
@@ -654,7 +754,9 @@ HRESULT UiaTextRange::bounding_rectangles(SAFEARRAY** out) {
 }
 
 HRESULT UiaTextRange::answer_GetBoundingRectangles(SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return bounding_rectangles(out);
 }
@@ -663,13 +765,19 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::GetBoundingRectangles(SAFEARRAY** out) {
 }
 
 HRESULT UiaTextRange::answer_GetEnclosingElement(IRawElementProviderSimple** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     TextRead text;
     const HRESULT status = locate(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     IRawElementProviderSimple* element = make_automation_element(source_, id_);
-    if (element == nullptr) return E_OUTOFMEMORY;
+    if (element == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     *out = element;
     return S_OK;
 }
@@ -680,11 +788,15 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::GetEnclosingElement(IRawElementProviderS
 HRESULT UiaTextRange::text(int max_length, BSTR* out) {
     TextRead read_back;
     const HRESULT status = locate(read_back);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::string_view within = std::string_view(read_back.value()).substr(start_, end_ - start_);
     BSTR whole = nullptr;
     const HRESULT converted = utf8_to_bstr(within, &whole);
-    if (FAILED(converted)) return converted;
+    if (FAILED(converted)) {
+        return converted;
+    }
     const UINT length = whole == nullptr ? 0U : SysStringLen(whole);
     const bool cut = max_length >= 0 && static_cast<UINT>(max_length) < length;
     if (whole != nullptr && !cut) {
@@ -695,16 +807,22 @@ HRESULT UiaTextRange::text(int max_length, BSTR* out) {
     // max_length UTF-16 units, one fewer when the last would be a high
     // surrogate whose pair the cut separates (audit P7).
     UINT kept = cut ? static_cast<UINT>(max_length) : 0U;
-    if (kept > 0U && whole[kept - 1U] >= 0xD800 && whole[kept - 1U] <= 0xDBFF) kept = kept - 1U;
+    if (kept > 0U && whole[kept - 1U] >= 0xD800 && whole[kept - 1U] <= 0xDBFF) {
+        kept = kept - 1U;
+    }
     BSTR result = SysAllocStringLen(whole, kept);
     SysFreeString(whole);
-    if (result == nullptr) return E_OUTOFMEMORY;
+    if (result == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     *out = result;
     return S_OK;
 }
 
 HRESULT UiaTextRange::answer_GetText(int max_length, BSTR* out) {
-    if (out == nullptr || max_length < -1) return E_INVALIDARG;
+    if (out == nullptr || max_length < -1) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return text(max_length, out);
 }
@@ -718,7 +836,9 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::GetText(int max_length, BSTR* out) {
 HRESULT UiaTextRange::move(TextUnit unit, int count, int* out) {
     TextRead text;
     const HRESULT status = read(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t size = text.value().size();
     fill_semantic_text_boundaries(*text.layout, text.value(), semantic_unit(unit), text.boundaries);
     const bool degenerate = start_ == end_;
@@ -729,7 +849,9 @@ HRESULT UiaTextRange::move(TextUnit unit, int count, int* out) {
     }
     const int moved = move_across(text.boundaries, size, count, !degenerate, position);
     *out = moved;
-    if (moved == 0 && !degenerate) return S_OK;
+    if (moved == 0 && !degenerate) {
+        return S_OK;
+    }
     if (degenerate) {
         start_ = position;
         end_ = position;
@@ -740,7 +862,9 @@ HRESULT UiaTextRange::move(TextUnit unit, int count, int* out) {
 }
 
 HRESULT UiaTextRange::answer_Move(TextUnit unit, int count, int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     return move(unit, count, out);
 }
@@ -751,7 +875,9 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::Move(TextUnit unit, int count, int* out)
 HRESULT UiaTextRange::move_endpoint(TextPatternRangeEndpoint which, TextUnit unit, int count, int* out) {
     TextRead text;
     const HRESULT status = read(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     fill_semantic_text_boundaries(*text.layout, text.value(), semantic_unit(unit), text.boundaries);
     std::size_t position = endpoint_offset(which);
     const int moved = move_across(text.boundaries, text.value().size(), count, false, position);
@@ -762,7 +888,9 @@ HRESULT UiaTextRange::move_endpoint(TextPatternRangeEndpoint which, TextUnit uni
 
 HRESULT UiaTextRange::answer_MoveEndpointByUnit(TextPatternRangeEndpoint endpoint, TextUnit unit,
                                                            int count, int* out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = 0;
     if (endpoint != TextPatternRangeEndpoint_Start && endpoint != TextPatternRangeEndpoint_End) {
         return E_INVALIDARG;
@@ -780,7 +908,9 @@ HRESULT UiaTextRange::answer_MoveEndpointByRange(TextPatternRangeEndpoint endpoi
         return E_INVALIDARG;
     }
     UiaTextRange* other = same_element_range(target);
-    if (other == nullptr) return E_INVALIDARG;
+    if (other == nullptr) {
+        return E_INVALIDARG;
+    }
     const std::size_t offset = (*other).endpoint_offset(target_endpoint);
     (*other).Release();
     set_endpoint(endpoint, offset);
@@ -795,14 +925,22 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::MoveEndpointByRange(TextPatternRangeEndp
 HRESULT UiaTextRange::answer_Select() {
     TextRead text;
     const HRESULT status = locate(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const RuntimeId control{(*text.self.node).runtime_id};
     const SemanticTextSelection selection{Utf8Offset{start_}, Utf8Offset{end_}};
     Window* const window = (*source_).model.get();
-    if (window == nullptr) return element_not_available;
+    if (window == nullptr) {
+        return element_not_available;
+    }
     const SemanticTextResult result = (*window).set_semantic_text_selection(control, selection);
-    if (result == SemanticTextResult::stale_identity) return element_not_available;
-    if (result != SemanticTextResult::done) return invalid_operation;
+    if (result == SemanticTextResult::stale_identity) {
+        return element_not_available;
+    }
+    if (result != SemanticTextResult::done) {
+        return invalid_operation;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaTextRange::Select() {
@@ -830,12 +968,18 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::RemoveFromSelection() {
 HRESULT UiaTextRange::scroll_into_view() {
     TextRead text;
     const HRESULT status = read(text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const Rect visible = (*text.self.node).bounds;
     for (const SemanticTextGrapheme& grapheme : (*text.layout).graphemes) {
-        if (grapheme.range.start.value() < start_ || grapheme.range.end.value() > end_) continue;
+        if (grapheme.range.start.value() < start_ || grapheme.range.end.value() > end_) {
+            continue;
+        }
         const Rect shown = Rect::intersection(grapheme.bounds, visible);
-        if (!(shown == grapheme.bounds)) return invalid_operation;
+        if (!(shown == grapheme.bounds)) {
+            return invalid_operation;
+        }
     }
     return S_OK;
 }
@@ -849,9 +993,13 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::ScrollIntoView(BOOL unnamed_0) {
 
 // Text holds no embedded objects.
 HRESULT UiaTextRange::answer_GetChildren(SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = SafeArrayCreateVector(VT_UNKNOWN, 0, 0U);
-    if (*out == nullptr) return E_OUTOFMEMORY;
+    if (*out == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE UiaTextRange::GetChildren(SAFEARRAY** out) {
@@ -862,7 +1010,9 @@ HRESULT STDMETHODCALLTYPE UiaTextRange::GetChildren(SAFEARRAY** out) {
 // holds y, or the nearest line, then the edge of its grapheme nearest x.
 std::size_t offset_at_point(const TextRead& text, double x, double y) noexcept {
     const std::vector<SemanticTextLine>& lines = (*text.layout).lines;
-    if (lines.empty()) return 0U;
+    if (lines.empty()) {
+        return 0U;
+    }
     std::size_t line = 0U;
     double best = std::numeric_limits<double>::infinity();
     for (std::size_t index = 0U; index < lines.size(); ++index) {
@@ -878,7 +1028,9 @@ std::size_t offset_at_point(const TextRead& text, double x, double y) noexcept {
     std::size_t result = lines[line].range.start.value();
     double nearest = std::numeric_limits<double>::infinity();
     for (const SemanticTextGrapheme& grapheme : (*text.layout).graphemes) {
-        if (grapheme.line.value() != line) continue;
+        if (grapheme.line.value() != line) {
+            continue;
+        }
         const double left = std::abs(x - grapheme.bounds.x);
         const double right = std::abs(x - (grapheme.bounds.x + grapheme.bounds.width));
         if (left < nearest) {
@@ -897,7 +1049,9 @@ HRESULT selection_ranges(const std::shared_ptr<SemanticSource>& source, Semantic
                          SAFEARRAY** out) {
     TextRead text;
     const HRESULT status = locate_text(*source, id, text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     std::vector<ITextRangeProvider*> ranges;
     const SemanticTextSelection* const selection = (*text.self.node).text_selection.value();
     if (selection != nullptr) {
@@ -905,7 +1059,9 @@ HRESULT selection_ranges(const std::shared_ptr<SemanticSource>& source, Semantic
         const std::size_t caret = clamp_offset(text.value(), (*selection).caret.value());
         ITextRangeProvider* range = nullptr;
         const HRESULT made = make_range(source, id, std::min(anchor, caret), std::max(anchor, caret), &range);
-        if (FAILED(made)) return made;
+        if (FAILED(made)) {
+            return made;
+        }
         ranges.push_back(range);
     }
     return range_array(ranges, out);
@@ -915,14 +1071,20 @@ HRESULT visible_ranges(const std::shared_ptr<SemanticSource>& source, SemanticEl
                        SAFEARRAY** out) {
     TextRead text;
     const HRESULT status = read_text(*source, id, text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const Rect visible = (*text.self.node).bounds;
     std::optional<std::size_t> first;
     std::size_t last = 0U;
     for (const SemanticTextGrapheme& grapheme : (*text.layout).graphemes) {
         const Rect shown = Rect::intersection(grapheme.bounds, visible);
-        if (shown.empty()) continue;
-        if (!first) first = grapheme.range.start.value();
+        if (shown.empty()) {
+            continue;
+        }
+        if (!first) {
+            first = grapheme.range.start.value();
+        }
         last = grapheme.range.end.value();
     }
     const std::size_t start = first.value_or(0U);
@@ -930,7 +1092,9 @@ HRESULT visible_ranges(const std::shared_ptr<SemanticSource>& source, SemanticEl
     std::vector<ITextRangeProvider*> ranges;
     ITextRangeProvider* range = nullptr;
     const HRESULT made = make_range(source, id, start, end, &range);
-    if (FAILED(made)) return made;
+    if (FAILED(made)) {
+        return made;
+    }
     ranges.push_back(range);
     return range_array(ranges, out);
 }
@@ -939,7 +1103,9 @@ HRESULT range_from_point(const std::shared_ptr<SemanticSource>& source, Semantic
                          UiaPoint point, ITextRangeProvider** out) {
     TextRead text;
     const HRESULT status = read_text(*source, id, text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     POINT origin{};
     ClientToScreen((*source).hwnd, &origin);
     const double logical_x = (point.x - origin.x) / (*source).scale;
@@ -952,7 +1118,9 @@ HRESULT document_range(const std::shared_ptr<SemanticSource>& source, SemanticEl
                        ITextRangeProvider** out) {
     TextRead text;
     const HRESULT status = locate_text(*source, id, text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     return make_range(source, id, 0U, text.value().size(), out);
 }
 
@@ -960,7 +1128,9 @@ HRESULT caret_range(const std::shared_ptr<SemanticSource>& source, SemanticEleme
                     ITextRangeProvider** out) {
     TextRead text;
     const HRESULT status = locate_text(*source, id, text);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const SemanticNode& node = *text.self.node;
     const std::size_t caret = node.text_selection.present()
         ? clamp_offset(text.value(), (*node.text_selection.value()).caret.value()) : 0U;
@@ -971,7 +1141,9 @@ HRESULT caret_range(const std::shared_ptr<SemanticSource>& source, SemanticEleme
 void raise_text_event(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                       EVENTID event) noexcept {
     IRawElementProviderSimple* element = make_automation_element(source, id);
-    if (element == nullptr) return;
+    if (element == nullptr) {
+        return;
+    }
     UiaRaiseAutomationEvent(element, event);
     (*element).Release();
 }
@@ -988,35 +1160,45 @@ bool text_pattern(const SemanticNode& node) noexcept {
 
 HRESULT text_selection_ranges(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                               SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return selection_ranges(source, id, out);
 }
 
 HRESULT text_visible_ranges(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                             SAFEARRAY** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return visible_ranges(source, id, out);
 }
 
 HRESULT text_range_from_point(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                               UiaPoint point, ITextRangeProvider** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return range_from_point(source, id, point, out);
 }
 
 HRESULT text_document_range(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                             ITextRangeProvider** out) {
-    if (out == nullptr) return E_INVALIDARG;
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     return document_range(source, id, out);
 }
 
 HRESULT text_caret_range(const std::shared_ptr<SemanticSource>& source, SemanticElementId id, BOOL* active,
                          ITextRangeProvider** out) {
-    if (out == nullptr || active == nullptr) return E_INVALIDARG;
+    if (out == nullptr || active == nullptr) {
+        return E_INVALIDARG;
+    }
     *out = nullptr;
     *active = FALSE;
     return caret_range(source, id, active, out);
@@ -1024,8 +1206,12 @@ HRESULT text_caret_range(const std::shared_ptr<SemanticSource>& source, Semantic
 
 void raise_text_changes(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                         const SemanticNode& before, const SemanticNode& after) noexcept {
-    if (!text_pattern(after)) return;
-    if (before.value != after.value) raise_text_event(source, id, UIA_Text_TextChangedEventId);
+    if (!text_pattern(after)) {
+        return;
+    }
+    if (before.value != after.value) {
+        raise_text_event(source, id, UIA_Text_TextChangedEventId);
+    }
     if (before.text_selection != after.text_selection) {
         raise_text_event(source, id, UIA_Text_TextSelectionChangedEventId);
     }

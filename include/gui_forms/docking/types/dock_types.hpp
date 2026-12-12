@@ -117,9 +117,15 @@ struct GUI_FORMS_API DockAllowedPlacements final {
     }
 
     [[nodiscard]] bool allows_side(DockSide side) const noexcept {
-        if (side == DockSide::left) return left;
-        if (side == DockSide::top) return top;
-        if (side == DockSide::right) return right;
+        if (side == DockSide::left) {
+            return left;
+        }
+        if (side == DockSide::top) {
+            return top;
+        }
+        if (side == DockSide::right) {
+            return right;
+        }
         return bottom;
     }
 };

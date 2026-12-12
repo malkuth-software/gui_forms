@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "count_display_blend.hpp"
 #include "../../display/extent/display_extent.hpp"
 
@@ -44,9 +45,13 @@ bool device_empty(const DevicePixelRect area) noexcept {
 }
 
 bool stops_opaque(const std::vector<GradientStop>& stops) noexcept {
-    if (stops.empty()) return false;
+    if (stops.empty()) {
+        return false;
+    }
     for (const GradientStop& stop : stops) {
-        if (stop.color.alpha != 255U) return false;
+        if (stop.color.alpha != 255U) {
+            return false;
+        }
     }
     return true;
 }
@@ -79,7 +84,9 @@ public:
     }
 
     void restore() {
-        if (levels_.size() > 1U) levels_.pop_back();
+        if (levels_.size() > 1U) {
+            levels_.pop_back();
+        }
     }
 
     void clip_rect(const Rect rect) {
@@ -107,7 +114,9 @@ private:
     // hiding anything.
     void charge_copy(const DevicePixelRect device) {
         const DevicePixelRect area = device_intersection(device, clip_device());
-        if (device_empty(area)) return;
+        if (device_empty(area)) {
+            return;
+        }
         if (levels_.back().rectangular) {
             planes_.replace(area);
         } else {
@@ -120,12 +129,16 @@ private:
     void charge_reach(const DisplayCommand& command) {
         bool known = true;
         const Rect reach = display_command_reach(command, painter_, known);
-        if (known && !reach.empty()) charge_layer(reach, BlendWrite::blended);
+        if (known && !reach.empty()) {
+            charge_layer(reach, BlendWrite::blended);
+        }
     }
 
     void charge_layer(const Rect area, const BlendWrite write) {
         const DevicePixelRect device = device_intersection(device_outward(placed(area), scale_), clip_device());
-        if (device_empty(device)) return;
+        if (device_empty(device)) {
+            return;
+        }
         planes_.layer(device, write);
     }
 
@@ -135,21 +148,25 @@ private:
     void charge_ring(const DevicePixelRect outer, const DevicePixelRect proven) {
         const DevicePixelRect clip = clip_device();
         const DevicePixelRect bounds = device_intersection(outer, clip);
-        if (device_empty(bounds)) return;
+        if (device_empty(bounds)) {
+            return;
+        }
         const DevicePixelRect inner = device_intersection(proven, bounds);
         if (device_empty(inner)) {
             planes_.layer(bounds, BlendWrite::blended);
             return;
         }
         charge_copy(inner);
-        const std::array<DevicePixelRect, 4> bands{{
+        const stx::Array<DevicePixelRect, 4> bands{{
             {bounds.left, bounds.top, bounds.right, inner.top},
             {bounds.left, inner.bottom, bounds.right, bounds.bottom},
             {bounds.left, inner.top, inner.left, inner.bottom},
             {inner.right, inner.top, bounds.right, inner.bottom},
         }};
-        for (const DevicePixelRect band : bands) {
-            if (!device_empty(band)) planes_.layer(band, BlendWrite::blended);
+        for (const DevicePixelRect band : bands.view()) {
+            if (!device_empty(band)) {
+                planes_.layer(band, BlendWrite::blended);
+            }
         }
     }
 
@@ -198,7 +215,9 @@ private:
             charge_ring(device_outward(moved, scale_), device_inward(moved, scale_));
             return;
         }
-        if (full && known.pixels_opaque) planes_.note_opaque_image_blended();
+        if (full && known.pixels_opaque) {
+            planes_.note_opaque_image_blended();
+        }
         charge_layer(destination, BlendWrite::blended);
     }
 
@@ -217,7 +236,9 @@ private:
     }
 
     void draw_part_raster(const DisplayCommand& command, const double opacity) {
-        if (!command.part_raster) return;
+        if (!command.part_raster) {
+            return;
+        }
         // One raster pixel per device pixel, placed on the nearest device
         // pixel; an opaque raster at full opacity is copied exactly.
         const PartRaster& raster = *command.part_raster;
@@ -261,15 +282,21 @@ private:
     // (source-over at full opacity, not isolated); a copy group replaces
     // what lay beneath; any other isolated group blends once more.
     void end_group() {
-        if (levels_.size() <= 1U) return;
+        if (levels_.size() <= 1U) {
+            return;
+        }
         const WalkLevel ended = levels_.back();
         const DevicePixelRect landing = clip_device();
         levels_.pop_back();
-        if (!ended.opens_group) return;
+        if (!ended.opens_group) {
+            return;
+        }
         const PaintGroup& group = ended.group;
         const bool isolated =
             group.isolated || group.composite != PaintGroupComposite::source_over || !(group.opacity >= 1.0);
-        if (!isolated || device_empty(landing)) return;
+        if (!isolated || device_empty(landing)) {
+            return;
+        }
         if (group.composite == PaintGroupComposite::copy && levels_.back().rectangular) {
             planes_.replace(landing);
             return;
@@ -302,7 +329,9 @@ void BlendWalk::marks(const DisplayCommand& command) {
         charge_reach(command);
         return;
     }
-    if (!command.marks) return;
+    if (!command.marks) {
+        return;
+    }
     const DisplayMarks& marks = *command.marks;
     switch (command.operation) {
     case DisplayOperation::stroke_polyline:
@@ -315,11 +344,15 @@ void BlendWalk::marks(const DisplayCommand& command) {
         charge_reach(command);
         return;
     case DisplayOperation::fill_rects:
-        for (const Rect rect : marks.rects) fill_rectangle(rect, command.color);
+        for (const Rect rect : marks.rects) {
+            fill_rectangle(rect, command.color);
+        }
         return;
     case DisplayOperation::fill_rects_each: {
         const std::size_t count = std::min(marks.rects.size(), marks.colors.size());
-        for (std::size_t index = 0U; index < count; ++index) fill_rectangle(marks.rects[index], marks.colors[index]);
+        for (std::size_t index = 0U; index < count; ++index) {
+            fill_rectangle(marks.rects[index], marks.colors[index]);
+        }
         return;
     }
     case DisplayOperation::fill_checker: {
@@ -427,7 +460,9 @@ void BlendWalk::command(const DisplayCommand& command) {
 
 DevicePixelRect device_outward(const Rect area, const double scale) noexcept {
     DevicePixelRect device{};
-    if (!usable(area, scale)) return device;
+    if (!usable(area, scale)) {
+        return device;
+    }
     device.left = device_edge(std::floor(area.x * scale));
     device.top = device_edge(std::floor(area.y * scale));
     device.right = std::max(device.left, device_edge(std::ceil(area.right() * scale)));
@@ -437,7 +472,9 @@ DevicePixelRect device_outward(const Rect area, const double scale) noexcept {
 
 DevicePixelRect device_inward(const Rect area, const double scale) noexcept {
     DevicePixelRect device{};
-    if (!usable(area, scale)) return device;
+    if (!usable(area, scale)) {
+        return device;
+    }
     device.left = device_edge(std::ceil(area.x * scale));
     device.top = device_edge(std::ceil(area.y * scale));
     device.right = std::max(device.left, device_edge(std::floor(area.right() * scale)));
@@ -447,7 +484,9 @@ DevicePixelRect device_inward(const Rect area, const double scale) noexcept {
 
 DevicePixelRect device_nearest(const Rect area, const double scale) noexcept {
     DevicePixelRect device{};
-    if (!usable(area, scale)) return device;
+    if (!usable(area, scale)) {
+        return device;
+    }
     device.left = device_edge(std::floor(area.x * scale + 0.5));
     device.top = device_edge(std::floor(area.y * scale + 0.5));
     device.right = std::max(device.left, device_edge(std::floor(area.right() * scale + 0.5)));
@@ -457,13 +496,17 @@ DevicePixelRect device_nearest(const Rect area, const double scale) noexcept {
 
 void count_display_blend(const DisplayChunk& chunk, Painter& painter, const Rect clip, const double scale,
                          BlendStudyPlanes& planes) {
-    if (!planes.active()) return;
+    if (!planes.active()) {
+        return;
+    }
     const DisplayCommandList& commands = chunk.commands();
     BlendWalk walk(painter, scale, planes, clip);
     // The recording holds what the batch drew: what a live surface's cover
     // hid was left out by the batch's own cover rule (draw_cover_start), so
     // every command is charged as recorded.
-    for (const DisplayCommand& command : commands) walk.command(command);
+    for (const DisplayCommand& command : commands) {
+        walk.command(command);
+    }
 }
 
 } // namespace gui_forms::detail

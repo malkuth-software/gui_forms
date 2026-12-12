@@ -105,10 +105,18 @@ std::string mouse_line(const std::string_view event, const MouseEventArgs& args)
     line += button_name(args.button);
     line += " ×" + std::to_string(args.clicks);
     line += " at " + position_text(args.location);
-    if (has_modifier(args.modifiers, Modifier::shift)) line += " +Shift";
-    if (has_modifier(args.modifiers, Modifier::control)) line += " +Ctrl";
-    if (has_modifier(args.modifiers, Modifier::alt)) line += " +Alt";
-    if (has_modifier(args.modifiers, Modifier::meta)) line += " +Meta";
+    if (has_modifier(args.modifiers, Modifier::shift)) {
+        line += " +Shift";
+    }
+    if (has_modifier(args.modifiers, Modifier::control)) {
+        line += " +Ctrl";
+    }
+    if (has_modifier(args.modifiers, Modifier::alt)) {
+        line += " +Alt";
+    }
+    if (has_modifier(args.modifiers, Modifier::meta)) {
+        line += " +Meta";
+    }
     line += " · " + pointer_text(args.pointer_id);
     return line;
 }
@@ -263,11 +271,7 @@ void InputAndRulesPage::mount_document(const std::shared_ptr<Surface>& body) {
     // size. The copy of the child list keeps the iteration valid while the
     // root shrinks.
     Control& root = *document_.gallery_input_and_rules_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 // Copy and Paste, a separator, then Zoom, a submenu of three rows.
@@ -313,7 +317,9 @@ void InputAndRulesPage::log(std::string line) {
     ++lines_logged_;
     (*log_).items.insert(0U, std::move(line));
     const std::size_t held = (*log_).items.read().size();
-    if (held > maximum_log_lines) (*log_).items.erase(held - 1U, 1U);
+    if (held > maximum_log_lines) {
+        (*log_).items.erase(held - 1U, 1U);
+    }
     (*log_).top_index = 0U;
     (*log_count_).text = std::to_string(lines_logged_) + " events logged · " +
                            std::to_string((*log_).items.read().size()) + " shown";
@@ -328,7 +334,9 @@ void InputAndRulesPage::log_timed(std::string line, const std::uint64_t timestam
         const long tenths = std::lround(milliseconds * 10.0);
         line += " · +" + std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " ms";
     }
-    if (timestamp_nanoseconds != 0U) previous_timestamp_ = timestamp_nanoseconds;
+    if (timestamp_nanoseconds != 0U) {
+        previous_timestamp_ = timestamp_nanoseconds;
+    }
     log(std::move(line));
 }
 
@@ -342,11 +350,17 @@ void InputAndRulesPage::count(const CountedKind kind, const std::uint32_t pointe
 // its release removes it.
 void InputAndRulesPage::count_press(const MouseEventArgs& args, const bool down) {
     count(down ? CountedKind::down : CountedKind::up, args.pointer_id);
-    if (pointer_source(args.pointer_id) == PointerSource::mouse) return;
+    if (pointer_source(args.pointer_id) == PointerSource::mouse) {
+        return;
+    }
     const std::vector<std::uint32_t>::iterator found =
         std::find(pressed_contacts_.begin(), pressed_contacts_.end(), args.pointer_id);
-    if (down && found == pressed_contacts_.end()) pressed_contacts_.push_back(args.pointer_id);
-    if (!down && found != pressed_contacts_.end()) pressed_contacts_.erase(found);
+    if (down && found == pressed_contacts_.end()) {
+        pressed_contacts_.push_back(args.pointer_id);
+    }
+    if (!down && found != pressed_contacts_.end()) {
+        pressed_contacts_.erase(found);
+    }
     refresh_counters();
 }
 
@@ -358,7 +372,9 @@ void InputAndRulesPage::refresh_counters() {
         text += " ";
         text += counted_kind_names[index];
         text += " " + std::to_string(kind_counts_[index]);
-        if (index + 1U < counted_kinds) text += " ·";
+        if (index + 1U < counted_kinds) {
+            text += " ·";
+        }
     }
     text += " | contacts pressed now " + std::to_string(pressed_contacts_.size());
     (*counters_).text = std::move(text);
@@ -436,7 +452,9 @@ void InputAndRulesPage::on_mouse_up(const MouseEventArgs& args) {
 
 void InputAndRulesPage::on_mouse_move(const MouseEventArgs& args) {
     count(CountedKind::move, args.pointer_id);
-    if (log_moves_.get()) log_timed(mouse_line("MouseMove", args), args.timestamp_nanoseconds);
+    if (log_moves_.get()) {
+        log_timed(mouse_line("MouseMove", args), args.timestamp_nanoseconds);
+    }
 }
 
 // A wheel with a phase (a precise device's or two fingers' pan) logs its
@@ -444,7 +462,9 @@ void InputAndRulesPage::on_mouse_move(const MouseEventArgs& args) {
 void InputAndRulesPage::on_mouse_wheel(const MouseEventArgs& args) {
     count(CountedKind::wheel, args.pointer_id);
     const bool edge = args.wheel_phase == WheelPhase::began || args.wheel_phase == WheelPhase::ended;
-    if (!log_moves_.get() && !edge) return;
+    if (!log_moves_.get() && !edge) {
+        return;
+    }
     std::string line = mouse_line("MouseWheel", args);
     line += " · delta " + position_text(args.wheel_delta);
     line += args.wheel_unit == WheelDeltaUnit::pixels ? " px" : " lines";
@@ -470,14 +490,18 @@ void InputAndRulesPage::on_gesture(const GestureEventArgs& args) {
     }
     count(kind, 1U);
     const bool changing = args.gesture_phase == GesturePhase::changed || args.gesture_phase == GesturePhase::momentum;
-    if (changing && !log_moves_.get()) return;
+    if (changing && !log_moves_.get()) {
+        return;
+    }
     std::string line(gesture_kind_name(args.kind));
     line += " · ";
     line += gesture_phase_name(args.gesture_phase);
     line += " at " + position_text(args.location);
     const long percent = std::lround(args.scale * 100.0);
     line += " · scale " + std::to_string(percent) + "%";
-    if (args.rotation_degrees != 0.0) line += " · turn " + std::to_string(std::lround(args.rotation_degrees)) + "°";
+    if (args.rotation_degrees != 0.0) {
+        line += " · turn " + std::to_string(std::lround(args.rotation_degrees)) + "°";
+    }
     line += " · travel " + position_text(args.translation);
     log_timed(std::move(line), args.timestamp_nanoseconds);
 }
@@ -560,8 +584,11 @@ void InputAndRulesPage::on_copy_log() {
 
 void InputAndRulesPage::on_rules_armed(const bool armed) {
     const bool already = click_rule_.state() == RuleTokenState::armed;
-    if (armed && !already) arm_rules();
-    else if (!armed && already) disarm_rules();
+    if (armed && !already) {
+        arm_rules();
+    } else if (!armed && already) {
+        disarm_rules();
+    }
 }
 
 void InputAndRulesPage::on_marked(const bool marked) {
@@ -580,7 +607,9 @@ void InputAndRulesPage::rule_toggled_mark(InputAndRulesPage& page, const RuleFir
 
 void InputAndRulesPage::rule_saw_double_click(InputAndRulesPage& page, const RuleFiring& firing) {
     std::string line = "Rule 3 saw MouseDoubleClick before the subscribers";
-    if (firing.mouse != nullptr) line += " ×" + std::to_string((*firing.mouse).clicks);
+    if (firing.mouse != nullptr) {
+        line += " ×" + std::to_string((*firing.mouse).clicks);
+    }
     page.log(std::move(line));
 }
 

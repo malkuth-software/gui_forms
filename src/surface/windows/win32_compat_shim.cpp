@@ -60,15 +60,23 @@ std::unordered_set<HDC>& ordinary_dcs() {
 enum class DcKind : std::uint8_t { unknown, endpoint, ordinary };
 
 DcKind cached_dc_kind(HDC dc) noexcept {
-    if (dc == nullptr) return DcKind::ordinary;
+    if (dc == nullptr) {
+        return DcKind::ordinary;
+    }
     const stxlib::ScopedLock lock(endpoint_dc_mutex());
-    if (endpoint_dcs().contains(dc)) return DcKind::endpoint;
-    if (ordinary_dcs().contains(dc)) return DcKind::ordinary;
+    if (endpoint_dcs().contains(dc)) {
+        return DcKind::endpoint;
+    }
+    if (ordinary_dcs().contains(dc)) {
+        return DcKind::ordinary;
+    }
     return DcKind::unknown;
 }
 
 void remember_dc(HDC dc, DcKind kind) noexcept {
-    if (dc == nullptr) return;
+    if (dc == nullptr) {
+        return;
+    }
     try {
         const stxlib::ScopedLock lock(endpoint_dc_mutex());
         endpoint_dcs().erase(dc);
@@ -81,14 +89,18 @@ void remember_dc(HDC dc, DcKind kind) noexcept {
 }
 
 void forget_dc(HDC dc) noexcept {
-    if (dc == nullptr) return;
+    if (dc == nullptr) {
+        return;
+    }
     const stxlib::ScopedLock lock(endpoint_dc_mutex());
     endpoint_dcs().erase(dc);
     ordinary_dcs().erase(dc);
 }
 
 bool tracked_top_down(HBITMAP bitmap) noexcept {
-    if (bitmap == nullptr) return false;
+    if (bitmap == nullptr) {
+        return false;
+    }
     const stxlib::ScopedLock lock(bitmap_orientation_mutex());
     return top_down_bitmaps().contains(bitmap);
 }
@@ -96,16 +108,22 @@ bool tracked_top_down(HBITMAP bitmap) noexcept {
 // Whether bitmap is a recorded top-down section of this size (width and
 // the absolute height): a recycled handle value of another size is not.
 bool tracked_top_down_extent(HBITMAP bitmap, LONG width, LONG height) noexcept {
-    if (bitmap == nullptr) return false;
+    if (bitmap == nullptr) {
+        return false;
+    }
     const stxlib::ScopedLock lock(bitmap_orientation_mutex());
     const std::unordered_map<HBITMAP, TopDownExtent>::const_iterator found = top_down_bitmaps().find(bitmap);
-    if (found == top_down_bitmaps().end()) return false;
+    if (found == top_down_bitmaps().end()) {
+        return false;
+    }
     const bool same = (*found).second.width == width && (*found).second.height == height;
     return same;
 }
 
 void remember_top_down(HBITMAP bitmap, LONG width, LONG height) noexcept {
-    if (bitmap == nullptr) return;
+    if (bitmap == nullptr) {
+        return;
+    }
     try {
         const stxlib::ScopedLock lock(bitmap_orientation_mutex());
         top_down_bitmaps().insert_or_assign(bitmap, TopDownExtent{width, height});
@@ -116,7 +134,9 @@ void remember_top_down(HBITMAP bitmap, LONG width, LONG height) noexcept {
 }
 
 void forget_bitmap(HGDIOBJ object) noexcept {
-    if (object == nullptr) return;
+    if (object == nullptr) {
+        return;
+    }
     const stxlib::ScopedLock lock(bitmap_orientation_mutex());
     top_down_bitmaps().erase(reinterpret_cast<HBITMAP>(object));
 }
@@ -152,12 +172,18 @@ const StableEndpoints& stable_endpoints() noexcept {
 }
 
 bool endpoint_dc(HWND window, HDC* output) noexcept {
-    if (output == nullptr) return false;
+    if (output == nullptr) {
+        return false;
+    }
     const StableEndpoints& stable = stable_endpoints();
-    if (!stable.present) return false;
+    if (!stable.present) {
+        return false;
+    }
     std::uint64_t device{};
     if (stable.table.get_dc(reinterpret_cast<std::uintptr_t>(window), &device) != GF_STATUS_OK ||
-        device == 0U) return false;
+        device == 0U) {
+        return false;
+    }
     const std::uintptr_t value = static_cast<std::uintptr_t>(device);
     *output = reinterpret_cast<HDC>(value);
     remember_dc(*output, DcKind::endpoint);
@@ -172,16 +198,22 @@ bool release_endpoint_dc(HWND window, HDC dc) noexcept {
 }
 
 void publish_endpoint_dc(HDC dc) noexcept {
-    if (cached_dc_kind(dc) == DcKind::ordinary) return;
+    if (cached_dc_kind(dc) == DcKind::ordinary) {
+        return;
+    }
     // The publication reads the endpoint's DIB memory; GDI may still hold
     // this thread's last drawing calls in its batch.
     static_cast<void>(GdiFlush());
     const StableEndpoints& stable = stable_endpoints();
-    if (stable.present) static_cast<void>(stable.table.publish_dc(reinterpret_cast<std::uintptr_t>(dc)));
+    if (stable.present) {
+        static_cast<void>(stable.table.publish_dc(reinterpret_cast<std::uintptr_t>(dc)));
+    }
 }
 
 bool request_endpoint_write(HDC dc, std::uint64_t* lease) noexcept {
-    if (lease == nullptr) return false;
+    if (lease == nullptr) {
+        return false;
+    }
     const StableEndpoints& stable = stable_endpoints();
     return stable.present && stable.table.begin_write(reinterpret_cast<std::uintptr_t>(dc), lease) == GF_STATUS_OK &&
         *lease != 0U;
@@ -189,7 +221,9 @@ bool request_endpoint_write(HDC dc, std::uint64_t* lease) noexcept {
 
 bool begin_endpoint_write(HDC dc, std::uint64_t* lease) noexcept {
     const DcKind kind = cached_dc_kind(dc);
-    if (kind == DcKind::ordinary) return false;
+    if (kind == DcKind::ordinary) {
+        return false;
+    }
     const bool acquired = request_endpoint_write(dc, lease);
     if (kind == DcKind::unknown) {
         remember_dc(dc, acquired ? DcKind::endpoint : DcKind::ordinary);
@@ -200,22 +234,30 @@ bool begin_endpoint_write(HDC dc, std::uint64_t* lease) noexcept {
 // Asks the ABI even when the cache records dc as ordinary, then records the
 // answer. Used where a stale record would have a lasting effect.
 bool begin_endpoint_write_revalidated(HDC dc, std::uint64_t* lease) noexcept {
-    if (dc == nullptr) return false;
+    if (dc == nullptr) {
+        return false;
+    }
     const bool acquired = request_endpoint_write(dc, lease);
     remember_dc(dc, acquired ? DcKind::endpoint : DcKind::ordinary);
     return acquired;
 }
 
 void end_endpoint_write(std::uint64_t lease, bool publish) noexcept {
-    if (lease == 0U) return;
+    if (lease == 0U) {
+        return;
+    }
     // GDI batches Boolean drawing calls (BitBlt, FillRect) per thread. The
     // endpoint's publisher reads the DIB memory on its own thread once the
     // lease ends, so the write is flushed first: otherwise the published
     // frame can be the one before this write (a stale frame between two
     // current ones).
-    if (publish) static_cast<void>(GdiFlush());
+    if (publish) {
+        static_cast<void>(GdiFlush());
+    }
     const StableEndpoints& stable = stable_endpoints();
-    if (stable.present) static_cast<void>(stable.table.end_write(lease, publish ? 1U : 0U));
+    if (stable.present) {
+        static_cast<void>(stable.table.end_write(lease, publish ? 1U : 0U));
+    }
 }
 
 bool default_text_mapping(HDC dc) noexcept {
@@ -229,10 +271,14 @@ bool default_text_mapping(HDC dc) noexcept {
 }
 
 bool selected_dib32(HDC dc, HBITMAP* bitmap, DIBSECTION* section) noexcept {
-    if (dc == nullptr || bitmap == nullptr || section == nullptr) return false;
+    if (dc == nullptr || bitmap == nullptr || section == nullptr) {
+        return false;
+    }
     const HBITMAP selected = reinterpret_cast<HBITMAP>(
         GetCurrentObject(dc, OBJ_BITMAP));
-    if (selected == nullptr) return false;
+    if (selected == nullptr) {
+        return false;
+    }
     DIBSECTION candidate{};
     const int copied = GetObjectW(selected, sizeof(candidate), &candidate);
     if (copied < static_cast<int>(sizeof(DIBSECTION)) ||
@@ -271,7 +317,9 @@ bool try_dib32_srccopy(HDC destination, int destination_x, int destination_y,
     }
     RECT destination_clip{};
     const int clip_kind = GetClipBox(destination, &destination_clip);
-    if (clip_kind == ERROR || clip_kind == COMPLEXREGION) return false;
+    if (clip_kind == ERROR || clip_kind == COMPLEXREGION) {
+        return false;
+    }
     if (clip_kind == NULLREGION) {
         *result = TRUE;
         return true;
@@ -286,7 +334,9 @@ bool try_dib32_srccopy(HDC destination, int destination_x, int destination_y,
         !selected_dib32(source, &source_bitmap, &source_section)) {
         return false;
     }
-    if (destination_bitmap != source_bitmap) return false;
+    if (destination_bitmap != source_bitmap) {
+        return false;
+    }
 
     // Compatibility bitmaps derived from the GUI.Forms endpoint are explicit
     // top-down DIB sections. Wine's overlapping self-BitBlt path does not
@@ -460,13 +510,17 @@ extern "C" BOOL WINAPI gf_compat_IsWindow(HWND window) {
 
 extern "C" BOOL WINAPI gf_compat_IsWindowEnabled(HWND window) {
     HDC endpoint{};
-    if (endpoint_dc(window, &endpoint)) return FALSE;
+    if (endpoint_dc(window, &endpoint)) {
+        return FALSE;
+    }
     return ::IsWindowEnabled(window);
 }
 
 extern "C" BOOL WINAPI gf_compat_IsWindowVisible(HWND window) {
     HDC endpoint{};
-    if (endpoint_dc(window, &endpoint)) return FALSE;
+    if (endpoint_dc(window, &endpoint)) {
+        return FALSE;
+    }
     return ::IsWindowVisible(window);
 }
 
@@ -474,9 +528,15 @@ extern "C" BOOL WINAPI gf_compat_GetLayeredWindowAttributes(
     HWND window, COLORREF* color_key, BYTE* alpha, DWORD* flags) {
     HDC endpoint{};
     if (endpoint_dc(window, &endpoint)) {
-        if (color_key != nullptr) *color_key = 0;
-        if (alpha != nullptr) *alpha = 0;
-        if (flags != nullptr) *flags = LWA_ALPHA;
+        if (color_key != nullptr) {
+            *color_key = 0;
+        }
+        if (alpha != nullptr) {
+            *alpha = 0;
+        }
+        if (flags != nullptr) {
+            *flags = LWA_ALPHA;
+        }
         return TRUE;
     }
     return ::GetLayeredWindowAttributes(window, color_key, alpha, flags);
@@ -485,7 +545,9 @@ extern "C" BOOL WINAPI gf_compat_GetLayeredWindowAttributes(
 extern "C" BOOL WINAPI gf_compat_GetClientRect(HWND window, RECT* bounds) {
     HDC endpoint{};
     if (endpoint_dc(window, &endpoint)) {
-        if (bounds == nullptr) return FALSE;
+        if (bounds == nullptr) {
+            return FALSE;
+        }
         const HBITMAP bitmap = reinterpret_cast<HBITMAP>(
             GetCurrentObject(endpoint, OBJ_BITMAP));
         BITMAP details{};
@@ -501,14 +563,18 @@ extern "C" BOOL WINAPI gf_compat_GetClientRect(HWND window, RECT* bounds) {
 
 extern "C" HWND WINAPI gf_compat_GetParent(HWND window) {
     HDC endpoint{};
-    if (endpoint_dc(window, &endpoint)) return nullptr;
+    if (endpoint_dc(window, &endpoint)) {
+        return nullptr;
+    }
     return ::GetParent(window);
 }
 
 extern "C" HDC WINAPI gf_compat_GetDC(HWND window) {
     HDC dc{};
     const bool endpoint = endpoint_dc(window, &dc);
-    if (!endpoint) dc = ::GetDC(window);
+    if (!endpoint) {
+        dc = ::GetDC(window);
+    }
     trace(endpoint ? "get-dc-endpoint" : "get-dc-forward", window, dc,
           dc != nullptr ? 1 : 0);
     return dc;
@@ -533,7 +599,9 @@ extern "C" BOOL WINAPI gf_compat_BitBlt(
     }
     trace(direct_dib ? "bitblt-dib32" : "bitblt", destination, source,
           result, width, height);
-    if (leased) end_endpoint_write(lease, result != FALSE);
+    if (leased) {
+        end_endpoint_write(lease, result != FALSE);
+    }
     return result;
 }
 
@@ -572,7 +640,9 @@ extern "C" HBITMAP WINAPI gf_compat_CreateCompatibleBitmap(
         // (A-gf-host-03-F13).
         forget_bitmap(result);
     }
-    if (endpoint_lease != 0U) end_endpoint_write(endpoint_lease, false);
+    if (endpoint_lease != 0U) {
+        end_endpoint_write(endpoint_lease, false);
+    }
     trace("create-compatible-bitmap", dc, result,
           result != nullptr ? 1 : 0, width, height);
     return result;
@@ -587,7 +657,9 @@ extern "C" HDC WINAPI gf_compat_CreateCompatibleDC(HDC dc) {
 
 extern "C" BOOL WINAPI gf_compat_DeleteObject(HGDIOBJ object) {
     const BOOL result = ::DeleteObject(object);
-    if (result != FALSE) forget_bitmap(object);
+    if (result != FALSE) {
+        forget_bitmap(object);
+    }
     trace("delete-object", object, nullptr, result);
     return result;
 }
@@ -617,7 +689,9 @@ extern "C" BOOL WINAPI gf_compat_PolylineTo(
     std::uint64_t lease{};
     const bool leased = begin_endpoint_write(dc, &lease);
     const BOOL result = ::PolylineTo(dc, points, count);
-    if (leased) end_endpoint_write(lease, result != FALSE);
+    if (leased) {
+        end_endpoint_write(lease, result != FALSE);
+    }
     return result;
 }
 
@@ -626,7 +700,9 @@ extern "C" BOOL WINAPI gf_compat_Polygon(
     std::uint64_t lease{};
     const bool leased = begin_endpoint_write(dc, &lease);
     const BOOL result = ::Polygon(dc, points, count);
-    if (leased) end_endpoint_write(lease, result != FALSE);
+    if (leased) {
+        end_endpoint_write(lease, result != FALSE);
+    }
     return result;
 }
 
@@ -639,7 +715,9 @@ extern "C" HGDIOBJ WINAPI gf_compat_SelectObject(HDC dc, HGDIOBJ object) {
 
 extern "C" BOOL WINAPI gf_compat_DeleteDC(HDC dc) {
     const BOOL result = ::DeleteDC(dc);
-    if (result != FALSE) forget_dc(dc);
+    if (result != FALSE) {
+        forget_dc(dc);
+    }
     trace("delete-dc", dc, nullptr, result);
     return result;
 }
@@ -657,7 +735,9 @@ extern "C" COLORREF WINAPI gf_compat_SetPixel(
     std::uint64_t lease{};
     const bool leased = begin_endpoint_write(dc, &lease);
     const COLORREF result = ::SetPixel(dc, x, y, color);
-    if (leased) end_endpoint_write(lease, result != CLR_INVALID);
+    if (leased) {
+        end_endpoint_write(lease, result != CLR_INVALID);
+    }
     return result;
 }
 
@@ -674,7 +754,9 @@ extern "C" BOOL WINAPI gf_compat_StretchBlt(
     const BOOL result = ::StretchBlt(
         destination, x, y, width, height, source, source_x, source_y,
         source_width, source_height, operation);
-    if (leased) end_endpoint_write(lease, result != FALSE);
+    if (leased) {
+        end_endpoint_write(lease, result != FALSE);
+    }
     return result;
 }
 
@@ -698,7 +780,9 @@ extern "C" int WINAPI gf_compat_FillRect(
     std::uint64_t lease{};
     const bool leased = begin_endpoint_write(dc, &lease);
     const int result = ::FillRect(dc, rectangle, brush);
-    if (leased) end_endpoint_write(lease, result != 0);
+    if (leased) {
+        end_endpoint_write(lease, result != 0);
+    }
     return result;
 }
 
@@ -707,7 +791,9 @@ extern "C" int WINAPI gf_compat_FrameRect(
     std::uint64_t lease{};
     const bool leased = begin_endpoint_write(dc, &lease);
     const int result = ::FrameRect(dc, rectangle, brush);
-    if (leased) end_endpoint_write(lease, result != 0);
+    if (leased) {
+        end_endpoint_write(lease, result != 0);
+    }
     return result;
 }
 
@@ -736,8 +822,12 @@ extern "C" int WINAPI gf_compat_ScrollWindowEx(
     const BOOL result = ::ScrollDC(dc, dx, dy, effective_scroll, effective_clip,
                                    update_region, update_rectangle);
     trace("scroll", window, dc, result, dx, dy);
-    if (leased) end_endpoint_write(lease, result != FALSE);
-    if (result == FALSE) return ERROR;
+    if (leased) {
+        end_endpoint_write(lease, result != FALSE);
+    }
+    if (result == FALSE) {
+        return ERROR;
+    }
     if (update_region != nullptr) {
         RECT update_bounds{};
         return GetRgnBox(update_region, &update_bounds);
@@ -748,7 +838,9 @@ extern "C" int WINAPI gf_compat_ScrollWindowEx(
 extern "C" HDC WINAPI gf_compat_BeginPaint(
     HWND window, LPPAINTSTRUCT paint) {
     HDC dc{};
-    if (!endpoint_dc(window, &dc)) return ::BeginPaint(window, paint);
+    if (!endpoint_dc(window, &dc)) {
+        return ::BeginPaint(window, paint);
+    }
     if (paint != nullptr) {
         std::memset(paint, 0, sizeof(*paint));
         (*paint).hdc = dc;
@@ -759,7 +851,9 @@ extern "C" HDC WINAPI gf_compat_BeginPaint(
 extern "C" BOOL WINAPI gf_compat_EndPaint(
     HWND window, const PAINTSTRUCT* paint) {
     HDC dc{};
-    if (!endpoint_dc(window, &dc)) return ::EndPaint(window, paint);
+    if (!endpoint_dc(window, &dc)) {
+        return ::EndPaint(window, paint);
+    }
     publish_endpoint_dc(dc);
     return TRUE;
 }
@@ -798,6 +892,8 @@ extern "C" BOOL WINAPI gf_compat_GdiAlphaBlend(
     const BOOL result = ::GdiAlphaBlend(
         destination, x, y, width, height, source, source_x, source_y,
         source_width, source_height, blend);
-    if (leased) end_endpoint_write(lease, result != FALSE);
+    if (leased) {
+        end_endpoint_write(lease, result != FALSE);
+    }
     return result;
 }

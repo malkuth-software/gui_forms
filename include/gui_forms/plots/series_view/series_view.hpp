@@ -55,21 +55,37 @@ enum class SeriesViewCheck : std::uint8_t {
 
 template <SeriesElement Element>
 [[nodiscard]] SeriesViewCheck validate_series_view(const SeriesView<Element>& view) noexcept {
-    if (view.count == 0U) return SeriesViewCheck::valid;
-    if (view.data == nullptr) return SeriesViewCheck::null_data;
-    if (view.stride_bytes < sizeof(Element)) return SeriesViewCheck::stride_too_small;
-    if (view.stride_bytes % alignof(Element) != 0U) return SeriesViewCheck::stride_misaligned;
+    if (view.count == 0U) {
+        return SeriesViewCheck::valid;
+    }
+    if (view.data == nullptr) {
+        return SeriesViewCheck::null_data;
+    }
+    if (view.stride_bytes < sizeof(Element)) {
+        return SeriesViewCheck::stride_too_small;
+    }
+    if (view.stride_bytes % alignof(Element) != 0U) {
+        return SeriesViewCheck::stride_misaligned;
+    }
     // The offset alone must leave room for one element before anything
     // subtracts it: maximum - offset - sizeof(Element)
     // wrapped for an offset within sizeof(Element) of SIZE_MAX.
     const std::size_t maximum = static_cast<std::size_t>(-1);
-    if (view.offset_bytes > maximum - sizeof(Element)) return SeriesViewCheck::size_overflow;
+    if (view.offset_bytes > maximum - sizeof(Element)) {
+        return SeriesViewCheck::size_overflow;
+    }
     const std::uintptr_t address = stxlib::address_value(view.data);
-    if ((address + view.offset_bytes) % alignof(Element) != 0U) return SeriesViewCheck::misaligned;
+    if ((address + view.offset_bytes) % alignof(Element) != 0U) {
+        return SeriesViewCheck::misaligned;
+    }
     const std::size_t last = view.count - 1U;
-    if (last != 0U && view.stride_bytes > maximum / last) return SeriesViewCheck::size_overflow;
+    if (last != 0U && view.stride_bytes > maximum / last) {
+        return SeriesViewCheck::size_overflow;
+    }
     const std::size_t span_bytes = last * view.stride_bytes;
-    if (span_bytes > maximum - sizeof(Element) - view.offset_bytes) return SeriesViewCheck::size_overflow;
+    if (span_bytes > maximum - sizeof(Element) - view.offset_bytes) {
+        return SeriesViewCheck::size_overflow;
+    }
     return SeriesViewCheck::valid;
 }
 
@@ -161,7 +177,9 @@ public:
     // why.
     BorrowedSeries(SeriesView<Element> view, const SeriesLease& lease)
         : view_(view), check_(validate_series_view(view)), lease_(lease.state()) {
-        if (check_ != SeriesViewCheck::valid) view_ = SeriesView<Element>{};
+        if (check_ != SeriesViewCheck::valid) {
+            view_ = SeriesView<Element>{};
+        }
     }
 
     [[nodiscard]] SeriesViewCheck check() const noexcept { return check_; }

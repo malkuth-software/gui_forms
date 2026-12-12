@@ -65,7 +65,9 @@ void BoundedShapeWorkspace::prepare(const ShapeStorageLimits& limits,
     BoundedShapeWorkspace candidate{};
     const detail::GraphemeStorageStatus prepared =
         candidate.graphemes_.prepare(limits.input_bytes, grapheme.peak_bytes);
-    if (prepared == detail::GraphemeStorageStatus::resource_failure) throw std::bad_alloc();
+    if (prepared == detail::GraphemeStorageStatus::resource_failure) {
+        throw std::bad_alloc();
+    }
     if (prepared != detail::GraphemeStorageStatus::success) {
         throw std::length_error("Reusable grapheme preparation failed");
     }

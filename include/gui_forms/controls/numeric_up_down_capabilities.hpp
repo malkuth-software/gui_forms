@@ -32,7 +32,9 @@ struct NumericUpDownValueCapability {
     static void assign(NumericUpDownValueCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.value), incoming);
-        if (!capability.value.replace(std::move(incoming))) return;
+        if (!capability.value.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.value));
     }
 };
@@ -45,7 +47,9 @@ struct NumericUpDownMinimumCapability {
     static void assign(NumericUpDownMinimumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.minimum), incoming);
-        if (!capability.minimum.replace(std::move(incoming))) return;
+        if (!capability.minimum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.minimum));
     }
 };
@@ -58,7 +62,9 @@ struct NumericUpDownMaximumCapability {
     static void assign(NumericUpDownMaximumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum), incoming);
-        if (!capability.maximum.replace(std::move(incoming))) return;
+        if (!capability.maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.maximum));
     }
 };
@@ -71,7 +77,9 @@ struct NumericUpDownIncrementCapability {
     static void assign(NumericUpDownIncrementCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.increment), incoming);
-        if (!capability.increment.replace(std::move(incoming))) return;
+        if (!capability.increment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.increment));
     }
 };
@@ -84,7 +92,9 @@ struct NumericUpDownDecimalPlacesCapability {
     static void assign(NumericUpDownDecimalPlacesCapability& capability, std::uint8_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.decimal_places), incoming);
-        if (!capability.decimal_places.replace(std::move(incoming))) return;
+        if (!capability.decimal_places.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.decimal_places));
     }
 };
@@ -97,7 +107,9 @@ struct NumericUpDownHexadecimalCapability {
     static void assign(NumericUpDownHexadecimalCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.hexadecimal), incoming);
-        if (!capability.hexadecimal.replace(std::move(incoming))) return;
+        if (!capability.hexadecimal.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.hexadecimal));
     }
 };
@@ -110,7 +122,9 @@ struct NumericUpDownButtonWidthCapability {
     static void assign(NumericUpDownButtonWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.button_width), incoming);
-        if (!capability.button_width.replace(std::move(incoming))) return;
+        if (!capability.button_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.button_width));
     }
 };
@@ -123,7 +137,9 @@ struct NumericUpDownScrubCapability {
     static void assign(NumericUpDownScrubCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.scrub), incoming);
-        if (!capability.scrub.replace(std::move(incoming))) return;
+        if (!capability.scrub.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.scrub));
     }
 };
@@ -136,7 +152,9 @@ struct NumericUpDownThousandsSeparatorCapability {
     static void assign(NumericUpDownThousandsSeparatorCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.thousands_separator), incoming);
-        if (!capability.thousands_separator.replace(std::move(incoming))) return;
+        if (!capability.thousands_separator.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.thousands_separator));
     }
 };
@@ -149,7 +167,9 @@ struct NumericUpDownTextAlignmentCapability {
     static void assign(NumericUpDownTextAlignmentCapability& capability, HorizontalAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_alignment), incoming);
-        if (!capability.text_alignment.replace(std::move(incoming))) return;
+        if (!capability.text_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_alignment));
     }
 };

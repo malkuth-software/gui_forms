@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/breadcrumb_trail.hpp"
 #include "gui_forms/controls/breadcrumb_trail_values.hpp"
@@ -69,7 +70,9 @@ constexpr std::string_view column_modified = "modified";
 
 [[nodiscard]] std::size_t node_index(const std::string_view id) {
     for (std::size_t index = 0; index < project.size(); ++index) {
-        if (project[index].id == id) return index;
+        if (project[index].id == id) {
+            return index;
+        }
     }
     return no_parent;
 }
@@ -85,16 +88,24 @@ constexpr std::string_view column_modified = "modified";
 
 [[nodiscard]] bool descends_from(std::size_t index, const std::size_t ancestor) {
     while (index != no_parent) {
-        if (index == ancestor) return true;
+        if (index == ancestor) {
+            return true;
+        }
         index = project[index].parent;
     }
     return false;
 }
 
 [[nodiscard]] std::string_view cell_text(const ProjectNode& node, const std::string_view column) {
-    if (column == column_name) return node.name;
-    if (column == column_kind) return node.kind;
-    if (column == column_size) return node.size;
+    if (column == column_name) {
+        return node.name;
+    }
+    if (column == column_kind) {
+        return node.kind;
+    }
+    if (column == column_size) {
+        return node.size;
+    }
     return node.modified;
 }
 
@@ -113,7 +124,9 @@ public:
 
     ProjectFileRows() {
         for (const ProjectNode& node : project) {
-            if (node.folder) continue;
+            if (node.folder) {
+                continue;
+            }
             const DataGridViewRowId row{std::string(node.id)};
             const FileValues values{BindingValue{std::string(node.name)}, BindingValue{std::string(node.kind)},
                                     BindingValue{std::string(node.size)}, BindingValue{true},
@@ -126,13 +139,17 @@ public:
 
     [[nodiscard]] BindingValue cell_value(const DataGridViewRowId& row, std::size_t column) const override {
         const ValuesById::const_iterator found = values_.find(row.value);
-        if (found == values_.end() || column >= column_count) return BindingValue{};
+        if (found == values_.end() || column >= column_count) {
+            return BindingValue{};
+        }
         return (*found).second[column];
     }
 
     bool push_cell_value(const DataGridViewRowId& row, std::size_t column, const BindingValue& value) override {
         const ValuesById::iterator found = values_.find(row.value);
-        if (found == values_.end() || column >= column_count) return false;
+        if (found == values_.end() || column >= column_count) {
+            return false;
+        }
         (*found).second[column] = value;
         return true;
     }
@@ -157,7 +174,9 @@ private:
         bool operator()(const DataGridViewRowId& left, const DataGridViewRowId& right) const {
             const std::string left_text = binding_value_to_string((*values).at(left.value)[column]);
             const std::string right_text = binding_value_to_string((*values).at(right.value)[column]);
-            if (descending) return right_text < left_text;
+            if (descending) {
+                return right_text < left_text;
+            }
             return left_text < right_text;
         }
     };
@@ -262,7 +281,9 @@ public:
         const std::size_t lines = message_line_count(hash);
         for (std::size_t line = 0U; line < lines; ++line) {
             compose_line(hash, line);
-            if (line > 0U) request.value.push_back(' ');
+            if (line > 0U) {
+                request.value.push_back(' ');
+            }
             request.value.append(line_);
         }
     }
@@ -284,7 +305,9 @@ private:
         for (std::size_t word = 0U; word < words; ++word) {
             state = state * 6364136223846793005ULL + 1442695040888963407ULL;
             const std::size_t pick = static_cast<std::size_t>((state >> 33U) % message_words.size());
-            if (word > 0U) line_.push_back(' ');
+            if (word > 0U) {
+                line_.push_back(' ');
+            }
             line_.append(message_words[pick]);
         }
         // Every word is lower-case ASCII, so the first byte is a letter.
@@ -336,11 +359,7 @@ private:
         // design coordinates. The copy of the child list keeps the iteration
         // valid while the root shrinks.
         Control& root = *document_.gallery_tree_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         trail_ = document_.gallery_tree_trail;
         tree_ = document_.gallery_tree_folders;
         objects_ = document_.gallery_tree_objects;
@@ -367,7 +386,9 @@ private:
         std::vector<TreeViewItem> items;
         for (std::size_t index = 0; index < project.size(); ++index) {
             const ProjectNode& node = project[index];
-            if (!node.folder) continue;
+            if (!node.folder) {
+                continue;
+            }
             TreeViewItem item;
             item.stable_id = std::string(node.id);
             item.text = std::string(node.name);
@@ -406,7 +427,9 @@ private:
         std::vector<std::string> kinds;
         for (const ProjectNode& node : project) {
             const std::string kind(node.kind);
-            if (!node.folder && std::find(kinds.begin(), kinds.end(), kind) == kinds.end()) kinds.push_back(kind);
+            if (!node.folder && std::find(kinds.begin(), kinds.end(), kind) == kinds.end()) {
+                kinds.push_back(kind);
+            }
         }
         (*grid_).set_columns({
             {.name = "name", .header_text = "Name", .width = 160.0},
@@ -483,7 +506,9 @@ private:
 
     [[nodiscard]] static bool has_child_folder(const std::size_t index) {
         for (const ProjectNode& node : project) {
-            if (node.parent == index && node.folder) return true;
+            if (node.parent == index && node.folder) {
+                return true;
+            }
         }
         return false;
     }
@@ -518,16 +543,18 @@ private:
     }
 
     void project_objects() {
-        std::vector<std::size_t> children;
+        stx::Vector<std::size_t> children;
         for (std::size_t index = 0; index < project.size(); ++index) {
-            if (project[index].parent == folder_) children.push_back(index);
+            if (project[index].parent == folder_) {
+                children.append_or_throw(index);
+            }
         }
         if (!sort_.column.value.empty()) {
-            std::stable_sort(children.begin(), children.end(),
+            std::stable_sort(children.mutable_view().begin(), children.mutable_view().end(),
                              SortByColumn{sort_.column.value, sort_.direction});
         }
         std::vector<ObjectViewItem> items;
-        for (const std::size_t index : children) {
+        for (const std::size_t index : children.view()) {
             const ProjectNode& node = project[index];
             ObjectViewItem item;
             item.stable_id = std::string(node.id);
@@ -557,7 +584,9 @@ private:
         std::vector<CorrespondenceItem> items;
         for (std::size_t index = 0; index < project.size(); ++index) {
             const ProjectNode& node = project[index];
-            if (node.folder || !descends_from(index, folder_)) continue;
+            if (node.folder || !descends_from(index, folder_)) {
+                continue;
+            }
             CorrespondenceItem item;
             item.stable_id = std::string(node.id);
             item.title = std::string(node.name);
@@ -590,7 +619,9 @@ private:
     // TreeView
     void on_folder_selected(const TreeSelectionChange& change) {
         const std::size_t folder = node_index(change.current_id);
-        if (folder == no_parent) return;
+        if (folder == no_parent) {
+            return;
+        }
         project_folder(folder);
         (*status_).text = "Folder " + node_path(folder) + " selected · " +
                             std::to_string((*objects_).items().size()) + " children · " +
@@ -614,7 +645,9 @@ private:
 
     void on_object_activated(const std::string& stable_id) {
         const std::size_t index = node_index(stable_id);
-        if (index == no_parent) return;
+        if (index == no_parent) {
+            return;
+        }
         if (project[index].folder) {
             select_folder(index);
             (*status_).text = "Opened " + node_path(index) + " from the ObjectView";
@@ -633,7 +666,9 @@ private:
 
     // CorrespondenceView
     void on_file_selected(const CorrespondenceSelectionChange& change) {
-        if (change.current_id.empty()) return;
+        if (change.current_id.empty()) {
+            return;
+        }
         (*status_).text = "Ledger entry " + change.current_id + " selected · " +
                             node_path(node_index(change.current_id));
     }
@@ -653,14 +688,18 @@ private:
     }
 
     void on_file_expansion(const CorrespondenceExpansionChange& change) {
-        if (change.reason != CorrespondenceExpansionReason::hover_intent) return;
+        if (change.reason != CorrespondenceExpansionReason::hover_intent) {
+            return;
+        }
         (*status_).text = "Hover intent " + std::string(change.expanded ? "expanded " : "collapsed ") +
                             change.stable_id;
     }
 
     void on_file_activated(const std::string& stable_id) {
         const std::size_t index = node_index(stable_id);
-        if (index == no_parent) return;
+        if (index == no_parent) {
+            return;
+        }
         select_folder(project[index].parent);
         (*objects_).selected_id = stable_id;
         (*status_).text = "Ledger entry " + stable_id + " activated · its folder is now selected";
@@ -669,7 +708,9 @@ private:
     // BreadcrumbTrail
     void on_segment_activated(const std::string& stable_id) {
         const std::size_t index = node_index(stable_id);
-        if (index == no_parent) return;
+        if (index == no_parent) {
+            return;
+        }
         select_folder(index);
         (*status_).text = "Breadcrumb " + stable_id + " activated · tree selection follows";
     }
@@ -683,7 +724,9 @@ private:
         std::size_t start = 0;
         while (start <= text.size()) {
             std::size_t end = text.find('/', start);
-            if (end == std::string::npos) end = text.size();
+            if (end == std::string::npos) {
+                end = text.size();
+            }
             const std::string_view segment = trim(std::string_view(text).substr(start, end - start));
             if (!segment.empty()) {
                 std::size_t found = no_parent;
@@ -701,7 +744,9 @@ private:
             }
             start = end + 1;
         }
-        if (current == no_parent) return;
+        if (current == no_parent) {
+            return;
+        }
         select_folder(current);
         (*status_).text = "Path committed · " + node_path(current);
     }
@@ -709,15 +754,21 @@ private:
     void on_edit_cancelled() { (*status_).text = "Path edit cancelled · segments restored"; }
 
     [[nodiscard]] static std::string_view trim(std::string_view text) {
-        while (!text.empty() && text.front() == ' ') text.remove_prefix(1);
-        while (!text.empty() && text.back() == ' ') text.remove_suffix(1);
+        while (!text.empty() && text.front() == ' ') {
+            text.remove_prefix(1);
+        }
+        while (!text.empty() && text.back() == ' ') {
+            text.remove_suffix(1);
+        }
         return text;
     }
 
     // DataGridView
     void on_grid_value_changed(const DataGridViewCellEvent& event) {
         // A preview is installed by the Gallery's fixtures, not edited.
-        if ((*grid_).columns()[event.column].kind == DataGridViewColumnKind::image) return;
+        if ((*grid_).columns()[event.column].kind == DataGridViewColumnKind::image) {
+            return;
+        }
         (*status_).text = "Grid cell " + event.row_id.value + "." +
                             (*grid_).columns()[event.column].name + " is now \"" +
                             (*grid_).cell_text(event.row, event.column) + "\"";
@@ -733,7 +784,9 @@ private:
             (*status_).text = "History of " + (*grid_).cell_text(event.row, 0U) + " · a link cell's click";
             return;
         }
-        if (kind != DataGridViewColumnKind::button) return;
+        if (kind != DataGridViewColumnKind::button) {
+            return;
+        }
         (*status_).text = "Open " + (*grid_).cell_text(event.row, 0U) + " · a button cell's click";
     }
 
@@ -771,7 +824,9 @@ private:
     // TreeListView
     void on_tree_list_selected(const TreeListSelectionChange& change) {
         const String* const current = change.current_id.value();
-        if (current == nullptr) return;
+        if (current == nullptr) {
+            return;
+        }
         (*status_).text = "TreeListView node " + *current + " selected · " + node_path(node_index(*current));
     }
 
@@ -794,7 +849,9 @@ private:
     // A cascade raises one change per node, the toggled node first: the
     // status line ends on the last node it checked or unchecked.
     void on_tree_list_checked(const TreeListCheckChange& change) {
-        if (change.check_state == CheckState::indeterminate) return;
+        if (change.check_state == CheckState::indeterminate) {
+            return;
+        }
         const char* state = change.check_state == CheckState::checked ? " checked" : " unchecked";
         (*status_).text = "TreeListView node " + change.node_id + state + " · " +
                             node_path(node_index(change.node_id));

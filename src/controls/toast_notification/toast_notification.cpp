@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/toast_notification/toast_notification.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -25,7 +26,9 @@ struct ToastNotification::State final {
 
 stxlib::Unique<ToastNotification::State> ToastNotification::make_state() {
     stxlib::OperationResult<stxlib::Unique<State>> made = stxlib::Unique<State>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<State> state = std::move(made).take_value();
     return state;
 }
@@ -34,7 +37,9 @@ namespace {
 
 // Valid UTF-8 without NUL of at most `maximum` bytes, as the host takes it.
 bool notification_text_valid(std::string_view text, std::size_t maximum) {
-    if (text.size() > maximum || text.find('\0') != std::string_view::npos) return false;
+    if (text.size() > maximum || text.find('\0') != std::string_view::npos) {
+        return false;
+    }
     const bool result = validate_utf8(text).valid();
     return result;
 }
@@ -61,15 +66,21 @@ HostServices* ToastNotification::current_services() const noexcept {
 }
 
 void ToastNotification::State::require_ui(const ToastNotification& self, std::string_view operation) {
-    if (!self.is_alive()) throw std::logic_error("GUI.Forms cannot use a disposed ToastNotification");
+    if (!self.is_alive()) {
+        throw std::logic_error("GUI.Forms cannot use a disposed ToastNotification");
+    }
     Window* const window = self.bound_window();
-    if (window == nullptr) throw std::logic_error("GUI.Forms cannot use a ToastNotification after Window shutdown");
+    if (window == nullptr) {
+        throw std::logic_error("GUI.Forms cannot use a ToastNotification after Window shutdown");
+    }
     (*window).verify_access(operation);
 }
 
 bool ToastNotification::supported() const noexcept {
     HostServices* const services = current_services();
-    if (services == nullptr) return false;
+    if (services == nullptr) {
+        return false;
+    }
     const bool result = (*services).supports(HostCapability::desktop_notifications);
     return result;
 }
@@ -77,7 +88,9 @@ bool ToastNotification::supported() const noexcept {
 bool ToastNotification::shown() const noexcept {
     // Live while the window still has the services that showed it and they
     // still hold its identity.
-    if (services_ == nullptr || current_services() != services_ || !notification_events_.connected()) return false;
+    if (services_ == nullptr || current_services() != services_ || !notification_events_.connected()) {
+        return false;
+    }
     const bool result = (*services_).desktop_notification_live(notification_id_);
     return result;
 }
@@ -116,7 +129,9 @@ HostServiceStatus ToastNotification::show() {
                                                             &ToastNotification::on_notification_event>(*this));
     const HostDesktopNotificationResult result = (*services).show_desktop_notification(request);
     status_ = result.status;
-    if (!result.status.accepted()) return status_;
+    if (!result.status.accepted()) {
+        return status_;
+    }
     services_ = services;
     notification_id_ = result.notification_id;
     notification_events_ = std::move(events);
@@ -136,7 +151,9 @@ HostServiceStatus ToastNotification::hide() {
 }
 
 void ToastNotification::on_notification_event(const HostDesktopNotificationEvent& event) {
-    if (!is_alive() || event.notification_id != notification_id_ || current_services() != services_) return;
+    if (!is_alive() || event.notification_id != notification_id_ || current_services() != services_) {
+        return;
+    }
     // The identity is finished before the handlers run, so a handler may
     // show the notification again.
     forget_notification();
@@ -156,7 +173,9 @@ void ToastNotification::on_notification_event(const HostDesktopNotificationEvent
 }
 
 void ToastNotification::verify_dispose_thread() {
-    if (Window* const window = bound_window()) (*window).verify_access("ToastNotification disposal");
+    if (Window* const window = bound_window()) {
+        (*window).verify_access("ToastNotification disposal");
+    }
 }
 
 void ToastNotification::on_dispose() noexcept {
@@ -168,7 +187,7 @@ namespace {
 
 // The events ToastNotification adds to those of Component, in declaration
 // order.
-constexpr std::array<InteractionDeclaration, 3> toast_notification_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> toast_notification_interactions{{
     {.name = "activated", .payload = "", .mutable_payload = false},
     {.name = "dismissed", .payload = "", .mutable_payload = false},
     {.name = "failed", .payload = "", .mutable_payload = false},

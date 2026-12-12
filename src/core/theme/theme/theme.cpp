@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -48,7 +49,9 @@ bool finite(Insets insets) noexcept {
 }
 
 bool bounded_coordinate(Point point, MaterialCoordinateSpace space) noexcept {
-    if (!finite(point)) return false;
+    if (!finite(point)) {
+        return false;
+    }
     const double bound = space == MaterialCoordinateSpace::normalized
         ? 16.0 : 1'000'000.0;
     return std::abs(point.x) <= bound && std::abs(point.y) <= bound;
@@ -75,11 +78,15 @@ bool valid_material_border(const MaterialBorder& border) noexcept {
 // The part filters' reach outside the box (SurfaceMaterial::
 // maximum_filter_reach), or a negative value when one is malformed.
 double filter_reach(const SurfaceMaterial& material) noexcept {
-    if (!std::isfinite(material.filter_blur) || material.filter_blur < 0.0) return -1.0;
+    if (!std::isfinite(material.filter_blur) || material.filter_blur < 0.0) {
+        return -1.0;
+    }
     double reach = material.filter_blur * 1.5;
     if (material.drop_shadow.present()) {
         const MaterialDropShadow& shadow = (*material.drop_shadow.value());
-        if (!finite(shadow.offset) || !std::isfinite(shadow.blur_radius) || shadow.blur_radius < 0.0) return -1.0;
+        if (!finite(shadow.offset) || !std::isfinite(shadow.blur_radius) || shadow.blur_radius < 0.0) {
+            return -1.0;
+        }
         const double moved = std::max(std::abs(shadow.offset.x), std::abs(shadow.offset.y));
         reach = reach + moved + shadow.blur_radius * 1.5;
     }
@@ -158,7 +165,9 @@ bool valid_procedural_fill(const ProceduralFill& fill) noexcept {
     case ProceduralPattern::hatch: {
         HatchPattern style{};
         style.style = fill.hatch_style;
-        if (fill.pattern == ProceduralPattern::hatch && !valid_hatch_pattern(style)) return false;
+        if (fill.pattern == ProceduralPattern::hatch && !valid_hatch_pattern(style)) {
+            return false;
+        }
         const bool valid = std::isfinite(fill.tile) && fill.tile >= minimum_procedural_tile &&
                            fill.tile <= maximum_procedural_tile && std::isfinite(fill.strength) &&
                            fill.strength >= 0.0 && fill.strength <= 1.0;
@@ -224,9 +233,13 @@ bool valid_finish_fill(const FinishFill& fill) noexcept {
 // An overlay shadow: at most SurfaceMaterial::maximum_shadows valid layers,
 // none of them inset (an overlay shadow falls outside its surface).
 bool valid_overlay_shadow(const std::vector<MaterialShadow>& layers) noexcept {
-    if (layers.size() > SurfaceMaterial::maximum_shadows) return false;
+    if (layers.size() > SurfaceMaterial::maximum_shadows) {
+        return false;
+    }
     for (const MaterialShadow& shadow : layers) {
-        if (shadow.inset || !valid_material_shadow(shadow)) return false;
+        if (shadow.inset || !valid_material_shadow(shadow)) {
+            return false;
+        }
     }
     return true;
 }
@@ -245,7 +258,9 @@ bool valid_material_keyline(const MaterialKeyline& keyline) noexcept {
 // inset, clipped to its edge's half of the box.
 void paint_rounded_keyline(Painter& painter, Rect bounds, double radius, const MaterialKeyline& keyline) {
     const double offset = keyline.inset + keyline.width * 0.5;
-    if (offset * 2.0 > std::min(bounds.width, bounds.height)) return;
+    if (offset * 2.0 > std::min(bounds.width, bounds.height)) {
+        return;
+    }
     const double half_width = bounds.width * 0.5;
     const double half_height = bounds.height * 0.5;
     Rect half = bounds;
@@ -268,13 +283,17 @@ void paint_material_keyline(Painter& painter, Rect bounds,
     const double offset = keyline.inset + keyline.width * 0.5;
     switch (keyline.edge) {
     case MaterialEdge::top:
-        if (offset * 2.0 > bounds.height) return;
+        if (offset * 2.0 > bounds.height) {
+            return;
+        }
         painter.draw_line({bounds.x + keyline.inset, bounds.y + offset},
                           {bounds.right() - keyline.inset, bounds.y + offset},
                           keyline.color, keyline.width);
         return;
     case MaterialEdge::right:
-        if (offset * 2.0 > bounds.width) return;
+        if (offset * 2.0 > bounds.width) {
+            return;
+        }
         painter.draw_line({bounds.right() - offset,
                            bounds.y + keyline.inset},
                           {bounds.right() - offset,
@@ -282,7 +301,9 @@ void paint_material_keyline(Painter& painter, Rect bounds,
                           keyline.color, keyline.width);
         return;
     case MaterialEdge::bottom:
-        if (offset * 2.0 > bounds.height) return;
+        if (offset * 2.0 > bounds.height) {
+            return;
+        }
         painter.draw_line({bounds.x + keyline.inset,
                            bounds.bottom() - offset},
                           {bounds.right() - keyline.inset,
@@ -290,7 +311,9 @@ void paint_material_keyline(Painter& painter, Rect bounds,
                           keyline.color, keyline.width);
         return;
     case MaterialEdge::left:
-        if (offset * 2.0 > bounds.width) return;
+        if (offset * 2.0 > bounds.width) {
+            return;
+        }
         painter.draw_line({bounds.x + offset, bounds.y + keyline.inset},
                           {bounds.x + offset,
                            bounds.bottom() - keyline.inset},
@@ -321,7 +344,9 @@ Size resolve_radii(Size radii, MaterialCoordinateSpace space,
 std::pair<Point, Point> resolve_css_linear_gradient(
     double angle_degrees, Rect bounds) noexcept {
     double angle = std::fmod(angle_degrees, 360.0);
-    if (angle < 0.0) angle += 360.0;
+    if (angle < 0.0) {
+        angle += 360.0;
+    }
     Point direction;
     constexpr double epsilon = 1.0e-12;
     if (std::abs(angle) < epsilon || std::abs(angle - 360.0) < epsilon) {
@@ -411,22 +436,26 @@ void paint_extended_image(Painter& painter, Rect bounds, const MaterialFillLayer
     const double origin_y = bounds.y + (bounds.height - tile_height) * fill.image_anchor.y + fill.image_offset.y;
     const double source_width = fill.image_pixel_size.width;
     const double source_height = fill.image_pixel_size.height;
-    const std::array<ExtendedBand, 3> columns{{
+    const stx::Array<ExtendedBand, 3> columns{{
         {bounds.x, origin_x, 0.0, 1.0},
         {origin_x, origin_x + tile_width, 0.0, source_width},
         {origin_x + tile_width, bounds.right(), source_width - 1.0, source_width},
     }};
-    const std::array<ExtendedBand, 3> rows{{
+    const stx::Array<ExtendedBand, 3> rows{{
         {bounds.y, origin_y, 0.0, 1.0},
         {origin_y, origin_y + tile_height, 0.0, source_height},
         {origin_y + tile_height, bounds.bottom(), source_height - 1.0, source_height},
     }};
     painter.save();
     painter.clip_rect(bounds);
-    for (const ExtendedBand& row : rows) {
-        if (!(row.end > row.start)) continue;
-        for (const ExtendedBand& column : columns) {
-            if (!(column.end > column.start)) continue;
+    for (const ExtendedBand& row : rows.view()) {
+        if (!(row.end > row.start)) {
+            continue;
+        }
+        for (const ExtendedBand& column : columns.view()) {
+            if (!(column.end > column.start)) {
+                continue;
+            }
             const Rect source{column.source_start, row.source_start, column.source_end - column.source_start,
                               row.source_end - row.source_start};
             const Rect destination{column.start, row.start, column.end - column.start, row.end - row.start};
@@ -694,9 +723,9 @@ void fill_accent_states(ControlRoleRecipes& result) {
         recipe(Color::rgba(178, 54, 54), Color::rgba(150, 40, 40), Color::rgba(120, 30, 30), white);
     // A selected (checked) accent button shows the pressed plate in its
     // active states, with the selection's blue edge.
-    const std::array<ControlSurfaceState, 3> pressed_when_selected{
+    const stx::Array<ControlSurfaceState, 3> pressed_when_selected{
         ControlSurfaceState::normal, ControlSurfaceState::hot, ControlSurfaceState::pressed};
-    for (const ControlSurfaceState state : pressed_when_selected) {
+    for (const ControlSurfaceState state : pressed_when_selected.view()) {
         ControlVisualRecipe& selected = result.selected[static_cast<std::size_t>(state)];
         selected = values[static_cast<std::size_t>(ControlSurfaceState::pressed)];
         selected.material.border.set(MaterialBorder{Color::rgba(57, 117, 178), 1.0});
@@ -789,7 +818,9 @@ static_assert(static_cast<std::size_t>(ColourRole::focus) + 1U == colour_role_co
 
 HighContrastPair high_contrast_role(ColourRole role) noexcept {
     const std::size_t index = static_cast<std::size_t>(role);
-    if (index >= colour_role_count) return high_contrast_ink;
+    if (index >= colour_role_count) {
+        return high_contrast_ink;
+    }
     return high_contrast_roles[index];
 }
 
@@ -874,7 +905,9 @@ ControlVisualRecipe derived_high_contrast(const ControlVisualRecipe& ordinary, C
 // its blur within [0, maximum_text_shadow_blur].
 bool valid_text_shadow(const stxlib::Optional<ControlTextShadow>& shadow) noexcept {
     const ControlTextShadow* const written = shadow.value();
-    if (written == nullptr) return true;
+    if (written == nullptr) {
+        return true;
+    }
     const Point offset = (*written).offset;
     const double blur = (*written).blur_radius;
     const bool placed = finite(offset) && std::abs(offset.x) <= maximum_text_shadow_offset &&
@@ -886,13 +919,19 @@ bool valid_text_shadow(const stxlib::Optional<ControlTextShadow>& shadow) noexce
 // A valid request, and at most one base per backdrop, none for `opaque`
 // (the window recipe is its base), each a valid material.
 bool valid_window_backdrop(const ThemeWindowBackdrop& backdrop) noexcept {
-    if (!window_backdrop_request_valid(backdrop.request)) return false;
+    if (!window_backdrop_request_valid(backdrop.request)) {
+        return false;
+    }
     std::array<bool, window_backdrop_count> seen{};
     for (const ThemeBackdropBase& base : backdrop.bases) {
         const std::size_t index = static_cast<std::size_t>(base.backdrop);
-        if (index >= window_backdrop_count || base.backdrop == WindowBackdrop::opaque || seen[index]) return false;
+        if (index >= window_backdrop_count || base.backdrop == WindowBackdrop::opaque || seen[index]) {
+            return false;
+        }
         seen[index] = true;
-        if (!valid_surface_material(base.material)) return false;
+        if (!valid_surface_material(base.material)) {
+            return false;
+        }
     }
     return true;
 }
@@ -957,16 +996,24 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
                                  std::array<GradientStop, maximum_gradient_stops>& expanded) noexcept {
     constexpr double boundary_gap = 1.0e-6;
     constexpr double end_tolerance = 1.0e-9;
-    if (!(periods_per_turn > 0.0) || !std::isfinite(periods_per_turn) || period.size() < 2U) return 0U;
+    if (!(periods_per_turn > 0.0) || !std::isfinite(periods_per_turn) || period.size() < 2U) {
+        return 0U;
+    }
     const double period_width = 1.0 / periods_per_turn;
-    if (period[1].offset * period_width <= boundary_gap) return 0U;
+    if (period[1].offset * period_width <= boundary_gap) {
+        return 0U;
+    }
     std::size_t count = 0U;
     for (std::size_t repeat = 0U; repeat < maximum_gradient_stops; ++repeat) {
         const double start = static_cast<double>(repeat) * period_width;
         for (std::size_t index = 0U; index < period.size(); ++index) {
-            if (count == expanded.size()) return 0U;
+            if (count == expanded.size()) {
+                return 0U;
+            }
             double offset = start + period[index].offset * period_width;
-            if (repeat != 0U && index == 0U) offset = offset + boundary_gap;
+            if (repeat != 0U && index == 0U) {
+                offset = offset + boundary_gap;
+            }
             if (offset > 1.0 - end_tolerance) {
                 // The turn ends here: on this stop (within the rounding of
                 // the period arithmetic), or inside the period, where the
@@ -1036,11 +1083,15 @@ Color mixed_colour(Color ground, Color figure, double weight) noexcept {
 std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill,
                                             std::array<GradientStop, maximum_gradient_stops>& room) noexcept {
     const std::span<const GradientStop> own(fill.stops.data(), fill.stops.size());
-    if (fill.interpolation != GradientInterpolation::srgb) return own;
+    if (fill.interpolation != GradientInterpolation::srgb) {
+        return own;
+    }
     const stxlib::View<GradientStop> written(fill.stops.data(), fill.stops.size());
     const stxlib::MutableView<GradientStop> expanded(room.data(), room.size());
     const std::size_t count = expand_srgb_stops(written, expanded);
-    if (count == 0U) return own;
+    if (count == 0U) {
+        return own;
+    }
     const std::span<const GradientStop> followed(room.data(), count);
     return followed;
 }
@@ -1192,14 +1243,18 @@ bool valid_fill_layer(const MaterialFillLayer& fill) noexcept {
         fill.coordinate_space != MaterialCoordinateSpace::logical) {
         return false;
     }
-    if (static_cast<std::uint8_t>(fill.blend) > static_cast<std::uint8_t>(material_blend_mode_last)) return false;
+    if (static_cast<std::uint8_t>(fill.blend) > static_cast<std::uint8_t>(material_blend_mode_last)) {
+        return false;
+    }
     if (static_cast<std::uint8_t>(fill.interpolation) > static_cast<std::uint8_t>(gradient_interpolation_last)) {
         return false;
     }
     switch (fill.kind) {
     case MaterialFillKind::solid:
         if (fill.linear_geometry != MaterialLinearGeometry::endpoints ||
-            fill.spread != GradientSpreadMode::pad) return false;
+            fill.spread != GradientSpreadMode::pad) {
+            return false;
+        }
         break;
     case MaterialFillKind::linear_gradient:
         if (fill.spread != GradientSpreadMode::pad &&
@@ -1215,7 +1270,9 @@ bool valid_fill_layer(const MaterialFillLayer& fill) noexcept {
             if (fill.coordinate_space != MaterialCoordinateSpace::normalized ||
                 !std::isfinite(fill.angle_degrees) ||
                 std::abs(fill.angle_degrees) > 360'000.0 ||
-                !valid_gradient_stops(fill.stops)) return false;
+                !valid_gradient_stops(fill.stops)) {
+                return false;
+            }
         } else if (!bounded_coordinate(fill.start, fill.coordinate_space) ||
                    !bounded_coordinate(fill.end, fill.coordinate_space) ||
                    fill.start == fill.end ||
@@ -1227,7 +1284,9 @@ bool valid_fill_layer(const MaterialFillLayer& fill) noexcept {
         if (fill.linear_geometry != MaterialLinearGeometry::endpoints ||
             (fill.spread != GradientSpreadMode::pad &&
              fill.spread != GradientSpreadMode::repeat &&
-             fill.spread != GradientSpreadMode::reflect)) return false;
+             fill.spread != GradientSpreadMode::reflect)) {
+            return false;
+        }
         if (!bounded_coordinate(fill.center, fill.coordinate_space) ||
             !finite(fill.radii) || fill.radii.width <= 0.0 ||
             fill.radii.height <= 0.0 ||
@@ -1240,7 +1299,9 @@ bool valid_fill_layer(const MaterialFillLayer& fill) noexcept {
         if (fill.radii.width > bound || fill.radii.height > bound) {
             return false;
         }
-        if (fill.focused && !focus_inside_ellipse(fill.center, fill.radii, fill.focus)) return false;
+        if (fill.focused && !focus_inside_ellipse(fill.center, fill.radii, fill.focus)) {
+            return false;
+        }
         break;
     }
     case MaterialFillKind::image:
@@ -1326,13 +1387,17 @@ namespace {
 
 // Whether every present single edge of `edges` has the same width.
 bool equal_edge_widths(const MaterialBorderEdges& edges) noexcept {
-    const std::array<const stxlib::Optional<MaterialBorder>*, 4> sides{&edges.top, &edges.right, &edges.bottom,
+    const stx::Array<const stxlib::Optional<MaterialBorder>*, 4> sides{&edges.top, &edges.right, &edges.bottom,
                                                                         &edges.left};
     std::optional<double> width{};
-    for (const stxlib::Optional<MaterialBorder>* side : sides) {
+    for (const stxlib::Optional<MaterialBorder>* side : sides.view()) {
         const MaterialBorder* const border = (*side).value();
-        if (border == nullptr) continue;
-        if (width && *width != (*border).width) return false;
+        if (border == nullptr) {
+            continue;
+        }
+        if (width && *width != (*border).width) {
+            return false;
+        }
         width = (*border).width;
     }
     return true;
@@ -1359,27 +1424,45 @@ bool equal_edge_widths(const MaterialBorderEdges& edges) noexcept {
 }
 
 [[nodiscard]] bool valid_material_clip_path(const MaterialClipPath& clip) noexcept {
-    if (clip.verbs.empty() || clip.verbs.front() != MaterialClipVerb::move) return false;
-    if (clip.points.size() > MaterialClipPath::maximum_points) return false;
-    if (static_cast<std::uint8_t>(clip.rule) > static_cast<std::uint8_t>(MaterialClipRule::even_odd)) return false;
+    if (clip.verbs.empty() || clip.verbs.front() != MaterialClipVerb::move) {
+        return false;
+    }
+    if (clip.points.size() > MaterialClipPath::maximum_points) {
+        return false;
+    }
+    if (static_cast<std::uint8_t>(clip.rule) > static_cast<std::uint8_t>(MaterialClipRule::even_odd)) {
+        return false;
+    }
     std::size_t taken = 0U;
     for (const MaterialClipVerb verb : clip.verbs) {
-        if (static_cast<std::uint8_t>(verb) > static_cast<std::uint8_t>(MaterialClipVerb::close)) return false;
+        if (static_cast<std::uint8_t>(verb) > static_cast<std::uint8_t>(MaterialClipVerb::close)) {
+            return false;
+        }
         taken = taken + clip_verb_points(verb);
-        if (taken > clip.points.size()) return false;
+        if (taken > clip.points.size()) {
+            return false;
+        }
     }
-    if (taken != clip.points.size()) return false;
+    if (taken != clip.points.size()) {
+        return false;
+    }
     for (const MaterialClipPoint& point : clip.points) {
-        if (!valid_clip_coordinate(point.x_units, point.x_fraction)) return false;
-        if (!valid_clip_coordinate(point.y_units, point.y_fraction)) return false;
+        if (!valid_clip_coordinate(point.x_units, point.x_fraction)) {
+            return false;
+        }
+        if (!valid_clip_coordinate(point.y_units, point.y_fraction)) {
+            return false;
+        }
     }
     return true;
 }
 
 [[nodiscard]] bool valid_material_transform(const MaterialTransform& transform) noexcept {
-    const std::array<double, 4> entries{transform.xx, transform.yx, transform.xy, transform.yy};
-    for (const double entry : entries) {
-        if (!std::isfinite(entry) || std::abs(entry) > MaterialTransform::maximum_entry) return false;
+    const stx::Array<double, 4> entries{transform.xx, transform.yx, transform.xy, transform.yy};
+    for (const double entry : entries.view()) {
+        if (!std::isfinite(entry) || std::abs(entry) > MaterialTransform::maximum_entry) {
+            return false;
+        }
     }
     const double determinant = transform.xx * transform.yy - transform.xy * transform.yx;
     const bool invertible = std::abs(determinant) >= minimum_paint_transform_determinant;
@@ -1444,7 +1527,9 @@ void resolve_material_clip_path(const MaterialClipPath& clip, Rect bounds, Paint
 
 void begin_surface_material_shape(Painter& painter, Rect bounds, const SurfaceMaterial& material,
                                   PaintPath& scratch) {
-    if (!surface_material_shaped(material)) return;
+    if (!surface_material_shaped(material)) {
+        return;
+    }
     const Insets outsets = surface_material_visual_outsets(material);
     const Rect covered{bounds.x - outsets.left, bounds.y - outsets.top, bounds.width + outsets.left + outsets.right,
                        bounds.height + outsets.top + outsets.bottom};
@@ -1472,9 +1557,13 @@ void begin_surface_material_shape(Painter& painter, Rect bounds, const SurfaceMa
 }
 
 void end_surface_material_shape(Painter& painter, const SurfaceMaterial& material) {
-    if (!surface_material_shaped(material)) return;
+    if (!surface_material_shaped(material)) {
+        return;
+    }
     painter.restore();
-    if (!material.transform.identity()) painter.end_transform();
+    if (!material.transform.identity()) {
+        painter.end_transform();
+    }
     painter.restore();
 }
 
@@ -1491,7 +1580,9 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
     if (material.border.present() && !valid_material_border(*material.border.value())) {
         return false;
     }
-    if (material.border.present() && !material.border_edges.empty()) return false;
+    if (material.border.present() && !material.border_edges.empty()) {
+        return false;
+    }
     // Rounded single edges draw as one ring split at the corners, so their
     // widths are equal.
     if (!material.border_edges.empty() && material.corner_radius != 0.0 &&
@@ -1512,58 +1603,90 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
     };
     for (const stxlib::Optional<MaterialBorder>* edge : edge_borders) {
         const MaterialBorder* const border = (*edge).value();
-        if (border != nullptr && !valid_material_border(*border)) return false;
+        if (border != nullptr && !valid_material_border(*border)) {
+            return false;
+        }
     }
     for (const MaterialShadow& shadow : material.shadows) {
-        if (!valid_material_shadow(shadow)) return false;
+        if (!valid_material_shadow(shadow)) {
+            return false;
+        }
     }
     for (const MaterialGlow& glow : material.glows) {
-        if (!valid_material_glow(glow)) return false;
+        if (!valid_material_glow(glow)) {
+            return false;
+        }
     }
     for (const MaterialKeyline& keyline : material.keylines) {
-        if (!valid_material_keyline(keyline)) return false;
+        if (!valid_material_keyline(keyline)) {
+            return false;
+        }
     }
-    if (material.colour_filter && !valid_colour_matrix(*material.colour_filter)) return false;
+    if (material.colour_filter && !valid_colour_matrix(*material.colour_filter)) {
+        return false;
+    }
     const double reach = filter_reach(material);
-    if (reach < 0.0 || reach > SurfaceMaterial::maximum_filter_reach) return false;
+    if (reach < 0.0 || reach > SurfaceMaterial::maximum_filter_reach) {
+        return false;
+    }
     for (const MaterialFillLayer& fill : material.fills) {
-        if (!valid_fill_layer(fill)) return false;
+        if (!valid_fill_layer(fill)) {
+            return false;
+        }
     }
     // A finish (E9.6) rebuilds a solid or linear first fill and adds one
     // keyline.
-    if (!std::isfinite(material.finish) || material.finish < 0.0 || material.finish > 1.0) return false;
+    if (!std::isfinite(material.finish) || material.finish < 0.0 || material.finish > 1.0) {
+        return false;
+    }
     if (material.finish > 0.0) {
         const MaterialFillKind first = material.fills.front().kind;
         const bool derivable = first == MaterialFillKind::solid || first == MaterialFillKind::linear_gradient;
-        if (!derivable || material.keylines.size() >= SurfaceMaterial::maximum_keylines) return false;
+        if (!derivable || material.keylines.size() >= SurfaceMaterial::maximum_keylines) {
+            return false;
+        }
     }
     // A mask (E9.6) is up to maximum_mask_layers solid, gradient or image
     // layers, at most maximum_image_mask_layers of them images; a
     // procedural pattern or a finish is not a mask.
-    if (material.masks.size() > SurfaceMaterial::maximum_mask_layers) return false;
+    if (material.masks.size() > SurfaceMaterial::maximum_mask_layers) {
+        return false;
+    }
     std::size_t image_masks = 0U;
     for (const MaterialMaskLayer& layer : material.masks) {
         const MaterialFillLayer& mask = layer.source;
         const bool textured = mask.kind == MaterialFillKind::procedural || mask.kind == MaterialFillKind::finish;
-        if (textured || !valid_fill_layer(mask)) return false;
+        if (textured || !valid_fill_layer(mask)) {
+            return false;
+        }
         if (static_cast<std::uint8_t>(layer.mode) > static_cast<std::uint8_t>(MaterialMaskMode::inverse_luminance)) {
             return false;
         }
         if (static_cast<std::uint8_t>(layer.composite) > static_cast<std::uint8_t>(MaterialMaskComposite::exclude)) {
             return false;
         }
-        if (mask.kind == MaterialFillKind::image) image_masks = image_masks + 1U;
+        if (mask.kind == MaterialFillKind::image) {
+            image_masks = image_masks + 1U;
+        }
     }
-    if (image_masks > SurfaceMaterial::maximum_image_mask_layers) return false;
-    if (material.reflection.present() && !valid_material_reflection(*material.reflection.value())) return false;
+    if (image_masks > SurfaceMaterial::maximum_image_mask_layers) {
+        return false;
+    }
+    if (material.reflection.present() && !valid_material_reflection(*material.reflection.value())) {
+        return false;
+    }
     if (static_cast<std::uint8_t>(material.dither) > static_cast<std::uint8_t>(MaterialDither::blue_noise)) {
         return false;
     }
     if (!std::isfinite(material.stucco) || material.stucco < 0.0 || material.stucco > SurfaceMaterial::maximum_stucco) {
         return false;
     }
-    if (!valid_material_transform(material.transform)) return false;
-    if (material.clip_path && !valid_material_clip_path(*material.clip_path)) return false;
+    if (!valid_material_transform(material.transform)) {
+        return false;
+    }
+    if (material.clip_path && !valid_material_clip_path(*material.clip_path)) {
+        return false;
+    }
     if (material.rim_relief.has_value()) {
         // A band above 0 up to the widest, a strength from 0 to 1, a known
         // mode (MaterialRimRelief).
@@ -1573,7 +1696,9 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
         const bool strength = std::isfinite(relief.strength) && relief.strength >= 0.0 && relief.strength <= 1.0;
         const bool mode =
             static_cast<std::uint8_t>(relief.mode) <= static_cast<std::uint8_t>(MaterialRimReliefMode::raised);
-        if (!band || !strength || !mode) return false;
+        if (!band || !strength || !mode) {
+            return false;
+        }
     }
     if (material.overlay.has_value()) {
         // An image (a nonzero id, a whole pixel size up to 32768 on a side),
@@ -1594,14 +1719,18 @@ bool valid_surface_material(const SurfaceMaterial& material) noexcept {
         const bool offset_bounded = finite(offset) && std::abs(offset.x) <= 4096.0 && std::abs(offset.y) <= 4096.0;
         const bool blend =
             static_cast<std::uint8_t>(overlay.blend) <= static_cast<std::uint8_t>(material_blend_mode_last);
-        if (!image || !scale || !anchored || !offset_bounded || !blend) return false;
+        if (!image || !scale || !anchored || !offset_bounded || !blend) {
+            return false;
+        }
     }
     return true;
 }
 
 void paint_surface_material(Painter& painter, Rect bounds,
                             const SurfaceMaterial& material) {
-    if (bounds.empty() || !valid_surface_material(material)) return;
+    if (bounds.empty() || !valid_surface_material(material)) {
+        return;
+    }
     // A finished material (E9.6) draws as the material it describes.
     if (material.finish > 0.0) {
         const SurfaceMaterial finished = finished_surface_material(material);
@@ -1637,7 +1766,9 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
     // Under glows over the outer shadows, under the fills; composited as a
     // shadow at no offset (the engine's bake adds them, MaterialGlow).
     for (const MaterialGlow& glow : material.glows) {
-        if (glow.placement != MaterialGlowPlacement::under) continue;
+        if (glow.placement != MaterialGlowPlacement::under) {
+            continue;
+        }
         painter.draw_box_shadow(bounds, material.corner_radius, Point{},
                                 glow.blur_radius, glow.spread, glow.color);
     }
@@ -1649,7 +1780,9 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
     for (const MaterialFillLayer& fill : material.fills) {
         paint_fill_layer(painter, bounds, fill, clipped, material.corner_radius);
     }
-    if (clipped) painter.restore();
+    if (clipped) {
+        painter.restore();
+    }
     for (const MaterialShadow& shadow : material.shadows) {
         if (shadow.inset) {
             painter.draw_inset_box_shadow(
@@ -1696,11 +1829,13 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
     // ring clipped to its edge's half, so it follows the corners and meets
     // its neighbours (as the engine's bake draws them, split at the corner);
     // on a square box a straight line.
-    constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+    constexpr stx::Array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
                                                     MaterialEdge::right};
-    for (const MaterialEdge edge : lit_first) {
+    for (const MaterialEdge edge : lit_first.view()) {
         for (const MaterialKeyline& keyline : material.keylines) {
-            if (keyline.edge != edge) continue;
+            if (keyline.edge != edge) {
+                continue;
+            }
             if (material.corner_radius > 0.0) {
                 paint_rounded_keyline(painter, bounds, material.corner_radius, keyline);
             } else {
@@ -1710,7 +1845,9 @@ void paint_material_layers(Painter& painter, Rect bounds, const SurfaceMaterial&
     }
     // Over glows last, clipped to the face.
     for (const MaterialGlow& glow : material.glows) {
-        if (glow.placement != MaterialGlowPlacement::over) continue;
+        if (glow.placement != MaterialGlowPlacement::over) {
+            continue;
+        }
         painter.save();
         painter.clip_rounded_rect(bounds, material.corner_radius);
         painter.draw_box_shadow(bounds, material.corner_radius, Point{},
@@ -1727,14 +1864,24 @@ Insets surface_material_visual_outsets(const SurfaceMaterial& material) noexcept
     if (material.reflection.present()) {
         const MaterialReflection& reflection = (*material.reflection.value());
         const double reach = reflection.gap + reflection.reach;
-        if (reflection.edge == MaterialEdge::top) result.top = std::max(result.top, reach);
-        if (reflection.edge == MaterialEdge::right) result.right = std::max(result.right, reach);
-        if (reflection.edge == MaterialEdge::bottom) result.bottom = std::max(result.bottom, reach);
-        if (reflection.edge == MaterialEdge::left) result.left = std::max(result.left, reach);
+        if (reflection.edge == MaterialEdge::top) {
+            result.top = std::max(result.top, reach);
+        }
+        if (reflection.edge == MaterialEdge::right) {
+            result.right = std::max(result.right, reach);
+        }
+        if (reflection.edge == MaterialEdge::bottom) {
+            result.bottom = std::max(result.bottom, reach);
+        }
+        if (reflection.edge == MaterialEdge::left) {
+            result.left = std::max(result.left, reach);
+        }
     }
     for (const MaterialGlow& glow : material.glows) {
         // An over glow lies within the box.
-        if (glow.placement != MaterialGlowPlacement::under) continue;
+        if (glow.placement != MaterialGlowPlacement::under) {
+            continue;
+        }
         const double reach = glow_reach(glow);
         result.left = std::max(result.left, reach);
         result.top = std::max(result.top, reach);
@@ -1747,7 +1894,9 @@ Insets surface_material_visual_outsets(const SurfaceMaterial& material) noexcept
 Insets surface_material_visual_outsets(const SurfaceMaterial& material, Size box) noexcept {
     const Insets face = surface_material_visual_outsets(material);
     const MaterialTransform& linear = material.transform;
-    if (linear.identity()) return face;
+    if (linear.identity()) {
+        return face;
+    }
     const double half_width = std::max(0.0, box.width) * 0.5;
     const double half_height = std::max(0.0, box.height) * 0.5;
     const double across = half_width + std::max(face.left, face.right);
@@ -1774,11 +1923,19 @@ Rect surface_material_paint_bounds(Rect box, const SurfaceMaterial& material) no
 }
 
 bool surface_material_opaque(const SurfaceMaterial& material) noexcept {
-    if (!valid_surface_material(material) || material.finish != 0.0) return false;
+    if (!valid_surface_material(material) || material.finish != 0.0) {
+        return false;
+    }
     // A transform or clip path can leave parts of the box undrawn.
-    if (surface_material_shaped(material)) return false;
-    if (material.corner_radius != 0.0 || material.corner_radii.present()) return false;
-    if (!(surface_material_visual_outsets(material) == Insets{})) return false;
+    if (surface_material_shaped(material)) {
+        return false;
+    }
+    if (material.corner_radius != 0.0 || material.corner_radii.present()) {
+        return false;
+    }
+    if (!(surface_material_visual_outsets(material) == Insets{})) {
+        return false;
+    }
     if (material.colour_filter || material.filter_blur != 0.0 || material.drop_shadow.present() ||
         !material.masks.empty() || material.reflection.present()) {
         return false;
@@ -1786,42 +1943,68 @@ bool surface_material_opaque(const SurfaceMaterial& material) noexcept {
     for (const MaterialFillLayer& fill : material.fills) {
         const bool opaque = fill.kind == MaterialFillKind::solid && fill.color.alpha == 255U &&
             fill.opacity == 1.0 && fill.blend == MaterialBlendMode::normal;
-        if (opaque) return true;
+        if (opaque) {
+            return true;
+        }
     }
     return false;
 }
 
 stxlib::Optional<double> surface_material_resize_band(const SurfaceMaterial& material) noexcept {
-    if (!valid_surface_material(material) || material.finish != 0.0) return stxlib::Optional<double>::none();
+    if (!valid_surface_material(material) || material.finish != 0.0) {
+        return stxlib::Optional<double>::none();
+    }
     // A transform about the centre, or a clip path in fractions of the box,
     // moves with every size change.
-    if (surface_material_shaped(material)) return stxlib::Optional<double>::none();
+    if (surface_material_shaped(material)) {
+        return stxlib::Optional<double>::none();
+    }
     // A dithered material's pixels follow the dither's pattern all along
     // the face, not only near its edges.
-    if (material.dither != MaterialDither::none) return stxlib::Optional<double>::none();
+    if (material.dither != MaterialDither::none) {
+        return stxlib::Optional<double>::none();
+    }
     // So does a stuccoed gradient's.
-    if (material.stucco > 0.0) return stxlib::Optional<double>::none();
+    if (material.stucco > 0.0) {
+        return stxlib::Optional<double>::none();
+    }
     // A rim relief's lattice is anchored at the box's top-left corner, so
     // its dots along the far edges move with the size.
-    if (material.rim_relief.has_value()) return stxlib::Optional<double>::none();
+    if (material.rim_relief.has_value()) {
+        return stxlib::Optional<double>::none();
+    }
     // An overlay image is placed in the box's room, so it moves with the
     // size wherever it lies.
-    if (material.overlay.has_value()) return stxlib::Optional<double>::none();
-    if (material.corner_radii.present()) return stxlib::Optional<double>::none();
-    if (!material.shadows.empty() || !material.glows.empty() || !material.keylines.empty()) return stxlib::Optional<double>::none();
-    if (!material.border_edges.empty()) return stxlib::Optional<double>::none();
-    if (!(surface_material_visual_outsets(material) == Insets{})) return stxlib::Optional<double>::none();
+    if (material.overlay.has_value()) {
+        return stxlib::Optional<double>::none();
+    }
+    if (material.corner_radii.present()) {
+        return stxlib::Optional<double>::none();
+    }
+    if (!material.shadows.empty() || !material.glows.empty() || !material.keylines.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    if (!material.border_edges.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    if (!(surface_material_visual_outsets(material) == Insets{})) {
+        return stxlib::Optional<double>::none();
+    }
     if (material.colour_filter || material.filter_blur != 0.0 || material.drop_shadow.present() ||
         !material.masks.empty() || material.reflection.present()) {
         return stxlib::Optional<double>::none();
     }
     for (const MaterialFillLayer& fill : material.fills) {
-        if (fill.kind != MaterialFillKind::solid) return stxlib::Optional<double>::none();
+        if (fill.kind != MaterialFillKind::solid) {
+            return stxlib::Optional<double>::none();
+        }
     }
     double band = std::max(0.0, material.corner_radius);
     if (material.border.present()) {
         // A dashed or dotted border's pattern runs along each edge's length.
-        if ((*material.border.value()).style != MaterialBorderStyle::solid) return stxlib::Optional<double>::none();
+        if ((*material.border.value()).style != MaterialBorderStyle::solid) {
+            return stxlib::Optional<double>::none();
+        }
         band = std::max(band, (*material.border.value()).width);
     }
     return stxlib::Optional<double>::of(band);
@@ -1836,7 +2019,9 @@ bool surface_material_size_invariant(const SurfaceMaterial& material) noexcept {
 Insets box_shadow_visual_outsets(std::span<const MaterialShadow> shadows) noexcept {
     Insets result{};
     for (const MaterialShadow& shadow : shadows) {
-        if (shadow.inset) continue;
+        if (shadow.inset) {
+            continue;
+        }
         // A CSS blur radius is two standard deviations (the renderer blurs
         // with sigma = radius / 2); the engine's shadow raster draws 3.5 of
         // them (overlay_shadow_primitive.hpp), where what is left is under
@@ -1887,7 +2072,9 @@ Color high_contrast_colour(ColourOrigin origin, ColourPosition position, Control
         colours.text = selection.foreground;
         colours.focus = selection.foreground;
     }
-    if (origin.source != ColourSource::role) return by_position(colours, position);
+    if (origin.source != ColourSource::role) {
+        return by_position(colours, position);
+    }
     const bool foreground = origin.side == ColourRoleSide::foreground;
     // The roles with a colour of their own take it from the role table; the
     // ink, chrome and line roles take the state's palette, so that a pressed
@@ -1896,10 +2083,14 @@ Color high_contrast_colour(ColourOrigin origin, ColourPosition position, Control
     switch (origin.role) {
     case ColourRole::disabled_ink_on_chrome:
     case ColourRole::disabled_ink_on_paper:
-        if (!foreground) return colours.plate;
+        if (!foreground) {
+            return colours.plate;
+        }
         return foreground_of(high_contrast_colours(ControlSurfaceState::disabled), position);
     case ColourRole::invalid_ink_on_tint:
-        if (!foreground) return colours.plate;
+        if (!foreground) {
+            return colours.plate;
+        }
         return pair.foreground;
     case ColourRole::focus: return colours.focus;
     case ColourRole::selection_line: return pair.foreground;
@@ -1941,7 +2132,9 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
     result.any = false;
     for (std::size_t index = 0; index < material_field_count; ++index) {
         const MaterialDeclaration* const declaration = resolved[index];
-        if (declaration == nullptr) continue;
+        if (declaration == nullptr) {
+            continue;
+        }
         const MaterialField field = static_cast<MaterialField>(index);
         bool kept = false;
         bool remapped = false;
@@ -2005,13 +2198,17 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
             result.any = true;
             continue;
         }
-        if (!remapped) continue;
+        if (!remapped) {
+            continue;
+        }
         const Color colour =
             high_contrast_colour((*declaration).origin, material_field_colour_position(field), state, selected);
         result.remapped.push_back(*declaration);
         MaterialDeclaration& copy = result.remapped.back();
         copy.colour = colour;
-        for (MaterialKeyline& line : copy.keylines) line.color = colour;
+        for (MaterialKeyline& line : copy.keylines) {
+            line.color = colour;
+        }
         // The colours are the pass's, not the part's text colour.
         copy.current_colours.clear();
         result.fields[index] = &copy;
@@ -2087,14 +2284,18 @@ std::shared_ptr<const Theme> detail::ThemeAccess::create_holding(
 
 stxlib::Optional<ImageId> Theme::icon_override(std::string_view identifier) const noexcept {
     for (const detail::ThemeSourceImage& icon : (*source_).icons) {
-        if (icon.resource == identifier) return stxlib::Optional<ImageId>::of(icon.image);
+        if (icon.resource == identifier) {
+            return stxlib::Optional<ImageId>::of(icon.image);
+        }
     }
     return stxlib::Optional<ImageId>::none();
 }
 
 std::shared_ptr<const StockIconVectors> Theme::stock_icon_replacement(const StockIcon& icon) const noexcept {
     for (const StockIconReplacement& replacement : definition_.stock_icons) {
-        if (replacement.icon == icon) return replacement.vectors;
+        if (replacement.icon == icon) {
+            return replacement.vectors;
+        }
     }
     return nullptr;
 }
@@ -2104,16 +2305,22 @@ stxlib::Optional<ThemeRoleColours> Theme::application_role(std::string_view name
     const std::vector<ApplicationColourRole>& roles = definition_.rules.application_roles;
     const ApplicationColourRole* found = nullptr;
     for (const ApplicationColourRole& role : roles) {
-        if (role.name == name) found = &role;
+        if (role.name == name) {
+            found = &role;
+        }
     }
-    if (found == nullptr) return stxlib::Optional<ThemeRoleColours>::none();
+    if (found == nullptr) {
+        return stxlib::Optional<ThemeRoleColours>::none();
+    }
     ThemeRoleColours colours{};
     colours.fallback = (*found).fallback;
     colours.paired = (*found).paired;
     bool chosen = false;
     bool forced_declared = false;
     for (const ApplicationColourRoleVariant& variant : (*found).variants) {
-        if (!media_condition_holds(variant.media, facts)) continue;
+        if (!media_condition_holds(variant.media, facts)) {
+            continue;
+        }
         colours.foreground = variant.foreground;
         colours.background = variant.background;
         chosen = true;
@@ -2127,7 +2334,9 @@ stxlib::Optional<ThemeRoleColours> Theme::application_role(std::string_view name
         colours.background = pair.background;
         chosen = true;
     }
-    if (!chosen) return stxlib::Optional<ThemeRoleColours>::none();
+    if (!chosen) {
+        return stxlib::Optional<ThemeRoleColours>::none();
+    }
     return stxlib::Optional<ThemeRoleColours>::of(colours);
 }
 
@@ -2192,7 +2401,9 @@ std::unique_ptr<Theme> Theme::validated(const ThemeDefinition& definition) {
     const bool authored_dark = definition.dark_variant == ThemeDarkVariant::authored;
     for (std::size_t index = 0; index < (*theme).definition_.roles.size(); ++index) {
         ControlRoleRecipes& role = (*theme).definition_.roles[index];
-        if (authored_dark) continue;
+        if (authored_dark) {
+            continue;
+        }
         if (derive_dark) {
             role = derive_dark_recipes(std::move(role), static_cast<ControlVisualRole>(index));
         } else {
@@ -2230,8 +2441,12 @@ const ControlVisualRecipe& Theme::resolve(
     ControlVisualRole role, ControlVisualContext context) const noexcept {
     std::size_t role_index = static_cast<std::size_t>(role);
     std::size_t state_index = static_cast<std::size_t>(context.surface);
-    if (role_index >= definition_.roles.size()) role_index = 0U;
-    if (state_index >= control_surface_state_count) state_index = 0U;
+    if (role_index >= definition_.roles.size()) {
+        role_index = 0U;
+    }
+    if (state_index >= control_surface_state_count) {
+        state_index = 0U;
+    }
     const ControlRoleRecipes& recipes = definition_.roles[role_index];
     if (context.high_contrast) {
         return context.selected ? recipes.high_contrast_selected[state_index]
@@ -2267,12 +2482,16 @@ AnatomyStateSet visual_context_states(ControlVisualContext context) noexcept {
     } else {
         states.insert(AnatomyState::enabled);
     }
-    if (context.selected) states.insert(AnatomyState::selected);
+    if (context.selected) {
+        states.insert(AnatomyState::selected);
+    }
     if (context.focused) {
         states.insert(AnatomyState::focused);
         states.insert(AnatomyState::focus_visible);
     }
-    if (context.defaulted) states.insert(AnatomyState::preselect);
+    if (context.defaulted) {
+        states.insert(AnatomyState::preselect);
+    }
     return states;
 }
 
@@ -2382,7 +2601,9 @@ ThemeDefinition windows_professional_theme_definition() {
                           Color::rgba(250, 251, 252),
                           Color::rgba(151, 166, 179), ink, 2.0);
     fill_badge_role(result.roles[static_cast<std::size_t>(ControlVisualRole::badge)]);
-    for (ControlRoleRecipes& role : result.roles) fill_professional_dials(role);
+    for (ControlRoleRecipes& role : result.roles) {
+        fill_professional_dials(role);
+    }
     result.overlay_shadow = provisional_overlay_shadow();
     result.high_contrast_overlay_shadow.clear();
     return result;

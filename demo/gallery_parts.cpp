@@ -24,7 +24,9 @@ bool same_rect(Rect left, Rect right) noexcept {
 }
 
 void request_bounds(const Control::Ptr& child, Rect bounds) {
-    if (!same_rect((*child).requested_bounds(), bounds)) (*child).set_requested_bounds(bounds);
+    if (!same_rect((*child).requested_bounds(), bounds)) {
+        (*child).set_requested_bounds(bounds);
+    }
 }
 
 // Counts a drop's payload items by kind.
@@ -49,9 +51,13 @@ constexpr std::size_t dropped_text_limit = 48U;
 // `text` cut to at most `limit` bytes at a UTF-8 character boundary, with
 // "…" when it was cut.
 std::string shortened(std::string_view text, std::size_t limit) {
-    if (text.size() <= limit) return std::string(text);
+    if (text.size() <= limit) {
+        return std::string(text);
+    }
     std::size_t end = limit;
-    while (end > 0U && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) --end;
+    while (end > 0U && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) {
+        --end;
+    }
     std::string result(text.substr(0U, end));
     result += "…";
     return result;
@@ -127,9 +133,13 @@ void LifecycleCard::on_paint(Painter& painter, Rect local_damage) {
 void LifecycleCard::on_attached_to_window() {
     UserControl::on_attached_to_window();
     for (const Control::Ptr& child : children()) {
-        if ((*child).stable_id().value() != "gallery.lifecycle-status") continue;
+        if ((*child).stable_id().value() != "gallery.lifecycle-status") {
+            continue;
+        }
         const std::shared_ptr<Label> status = std::dynamic_pointer_cast<Label>(child);
-        if (!status) continue;
+        if (!status) {
+            continue;
+        }
         char value[96]{};
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
         static_cast<void>(std::snprintf(value, sizeof(value), "Load 1 · attach %llu · init %llu",
@@ -161,7 +171,9 @@ CollectionList::CollectionList(StableId stable_id) : ListBox(std::move(stable_id
 
 void CollectionList::on_paint(Painter& painter, Rect local_damage) {
     ListBox::on_paint(painter, local_damage);
-    if (!drag_hovered_) return;
+    if (!drag_hovered_) {
+        return;
+    }
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
     painter.fill_rect({2.0, 2.0, std::max(0.0, bounds.width - 4.0), std::max(0.0, bounds.height - 4.0)}, drop_wash);
     painter.stroke_rect({1.5, 1.5, std::max(0.0, bounds.width - 3.0), std::max(0.0, bounds.height - 3.0)}, accent,
@@ -176,10 +188,14 @@ void CollectionList::on_drag(DragEvent& event) {
         return;
     }
     drag_hovered_ = event.action != DragAction::drop;
-    if (has_drag_effect(event.allowed_effects, DragEffect::copy)) event.accepted_effect = DragEffect::copy;
+    if (has_drag_effect(event.allowed_effects, DragEffect::copy)) {
+        event.accepted_effect = DragEffect::copy;
+    }
     invalidate(Dirty::paint);
     event.handled = true;
-    if (event.action != DragAction::drop) return;
+    if (event.action != DragAction::drop) {
+        return;
+    }
     std::size_t files = 0U;
     std::size_t text_items = 0U;
     std::size_t binary_items = 0U;
@@ -201,7 +217,9 @@ void CollectionList::on_drag(DragEvent& event) {
 // max_dropped_rows dropped rows (the newest), and gives every row its
 // stable ID again: an insertion returns a list to index-derived IDs.
 void CollectionList::add_dropped_rows(std::vector<std::string> labels) {
-    if (labels.empty()) return;
+    if (labels.empty()) {
+        return;
+    }
     if (labels.size() > max_dropped_rows) {
         labels.erase(labels.begin(), labels.end() - static_cast<std::ptrdiff_t>(max_dropped_rows));
     }
@@ -214,7 +232,9 @@ void CollectionList::add_dropped_rows(std::vector<std::string> labels) {
     }
     std::vector<std::string> ids;
     ids.reserve(authored + dropped_ids_.size() + labels.size());
-    for (std::size_t index = 0U; index < authored + dropped_ids_.size(); ++index) ids.push_back(item_stable_id(index));
+    for (std::size_t index = 0U; index < authored + dropped_ids_.size(); ++index) {
+        ids.push_back(item_stable_id(index));
+    }
     for (std::size_t added = 0U; added < labels.size(); ++added) {
         ++drop_serial_;
         dropped_ids_.push_back("gallery.collection.drop." + std::to_string(drop_serial_));
@@ -230,16 +250,22 @@ void CollectionList::add_dropped_rows(std::vector<std::string> labels) {
 void CollectionList::show_last_row() {
     const std::size_t count = items.read().size();
     const double row_height = item_height.read();
-    if (count == 0U || row_height <= 0.0) return;
+    if (count == 0U || row_height <= 0.0) {
+        return;
+    }
     const double inner = std::max(0.0, committed_arranged_bounds().height - 4.0);
     const std::size_t rows = std::max<std::size_t>(1U, static_cast<std::size_t>(inner / row_height));
     const std::size_t top = top_index.read();
-    if (count - 1U < top + rows) return;
+    if (count - 1U < top + rows) {
+        return;
+    }
     top_index = count - rows;
 }
 
 void CollectionList::clear_dropped_rows() {
-    if (dropped_ids_.empty()) return;
+    if (dropped_ids_.empty()) {
+        return;
+    }
     const std::size_t authored = items.read().size() - dropped_ids_.size();
     items.erase(authored, dropped_ids_.size());
     dropped_ids_.clear();

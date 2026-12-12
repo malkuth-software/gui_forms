@@ -23,9 +23,13 @@ AxisSpan intersect_axis(AxisSpan left, AxisSpan right) noexcept {
     const double left_end = left.start + left.extent;
     const double right_end = right.start + right.extent;
     const bool left_inside = left.extent >= 0.0 && right.start <= left.start && left_end <= right_end;
-    if (left_inside) return left;
+    if (left_inside) {
+        return left;
+    }
     const bool right_inside = right.extent >= 0.0 && left.start <= right.start && right_end <= left_end;
-    if (right_inside) return right;
+    if (right_inside) {
+        return right;
+    }
     const double start = std::max(left.start, right.start);
     const double end = std::min(left_end, right_end);
     const AxisSpan overlap{start, std::max(0.0, end - start)};

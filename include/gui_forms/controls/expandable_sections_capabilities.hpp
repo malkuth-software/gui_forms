@@ -31,7 +31,9 @@ struct ExpandableSectionsSingleOpenCapability {
     static void assign(ExpandableSectionsSingleOpenCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.single_open), incoming);
-        if (!capability.single_open.replace(std::move(incoming))) return;
+        if (!capability.single_open.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.single_open));
     }
 };

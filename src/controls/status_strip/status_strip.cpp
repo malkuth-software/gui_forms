@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/status_strip.hpp"
 
 #include <array>
@@ -20,7 +21,7 @@ SemanticDescriptor StatusStrip::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<StatusStrip::Parts>, 4> status_strip_part_fields{{
+constexpr stx::Array<PartField<StatusStrip::Parts>, 4> status_strip_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &StatusStrip::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -31,8 +32,8 @@ constexpr std::array<PartField<StatusStrip::Parts>, 4> status_strip_part_fields{
      .member = &StatusStrip::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 4> status_strip_parts = part_declarations(status_strip_part_fields);
-constexpr std::array<AnatomyState, 5> status_strip_states{
+constexpr stx::Array<PartDeclaration, 4> status_strip_parts = part_declarations(status_strip_part_fields);
+constexpr stx::Array<AnatomyState, 5> status_strip_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };

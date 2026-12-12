@@ -26,22 +26,30 @@ detail::DirectPaintTarget SurfaceRoot::engine_direct_target(const Control& contr
     // records it: any other painter (a framebuffer, a wrapper, a snapshot's
     // own) draws the product as a call.
     const Painter* const recorder = recording_painter_;
-    if (recorder == nullptr || recorder != &painter) return none;
+    if (recorder == nullptr || recorder != &painter) {
+        return none;
+    }
     // A specification keeps commands only; an item would be lost to it.
-    if (specifying_parts_ != nullptr || piece_table_ != nullptr || keep_table_ != nullptr) return none;
+    if (specifying_parts_ != nullptr || piece_table_ != nullptr || keep_table_ != nullptr) {
+        return none;
+    }
     // The backplane image's replay (replay_backplane_subtree) draws every
     // backplane-plane chunk from its commands: never an item there.
     const Control* const painted_by = recording_control_ != nullptr ? recording_control_ : &control;
     const bool backplane = (*painted_by).paint_plane() == PaintPlane::backplane ||
                            detail::ControlTreeAccess::placed_plane(*painted_by) == PaintPlane::backplane;
-    if (backplane) return none;
+    if (backplane) {
+        return none;
+    }
     // A frame that takes the transaction (the blend study) replays the
     // frame's commands, so items with no command behind them are kept out
     // of it. A picture that draws a live surface stays whole too: its
     // draw_live_surface is drawn from the newest frame where the batch
     // reaches it, and its cover is asked at Gather from its commands
     // (LiveSurfacePlacement).
-    if (frame_takes_transaction() || (*recording_painter_).live_surface_drawn()) return none;
+    if (frame_takes_transaction() || (*recording_painter_).live_surface_drawn()) {
+        return none;
+    }
     const detail::DirectPaintTarget target = (*recording_painter_).direct_target();
     return target;
 }
@@ -49,7 +57,9 @@ detail::DirectPaintTarget SurfaceRoot::engine_direct_target(const Control& contr
 detail::PaintKeeper& SurfaceRoot::paint_keeper() {
     detail::PaintKeeper& keeper = engine_recorders().keeper;
     const std::size_t budget = detail::kept_product_budget_for(client_extent_.size(), scale_);
-    if (keeper.budget() != budget) keeper.set_budget(budget);
+    if (keeper.budget() != budget) {
+        keeper.set_budget(budget);
+    }
     return keeper;
 }
 
@@ -57,7 +67,9 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::backplane_items_chunk(c
                                                                                const SurfaceMaterial& backplane,
                                                                                const bool starts_clear) {
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    if (!bake_backplane(window_bounds, backplane)) return std::shared_ptr<const detail::DisplayChunk>{};
+    if (!bake_backplane(window_bounds, backplane)) {
+        return std::shared_ptr<const detail::DisplayChunk>{};
+    }
     const double scale = window_recording_scale();
     detail::PaintList list;
     {
@@ -79,9 +91,13 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::backplane_items_chunk(c
         const bool emitted =
             detail::emit_baked_material(writer, placement, detail::PixelSource::backplane, backplane_baked_material_,
                                         backplane_baked_raster_, window_bounds, backplane_baked_outset_);
-        if (grouped) static_cast<void>(writer.end_group());
+        if (grouped) {
+            static_cast<void>(writer.end_group());
+        }
         static_cast<void>(writer.finish());
-        if (!emitted) return std::shared_ptr<const detail::DisplayChunk>{};
+        if (!emitted) {
+            return std::shared_ptr<const detail::DisplayChunk>{};
+        }
     }
     const std::optional<Rect> extent = detail::paint_list_logical_extent(list, scale);
     std::shared_ptr<detail::DisplayChunk> chunk = gui_forms::detail::make_library_shared<detail::DisplayChunk>(

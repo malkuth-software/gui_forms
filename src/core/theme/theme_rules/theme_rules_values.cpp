@@ -3,6 +3,7 @@
 // form (src/core/engine/theme_rules/theme_rules.cpp, CompiledThemeRules):
 // theme data below the engine (intended layer order, 2026-12-05).
 
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
@@ -80,10 +81,16 @@ std::string_view theme_layer_name(ThemeLayer layer) noexcept {
 }
 
 bool valid_style_class_name(std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_style_class_length) return false;
-    if (!lowercase_letter(name.front())) return false;
+    if (name.empty() || name.size() > maximum_style_class_length) {
+        return false;
+    }
+    if (!lowercase_letter(name.front())) {
+        return false;
+    }
     for (const char character : name) {
-        if (!class_character(character)) return false;
+        if (!class_character(character)) {
+            return false;
+        }
     }
     return true;
 }
@@ -126,7 +133,9 @@ RuleSpecificity rule_specificity(const RuleSelector& selector) noexcept {
     RuleSpecificity most{};
     for (const RuleExclusion& exclusion : selector.excluded) {
         const RuleSpecificity counted = exclusion_specificity(exclusion);
-        if (most < counted) most = counted;
+        if (most < counted) {
+            most = counted;
+        }
     }
     result.ids += most.ids;
     result.classes += most.classes;
@@ -169,7 +178,9 @@ void AncestorBloom::add(std::string_view prefix, std::string_view key) noexcept 
 
 bool AncestorBloom::holds(const AncestorBloom& needed) const noexcept {
     for (std::size_t word = 0U; word < bits.size(); ++word) {
-        if ((bits[word] & needed.bits[word]) != needed.bits[word]) return false;
+        if ((bits[word] & needed.bits[word]) != needed.bits[word]) {
+            return false;
+        }
     }
     return true;
 }
@@ -178,14 +189,18 @@ namespace {
 
 bool resolution_bound_valid(const stxlib::Optional<double>& bound) noexcept {
     const double* const value = bound.value();
-    if (value == nullptr) return true;
+    if (value == nullptr) {
+        return true;
+    }
     const bool valid = std::isfinite(*value) && *value > 0.0;
     return valid;
 }
 
 bool feature_holds(const stxlib::Optional<bool>& wanted, bool fact) noexcept {
     const bool* const value = wanted.value();
-    if (value == nullptr) return true;
+    if (value == nullptr) {
+        return true;
+    }
     const bool holds = *value == fact;
     return holds;
 }
@@ -206,13 +221,23 @@ bool media_condition_valid(const MediaCondition& condition) noexcept {
 }
 
 bool media_condition_holds(const MediaCondition& condition, const MediaFacts& facts) noexcept {
-    if (!feature_holds(condition.dark_scheme, facts.dark_scheme)) return false;
-    if (!feature_holds(condition.forced_colours, facts.forced_colours)) return false;
-    if (!feature_holds(condition.reduced_motion, facts.reduced_motion)) return false;
+    if (!feature_holds(condition.dark_scheme, facts.dark_scheme)) {
+        return false;
+    }
+    if (!feature_holds(condition.forced_colours, facts.forced_colours)) {
+        return false;
+    }
+    if (!feature_holds(condition.reduced_motion, facts.reduced_motion)) {
+        return false;
+    }
     const double* const minimum = condition.minimum_resolution.value();
     const double* const maximum = condition.maximum_resolution.value();
-    if (minimum != nullptr && facts.resolution < *minimum) return false;
-    if (maximum != nullptr && facts.resolution > *maximum) return false;
+    if (minimum != nullptr && facts.resolution < *minimum) {
+        return false;
+    }
+    if (maximum != nullptr && facts.resolution > *maximum) {
+        return false;
+    }
     return true;
 }
 
@@ -263,7 +288,7 @@ std::string_view rule_diagnostic_name(RuleDiagnosticKind kind) noexcept {
 
 namespace {
 
-constexpr std::array<std::string_view, material_field_count> material_field_names{
+constexpr stx::Array<std::string_view, material_field_count> material_field_names{
     "background_colour",
     "fills",
     "fill_blend_modes",
@@ -384,8 +409,10 @@ ColourPosition material_field_colour_position(MaterialField field) noexcept {
 
 std::string_view material_field_name(MaterialField field) noexcept {
     const std::size_t position = static_cast<std::size_t>(field);
-    if (position >= material_field_names.size()) return {};
-    return material_field_names[position];
+    if (position >= material_field_names.size()) {
+        return {};
+    }
+    return *(material_field_names.begin() + static_cast<std::ptrdiff_t>(position));
 }
 
 namespace {
@@ -406,7 +433,9 @@ void apply_material_declaration(const MaterialDeclaration& declaration, SurfaceM
         // Over the glows already in place (assemble_material writes the
         // glows first).
         const std::vector<MaterialGlowPlacement>& placements = declaration.glow_placements;
-        if (placements.empty()) return;
+        if (placements.empty()) {
+            return;
+        }
         for (std::size_t glow = 0U; glow < material.glows.size(); ++glow) {
             material.glows[glow].placement = placements[glow % placements.size()];
         }
@@ -452,10 +481,14 @@ void apply_material_declaration(const MaterialDeclaration& declaration, SurfaceM
     }
     // A rim colour colours a relief in place; without one it draws nothing.
     case MaterialField::rim_shade:
-        if (material.rim_relief.has_value()) (*material.rim_relief).shade = declaration.colour;
+        if (material.rim_relief.has_value()) {
+            (*material.rim_relief).shade = declaration.colour;
+        }
         return;
     case MaterialField::rim_light:
-        if (material.rim_relief.has_value()) (*material.rim_relief).light = declaration.colour;
+        if (material.rim_relief.has_value()) {
+            (*material.rim_relief).light = declaration.colour;
+        }
         return;
     case MaterialField::transform: material.transform = declaration.transform; return;
     case MaterialField::clip_path: material.clip_path = declaration.clip_path; return;
@@ -516,7 +549,9 @@ bool corner_field(MaterialField field) noexcept {
 const MaterialDeclaration* set_field(const std::array<const MaterialDeclaration*, material_field_count>& fields,
                                      MaterialField field) noexcept {
     const MaterialDeclaration* const declaration = fields[static_cast<std::size_t>(field)];
-    if (declaration == nullptr || (*declaration).initial) return nullptr;
+    if (declaration == nullptr || (*declaration).initial) {
+        return nullptr;
+    }
     return declaration;
 }
 const MaterialDeclaration* set_field(std::array<const MaterialDeclaration*, material_field_count>&& fields,
@@ -559,7 +594,9 @@ void size_image(const MaterialImageSize& size, Size box, MaterialFillLayer& laye
     default: break;
     }
     // A sized image is tiled, unless repetition then makes it single.
-    if (layer.image_mode == MaterialImageMode::stretch) layer.image_mode = MaterialImageMode::tile;
+    if (layer.image_mode == MaterialImageMode::stretch) {
+        layer.image_mode = MaterialImageMode::tile;
+    }
 }
 
 // The image mode a written repetition gives a tiled image.
@@ -581,7 +618,9 @@ MaterialImageMode repeated_image_mode(const MaterialImageRepeat repeat) noexcept
 void place_image_layer(const MaterialDeclaration* sizes, const MaterialDeclaration* repeats,
                        const MaterialDeclaration* positions, std::size_t from_top, Size box,
                        MaterialFillLayer& layer) noexcept {
-    if (layer.kind != MaterialFillKind::image || layer.image_mode == MaterialImageMode::nine_patch) return;
+    if (layer.kind != MaterialFillKind::image || layer.image_mode == MaterialImageMode::nine_patch) {
+        return;
+    }
     if (sizes != nullptr && !(*sizes).image_sizes.empty()) {
         const std::vector<MaterialImageSize>& written = (*sizes).image_sizes;
         size_image(written[from_top % written.size()], box, layer);
@@ -620,7 +659,9 @@ void place_images(const MaterialDeclaration* sizes, const MaterialDeclaration* r
 // A scale that is not a number (from a size the admission refuses) stays
 // so, and the material that holds it is not valid.
 std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declaration, Size box) noexcept {
-    if (declaration.fills.empty()) return std::nullopt;
+    if (declaration.fills.empty()) {
+        return std::nullopt;
+    }
     // Only the image's fields, which size_image reads and writes: copying the
     // whole layer would copy its gradient stops, an allocation this noexcept
     // function cannot make.
@@ -630,7 +671,9 @@ std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declara
     layer.image_pixel_size = declared.image_pixel_size;
     layer.image_scale = declared.image_scale;
     layer.image_mode = declared.image_mode;
-    if (!declaration.image_sizes.empty()) size_image(declaration.image_sizes.front(), box, layer);
+    if (!declaration.image_sizes.empty()) {
+        size_image(declaration.image_sizes.front(), box, layer);
+    }
     MaterialOverlay overlay{};
     overlay.image = layer.image;
     overlay.image_pixel_size = layer.image_pixel_size;
@@ -645,7 +688,9 @@ std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declara
         overlay.image_anchor = Point{position.across.fraction, position.down.fraction};
         overlay.image_offset = Point{position.across.units, position.down.units};
     }
-    if (!declaration.blend_modes.empty()) overlay.blend = declaration.blend_modes.front();
+    if (!declaration.blend_modes.empty()) {
+        overlay.blend = declaration.blend_modes.front();
+    }
     return overlay;
 }
 
@@ -653,7 +698,9 @@ std::optional<MaterialOverlay> placed_overlay(const MaterialDeclaration& declara
 void compose_overlay(const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box,
                      SurfaceMaterial& material) noexcept {
     const MaterialDeclaration* const declared = set_field(fields, MaterialField::overlay_image);
-    if (declared == nullptr) return;
+    if (declared == nullptr) {
+        return;
+    }
     material.overlay = placed_overlay(*declared, box);
 }
 
@@ -669,7 +716,9 @@ void compose_masks(const std::array<const MaterialDeclaration*, material_field_c
         const std::vector<AuthoredGradient>& gradients = (*layers).gradients;
         const std::size_t resolved = std::min(gradients.size(), material.masks.size());
         for (std::size_t layer = 0U; layer < resolved; ++layer) {
-            if (gradients[layer].kind == MaterialFillKind::solid) continue;
+            if (gradients[layer].kind == MaterialFillKind::solid) {
+                continue;
+            }
             resolve_authored_gradient(gradients[layer], box, material.masks[layer].source);
         }
     }
@@ -703,7 +752,9 @@ void compose_fills(const SurfaceMaterial& floor,
     const std::size_t floor_images_first = floor_colour ? 1U : 0U;
     material.fills.clear();
     if (colour != nullptr) {
-        if ((*colour).colour.alpha != 0U) material.fills.push_back(MaterialFillLayer::solid((*colour).colour));
+        if ((*colour).colour.alpha != 0U) {
+            material.fills.push_back(MaterialFillLayer::solid((*colour).colour));
+        }
     } else if (floor_colour) {
         material.fills.push_back(floor.fills.front());
     }
@@ -712,7 +763,9 @@ void compose_fills(const SurfaceMaterial& floor,
         material.fills.insert(material.fills.end(), (*images).fills.begin(), (*images).fills.end());
         const std::vector<AuthoredGradient>& gradients = (*images).gradients;
         for (std::size_t layer = 0U; layer < gradients.size(); ++layer) {
-            if (gradients[layer].kind == MaterialFillKind::solid) continue;
+            if (gradients[layer].kind == MaterialFillKind::solid) {
+                continue;
+            }
             resolve_authored_gradient(gradients[layer], box, material.fills[images_first + layer]);
         }
     } else {
@@ -736,12 +789,16 @@ void compose_fills(const SurfaceMaterial& floor,
     if (sizes != nullptr || repeats != nullptr || positions != nullptr) {
         place_images(sizes, repeats, positions, images_first, box, material);
     }
-    if (material.fills.empty()) material.fills.push_back(MaterialFillLayer::solid(Color::rgba(0, 0, 0, 0)));
+    if (material.fills.empty()) {
+        material.fills.push_back(MaterialFillLayer::solid(Color::rgba(0, 0, 0, 0)));
+    }
 }
 
 // One corner of the floor: its corner_radii's, else its corner_radius.
 double floor_corner(const SurfaceMaterial& floor, std::size_t corner) noexcept {
-    if (floor.corner_radii.absent()) return floor.corner_radius;
+    if (floor.corner_radii.absent()) {
+        return floor.corner_radius;
+    }
     const MaterialCornerRadii& radii = (*floor.corner_radii.value());
     const std::array<double, corner_field_count> corners{radii.top_left, radii.top_right, radii.bottom_right,
                                                          radii.bottom_left};
@@ -792,7 +849,9 @@ void apply_edge_declaration(const MaterialDeclaration& declaration, AssembledEdg
     const std::size_t part = (static_cast<std::size_t>(declaration.field) - first_edge_field) % 3U;
     if (part == 0U) {
         edge.drawn = declaration.border_style.present();
-        if (declaration.border_style.present()) edge.border.style = *declaration.border_style.value();
+        if (declaration.border_style.present()) {
+            edge.border.style = *declaration.border_style.value();
+        }
         edge.lines = declaration.edge_lines;
         return;
     }
@@ -806,7 +865,9 @@ void apply_edge_declaration(const MaterialDeclaration& declaration, AssembledEdg
 // The edge as a material draws it: none when it is not drawn or has no
 // width.
 stxlib::Optional<MaterialBorder> drawn_edge(const AssembledEdge& edge) {
-    if (!edge.drawn || edge.border.width == 0.0) return stxlib::Optional<MaterialBorder>::none();
+    if (!edge.drawn || edge.border.width == 0.0) {
+        return stxlib::Optional<MaterialBorder>::none();
+    }
     return stxlib::Optional<MaterialBorder>::of(edge.border);
 }
 
@@ -859,33 +920,42 @@ void assemble_edges(const SurfaceMaterial& floor,
     const std::array<const stxlib::Optional<MaterialBorder>*, 4> floor_edges{
         single ? &floor.border_edges.top : &floor.border, single ? &floor.border_edges.right : &floor.border,
         single ? &floor.border_edges.bottom : &floor.border, single ? &floor.border_edges.left : &floor.border};
-    std::array<stxlib::Optional<MaterialBorder>, 4> drawn{};
-    for (std::size_t edge_index = 0U; edge_index < drawn.size(); ++edge_index) {
+    stx::Array<stxlib::Optional<MaterialBorder>, 4> drawn{};
+    std::size_t next_drawn_position = 0;
+    for (stxlib::Optional<MaterialBorder>& drawn_item : drawn.mutable_view()) {
+        const std::size_t edge_index = next_drawn_position;
+        ++next_drawn_position;
         const stxlib::Optional<MaterialBorder>& base = *floor_edges[edge_index];
         AssembledEdge edge{};
         edge.drawn = base.present();
-        if (base.present()) edge.border = *base.value();
+        if (base.present()) {
+            edge.border = *base.value();
+        }
         for (std::size_t part = 0U; part < 3U; ++part) {
             const MaterialDeclaration* const declaration = fields[first_edge_field + 3U * edge_index + part];
-            if (declaration != nullptr && !(*declaration).initial) apply_edge_declaration(*declaration, edge);
+            if (declaration != nullptr && !(*declaration).initial) {
+                apply_edge_declaration(*declaration, edge);
+            }
         }
-        drawn[edge_index] = drawn_edge(edge);
-        if (drawn[edge_index].absent() || edge.lines == MaterialEdgeLines::single) continue;
-        append_edge_lines(static_cast<MaterialEdge>(edge_index), *drawn[edge_index].value(), edge.lines,
+        drawn_item = drawn_edge(edge);
+        if (drawn_item.absent() || edge.lines == MaterialEdgeLines::single) {
+            continue;
+        }
+        append_edge_lines(static_cast<MaterialEdge>(edge_index), *drawn_item.value(), edge.lines,
                           material.keylines);
-        drawn[edge_index].reset();
+        drawn_item.reset();
     }
-    const bool uniform = drawn[0] == drawn[1] && drawn[0] == drawn[2] && drawn[0] == drawn[3];
+    const bool uniform = drawn.at<0>() == drawn.at<1>() && drawn.at<0>() == drawn.at<2>() && drawn.at<0>() == drawn.at<3>();
     if (uniform) {
-        material.border = drawn[0];
+        material.border = drawn.at<0>();
         material.border_edges = MaterialBorderEdges{};
         return;
     }
     material.border.reset();
-    material.border_edges.top = drawn[0];
-    material.border_edges.right = drawn[1];
-    material.border_edges.bottom = drawn[2];
-    material.border_edges.left = drawn[3];
+    material.border_edges.top = drawn.at<0>();
+    material.border_edges.right = drawn.at<1>();
+    material.border_edges.bottom = drawn.at<2>();
+    material.border_edges.left = drawn.at<3>();
 }
 
 // The box an authored gradient is resolved for when it is checked: a part's
@@ -895,11 +965,13 @@ constexpr Size sample_box{100.0, 100.0};
 // A position the image fills admit: anchors within [0, 1], offsets of at
 // most 4096 logical units (valid_surface_material's bounds).
 bool image_position_admitted(const MaterialImagePosition& position) noexcept {
-    const std::array<BoxLength, 2> axes{position.across, position.down};
-    for (const BoxLength axis : axes) {
+    const stx::Array<BoxLength, 2> axes{position.across, position.down};
+    for (const BoxLength axis : axes.view()) {
         const bool anchored = std::isfinite(axis.fraction) && axis.fraction >= 0.0 && axis.fraction <= 1.0;
         const bool offset = std::isfinite(axis.units) && std::abs(axis.units) <= 4096.0;
-        if (!anchored || !offset) return false;
+        if (!anchored || !offset) {
+            return false;
+        }
     }
     return true;
 }
@@ -926,44 +998,64 @@ bool image_size_admitted(const MaterialImageSize& size) noexcept {
 // of a unit side, an authored gradient resolved for sample_box.
 bool material_declaration_admitted(const MaterialDeclaration& declaration) {
     SurfaceMaterial checked{};
-    if (declaration.initial || declaration.field == MaterialField::background_colour) return true;
+    if (declaration.initial || declaration.field == MaterialField::background_colour) {
+        return true;
+    }
     if (declaration.field == MaterialField::border_image) {
-        if (!declaration.border_image) return true;
-        if ((*declaration.border_image).image_mode != MaterialImageMode::nine_patch) return false;
+        if (!declaration.border_image) {
+            return true;
+        }
+        if ((*declaration.border_image).image_mode != MaterialImageMode::nine_patch) {
+            return false;
+        }
         checked.fills = {*declaration.border_image};
         const bool admitted = valid_surface_material(checked);
         return admitted;
     }
     if (declaration.field == MaterialField::fill_positions || declaration.field == MaterialField::mask_positions) {
         for (const MaterialImagePosition& position : declaration.image_positions) {
-            if (!image_position_admitted(position)) return false;
+            if (!image_position_admitted(position)) {
+                return false;
+            }
         }
         return true;
     }
     if (declaration.field == MaterialField::fill_sizes || declaration.field == MaterialField::mask_sizes) {
         for (const MaterialImageSize& size : declaration.image_sizes) {
-            if (!image_size_admitted(size)) return false;
+            if (!image_size_admitted(size)) {
+                return false;
+            }
         }
         return true;
     }
     if (declaration.field == MaterialField::fill_repeats || declaration.field == MaterialField::mask_repeats) {
         for (const MaterialImageRepeat repeat : declaration.image_repeats) {
-            if (static_cast<std::uint8_t>(repeat) > static_cast<std::uint8_t>(MaterialImageRepeat::extend)) return false;
+            if (static_cast<std::uint8_t>(repeat) > static_cast<std::uint8_t>(MaterialImageRepeat::extend)) {
+                return false;
+            }
         }
         return true;
     }
     if (declaration.field == MaterialField::overlay_image) {
         // None, or one image layer with at most one position, size and
         // blend, which the assembled material admits for a sample box.
-        if (declaration.fills.empty()) return true;
+        if (declaration.fills.empty()) {
+            return true;
+        }
         const bool single = declaration.fills.size() == 1U && declaration.image_positions.size() <= 1U &&
                             declaration.image_sizes.size() <= 1U && declaration.blend_modes.size() <= 1U;
-        if (!single || declaration.fills.front().kind != MaterialFillKind::image) return false;
+        if (!single || declaration.fills.front().kind != MaterialFillKind::image) {
+            return false;
+        }
         for (const MaterialImagePosition& position : declaration.image_positions) {
-            if (!image_position_admitted(position)) return false;
+            if (!image_position_admitted(position)) {
+                return false;
+            }
         }
         for (const MaterialImageSize& size : declaration.image_sizes) {
-            if (!image_size_admitted(size)) return false;
+            if (!image_size_admitted(size)) {
+                return false;
+            }
         }
         checked.overlay = placed_overlay(declaration, sample_box);
         const bool admitted = valid_surface_material(checked);
@@ -971,7 +1063,9 @@ bool material_declaration_admitted(const MaterialDeclaration& declaration) {
     }
     if (declaration.field == MaterialField::fill_blend_modes) {
         for (const MaterialBlendMode mode : declaration.blend_modes) {
-            if (static_cast<std::uint8_t>(mode) > static_cast<std::uint8_t>(material_blend_mode_last)) return false;
+            if (static_cast<std::uint8_t>(mode) > static_cast<std::uint8_t>(material_blend_mode_last)) {
+                return false;
+            }
         }
         return true;
     }
@@ -981,13 +1075,21 @@ bool material_declaration_admitted(const MaterialDeclaration& declaration) {
         return admitted;
     }
     if (declaration.field == MaterialField::fills) {
-        if (declaration.fills.empty()) return true;
+        if (declaration.fills.empty()) {
+            return true;
+        }
         const std::vector<AuthoredGradient>& gradients = declaration.gradients;
-        if (!gradients.empty() && gradients.size() != declaration.fills.size()) return false;
+        if (!gradients.empty() && gradients.size() != declaration.fills.size()) {
+            return false;
+        }
         checked.fills = declaration.fills;
         for (std::size_t layer = 0U; layer < gradients.size(); ++layer) {
-            if (gradients[layer].kind == MaterialFillKind::solid) continue;
-            if (!valid_authored_gradient(gradients[layer])) return false;
+            if (gradients[layer].kind == MaterialFillKind::solid) {
+                continue;
+            }
+            if (!valid_authored_gradient(gradients[layer])) {
+                return false;
+            }
             resolve_authored_gradient(gradients[layer], sample_box, checked.fills[layer]);
         }
         const bool admitted = valid_surface_material(checked);
@@ -995,14 +1097,22 @@ bool material_declaration_admitted(const MaterialDeclaration& declaration) {
     }
     if (declaration.field == MaterialField::mask) {
         const std::vector<AuthoredGradient>& gradients = declaration.gradients;
-        if (!gradients.empty() && gradients.size() != declaration.masks.size()) return false;
-        if (declaration.masks.size() > SurfaceMaterial::maximum_mask_layers) return false;
+        if (!gradients.empty() && gradients.size() != declaration.masks.size()) {
+            return false;
+        }
+        if (declaration.masks.size() > SurfaceMaterial::maximum_mask_layers) {
+            return false;
+        }
         for (const MaterialFillLayer& source : declaration.masks) {
             checked.masks.push_back(MaterialMaskLayer{.source = source});
         }
         for (std::size_t layer = 0U; layer < gradients.size(); ++layer) {
-            if (gradients[layer].kind == MaterialFillKind::solid) continue;
-            if (!valid_authored_gradient(gradients[layer])) return false;
+            if (gradients[layer].kind == MaterialFillKind::solid) {
+                continue;
+            }
+            if (!valid_authored_gradient(gradients[layer])) {
+                return false;
+            }
             resolve_authored_gradient(gradients[layer], sample_box, checked.masks[layer].source);
         }
         const bool admitted = valid_surface_material(checked);
@@ -1031,7 +1141,9 @@ bool material_declaration_admitted(const MaterialDeclaration& declaration) {
     }
     const bool lines_known =
         static_cast<std::uint8_t>(declaration.edge_lines) <= static_cast<std::uint8_t>(MaterialEdgeLines::ridge);
-    if (!lines_known) return false;
+    if (!lines_known) {
+        return false;
+    }
     AssembledEdge edge{};
     edge.drawn = true;
     apply_edge_declaration(declaration, edge);
@@ -1049,9 +1161,15 @@ namespace {
 bool material_fields_read_box(
     const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept {
     for (const MaterialDeclaration* const declaration : fields) {
-        if (declaration == nullptr || (*declaration).initial) continue;
-        if (corner_field((*declaration).field) && (*declaration).relative) return true;
-        if ((*declaration).field == MaterialField::seat && (*declaration).relative) return true;
+        if (declaration == nullptr || (*declaration).initial) {
+            continue;
+        }
+        if (corner_field((*declaration).field) && (*declaration).relative) {
+            return true;
+        }
+        if ((*declaration).field == MaterialField::seat && (*declaration).relative) {
+            return true;
+        }
         const bool sizes = (*declaration).field == MaterialField::fill_sizes ||
                            (*declaration).field == MaterialField::mask_sizes ||
                            (*declaration).field == MaterialField::overlay_image;
@@ -1061,14 +1179,20 @@ bool material_fields_read_box(
                                           size.sizing == MaterialImageSizing::contain;
                 const bool sided = size.sizing == MaterialImageSizing::width ||
                                    size.sizing == MaterialImageSizing::height;
-                if (proportional || (sided && size.length.fraction != 0.0)) return true;
+                if (proportional || (sided && size.length.fraction != 0.0)) {
+                    return true;
+                }
             }
             continue;
         }
         const bool layers = (*declaration).field == MaterialField::fills || (*declaration).field == MaterialField::mask;
-        if (!layers) continue;
+        if (!layers) {
+            continue;
+        }
         for (const AuthoredGradient& gradient : (*declaration).gradients) {
-            if (gradient.kind != MaterialFillKind::solid && !authored_gradient_fixed(gradient)) return true;
+            if (gradient.kind != MaterialFillKind::solid && !authored_gradient_fixed(gradient)) {
+                return true;
+            }
         }
     }
     return false;
@@ -1098,7 +1222,9 @@ struct LengthWriter final {
     std::size_t index{};
 
     void visit(double& length) noexcept {
-        if (index < values.size()) length = values[index];
+        if (index < values.size()) {
+            length = values[index];
+        }
         index = index + 1U;
     }
 };
@@ -1111,7 +1237,9 @@ struct EmAdder final {
     std::size_t index{};
 
     void visit(double& length) noexcept {
-        if (index < values.size()) length = length + em * values[index];
+        if (index < values.size()) {
+            length = length + em * values[index];
+        }
         index = index + 1U;
     }
 };
@@ -1136,13 +1264,17 @@ void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
         walk.visit(gradient.centre_y.units);
         walk.visit(gradient.radius_x.units);
         walk.visit(gradient.radius_y.units);
-        for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.position.units);
+        for (AuthoredGradientStop& stop : gradient.stops) {
+            walk.visit(stop.position.units);
+        }
     }
     for (MaterialImagePosition& position : declaration.image_positions) {
         walk.visit(position.across.units);
         walk.visit(position.down.units);
     }
-    for (MaterialImageSize& size : declaration.image_sizes) walk.visit(size.length.units);
+    for (MaterialImageSize& size : declaration.image_sizes) {
+        walk.visit(size.length.units);
+    }
     for (MaterialShadow& shadow : declaration.shadows) {
         walk.visit(shadow.offset.x);
         walk.visit(shadow.offset.y);
@@ -1168,7 +1300,9 @@ void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
         walk.visit(reflection.gap);
         walk.visit(reflection.reach);
     }
-    if (declaration.rim_relief.has_value()) walk.visit((*declaration.rim_relief).band);
+    if (declaration.rim_relief.has_value()) {
+        walk.visit((*declaration.rim_relief).band);
+    }
 }
 
 // The part metrics and shape lengths (RecipeField::block_size on).
@@ -1188,13 +1322,21 @@ bool part_length_field(RecipeField field) noexcept {
 template <class Walker>
 void walk_recipe_lengths(RecipeDeclaration& declaration, Walker& walk) {
     const RecipeField field = declaration.field;
-    if (field == RecipeField::outline_width || field == RecipeField::outline_offset) walk.visit(declaration.number);
+    if (field == RecipeField::outline_width || field == RecipeField::outline_offset) {
+        walk.visit(declaration.number);
+    }
     if (field == RecipeField::default_outline_width || field == RecipeField::stroke_width) {
         walk.visit(declaration.number);
     }
-    if (part_length_field(field)) walk.visit(declaration.number);
-    if (field == RecipeField::font_size || field == RecipeField::letter_spacing) walk.visit(declaration.number);
-    if (field != RecipeField::text_shadow) return;
+    if (part_length_field(field)) {
+        walk.visit(declaration.number);
+    }
+    if (field == RecipeField::font_size || field == RecipeField::letter_spacing) {
+        walk.visit(declaration.number);
+    }
+    if (field != RecipeField::text_shadow) {
+        return;
+    }
     walk.visit(declaration.shadow_offset.x);
     walk.visit(declaration.shadow_offset.y);
     walk.visit(declaration.shadow_blur);
@@ -1215,7 +1357,9 @@ void set_material_declaration_lengths(MaterialDeclaration& declaration, std::spa
 }
 
 void add_material_em(MaterialDeclaration& declaration, double em) noexcept {
-    if (declaration.em_lengths.empty()) return;
+    if (declaration.em_lengths.empty()) {
+        return;
+    }
     EmAdder walk{.values = declaration.em_lengths, .em = em};
     walk_material_lengths(declaration, walk);
 }
@@ -1233,7 +1377,9 @@ void set_recipe_declaration_lengths(RecipeDeclaration& declaration, std::span<co
 }
 
 void add_recipe_em(RecipeDeclaration& declaration, double em) noexcept {
-    if (declaration.em_lengths.empty()) return;
+    if (declaration.em_lengths.empty()) {
+        return;
+    }
     EmAdder walk{.values = declaration.em_lengths, .em = em};
     walk_recipe_lengths(declaration, walk);
 }
@@ -1271,7 +1417,9 @@ struct ColourWriter final {
     std::size_t index{};
 
     void visit(Color& visited) noexcept {
-        if (index < values.size()) visited = values[index];
+        if (index < values.size()) {
+            visited = values[index];
+        }
         index = index + 1U;
     }
 };
@@ -1297,12 +1445,22 @@ void walk_material_colours(MaterialDeclaration& declaration, Walker& walk) noexc
     static_assert(noexcept(walk.visit(declaration.colour)), "a color walker's visit is noexcept");
     walk.visit(declaration.colour);
     for (AuthoredGradient& gradient : declaration.gradients) {
-        for (AuthoredGradientStop& stop : gradient.stops) walk.visit(stop.colour);
+        for (AuthoredGradientStop& stop : gradient.stops) {
+            walk.visit(stop.colour);
+        }
     }
-    for (MaterialShadow& shadow : declaration.shadows) walk.visit(shadow.color);
-    for (MaterialGlow& glow : declaration.glows) walk.visit(glow.color);
-    for (MaterialKeyline& keyline : declaration.keylines) walk.visit(keyline.color);
-    if (declaration.drop_shadow.present()) walk.visit((*declaration.drop_shadow.value()).color);
+    for (MaterialShadow& shadow : declaration.shadows) {
+        walk.visit(shadow.color);
+    }
+    for (MaterialGlow& glow : declaration.glows) {
+        walk.visit(glow.color);
+    }
+    for (MaterialKeyline& keyline : declaration.keylines) {
+        walk.visit(keyline.color);
+    }
+    if (declaration.drop_shadow.present()) {
+        walk.visit((*declaration.drop_shadow.value()).color);
+    }
 }
 
 } // namespace
@@ -1323,19 +1481,27 @@ void set_material_declaration_colours(MaterialDeclaration& declaration, std::spa
 }
 
 void set_material_current_colour(MaterialDeclaration& declaration, Color colour) noexcept {
-    if (declaration.current_colours.empty()) return;
+    if (declaration.current_colours.empty()) {
+        return;
+    }
     CurrentColourSetter walk{.slots = declaration.current_colours, .colour = colour};
     walk_material_colours(declaration, walk);
 }
 
 bool current_colours_fit(const MaterialDeclaration& declaration) {
-    if (declaration.current_colours.empty()) return true;
+    if (declaration.current_colours.empty()) {
+        return true;
+    }
     std::vector<Color> colours{};
     material_declaration_colours(declaration, colours);
     for (std::size_t index = 0U; index < declaration.current_colours.size(); ++index) {
         const std::size_t slot = declaration.current_colours[index];
-        if (slot >= colours.size()) return false;
-        if (index > 0U && slot <= declaration.current_colours[index - 1U]) return false;
+        if (slot >= colours.size()) {
+            return false;
+        }
+        if (index > 0U && slot <= declaration.current_colours[index - 1U]) {
+            return false;
+        }
     }
     return true;
 }
@@ -1343,14 +1509,18 @@ bool current_colours_fit(const MaterialDeclaration& declaration) {
 bool material_fields_read_current_colour(
     const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept {
     for (const MaterialDeclaration* const declaration : fields) {
-        if (declaration != nullptr && !(*declaration).initial && !(*declaration).current_colours.empty()) return true;
+        if (declaration != nullptr && !(*declaration).initial && !(*declaration).current_colours.empty()) {
+            return true;
+        }
     }
     return false;
 }
 
 bool material_fields_read_em(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept {
     for (const MaterialDeclaration* const declaration : fields) {
-        if (declaration != nullptr && !(*declaration).initial && !(*declaration).em_lengths.empty()) return true;
+        if (declaration != nullptr && !(*declaration).initial && !(*declaration).em_lengths.empty()) {
+            return true;
+        }
     }
     return false;
 }
@@ -1369,8 +1539,12 @@ void assemble_material(const SurfaceMaterial& floor,
     scaled.reserve(material_field_count);
     for (std::size_t position = 0U; position < material_field_count; ++position) {
         const MaterialDeclaration* const declaration = fields[position];
-        if (declaration == nullptr) continue;
-        if ((*declaration).em_lengths.empty() && (*declaration).current_colours.empty()) continue;
+        if (declaration == nullptr) {
+            continue;
+        }
+        if ((*declaration).em_lengths.empty() && (*declaration).current_colours.empty()) {
+            continue;
+        }
         scaled.push_back(*declaration);
         add_material_em(scaled.back(), context.em);
         set_material_current_colour(scaled.back(), context.current_colour);
@@ -1387,7 +1561,9 @@ void assemble_material(const SurfaceMaterial& floor,
     bool fills = false;
     bool corners = false;
     for (const MaterialDeclaration* const declaration : fields) {
-        if (declaration == nullptr || (*declaration).initial) continue;
+        if (declaration == nullptr || (*declaration).initial) {
+            continue;
+        }
         if (edge_field((*declaration).field)) {
             edges = true;
             continue;
@@ -1401,15 +1577,23 @@ void assemble_material(const SurfaceMaterial& floor,
             continue;
         }
         // The placements apply to the glows, assembled first.
-        if ((*declaration).field == MaterialField::glow_placements) continue;
+        if ((*declaration).field == MaterialField::glow_placements) {
+            continue;
+        }
         apply_material_declaration(*declaration, material);
     }
     const MaterialDeclaration* const placements = set_field(fields, MaterialField::glow_placements);
-    if (placements != nullptr) apply_material_declaration(*placements, material);
+    if (placements != nullptr) {
+        apply_material_declaration(*placements, material);
+    }
     compose_masks(fields, box, material);
-    if (fills) compose_fills(floor, fields, box, material);
+    if (fills) {
+        compose_fills(floor, fields, box, material);
+    }
     compose_overlay(fields, box, material);
-    if (corners) compose_corners(floor, fields, std::min(box.width, box.height), material);
+    if (corners) {
+        compose_corners(floor, fields, std::min(box.width, box.height), material);
+    }
     // The seat's shadows go after the authored ones, at the part's size.
     const MaterialDeclaration* const seat = set_field(fields, MaterialField::seat);
     if (seat != nullptr) {
@@ -1419,8 +1603,12 @@ void assemble_material(const SurfaceMaterial& floor,
     }
     const MaterialDeclaration* const border_image = set_field(fields, MaterialField::border_image);
     const bool framed = border_image != nullptr && (*border_image).border_image.has_value();
-    if (edges && !framed) assemble_edges(floor, fields, material);
-    if (!framed) return;
+    if (edges && !framed) {
+        assemble_edges(floor, fields, material);
+    }
+    if (!framed) {
+        return;
+    }
     // The border image replaces the border's drawing.
     material.fills.push_back(*(*border_image).border_image);
     material.border.reset();
@@ -1428,7 +1616,9 @@ void assemble_material(const SurfaceMaterial& floor,
 }
 
 void seat_shadows(double height, Color colour, std::vector<MaterialShadow>& shadows) {
-    if (!std::isfinite(height) || height == 0.0) return;
+    if (!std::isfinite(height) || height == 0.0) {
+        return;
+    }
     const double depth = std::min(std::abs(height), maximum_seat_height);
     const bool raised = height > 0.0;
     const double run = depth * seat_light_run;
@@ -1448,8 +1638,12 @@ void seat_shadows(double height, Color colour, std::vector<MaterialShadow>& shad
     crevice.spread = 0.0;
     crevice.color = Color::rgba(colour.red, colour.green, colour.blue, static_cast<std::uint8_t>(crevice_alpha));
     crevice.inset = !raised;
-    if (shadows.size() < SurfaceMaterial::maximum_shadows) shadows.push_back(cast);
-    if (shadows.size() < SurfaceMaterial::maximum_shadows) shadows.push_back(crevice);
+    if (shadows.size() < SurfaceMaterial::maximum_shadows) {
+        shadows.push_back(cast);
+    }
+    if (shadows.size() < SurfaceMaterial::maximum_shadows) {
+        shadows.push_back(crevice);
+    }
 }
 
 RuleDeclaration RuleDeclaration::primitive(std::string_view primitive_name) {

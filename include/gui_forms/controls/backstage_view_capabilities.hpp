@@ -32,7 +32,9 @@ struct BackstageViewColumnWidthCapability {
     static void assign(BackstageViewColumnWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_width), incoming);
-        if (!capability.column_width.replace(std::move(incoming))) return;
+        if (!capability.column_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_width));
     }
 };

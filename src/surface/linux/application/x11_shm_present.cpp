@@ -32,19 +32,22 @@ constexpr std::size_t maximum_shared_bytes = 64U * 1024U * 1024U;
 X11SharedImage::~X11SharedImage() { release(); }
 
 bool X11SharedImage::prepare(Display *display, Visual *visual, int depth, unsigned width, unsigned height) {
-  if (unavailable)
-    return false;
-  if (image_ != nullptr && display == display_ && visual == visual_ && depth == depth_ && width == width_ &&
-      height == height_)
-    return true;
-  release();
+  if (unavailable) {
+        return false;
+    }
+    if (image_ != nullptr && display == display_ && visual == visual_ && depth == depth_ && width == width_ &&
+      height == height_) {
+        return true;
+    }
+    release();
   if (XShmQueryExtension(display) == False) {
     unavailable = true;
     return false;
   }
-  if (segment_ == nullptr)
-    segment_ = new XShmSegmentInfo{};
-  XShmSegmentInfo &segment = *static_cast<XShmSegmentInfo *>(segment_);
+  if (segment_ == nullptr) {
+        segment_ = new XShmSegmentInfo{};
+    }
+    XShmSegmentInfo &segment = *static_cast<XShmSegmentInfo *>(segment_);
   segment = XShmSegmentInfo{};
   segment.shmid = -1;
   XImage *made = XShmCreateImage(display, visual, static_cast<unsigned>(depth), ZPixmap, nullptr, &segment,
@@ -104,14 +107,16 @@ bool X11SharedImage::prepare(Display *display, Visual *visual, int depth, unsign
 }
 
 void X11SharedImage::put(Drawable drawable, GC gc, int left, int top, unsigned columns, unsigned rows) {
-  if (image_ == nullptr)
-    return;
-  XShmPutImage(display_, drawable, gc, image_, left, top, left, top, columns, rows, False);
+  if (image_ == nullptr) {
+        return;
+    }
+    XShmPutImage(display_, drawable, gc, image_, left, top, left, top, columns, rows, False);
 }
 
 void X11SharedImage::finish() {
-  if (display_ != nullptr)
-    XSync(display_, False);
+  if (display_ != nullptr) {
+        XSync(display_, False);
+    }
 }
 
 void X11SharedImage::release() noexcept {

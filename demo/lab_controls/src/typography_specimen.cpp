@@ -21,7 +21,9 @@ namespace {
 template <typename Resolver>
 std::vector<std::string> wrap_lines(std::string_view text, double width,
                                     bool wrap, Resolver&& resolve) {
-    if (!wrap || width <= 8.0) return {std::string(text)};
+    if (!wrap || width <= 8.0) {
+        return {std::string(text)};
+    }
     std::vector<std::string> lines;
     std::string line;
     std::size_t cursor{};
@@ -30,7 +32,9 @@ std::vector<std::string> wrap_lines(std::string_view text, double width,
                stxlib::is_ascii_space(text[cursor])) {
             ++cursor;
         }
-        if (cursor >= text.size()) break;
+        if (cursor >= text.size()) {
+            break;
+        }
         std::size_t end = cursor;
         while (end < text.size() &&
                !stxlib::is_ascii_space(text[end])) {
@@ -38,7 +42,9 @@ std::vector<std::string> wrap_lines(std::string_view text, double width,
         }
         const std::string_view word = text.substr(cursor, end - cursor);
         std::string candidate = line;
-        if (!candidate.empty()) candidate.push_back(' ');
+        if (!candidate.empty()) {
+            candidate.push_back(' ');
+        }
         candidate.append(word);
         if (!line.empty() && resolve(candidate).logical_size.width > width) {
             lines.push_back(std::move(line));
@@ -48,8 +54,12 @@ std::vector<std::string> wrap_lines(std::string_view text, double width,
         }
         cursor = end;
     }
-    if (!line.empty()) lines.push_back(std::move(line));
-    if (lines.empty()) lines.emplace_back();
+    if (!line.empty()) {
+        lines.push_back(std::move(line));
+    }
+    if (lines.empty()) {
+        lines.emplace_back();
+    }
     return lines;
 }
 
@@ -119,7 +129,9 @@ void TypographySpecimen::on_paint(Painter& painter, Rect) {
         text.read(), std::max(0.0, bounds.width - 20.0), wrap_text.read(), resolve);
     std::vector<ResolvedTextLayout> resolved_lines;
     resolved_lines.reserve(lines.size());
-    for (const std::string& line : lines) resolved_lines.push_back(resolve(line));
+    for (const std::string& line : lines) {
+        resolved_lines.push_back(resolve(line));
+    }
     const ResolvedTextLayout& resolved = resolved_lines.front();
     const Color ink = Color::rgba(27, 43, 57);
     const Color muted = Color::rgba(83, 103, 118);
@@ -169,8 +181,11 @@ void TypographySpecimen::on_paint(Painter& painter, Rect) {
     if (diagnostics_visible.read()) {
         std::ostringstream details;
         details << text_resolution_status_name(resolved.status) << ' ';
-        if (resolved.primary_family.empty()) details << "no resolved face";
-        else details << resolved.primary_family;
+        if (resolved.primary_family.empty()) {
+            details << "no resolved face";
+        } else {
+            details << resolved.primary_family;
+        }
         details << ' ' << resolved.runs.size() << "r";
         if (resolved.missing_clusters != 0U) {
             details << " !" << resolved.missing_clusters;
@@ -368,7 +383,9 @@ void TypographySpecimen::on_text_changed() {}
 
 void TypographySpecimen::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("TypographySpecimen font is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("TypographySpecimen font is invalid");
+    }
     set_font_from_code(true);
 }
 

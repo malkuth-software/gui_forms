@@ -17,7 +17,9 @@ std::span<const PropertyObjectMember> PropertyObjectValue::members() const noexc
 
 bool operator==(const PropertyObjectValue& left,
                 const PropertyObjectValue& right) noexcept {
-    if (left.data_ == right.data_) return true;
+    if (left.data_ == right.data_) {
+        return true;
+    }
     return left.data_ && right.data_ &&
         (*left.data_).type_name == (*right.data_).type_name &&
         (*left.data_).members == (*right.data_).members;

@@ -137,7 +137,9 @@ std::vector<std::byte> studio_patch_pixels() {
     for (std::size_t y = 0U; y < extent; ++y) {
         for (std::size_t x = 0U; x < extent; ++x) {
             Color color = Color::rgba(232, 235, 231);
-            if (x == 0U || y == 0U) color = Color::rgba(255, 255, 250);
+            if (x == 0U || y == 0U) {
+                color = Color::rgba(255, 255, 250);
+            }
             if (x == extent - 1U || y == extent - 1U) {
                 color = Color::rgba(119, 137, 149);
             } else if (x <= 2U || y <= 2U) {

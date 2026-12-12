@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/page_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -23,9 +24,13 @@ constexpr double content_inset = 1.0;
 
 // Whether `control` is `ancestor` or inside it.
 bool within(const Control::Ptr& control, const Control::Ptr& ancestor) {
-    if (!control || !ancestor) return false;
+    if (!control || !ancestor) {
+        return false;
+    }
     for (Control::Ptr current = control; current; current = (*current).parent()) {
-        if (current == ancestor) return true;
+        if (current == ancestor) {
+            return true;
+        }
     }
     return false;
 }
@@ -39,7 +44,9 @@ public:
     explicit PagePanel(StableId stable_id) : Control(std::move(stable_id)) {}
 
     void set_title(std::string title) {
-        if (title_ == title) return;
+        if (title_ == title) {
+            return;
+        }
         title_ = std::move(title);
         invalidate(Dirty::semantics);
     }
@@ -48,7 +55,9 @@ public:
         arrange_self(final_bounds);
         const Rect fill{0.0, 0.0, final_bounds.width, final_bounds.height};
         const Control::ChildView hosted = children();
-        for (const Control::Ptr& child : hosted) set_child_layout(child, fill);
+        for (const Control::Ptr& child : hosted) {
+            set_child_layout(child, fill);
+        }
     }
 
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override {
@@ -72,14 +81,18 @@ public:
 protected:
     [[nodiscard]] std::string page_panel_identity(const PageId& page) const override {
         const std::shared_ptr<PageView> view = std::dynamic_pointer_cast<PageView>(parent());
-        if (!view) return {};
+        if (!view) {
+            return {};
+        }
         const std::string identity = (*view).panel_identity(page);
         return identity;
     }
 
     void close_unhandled(PageCloseRequest& request) override {
         const std::shared_ptr<PageView> view = std::dynamic_pointer_cast<PageView>(parent());
-        if (!view || (*view).close_policy.read() != PageViewClosePolicy::remove_when_unhandled) return;
+        if (!view || (*view).close_policy.read() != PageViewClosePolicy::remove_when_unhandled) {
+            return;
+        }
         const PageEditStatus removed = (*view).pages().remove(request.page);
         request.handled = removed == PageEditStatus::applied;
     }
@@ -88,7 +101,9 @@ protected:
 } // namespace
 
 PageControlContent::PageControlContent(Control::Ptr control) : control_(std::move(control)) {
-    if (!control_) throw std::invalid_argument("PageControlContent requires a control");
+    if (!control_) {
+        throw std::invalid_argument("PageControlContent requires a control");
+    }
 }
 
 PageControlContent::~PageControlContent() = default;
@@ -137,11 +152,15 @@ void PageView::initialize_control_tree() {
 }
 
 PageView::~PageView() {
-    if (strip_) (*strip_).release_page_set();
+    if (strip_) {
+        (*strip_).release_page_set();
+    }
 }
 
 void PageView::on_dispose() noexcept {
-    if (strip_) (*strip_).release_page_set();
+    if (strip_) {
+        (*strip_).release_page_set();
+    }
     pages_changed_token_.disconnect();
     selection_token_.disconnect();
     Control::on_dispose();
@@ -162,7 +181,9 @@ PageEditStatus PageView::add_page(const PageRecord& record, Control::Ptr content
 
 PageEditStatus PageView::set_page_content(const PageId& page, Control::Ptr content) {
     require_mutable();
-    if (!content) return PageEditStatus::unchanged;
+    if (!content) {
+        return PageEditStatus::unchanged;
+    }
     std::unique_ptr<PageContent> record = std::make_unique<PageControlContent>(std::move(content));
     const PageEditStatus status = pages_.set_content(page, record);
     return status;
@@ -170,20 +191,26 @@ PageEditStatus PageView::set_page_content(const PageId& page, Control::Ptr conte
 
 Control::Ptr PageView::page_content(const PageId& page) const {
     const PageControlContent* const content = dynamic_cast<const PageControlContent*>(pages_.content(page));
-    if (content == nullptr) return {};
+    if (content == nullptr) {
+        return {};
+    }
     return (*content).control();
 }
 
 std::string PageView::panel_identity(const PageId& page) const {
     const std::size_t index = slot_index(page);
-    if (index >= slots_.size() || !slots_[index].panel) return {};
+    if (index >= slots_.size() || !slots_[index].panel) {
+        return {};
+    }
     const std::string identity((*slots_[index].panel).stable_id().value());
     return identity;
 }
 
 std::size_t PageView::slot_index(const PageId& page) const {
     for (std::size_t index = 0; index < slots_.size(); ++index) {
-        if (slots_[index].page == page) return index;
+        if (slots_[index].page == page) {
+            return index;
+        }
     }
     return slots_.size();
 }
@@ -193,7 +220,9 @@ std::size_t PageView::slot_index(const PageId& page) const {
 void PageView::on_attachment_committed() noexcept {
     Control::on_attachment_committed();
     Window* const host = attached_window();
-    if (!focus_region.read() || host == nullptr) return;
+    if (!focus_region.read() || host == nullptr) {
+        return;
+    }
     // A view nested in another region, or already registered, stays out.
     try {
         static_cast<void>((*host).add_focus_region(shared_from_this()));
@@ -208,7 +237,9 @@ void PageView::prepare_write(const decltype(focus_region)&, bool&) {
 // The attached window's focus regions follow the cell.
 void PageView::written(const decltype(focus_region)&) {
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     const Control::Ptr self = shared_from_this();
     if (focus_region.read()) {
         static_cast<void>((*host).add_focus_region(self));
@@ -237,7 +268,9 @@ void PageView::detach_panel(PageSlot& slot) {
 // reconciled its take) leaves it first.
 void PageView::attach_panel(PageSlot& slot, const Control::Ptr& content) {
     const Control::Ptr former = (*content).parent();
-    if (former) static_cast<void>((*former).remove_child((*content).runtime_id()));
+    if (former) {
+        static_cast<void>((*former).remove_child((*content).runtime_id()));
+    }
     const std::string identity = std::string(stable_id().value()) + ".panel." + slot.page.value;
     std::shared_ptr<PagePanel> panel = make_control<PagePanel>(StableId(identity));
     (*panel).visible = false;
@@ -260,7 +293,9 @@ void PageView::reconcile_panels() {
             continue;
         }
         const Control::Ptr content = page_content(slot.page);
-        if (slot.panel && content != slot.content) detach_panel(slot);
+        if (slot.panel && content != slot.content) {
+            detach_panel(slot);
+        }
         ++index;
     }
     const stxlib::Optional<PageId>& selected = pages_.selected_page();
@@ -275,12 +310,18 @@ void PageView::reconcile_panels() {
         }
         PageSlot& slot = slots_[found];
         const Control::Ptr content = page_content(slot.page);
-        if (!slot.panel && content) attach_panel(slot, content);
-        if (!slot.panel) continue;
+        if (!slot.panel && content) {
+            attach_panel(slot, content);
+        }
+        if (!slot.panel) {
+            continue;
+        }
         PagePanel& panel = static_cast<PagePanel&>(*slot.panel);
         panel.set_title(parse_mnemonic_text(record.title).display_text);
         const bool shown = selected.present() && (*selected.value()) == slot.page;
-        if ((*slot.panel).visible.read() != shown) (*slot.panel).visible = shown;
+        if ((*slot.panel).visible.read() != shown) {
+            (*slot.panel).visible = shown;
+        }
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -293,7 +334,9 @@ void PageView::on_pages_changed(const PageSetChange&) {
 // control can still take focus, else to the strip.
 void PageView::restore_focus(const PageId& page) {
     Window* const host = window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     const std::size_t index = slot_index(page);
     if (index < slots_.size()) {
         const Control::Ptr remembered = slots_[index].remembered_focus.lock();
@@ -302,7 +345,9 @@ void PageView::restore_focus(const PageId& page) {
             return;
         }
     }
-    if (strip_) static_cast<void>((*host).request_focus(strip_));
+    if (strip_) {
+        static_cast<void>((*host).request_focus(strip_));
+    }
 }
 
 void PageView::on_selection_changed(const PageSelectionChange& change) {
@@ -328,8 +373,12 @@ void PageView::on_selection_changed(const PageSelectionChange& change) {
             const PageContentRequest request{(*change.new_page.value())};
             const Control::Ptr keep = shared_from_this();
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             content_requested_, request)) return;
-            if (!is_alive()) return;
+                                             content_requested_, request)) {
+                return;
+            }
+            if (!is_alive()) {
+                return;
+            }
         }
     }
     reconcile_panels();
@@ -391,10 +440,14 @@ Size PageView::measure(Size available) {
 void PageView::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Areas areas = areas_for(Size{final_bounds.width, final_bounds.height});
-    if (strip_) set_child_layout(strip_, areas.strip);
+    if (strip_) {
+        set_child_layout(strip_, areas.strip);
+    }
     const Rect panel = panel_bounds(areas.content);
     for (const PageSlot& slot : slots_) {
-        if (slot.panel) set_child_layout(slot.panel, panel);
+        if (slot.panel) {
+            set_child_layout(slot.panel, panel);
+        }
     }
 }
 
@@ -422,11 +475,15 @@ void PageView::on_paint(Painter& painter, Rect) {
 // select under the select_next policy. Delete is left to the focused
 // control: it closes nothing.
 void PageView::on_key_bubble(KeyEvent& event) {
-    if (event.handled || event.action != KeyAction::down || !strip_ || pages_.count() == 0U) return;
+    if (event.handled || event.action != KeyAction::down || !strip_ || pages_.count() == 0U) {
+        return;
+    }
     const KeyMap& keys = effective_key_map();
     if (keys.matches(KeyCommand::close_document, event)) {
         const stxlib::Optional<PageId> selected = pages_.selected_page();
-        if (selected.present()) static_cast<void>((*strip_).request_close((*selected.value()), PageCloseCause::keyboard));
+        if (selected.present()) {
+            static_cast<void>((*strip_).request_close((*selected.value()), PageCloseCause::keyboard));
+        }
     } else if (keys.matches(KeyCommand::move_tab_later, event)) {
         static_cast<void>((*strip_).move_selected(1));
     } else if (keys.matches(KeyCommand::move_tab_earlier, event)) {
@@ -462,7 +519,7 @@ SemanticDescriptor PageView::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<PageView::Parts>, 4> page_view_part_fields{{
+constexpr stx::Array<PartField<PageView::Parts>, 4> page_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PageView::Parts::region},
     {.declaration = {.name = "strip", .role = PartRole::region, .composed_from = "page_strip", .states = {}},
@@ -473,8 +530,8 @@ constexpr std::array<PartField<PageView::Parts>, 4> page_view_part_fields{{
      .member = &PageView::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 4> page_view_parts = part_declarations(page_view_part_fields);
-constexpr std::array<AnatomyState, 5> page_view_states{
+constexpr stx::Array<PartDeclaration, 4> page_view_parts = part_declarations(page_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> page_view_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -488,7 +545,7 @@ constexpr ControlAnatomy page_view_anatomy{
 };
 
 // The events PageView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> page_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> page_view_interactions{{
     {.name = "content_requested", .payload = "PageContentRequest", .mutable_payload = false},
 }};
 

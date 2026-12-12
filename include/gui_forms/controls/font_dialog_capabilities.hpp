@@ -49,7 +49,9 @@ struct FontDialogShowApplyCapability {
     static void assign(FontDialogShowApplyCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_apply), incoming);
-        if (!capability.show_apply.replace(std::move(incoming))) return;
+        if (!capability.show_apply.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_apply));
     }
 };
@@ -62,7 +64,9 @@ struct FontDialogPreviewTextCapability {
     static void assign(FontDialogPreviewTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.preview_text), incoming);
-        if (!capability.preview_text.replace(std::move(incoming))) return;
+        if (!capability.preview_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.preview_text));
     }
 };

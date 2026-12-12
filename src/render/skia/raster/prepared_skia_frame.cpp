@@ -33,7 +33,9 @@ class HeldAuthorityLocks final {
 public:
     HeldAuthorityLocks() noexcept = default;
     ~HeldAuthorityLocks() {
-        for (std::size_t index = count_; index > 0U; --index) (*held_[index - 1U]).unlock();
+        for (std::size_t index = count_; index > 0U; --index) {
+            (*held_[index - 1U]).unlock();
+        }
     }
     HeldAuthorityLocks(const HeldAuthorityLocks&) = delete;
     HeldAuthorityLocks& operator=(const HeldAuthorityLocks&) = delete;
@@ -63,12 +65,16 @@ sk_sp<SkImage> PreparedSkiaFrame::make_mask_image(GrayTextMask& mask) {
     try {
         result = SkImages::RasterFromPixmap(pixels, release_mask_image, context);
     } catch (...) {
-        if (!(*owner).released.load(std::memory_order_acquire)) delete context;
+        if (!(*owner).released.load(std::memory_order_acquire)) {
+            delete context;
+        }
         throw;
     }
     // The pinned factory rejects invalid arguments before installing its release
     // callback. The local owner also survives a synchronous failure callback.
-    if (!result && !(*owner).released.load(std::memory_order_acquire)) delete context;
+    if (!result && !(*owner).released.load(std::memory_order_acquire)) {
+        delete context;
+    }
     return result;
 }
 
@@ -77,33 +83,47 @@ bool full_damage(const DamageRegion& damage, const Size size) {
     const std::span<const Rect> rectangles = damage.rectangles();
     for (std::size_t index = 0; index < rectangles.size(); ++index) {
         const Rect rect = rectangles[index];
-        if (rect.x <= 0.0 && rect.y <= 0.0 && rect.right() >= size.width && rect.bottom() >= size.height) return true;
+        if (rect.x <= 0.0 && rect.y <= 0.0 && rect.right() >= size.width && rect.bottom() >= size.height) {
+            return true;
+        }
     }
     return false;
 }
 }
 
 void PreparedSkiaFrame::Authorities::clear() noexcept {
-    for (std::size_t index = 0; index < count; ++index) owners[index].reset();
+    for (std::size_t index = 0; index < count; ++index) {
+        owners[index].reset();
+    }
     count = 0;
 }
 PreparedTextStatus PreparedSkiaFrame::Authorities::retain(const std::shared_ptr<const detail::PreparedTextStorage>& storage) {
     const LayoutAuthority authority = (*storage).authority;
     std::size_t position = 0;
-    while (position < count && (*owners[position]).authority.session < authority.session) ++position;
+    while (position < count && (*owners[position]).authority.session < authority.session) {
+        ++position;
+    }
     if (position < count && (*owners[position]).authority.session == authority.session) {
-        if (!same_layout_authority((*owners[position]).authority, authority)) return PreparedTextStatus::stale;
+        if (!same_layout_authority((*owners[position]).authority, authority)) {
+            return PreparedTextStatus::stale;
+        }
         return PreparedTextStatus::success;
     }
-    if (count == owners.size()) return PreparedTextStatus::budget_exceeded;
-    for (std::size_t index = count; index > position; --index) owners[index] = std::move(owners[index - 1U]);
+    if (count == owners.size()) {
+        return PreparedTextStatus::budget_exceeded;
+    }
+    for (std::size_t index = count; index > position; --index) {
+        owners[index] = std::move(owners[index - 1U]);
+    }
     owners[position] = storage;
     ++count;
     return PreparedTextStatus::success;
 }
 bool PreparedSkiaFrame::Authorities::current() const {
     for (std::size_t index = 0; index < count; ++index) {
-        if (!detail::prepared_authority_current(*owners[index], (*owners[index]).authority)) return false;
+        if (!detail::prepared_authority_current(*owners[index], (*owners[index]).authority)) {
+            return false;
+        }
     }
     return true;
 }
@@ -114,14 +134,22 @@ bool PreparedSkiaFrame::matches(const Size size, const double scale) const noexc
 }
 SkCanvas* PreparedSkiaFrame::canvas() const noexcept {
     SkCanvas* result = nullptr;
-    if (active_ && candidate_) result = (*candidate_).getCanvas();
+    if (active_ && candidate_) {
+        result = (*candidate_).getCanvas();
+    }
     return result;
 }
 PreparedTextStatus PreparedSkiaFrame::begin(const Size size, const double scale, DamageRegion& damage) {
-    if (stxlib::current_thread() != executor_) return PreparedTextStatus::wrong_executor;
-    if (active_) return PreparedTextStatus::busy;
+    if (stxlib::current_thread() != executor_) {
+        return PreparedTextStatus::wrong_executor;
+    }
+    if (active_) {
+        return PreparedTextStatus::busy;
+    }
     if (!std::isfinite(size.width) || !std::isfinite(size.height) || !std::isfinite(scale) ||
-        size.width <= 0.0 || size.height <= 0.0 || scale < 0.5 || scale > 4.0) return PreparedTextStatus::invalid_geometry;
+        size.width <= 0.0 || size.height <= 0.0 || scale < 0.5 || scale > 4.0) {
+        return PreparedTextStatus::invalid_geometry;
+    }
     const double width_value = std::ceil(size.width * scale);
     const double height_value = std::ceil(size.height * scale);
     if (!std::isfinite(width_value) || !std::isfinite(height_value) || width_value > 16384.0 || height_value > 16384.0) {
@@ -139,24 +167,34 @@ bool PreparedSkiaFrame::matches(const detail::RasterExtent& extent) const noexce
     return result;
 }
 PreparedTextStatus PreparedSkiaFrame::begin(const detail::RasterExtent& extent, DamageRegion& damage) {
-    if (stxlib::current_thread() != executor_) return PreparedTextStatus::wrong_executor;
-    if (active_) return PreparedTextStatus::busy;
+    if (stxlib::current_thread() != executor_) {
+        return PreparedTextStatus::wrong_executor;
+    }
+    if (active_) {
+        return PreparedTextStatus::busy;
+    }
     const DeviceExtent device = extent.device();
     const double scale = extent.scale().value();
     if (device.width == 0U || device.height == 0U || scale < 0.5 || scale > 4.0) {
         return PreparedTextStatus::invalid_geometry;
     }
-    if (device.width > 16384U || device.height > 16384U) return PreparedTextStatus::budget_exceeded;
+    if (device.width > 16384U || device.height > 16384U) {
+        return PreparedTextStatus::budget_exceeded;
+    }
     return begin_pixels(static_cast<int>(device.width), static_cast<int>(device.height), extent.logical().size(),
                         scale, damage);
 }
 PreparedTextStatus PreparedSkiaFrame::begin_pixels(const int width, const int height, const Size size,
                                                    const double scale, DamageRegion& damage) {
     const std::size_t count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
-    if (count > pixel_limit) return PreparedTextStatus::budget_exceeded;
+    if (count > pixel_limit) {
+        return PreparedTextStatus::budget_exceeded;
+    }
     try {
         // Drop obsolete scratch before allocating: at most front + candidate.
-        if (candidate_ && ((*candidate_).width() != width || (*candidate_).height() != height)) candidate_.reset();
+        if (candidate_ && ((*candidate_).width() != width || (*candidate_).height() != height)) {
+            candidate_.reset();
+        }
         if (!candidate_) {
             if (fail_next_allocation_) {
                 fail_next_allocation_ = false;
@@ -166,14 +204,18 @@ PreparedTextStatus PreparedSkiaFrame::begin_pixels(const int width, const int he
                 kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
             candidate_ = SkSurfaces::Raster(info);
         }
-        if (!candidate_) return PreparedTextStatus::resource_failure;
+        if (!candidate_) {
+            return PreparedTextStatus::resource_failure;
+        }
         DamageRegion bounded_damage{};
         const std::span<const Rect> rectangles = damage.rectangles();
         const Rect extent{0.0, 0.0, size.width, size.height};
         for (std::size_t index = 0; index < rectangles.size(); ++index) {
             const Rect rect = rectangles[index];
             if (!std::isfinite(rect.x) || !std::isfinite(rect.y) || !std::isfinite(rect.width) || !std::isfinite(rect.height) ||
-                !std::isfinite(rect.right()) || !std::isfinite(rect.bottom())) return PreparedTextStatus::invalid_geometry;
+                !std::isfinite(rect.right()) || !std::isfinite(rect.bottom())) {
+                return PreparedTextStatus::invalid_geometry;
+            }
             const Rect clipped = Rect::intersection(rect, extent);
             bounded_damage.add(clipped);
         }
@@ -186,7 +228,9 @@ PreparedTextStatus PreparedSkiaFrame::begin_pixels(const int width, const int he
         if (reuse) {
             const std::optional<SkPixmap> source = (*front_).peekPixels();
             const std::optional<SkPixmap> destination = (*candidate_).peekPixels();
-            if (!source || !destination) return PreparedTextStatus::native_failure;
+            if (!source || !destination) {
+                return PreparedTextStatus::native_failure;
+            }
             const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
             for (int row = 0; row < height; ++row) {
                 std::memcpy((*destination).writable_addr(0, row), (*source).addr(0, row), row_bytes);
@@ -211,14 +255,20 @@ PreparedTextStatus PreparedSkiaFrame::begin_pixels(const int width, const int he
     }
 }
 void PreparedSkiaFrame::abort() noexcept {
-    if (stxlib::current_thread() != executor_) return;
-    if (candidate_) (*(*candidate_).getCanvas()).restoreAll();
+    if (stxlib::current_thread() != executor_) {
+        return;
+    }
+    if (candidate_) {
+        (*(*candidate_).getCanvas()).restoreAll();
+    }
     candidate_authorities_.clear();
     active_ = false;
     failed_ = false;
 }
 PreparedTextStatus PreparedSkiaFrame::commit(const PaintReceipt receipt) {
-    if (stxlib::current_thread() != executor_) return PreparedTextStatus::wrong_executor;
+    if (stxlib::current_thread() != executor_) {
+        return PreparedTextStatus::wrong_executor;
+    }
     if (!active_ || !receipt || failed_) {
         abort();
         return PreparedTextStatus::invalid_input;
@@ -254,10 +304,13 @@ PreparedTextPaintResult PreparedSkiaFrame::draw(const PreparedTextLayout& layout
     const std::shared_ptr<const detail::PreparedTextStorage>& storage = detail::PreparedTextAccess::layout(layout);
     SkCanvas* const target = canvas();
     try {
-        if (!storage || target == nullptr) result.status = PreparedTextStatus::invalid_input;
-        else if ((*(*storage).authority_state).executor != executor_) result.status = PreparedTextStatus::wrong_executor;
-        else if ((*storage).metrics.device_scale != candidate_scale_) result.status = PreparedTextStatus::unsupported_profile;
-        else {
+        if (!storage || target == nullptr) {
+            result.status = PreparedTextStatus::invalid_input;
+        } else if ((*(*storage).authority_state).executor != executor_) {
+            result.status = PreparedTextStatus::wrong_executor;
+        } else if ((*storage).metrics.device_scale != candidate_scale_) {
+            result.status = PreparedTextStatus::unsupported_profile;
+        } else {
             const SkMatrix matrix = (*target).getTotalMatrix();
             const double x = baseline.x * candidate_scale_ + static_cast<double>(matrix.getTranslateX());
             const double y = baseline.y * candidate_scale_ + static_cast<double>(matrix.getTranslateY());
@@ -275,8 +328,11 @@ PreparedTextPaintResult PreparedSkiaFrame::draw(const PreparedTextLayout& layout
                     if (result.status == PreparedTextStatus::success) {
                         detail::PreparedAuthorityState& authority = *(*storage).authority_state;
                         const stxlib::ScopedLock lock(authority.mutex);
-                        if (!detail::prepared_authority_current_locked(*storage, expected)) result.status = PreparedTextStatus::stale;
-                        else result.status = candidate_authorities_.retain(storage);
+                        if (!detail::prepared_authority_current_locked(*storage, expected)) {
+                            result.status = PreparedTextStatus::stale;
+                        } else {
+                            result.status = candidate_authorities_.retain(storage);
+                        }
                         bool composited = false;
                         if (result.status == PreparedTextStatus::success && sink != nullptr && has_ink) {
                             // ADR-004: the same compositor and clips as ordinary text.
@@ -289,7 +345,9 @@ PreparedTextPaintResult PreparedSkiaFrame::draw(const PreparedTextLayout& layout
                             // Transfer the existing charged mask to the named release
                             // context. Any native image retention extends its owner.
                             image = make_mask_image(mask);
-                            if (!image) result.status = PreparedTextStatus::resource_failure;
+                            if (!image) {
+                                result.status = PreparedTextStatus::resource_failure;
+                            }
                         }
                         if (result.status == PreparedTextStatus::success && image && !composited) {
                             SkPaint paint{};
@@ -306,8 +364,11 @@ PreparedTextPaintResult PreparedSkiaFrame::draw(const PreparedTextLayout& layout
         }
     } catch (const std::bad_alloc&) { result.status = PreparedTextStatus::resource_failure; }
     catch (...) { result.status = PreparedTextStatus::native_failure; }
-    if (result.status == PreparedTextStatus::success) result.disposition = PreparedTextPaintDisposition::staged;
-    else failed_ = true;
+    if (result.status == PreparedTextStatus::success) {
+        result.disposition = PreparedTextPaintDisposition::staged;
+    } else {
+        failed_ = true;
+    }
     return result;
 }
 } // namespace gui_forms::render

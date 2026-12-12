@@ -102,9 +102,13 @@ public:
         !memo.shader.prepared()) {
         return false;
     }
-    if (!radial && !(memo.start == start && memo.end == end)) return false;
+    if (!radial && !(memo.start == start && memo.end == end)) {
+        return false;
+    }
     for (std::size_t index = 0U; index < stops.size(); ++index) {
-        if (!(memo.stops[index] == stops[index])) return false;
+        if (!(memo.stops[index] == stops[index])) {
+            return false;
+        }
     }
     return true;
 }

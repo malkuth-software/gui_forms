@@ -1,3 +1,5 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/month_calendar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -62,7 +64,9 @@ Rect inset(Rect bounds, double amount) noexcept {
 
 // A square glyph of `side` centred in `area`, on whole units.
 Rect centred_glyph(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect glyph{std::floor(area.x + (area.width - side) * 0.5),
                      std::floor(area.y + (area.height - side) * 0.5), side, side};
     return glyph;
@@ -139,10 +143,16 @@ CalendarDateRange MonthCalendar::bounded_range(DateTimeValue anchor, DateTimeVal
     const std::int64_t span = serial_day(target) - serial_day(anchor);
     const std::int64_t limit = static_cast<std::int64_t>(max_selection_count.read()) - 1;
     DateTimeValue reach = target;
-    if (span > limit) reach = add_days(anchor, limit);
-    if (span < -limit) reach = add_days(anchor, -limit);
+    if (span > limit) {
+        reach = add_days(anchor, limit);
+    }
+    if (span < -limit) {
+        reach = add_days(anchor, -limit);
+    }
     CalendarDateRange range{anchor, reach};
-    if (reach < anchor) range = CalendarDateRange{reach, anchor};
+    if (reach < anchor) {
+        range = CalendarDateRange{reach, anchor};
+    }
     return range;
 }
 
@@ -150,7 +160,9 @@ void MonthCalendar::select(CalendarDateRange range, DateTimeValue focus) {
     focus_date_ = focus;
     ensure_visible(focus);
     invalidate(Dirty::paint | Dirty::semantics);
-    if (range == selection_) return;
+    if (range == selection_) {
+        return;
+    }
     selection_ = range;
     publish_change(date_changed_, selection_);
 }
@@ -162,7 +174,9 @@ void MonthCalendar::set_selection_range(DateTimeValue first, DateTimeValue last)
     }
     DateTimeValue start = civil_date(first);
     DateTimeValue end = civil_date(last);
-    if (end < start) std::swap(start, end);
+    if (end < start) {
+        std::swap(start, end);
+    }
     const CalendarDateRange range = bounded_range(start, end);
     anchor_ = range.start;
     select(range, range.end);
@@ -176,7 +190,9 @@ void MonthCalendar::set_date(DateTimeValue date) {
 // current selection from its first day.
 void MonthCalendar::prepare_write(const decltype(max_selection_count)&, std::uint32_t& incoming) {
     require_mutable();
-    if (incoming == 0U) throw std::out_of_range("MonthCalendar max selection count must be at least one");
+    if (incoming == 0U) {
+        throw std::out_of_range("MonthCalendar max selection count must be at least one");
+    }
 }
 
 void MonthCalendar::written(const decltype(max_selection_count)&) {
@@ -201,7 +217,9 @@ void MonthCalendar::set_range(DateTimeValue minimum, DateTimeValue maximum) {
 
 void MonthCalendar::set_today_date(DateTimeValue date) {
     require_mutable();
-    if (!valid_date_time(date)) throw std::invalid_argument("MonthCalendar today date is invalid");
+    if (!valid_date_time(date)) {
+        throw std::invalid_argument("MonthCalendar today date is invalid");
+    }
     set_today_.set(civil_date(date));
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -225,7 +243,9 @@ void MonthCalendar::written(const decltype(calendar_dimensions)&) {
 // -- bolded dates ----------------------------------------------------------------
 
 void MonthCalendar::validate_bolded(DateTimeValue date) const {
-    if (!valid_date_time(date)) throw std::invalid_argument("MonthCalendar bolded date is invalid");
+    if (!valid_date_time(date)) {
+        throw std::invalid_argument("MonthCalendar bolded date is invalid");
+    }
 }
 
 void MonthCalendar::bolded_changed() {
@@ -234,7 +254,9 @@ void MonthCalendar::bolded_changed() {
 
 void MonthCalendar::set_bolded_dates(std::vector<DateTimeValue> dates) {
     require_mutable();
-    for (const DateTimeValue date : dates) validate_bolded(date);
+    for (const DateTimeValue date : dates) {
+        validate_bolded(date);
+    }
     bolded_ = std::move(dates);
     bolded_changed();
 }
@@ -260,7 +282,9 @@ void MonthCalendar::remove_all_bolded_dates() {
 
 void MonthCalendar::set_annually_bolded_dates(std::vector<DateTimeValue> dates) {
     require_mutable();
-    for (const DateTimeValue date : dates) validate_bolded(date);
+    for (const DateTimeValue date : dates) {
+        validate_bolded(date);
+    }
     annually_bolded_ = std::move(dates);
     bolded_changed();
 }
@@ -291,7 +315,9 @@ void MonthCalendar::remove_all_annually_bolded_dates() {
 
 void MonthCalendar::set_monthly_bolded_dates(std::vector<DateTimeValue> dates) {
     require_mutable();
-    for (const DateTimeValue date : dates) validate_bolded(date);
+    for (const DateTimeValue date : dates) {
+        validate_bolded(date);
+    }
     monthly_bolded_ = std::move(dates);
     bolded_changed();
 }
@@ -321,13 +347,19 @@ void MonthCalendar::remove_all_monthly_bolded_dates() {
 
 bool MonthCalendar::bolded(DateTimeValue date) const noexcept {
     for (const DateTimeValue held : bolded_) {
-        if (same_day(held, date)) return true;
+        if (same_day(held, date)) {
+            return true;
+        }
     }
     for (const DateTimeValue held : annually_bolded_) {
-        if (held.month == date.month && held.day == date.day) return true;
+        if (held.month == date.month && held.day == date.day) {
+            return true;
+        }
     }
     for (const DateTimeValue held : monthly_bolded_) {
-        if (held.day == date.day) return true;
+        if (held.day == date.day) {
+            return true;
+        }
     }
     return false;
 }
@@ -342,7 +374,9 @@ std::int32_t MonthCalendar::scroll_step() const noexcept {
 
 bool MonthCalendar::can_scroll(std::int32_t direction) const noexcept {
     const CalendarMonth first{first_year_, first_month_};
-    if (direction < 0) return months_between(month_of(minimum_), first) > 0;
+    if (direction < 0) {
+        return months_between(month_of(minimum_), first) > 0;
+    }
     const CalendarMonth last = shifted_month(first, static_cast<std::int32_t>(month_count()) - 1);
     return months_between(last, month_of(maximum_)) > 0;
 }
@@ -352,8 +386,12 @@ void MonthCalendar::clamp_first_month() {
     CalendarMonth first{first_year_, first_month_};
     const std::int32_t shown = static_cast<std::int32_t>(month_count());
     const CalendarMonth latest = shifted_month(month_of(maximum_), 1 - shown);
-    if (months_between(latest, first) > 0) first = latest;
-    if (months_between(first, month_of(minimum_)) > 0) first = month_of(minimum_);
+    if (months_between(latest, first) > 0) {
+        first = latest;
+    }
+    if (months_between(first, month_of(minimum_)) > 0) {
+        first = month_of(minimum_);
+    }
     first_year_ = first.year;
     first_month_ = first.month;
 }
@@ -366,7 +404,9 @@ bool MonthCalendar::scroll_months(std::int32_t months) {
     first_month_ = target.month;
     clamp_first_month();
     const bool changed = !(CalendarMonth{first_year_, first_month_} == before);
-    if (changed) invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (changed) {
+        invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    }
     return changed;
 }
 
@@ -375,7 +415,9 @@ void MonthCalendar::ensure_visible(DateTimeValue date) {
     const CalendarMonth month = month_of(date);
     const std::int64_t offset = months_between(first, month);
     const std::int64_t shown = static_cast<std::int64_t>(month_count());
-    if (offset >= 0 && offset < shown) return;
+    if (offset >= 0 && offset < shown) {
+        return;
+    }
     const CalendarMonth target = offset < 0 ? month : shifted_month(month, static_cast<std::int32_t>(1 - shown));
     first_year_ = target.year;
     first_month_ = target.month;
@@ -390,7 +432,9 @@ Size MonthCalendar::measure(Size available) {
     const CalendarDimensions dimensions = calendar_dimensions.read();
     const double width = block.width * static_cast<double>(dimensions.columns) * scale;
     double height = block.height * static_cast<double>(dimensions.rows) * scale;
-    if (show_today.read()) height += today_height * scale;
+    if (show_today.read()) {
+        height += today_height * scale;
+    }
     const Size result{std::min(available.width, width), std::min(available.height, height)};
     return result;
 }
@@ -426,7 +470,9 @@ Rect MonthCalendar::day_cell(std::size_t month, std::size_t day_index) const noe
     const DateTimeValue date = add_days(start, static_cast<std::int64_t>(day_index));
     const std::uint8_t first_day_number = static_cast<std::uint8_t>(effective_first_day_of_week());
     const std::optional<std::size_t> cell = month_page_cell(start, first_day_number, date);
-    if (!cell) return {};
+    if (!cell) {
+        return {};
+    }
     const MonthGridMetrics metrics = day_grid(month_block(month), show_week_numbers.read());
     return month_grid_cell_bounds(metrics, *cell, effective_text_scale());
 }
@@ -461,12 +507,24 @@ MonthCalendar::Parts MonthCalendar::control_parts() const {
     const bool next_enabled = can_scroll(1) && effectively_enabled();
     AnatomyStateSet previous_states;
     AnatomyStateSet next_states;
-    if (hot_zone_ == Zone::previous && previous_enabled) previous_states.insert(AnatomyState::hot);
-    if (hot_zone_ == Zone::next && next_enabled) next_states.insert(AnatomyState::hot);
-    if (pressed_zone_ == Zone::previous && previous_enabled) previous_states.insert(AnatomyState::pressed);
-    if (pressed_zone_ == Zone::next && next_enabled) next_states.insert(AnatomyState::pressed);
-    if (!previous_enabled) previous_states.insert(AnatomyState::disabled);
-    if (!next_enabled) next_states.insert(AnatomyState::disabled);
+    if (hot_zone_ == Zone::previous && previous_enabled) {
+        previous_states.insert(AnatomyState::hot);
+    }
+    if (hot_zone_ == Zone::next && next_enabled) {
+        next_states.insert(AnatomyState::hot);
+    }
+    if (pressed_zone_ == Zone::previous && previous_enabled) {
+        previous_states.insert(AnatomyState::pressed);
+    }
+    if (pressed_zone_ == Zone::next && next_enabled) {
+        next_states.insert(AnatomyState::pressed);
+    }
+    if (!previous_enabled) {
+        previous_states.insert(AnatomyState::disabled);
+    }
+    if (!next_enabled) {
+        next_states.insert(AnatomyState::disabled);
+    }
     record.previous_arrow.states = previous_states;
     record.previous_glyph.states = previous_states;
     record.next_arrow.states = next_states;
@@ -546,18 +604,28 @@ constexpr CustomStateIndex bolded_state{0U};
 AnatomyStateSet MonthCalendar::day_states(DateTimeValue date) const {
     AnatomyStateSet states;
     const bool enabled = in_range(date) && effectively_enabled();
-    if (enabled && hot_date_.present() && same_day((*hot_date_.value()), date)) states.insert(AnatomyState::hot);
-    if (enabled && dragging_ && hot_date_.present() && same_day((*hot_date_.value()), date)) states.insert(AnatomyState::pressed);
+    if (enabled && hot_date_.present() && same_day((*hot_date_.value()), date)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (enabled && dragging_ && hot_date_.present() && same_day((*hot_date_.value()), date)) {
+        states.insert(AnatomyState::pressed);
+    }
     const std::int64_t day = serial_day(date);
     if (day >= serial_day(selection_.start) && day <= serial_day(selection_.end)) {
         states.insert(AnatomyState::selected);
     }
-    if (show_today_circle.read() && same_day(date, today_date())) states.insert(AnatomyState::current);
-    if (!in_range(date)) states.insert(AnatomyState::disabled);
+    if (show_today_circle.read() && same_day(date, today_date())) {
+        states.insert(AnatomyState::current);
+    }
+    if (!in_range(date)) {
+        states.insert(AnatomyState::disabled);
+    }
     if (focused_ && same_day(date, focus_date_) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
-    if (bolded(date)) states.insert(bolded_state);
+    if (bolded(date)) {
+        states.insert(bolded_state);
+    }
     return states;
 }
 
@@ -631,7 +699,9 @@ void MonthCalendar::paint_day(Painter& painter, std::size_t month, std::size_t d
     part.key.set(PartKey{"day_text", day_id, {}});
     FontSpec day_font = text_font(font.read());
     // A bolded day's number is set in bold.
-    if (states.contains(bolded_state)) day_font.weight = 700;
+    if (states.contains(bolded_state)) {
+        day_font.weight = 700;
+    }
     part.font = day_font;
     part.alignment = PartTextAlignment::center;
     const std::string number = std::to_string(date.day);
@@ -754,18 +824,26 @@ void MonthCalendar::on_paint(Painter& painter, Rect) {
 
 MonthCalendar::Zone MonthCalendar::zone_at(Point local, DateTimeValue& date) const {
     const Parts control = control_parts();
-    if (control.previous_arrow.bounds.contains(local)) return Zone::previous;
-    if (control.next_arrow.bounds.contains(local)) return Zone::next;
+    if (control.previous_arrow.bounds.contains(local)) {
+        return Zone::previous;
+    }
+    if (control.next_arrow.bounds.contains(local)) {
+        return Zone::next;
+    }
     const double scale = effective_text_scale();
     const std::uint8_t first_day_number = static_cast<std::uint8_t>(effective_first_day_of_week());
     for (std::size_t month = 0U; month < month_count(); ++month) {
         const MonthGridMetrics metrics = day_grid(month_block(month), show_week_numbers.read());
         const std::optional<std::size_t> cell = month_grid_cell_at(metrics, local, scale);
-        if (!cell) continue;
+        if (!cell) {
+            continue;
+        }
         const DateTimeValue start = month_start(month);
         const DateTimeValue candidate = month_page_dates(start, first_day_number)[*cell];
         // Cells of neighbouring months are blank.
-        if (candidate.month != start.month) return Zone::none;
+        if (candidate.month != start.month) {
+            return Zone::none;
+        }
         date = candidate;
         return Zone::day;
     }
@@ -773,12 +851,16 @@ MonthCalendar::Zone MonthCalendar::zone_at(Point local, DateTimeValue& date) con
 }
 
 void MonthCalendar::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const Point local = frame_to_inner(local_frame, event.position);
     if (event.action == PointerAction::leave) {
         hot_zone_ = Zone::none;
-        if (!dragging_) hot_date_.reset();
+        if (!dragging_) {
+            hot_date_.reset();
+        }
         invalidate(Dirty::paint);
         return;
     }
@@ -787,31 +869,45 @@ void MonthCalendar::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::move || event.action == PointerAction::enter) {
         // A drag that no longer holds the capture was broken without a
         // release; it ends before the move (A-gf-controls-08-F4).
-        if (dragging_ && !has_pointer_capture()) end_broken_press();
+        if (dragging_ && !has_pointer_capture()) {
+            end_broken_press();
+        }
         hot_zone_ = zone;
         if (zone == Zone::day && in_range(date)) {
             hot_date_.set(date);
-            if (dragging_) select(bounded_range(anchor_, date), date);
+            if (dragging_) {
+                select(bounded_range(anchor_, date), date);
+            }
         } else if (!dragging_) {
             hot_date_.reset();
         }
         invalidate(Dirty::paint);
         return;
     }
-    if (event.button != PointerButton::primary) return;
+    if (event.button != PointerButton::primary) {
+        return;
+    }
     if (event.action == PointerAction::down) {
         Window* const host = window();
-        if (host != nullptr) static_cast<void>((*host).request_focus(shared_from_this()));
+        if (host != nullptr) {
+            static_cast<void>((*host).request_focus(shared_from_this()));
+        }
         if (zone == Zone::previous || zone == Zone::next) {
             const std::int32_t direction = zone == Zone::previous ? -1 : 1;
             pressed_zone_ = zone;
-            if (can_scroll(direction)) static_cast<void>(scroll_months(direction * scroll_step()));
+            if (can_scroll(direction)) {
+                static_cast<void>(scroll_months(direction * scroll_step()));
+            }
             invalidate(Dirty::paint);
             event.handled = true;
             return;
         }
-        if (zone != Zone::day || !in_range(date)) return;
-        if (!has_modifier(event.modifiers, Modifier::shift)) anchor_ = date;
+        if (zone != Zone::day || !in_range(date)) {
+            return;
+        }
+        if (!has_modifier(event.modifiers, Modifier::shift)) {
+            anchor_ = date;
+        }
         hot_date_.set(date);
         dragging_ = true;
         set_pointer_capture(true);
@@ -825,12 +921,16 @@ void MonthCalendar::handle_pointer(PointerEvent& event) {
             event.handled = true;
             return;
         }
-        if (!dragging_) return;
+        if (!dragging_) {
+            return;
+        }
         dragging_ = false;
         set_pointer_capture(false);
         invalidate(Dirty::paint);
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         date_selected_, selection_)) return;
+                                         date_selected_, selection_)) {
+            return;
+        }
         event.handled = true;
     }
 }
@@ -847,8 +947,12 @@ void MonthCalendar::on_mouse_capture_changed() {
     Control::on_mouse_capture_changed();
     // The raiser ran the application's handlers, which may have disposed
     // the calendar: nothing is changed then (end_broken_press invalidates).
-    if (!is_alive()) return;
-    if (dragging_ || pressed_zone_ != Zone::none) end_broken_press();
+    if (!is_alive()) {
+        return;
+    }
+    if (dragging_ || pressed_zone_ != Zone::none) {
+        end_broken_press();
+    }
 }
 
 // The mouse raisers hand the target phase to handle_pointer, whose
@@ -857,7 +961,9 @@ void MonthCalendar::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -865,7 +971,9 @@ void MonthCalendar::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -873,7 +981,9 @@ void MonthCalendar::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -881,7 +991,9 @@ void MonthCalendar::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -889,18 +1001,24 @@ void MonthCalendar::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void MonthCalendar::move_focus(DateTimeValue target, bool extend) {
     const DateTimeValue reached = std::clamp(civil_date(target), minimum_, maximum_);
-    if (!extend) anchor_ = reached;
+    if (!extend) {
+        anchor_ = reached;
+    }
     select(bounded_range(anchor_, reached), reached);
 }
 
 void MonthCalendar::handle_key(KeyEvent& event) {
-    if (!focused_ || !effectively_enabled() || event.action != KeyAction::down) return;
+    if (!focused_ || !effectively_enabled() || event.action != KeyAction::down) {
+        return;
+    }
     const bool extend = has_modifier(event.modifiers, Modifier::shift);
     const std::uint32_t key = event.physical_key;
     const DateTimeValue focus = focus_date_;
@@ -927,10 +1045,14 @@ void MonthCalendar::handle_key(KeyEvent& event) {
 // form.
 void MonthCalendar::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void MonthCalendar::on_focus_changed(bool focused) {
@@ -961,8 +1083,8 @@ std::vector<SemanticNode> MonthCalendar::semantic_virtual_children() const {
     const ScaleFrame local_frame = window_frame();
     const Parts control = control_parts();
     const std::string prefix(stable_id().value());
-    const std::array<std::int32_t, 2> directions{-1, 1};
-    for (const std::int32_t direction : directions) {
+    const stx::Array<std::int32_t, 2> directions{-1, 1};
+    for (const std::int32_t direction : directions.view()) {
         SemanticNode node{};
         node.stable_id = prefix + (direction < 0 ? ".previous-month" : ".next-month");
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
@@ -996,8 +1118,12 @@ std::vector<SemanticNode> MonthCalendar::semantic_virtual_children() const {
                 node.states |= SemanticState::enabled;
                 node.actions = {SemanticAction::select, SemanticAction::press};
             }
-            if (states.contains(AnatomyState::selected)) node.states |= SemanticState::selected;
-            if (focused_ && same_day(date, focus_date_)) node.states |= SemanticState::focused;
+            if (states.contains(AnatomyState::selected)) {
+                node.states |= SemanticState::selected;
+            }
+            if (focused_ && same_day(date, focus_date_)) {
+                node.states |= SemanticState::focused;
+            }
             nodes.push_back(std::move(node));
         }
     }
@@ -1007,7 +1133,9 @@ std::vector<SemanticNode> MonthCalendar::semantic_virtual_children() const {
 bool MonthCalendar::on_semantic_action(SemanticAction action, std::string_view value) {
     if (action == SemanticAction::set_value) {
         DateTimeValue parsed{};
-        if (!date_time_detail::parse_iso_date(value, parsed) || !in_range(parsed)) return false;
+        if (!date_time_detail::parse_iso_date(value, parsed) || !in_range(parsed)) {
+            return false;
+        }
         anchor_ = parsed;
         select(CalendarDateRange{parsed, parsed}, parsed);
         return true;
@@ -1016,19 +1144,27 @@ bool MonthCalendar::on_semantic_action(SemanticAction action, std::string_view v
 }
 
 bool MonthCalendar::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
-    if (!effectively_enabled()) return false;
+    if (!effectively_enabled()) {
+        return false;
+    }
     const std::string prefix(stable_id().value());
     const std::string previous_id = prefix + ".previous-month";
     const std::string next_id = prefix + ".next-month";
     if (action == SemanticAction::press && (id == previous_id || id == next_id)) {
         const std::int32_t direction = id == previous_id ? -1 : 1;
-        if (!can_scroll(direction)) return false;
+        if (!can_scroll(direction)) {
+            return false;
+        }
         const bool scrolled = scroll_months(direction * scroll_step());
         return scrolled;
     }
-    if (action != SemanticAction::select && action != SemanticAction::press) return false;
+    if (action != SemanticAction::select && action != SemanticAction::press) {
+        return false;
+    }
     const std::string day_prefix = prefix + ".day.";
-    if (id.substr(0U, day_prefix.size()) != day_prefix) return false;
+    if (id.substr(0U, day_prefix.size()) != day_prefix) {
+        return false;
+    }
     DateTimeValue parsed{};
     if (!date_time_detail::parse_iso_date(id.substr(day_prefix.size()), parsed) || !in_range(parsed)) {
         return false;
@@ -1043,11 +1179,11 @@ bool MonthCalendar::on_semantic_child_action(std::string_view id, SemanticAction
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> arrow_states{
+constexpr stx::Array<AnatomyState, 3> arrow_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled}};
-constexpr std::array<AnatomyState, 1> marker_states{{AnatomyState::current}};
+constexpr stx::Array<AnatomyState, 1> marker_states{{AnatomyState::current}};
 
-constexpr std::array<PartField<MonthCalendar::Parts>, 8> month_calendar_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::Parts>, 8> month_calendar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -1070,26 +1206,26 @@ constexpr std::array<PartField<MonthCalendar::Parts>, 8> month_calendar_part_fie
      .member = &MonthCalendar::Parts::focus},
 }};
 
-constexpr std::array<PartField<MonthCalendar::MonthParts>, 2> month_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::MonthParts>, 2> month_part_fields{{
     {.declaration = {.name = "month_title", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::MonthParts::month_title},
     {.declaration = {.name = "weekday_rule", .role = PartRole::divider, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::MonthParts::weekday_rule},
 }};
 
-constexpr std::array<PartField<MonthCalendar::WeekdayParts>, 1> weekday_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::WeekdayParts>, 1> weekday_part_fields{{
     {.declaration = {.name = "weekday_label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::WeekdayParts::weekday_label},
 }};
 
-constexpr std::array<PartField<MonthCalendar::WeekParts>, 1> week_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::WeekParts>, 1> week_part_fields{{
     {.declaration = {.name = "week_label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::WeekParts::week_label},
 }};
 
 // The today marker is a ring around today's cell: the vocabulary has no
 // marker role, and perimeter ("second outer ring") is the nearest.
-constexpr std::array<PartField<MonthCalendar::DayParts>, 4> day_part_fields{{
+constexpr stx::Array<PartField<MonthCalendar::DayParts>, 4> day_part_fields{{
     {.declaration = {.name = "day_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &MonthCalendar::DayParts::day_face},
     {.declaration = {.name = "day_text", .role = PartRole::content, .composed_from = {}, .states = {}},
@@ -1101,7 +1237,7 @@ constexpr std::array<PartField<MonthCalendar::DayParts>, 4> day_part_fields{{
      .member = &MonthCalendar::DayParts::day_focus},
 }};
 
-constexpr std::array<StateField<MonthCalendar::DayStates>, 6> day_state_fields{{
+constexpr stx::Array<StateField<MonthCalendar::DayStates>, 6> day_state_fields{{
     {.state = AnatomyState::hot, .member = &MonthCalendar::DayStates::hot},
     {.state = AnatomyState::pressed, .member = &MonthCalendar::DayStates::pressed},
     {.state = AnatomyState::selected, .member = &MonthCalendar::DayStates::selected},
@@ -1110,21 +1246,21 @@ constexpr std::array<StateField<MonthCalendar::DayStates>, 6> day_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &MonthCalendar::DayStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 8> month_calendar_parts = part_declarations(month_calendar_part_fields);
-constexpr std::array<PartDeclaration, 2> month_parts_declared = part_declarations(month_part_fields);
-constexpr std::array<PartDeclaration, 1> weekday_parts_declared = part_declarations(weekday_part_fields);
-constexpr std::array<PartDeclaration, 1> week_parts_declared = part_declarations(week_part_fields);
-constexpr std::array<PartDeclaration, 4> day_parts_declared = part_declarations(day_part_fields);
-constexpr std::array<AnatomyState, 6> day_states_declared = state_declarations(day_state_fields);
+constexpr stx::Array<PartDeclaration, 8> month_calendar_parts = part_declarations(month_calendar_part_fields);
+constexpr stx::Array<PartDeclaration, 2> month_parts_declared = part_declarations(month_part_fields);
+constexpr stx::Array<PartDeclaration, 1> weekday_parts_declared = part_declarations(weekday_part_fields);
+constexpr stx::Array<PartDeclaration, 1> week_parts_declared = part_declarations(week_part_fields);
+constexpr stx::Array<PartDeclaration, 4> day_parts_declared = part_declarations(day_part_fields);
+constexpr stx::Array<AnatomyState, 6> day_states_declared = state_declarations(day_state_fields);
 // A bolded day (Windows Forms' BoldedDates). The vocabulary has no state for
 // emphasis, so the day system declares its own (design language §12.6).
-constexpr std::array<CustomStateDeclaration, 1> day_custom_states{{{.name = "bolded"}}};
-constexpr std::array<AnatomyState, 5> month_calendar_states{
+constexpr stx::Array<CustomStateDeclaration, 1> day_custom_states{{{.name = "bolded"}}};
+constexpr stx::Array<AnatomyState, 5> month_calendar_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<ItemSystemDeclaration, 4> month_calendar_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 4> month_calendar_item_systems{{
     {.name = "month", .parts = month_parts_declared, .states = {}, .custom_states = {}},
     {.name = "weekday", .parts = weekday_parts_declared, .states = {}, .custom_states = {}},
     {.name = "week", .parts = week_parts_declared, .states = {}, .custom_states = {}},
@@ -1161,7 +1297,9 @@ MonthCalendar::Parts MonthCalendar::parts() const {
 MonthCalendar::ItemReference MonthCalendar::locate(std::size_t item) const {
     const std::size_t months = month_count();
     std::size_t rest = item;
-    if (rest < months) return ItemReference{ItemKind::month, rest, 0U};
+    if (rest < months) {
+        return ItemReference{ItemKind::month, rest, 0U};
+    }
     rest -= months;
     if (rest < months * grid_columns) {
         return ItemReference{ItemKind::weekday, rest / grid_columns, rest % grid_columns};
@@ -1170,14 +1308,18 @@ MonthCalendar::ItemReference MonthCalendar::locate(std::size_t item) const {
     if (show_week_numbers.read()) {
         for (std::size_t month = 0U; month < months; ++month) {
             const std::size_t rows = week_rows(month);
-            if (rest < rows) return ItemReference{ItemKind::week, month, rest};
+            if (rest < rows) {
+                return ItemReference{ItemKind::week, month, rest};
+            }
             rest -= rows;
         }
     }
     for (std::size_t month = 0U; month < months; ++month) {
         const DateTimeValue start = month_start(month);
         const std::size_t days = days_in_month(start.year, start.month);
-        if (rest < days) return ItemReference{ItemKind::day, month, rest};
+        if (rest < days) {
+            return ItemReference{ItemKind::day, month, rest};
+        }
         rest -= days;
     }
     throw std::out_of_range("MonthCalendar item index is past the realized items");
@@ -1187,7 +1329,9 @@ std::size_t MonthCalendar::realized_item_count() const {
     const std::size_t months = month_count();
     std::size_t count = months + months * grid_columns;
     for (std::size_t month = 0U; month < months; ++month) {
-        if (show_week_numbers.read()) count += week_rows(month);
+        if (show_week_numbers.read()) {
+            count += week_rows(month);
+        }
         const DateTimeValue start = month_start(month);
         count += days_in_month(start.year, start.month);
     }
@@ -1250,7 +1394,9 @@ void MonthCalendar::publish_realized_item_geometry(std::size_t item, std::span<P
 
 AnatomyStateSet MonthCalendar::realized_item_anatomy_states(std::size_t item) const {
     const ItemReference reference = locate(item);
-    if (reference.kind != ItemKind::day) return AnatomyStateSet{};
+    if (reference.kind != ItemKind::day) {
+        return AnatomyStateSet{};
+    }
     const DateTimeValue date = add_days(month_start(reference.month), static_cast<std::int64_t>(reference.index));
     return day_states(date);
 }
@@ -1261,7 +1407,9 @@ std::vector<MonthCalendar::Day> MonthCalendar::realized_days() const {
     const ItemSystemDeclaration& system = anatomy().item_systems[static_cast<std::size_t>(ItemKind::day)];
     for (std::size_t item = 0U; item < count; ++item) {
         const ItemReference reference = locate(item);
-        if (reference.kind != ItemKind::day) continue;
+        if (reference.kind != ItemKind::day) {
+            continue;
+        }
         Day record;
         record.date = add_days(month_start(reference.month), static_cast<std::int64_t>(reference.index));
         record.stable_id = day_stable_id(record.date);
@@ -1278,7 +1426,7 @@ std::vector<MonthCalendar::Day> MonthCalendar::realized_days() const {
 namespace {
 
 // The events MonthCalendar adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> month_calendar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> month_calendar_interactions{{
     {.name = "date_changed", .payload = "CalendarDateRange", .mutable_payload = false},
     {.name = "date_selected", .payload = "CalendarDateRange", .mutable_payload = false},
 }};
@@ -1317,19 +1465,25 @@ void MonthCalendar::written(const decltype(format_provider)&) {
 }
 
 const DateTimeFormatProvider& MonthCalendar::effective_format_provider() const {
-    if (!provider_follows_locale_) return format_provider.read();
+    if (!provider_follows_locale_) {
+        return format_provider.read();
+    }
     return date_time_detail::locale_format_provider(*this, locale_provider_generation_, locale_provider_);
 }
 
 CalendarWeekday MonthCalendar::effective_first_day_of_week() const noexcept {
-    if (!first_day_follows_locale_) return first_day_of_week.read();
+    if (!first_day_follows_locale_) {
+        return first_day_of_week.read();
+    }
     const CalendarWeekday first = static_cast<CalendarWeekday>(effective_locale().first_day_of_week);
     return first;
 }
 
 void MonthCalendar::follow_host_locale() {
     require_mutable();
-    if (provider_follows_locale_ && first_day_follows_locale_) return;
+    if (provider_follows_locale_ && first_day_follows_locale_) {
+        return;
+    }
     provider_follows_locale_ = true;
     first_day_follows_locale_ = true;
     invalidate(Dirty::measure | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -1363,14 +1517,18 @@ void MonthCalendar::written(const decltype(show_week_numbers)&) {
 
 void MonthCalendar::prepare_write(const decltype(scroll_change)&, std::uint32_t& incoming) {
     require_mutable();
-    if (incoming > 20000U) throw std::out_of_range("MonthCalendar scroll change is at most 20000 months");
+    if (incoming > 20000U) {
+        throw std::out_of_range("MonthCalendar scroll change is at most 20000 months");
+    }
 }
 
 void MonthCalendar::written(const decltype(scroll_change)&) {}
 
 void MonthCalendar::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("MonthCalendar font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("MonthCalendar font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

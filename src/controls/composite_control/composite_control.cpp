@@ -3,6 +3,7 @@
 // The children and loading are in composite_children.cpp, the
 // expressions in composite_evaluator.cpp.
 
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -49,7 +50,9 @@ using control_language::ExpressionNodeKind;
 // Named apart from Control::validated() (the event), which a call inside a
 // member would find first.
 std::shared_ptr<const CompositeDefinition> required_definition(std::shared_ptr<const CompositeDefinition> definition) {
-    if (definition == nullptr) throw std::invalid_argument("CompositeControl: a null definition");
+    if (definition == nullptr) {
+        throw std::invalid_argument("CompositeControl: a null definition");
+    }
     return definition;
 }
 
@@ -69,17 +72,23 @@ PartShape shape_of(const CompositePartDefinition& part) noexcept {
     case ControlPartShape::unspecified:
     default: shape.kind = PartShapeKind::rounded_rectangle; break;
     }
-    if (!part.corner_radius.empty()) shape.corner_radius = part.corner_radius[0];
+    if (!part.corner_radius.empty()) {
+        shape.corner_radius = part.corner_radius[0];
+    }
     return shape;
 }
 
 // The radius a part is painted with: its declared radius, or the shape's
 // for a pill or a circle (the recipe has no shape kinds of its own yet).
 stxlib::Optional<double> paint_radius(const CompositePartDefinition& part, const Rect box) noexcept {
-    if (!part.corner_radius.empty()) return stxlib::Optional<double>::of(part.corner_radius[0]);
+    if (!part.corner_radius.empty()) {
+        return stxlib::Optional<double>::of(part.corner_radius[0]);
+    }
     const bool round = part.shape == ControlPartShape::pill || part.shape == ControlPartShape::circle ||
                        part.shape == ControlPartShape::cap_start || part.shape == ControlPartShape::cap_end;
-    if (!round) return stxlib::Optional<double>::none();
+    if (!round) {
+        return stxlib::Optional<double>::none();
+    }
     const stxlib::Optional<double> radius = stxlib::Optional<double>::of(std::min(box.width, box.height) * 0.5);
     return radius;
 }
@@ -137,7 +146,9 @@ struct AliasChangeConnector final {
     std::string_view property;
     SubscriptionToken operator()(Component& owner, std::function<void()> changed) const {
         const Control::Ptr target = (*control).child(child);
-        if (!target) return SubscriptionToken{};
+        if (!target) {
+            return SubscriptionToken{};
+        }
         SubscriptionToken token = (*target).subscribe_property_changed(property, owner, std::move(changed));
         return token;
     }
@@ -150,7 +161,9 @@ struct CompositeRepeatTick final {
     void operator()(FrameTime now) const {
         static_cast<void>(now);
         const std::shared_ptr<CompositeControl> live = control.lock();
-        if (live) CompositeInstanceAccess::repeat(*live);
+        if (live) {
+            CompositeInstanceAccess::repeat(*live);
+        }
     }
 };
 
@@ -175,7 +188,9 @@ CompositeControl::CompositeControl(StableId stable_id, std::shared_ptr<const Com
     // The definition compiled its look once, for every instance.
     statistics_.look_compiles = (*definition_).look_compiles;
     register_properties();
-    if ((*definition_).focus.target == control_language::ControlFocusTarget::self) focusable = true;
+    if ((*definition_).focus.target == control_language::ControlFocusTarget::self) {
+        focusable = true;
+    }
     if (!(*definition_).drags.empty()) {
         drag_ = std::make_unique<DragTracker>(*this);
         (*drag_).callbacks.plan = Delegate<DragPlan&>::bind<CompositeControl, &CompositeControl::plan_drag>(*this);
@@ -201,17 +216,24 @@ void CompositeControl::initialize_control_tree() {
 // subtree; slot content is added later and takes none.
 void CompositeControl::apply_look() {
     detail::CompositeLook* const compiled = (*definition_).compiled_look.get();
-    if (compiled == nullptr) return;
+    if (compiled == nullptr) {
+        return;
+    }
     const std::shared_ptr<detail::CompositeLook> look(definition_, compiled);
     set_composite_look(look);
-    std::vector<Control*> pending{};
-    for (const Control::Ptr& child : children()) pending.push_back(child.get());
+    stx::Vector<Control*> pending{};
+    for (const Control::Ptr& child : children()) {
+        pending.append_or_throw(child.get());
+    }
     while (!pending.empty()) {
-        Control* const current = pending.back();
-        pending.pop_back();
-        if (current == nullptr || (*current).has_composite_look()) continue;
+        Control* const current = pending.take_last();
+        if (current == nullptr || (*current).has_composite_look()) {
+            continue;
+        }
         (*current).set_composite_look(look);
-        for (const Control::Ptr& child : (*current).children()) pending.push_back(child.get());
+        for (const Control::Ptr& child : (*current).children()) {
+            pending.append_or_throw(child.get());
+        }
     }
 }
 
@@ -236,7 +258,9 @@ void CompositeControl::register_properties() {
     // not values a binding, a form or the property grid reaches.
     for (std::size_t index = 0U; index < (*definition_).properties.size(); ++index) {
         const CompositePropertyDefinition& property = (*definition_).properties[index];
-        if (property.presentational || property.command) continue;
+        if (property.presentational || property.command) {
+            continue;
+        }
         PropertyRegistration registration{};
         registration.descriptor = property.descriptor;
         registration.get = CompositePropertyGetter{this, index};
@@ -254,7 +278,9 @@ BindingValue CompositeControl::read_property(const std::size_t index) const {
     const CompositePropertyDefinition& property = (*definition_).properties[index];
     if (!property.alias_child.empty()) {
         const Control::Ptr target = child(property.alias_child);
-        if (!target) return property.descriptor.default_value.value_or(BindingValue{});
+        if (!target) {
+            return property.descriptor.default_value.value_or(BindingValue{});
+        }
         const std::optional<BindingValue> read = (*target).property_value(property.alias_property);
         return read.value_or(BindingValue{});
     }
@@ -294,10 +320,14 @@ CompositeControl::WriteOutcome CompositeControl::write_property(const std::size_
             const CompositeEvaluator evaluator(*this, CompositeFiring{});
             const double low = evaluator.evaluate(property.range, property.range.parsed.terms[0]).number;
             const double high = evaluator.evaluate(property.range, property.range.parsed.terms[1]).number;
-            if (low <= high) *number = std::clamp(*number, low, high);
+            if (low <= high) {
+                *number = std::clamp(*number, low, high);
+            }
         }
     }
-    if (stored == values_[index]) return WriteOutcome::unchanged;
+    if (stored == values_[index]) {
+        return WriteOutcome::unchanged;
+    }
     values_[index] = std::move(stored);
     property_changed(index);
     return WriteOutcome::written;
@@ -308,16 +338,24 @@ void CompositeControl::property_changed(const std::size_t index) {
     const CompositePropertyDefinition& property = (*definition_).properties[index];
     invalidate_geometry();
     invalidate(property.affects | Dirty::paint | Dirty::hit_test);
-    if (property.presentational) return;
+    if (property.presentational) {
+        return;
+    }
     publish_change(*changed_events_[index]);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     if (property.changed_event) {
         const control_language::CompositeEventDefinition& event = (*definition_).events[*property.changed_event];
         raise(*property.changed_event, event.payload ? values_[index] : BindingValue{});
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::changed, {}, index, 0.0);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     write_bound_children(stxlib::Optional<std::size_t>::of(index));
 }
 
@@ -331,7 +369,9 @@ void CompositeControl::raise(const std::size_t event, BindingValue payload) {
 BindingValue CompositeControl::presentational_value(const std::string_view name) const {
     for (std::size_t index = 0U; index < (*definition_).properties.size(); ++index) {
         const CompositePropertyDefinition& property = (*definition_).properties[index];
-        if (property.name == name && property.presentational) return values_[index];
+        if (property.name == name && property.presentational) {
+            return values_[index];
+        }
     }
     return BindingValue{};
 }
@@ -339,18 +379,30 @@ BindingValue CompositeControl::presentational_value(const std::string_view name)
 void CompositeControl::bind_command(const std::string_view name, Command* command) {
     for (std::size_t index = 0U; index < (*definition_).properties.size(); ++index) {
         const CompositePropertyDefinition& property = (*definition_).properties[index];
-        if (property.name != name) continue;
-        if (!property.command) throw std::invalid_argument("CompositeControl::bind_command: not a command property");
+        if (property.name != name) {
+            continue;
+        }
+        if (!property.command) {
+            throw std::invalid_argument("CompositeControl::bind_command: not a command property");
+        }
         commands_[index] = command;
-        if (command == nullptr) return;
+        if (command == nullptr) {
+            return;
+        }
         // The children that bind it take the command (a button's
         // bind(Command&), through their schema type's binder).
         for (const control_language::CompositeChildBinding& binding : (*definition_).child_bindings) {
-            if (binding.source != index) continue;
+            if (binding.source != index) {
+                continue;
+            }
             for (const MadeChild& made : children_) {
-                if (made.local_id != binding.child) continue;
+                if (made.local_id != binding.child) {
+                    continue;
+                }
                 const form_language::FormSchemaType& type = (*definition_).schema.types[made.schema_type];
-                if (type.bind_command != nullptr) (*type.bind_command)(*made.control, *command);
+                if (type.bind_command != nullptr) {
+                    (*type.bind_command)(*made.control, *command);
+                }
             }
         }
         return;
@@ -362,14 +414,18 @@ void CompositeControl::bind_command(const std::string_view name, Command* comman
 
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 96 bytes per level
 bool CompositeControl::command_enabled_at(const std::size_t command) const {
-    if (!effectively_enabled()) return false;
+    if (!effectively_enabled()) {
+        return false;
+    }
     const CompositeEvaluator evaluator(*this, CompositeFiring{});
     return evaluator.holds((*definition_).commands[command].enabled);
 }
 
 bool CompositeControl::command_enabled(const std::string_view name) const {
     for (std::size_t index = 0U; index < (*definition_).commands.size(); ++index) {
-        if ((*definition_).commands[index].name == name) return command_enabled_at(index);
+        if ((*definition_).commands[index].name == name) {
+            return command_enabled_at(index);
+        }
     }
     return false;
 }
@@ -394,7 +450,9 @@ bool CompositeControl::run_command(const std::size_t command) {
 
 bool CompositeControl::perform(const std::string_view name) {
     for (std::size_t index = 0U; index < (*definition_).commands.size(); ++index) {
-        if ((*definition_).commands[index].name == name) return run_command(index);
+        if ((*definition_).commands[index].name == name) {
+            return run_command(index);
+        }
     }
     return false;
 }
@@ -410,7 +468,9 @@ void CompositeControl::fire(const std::size_t rule, const double wheel_notches) 
     CompositeFiring firing{};
     firing.wheel_notches = wheel_notches;
     const CompositeEvaluator evaluator(*this, firing);
-    if (!evaluator.holds(declared.when)) return;
+    if (!evaluator.holds(declared.when)) {
+        return;
+    }
     ++statistics_.rule_firings;
     CompositeInstanceAccess::run_actions(*this, declared.first_action, declared.action_count, firing);
 }
@@ -422,10 +482,16 @@ void CompositeInstanceAccess::fire_trigger(CompositeControl& control, const Comp
     const CompositeDefinition& definition = *control.definition_;
     for (std::size_t index = 0U; index < definition.rules.size(); ++index) {
         const CompositeRuleDefinition& rule = definition.rules[index];
-        if (rule.trigger != trigger || rule.child != child) continue;
-        if (trigger == CompositeTrigger::changed && rule.property != property) continue;
+        if (rule.trigger != trigger || rule.child != child) {
+            continue;
+        }
+        if (trigger == CompositeTrigger::changed && rule.property != property) {
+            continue;
+        }
         control.fire(index, wheel_notches);
-        if (!control.is_alive()) return;
+        if (!control.is_alive()) {
+            return;
+        }
     }
 }
 
@@ -450,10 +516,16 @@ std::optional<BindingValue> CompositeInstanceAccess::property_value_of(const Com
         }
         return std::nullopt;
     case ControlPropertyKind::enumeration: {
-        if (value.kind != CompositeValueKind::word && value.kind != CompositeValueKind::text) return std::nullopt;
-        if (!property.descriptor.enumeration) return std::nullopt;
+        if (value.kind != CompositeValueKind::word && value.kind != CompositeValueKind::text) {
+            return std::nullopt;
+        }
+        if (!property.descriptor.enumeration) {
+            return std::nullopt;
+        }
         for (const PropertyEnumChoice& choice : (*property.descriptor.enumeration).choices) {
-            if (choice.name != value.text) continue;
+            if (choice.name != value.text) {
+                continue;
+            }
             PropertyEnumValue chosen{};
             chosen.type_name = (*property.descriptor.enumeration).type_name;
             chosen.name = choice.name;
@@ -464,7 +536,9 @@ std::optional<BindingValue> CompositeInstanceAccess::property_value_of(const Com
     }
     // The other kinds hold no binding value; only a presentational number passes through.
     default:
-        if (property.presentational && value.kind == CompositeValueKind::number) return BindingValue{value.number};
+        if (property.presentational && value.kind == CompositeValueKind::number) {
+            return BindingValue{value.number};
+        }
         return std::nullopt;
     }
 }
@@ -476,20 +550,26 @@ void CompositeInstanceAccess::run_actions(CompositeControl& control, const std::
     for (std::size_t offset = 0U; offset < count; ++offset) {
         // Disposed inside a firing: the remaining actions are dropped
         // (ADR-003 rule 5).
-        if (!control.is_alive()) return;
+        if (!control.is_alive()) {
+            return;
+        }
         const CompositeActionDefinition& action = definition.actions[first + offset];
         const CompositeEvaluator evaluator(control, firing);
         switch (action.kind) {
         case ControlActionKind::set: {
             const std::optional<BindingValue> value =
                 property_value_of(control, action.target, evaluator.first(action.value));
-            if (value) static_cast<void>(control.write_property(action.target, *value));
+            if (value) {
+                static_cast<void>(control.write_property(action.target, *value));
+            }
             break;
         }
         case ControlActionKind::toggle: {
             const BindingValue current = control.read_property(action.target);
             const bool* truth = std::get_if<bool>(&current);
-            if (truth != nullptr) static_cast<void>(control.write_property(action.target, BindingValue{!*truth}));
+            if (truth != nullptr) {
+                static_cast<void>(control.write_property(action.target, BindingValue{!*truth}));
+            }
             break;
         }
         case ControlActionKind::step: {
@@ -498,21 +578,29 @@ void CompositeInstanceAccess::run_actions(CompositeControl& control, const std::
             stepped.kind = CompositeValueKind::number;
             stepped.number = current.number + evaluator.number(action.value);
             const std::optional<BindingValue> value = property_value_of(control, action.target, stepped);
-            if (value) static_cast<void>(control.write_property(action.target, *value));
+            if (value) {
+                static_cast<void>(control.write_property(action.target, *value));
+            }
             break;
         }
         case ControlActionKind::run: static_cast<void>(control.run_command(action.target)); break;
         case ControlActionKind::raise: control.raise(action.target, BindingValue{}); break;
         case ControlActionKind::focus: {
             const BorrowedPointer<SurfaceRoot> root = control.surface_root();
-            if (root == nullptr) break;
+            if (root == nullptr) {
+                break;
+            }
             const Control::Ptr target = action.child.empty() ? control.shared_from_this() : control.child(action.child);
-            if (target) static_cast<void>((*root).request_focus(target));
+            if (target) {
+                static_cast<void>((*root).request_focus(target));
+            }
             break;
         }
         case ControlActionKind::invoke: {
             Command* const command = control.commands_[action.target];
-            if (command != nullptr) static_cast<void>((*command).execute(control.stable_id().value()));
+            if (command != nullptr) {
+                static_cast<void>((*command).execute(control.stable_id().value()));
+            }
             break;
         }
         case ControlActionKind::open:
@@ -529,47 +617,65 @@ void CompositeInstanceAccess::run_calls(CompositeControl& control, const Composi
                                         const CompositeFiring firing) {
     const CompositeDefinition& definition = *control.definition_;
     for (const ExpressionNodeIndex term : calls.parsed.terms) {
-        if (!control.is_alive()) return;
+        if (!control.is_alive()) {
+            return;
+        }
         const ExpressionNode& node = calls.parsed.nodes[term.value];
-        if (node.kind != ExpressionNodeKind::call || node.argument_count == 0U) continue;
+        if (node.kind != ExpressionNodeKind::call || node.argument_count == 0U) {
+            continue;
+        }
         const ExpressionNode& named = calls.parsed.nodes[calls.parsed.arguments[node.first_argument].value];
         const std::string_view target = named.kind == ExpressionNodeKind::self_reference ? std::string_view(named.member)
                                                                                          : std::string_view(named.text);
         const CompositeEvaluator evaluator(control, firing);
         std::optional<std::size_t> property{};
         for (std::size_t index = 0U; index < definition.properties.size(); ++index) {
-            if (definition.properties[index].name == target) property = index;
+            if (definition.properties[index].name == target) {
+                property = index;
+            }
         }
         const ExpressionNodeIndex value_node =
             node.argument_count >= 2U ? calls.parsed.arguments[node.first_argument + 1U] : ExpressionNodeIndex{};
         if (node.text == "set" && property && node.argument_count >= 2U) {
             const std::optional<BindingValue> value =
                 property_value_of(control, *property, evaluator.evaluate(calls, value_node));
-            if (value) static_cast<void>(control.write_property(*property, *value));
+            if (value) {
+                static_cast<void>(control.write_property(*property, *value));
+            }
         } else if (node.text == "toggle" && property) {
             const BindingValue current = control.read_property(*property);
             const bool* truth = std::get_if<bool>(&current);
-            if (truth != nullptr) static_cast<void>(control.write_property(*property, BindingValue{!*truth}));
+            if (truth != nullptr) {
+                static_cast<void>(control.write_property(*property, BindingValue{!*truth}));
+            }
         } else if (node.text == "step" && property && node.argument_count >= 2U) {
             const CompositeValue current = CompositeEvaluator::value_of(control.read_property(*property));
             CompositeValue stepped{};
             stepped.kind = CompositeValueKind::number;
             stepped.number = current.number + evaluator.evaluate(calls, value_node).number;
             const std::optional<BindingValue> value = property_value_of(control, *property, stepped);
-            if (value) static_cast<void>(control.write_property(*property, *value));
+            if (value) {
+                static_cast<void>(control.write_property(*property, *value));
+            }
         } else if (node.text == "run") {
             for (std::size_t index = 0U; index < definition.commands.size(); ++index) {
-                if (definition.commands[index].name == target) static_cast<void>(control.run_command(index));
+                if (definition.commands[index].name == target) {
+                    static_cast<void>(control.run_command(index));
+                }
             }
         } else if (node.text == "raise") {
             for (std::size_t index = 0U; index < definition.events.size(); ++index) {
-                if (definition.events[index].name == target) control.raise(index, BindingValue{});
+                if (definition.events[index].name == target) {
+                    control.raise(index, BindingValue{});
+                }
             }
         } else if (node.text == "focus") {
             const BorrowedPointer<SurfaceRoot> root = control.surface_root();
             const std::string_view local = target.starts_with("@") ? target.substr(1U) : target;
             const Control::Ptr focused = local == "self" ? control.shared_from_this() : control.child(local);
-            if (root != nullptr && focused) static_cast<void>((*root).request_focus(focused));
+            if (root != nullptr && focused) {
+                static_cast<void>((*root).request_focus(focused));
+            }
         }
     }
 }
@@ -593,14 +699,18 @@ void CompositeControl::invalidate_geometry() noexcept {
 
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 128 bytes per level
 void CompositeControl::ensure_geometry() const {
-    if (geometry_.valid) return;
+    if (geometry_.valid) {
+        return;
+    }
     const CompositeEvaluator evaluator(*this, CompositeFiring{});
     evaluator.evaluate_geometry(client_rectangle(), geometry_);
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     const Rect client = client_rectangle();
     for (std::size_t index = 0U; index < geometry_.count; ++index) {
         Rect published = geometry_.logical[index];
-        if (mirrored) published.x = client.x + client.right() - published.right();
+        if (mirrored) {
+            published.x = client.x + client.right() - published.right();
+        }
         geometry_.published[index] = published;
     }
     geometry_.valid = true;
@@ -619,7 +729,9 @@ Size CompositeControl::measure(const Size available) {
     double right = 0.0;
     double bottom = 0.0;
     for (std::size_t index = 2U; index < probe.count; ++index) {
-        if (!probe.present[index]) continue;
+        if (!probe.present[index]) {
+            continue;
+        }
         const Rect box = probe.logical[index];
         left = std::min(left, box.x);
         top = std::min(top, box.y);
@@ -644,16 +756,28 @@ const ControlAnatomy& CompositeControl::anatomy() const noexcept {
 // states decided so far (deciding_states_), so a `when` reading the
 // composite's own states does not recurse (A-gf-controls-02-F1).
 AnatomyStateSet CompositeControl::anatomy_states() const {
-    if (deciding_states_ != nullptr) return *deciding_states_;
+    if (deciding_states_ != nullptr) {
+        return *deciding_states_;
+    }
     AnatomyStateSet states = base_anatomy_states();
-    if (pressed_part_.present() && pressed_inside_) states.insert(AnatomyState::pressed);
-    if (drag_ != nullptr && (*drag_).running()) states.insert(AnatomyState::captured);
+    if (pressed_part_.present() && pressed_inside_) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (drag_ != nullptr && (*drag_).running()) {
+        states.insert(AnatomyState::captured);
+    }
     const DecidingStatesScope deciding(deciding_states_, states);
     const CompositeEvaluator evaluator(*this, CompositeFiring{});
     for (const control_language::CompositeStateDefinition& state : (*definition_).states) {
-        if (!evaluator.holds(state.when)) continue;
-        if (state.standard) states.insert(*state.standard);
-        if (state.custom_index) states.insert(*state.custom_index);
+        if (!evaluator.holds(state.when)) {
+            continue;
+        }
+        if (state.standard) {
+            states.insert(*state.standard);
+        }
+        if (state.custom_index) {
+            states.insert(*state.custom_index);
+        }
     }
     return states;
 }
@@ -667,7 +791,9 @@ AnatomyStateSet CompositeControl::part_states(const std::size_t part) const {
                             (state == AnatomyState::pressed && pressed_part_ == stxlib::Optional<std::size_t>::of(part) && pressed_inside_) ||
                             (state == AnatomyState::captured && captured) ||
                             (state == AnatomyState::disabled && geometry_.disabled[part]);
-        if (active) states.insert(state);
+        if (active) {
+            states.insert(state);
+        }
     }
     return states;
 }
@@ -691,7 +817,9 @@ void CompositeControl::publish_part_geometry(const std::span<PartGeometry> geome
             const CompositePartDefinition& part = (*definition_).parts[index];
             for (const AnatomyState state : part.states) {
                 drawn_states.erase(state);
-                if (record.states.contains(state)) drawn_states.insert(state);
+                if (record.states.contains(state)) {
+                    drawn_states.insert(state);
+                }
             }
             if (geometry_.disabled[index]) {
                 drawn_states.erase(AnatomyState::enabled);
@@ -711,7 +839,9 @@ Rect CompositeControl::part_bounds(const std::string_view part) const {
     ensure_geometry();
     for (std::size_t index = 0U; index < geometry_.count; ++index) {
         const bool named = (*definition_).parts[index].name == part;
-        if (named && geometry_.present[index]) return geometry_.published[index];
+        if (named && geometry_.present[index]) {
+            return geometry_.published[index];
+        }
     }
     return Rect{};
 }
@@ -723,7 +853,9 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
     const AnatomyStateSet control_states = anatomy_states();
     const FontSpec font = text_font(FontSpec{});
     for (std::size_t index = 2U; index < geometry_.count; ++index) {
-        if (!geometry_.present[index]) continue;
+        if (!geometry_.present[index]) {
+            continue;
+        }
         const CompositePartDefinition& part = (*definition_).parts[index];
         const PartGeometry& declared_part = declared.geometry[index];
         if (part.paint_hook) {
@@ -731,7 +863,9 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
             if (part.text_property) {
                 const BindingValue value = read_property(*part.text_property);
                 const std::string* text = std::get_if<std::string>(&value);
-                if (text != nullptr) hooked = *text;
+                if (text != nullptr) {
+                    hooked = *text;
+                }
             }
             CompositePaintHook hook{};
             hook.part = part.name;
@@ -753,7 +887,9 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
         if (part.text_property && text_role(part.role)) {
             const BindingValue value = read_property(*part.text_property);
             const std::string* text = std::get_if<std::string>(&value);
-            if (text != nullptr) shown = *text;
+            if (text != nullptr) {
+                shown = *text;
+            }
             paint.text = lend_paint_text(shown);
         }
         paint_part(painter, *this, paint);
@@ -778,7 +914,9 @@ stxlib::Optional<std::size_t> CompositeControl::part_at(const Point local_point)
     for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
         const std::size_t index = offset - 1U;
         const CompositePartDefinition& part = (*definition_).parts[index];
-        if (part.hit == ControlPartHit::none || !geometry_.present[index]) continue;
+        if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
+            continue;
+        }
         const Rect box = geometry_.published[index];
         bool hit = false;
         if (part.hit == ControlPartHit::box) {
@@ -793,7 +931,9 @@ stxlib::Optional<std::size_t> CompositeControl::part_at(const Point local_point)
             region.shape = shape_of(part);
             hit = part_hit(region, local_point);
         }
-        if (hit) return stxlib::Optional<std::size_t>::of(index);
+        if (hit) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -802,7 +942,9 @@ stxlib::Optional<std::size_t> CompositeControl::part_at(const Point local_point)
 
 void CompositeControl::activate_part(const std::size_t part) {
     const std::optional<std::size_t> command = (*definition_).parts[part].activates;
-    if (!command || geometry_.disabled[part]) return;
+    if (!command || geometry_.disabled[part]) {
+        return;
+    }
     static_cast<void>(run_command(*command));
 }
 
@@ -816,7 +958,9 @@ void CompositeControl::on_mouse_down(MouseEventArgs& arguments) {
             pressed_inside_ = true;
             invalidate(Dirty::paint);
             // A press on a part that presses is the composite's.
-            if (declared.press != 0U) arguments.handled = true;
+            if (declared.press != 0U) {
+                arguments.handled = true;
+            }
             if (pressing(declared, ControlPress::drag) && drag_ != nullptr && declared.drag) {
                 const ScaleFrame own_frame = window_frame();
                 const Rect box = geometry_.published[(*part.value())];
@@ -827,17 +971,25 @@ void CompositeControl::on_mouse_down(MouseEventArgs& arguments) {
                 drag_state_ = DragState{};
                 drag_state_.part = part;
                 const DragStartResult result = (*drag_).press(pointer_event_of(arguments), start);
-                if (result == DragStartResult::armed || result == DragStartResult::started) arguments.handled = true;
+                if (result == DragStartResult::armed || result == DragStartResult::started) {
+                    arguments.handled = true;
+                }
             }
-            if (pressing(declared, ControlPress::down)) activate_part((*part.value()));
+            if (pressing(declared, ControlPress::down)) {
+                activate_part((*part.value()));
+            }
             if (pressing(declared, ControlPress::repeat)) {
                 activate_part((*part.value()));
                 begin_repeat((*part.value()));
             }
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
         }
         CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::mouse_down, {}, std::nullopt, 0.0);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     UserControl::on_mouse_down(arguments);
 }
@@ -845,7 +997,9 @@ void CompositeControl::on_mouse_down(MouseEventArgs& arguments) {
 void CompositeControl::on_mouse_move(MouseEventArgs& arguments) {
     if (drag_ != nullptr && (*drag_).running()) {
         const bool taken = (*drag_).pointer(pointer_event_of(arguments));
-        if (taken) arguments.handled = true;
+        if (taken) {
+            arguments.handled = true;
+        }
     }
     const stxlib::Optional<std::size_t> part = part_at(arguments.location);
     const bool inside = pressed_part_.present() && part == pressed_part_;
@@ -862,18 +1016,26 @@ void CompositeControl::on_mouse_up(MouseEventArgs& arguments) {
         if (drag_ != nullptr && (*drag_).running()) {
             const bool planned = drag_state_.planned;
             const bool taken = (*drag_).pointer(pointer_event_of(arguments));
-            if (taken) arguments.handled = true;
+            if (taken) {
+                arguments.handled = true;
+            }
             // The release of a drag is no click.
-            if (planned) arguments.suppress_click = true;
+            if (planned) {
+                arguments.suppress_click = true;
+            }
         }
         const stxlib::Optional<std::size_t> part = part_at(arguments.location);
-        if (pressed_part_.present() && part == pressed_part_ && !arguments.suppress_click) released_part_ = pressed_part_;
+        if (pressed_part_.present() && part == pressed_part_ && !arguments.suppress_click) {
+            released_part_ = pressed_part_;
+        }
         pressed_part_.reset();
         pressed_inside_ = false;
         repeat_frames_.disconnect();
         invalidate(Dirty::paint);
         CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::mouse_up, {}, std::nullopt, 0.0);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     UserControl::on_mouse_up(arguments);
 }
@@ -883,10 +1045,14 @@ void CompositeControl::on_mouse_click(MouseEventArgs& arguments) {
     released_part_.reset();
     if (part.present() && pressing((*definition_).parts[(*part.value())], ControlPress::click)) {
         activate_part((*part.value()));
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::click, {}, std::nullopt, 0.0);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     UserControl::on_mouse_click(arguments);
 }
 
@@ -901,11 +1067,17 @@ void CompositeControl::on_mouse_leave() {
 void CompositeControl::on_mouse_wheel(MouseEventArgs& arguments) {
     // Lines are notches; a pixel delta counts one notch per event.
     double notches = arguments.wheel_delta.y;
-    if (arguments.wheel_unit == WheelDeltaUnit::pixels && notches != 0.0) notches = notches > 0.0 ? 1.0 : -1.0;
+    if (arguments.wheel_unit == WheelDeltaUnit::pixels && notches != 0.0) {
+        notches = notches > 0.0 ? 1.0 : -1.0;
+    }
     const std::uint64_t before = statistics_.rule_firings;
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::mouse_wheel, {}, std::nullopt, notches);
-    if (!is_alive()) return;
-    if (statistics_.rule_firings != before) arguments.handled = true;
+    if (!is_alive()) {
+        return;
+    }
+    if (statistics_.rule_firings != before) {
+        arguments.handled = true;
+    }
     UserControl::on_mouse_wheel(arguments);
 }
 
@@ -926,7 +1098,9 @@ bool CompositeControl::claims_key(const std::uint32_t physical_key, const Modifi
 void CompositeControl::on_preview_key_down(PreviewKeyDownEventArgs& arguments) {
     // A handled key is claimed as an input key, so dialog keys do not take
     // it first. Tab is never declared (the checker refused it).
-    if (claims_key(arguments.physical_key, arguments.modifiers)) arguments.is_input_key = true;
+    if (claims_key(arguments.physical_key, arguments.modifiers)) {
+        arguments.is_input_key = true;
+    }
     UserControl::on_preview_key_down(arguments);
 }
 
@@ -942,16 +1116,24 @@ bool CompositeControl::handle_key(const KeyEventArgs& arguments, const bool key_
         // The other phase of a claimed key is still handled, so it goes
         // nowhere else.
         handled = true;
-        if (rule.phase != phase) continue;
+        if (rule.phase != phase) {
+            continue;
+        }
         fire(index, 0.0);
-        if (!is_alive()) return true;
+        if (!is_alive()) {
+            return true;
+        }
     }
     return handled;
 }
 
 void CompositeControl::on_key_down(KeyEventArgs& arguments) {
-    if (!arguments.handled && handle_key(arguments, false)) arguments.handled = true;
-    if (!is_alive()) return;
+    if (!arguments.handled && handle_key(arguments, false)) {
+        arguments.handled = true;
+    }
+    if (!is_alive()) {
+        return;
+    }
     if (!arguments.handled && drag_ != nullptr) {
         for (const CompositeDragDefinition& drag : (*definition_).drags) {
             if (drag.keyboard_key != 0U && drag.keyboard_key == arguments.physical_key &&
@@ -965,26 +1147,36 @@ void CompositeControl::on_key_down(KeyEventArgs& arguments) {
 }
 
 void CompositeControl::on_key_up(KeyEventArgs& arguments) {
-    if (!arguments.handled && handle_key(arguments, true)) arguments.handled = true;
-    if (!is_alive()) return;
+    if (!arguments.handled && handle_key(arguments, true)) {
+        arguments.handled = true;
+    }
+    if (!is_alive()) {
+        return;
+    }
     UserControl::on_key_up(arguments);
 }
 
 void CompositeControl::on_got_focus() {
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::focus_gained, {}, std::nullopt, 0.0);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     UserControl::on_got_focus();
 }
 
 void CompositeControl::on_lost_focus() {
     CompositeInstanceAccess::fire_trigger(*this, CompositeTrigger::focus_lost, {}, std::nullopt, 0.0);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     UserControl::on_lost_focus();
 }
 
 void CompositeControl::on_detaching_from_window(SurfaceRoot& former_root) noexcept {
     // The tracker ends its session without a callback (subject_gone).
-    if (drag_ != nullptr) (*drag_).owner_detaching(former_root);
+    if (drag_ != nullptr) {
+        (*drag_).owner_detaching(former_root);
+    }
     repeat_frames_.disconnect();
     drag_state_ = DragState{};
     pressed_part_.reset();
@@ -995,7 +1187,9 @@ void CompositeControl::on_detaching_from_window(SurfaceRoot& former_root) noexce
 Control::Ptr CompositeControl::focus_target() const {
     if ((*definition_).focus.target == control_language::ControlFocusTarget::child) {
         const Control::Ptr target = child((*definition_).focus.child);
-        if (target) return target;
+        if (target) {
+            return target;
+        }
     }
     return UserControl::focus_target();
 }
@@ -1007,7 +1201,9 @@ void CompositeControl::begin_repeat(const std::size_t part) {
     // The part is read again at each step (pressed_part_).
     static_cast<void>(part);
     const BorrowedPointer<SurfaceRoot> root = surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     const FrameTime now = FrameClock::now();
     const std::shared_ptr<CompositeControl> self = std::static_pointer_cast<CompositeControl>(shared_from_this());
     repeat_frames_ = (*root).schedule_ui_timer(*this, scroll_repeat_interval_default, now + scroll_repeat_delay_default, CompositeRepeatTick{self});
@@ -1020,9 +1216,13 @@ void CompositeControl::repeat_step() {
         repeat_frames_.disconnect();
         return;
     }
-    if (!pressed_inside_) return;
+    if (!pressed_inside_) {
+        return;
+    }
     const std::optional<std::size_t> command = (*definition_).parts[(*pressed_part_.value())].activates;
-    if (!command || !run_command(*command)) repeat_frames_.disconnect();
+    if (!command || !run_command(*command)) {
+        repeat_frames_.disconnect();
+    }
 }
 
 void CompositeInstanceAccess::repeat(CompositeControl& control) {
@@ -1031,7 +1231,9 @@ void CompositeInstanceAccess::repeat(CompositeControl& control) {
 
 double CompositeControl::drag_fraction(const double value) const noexcept {
     const double extent = drag_state_.range_end - drag_state_.range_start;
-    if (extent <= 0.0) return 0.0;
+    if (extent <= 0.0) {
+        return 0.0;
+    }
     const double fraction = std::clamp((value - drag_state_.range_start) / extent, 0.0, 1.0);
     return fraction;
 }
@@ -1080,7 +1282,9 @@ void CompositeControl::plan_drag(DragPlan& plan) {
 }
 
 void CompositeControl::preview_drag(const DragTrackerFrame& frame) {
-    if (drag_state_.part.absent()) return;
+    if (drag_state_.part.absent()) {
+        return;
+    }
     const CompositePartDefinition& part = (*definition_).parts[(*drag_state_.part.value())];
     const CompositeDragDefinition& drag = (*definition_).drags[*part.drag];
     drag_state_.frame_value = frame.value;
@@ -1107,11 +1311,15 @@ void CompositeControl::preview_drag(const DragTrackerFrame& frame) {
         value.number = low + (high - low) * firing.frame_fraction;
     }
     const std::optional<BindingValue> written = CompositeInstanceAccess::property_value_of(*this, drag.maps_to, value);
-    if (written) static_cast<void>(write_property(drag.maps_to, *written));
+    if (written) {
+        static_cast<void>(write_property(drag.maps_to, *written));
+    }
 }
 
 void CompositeControl::finish_drag(const DragTrackerFrame& frame) {
-    if (drag_state_.part.absent()) return;
+    if (drag_state_.part.absent()) {
+        return;
+    }
     const CompositePartDefinition& part = (*definition_).parts[(*drag_state_.part.value())];
     const CompositeDragDefinition& drag = (*definition_).drags[*part.drag];
     const bool commits = drag_end_commits(frame.end);
@@ -1139,7 +1347,9 @@ void CompositeControl::finish_drag(const DragTrackerFrame& frame) {
                 value.number = frame.value;
                 const std::optional<BindingValue> written =
                     CompositeInstanceAccess::property_value_of(*this, drag.maps_to, value);
-                if (written) static_cast<void>(write_property(drag.maps_to, *written));
+                if (written) {
+                    static_cast<void>(write_property(drag.maps_to, *written));
+                }
             }
         }
     } else if (!commits) {
@@ -1152,14 +1362,20 @@ void CompositeControl::finish_drag(const DragTrackerFrame& frame) {
         ++statistics_.drags_restored;
     }
     // Geometry transitions are the theme's (phase 3): nothing settles yet.
-    if (frame.animate && drag_ != nullptr) (*drag_).finish_settling();
+    if (frame.animate && drag_ != nullptr) {
+        (*drag_).finish_settling();
+    }
     invalidate(Dirty::paint);
 }
 
 bool CompositeControl::begin_keyboard_drag() {
-    if (drag_ == nullptr) return UserControl::begin_keyboard_drag();
+    if (drag_ == nullptr) {
+        return UserControl::begin_keyboard_drag();
+    }
     for (std::size_t index = 2U; index < (*definition_).parts.size(); ++index) {
-        if (!(*definition_).parts[index].drag) continue;
+        if (!(*definition_).parts[index].drag) {
+            continue;
+        }
         drag_state_ = DragState{};
         drag_state_.part.set(index);
         DragStart start{};
@@ -1174,7 +1390,9 @@ bool CompositeControl::begin_keyboard_drag() {
 
 SemanticDescriptor CompositeControl::semantic_descriptor() const {
     SemanticDescriptor descriptor = UserControl::semantic_descriptor();
-    if (!(*definition_).semantics) return descriptor;
+    if (!(*definition_).semantics) {
+        return descriptor;
+    }
     const control_language::CompositeSemanticsDefinition& semantics = *(*definition_).semantics;
     if (!semantics.from_child.empty()) {
         // The focus target's node stands for the composite: the composite
@@ -1209,12 +1427,20 @@ SemanticDescriptor CompositeControl::semantic_descriptor() const {
     if (!semantics.value.empty()) {
         const CompositeValue value = evaluator.first(semantics.value);
         descriptor.value = evaluator.text(semantics.value);
-        if (value.kind == CompositeValueKind::number) descriptor.numeric_value.set(value.number);
+        if (value.kind == CompositeValueKind::number) {
+            descriptor.numeric_value.set(value.number);
+        }
     }
     const std::vector<ExpressionNodeIndex>& range = semantics.range.parsed.terms;
-    if (range.size() >= 1U) descriptor.minimum_value.set(evaluator.evaluate(semantics.range, range[0]).number);
-    if (range.size() >= 2U) descriptor.maximum_value.set(evaluator.evaluate(semantics.range, range[1]).number);
-    if (range.size() >= 3U) descriptor.small_step.set(evaluator.evaluate(semantics.range, range[2]).number);
+    if (range.size() >= 1U) {
+        descriptor.minimum_value.set(evaluator.evaluate(semantics.range, range[0]).number);
+    }
+    if (range.size() >= 2U) {
+        descriptor.maximum_value.set(evaluator.evaluate(semantics.range, range[1]).number);
+    }
+    if (range.size() >= 3U) {
+        descriptor.small_step.set(evaluator.evaluate(semantics.range, range[2]).number);
+    }
     for (const control_language::CompositeSemanticState& state : semantics.states) {
         if (CompositeEvaluator::truthy(evaluator.evaluate(semantics.states_expression, state.condition))) {
             descriptor.states = descriptor.states | state.state;
@@ -1223,7 +1449,9 @@ SemanticDescriptor CompositeControl::semantic_descriptor() const {
     for (const control_language::CompositeSemanticAction& action : semantics.actions) {
         const bool listed =
             std::find(descriptor.actions.begin(), descriptor.actions.end(), action.action) != descriptor.actions.end();
-        if (!listed) descriptor.actions.push_back(action.action);
+        if (!listed) {
+            descriptor.actions.push_back(action.action);
+        }
     }
     descriptor.include_descendants = semantics.children_exposed;
     return descriptor;
@@ -1232,8 +1460,12 @@ SemanticDescriptor CompositeControl::semantic_descriptor() const {
 bool CompositeControl::on_semantic_action(const SemanticAction action, const std::string_view value) {
     if ((*definition_).semantics) {
         for (const control_language::CompositeSemanticAction& mapped : (*(*definition_).semantics).actions) {
-            if (mapped.action != action) continue;
-            if (mapped.command) return run_command(*mapped.command);
+            if (mapped.action != action) {
+                continue;
+            }
+            if (mapped.command) {
+                return run_command(*mapped.command);
+            }
             if (mapped.property) {
                 const WriteOutcome outcome = write_property(*mapped.property, BindingValue{std::string(value)});
                 return outcome != WriteOutcome::refused;
@@ -1242,7 +1474,9 @@ bool CompositeControl::on_semantic_action(const SemanticAction action, const std
     }
     // A command declared with this semantic action (design note 3.7).
     for (std::size_t index = 0U; index < (*definition_).commands.size(); ++index) {
-        if ((*definition_).commands[index].semantic_action == action) return run_command(index);
+        if ((*definition_).commands[index].semantic_action == action) {
+            return run_command(index);
+        }
     }
     return UserControl::on_semantic_action(action, value);
 }

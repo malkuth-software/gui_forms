@@ -16,13 +16,23 @@ namespace gui_forms::host::macos {
 // stationary continues one. A detented wheel reports neither phase: none.
 inline gui_forms::WheelPhase wheel_phase_for(const NSEventPhase phase, const NSEventPhase momentum) noexcept {
     if (momentum != NSEventPhaseNone) {
-        if ((momentum & (NSEventPhaseEnded | NSEventPhaseCancelled)) != 0) return gui_forms::WheelPhase::momentum_ended;
+        if ((momentum & (NSEventPhaseEnded | NSEventPhaseCancelled)) != 0) {
+            return gui_forms::WheelPhase::momentum_ended;
+        }
         return gui_forms::WheelPhase::momentum;
     }
-    if ((phase & (NSEventPhaseBegan | NSEventPhaseMayBegin)) != 0) return gui_forms::WheelPhase::began;
-    if ((phase & (NSEventPhaseChanged | NSEventPhaseStationary)) != 0) return gui_forms::WheelPhase::changed;
-    if ((phase & NSEventPhaseEnded) != 0) return gui_forms::WheelPhase::ended;
-    if ((phase & NSEventPhaseCancelled) != 0) return gui_forms::WheelPhase::cancelled;
+    if ((phase & (NSEventPhaseBegan | NSEventPhaseMayBegin)) != 0) {
+        return gui_forms::WheelPhase::began;
+    }
+    if ((phase & (NSEventPhaseChanged | NSEventPhaseStationary)) != 0) {
+        return gui_forms::WheelPhase::changed;
+    }
+    if ((phase & NSEventPhaseEnded) != 0) {
+        return gui_forms::WheelPhase::ended;
+    }
+    if ((phase & NSEventPhaseCancelled) != 0) {
+        return gui_forms::WheelPhase::cancelled;
+    }
     return gui_forms::WheelPhase::none;
 }
 

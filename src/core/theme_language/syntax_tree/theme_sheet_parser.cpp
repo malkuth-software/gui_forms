@@ -41,8 +41,12 @@ enum class GroupScan : std::uint8_t { component_values, any_balanced };
 }
 
 [[nodiscard]] TokenKind closer_for(TokenKind opener) noexcept {
-    if (opener == TokenKind::left_square) return TokenKind::right_square;
-    if (opener == TokenKind::left_brace) return TokenKind::right_brace;
+    if (opener == TokenKind::left_square) {
+        return TokenKind::right_square;
+    }
+    if (opener == TokenKind::left_brace) {
+        return TokenKind::right_brace;
+    }
     return TokenKind::right_paren;
 }
 
@@ -60,15 +64,33 @@ enum class AtRuleName : std::uint8_t {
 };
 
 [[nodiscard]] AtRuleName at_rule_name(std::string_view name) noexcept {
-    if (equals_ascii_folded(name, "import")) return AtRuleName::import_rule;
-    if (equals_ascii_folded(name, "media")) return AtRuleName::media;
-    if (equals_ascii_folded(name, "keyframes")) return AtRuleName::keyframes;
-    if (equals_ascii_folded(name, "theme")) return AtRuleName::theme;
-    if (equals_ascii_folded(name, "filter")) return AtRuleName::filter;
-    if (equals_ascii_folded(name, "relations")) return AtRuleName::relations;
-    if (equals_ascii_folded(name, "seed")) return AtRuleName::seed;
-    if (equals_ascii_folded(name, "structure")) return AtRuleName::structure;
-    if (equals_ascii_folded(name, "stock-icons")) return AtRuleName::stock_icons;
+    if (equals_ascii_folded(name, "import")) {
+        return AtRuleName::import_rule;
+    }
+    if (equals_ascii_folded(name, "media")) {
+        return AtRuleName::media;
+    }
+    if (equals_ascii_folded(name, "keyframes")) {
+        return AtRuleName::keyframes;
+    }
+    if (equals_ascii_folded(name, "theme")) {
+        return AtRuleName::theme;
+    }
+    if (equals_ascii_folded(name, "filter")) {
+        return AtRuleName::filter;
+    }
+    if (equals_ascii_folded(name, "relations")) {
+        return AtRuleName::relations;
+    }
+    if (equals_ascii_folded(name, "seed")) {
+        return AtRuleName::seed;
+    }
+    if (equals_ascii_folded(name, "structure")) {
+        return AtRuleName::structure;
+    }
+    if (equals_ascii_folded(name, "stock-icons")) {
+        return AtRuleName::stock_icons;
+    }
     return AtRuleName::unknown;
 }
 
@@ -168,8 +190,12 @@ ParseOutcome SheetParser::run() {
     limit_ = count;
     for (std::uint32_t index = 0U; index < count; ++index) {
         const TokenKind kind = tokens_[index].kind;
-        if (kind == TokenKind::invalid && limit_ == count) limit_ = index;
-        if (!is_trivia(kind)) ++significant;
+        if (kind == TokenKind::invalid && limit_ == count) {
+            limit_ = index;
+        }
+        if (!is_trivia(kind)) {
+            ++significant;
+        }
     }
     // Each node but the sheet owns two significant tokens once complete;
     // the nodes open when a parse stops (at most one per grammar level) may
@@ -183,11 +209,15 @@ ParseOutcome SheetParser::run() {
     } else {
         while (!stopped()) {
             skip_trivia();
-            if (at_end()) break;
+            if (at_end()) {
+                break;
+            }
             parse_top_level_item();
         }
     }
-    if (outcome_ == ParseOutcome::tree_complete && limit_ < count) outcome_ = ParseOutcome::stopped_at_lexical_error;
+    if (outcome_ == ParseOutcome::tree_complete && limit_ < count) {
+        outcome_ = ParseOutcome::stopped_at_lexical_error;
+    }
     // The sheet spans every token, whatever stopped the parse.
     close_node(root, count);
     return outcome_;
@@ -224,13 +254,17 @@ void SheetParser::parse_inline_style() {
         std::size_t declarations = 0U;
         while (!stopped()) {
             skip_trivia();
-            if (at_end()) break;
+            if (at_end()) {
+                break;
+            }
             const TokenKind kind = tokens_[next_].kind;
             if (kind == TokenKind::semicolon) {
                 ++next_;
                 continue;
             }
-            if (kind != TokenKind::ident) break;
+            if (kind != TokenKind::ident) {
+                break;
+            }
             ++declarations;
             if (declarations > maximum_declarations_per_rule) {
                 fail_at_token(DiagnosticCode::too_many_declarations, next_,
@@ -245,7 +279,9 @@ void SheetParser::parse_inline_style() {
     // Then the part and state blocks, the control's selector implied.
     while (!stopped()) {
         skip_trivia();
-        if (at_end()) return;
+        if (at_end()) {
+            return;
+        }
         const TokenKind kind = tokens_[next_].kind;
         if (kind == TokenKind::at_keyword) {
             fail_at_token(DiagnosticCode::nesting_not_admitted, next_, clipped_theme_detail(token_text(next_)));
@@ -673,17 +709,27 @@ void SheetParser::parse_declaration(bool in_keyframes) {
 
 ItemEnd SheetParser::scan_to_item_end() {
     while (!stopped()) {
-        if (at_end()) return ItemEnd::end_of_sheet;
+        if (at_end()) {
+            return ItemEnd::end_of_sheet;
+        }
         const TokenKind kind = tokens_[next_].kind;
-        if (kind == TokenKind::left_brace) return ItemEnd::left_brace;
-        if (kind == TokenKind::semicolon) return ItemEnd::semicolon;
-        if (kind == TokenKind::right_brace) return ItemEnd::right_brace;
+        if (kind == TokenKind::left_brace) {
+            return ItemEnd::left_brace;
+        }
+        if (kind == TokenKind::semicolon) {
+            return ItemEnd::semicolon;
+        }
+        if (kind == TokenKind::right_brace) {
+            return ItemEnd::right_brace;
+        }
         if (closes_group(kind)) {
             fail_at_token(DiagnosticCode::unbalanced_block, next_, "no opening");
             return ItemEnd::stopped;
         }
         if (opens_group(kind)) {
-            if (!skip_group(GroupScan::component_values)) return ItemEnd::stopped;
+            if (!skip_group(GroupScan::component_values)) {
+                return ItemEnd::stopped;
+            }
             continue;
         }
         ++next_;
@@ -695,7 +741,9 @@ ItemEnd SheetParser::scan_to_item_end() {
 // after reporting an error.
 bool SheetParser::skip_group(GroupScan scan) {
     const std::size_t base = depth_;
-    if (!push(next_)) return false;
+    if (!push(next_)) {
+        return false;
+    }
     ++next_;
     while (depth_ > base) {
         if (at_end()) {
@@ -711,7 +759,9 @@ bool SheetParser::skip_group(GroupScan scan) {
             return false;
         }
         if (opens_group(kind) || kind == TokenKind::left_brace) {
-            if (!push(next_)) return false;
+            if (!push(next_)) {
+                return false;
+            }
             ++next_;
             continue;
         }
@@ -741,18 +791,26 @@ bool SheetParser::item_opens_block(std::uint32_t from) const noexcept {
         if (opens_group(kind)) {
             ++groups;
         } else if (closes_group(kind)) {
-            if (groups == 0U) return false;
+            if (groups == 0U) {
+                return false;
+            }
             --groups;
         } else if (groups == 0U) {
-            if (kind == TokenKind::left_brace) return true;
-            if (kind == TokenKind::semicolon || kind == TokenKind::right_brace) return false;
+            if (kind == TokenKind::left_brace) {
+                return true;
+            }
+            if (kind == TokenKind::semicolon || kind == TokenKind::right_brace) {
+                return false;
+            }
         }
     }
     return false;
 }
 
 void SheetParser::skip_trivia() noexcept {
-    while (next_ < limit_ && is_trivia(tokens_[next_].kind)) ++next_;
+    while (next_ < limit_ && is_trivia(tokens_[next_].kind)) {
+        ++next_;
+    }
 }
 
 bool SheetParser::at_end() const noexcept {
@@ -764,7 +822,9 @@ bool SheetParser::at_end() const noexcept {
 // that starts by `first`.
 TokenRange SheetParser::trimmed(std::uint32_t first, std::uint32_t end) const noexcept {
     std::uint32_t begin = first;
-    while (begin < end && is_trivia(tokens_[begin].kind)) ++begin;
+    while (begin < end && is_trivia(tokens_[begin].kind)) {
+        ++begin;
+    }
     TokenRange range{};
     if (begin == end) {
         range.first = TokenIndex{first};
@@ -773,7 +833,9 @@ TokenRange SheetParser::trimmed(std::uint32_t first, std::uint32_t end) const no
     }
     // tokens_[begin] is not trivia, so this stops above it.
     std::uint32_t stop = end;
-    while (is_trivia(tokens_[stop - 1U].kind)) --stop;
+    while (is_trivia(tokens_[stop - 1U].kind)) {
+        --stop;
+    }
     range.first = TokenIndex{begin};
     range.end = TokenIndex{stop};
     return range;

@@ -47,14 +47,18 @@ static_assert(xml_depth_ceiling == stxlib::xml::depth_ceiling,
 // A copy of text an stxlib::xml document or writer holds.
 [[nodiscard]] inline std::string standard_text(const stxlib::TextView text) {
     std::string result{};
-    if (!text.empty()) result.assign(text.data(), text.count());
+    if (!text.empty()) {
+        result.assign(text.data(), text.count());
+    }
     return result;
 }
 
 // Throws for the two library errors GUI.Forms' set does not hold (header
 // comment); otherwise does nothing.
 inline void throw_unrepresented_xml_error(const stxlib::xml::Error error) {
-    if (error == stxlib::xml::Error::out_of_memory) throw std::bad_alloc();
+    if (error == stxlib::xml::Error::out_of_memory) {
+        throw std::bad_alloc();
+    }
     if (error == stxlib::xml::Error::writer_misuse) {
         throw std::logic_error("gui_forms XML adapter: stxlib::xml::Writer calls out of order");
     }

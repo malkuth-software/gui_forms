@@ -13,25 +13,28 @@ constexpr double minimum_spread = 1.0;
 
 TouchContact *find_contact(TouchTracker &tracker, std::uint32_t pointer_id) noexcept {
   for (TouchContact &contact : tracker.contacts) {
-    if (contact.active && contact.pointer_id == pointer_id)
-      return &contact;
-  }
+    if (contact.active && contact.pointer_id == pointer_id) {
+            return &contact;
+        }
+    }
   return nullptr;
 }
 
 TouchContact *free_contact(TouchTracker &tracker) noexcept {
   for (TouchContact &contact : tracker.contacts) {
-    if (!contact.active)
-      return &contact;
-  }
+    if (!contact.active) {
+            return &contact;
+        }
+    }
   return nullptr;
 }
 
 TouchContact *other_active_contact(TouchTracker &tracker, const TouchContact &contact) noexcept {
   for (TouchContact &other : tracker.contacts) {
-    if (other.active && &other != &contact)
-      return &other;
-  }
+    if (other.active && &other != &contact) {
+            return &other;
+        }
+    }
   return nullptr;
 }
 
@@ -49,9 +52,10 @@ double spread(Point first, Point second) noexcept { return std::hypot(second.x -
 void push_pointer(TouchReport &report, PointerAction action, PointerButton button, Point position,
                   std::uint32_t contact_id, TouchContactKind kind, std::uint32_t click_count, Modifier modifiers,
                   std::uint64_t timestamp_nanoseconds) noexcept {
-  if (report.pointer_count >= report.pointers.size())
-    return;
-  PointerEvent &event = report.pointers[report.pointer_count];
+  if (report.pointer_count >= report.pointers.size()) {
+        return;
+    }
+    PointerEvent &event = report.pointers[report.pointer_count];
   event = PointerEvent{};
   event.action = action;
   event.button = button;
@@ -67,9 +71,10 @@ void push_pointer(TouchReport &report, PointerAction action, PointerButton butto
 // stream, so it rides the mouse's pointer 1 as the touchpad's does.
 void push_wheel(TouchReport &report, Point position, Point delta, WheelDeltaUnit unit, WheelPhase phase,
                 Modifier modifiers, std::uint64_t timestamp_nanoseconds) noexcept {
-  if (report.pointer_count >= report.pointers.size())
-    return;
-  PointerEvent &event = report.pointers[report.pointer_count];
+  if (report.pointer_count >= report.pointers.size()) {
+        return;
+    }
+    PointerEvent &event = report.pointers[report.pointer_count];
   event = PointerEvent{};
   event.action = PointerAction::wheel;
   event.position = position;
@@ -99,14 +104,16 @@ void set_gesture(TouchReport &report, GesturePhase phase, Point position, double
 // the last tap closely enough (which that tap then no longer counts for).
 std::uint32_t press_click_count(TouchTracker &tracker, const TouchSettings &settings, Point position,
                                 std::uint64_t when) noexcept {
-  if (!tracker.has_last_tap)
-    return 1U;
-  const bool soon = when >= tracker.last_tap_nanoseconds &&
+  if (!tracker.has_last_tap) {
+        return 1U;
+    }
+    const bool soon = when >= tracker.last_tap_nanoseconds &&
                     when - tracker.last_tap_nanoseconds <= settings.double_tap_nanoseconds;
   const bool close_by = !beyond(position, tracker.last_tap_position, settings.double_tap_distance);
-  if (!soon || !close_by)
-    return 1U;
-  tracker.has_last_tap = false;
+  if (!soon || !close_by) {
+        return 1U;
+    }
+    tracker.has_last_tap = false;
   return 2U;
 }
 
@@ -121,15 +128,18 @@ void cancel_hold(TouchTracker &tracker, TouchReport &report, std::uint32_t point
 // then the surviving finger is spent.
 void close_manipulation(TouchTracker &tracker, TouchReport &report, Modifier modifiers,
                         std::uint64_t timestamp_nanoseconds) noexcept {
-  if (tracker.magnified)
-    set_gesture(report, GesturePhase::ended, tracker.centroid, 1.0, Point{}, modifiers, timestamp_nanoseconds);
-  if (tracker.panned)
-    push_wheel(report, tracker.centroid, Point{}, WheelDeltaUnit::pixels, WheelPhase::ended, modifiers,
+  if (tracker.magnified) {
+        set_gesture(report, GesturePhase::ended, tracker.centroid, 1.0, Point{}, modifiers, timestamp_nanoseconds);
+    }
+    if (tracker.panned) {
+        push_wheel(report, tracker.centroid, Point{}, WheelDeltaUnit::pixels, WheelPhase::ended, modifiers,
                timestamp_nanoseconds);
-  for (TouchContact &contact : tracker.contacts) {
-    if (contact.active)
-      contact.spent = true;
-  }
+    }
+    for (TouchContact &contact : tracker.contacts) {
+    if (contact.active) {
+            contact.spent = true;
+        }
+    }
   tracker.manipulating = false;
   tracker.pinching = false;
   tracker.panned = false;
@@ -188,9 +198,10 @@ void manipulate(TouchTracker &tracker, const TouchSettings &settings, TouchRepor
     return;
   }
   if (!tracker.panned) {
-    if (!beyond(centroid, tracker.start_centroid, settings.slop))
-      return;
-    // The pan begins with all the travel since the fingers landed.
+    if (!beyond(centroid, tracker.start_centroid, settings.slop)) {
+            return;
+        }
+        // The pan begins with all the travel since the fingers landed.
     tracker.panned = true;
     const Point travel{centroid.x - tracker.start_centroid.x, centroid.y - tracker.start_centroid.y};
     push_wheel(report, centroid, travel, WheelDeltaUnit::pixels, WheelPhase::began, modifiers,
@@ -198,9 +209,10 @@ void manipulate(TouchTracker &tracker, const TouchSettings &settings, TouchRepor
     return;
   }
   const Point travel{centroid.x - previous_centroid.x, centroid.y - previous_centroid.y};
-  if (travel.x == 0.0 && travel.y == 0.0)
-    return;
-  push_wheel(report, centroid, travel, WheelDeltaUnit::pixels, WheelPhase::changed, modifiers,
+  if (travel.x == 0.0 && travel.y == 0.0) {
+        return;
+    }
+    push_wheel(report, centroid, travel, WheelDeltaUnit::pixels, WheelPhase::changed, modifiers,
              timestamp_nanoseconds);
 }
 
@@ -208,9 +220,10 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
                    const TouchContactSample &sample, Modifier modifiers) noexcept {
   TouchContact *const slot = free_contact(tracker);
   // A third finger is ignored until it lifts.
-  if (slot == nullptr)
-    return;
-  TouchContact &contact = *slot;
+  if (slot == nullptr) {
+        return;
+    }
+    TouchContact &contact = *slot;
   contact = TouchContact{};
   contact.active = true;
   contact.pointer_id = sample.pointer_id;
@@ -256,9 +269,10 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
 void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchReport &report, TouchContact &contact,
                   const TouchContactSample &sample, Modifier modifiers) noexcept {
   contact.position = sample.position;
-  if (contact.spent)
-    return;
-  if (tracker.manipulating) {
+  if (contact.spent) {
+        return;
+    }
+    if (tracker.manipulating) {
     manipulate(tracker, settings, report, modifiers, sample.timestamp_nanoseconds);
     return;
   }
@@ -267,9 +281,10 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
                  modifiers, sample.timestamp_nanoseconds);
     return;
   }
-  if (!beyond(sample.position, contact.down_position, settings.slop))
-    return;
-  // Past the slop: the deferred press, at the first position, then the
+  if (!beyond(sample.position, contact.down_position, settings.slop)) {
+        return;
+    }
+    // Past the slop: the deferred press, at the first position, then the
   // move that crossed.
   cancel_hold(tracker, report, contact.pointer_id);
   const std::uint32_t clicks =
@@ -291,18 +306,20 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
     close_manipulation(tracker, report, modifiers, sample.timestamp_nanoseconds);
     return;
   }
-  if (ended.spent)
-    return;
-  if (ended.pressed) {
+  if (ended.spent) {
+        return;
+    }
+    if (ended.pressed) {
     // A pressed button is always released, cancelled or not, so nothing
     // stays pressed or captured.
     push_pointer(report, PointerAction::up, ended.button, sample.position, ended.pointer_id, ended.kind, 1U,
                  modifiers, sample.timestamp_nanoseconds);
     return;
   }
-  if (cancelled)
-    return;
-  // A tap: press and release at the first position.
+  if (cancelled) {
+        return;
+    }
+    // A tap: press and release at the first position.
   const std::uint32_t clicks = press_click_count(tracker, settings, ended.down_position, ended.down_nanoseconds);
   push_pointer(report, PointerAction::down, PointerButton::primary, ended.down_position, ended.pointer_id, ended.kind,
                clicks, modifiers, sample.timestamp_nanoseconds);
@@ -319,14 +336,16 @@ TouchReport touch_sample(TouchTracker &tracker, const TouchSettings &settings, T
                          const TouchContactSample &sample, Modifier modifiers) noexcept {
   TouchReport report{};
   const bool usable = std::isfinite(sample.position.x) && std::isfinite(sample.position.y);
-  if (!usable)
-    return report;
-  TouchContact *const contact = find_contact(tracker, sample.pointer_id);
+  if (!usable) {
+        return report;
+    }
+    TouchContact *const contact = find_contact(tracker, sample.pointer_id);
   switch (action) {
   case TouchSampleAction::down:
-    if (contact == nullptr && sample.in_contact)
-      begin_contact(tracker, settings, report, sample, modifiers);
-    break;
+    if (contact == nullptr && sample.in_contact) {
+            begin_contact(tracker, settings, report, sample, modifiers);
+        }
+        break;
   case TouchSampleAction::update:
     if (contact != nullptr && sample.in_contact) {
       move_contact(tracker, settings, report, *contact, sample, modifiers);
@@ -340,9 +359,10 @@ TouchReport touch_sample(TouchTracker &tracker, const TouchSettings &settings, T
     }
     break;
   case TouchSampleAction::up:
-    if (contact != nullptr)
-      end_contact(tracker, settings, report, *contact, sample, sample.canceled, modifiers);
-    break;
+    if (contact != nullptr) {
+            end_contact(tracker, settings, report, *contact, sample, sample.canceled, modifiers);
+        }
+        break;
   case TouchSampleAction::capture_lost:
     if (contact != nullptr) {
       // The window no longer hears the contact: it ends where it last was
@@ -360,9 +380,10 @@ TouchReport touch_sample(TouchTracker &tracker, const TouchSettings &settings, T
 
 TouchReport touch_hold_elapsed(TouchTracker &tracker, std::uint64_t now_nanoseconds) noexcept {
   TouchReport report{};
-  if (!tracker.hold_pending)
-    return report;
-  TouchContact *const contact = find_contact(tracker, tracker.hold_pointer_id);
+  if (!tracker.hold_pending) {
+        return report;
+    }
+    TouchContact *const contact = find_contact(tracker, tracker.hold_pointer_id);
   const bool waiting = contact != nullptr && !(*contact).pressed && !(*contact).spent && !tracker.manipulating;
   if (!waiting) {
     tracker.hold_pending = false;

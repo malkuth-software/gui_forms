@@ -112,7 +112,9 @@ bool part_hit(const PartHitRegion& region, Point point) noexcept {
           point.y < bounds.y + bounds.height)) {
         return false;
     }
-    if (shape_contains(region.shape, bounds, point)) return true;
+    if (shape_contains(region.shape, bounds, point)) {
+        return true;
+    }
     // The minimum target, centred and clipped to the bounds.
     const double width = std::min(minimum_hit_target, bounds.width);
     const double height = std::min(minimum_hit_target, bounds.height);

@@ -19,7 +19,9 @@ bool valid_axis(const ConnectedControlAxis axis) noexcept {
 stxlib::Optional<MaterialBorder> leading_border(
     const SurfaceMaterial& material,
     const ConnectedControlAxis axis) noexcept {
-    if (material.border.present()) return material.border;
+    if (material.border.present()) {
+        return material.border;
+    }
     return axis == ConnectedControlAxis::horizontal
         ? material.border_edges.left : material.border_edges.top;
 }
@@ -83,7 +85,9 @@ ConnectedControlSegment connected_control_segment(
     if (topology == nullptr || !valid_connected_control_topology(*topology)) {
         return ConnectedControlSegment::standalone;
     }
-    if ((*topology).index == 0U) return ConnectedControlSegment::leading;
+    if ((*topology).index == 0U) {
+        return ConnectedControlSegment::leading;
+    }
     if ((*topology).index + 1U == (*topology).count) {
         return ConnectedControlSegment::trailing;
     }
@@ -111,13 +115,17 @@ ConnectedControlVisualGeometry resolve_connected_control_visual_geometry(
             result.paint_bounds.x -= extension;
             result.paint_bounds.width += extension;
         }
-        if (has_trailing) result.paint_bounds.width += extension;
+        if (has_trailing) {
+            result.paint_bounds.width += extension;
+        }
     } else {
         if (has_leading) {
             result.paint_bounds.y -= extension;
             result.paint_bounds.height += extension;
         }
-        if (has_trailing) result.paint_bounds.height += extension;
+        if (has_trailing) {
+            result.paint_bounds.height += extension;
+        }
     }
 
     if (has_leading) {
@@ -148,7 +156,9 @@ void connect_button_group(
     validate_group(controls, stxlib::Optional<ConnectedControlAxis>::of(axis));
     Window* window = (*controls.front()).attached_window();
     std::optional<UpdateScope> update;
-    if (window != nullptr) update.emplace((*window).begin_update());
+    if (window != nullptr) {
+        update.emplace((*window).begin_update());
+    }
     for (std::size_t index = 0U; index < controls.size(); ++index) {
         (*controls[index]).set_connection_topology(stxlib::Optional<ConnectedControlTopology>::of(
             ConnectedControlTopology{axis, index, controls.size()}));
@@ -160,7 +170,9 @@ void disconnect_button_group(
     validate_group(controls, stxlib::Optional<ConnectedControlAxis>::none());
     Window* window = (*controls.front()).attached_window();
     std::optional<UpdateScope> update;
-    if (window != nullptr) update.emplace((*window).begin_update());
+    if (window != nullptr) {
+        update.emplace((*window).begin_update());
+    }
     for (const std::shared_ptr<ButtonBase>& control : controls) {
         (*control).set_connection_topology(stxlib::Optional<ConnectedControlTopology>::none());
     }
@@ -192,17 +204,27 @@ namespace {
 [[nodiscard]] Insets joined_outsets(Insets reach, const stxlib::Optional<ConnectedControlTopology>& held) noexcept {
     Insets result = reach;
     const ConnectedControlSegment segment = connected_control_segment(held);
-    if (segment == ConnectedControlSegment::standalone) return result;
+    if (segment == ConnectedControlSegment::standalone) {
+        return result;
+    }
     // Not standalone: the topology is present and valid.
     const ConnectedControlTopology* const topology = held.value();
     const bool joined_leading = segment != ConnectedControlSegment::leading;
     const bool joined_trailing = segment != ConnectedControlSegment::trailing;
     if ((*topology).axis == ConnectedControlAxis::horizontal) {
-        if (joined_leading) result.left = 0.0;
-        if (joined_trailing) result.right = 0.0;
+        if (joined_leading) {
+            result.left = 0.0;
+        }
+        if (joined_trailing) {
+            result.right = 0.0;
+        }
     } else {
-        if (joined_leading) result.top = 0.0;
-        if (joined_trailing) result.bottom = 0.0;
+        if (joined_leading) {
+            result.top = 0.0;
+        }
+        if (joined_trailing) {
+            result.bottom = 0.0;
+        }
     }
     return result;
 }

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300">
+  <defs>
+    <linearGradient id="sky" x2="0%" y2="100%">
+      <stop stop-color="#163852"/><stop offset="1" stop-color="#4ba09e"/>
+    </linearGradient>
+    <path id="orbit" d="M-108 0 A108 108 0 0 1 108 0"/>
+    <clipPath id="window"><circle r="86"/></clipPath>
+    <style>.label { font-family: monospace; font-size: 13px; letter-spacing: 2px; }</style>
+  </defs>
+  <rect width="800" height="300" fill="#faf3df"/>
+  <g id="seal" transform="translate(159 156)">
+    <g clip-path="url(#window)">
+      <rect x="-90" y="-90" width="180" height="180" fill="url(#sky)"/>
+      <circle cx="26" cy="-24" r="30" fill="#ffb962"/>
+      <path d="M-90 10L-37 -36L-8 -6L9 -23L64 22L97 -15V97H-90Z" fill="#155765"/>
+      <path d="M-96 59L-68 21L-36 4L-2 25L27 7L98 57V97H-96Z" fill="#0c3747"/>
+      <path d="M-40 102 Q16 80 -5 62T8 29 Q-3 43 11 57T2 102" fill="#9fddc9"/>
+    </g>
+    <circle r="94" fill="none" stroke="#125766" stroke-width="2"/>
+    <text text-anchor="middle" font-size="14" letter-spacing="3" font-weight="bold" fill="#0c3747"><textPath href="#orbit" startOffset="50%">NORTH FORK TRAIL</textPath></text>
+    <path d="M-40 108H-27M27 108H40" fill="none" stroke="#cf552d" stroke-width="2"/>
+    <text y="113" class="label" text-anchor="middle" fill="#0c3747">04</text>
+  </g>
+  <g id="details" transform="translate(326 0)" fill="#123b48">
+    <text y="65" class="label" fill="#99502f">FIELD NOTES  /  04</text>
+    <text y="135" font-size="61" font-family="serif" font-weight="bold">North Fork</text>
+    <text y="172" font-size="23" font-style="italic">Follow the river to the ridge.</text>
+    <path d="M0 202H405" stroke="#8b9e92"/>
+    <text y="241" font-size="20">Distance<tspan dx="12" font-weight="bold">8.4 km</tspan><tspan dx="54">Ascent</tspan><tspan dx="12" font-weight="bold">420 m</tspan></text>
+  </g>
+</svg>

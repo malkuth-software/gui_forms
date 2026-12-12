@@ -34,7 +34,9 @@ struct TypographySpecimenFontCapability {
     static void assign(TypographySpecimenFontCapability& capability, FontSpec incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.font), incoming);
-        if (!capability.font.replace(std::move(incoming))) return;
+        if (!capability.font.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.font));
     }
 };
@@ -47,7 +49,9 @@ struct TypographySpecimenCaptionCapability {
     static void assign(TypographySpecimenCaptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.caption), incoming);
-        if (!capability.caption.replace(std::move(incoming))) return;
+        if (!capability.caption.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.caption));
     }
 };
@@ -60,7 +64,9 @@ struct TypographySpecimenDiagnosticsVisibleCapability {
     static void assign(TypographySpecimenDiagnosticsVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.diagnostics_visible), incoming);
-        if (!capability.diagnostics_visible.replace(std::move(incoming))) return;
+        if (!capability.diagnostics_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.diagnostics_visible));
     }
 };
@@ -73,7 +79,9 @@ struct TypographySpecimenWrapTextCapability {
     static void assign(TypographySpecimenWrapTextCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.wrap_text), incoming);
-        if (!capability.wrap_text.replace(std::move(incoming))) return;
+        if (!capability.wrap_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.wrap_text));
     }
 };

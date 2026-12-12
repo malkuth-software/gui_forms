@@ -46,7 +46,9 @@ RibbonApplicationMenu::RibbonApplicationMenu(StableId stable_id, Ribbon& ribbon,
 
 void RibbonApplicationMenu::set_mode(Mode mode) {
     require_mutable();
-    if (mode_ == mode) return;
+    if (mode_ == mode) {
+        return;
+    }
     mode_ = mode;
     cancel_settle();
     last_pointer_.reset();
@@ -59,7 +61,9 @@ void RibbonApplicationMenu::set_mode(Mode mode) {
 // The panel's size: the taller pane, each pane its fixed width, inside the
 // margin.
 Size RibbonApplicationMenu::panel_size() const {
-    if (!ribbon_alive()) return Size{};
+    if (!ribbon_alive()) {
+        return Size{};
+    }
     const Ribbon& ribbon = *ribbon_;
     const double scale = effective_text_scale();
     const double inner = panel_margin * scale;
@@ -77,7 +81,9 @@ Size RibbonApplicationMenu::panel_size() const {
 }
 
 void RibbonApplicationMenu::submenu_closed() {
-    if (!submenu_row_) return;
+    if (!submenu_row_) {
+        return;
+    }
     submenu_row_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -96,14 +102,22 @@ bool RibbonApplicationMenu::ribbon_alive() const noexcept {
 // Opens the submenu of the row at `row` (an index into layout().rows) in the
 // ribbon's menu beside the row; the row shows open while it does.
 void RibbonApplicationMenu::open_submenu(std::size_t row, bool keyboard) {
-    if (!ribbon_alive()) return;
+    if (!ribbon_alive()) {
+        return;
+    }
     const Layout placed = layout();
-    if (row >= placed.rows.size() || placed.rows[row].recent) return;
-    if (submenu_open() && submenu_row_ == row) return;
+    if (row >= placed.rows.size() || placed.rows[row].recent) {
+        return;
+    }
+    if (submenu_open() && submenu_row_ == row) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     const MenuItemSpec item = (*ribbon_).application_menu_[placed.rows[row].index];
     focus_row_ = row;
-    if ((*ribbon_).open_application_submenu(item, *this, placed.rows[row].bounds, keyboard)) submenu_row_ = row;
+    if ((*ribbon_).open_application_submenu(item, *this, placed.rows[row].bounds, keyboard)) {
+        submenu_row_ = row;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -118,7 +132,9 @@ void RibbonApplicationMenu::reset(bool keyboard) {
     last_pointer_.reset();
     hot_row_.reset();
     focus_row_.reset();
-    if (keyboard) move(true);
+    if (keyboard) {
+        move(true);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -127,7 +143,9 @@ void RibbonApplicationMenu::reset(bool keyboard) {
 // its left pane and the caption and recent rows down its right.
 RibbonApplicationMenu::Layout RibbonApplicationMenu::layout() const {
     Layout placed;
-    if (!ribbon_alive() || mode_ == Mode::catcher) return placed;
+    if (!ribbon_alive() || mode_ == Mode::catcher) {
+        return placed;
+    }
     const Ribbon& ribbon = *ribbon_;
     const double scale = effective_text_scale();
     const double inner = panel_margin * scale;
@@ -164,14 +182,18 @@ RibbonApplicationMenu::Layout RibbonApplicationMenu::layout() const {
 
 RibbonApplicationMenu::PaneWidths RibbonApplicationMenu::pane_widths() const {
     PaneWidths panes{};
-    if (!ribbon_alive()) return panes;
+    if (!ribbon_alive()) {
+        return panes;
+    }
     const Ribbon& ribbon = *ribbon_;
     const double scale = effective_text_scale();
     const FontSpec font = effective_font(ribbon.font.read());
     panes.commands = commands_width * scale;
     for (std::size_t index = 0; index < ribbon.application_menu_.size(); ++index) {
         const MenuItemSpec& item = ribbon.application_menu_[index];
-        if (item.kind == MenuItemKind::separator) continue;
+        if (item.kind == MenuItemKind::separator) {
+            continue;
+        }
         const Row row{{}, false, index, false};
         const double trailing = (item.kind == MenuItemKind::submenu ? chevron_trailing : label_trailing) * scale;
         const double label = measure_text_extent_utf8(row_text(row), font).logical_size.width;
@@ -189,8 +211,12 @@ RibbonApplicationMenu::PaneWidths RibbonApplicationMenu::pane_widths() const {
 }
 
 bool RibbonApplicationMenu::row_enabled(const Row& row) const {
-    if (row.separator || !ribbon_alive()) return false;
-    if (row.recent) return true;
+    if (row.separator || !ribbon_alive()) {
+        return false;
+    }
+    if (row.recent) {
+        return true;
+    }
     const MenuItemSpec& item = (*ribbon_).application_menu_[row.index];
     const bool result = !item.command || (*item.command).state().enabled;
     return result;
@@ -199,11 +225,15 @@ bool RibbonApplicationMenu::row_enabled(const Row& row) const {
 // A command row's text (its own, or its Command's) without the mnemonic
 // marker; a recent row's numbered text ("1 Report.txt"), numbered to nine.
 std::string RibbonApplicationMenu::row_text(const Row& row) const {
-    if (row.separator || !ribbon_alive()) return {};
+    if (row.separator || !ribbon_alive()) {
+        return {};
+    }
     if (row.recent) {
         const RibbonRecentItem& item = (*ribbon_).recent_items_[row.index];
         std::string text;
-        if (row.index < numbered_recent) text = std::to_string(row.index + 1U) + " ";
+        if (row.index < numbered_recent) {
+            text = std::to_string(row.index + 1U) + " ";
+        }
         text += item.text;
         return text;
     }
@@ -214,7 +244,9 @@ std::string RibbonApplicationMenu::row_text(const Row& row) const {
 
 std::optional<std::size_t> RibbonApplicationMenu::row_at(const Layout& placed, Point local) const {
     for (std::size_t row = 0; row < placed.rows.size(); ++row) {
-        if (placed.rows[row].bounds.contains(local)) return row;
+        if (placed.rows[row].bounds.contains(local)) {
+            return row;
+        }
     }
     return std::nullopt;
 }
@@ -224,7 +256,9 @@ Size RibbonApplicationMenu::measure(Size available) {
 }
 
 void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
-    if (!ribbon_alive() || mode_ == Mode::catcher) return;
+    if (!ribbon_alive() || mode_ == Mode::catcher) {
+        return;
+    }
     const Layout placed = layout();
     const bool cue = surface_focus_cue_visible();
     // Every part is written whole at its call (stage C, 2.11): the menu's
@@ -271,11 +305,19 @@ void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
             continue;
         }
         AnatomyStateSet states;
-        if (!row_enabled(entry)) states.insert(AnatomyState::disabled);
-        if (hot_row_ == row && row_enabled(entry)) states.insert(AnatomyState::hot);
-        if (focus_row_ == row && cue) states.insert(AnatomyState::focus_visible);
+        if (!row_enabled(entry)) {
+            states.insert(AnatomyState::disabled);
+        }
+        if (hot_row_ == row && row_enabled(entry)) {
+            states.insert(AnatomyState::hot);
+        }
+        if (focus_row_ == row && cue) {
+            states.insert(AnatomyState::focus_visible);
+        }
         const bool submenu = !entry.recent && (*ribbon_).application_menu_[entry.index].kind == MenuItemKind::submenu;
-        if (submenu && submenu_row_ == row) states.insert(AnatomyState::open);
+        if (submenu && submenu_row_ == row) {
+            states.insert(AnatomyState::open);
+        }
         // A menu item as a drop-down menu's rows are (menu_utilities.hpp):
         // the built-in rule's dithered bulge, rising while the row is hot.
         const std::string_view row_id = entry.recent ? std::string_view((*ribbon_).recent_items_[entry.index].stable_id)
@@ -324,7 +366,9 @@ void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {
 // Activating a row closes the menu first, then runs the command (with the
 // application menu's event) or reports the recent item.
 void RibbonApplicationMenu::activate(const Row& row) {
-    if (!ribbon_alive() || !row_enabled(row)) return;
+    if (!ribbon_alive() || !row_enabled(row)) {
+        return;
+    }
     Ribbon& ribbon = *ribbon_;
     if (!row.recent && ribbon.application_menu_[row.index].kind == MenuItemKind::submenu) {
         const Layout placed = layout();
@@ -349,7 +393,9 @@ void RibbonApplicationMenu::activate(const Row& row) {
     }
     // Closes a submenu of this menu too.
     ribbon.close_menus();
-    if (!ribbon.is_alive()) return;
+    if (!ribbon.is_alive()) {
+        return;
+    }
     const std::string ribbon_id(ribbon.stable_id().value());
     if (row.recent) {
         const RibbonRecentItemInvocation invoked{ribbon_id, recent_id};
@@ -361,7 +407,9 @@ void RibbonApplicationMenu::activate(const Row& row) {
         command_id = (*item.command).stable_id();
         static_cast<void>((*item.command).execute(ribbon_id + ".menu"));
     }
-    if (!ribbon.is_alive()) return;
+    if (!ribbon.is_alive()) {
+        return;
+    }
     const MenuItemInvocation invocation{ribbon_id + ".menu", item.stable_id, command_id, ribbon_id};
     gui_forms::detail::call_out_last(ribbon.application_menu_item_invoked_, invocation);
 }
@@ -385,7 +433,9 @@ Point RibbonApplicationMenu::local_point(const MouseEventArgs& arguments) const 
 // The hot row follows the pointer's moves (the move that enters the menu
 // sets it), and the menu rule runs.
 void RibbonApplicationMenu::on_mouse_move(MouseEventArgs& arguments) {
-    if (ribbon_alive() && mode_ != Mode::catcher) pointer_moved_at(local_point(arguments));
+    if (ribbon_alive() && mode_ != Mode::catcher) {
+        pointer_moved_at(local_point(arguments));
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -393,7 +443,9 @@ void RibbonApplicationMenu::on_mouse_move(MouseEventArgs& arguments) {
 // GTK menus do) and cancels a wait: the pointer may have reached the
 // submenu.
 void RibbonApplicationMenu::on_mouse_leave() {
-    if (ribbon_alive() && mode_ != Mode::catcher) set_hot_row(std::nullopt);
+    if (ribbon_alive() && mode_ != Mode::catcher) {
+        set_hot_row(std::nullopt);
+    }
     cancel_settle();
     last_pointer_.reset();
     Control::on_mouse_leave();
@@ -429,7 +481,9 @@ void RibbonApplicationMenu::press(Point local) {
     if (hit && !placed.rows[*hit].recent &&
         (*ribbon_).application_menu_[placed.rows[*hit].index].kind == MenuItemKind::submenu) {
         cancel_settle();
-        if (row_enabled(placed.rows[*hit])) open_submenu(*hit, false);
+        if (row_enabled(placed.rows[*hit])) {
+            open_submenu(*hit, false);
+        }
     }
 }
 
@@ -437,17 +491,23 @@ void RibbonApplicationMenu::release(Point local) {
     const Layout placed = layout();
     const std::optional<std::size_t> hit = row_at(placed, local);
     // A click is a release over a row, as in a menu.
-    if (hit) activate(placed.rows[*hit]);
+    if (hit) {
+        activate(placed.rows[*hit]);
+    }
 }
 
 bool RibbonApplicationMenu::forwarded_press(Point local) {
-    if (!ribbon_alive() || mode_ == Mode::catcher || !layout().panel.contains(local)) return false;
+    if (!ribbon_alive() || mode_ == Mode::catcher || !layout().panel.contains(local)) {
+        return false;
+    }
     press(local);
     return true;
 }
 
 bool RibbonApplicationMenu::forwarded_release(Point local) {
-    if (!ribbon_alive() || mode_ == Mode::catcher || !layout().panel.contains(local)) return false;
+    if (!ribbon_alive() || mode_ == Mode::catcher || !layout().panel.contains(local)) {
+        return false;
+    }
     release(local);
     return true;
 }
@@ -465,20 +525,26 @@ bool RibbonApplicationMenu::forwarded_release(Point local) {
 
 void RibbonApplicationMenu::SettleElapsed::operator()(FrameTime) const {
     const Control::Ptr retained = menu.lock();
-    if (!retained) return;
+    if (!retained) {
+        return;
+    }
     RibbonApplicationMenu& panel = static_cast<RibbonApplicationMenu&>(*retained);
     panel.settle_elapsed(serial);
 }
 
 std::chrono::milliseconds RibbonApplicationMenu::menu_show_delay() const {
     const Window* const host = ribbon_alive() ? (*ribbon_).attached_window() : nullptr;
-    if (host == nullptr) return std::chrono::milliseconds(0);
+    if (host == nullptr) {
+        return std::chrono::milliseconds(0);
+    }
     const std::uint32_t delay = (*host).presentation_settings().pointer.menu_show_milliseconds;
     return std::chrono::milliseconds(delay);
 }
 
 bool RibbonApplicationMenu::opens_submenu(const Row& row) const {
-    if (row.recent || row.separator || !ribbon_alive()) return false;
+    if (row.recent || row.separator || !ribbon_alive()) {
+        return false;
+    }
     const MenuItemSpec& item = (*ribbon_).application_menu_[row.index];
     const bool opens = item.kind == MenuItemKind::submenu && !item.children.empty() && row_enabled(row);
     return opens;
@@ -486,7 +552,9 @@ bool RibbonApplicationMenu::opens_submenu(const Row& row) const {
 
 bool RibbonApplicationMenu::aiming_at_submenu(const Layout& placed, Point from, Point to) const {
     const stxlib::Optional<Rect> child = (*ribbon_).application_submenu_face();
-    if (child.absent()) return false;
+    if (child.absent()) {
+        return false;
+    }
     const Point origin = (*ribbon_).application_panel_origin(*this);
     const Rect parent{origin.x + placed.panel.x, origin.y + placed.panel.y, placed.panel.width, placed.panel.height};
     const bool aiming = menu_detail::aiming_at_submenu_face(parent, *child.value(), from, to);
@@ -501,7 +569,9 @@ void RibbonApplicationMenu::cancel_settle() noexcept {
 void RibbonApplicationMenu::schedule_settle(std::size_t row, std::chrono::milliseconds delay) {
     cancel_settle();
     Window* const host = (*ribbon_).attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     ++settle_serial_;
     settle_row_ = row;
     settle_moves_ = (*ribbon_).application_submenu_pointer_moves();
@@ -511,30 +581,42 @@ void RibbonApplicationMenu::schedule_settle(std::size_t row, std::chrono::millis
 }
 
 void RibbonApplicationMenu::settle_elapsed(std::uint64_t serial) {
-    if (serial != settle_serial_ || !settle_row_ || !ribbon_alive()) return;
+    if (serial != settle_serial_ || !settle_row_ || !ribbon_alive()) {
+        return;
+    }
     const std::size_t row = *settle_row_;
     const bool reached_submenu = submenu_open() && (*ribbon_).application_submenu_pointer_moves() != settle_moves_;
     cancel_settle();
     // The pointer reached the submenu meanwhile: the submenu stays.
-    if (reached_submenu) return;
+    if (reached_submenu) {
+        return;
+    }
     settle_on(row);
 }
 
 void RibbonApplicationMenu::settle_on(std::size_t row) {
     const Layout placed = layout();
-    if (row >= placed.rows.size()) return;
-    if (submenu_open() && submenu_row_ == row) return;
+    if (row >= placed.rows.size()) {
+        return;
+    }
+    if (submenu_open() && submenu_row_ == row) {
+        return;
+    }
     if (opens_submenu(placed.rows[row])) {
         open_submenu(row, false);
         return;
     }
-    if (!submenu_open()) return;
+    if (!submenu_open()) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     (*ribbon_).close_application_submenus();
 }
 
 void RibbonApplicationMenu::pointer_moved_at(Point local) {
-    if (!ribbon_alive() || mode_ == Mode::catcher) return;
+    if (!ribbon_alive() || mode_ == Mode::catcher) {
+        return;
+    }
     const Layout placed = layout();
     const std::optional<std::size_t> hit = row_at(placed, local);
     const Point origin = (*ribbon_).application_panel_origin(*this);
@@ -542,7 +624,9 @@ void RibbonApplicationMenu::pointer_moved_at(Point local) {
     const std::uint64_t moves = (*ribbon_).application_submenu_pointer_moves();
     // The start of the move, unless the pointer was over the submenu since.
     std::optional<Point> from{};
-    if (last_pointer_ && last_pointer_moves_ == moves) from = last_pointer_;
+    if (last_pointer_ && last_pointer_moves_ == moves) {
+        from = last_pointer_;
+    }
     last_pointer_ = at;
     last_pointer_moves_ = moves;
     // Off the rows (the margin, the caption): the rows stay as they are.
@@ -574,20 +658,26 @@ void RibbonApplicationMenu::pointer_moved_at(Point local) {
         return;
     }
     // The wait runs from the move that entered the row.
-    if (settle_row_ == hit) return;
+    if (settle_row_ == hit) {
+        return;
+    }
     schedule_settle(*hit, delay);
 }
 
 // Moves the keyboard to the next enabled row of the same pane (wrapping).
 void RibbonApplicationMenu::move(bool forward) {
     const Layout placed = layout();
-    if (placed.rows.empty()) return;
+    if (placed.rows.empty()) {
+        return;
+    }
     const bool recent = focus_row_ ? placed.rows[*focus_row_].recent : false;
     const std::size_t count = placed.rows.size();
     std::size_t row = focus_row_.value_or(forward ? count - 1U : 0U);
     for (std::size_t step = 0; step < count; ++step) {
         row = forward ? (row + 1U) % count : (row + count - 1U) % count;
-        if (placed.rows[row].recent != recent || !row_enabled(placed.rows[row])) continue;
+        if (placed.rows[row].recent != recent || !row_enabled(placed.rows[row])) {
+            continue;
+        }
         focus_row_ = row;
         invalidate(Dirty::paint | Dirty::semantics);
         return;
@@ -599,7 +689,9 @@ void RibbonApplicationMenu::switch_pane() {
     const Layout placed = layout();
     const bool recent = focus_row_ ? placed.rows[*focus_row_].recent : false;
     for (std::size_t row = 0; row < placed.rows.size(); ++row) {
-        if (placed.rows[row].recent == recent || !row_enabled(placed.rows[row])) continue;
+        if (placed.rows[row].recent == recent || !row_enabled(placed.rows[row])) {
+            continue;
+        }
         focus_row_ = row;
         invalidate(Dirty::paint | Dirty::semantics);
         return;
@@ -607,8 +699,12 @@ void RibbonApplicationMenu::switch_pane() {
 }
 
 void RibbonApplicationMenu::on_key_preview(KeyEvent& event) {
-    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape || !ribbon_alive()) return;
-    if (submenu_open()) return;
+    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape || !ribbon_alive()) {
+        return;
+    }
+    if (submenu_open()) {
+        return;
+    }
     event.handled = true;
     const Control::Ptr lifetime = shared_from_this();
     (*ribbon_).close_application_overlay();
@@ -618,11 +714,15 @@ void RibbonApplicationMenu::on_key_preview(KeyEvent& event) {
 // and Space activate; Escape closes (on_key_preview).
 void RibbonApplicationMenu::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !ribbon_alive()) return;
+    if (arguments.handled || !ribbon_alive()) {
+        return;
+    }
     // The keyboard takes over: a row the pointer rested on no longer opens
     // or closes a submenu when its delay elapses.
     cancel_settle();
-    if (submenu_open()) return;
+    if (submenu_open()) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     if (key == PhysicalKey::escape) {
         arguments.handled = true;
@@ -659,8 +759,12 @@ void RibbonApplicationMenu::on_key_down(KeyEventArgs& arguments) {
 // The whole client takes presses (so that a press away closes the menu),
 // except the File tab, which the ribbon handles.
 bool RibbonApplicationMenu::hit_test_local(Point local_point) const {
-    if (!ribbon_alive()) return false;
-    if (mode_ == Mode::panel) return layout().panel.contains(local_point);
+    if (!ribbon_alive()) {
+        return false;
+    }
+    if (mode_ == Mode::panel) {
+        return layout().panel.contains(local_point);
+    }
     const Ribbon& ribbon = *ribbon_;
     const ScaleFrame ribbon_bounds_frame = ribbon.window_frame();
     const Rect file = ribbon.layout().application;
@@ -669,7 +773,9 @@ bool RibbonApplicationMenu::hit_test_local(Point local_point) const {
 }
 
 Insets RibbonApplicationMenu::visual_outsets() const noexcept {
-    if (mode_ == Mode::catcher) return Insets{};
+    if (mode_ == Mode::catcher) {
+        return Insets{};
+    }
     const Insets result = overlay_shadow_outsets(*this);
     return result;
 }
@@ -688,14 +794,18 @@ SemanticDescriptor RibbonApplicationMenu::semantic_descriptor() const {
 // caption, each positioned within its pane.
 std::vector<SemanticNode> RibbonApplicationMenu::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes;
-    if (!ribbon_alive()) return nodes;
+    if (!ribbon_alive()) {
+        return nodes;
+    }
     const Ribbon& ribbon = *ribbon_;
     const Layout placed = layout();
     const std::string menu_id = std::string(ribbon.stable_id().value()) + ".application-menu";
     std::size_t commands = 0U;
     std::size_t recent = 0U;
     for (const Row& row : placed.rows) {
-        if (row.separator) continue;
+        if (row.separator) {
+            continue;
+        }
         if (row.recent) {
             ++recent;
         } else {
@@ -706,7 +816,9 @@ std::vector<SemanticNode> RibbonApplicationMenu::semantic_virtual_children() con
     std::size_t recent_position = 0U;
     for (std::size_t index = 0; index < placed.rows.size(); ++index) {
         const Row& row = placed.rows[index];
-        if (row.separator) continue;
+        if (row.separator) {
+            continue;
+        }
         SemanticNode node{};
         node.role = SemanticRole::menu_item;
         node.name = row_text(row);
@@ -723,12 +835,18 @@ std::vector<SemanticNode> RibbonApplicationMenu::semantic_virtual_children() con
         }
         node.bounds = row.bounds;
         node.states = SemanticState::visible | SemanticState::focusable;
-        if (row_enabled(row)) node.states |= SemanticState::enabled;
-        if (focus_row_ == index) node.states |= SemanticState::focused;
+        if (row_enabled(row)) {
+            node.states |= SemanticState::enabled;
+        }
+        if (focus_row_ == index) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::press};
         if (!row.recent && ribbon.application_menu_[row.index].kind == MenuItemKind::submenu) {
             node.has_popup = true;
-            if (submenu_row_ == index) node.states |= SemanticState::expanded;
+            if (submenu_row_ == index) {
+                node.states |= SemanticState::expanded;
+            }
         }
         nodes.push_back(std::move(node));
     }
@@ -737,12 +855,16 @@ std::vector<SemanticNode> RibbonApplicationMenu::semantic_virtual_children() con
 
 bool RibbonApplicationMenu::on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                                      std::string_view) {
-    if (action != SemanticAction::press || !ribbon_alive()) return false;
+    if (action != SemanticAction::press || !ribbon_alive()) {
+        return false;
+    }
     const Layout placed = layout();
     const std::vector<SemanticNode> nodes = semantic_virtual_children();
     std::size_t node = 0U;
     for (const Row& row : placed.rows) {
-        if (row.separator) continue;
+        if (row.separator) {
+            continue;
+        }
         if (nodes[node].stable_id == stable_id) {
             const Control::Ptr lifetime = shared_from_this();
             activate(row);

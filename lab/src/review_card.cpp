@@ -56,7 +56,9 @@ ReviewCard::ReviewCard(StableId stable_id)
 }
 
 void ReviewCard::initialize_control_tree() {
-    if (initialized_) return;
+    if (initialized_) {
+        return;
+    }
     static_cast<void>(set_header(title_label_));
     static_cast<void>(set_body(summary_label_));
     static_cast<void>(set_footer(verdict_label_));

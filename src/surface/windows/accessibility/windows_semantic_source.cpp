@@ -26,14 +26,20 @@ bool search_children(const SemanticLocation& at, std::uint64_t runtime_id, Searc
     for (std::size_t index = 0; index < children.size(); ++index) {
         const SemanticNode& child = children[index];
         const bool backed = control_backed(child);
-        if (kind == SearchKind::controls && !backed) continue;
-        if (kind == SearchKind::virtual_children && backed) continue;
+        if (kind == SearchKind::controls && !backed) {
+            continue;
+        }
+        if (kind == SearchKind::virtual_children && backed) {
+            continue;
+        }
         const SemanticLocation child_at = child_location(at, index);
         if (child.runtime_id == runtime_id) {
             found = child_at;
             return true;
         }
-        if (search_children(child_at, runtime_id, kind, found)) return true;
+        if (search_children(child_at, runtime_id, kind, found)) {
+            return true;
+        }
     }
     return false;
 }
@@ -41,13 +47,19 @@ bool search_children(const SemanticLocation& at, std::uint64_t runtime_id, Searc
 // The window title as UTF-8, or empty.
 std::string window_title(HWND hwnd) {
     const int length = GetWindowTextLengthW(hwnd);
-    if (length <= 0) return {};
+    if (length <= 0) {
+        return {};
+    }
     std::wstring wide(static_cast<std::size_t>(length) + 1U, L'\0');
     const int copied = GetWindowTextW(hwnd, wide.data(), length + 1);
-    if (copied <= 0) return {};
+    if (copied <= 0) {
+        return {};
+    }
     const int bytes = WideCharToMultiByte(CP_UTF8, 0, wide.data(), copied, nullptr, 0,
                                           nullptr, nullptr);
-    if (bytes <= 0) return {};
+    if (bytes <= 0) {
+        return {};
+    }
     std::string title(static_cast<std::size_t>(bytes), '\0');
     WideCharToMultiByte(CP_UTF8, 0, wide.data(), copied, title.data(), bytes, nullptr, nullptr);
     return title;
@@ -97,7 +109,9 @@ bool locate_semantic_element(const SemanticNode& client, SemanticElementId id,
                              SemanticLocation& location) noexcept {
     const SemanticLocation client_at = client_location(client);
     if (id.node == 0U) {
-        if (id.scope != 0U) return false;
+        if (id.scope != 0U) {
+            return false;
+        }
         location = client_at;
         return true;
     }
@@ -110,14 +124,18 @@ bool locate_semantic_element(const SemanticNode& client, SemanticElementId id,
         return true;
     }
     SemanticLocation found;
-    if (!search_children(scope_at, id.node, SearchKind::virtual_children, found)) return false;
+    if (!search_children(scope_at, id.node, SearchKind::virtual_children, found)) {
+        return false;
+    }
     location = found;
     return true;
 }
 
 bool parent_semantic_location(const SemanticNode& client, const SemanticLocation& location,
                               SemanticLocation& parent) noexcept {
-    if (location.parent == nullptr) return false;
+    if (location.parent == nullptr) {
+        return false;
+    }
     const SemanticNode& node = *location.parent;
     SemanticElementId id;
     if (location.parent == &client) {
@@ -153,7 +171,9 @@ bool hit_semantic_location(const SemanticLocation& at, double x, double y,
     const std::size_t count = (*at.node).children.size();
     for (std::size_t index = count; index > 0U; --index) {
         const SemanticLocation child = child_location(at, index - 1U);
-        if (hit_semantic_location(child, x, y, hit)) return true;
+        if (hit_semantic_location(child, x, y, hit)) {
+            return true;
+        }
     }
     const bool visible = has_semantic_state((*at.node).states, SemanticState::visible);
     if (visible && contains_point(*at.node, x, y)) {
@@ -175,7 +195,9 @@ bool find_state_location(const SemanticLocation& at, SemanticState state,
     const std::size_t count = (*at.node).children.size();
     for (std::size_t index = 0; index < count; ++index) {
         const SemanticLocation child = child_location(at, index);
-        if (find_state_location(child, state, found)) return true;
+        if (find_state_location(child, state, found)) {
+            return true;
+        }
     }
     return false;
 }
@@ -189,19 +211,25 @@ bool find_control_location(const SemanticLocation& at, std::string_view stable_i
     for (std::size_t index = 0; index < count; ++index) {
         const SemanticLocation child = child_location(at, index);
         // A control-backed node never lies below a virtual one.
-        if (!control_backed(*child.node)) continue;
+        if (!control_backed(*child.node)) {
+            continue;
+        }
         if ((*child.node).stable_id == stable_id) {
             found = child;
             return true;
         }
-        if (find_control_location(child, stable_id, found)) return true;
+        if (find_control_location(child, stable_id, found)) {
+            return true;
+        }
     }
     return false;
 }
 
 bool semantic_has_action(const SemanticNode& node, SemanticAction action) noexcept {
     for (const SemanticAction published : node.actions) {
-        if (published == action) return true;
+        if (published == action) {
+            return true;
+        }
     }
     return false;
 }
@@ -214,14 +242,22 @@ bool checkable_role(SemanticRole role) noexcept {
 
 HRESULT utf8_to_bstr(std::string_view value, BSTR* result) noexcept {
     *result = nullptr;
-    if (value.empty()) return S_FALSE;
-    if (value.size() > static_cast<std::size_t>(INT_MAX)) return E_FAIL;
+    if (value.empty()) {
+        return S_FALSE;
+    }
+    if (value.size() > static_cast<std::size_t>(INT_MAX)) {
+        return E_FAIL;
+    }
     const int size = static_cast<int>(value.size());
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), size,
                                           nullptr, 0);
-    if (count <= 0) return E_FAIL;
+    if (count <= 0) {
+        return E_FAIL;
+    }
     BSTR text = SysAllocStringLen(nullptr, static_cast<UINT>(count));
-    if (text == nullptr) return E_OUTOFMEMORY;
+    if (text == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), size, text, count);
     *result = text;
     return S_OK;
@@ -229,12 +265,18 @@ HRESULT utf8_to_bstr(std::string_view value, BSTR* result) noexcept {
 
 bool utf8_from_wide(std::wstring_view value, std::string& text) {
     text.clear();
-    if (value.empty()) return true;
-    if (value.size() > static_cast<std::size_t>(INT_MAX)) return false;
+    if (value.empty()) {
+        return true;
+    }
+    if (value.size() > static_cast<std::size_t>(INT_MAX)) {
+        return false;
+    }
     const int units = static_cast<int>(value.size());
     const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(), units,
                                          nullptr, 0, nullptr, nullptr);
-    if (size <= 0) return false;
+    if (size <= 0) {
+        return false;
+    }
     text.resize(static_cast<std::size_t>(size));
     WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(), units, text.data(), size,
                         nullptr, nullptr);
@@ -290,7 +332,9 @@ SemanticTreeKey read_tree_key(const Window& window, HWND hwnd, double scale) {
 bool SemanticSource::snapshot(SemanticTreeRef& client) {
     client.reset();
     Window* const window = model.get();
-    if (window == nullptr || hwnd == nullptr) return false;
+    if (window == nullptr || hwnd == nullptr) {
+        return false;
+    }
     const SemanticTreeKey before = read_tree_key(*window, hwnd, scale);
     if (current && before == current_key) {
         ++trees_reused;
@@ -333,8 +377,12 @@ bool SemanticSource::perform(const SemanticLocation& location, SemanticAction ac
                              std::string_view value) {
     // The client node takes no action of its own.
     Window* const window = model.get();
-    if (window == nullptr || (*location.node).runtime_id == 0U) return false;
-    if (action == SemanticAction::focus) SetFocus(hwnd);
+    if (window == nullptr || (*location.node).runtime_id == 0U) {
+        return false;
+    }
+    if (action == SemanticAction::focus) {
+        SetFocus(hwnd);
+    }
     const SemanticNode& node = *location.node;
     bool handled = false;
     if (location.scope == nullptr) {
@@ -347,10 +395,14 @@ bool SemanticSource::perform(const SemanticLocation& location, SemanticAction ac
         // replaced since the snapshot (interview GF017).
         const RuntimeId scope{(*location.scope).runtime_id};
         std::string_view virtual_child;
-        if (location.scope != location.node) virtual_child = node.stable_id;
+        if (location.scope != location.node) {
+            virtual_child = node.stable_id;
+        }
         handled = (*window).perform_semantic_action(scope, virtual_child, action, value);
     }
-    if (handled) NotifyWinEvent(EVENT_OBJECT_VALUECHANGE, hwnd, OBJID_CLIENT, CHILDID_SELF);
+    if (handled) {
+        NotifyWinEvent(EVENT_OBJECT_VALUECHANGE, hwnd, OBJID_CLIENT, CHILDID_SELF);
+    }
     return handled;
 }
 

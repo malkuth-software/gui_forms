@@ -174,7 +174,9 @@ double mapped(const LightnessMap& map, double lightness) noexcept {
 }
 
 bool chrome_hue(const Lch& colour) noexcept {
-    if (colour.chroma < neutral_chroma) return true;
+    if (colour.chroma < neutral_chroma) {
+        return true;
+    }
     const bool result = colour.hue_degrees >= chrome_hue_low && colour.hue_degrees <= chrome_hue_high;
     return result;
 }
@@ -352,13 +354,19 @@ bool gold(Color colour) noexcept {
 // or gradient stop, if any.
 const Color* first_face_colour(const SurfaceMaterial& material) noexcept {
     for (const MaterialFillLayer& layer : material.fills) {
-        if (layer.kind == MaterialFillKind::solid && layer.color.alpha == 255) return &layer.color;
+        if (layer.kind == MaterialFillKind::solid && layer.color.alpha == 255) {
+            return &layer.color;
+        }
         const bool gradient = layer.kind == MaterialFillKind::linear_gradient ||
                               layer.kind == MaterialFillKind::radial_gradient ||
                               layer.kind == MaterialFillKind::conic_gradient;
-        if (!gradient) continue;
+        if (!gradient) {
+            continue;
+        }
         for (const GradientStop& stop : layer.stops) {
-            if (stop.color.alpha == 255) return &stop.color;
+            if (stop.color.alpha == 255) {
+                return &stop.color;
+            }
         }
     }
     return nullptr;
@@ -379,9 +387,13 @@ DarkRecipePlan plan_of(const SurfaceMaterial& material, ControlVisualRole family
     const Color* const face = first_face_colour(material);
     if (face != nullptr) {
         plan.face_lightness = detail::oklab_of(*face).lightness;
-        if (gold(*face)) plan.face = DarkColourClass::accent_surface;
+        if (gold(*face)) {
+            plan.face = DarkColourClass::accent_surface;
+        }
     }
-    if (plan.face == DarkColourClass::accent_surface) plan.edge = DarkColourClass::accent_line;
+    if (plan.face == DarkColourClass::accent_surface) {
+        plan.edge = DarkColourClass::accent_line;
+    }
     return plan;
 }
 
@@ -397,9 +409,15 @@ DarkColourClass relief_class(Color colour, const DarkRecipePlan& plan) noexcept 
 // highlight or a shade by its lightness; a screen layer lights, a multiply
 // layer shades.
 DarkColourClass fill_class(Color colour, MaterialBlendMode blend, const DarkRecipePlan& plan) noexcept {
-    if (blend == MaterialBlendMode::screen) return DarkColourClass::highlight;
-    if (blend == MaterialBlendMode::multiply) return DarkColourClass::shade;
-    if (colour.alpha == 255) return plan.face;
+    if (blend == MaterialBlendMode::screen) {
+        return DarkColourClass::highlight;
+    }
+    if (blend == MaterialBlendMode::multiply) {
+        return DarkColourClass::shade;
+    }
+    if (colour.alpha == 255) {
+        return plan.face;
+    }
     const DarkColourClass result = relief_class(colour, plan);
     return result;
 }
@@ -431,12 +449,16 @@ void darken_fill(MaterialFillLayer& layer, const DarkRecipePlan& plan) noexcept 
 
 void darken_border(stxlib::Optional<MaterialBorder>& border, const DarkRecipePlan& plan) noexcept {
     MaterialBorder* const present = border.value();
-    if (present == nullptr) return;
+    if (present == nullptr) {
+        return;
+    }
     (*present).color = detail::dark_colour((*present).color, plan.edge);
 }
 
 void darken_planned(SurfaceMaterial& material, const DarkRecipePlan& plan) noexcept {
-    for (MaterialFillLayer& layer : material.fills) darken_fill(layer, plan);
+    for (MaterialFillLayer& layer : material.fills) {
+        darken_fill(layer, plan);
+    }
     for (MaterialShadow& shadow : material.shadows) {
         const DarkColourClass kind = shadow.inset ? relief_class(shadow.color, plan) : DarkColourClass::shade;
         shadow.color = detail::dark_colour(shadow.color, kind);
@@ -462,8 +484,12 @@ void darken_planned(SurfaceMaterial& material, const DarkRecipePlan& plan) noexc
     // An absent colour follows the darkened face at bake time.
     if (material.rim_relief.has_value()) {
         MaterialRimRelief& relief = *material.rim_relief;
-        if (relief.shade.has_value()) relief.shade = detail::dark_colour(*relief.shade, DarkColourClass::shade);
-        if (relief.light.has_value()) relief.light = detail::dark_colour(*relief.light, DarkColourClass::highlight);
+        if (relief.shade.has_value()) {
+            relief.shade = detail::dark_colour(*relief.shade, DarkColourClass::shade);
+        }
+        if (relief.light.has_value()) {
+            relief.light = detail::dark_colour(*relief.light, DarkColourClass::highlight);
+        }
     }
     // An overlay image (SurfaceMaterial::overlay) joined normally keeps its
     // pixels, as an image fill does. One joined by another blend is light
@@ -479,7 +505,9 @@ void darken_planned(SurfaceMaterial& material, const DarkRecipePlan& plan) noexc
 // Text's class: light text on a darker face stays light; disabled text
 // dims; other text inverts as ink.
 DarkColourClass text_class(Color text, const DarkRecipePlan& plan, bool disabled) noexcept {
-    if (disabled) return DarkColourClass::disabled_ink;
+    if (disabled) {
+        return DarkColourClass::disabled_ink;
+    }
     const bool light = detail::oklab_of(text).lightness > plan.face_lightness;
     const DarkColourClass result = light ? DarkColourClass::light_ink : DarkColourClass::ink;
     return result;
@@ -578,7 +606,9 @@ void darken_material(SurfaceMaterial& material, ControlVisualRole family) noexce
 
 Color dark_parameter_colour(Color light, ColourOrigin origin, ControlVisualRole family) noexcept {
     if (origin.source == ColourSource::role) {
-        if (origin.role == ColourRole::phosphor_on_instrument_black) return light;
+        if (origin.role == ColourRole::phosphor_on_instrument_black) {
+            return light;
+        }
         return dark_colour(light, role_class(origin, family));
     }
     const bool ink = oklab_of(light).lightness < literal_ink_lightness;

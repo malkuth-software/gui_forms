@@ -30,27 +30,39 @@ constexpr DWORD portable_effect_bits = DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPE
 // UTF-8 from UTF-16; empty when the text does not convert (an unpaired
 // surrogate) or is empty.
 std::string utf8_text(std::wstring_view text) {
-    if (text.empty() || text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
+    if (text.empty() || text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return {};
+    }
     const int count = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()),
                                           nullptr, 0, nullptr, nullptr);
-    if (count <= 0) return {};
+    if (count <= 0) {
+        return {};
+    }
     std::string result(static_cast<std::size_t>(count), '\0');
     const int written = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()),
                                             result.data(), count, nullptr, nullptr);
-    if (written != count) return {};
+    if (written != count) {
+        return {};
+    }
     return result;
 }
 
 // UTF-16 from UTF-8; empty when the text is not UTF-8 or is empty.
 std::wstring wide_text(std::string_view text) {
-    if (text.empty() || text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
+    if (text.empty() || text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return {};
+    }
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), static_cast<int>(text.size()),
                                           nullptr, 0);
-    if (count <= 0) return {};
+    if (count <= 0) {
+        return {};
+    }
     std::wstring result(static_cast<std::size_t>(count), L'\0');
     const int written = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
                                             static_cast<int>(text.size()), result.data(), count);
-    if (written != count) return {};
+    if (written != count) {
+        return {};
+    }
     return result;
 }
 
@@ -73,9 +85,13 @@ CLIPFORMAT png_format() noexcept {
 // programs register for PNG; any other media type registers its own name.
 // Zero when it cannot be registered.
 CLIPFORMAT media_format(std::string_view media_type) {
-    if (media_type == "image/png") return png_format();
+    if (media_type == "image/png") {
+        return png_format();
+    }
     const std::wstring name = wide_text(media_type);
-    if (name.empty()) return 0;
+    if (name.empty()) {
+        return 0;
+    }
     const UINT registered = RegisterClipboardFormatW(name.c_str());
     return static_cast<CLIPFORMAT>(registered);
 }
@@ -96,7 +112,9 @@ public:
         : handle_(handle), bytes_(handle == nullptr ? nullptr : GlobalLock(handle)),
           size_(handle == nullptr ? 0U : GlobalSize(handle)) {}
     ~GlobalReadScope() {
-        if (bytes_ != nullptr) GlobalUnlock(handle_);
+        if (bytes_ != nullptr) {
+            GlobalUnlock(handle_);
+        }
     }
     GlobalReadScope(const GlobalReadScope&) = delete;
     GlobalReadScope& operator=(const GlobalReadScope&) = delete;
@@ -114,7 +132,9 @@ class OleScope final {
 public:
     OleScope() noexcept : initialized_(SUCCEEDED(OleInitialize(nullptr))) {}
     ~OleScope() {
-        if (initialized_) OleUninitialize();
+        if (initialized_) {
+            OleUninitialize();
+        }
     }
     OleScope(const OleScope&) = delete;
     OleScope& operator=(const OleScope&) = delete;
@@ -129,7 +149,9 @@ class ReleaseScope final {
 public:
     explicit ReleaseScope(IUnknown* object) noexcept : object_(object) {}
     ~ReleaseScope() {
-        if (object_ != nullptr) (*object_).Release();
+        if (object_ != nullptr) {
+            (*object_).Release();
+        }
     }
     ReleaseScope(const ReleaseScope&) = delete;
     ReleaseScope& operator=(const ReleaseScope&) = delete;
@@ -139,7 +161,9 @@ private:
 };
 
 bool add_size(std::size_t& total, std::size_t value) noexcept {
-    if (value > DragLimits::maximum_total_bytes - total) return false;
+    if (value > DragLimits::maximum_total_bytes - total) {
+        return false;
+    }
     total += value;
     return true;
 }
@@ -150,18 +174,26 @@ DragFileListData read_files(IDataObject& data, std::size_t& total) {
     DragFileListData files;
     FORMATETC format = global_format(CF_HDROP);
     MediumScope scope;
-    if (FAILED(data.GetData(&format, &scope.medium)) || scope.medium.tymed != TYMED_HGLOBAL) return files;
+    if (FAILED(data.GetData(&format, &scope.medium)) || scope.medium.tymed != TYMED_HGLOBAL) {
+        return files;
+    }
     const HDROP drop = static_cast<HDROP>(scope.medium.hGlobal);
     const UINT count = DragQueryFileW(drop, 0xFFFFFFFFU, nullptr, 0);
-    if (count == 0 || count > DragLimits::maximum_paths) return files;
+    if (count == 0 || count > DragLimits::maximum_paths) {
+        return files;
+    }
     std::size_t used = total;
     std::vector<std::string> paths;
     paths.reserve(count);
     for (UINT index = 0; index < count; ++index) {
         const UINT length = DragQueryFileW(drop, index, nullptr, 0);
-        if (length == 0 || length > DragLimits::maximum_path_bytes) return files;
+        if (length == 0 || length > DragLimits::maximum_path_bytes) {
+            return files;
+        }
         std::wstring path(static_cast<std::size_t>(length) + 1U, L'\0');
-        if (DragQueryFileW(drop, index, path.data(), length + 1U) != length) return files;
+        if (DragQueryFileW(drop, index, path.data(), length + 1U) != length) {
+            return files;
+        }
         path.resize(length);
         std::string converted = utf8_text(path);
         if (converted.empty() || converted.size() > DragLimits::maximum_path_bytes ||
@@ -180,17 +212,25 @@ DragFileListData read_files(IDataObject& data, std::size_t& total) {
 std::string read_text(IDataObject& data, std::size_t& total) {
     FORMATETC format = global_format(CF_UNICODETEXT);
     MediumScope scope;
-    if (FAILED(data.GetData(&format, &scope.medium)) || scope.medium.tymed != TYMED_HGLOBAL) return {};
+    if (FAILED(data.GetData(&format, &scope.medium)) || scope.medium.tymed != TYMED_HGLOBAL) {
+        return {};
+    }
     const GlobalReadScope block(scope.medium.hGlobal);
-    if (block.bytes() == nullptr) return {};
+    if (block.bytes() == nullptr) {
+        return {};
+    }
     // A UTF-8 byte count is at most three per UTF-16 unit: reading more
     // units than this can never fit the text bound.
     const std::size_t units = std::min(block.size() / sizeof(wchar_t), DragLimits::maximum_text_bytes);
     const wchar_t* const characters = static_cast<const wchar_t*>(block.bytes());
     std::size_t length = 0;
-    while (length < units && characters[length] != L'\0') ++length;
+    while (length < units && characters[length] != L'\0') {
+        ++length;
+    }
     std::string text = utf8_text(std::wstring_view(characters, length));
-    if (text.empty() || text.size() > DragLimits::maximum_text_bytes || !add_size(total, text.size())) return {};
+    if (text.empty() || text.size() > DragLimits::maximum_text_bytes || !add_size(total, text.size())) {
+        return {};
+    }
     return text;
 }
 
@@ -198,12 +238,18 @@ std::string read_text(IDataObject& data, std::size_t& total) {
 // total.
 std::vector<std::uint8_t> read_png(IDataObject& data, std::size_t& total) {
     const CLIPFORMAT png = png_format();
-    if (png == 0) return {};
+    if (png == 0) {
+        return {};
+    }
     FORMATETC format = global_format(png);
     MediumScope scope;
-    if (FAILED(data.GetData(&format, &scope.medium)) || scope.medium.tymed != TYMED_HGLOBAL) return {};
+    if (FAILED(data.GetData(&format, &scope.medium)) || scope.medium.tymed != TYMED_HGLOBAL) {
+        return {};
+    }
     const GlobalReadScope block(scope.medium.hGlobal);
-    if (block.bytes() == nullptr || block.size() == 0U || !add_size(total, block.size())) return {};
+    if (block.bytes() == nullptr || block.size() == 0U || !add_size(total, block.size())) {
+        return {};
+    }
     const std::uint8_t* const begin = static_cast<const std::uint8_t*>(block.bytes());
     std::vector<std::uint8_t> bytes(begin, begin + block.size());
     return bytes;
@@ -222,7 +268,9 @@ std::vector<std::byte> file_list_block(const DragFileListData& files) {
     std::wstring list;
     for (const std::string& path : files.paths_utf8) {
         const std::wstring wide = wide_text(path);
-        if (wide.empty()) return {};
+        if (wide.empty()) {
+            return {};
+        }
         list += wide;
         list += L'\0';
     }
@@ -241,7 +289,9 @@ std::vector<std::byte> file_list_block(const DragFileListData& files) {
 // CF_UNICODETEXT's block: the text in UTF-16 with its terminator.
 std::vector<std::byte> text_block(const DragTextData& text) {
     std::wstring wide = wide_text(text.text_utf8);
-    if (wide.empty() && !text.text_utf8.empty()) return {};
+    if (wide.empty() && !text.text_utf8.empty()) {
+        return {};
+    }
     wide += L'\0';
     const std::size_t bytes = wide.size() * sizeof(wchar_t);
     std::vector<std::byte> block(bytes);
@@ -251,7 +301,9 @@ std::vector<std::byte> text_block(const DragTextData& text) {
 
 bool offers(const std::vector<OfferedFormat>& formats, CLIPFORMAT format) noexcept {
     for (const OfferedFormat& offered : formats) {
-        if (offered.format == format) return true;
+        if (offered.format == format) {
+            return true;
+        }
     }
     return false;
 }
@@ -279,7 +331,9 @@ public:
     }
     ULONG STDMETHODCALLTYPE Release() noexcept override {
         const ULONG count = --references_;
-        if (count == 0U) delete this;
+        if (count == 0U) {
+            delete this;
+        }
         return count;
     }
     HRESULT STDMETHODCALLTYPE GetData(FORMATETC* format, STGMEDIUM* medium) override {
@@ -292,7 +346,9 @@ public:
                                                     &WindowsDragData::answer_QueryGetData, *this, format);
     }
     HRESULT STDMETHODCALLTYPE GetCanonicalFormatEtc(FORMATETC*, FORMATETC* out) noexcept override {
-        if (out != nullptr) (*out).ptd = nullptr;
+        if (out != nullptr) {
+            (*out).ptd = nullptr;
+        }
         return E_NOTIMPL;
     }
     HRESULT STDMETHODCALLTYPE SetData(FORMATETC*, STGMEDIUM*, BOOL) noexcept override { return E_NOTIMPL; }
@@ -310,7 +366,9 @@ private:
     ~WindowsDragData() = default;
 
     HRESULT answer_QueryInterface(REFIID iid, void** out) {
-        if (out == nullptr) return E_POINTER;
+        if (out == nullptr) {
+            return E_POINTER;
+        }
         *out = nullptr;
         if (iid == IID_IUnknown || iid == IID_IDataObject) {
             *out = static_cast<IDataObject*>(this);
@@ -322,20 +380,28 @@ private:
     }
 
     HRESULT answer_GetData(FORMATETC* format, STGMEDIUM* medium) {
-        if (format == nullptr || medium == nullptr) return E_INVALIDARG;
+        if (format == nullptr || medium == nullptr) {
+            return E_INVALIDARG;
+        }
         for (const OfferedFormat& offered : formats_) {
-            if (!matches(*format, offered)) continue;
+            if (!matches(*format, offered)) {
+                continue;
+            }
             // GlobalAlloc of zero bytes is a discarded block; a block holds
             // at least one byte.
             const SIZE_T size = std::max<SIZE_T>(offered.bytes.size(), 1U);
             const HGLOBAL block = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, size);
-            if (block == nullptr) return E_OUTOFMEMORY;
+            if (block == nullptr) {
+                return E_OUTOFMEMORY;
+            }
             void* const destination = GlobalLock(block);
             if (destination == nullptr) {
                 GlobalFree(block);
                 return E_OUTOFMEMORY;
             }
-            if (!offered.bytes.empty()) std::memcpy(destination, offered.bytes.data(), offered.bytes.size());
+            if (!offered.bytes.empty()) {
+                std::memcpy(destination, offered.bytes.data(), offered.bytes.size());
+            }
             GlobalUnlock(block);
             (*medium).tymed = TYMED_HGLOBAL;
             (*medium).hGlobal = block;
@@ -346,20 +412,30 @@ private:
     }
 
     HRESULT answer_QueryGetData(FORMATETC* format) {
-        if (format == nullptr) return E_INVALIDARG;
+        if (format == nullptr) {
+            return E_INVALIDARG;
+        }
         for (const OfferedFormat& offered : formats_) {
-            if (matches(*format, offered)) return S_OK;
+            if (matches(*format, offered)) {
+                return S_OK;
+            }
         }
         return DV_E_FORMATETC;
     }
 
     HRESULT answer_EnumFormatEtc(DWORD direction, IEnumFORMATETC** out) {
-        if (out == nullptr) return E_POINTER;
+        if (out == nullptr) {
+            return E_POINTER;
+        }
         *out = nullptr;
-        if (direction != DATADIR_GET) return E_NOTIMPL;
+        if (direction != DATADIR_GET) {
+            return E_NOTIMPL;
+        }
         std::vector<FORMATETC> listed;
         listed.reserve(formats_.size());
-        for (const OfferedFormat& offered : formats_) listed.push_back(global_format(offered.format));
+        for (const OfferedFormat& offered : formats_) {
+            listed.push_back(global_format(offered.format));
+        }
         const HRESULT created = SHCreateStdEnumFmtEtc(static_cast<UINT>(listed.size()), listed.data(), out);
         return created;
     }
@@ -381,7 +457,9 @@ public:
     WindowsDropSource& operator=(const WindowsDropSource&) = delete;
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) noexcept override {
-        if (out == nullptr) return E_POINTER;
+        if (out == nullptr) {
+            return E_POINTER;
+        }
         *out = nullptr;
         if (iid == IID_IUnknown || iid == IID_IDropSource) {
             *out = static_cast<IDropSource*>(this);
@@ -397,12 +475,18 @@ public:
     }
     ULONG STDMETHODCALLTYPE Release() noexcept override {
         const ULONG count = --references_;
-        if (count == 0U) delete this;
+        if (count == 0U) {
+            delete this;
+        }
         return count;
     }
     HRESULT STDMETHODCALLTYPE QueryContinueDrag(BOOL escape_pressed, DWORD key_state) noexcept override {
-        if (escape_pressed != FALSE || source_closed_) return DRAGDROP_S_CANCEL;
-        if ((key_state & buttons_) == 0U) return DRAGDROP_S_DROP;
+        if (escape_pressed != FALSE || source_closed_) {
+            return DRAGDROP_S_CANCEL;
+        }
+        if ((key_state & buttons_) == 0U) {
+            return DRAGDROP_S_DROP;
+        }
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) noexcept override { return DRAGDROP_S_USEDEFAULTCURSORS; }
@@ -426,7 +510,9 @@ bool drop_traced() noexcept {
 
 void trace_drop_call(const char* call, DWORD offered, DWORD key_state, POINTL point, std::uint64_t session,
                      DWORD answered) noexcept {
-    if (!drop_traced()) return;
+    if (!drop_traced()) {
+        return;
+    }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr, "gui_forms drop: %s offered=0x%lx keys=0x%lx screen=%ld,%ld session=%llu answered=0x%lx\n",
                                    call, static_cast<unsigned long>(offered), static_cast<unsigned long>(key_state),
@@ -438,9 +524,15 @@ void trace_drop_call(const char* call, DWORD offered, DWORD key_state, POINTL po
 // The mouse buttons held now, as OLE key-state bits.
 DWORD held_buttons() noexcept {
     DWORD buttons = 0;
-    if ((GetKeyState(VK_LBUTTON) & 0x8000) != 0) buttons |= MK_LBUTTON;
-    if ((GetKeyState(VK_RBUTTON) & 0x8000) != 0) buttons |= MK_RBUTTON;
-    if ((GetKeyState(VK_MBUTTON) & 0x8000) != 0) buttons |= MK_MBUTTON;
+    if ((GetKeyState(VK_LBUTTON) & 0x8000) != 0) {
+        buttons |= MK_LBUTTON;
+    }
+    if ((GetKeyState(VK_RBUTTON) & 0x8000) != 0) {
+        buttons |= MK_RBUTTON;
+    }
+    if ((GetKeyState(VK_MBUTTON) & 0x8000) != 0) {
+        buttons |= MK_MBUTTON;
+    }
     return buttons;
 }
 
@@ -463,7 +555,9 @@ const char* drag_action_trace_name(DragAction action) noexcept {
 // answers with several or outside the allowed set accepts nothing.
 DragEffect single_effect(DragEffect effect, DragEffect allowed) noexcept {
     const bool single = effect == DragEffect::copy || effect == DragEffect::move || effect == DragEffect::link;
-    if (!single || !has_drag_effect(allowed, effect)) return DragEffect::none;
+    if (!single || !has_drag_effect(allowed, effect)) {
+        return DragEffect::none;
+    }
     return effect;
 }
 
@@ -481,7 +575,9 @@ public:
         void* helper = nullptr;
         const HRESULT created =
             CoCreateInstance(CLSID_DragDropHelper, nullptr, CLSCTX_INPROC_SERVER, IID_IDropTargetHelper, &helper);
-        if (SUCCEEDED(created)) helper_ = static_cast<IDropTargetHelper*>(helper);
+        if (SUCCEEDED(created)) {
+            helper_ = static_cast<IDropTargetHelper*>(helper);
+        }
     }
     WindowsDropTarget(const WindowsDropTarget&) = delete;
     WindowsDropTarget& operator=(const WindowsDropTarget&) = delete;
@@ -498,7 +594,9 @@ public:
     }
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) noexcept override {
-        if (out == nullptr) return E_POINTER;
+        if (out == nullptr) {
+            return E_POINTER;
+        }
         *out = nullptr;
         if (iid == IID_IUnknown || iid == IID_IDropTarget) {
             *out = static_cast<IDropTarget*>(this);
@@ -514,7 +612,9 @@ public:
     }
     ULONG STDMETHODCALLTYPE Release() noexcept override {
         const ULONG count = --references_;
-        if (count == 0U) delete this;
+        if (count == 0U) {
+            delete this;
+        }
         return count;
     }
     HRESULT STDMETHODCALLTYPE DragEnter(IDataObject* data, DWORD key_state, POINTL point, DWORD* effect) override {
@@ -538,11 +638,15 @@ public:
 
 private:
     ~WindowsDropTarget() {
-        if (helper_ != nullptr) (*helper_).Release();
+        if (helper_ != nullptr) {
+            (*helper_).Release();
+        }
     }
 
     HRESULT answer_DragEnter(IDataObject* data, DWORD key_state, POINTL point, DWORD* effect) {
-        if (effect == nullptr) return E_INVALIDARG;
+        if (effect == nullptr) {
+            return E_INVALIDARG;
+        }
         end_session();
         const DWORD offered = *effect;
         *effect = DROPEFFECT_NONE;
@@ -560,12 +664,16 @@ private:
         }
         trace_drop_call("DragEnter", offered, key_state, point, session_id_, *effect);
         POINT screen{point.x, point.y};
-        if (helper_ != nullptr && data != nullptr) static_cast<void>((*helper_).DragEnter(window_, data, &screen, *effect));
+        if (helper_ != nullptr && data != nullptr) {
+            static_cast<void>((*helper_).DragEnter(window_, data, &screen, *effect));
+        }
         return S_OK;
     }
 
     HRESULT answer_DragOver(DWORD key_state, POINTL point, DWORD* effect) {
-        if (effect == nullptr) return E_INVALIDARG;
+        if (effect == nullptr) {
+            return E_INVALIDARG;
+        }
         const DWORD offered = *effect;
         *effect = DROPEFFECT_NONE;
         if (session_id_ != 0 && dispatch_ != nullptr) {
@@ -576,19 +684,25 @@ private:
         }
         trace_drop_call("DragOver", offered, key_state, point, session_id_, *effect);
         POINT screen{point.x, point.y};
-        if (helper_ != nullptr) static_cast<void>((*helper_).DragOver(&screen, *effect));
+        if (helper_ != nullptr) {
+            static_cast<void>((*helper_).DragOver(&screen, *effect));
+        }
         return S_OK;
     }
 
     HRESULT answer_DragLeave() {
         trace_drop_call("DragLeave", 0U, 0U, POINTL{}, session_id_, 0U);
         end_session();
-        if (helper_ != nullptr) static_cast<void>((*helper_).DragLeave());
+        if (helper_ != nullptr) {
+            static_cast<void>((*helper_).DragLeave());
+        }
         return S_OK;
     }
 
     HRESULT answer_Drop(IDataObject* data, DWORD key_state, POINTL point, DWORD* effect) {
-        if (effect == nullptr) return E_INVALIDARG;
+        if (effect == nullptr) {
+            return E_INVALIDARG;
+        }
         const DWORD offered = *effect;
         const std::uint64_t session = session_id_;
         *effect = DROPEFFECT_NONE;
@@ -608,7 +722,9 @@ private:
         items_.clear();
         accepted_ = DragEffect::none;
         POINT screen{point.x, point.y};
-        if (helper_ != nullptr && data != nullptr) static_cast<void>((*helper_).Drop(data, &screen, *effect));
+        if (helper_ != nullptr && data != nullptr) {
+            static_cast<void>((*helper_).Drop(data, &screen, *effect));
+        }
         return S_OK;
     }
 
@@ -679,9 +795,15 @@ DWORD windows_drop_effects(DragEffect effects) noexcept {
 
 Modifier windows_drag_modifiers(DWORD key_state) noexcept {
     Modifier result = Modifier::none;
-    if ((key_state & MK_SHIFT) != 0U) result = result | Modifier::shift;
-    if ((key_state & MK_CONTROL) != 0U) result = result | Modifier::control;
-    if ((key_state & MK_ALT) != 0U) result = result | Modifier::alt;
+    if ((key_state & MK_SHIFT) != 0U) {
+        result = result | Modifier::shift;
+    }
+    if ((key_state & MK_CONTROL) != 0U) {
+        result = result | Modifier::control;
+    }
+    if ((key_state & MK_ALT) != 0U) {
+        result = result | Modifier::alt;
+    }
     return result;
 }
 
@@ -690,11 +812,17 @@ std::vector<DragDataItem> windows_drag_items(IDataObject& data) {
         std::vector<DragDataItem> items;
         std::size_t total = 0;
         DragFileListData files = read_files(data, total);
-        if (!files.paths_utf8.empty()) items.emplace_back(std::move(files));
+        if (!files.paths_utf8.empty()) {
+            items.emplace_back(std::move(files));
+        }
         std::string text = read_text(data, total);
-        if (!text.empty()) items.emplace_back(DragTextData{std::move(text)});
+        if (!text.empty()) {
+            items.emplace_back(DragTextData{std::move(text)});
+        }
         std::vector<std::uint8_t> png = read_png(data, total);
-        if (!png.empty()) items.emplace_back(DragBinaryData{"image/png", std::move(png)});
+        if (!png.empty()) {
+            items.emplace_back(DragBinaryData{"image/png", std::move(png)});
+        }
         return items;
     } catch (const std::bad_alloc&) {
         // A drag too large to copy offers nothing (house style: a failed
@@ -711,15 +839,21 @@ IDataObject* make_windows_drag_data(const std::vector<DragDataItem>& items) {
             offered.format = CF_HDROP;
             // Never empty when every path converts.
             offered.bytes = file_list_block(*files);
-            if (offered.bytes.empty()) return nullptr;
+            if (offered.bytes.empty()) {
+                return nullptr;
+            }
         } else if (const DragTextData* text = std::get_if<DragTextData>(&item)) {
             offered.format = CF_UNICODETEXT;
             // Never empty when the text converts: it holds the terminator.
             offered.bytes = text_block(*text);
-            if (offered.bytes.empty()) return nullptr;
+            if (offered.bytes.empty()) {
+                return nullptr;
+            }
         } else if (const DragBinaryData* binary = std::get_if<DragBinaryData>(&item)) {
             offered.format = media_format((*binary).media_type);
-            if (offered.format == 0) return nullptr;
+            if (offered.format == 0) {
+                return nullptr;
+            }
             offered.bytes.resize((*binary).bytes.size());
             if (!(*binary).bytes.empty()) {
                 std::memcpy(offered.bytes.data(), (*binary).bytes.data(), (*binary).bytes.size());
@@ -727,7 +861,9 @@ IDataObject* make_windows_drag_data(const std::vector<DragDataItem>& items) {
         } else {
             return nullptr;
         }
-        if (!offers(formats, offered.format)) formats.push_back(std::move(offered));
+        if (!offers(formats, offered.format)) {
+            formats.push_back(std::move(offered));
+        }
     }
     WindowsDragData* const data = new (std::nothrow) WindowsDragData(std::move(formats));
     return data;
@@ -736,9 +872,13 @@ IDataObject* make_windows_drag_data(const std::vector<DragDataItem>& items) {
 WindowsDropRegistration::~WindowsDropRegistration() { revoke(); }
 
 bool WindowsDropRegistration::register_window(HWND window, WindowsDragDispatch& dispatch) {
-    if (target_ != nullptr || window == nullptr) return false;
+    if (target_ != nullptr || window == nullptr) {
+        return false;
+    }
     const HRESULT ole = OleInitialize(nullptr);
-    if (FAILED(ole)) return false;
+    if (FAILED(ole)) {
+        return false;
+    }
     WindowsDropTarget* const target = new (std::nothrow) WindowsDropTarget(window, dispatch);
     if (target == nullptr) {
         OleUninitialize();
@@ -758,7 +898,9 @@ bool WindowsDropRegistration::register_window(HWND window, WindowsDragDispatch& 
 }
 
 void WindowsDropRegistration::revoke() noexcept {
-    if (target_ == nullptr) return;
+    if (target_ == nullptr) {
+        return;
+    }
     // RevokeDragDrop releases OLE's reference; the target may still be held
     // by a drag in progress, so it is detached before this one is released.
     static_cast<void>(RevokeDragDrop(window_));

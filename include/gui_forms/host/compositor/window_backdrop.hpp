@@ -136,9 +136,13 @@ struct GUI_FORMS_API WindowBackdropRequest final {
     [[nodiscard]] WindowBackdrop preferred() const noexcept { return entries[0]; }
 
     friend bool operator==(const WindowBackdropRequest& left, const WindowBackdropRequest& right) noexcept {
-        if (left.length != right.length) return false;
+        if (left.length != right.length) {
+            return false;
+        }
         for (std::size_t index = 0; index < left.length && index < maximum_entries; ++index) {
-            if (left.entries[index] != right.entries[index]) return false;
+            if (left.entries[index] != right.entries[index]) {
+                return false;
+            }
         }
         return true;
     }

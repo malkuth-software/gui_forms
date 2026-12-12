@@ -37,7 +37,9 @@ struct PageStripPlacementPropertyCapability {
     static void assign(PageStripPlacementPropertyCapability& capability, PageStripPlacement incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.placement), incoming);
-        if (!capability.placement.replace(std::move(incoming))) return;
+        if (!capability.placement.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.placement));
     }
 };
@@ -50,7 +52,9 @@ struct PageStripItemSizingCapability {
     static void assign(PageStripItemSizingCapability& capability, PageItemSizing incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_sizing), incoming);
-        if (!capability.item_sizing.replace(std::move(incoming))) return;
+        if (!capability.item_sizing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_sizing));
     }
 };
@@ -63,7 +67,9 @@ struct PageStripItemWidthsCapability {
     static void assign(PageStripItemWidthsCapability& capability, PageItemWidths incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_widths), incoming);
-        if (!capability.item_widths.replace(std::move(incoming))) return;
+        if (!capability.item_widths.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_widths));
     }
 };
@@ -76,7 +82,9 @@ struct PageStripActivationPropertyCapability {
     static void assign(PageStripActivationPropertyCapability& capability, PageStripActivation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.activation), incoming);
-        if (!capability.activation.replace(std::move(incoming))) return;
+        if (!capability.activation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.activation));
     }
 };
@@ -89,7 +97,9 @@ struct PageStripOverflowPropertyCapability {
     static void assign(PageStripOverflowPropertyCapability& capability, PageStripOverflow incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.overflow), incoming);
-        if (!capability.overflow.replace(std::move(incoming))) return;
+        if (!capability.overflow.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.overflow));
     }
 };
@@ -102,7 +112,9 @@ struct PageStripCloseButtonsCapability {
     static void assign(PageStripCloseButtonsCapability& capability, PageCloseButtons incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.close_buttons), incoming);
-        if (!capability.close_buttons.replace(std::move(incoming))) return;
+        if (!capability.close_buttons.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.close_buttons));
     }
 };
@@ -115,7 +127,9 @@ struct PageStripMnemonicsEnabledCapability {
     static void assign(PageStripMnemonicsEnabledCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.mnemonics_enabled), incoming);
-        if (!capability.mnemonics_enabled.replace(std::move(incoming))) return;
+        if (!capability.mnemonics_enabled.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.mnemonics_enabled));
     }
 };
@@ -128,7 +142,9 @@ struct PageStripReorderEnabledCapability {
     static void assign(PageStripReorderEnabledCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.reorder_enabled), incoming);
-        if (!capability.reorder_enabled.replace(std::move(incoming))) return;
+        if (!capability.reorder_enabled.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.reorder_enabled));
     }
 };
@@ -141,7 +157,9 @@ struct PageStripImageListCapability {
     static void assign(PageStripImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_list), incoming);
-        if (!capability.image_list.replace(std::move(incoming))) return;
+        if (!capability.image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_list));
     }
 };
@@ -154,7 +172,9 @@ struct PageStripDrawModeCapability {
     static void assign(PageStripDrawModeCapability& capability, ItemDrawMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.draw_mode), incoming);
-        if (!capability.draw_mode.replace(std::move(incoming))) return;
+        if (!capability.draw_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.draw_mode));
     }
 };

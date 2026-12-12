@@ -52,12 +52,16 @@ constexpr std::uint64_t largest_handle_value = 0xFFFFFFFFULL;
 [[nodiscard]] std::optional<std::uint64_t> environment_number(std::string_view name) {
     const std::string variable(name);
     const char* const value = std::getenv(variable.c_str());
-    if (value == nullptr) return std::nullopt;
+    if (value == nullptr) {
+        return std::nullopt;
+    }
     const std::string_view text(value);
     std::uint64_t number = 0U;
     const char* const last = text.data() + text.size();
     const std::from_chars_result parsed = std::from_chars(text.data(), last, number);
-    if (parsed.ec != std::errc{} || parsed.ptr != last) return std::nullopt;
+    if (parsed.ec != std::errc{} || parsed.ptr != last) {
+        return std::nullopt;
+    }
     return number;
 }
 
@@ -74,22 +78,32 @@ std::unique_ptr<HostedClient> HostedClient::connect() {
     const std::optional<std::uint64_t> frames = environment_number(hosted_environment_frames);
     const std::optional<std::uint64_t> slot_bytes = environment_number(hosted_environment_slot_bytes);
     const std::optional<std::uint64_t> slot_count = environment_number(hosted_environment_slot_count);
-    if (!channel || !frames || !slot_bytes || !slot_count) return nullptr;
+    if (!channel || !frames || !slot_bytes || !slot_count) {
+        return nullptr;
+    }
     if (*channel == 0U || *frames == 0U || *channel > largest_handle_value || *frames > largest_handle_value) {
         return nullptr;
     }
-    if (*slot_count != hosted_slot_count || *slot_bytes == 0U || *slot_bytes > maximum_hosted_slot_bytes) return nullptr;
+    if (*slot_count != hosted_slot_count || *slot_bytes == 0U || *slot_bytes > maximum_hosted_slot_bytes) {
+        return nullptr;
+    }
     const HANDLE channel_handle = handle_from_value(*channel);
     const HANDLE frames_handle = handle_from_value(*frames);
-    if (GetFileType(channel_handle) != FILE_TYPE_PIPE) return nullptr;
+    if (GetFileType(channel_handle) != FILE_TYPE_PIPE) {
+        return nullptr;
+    }
     stxlib::OperationResult<stxlib::Unique<detail::HostedClientChannelState>> made =
         stxlib::Unique<detail::HostedClientChannelState>::make();
-    if (made.failed()) return nullptr;
+    if (made.failed()) {
+        return nullptr;
+    }
     stxlib::Unique<detail::HostedClientChannelState> state = std::move(made).take_value();
     const std::uint64_t region_bytes = *slot_bytes * *slot_count;
     void* const mapped =
         MapViewOfFile(frames_handle, FILE_MAP_READ | FILE_MAP_WRITE, 0U, 0U, static_cast<SIZE_T>(region_bytes));
-    if (mapped == nullptr) return nullptr;
+    if (mapped == nullptr) {
+        return nullptr;
+    }
     // The view keeps the section; the handle is not needed.
     static_cast<void>(CloseHandle(frames_handle));
     // The program's own children do not inherit the channel, so it breaks
@@ -100,13 +114,17 @@ std::unique_ptr<HostedClient> HostedClient::connect() {
     // From here the loop owns the handle (or closed it, on failure).
     const std::int64_t handle_value = static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(channel_handle));
     if (!detail::open_hosted_client_channel(*state, handle_value, stxlib::io::HandleKind::pipe)) {
-        if (!(*state).loop) static_cast<void>(CloseHandle(channel_handle));
+        if (!(*state).loop) {
+            static_cast<void>(CloseHandle(channel_handle));
+        }
         return nullptr;
     }
     (*client).channel_handle_ = reinterpret_cast<std::uintptr_t>(channel_handle);
     (*client).channel_state_ = std::move(state);
     encode_hosted_hello((*client).payload_);
-    if (!(*client).send(HostedMessageKind::hello, (*client).payload_)) return nullptr;
+    if (!(*client).send(HostedMessageKind::hello, (*client).payload_)) {
+        return nullptr;
+    }
     return client;
 }
 
@@ -114,7 +132,9 @@ HostedClient::~HostedClient() {
     close_channel(true);
     // The loop is stopped and joined after its stream closed.
     channel_state_.reset();
-    if (region_ != nullptr) static_cast<void>(UnmapViewOfFile(region_));
+    if (region_ != nullptr) {
+        static_cast<void>(UnmapViewOfFile(region_));
+    }
 }
 
 } // namespace gui_forms

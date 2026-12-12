@@ -14,7 +14,9 @@ void SeriesPicker::reserve(std::size_t elements, std::size_t cells) {
 RectPick pick_rect(std::span<const Rect> rects, Point device) noexcept {
     RectPick pick{};
     for (std::size_t index = 0U; index < rects.size(); ++index) {
-        if (!rects[index].contains(device)) continue;
+        if (!rects[index].contains(device)) {
+            continue;
+        }
         pick.found = true;
         pick.index = index;
         return pick;

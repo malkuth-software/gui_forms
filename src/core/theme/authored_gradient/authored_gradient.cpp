@@ -50,9 +50,15 @@ Color mixed_colour(Color from, Color to, double fraction, GradientInterpolation 
 // The colour just past `offset` along the placed stops, padded at the ends.
 Color colour_after(std::span<const GradientStop> placed, double offset, GradientInterpolation space) noexcept {
     std::size_t next = 0U;
-    while (next < placed.size() && placed[next].offset <= offset) next = next + 1U;
-    if (next == 0U) return placed.front().color;
-    if (next == placed.size()) return placed.back().color;
+    while (next < placed.size() && placed[next].offset <= offset) {
+        next = next + 1U;
+    }
+    if (next == 0U) {
+        return placed.front().color;
+    }
+    if (next == placed.size()) {
+        return placed.back().color;
+    }
     const GradientStop& low = placed[next - 1U];
     const GradientStop& high = placed[next];
     const double fraction = (offset - low.offset) / (high.offset - low.offset);
@@ -64,9 +70,15 @@ Color colour_after(std::span<const GradientStop> placed, double offset, Gradient
 // ends.
 Color colour_before(std::span<const GradientStop> placed, double offset, GradientInterpolation space) noexcept {
     std::size_t next = placed.size();
-    while (next > 0U && placed[next - 1U].offset >= offset) next = next - 1U;
-    if (next == 0U) return placed.front().color;
-    if (next == placed.size()) return placed.back().color;
+    while (next > 0U && placed[next - 1U].offset >= offset) {
+        next = next - 1U;
+    }
+    if (next == 0U) {
+        return placed.front().color;
+    }
+    if (next == placed.size()) {
+        return placed.back().color;
+    }
     const GradientStop& low = placed[next - 1U];
     const GradientStop& high = placed[next];
     const double fraction = (offset - low.offset) / (high.offset - low.offset);
@@ -98,7 +110,9 @@ void place_stops(std::span<const AuthoredGradientStop> stops, double line, std::
             // Placed below, between its fixed neighbours.
             place.offset = greatest;
         }
-        if (index > 0U) place.offset = std::max(place.offset, greatest);
+        if (index > 0U) {
+            place.offset = std::max(place.offset, greatest);
+        }
         greatest = place.offset;
         placed.push_back(place);
     }
@@ -107,7 +121,9 @@ void place_stops(std::span<const AuthoredGradientStop> stops, double line, std::
     std::size_t before = 0U;
     for (std::size_t index = 1U; index < count; ++index) {
         const bool fixed = stops[index].positioned || index + 1U == count;
-        if (!fixed) continue;
+        if (!fixed) {
+            continue;
+        }
         const std::size_t gap = index - before;
         const double from = placed[before].offset;
         const double to = placed[index].offset;
@@ -141,9 +157,13 @@ struct PlacedEnds final {
         } else if (index + 1U == count) {
             offset = 1.0;
         }
-        if (index > 0U) offset = std::max(offset, greatest);
+        if (index > 0U) {
+            offset = std::max(offset, greatest);
+        }
         greatest = offset;
-        if (index == 0U) ends.first = offset;
+        if (index == 0U) {
+            ends.first = offset;
+        }
     }
     ends.last = greatest;
     return ends;
@@ -156,7 +176,9 @@ void clipped_stops(std::span<const GradientStop> placed, GradientInterpolation s
     stops.clear();
     stops.push_back(GradientStop{0.0, colour_after(placed, 0.0, space)});
     for (const GradientStop& stop : placed) {
-        if (stop.offset > 0.0 && stop.offset < 1.0) stops.push_back(stop);
+        if (stop.offset > 0.0 && stop.offset < 1.0) {
+            stops.push_back(stop);
+        }
     }
     stops.push_back(GradientStop{1.0, colour_before(placed, 1.0, space)});
 }
@@ -183,10 +205,14 @@ void rotated_stops(std::span<const GradientStop> period, double phase, GradientI
     const double seam = 1.0 - phase;
     stops.push_back(GradientStop{0.0, colour_after(period, seam, space)});
     for (const GradientStop& stop : period) {
-        if (stop.offset > seam) stops.push_back(GradientStop{stop.offset - seam, stop.color});
+        if (stop.offset > seam) {
+            stops.push_back(GradientStop{stop.offset - seam, stop.color});
+        }
     }
     for (const GradientStop& stop : period) {
-        if (stop.offset < seam) stops.push_back(GradientStop{stop.offset + phase, stop.color});
+        if (stop.offset < seam) {
+            stops.push_back(GradientStop{stop.offset + phase, stop.color});
+        }
     }
     stops.push_back(GradientStop{1.0, colour_before(period, seam, space)});
 }
@@ -197,7 +223,9 @@ void rotated_stops(std::span<const GradientStop> period, double phase, GradientI
 // at the turn is written once.
 void mirrored_stops(std::span<const GradientStop> period, std::vector<GradientStop>& stops) {
     stops.clear();
-    for (const GradientStop& stop : period) stops.push_back(GradientStop{stop.offset * 0.5, stop.color});
+    for (const GradientStop& stop : period) {
+        stops.push_back(GradientStop{stop.offset * 0.5, stop.color});
+    }
     for (std::size_t index = period.size() - 1U; index > 0U; --index) {
         const GradientStop& stop = period[index - 1U];
         stops.push_back(GradientStop{1.0 - stop.offset * 0.5, stop.color});
@@ -210,7 +238,9 @@ void separate_stops(std::vector<GradientStop>& stops) noexcept {
     const std::size_t count = stops.size();
     for (std::size_t index = 1U; index < count; ++index) {
         const double least = stops[index - 1U].offset + hard_stop_separation;
-        if (stops[index].offset < least) stops[index].offset = least;
+        if (stops[index].offset < least) {
+            stops[index].offset = least;
+        }
     }
     if (stops.back().offset <= 1.0) {
         stops.back().offset = 1.0;
@@ -220,7 +250,9 @@ void separate_stops(std::vector<GradientStop>& stops) noexcept {
     stops.back().offset = 1.0;
     for (std::size_t index = count - 1U; index > 0U; --index) {
         const double most = stops[index].offset - hard_stop_separation;
-        if (stops[index - 1U].offset > most) stops[index - 1U].offset = most;
+        if (stops[index - 1U].offset > most) {
+            stops[index - 1U].offset = most;
+        }
     }
     stops.front().offset = 0.0;
 }
@@ -263,7 +295,9 @@ Color average_colour(std::span<const AuthoredGradientStop> stops) noexcept {
                linear_light_premultiplied(high.blue, high.alpha);
         alpha = alpha + low.alpha + high.alpha;
     }
-    if (alpha == 0U) return Color{0U, 0U, 0U, 0U};
+    if (alpha == 0U) {
+        return Color{0U, 0U, 0U, 0U};
+    }
     const std::uint64_t ends = 2U * static_cast<std::uint64_t>(segments);
     const std::uint8_t mean_alpha = static_cast<std::uint8_t>((alpha + ends / 2U) / ends);
     const Color average{averaged_channel(red, alpha), averaged_channel(green, alpha), averaged_channel(blue, alpha),
@@ -274,7 +308,9 @@ Color average_colour(std::span<const AuthoredGradientStop> stops) noexcept {
 // A linear gradient's CSS angle: its own, or its corner's for `box`, whose
 // 50% line joins the two neighbouring corners.
 double linear_angle(const AuthoredGradient& gradient, Size box) noexcept {
-    if (gradient.corner == GradientCorner::none) return gradient.angle_degrees;
+    if (gradient.corner == GradientCorner::none) {
+        return gradient.angle_degrees;
+    }
     const double diagonal = stxlib::math::atan2(box.height, box.width) * radians_to_degrees;
     switch (gradient.corner) {
     case GradientCorner::top_right: return diagonal;
@@ -295,7 +331,9 @@ bool has_units(BoxLength length) noexcept {
 
 bool stops_have_units(std::span<const AuthoredGradientStop> stops) noexcept {
     for (const AuthoredGradientStop& stop : stops) {
-        if (stop.positioned && has_units(stop.position)) return true;
+        if (stop.positioned && has_units(stop.position)) {
+            return true;
+        }
     }
     return false;
 }
@@ -362,28 +400,38 @@ Size radial_radii(const AuthoredGradient& gradient, Point centre, Size box) noex
     const double far_y = std::max(top, bottom);
     switch (gradient.extent) {
     case RadialExtent::lengths: {
-        if (gradient.circle) return Size{gradient.radius_x.units, gradient.radius_x.units};
+        if (gradient.circle) {
+            return Size{gradient.radius_x.units, gradient.radius_x.units};
+        }
         const Size radii{resolved_length(gradient.radius_x, box.width), resolved_length(gradient.radius_y, box.height)};
         return radii;
     }
     case RadialExtent::closest_side: {
-        if (!gradient.circle) return Size{near_x, near_y};
+        if (!gradient.circle) {
+            return Size{near_x, near_y};
+        }
         const double radius = std::min(near_x, near_y);
         return Size{radius, radius};
     }
     case RadialExtent::farthest_side: {
-        if (!gradient.circle) return Size{far_x, far_y};
+        if (!gradient.circle) {
+            return Size{far_x, far_y};
+        }
         const double radius = std::max(far_x, far_y);
         return Size{radius, radius};
     }
     case RadialExtent::closest_corner: {
         // An ellipse keeps closest-side's proportions.
-        if (!gradient.circle) return Size{near_x * square_root_of_two, near_y * square_root_of_two};
+        if (!gradient.circle) {
+            return Size{near_x * square_root_of_two, near_y * square_root_of_two};
+        }
         const double radius = std::sqrt(near_x * near_x + near_y * near_y);
         return Size{radius, radius};
     }
     case RadialExtent::farthest_corner: {
-        if (!gradient.circle) return Size{far_x * square_root_of_two, far_y * square_root_of_two};
+        if (!gradient.circle) {
+            return Size{far_x * square_root_of_two, far_y * square_root_of_two};
+        }
         const double radius = std::sqrt(far_x * far_x + far_y * far_y);
         return Size{radius, radius};
     }
@@ -409,7 +457,9 @@ void resolve_radial(const AuthoredGradient& gradient, Size box, MaterialCoordina
         const double last = placed.back().offset;
         if (last > 1.0) {
             radii = Size{radii.width * last, radii.height * last};
-            for (GradientStop& stop : placed) stop.offset = stop.offset / last;
+            for (GradientStop& stop : placed) {
+                stop.offset = stop.offset / last;
+            }
         }
         clipped_stops(placed, gradient.interpolation, stops);
         separate_stops(stops);
@@ -497,7 +547,9 @@ void resolve_conic(const AuthoredGradient& gradient, Size box, MaterialCoordinat
     const double from = gradient.angle_degrees + first * 360.0;
     if (span >= 1.0) {
         // One period covers the turn: it never repeats within it.
-        for (GradientStop& stop : placed) stop.offset = stop.offset - first;
+        for (GradientStop& stop : placed) {
+            stop.offset = stop.offset - first;
+        }
         clipped_stops(placed, gradient.interpolation, stops);
         separate_stops(stops);
         layer = MaterialFillLayer::conic(centre, from, std::move(stops), space);
@@ -508,13 +560,17 @@ void resolve_conic(const AuthoredGradient& gradient, Size box, MaterialCoordinat
     layer = MaterialFillLayer::repeating_conic(centre, from, span * 360.0, std::move(stops), space);
     // Reflected periods: where the turn closes after an odd count of them
     // the colours meet unmirrored, as at the from-angle of any conic.
-    if (gradient.reflecting) layer.spread = GradientSpreadMode::reflect;
+    if (gradient.reflecting) {
+        layer.spread = GradientSpreadMode::reflect;
+    }
 }
 
 // The written space on a resolved gradient layer, which the engine mixes
 // its stops in; a gradient resolved to a solid has none to keep.
 void keep_interpolation(const AuthoredGradient& gradient, MaterialFillLayer& layer) noexcept {
-    if (layer.kind == MaterialFillKind::solid) return;
+    if (layer.kind == MaterialFillKind::solid) {
+        return;
+    }
     layer.interpolation = gradient.interpolation;
 }
 
@@ -527,7 +583,9 @@ bool valid_authored_gradient(const AuthoredGradient& gradient) noexcept {
     if (!gradient_kind || gradient.stops.empty() || gradient.stops.size() > maximum_authored_gradient_stops) {
         return false;
     }
-    if (!std::isfinite(gradient.angle_degrees) || std::abs(gradient.angle_degrees) > 360'000.0) return false;
+    if (!std::isfinite(gradient.angle_degrees) || std::abs(gradient.angle_degrees) > 360'000.0) {
+        return false;
+    }
     if (static_cast<std::uint8_t>(gradient.corner) > static_cast<std::uint8_t>(GradientCorner::bottom_left) ||
         static_cast<std::uint8_t>(gradient.extent) > static_cast<std::uint8_t>(RadialExtent::farthest_corner)) {
         return false;
@@ -537,11 +595,15 @@ bool valid_authored_gradient(const AuthoredGradient& gradient) noexcept {
         !finite_length(gradient.focus_x) || !finite_length(gradient.focus_y)) {
         return false;
     }
-    if (gradient.focused && gradient.kind != MaterialFillKind::radial_gradient) return false;
+    if (gradient.focused && gradient.kind != MaterialFillKind::radial_gradient) {
+        return false;
+    }
     if (static_cast<std::uint8_t>(gradient.interpolation) > static_cast<std::uint8_t>(gradient_interpolation_last)) {
         return false;
     }
-    if (gradient.reflecting && !gradient.repeating) return false;
+    if (gradient.reflecting && !gradient.repeating) {
+        return false;
+    }
     if (gradient.reflecting && gradient.kind == MaterialFillKind::radial_gradient &&
         gradient.stops.size() > maximum_reflecting_radial_stops) {
         return false;
@@ -549,27 +611,45 @@ bool valid_authored_gradient(const AuthoredGradient& gradient) noexcept {
     const bool lengths = gradient.extent == RadialExtent::lengths;
     const bool negative = gradient.radius_x.fraction < 0.0 || gradient.radius_x.units < 0.0 ||
                           gradient.radius_y.fraction < 0.0 || gradient.radius_y.units < 0.0;
-    if (lengths && negative) return false;
-    if (lengths && gradient.circle && gradient.radius_x.fraction != 0.0) return false;
+    if (lengths && negative) {
+        return false;
+    }
+    if (lengths && gradient.circle && gradient.radius_x.fraction != 0.0) {
+        return false;
+    }
     for (const AuthoredGradientStop& stop : gradient.stops) {
-        if (!finite_length(stop.position)) return false;
-        if (gradient.kind == MaterialFillKind::conic_gradient && stop.position.units != 0.0) return false;
+        if (!finite_length(stop.position)) {
+            return false;
+        }
+        if (gradient.kind == MaterialFillKind::conic_gradient && stop.position.units != 0.0) {
+            return false;
+        }
     }
     return true;
 }
 
 bool authored_gradient_fixed(const AuthoredGradient& gradient) noexcept {
-    if (gradient.corner != GradientCorner::none || stops_have_units(gradient.stops)) return false;
-    if (has_units(gradient.centre_x) || has_units(gradient.centre_y)) return false;
-    if (gradient.focused && (has_units(gradient.focus_x) || has_units(gradient.focus_y))) return false;
+    if (gradient.corner != GradientCorner::none || stops_have_units(gradient.stops)) {
+        return false;
+    }
+    if (has_units(gradient.centre_x) || has_units(gradient.centre_y)) {
+        return false;
+    }
+    if (gradient.focused && (has_units(gradient.focus_x) || has_units(gradient.focus_y))) {
+        return false;
+    }
     if (gradient.kind == MaterialFillKind::radial_gradient) {
         const bool fixed = !gradient.circle && !has_units(gradient.radius_x) && !has_units(gradient.radius_y);
         return fixed;
     }
-    if (gradient.kind != MaterialFillKind::linear_gradient || !gradient.repeating) return true;
+    if (gradient.kind != MaterialFillKind::linear_gradient || !gradient.repeating) {
+        return true;
+    }
     // A repeating linear gradient keeps its CSS angle only over the whole
     // line; another period needs the box's line.
-    if (gradient.stops.empty()) return true;
+    if (gradient.stops.empty()) {
+        return true;
+    }
     const PlacedEnds ends = placed_ends(gradient.stops);
     const bool whole = ends.first == 0.0 && ends.last == 1.0;
     return whole;

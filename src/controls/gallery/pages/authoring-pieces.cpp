@@ -1,4 +1,5 @@
 #include "demo_parts.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
@@ -96,9 +97,9 @@ constexpr double press_threshold = 4.0;
 
 [[nodiscard]] std::string hex_colour(Color colour) {
     constexpr std::string_view digits = "0123456789ABCDEF";
-    const std::array<std::uint8_t, 3> channels{colour.red, colour.green, colour.blue};
+    const stx::Array<std::uint8_t, 3> channels{{colour.red, colour.green, colour.blue}};
     std::string text = "#";
-    for (const std::uint8_t channel : channels) {
+    for (const std::uint8_t channel : channels.view()) {
         text += digits[static_cast<std::size_t>(channel >> 4U)];
         text += digits[static_cast<std::size_t>(channel & 0x0FU)];
     }
@@ -155,7 +156,9 @@ public:
             painter.draw_line({bounds.x + 2.0 * x_scale, seam}, {bounds.right() - 2.0 * x_scale, seam}, rule, 1.0);
         }
         for (std::size_t bar = 0; bar < bar_count; ++bar) {
-            if (!(*state_).collected[bar]) continue;
+            if (!(*state_).collected[bar]) {
+                continue;
+            }
             const Rect row{bounds.x + 1.0, bounds.y + (bar_tops[bar] - bars_overlay_design.y) * y_scale + 1.0,
                            bounds.width - 2.0, bar_height * y_scale - 2.0};
             painter.stroke_rounded_rect(row, 4.0, accent, 2.0);
@@ -262,10 +265,16 @@ struct RampState final {
 // The ramp's colour at `offset`: the end stops' colours outside them,
 // linear between neighbours.
 [[nodiscard]] Color ramp_colour_at(const std::vector<RampStop>& stops, double offset) {
-    if (stops.empty()) return Color{};
-    if (offset <= stops.front().offset) return stops.front().colour;
+    if (stops.empty()) {
+        return Color{};
+    }
+    if (offset <= stops.front().offset) {
+        return stops.front().colour;
+    }
     for (std::size_t stop = 1; stop < stops.size(); ++stop) {
-        if (offset > stops[stop].offset) continue;
+        if (offset > stops[stop].offset) {
+            continue;
+        }
         const RampStop& before = stops[stop - 1U];
         const RampStop& after = stops[stop];
         const double span = after.offset - before.offset;
@@ -302,7 +311,9 @@ public:
             ++count;
         }
         for (const RampStop& stop : state.stops) {
-            if (count >= gradient.size()) break;
+            if (count >= gradient.size()) {
+                break;
+            }
             gradient[count] = GradientStop{stop.offset, stop.colour};
             ++count;
         }
@@ -318,7 +329,7 @@ public:
         for (std::size_t stop = 0; stop < state.stops.size(); ++stop) {
             const double x = bar.x + state.stops[stop].offset * bar.width;
             const bool selected = stop == state.selected;
-            const std::array<Point, 3> tip{Point{x, bar.bottom() + 1.0}, Point{x - 6.0, bar.bottom() + 9.0},
+            const stx::Array<Point, 3> tip{Point{x, bar.bottom() + 1.0}, Point{x - 6.0, bar.bottom() + 9.0},
                                            Point{x + 6.0, bar.bottom() + 9.0}};
             const Color edge = selected ? (state.removing ? orange : accent) : muted;
             painter.fill_polygon(tip, edge, PolygonFillRule::nonzero);
@@ -362,7 +373,9 @@ void refresh_tangents(CurveState& state) {
     const std::vector<Point>& points = state.points;
     const std::size_t count = points.size();
     state.tangents.assign(count, 0.0);
-    if (count < 2U) return;
+    if (count < 2U) {
+        return;
+    }
     std::vector<double> secants(count - 1U, 0.0);
     for (std::size_t piece = 0; piece + 1U < count; ++piece) {
         const double run = points[piece + 1U].x - points[piece].x;
@@ -396,13 +409,19 @@ void refresh_tangents(CurveState& state) {
 // The curve's y at unit `x` (Hermite on the piece holding it), in 0..1.
 [[nodiscard]] double curve_at(const CurveState& state, double x) {
     const std::vector<Point>& points = state.points;
-    if (points.size() < 2U || state.tangents.size() != points.size()) return x;
+    if (points.size() < 2U || state.tangents.size() != points.size()) {
+        return x;
+    }
     std::size_t piece = 0;
-    while (piece + 2U < points.size() && x > points[piece + 1U].x) ++piece;
+    while (piece + 2U < points.size() && x > points[piece + 1U].x) {
+        ++piece;
+    }
     const Point start = points[piece];
     const Point end = points[piece + 1U];
     const double run = end.x - start.x;
-    if (run <= 0.0) return std::clamp(start.y, 0.0, 1.0);
+    if (run <= 0.0) {
+        return std::clamp(start.y, 0.0, 1.0);
+    }
     const double t = std::clamp((x - start.x) / run, 0.0, 1.0);
     const double t2 = t * t;
     const double t3 = t2 * t;
@@ -478,7 +497,9 @@ constexpr std::array<std::string_view, 30> menu_commands{
     while (at < text.size()) {
         const std::size_t space = text.find(' ', at);
         const std::size_t end = space == std::string_view::npos ? text.size() : space;
-        if (end > at) words.push_back(std::string(text.substr(at, end - at)));
+        if (end > at) {
+            words.push_back(std::string(text.substr(at, end - at)));
+        }
         at = end + 1U;
     }
     return words;
@@ -488,17 +509,25 @@ constexpr std::array<std::string_view, 30> menu_commands{
 // each query word scores 2 when it starts a word of the command and 1 when
 // it only lies inside it, so "ad cu" finds "Add Cube" first.
 [[nodiscard]] std::int32_t command_score(const std::vector<std::string>& query, std::string_view command) {
-    if (query.empty()) return 1;
+    if (query.empty()) {
+        return 1;
+    }
     const std::string lowered = ascii_lower(command);
     const std::vector<std::string> words = split_words(lowered);
     std::int32_t total = 0;
     for (const std::string& wanted : query) {
         std::int32_t best = 0;
         for (const std::string& word : words) {
-            if (word.starts_with(wanted)) best = 2;
+            if (word.starts_with(wanted)) {
+                best = 2;
+            }
         }
-        if (best == 0 && lowered.find(wanted) != std::string::npos) best = 1;
-        if (best == 0) return 0;
+        if (best == 0 && lowered.find(wanted) != std::string::npos) {
+            best = 1;
+        }
+        if (best == 0) {
+            return 0;
+        }
         total += best;
     }
     return total;
@@ -551,7 +580,9 @@ public:
         const double x_scale = bounds.width / panels_design.width;
         const double middle = bounds.y + bounds.height * 0.5;
         painter.fill_rounded_rect(bounds, 3.0, Color::rgba(226, 232, 238));
-        if (state.dragging == static_cast<std::int32_t>(panel_)) painter.stroke_rounded_rect(bounds, 3.0, accent, 1.5);
+        if (state.dragging == static_cast<std::int32_t>(panel_)) {
+            painter.stroke_rounded_rect(bounds, 3.0, accent, 1.5);
+        }
         for (std::size_t row = 0; row < 3U; ++row) {
             for (std::size_t column = 0; column < 2U; ++column) {
                 const Rect dot{bounds.x + (6.0 + 4.0 * static_cast<double>(column)) * x_scale,
@@ -570,11 +601,11 @@ public:
         }
         const double arrow = bounds.right() - 11.0 * x_scale;
         if (state.open[panel_]) {
-            const std::array<Point, 3> down{Point{arrow - 4.0, middle - 2.0}, Point{arrow + 4.0, middle - 2.0},
+            const stx::Array<Point, 3> down{Point{arrow - 4.0, middle - 2.0}, Point{arrow + 4.0, middle - 2.0},
                                             Point{arrow, middle + 3.0}};
             painter.fill_polygon(down, ink, PolygonFillRule::nonzero);
         } else {
-            const std::array<Point, 3> right{Point{arrow - 2.0, middle - 4.0}, Point{arrow - 2.0, middle + 4.0},
+            const stx::Array<Point, 3> right{Point{arrow - 2.0, middle - 4.0}, Point{arrow - 2.0, middle + 4.0},
                                              Point{arrow + 3.0, middle}};
             painter.fill_polygon(right, ink, PolygonFillRule::nonzero);
         }
@@ -591,7 +622,9 @@ public:
 
     void operator()(Painter& painter, Rect bounds, Rect damage) const {
         static_cast<void>(damage);
-        if (!(*state_).line_shown) return;
+        if (!(*state_).line_shown) {
+            return;
+        }
         const double y = bounds.y + (*state_).line_y * bounds.height / panels_design.height;
         painter.fill_rect({bounds.x, y - 1.0, bounds.width, 2.0}, accent);
     }
@@ -621,16 +654,36 @@ struct EyedropperState final {
     const double low = value - chroma;
     const double falling = value - chroma * fraction;
     const double rising = value - chroma * (1.0 - fraction);
-    std::array<double, 3> rgb{value, rising, low};
+    stx::Array<double, 3> rgb{{value, rising, low}};
     const std::int32_t part = static_cast<std::int32_t>(sector) % 6;
-    if (part == 1) rgb = {falling, value, low};
-    if (part == 2) rgb = {low, value, rising};
-    if (part == 3) rgb = {low, falling, value};
-    if (part == 4) rgb = {rising, low, value};
-    if (part == 5) rgb = {value, low, falling};
-    const Color colour = Color::rgba(static_cast<std::uint8_t>(std::lround(rgb[0] * 255.0)),
-                                     static_cast<std::uint8_t>(std::lround(rgb[1] * 255.0)),
-                                     static_cast<std::uint8_t>(std::lround(rgb[2] * 255.0)));
+    if (part == 1) {
+        rgb.at<0>() = falling;
+        rgb.at<1>() = value;
+        rgb.at<2>() = low;
+    }
+    if (part == 2) {
+        rgb.at<0>() = low;
+        rgb.at<1>() = value;
+        rgb.at<2>() = rising;
+    }
+    if (part == 3) {
+        rgb.at<0>() = low;
+        rgb.at<1>() = falling;
+        rgb.at<2>() = value;
+    }
+    if (part == 4) {
+        rgb.at<0>() = rising;
+        rgb.at<1>() = low;
+        rgb.at<2>() = value;
+    }
+    if (part == 5) {
+        rgb.at<0>() = value;
+        rgb.at<1>() = low;
+        rgb.at<2>() = falling;
+    }
+    const Color colour = Color::rgba(static_cast<std::uint8_t>(std::lround(rgb.at<0>() * 255.0)),
+                                     static_cast<std::uint8_t>(std::lround(rgb.at<1>() * 255.0)),
+                                     static_cast<std::uint8_t>(std::lround(rgb.at<2>() * 255.0)));
     return colour;
 }
 
@@ -688,36 +741,86 @@ struct HotkeyState final {
         return std::string(1U, static_cast<char>('A' + static_cast<std::int32_t>(key - PhysicalKey::a)));
     }
     // The digit row: HID 0x1E to 0x26 are 1 to 9, 0x27 is 0.
-    if (key >= 0x1EU && key <= 0x26U) return std::string(1U, static_cast<char>('1' + static_cast<std::int32_t>(key - 0x1EU)));
-    if (key == 0x27U) return "0";
-    if (key >= PhysicalKey::f1 && key <= PhysicalKey::f12) return "F" + std::to_string(key - PhysicalKey::f1 + 1U);
-    if (key == PhysicalKey::enter) return "Enter";
-    if (key == PhysicalKey::escape) return "Esc";
-    if (key == PhysicalKey::backspace) return "Backspace";
-    if (key == PhysicalKey::tab) return "Tab";
-    if (key == PhysicalKey::space) return "Space";
-    if (key == PhysicalKey::minus) return "-";
-    if (key == PhysicalKey::equal) return "=";
-    if (key == PhysicalKey::slash) return "/";
-    if (key == PhysicalKey::insert) return "Insert";
-    if (key == PhysicalKey::home) return "Home";
-    if (key == PhysicalKey::end) return "End";
-    if (key == PhysicalKey::page_up) return "PageUp";
-    if (key == PhysicalKey::page_down) return "PageDown";
-    if (key == PhysicalKey::delete_forward) return "Delete";
-    if (key == PhysicalKey::left) return "Left";
-    if (key == PhysicalKey::right) return "Right";
-    if (key == PhysicalKey::up) return "Up";
-    if (key == PhysicalKey::down) return "Down";
+    if (key >= 0x1EU && key <= 0x26U) {
+        return std::string(1U, static_cast<char>('1' + static_cast<std::int32_t>(key - 0x1EU)));
+    }
+    if (key == 0x27U) {
+        return "0";
+    }
+    if (key >= PhysicalKey::f1 && key <= PhysicalKey::f12) {
+        return "F" + std::to_string(key - PhysicalKey::f1 + 1U);
+    }
+    if (key == PhysicalKey::enter) {
+        return "Enter";
+    }
+    if (key == PhysicalKey::escape) {
+        return "Esc";
+    }
+    if (key == PhysicalKey::backspace) {
+        return "Backspace";
+    }
+    if (key == PhysicalKey::tab) {
+        return "Tab";
+    }
+    if (key == PhysicalKey::space) {
+        return "Space";
+    }
+    if (key == PhysicalKey::minus) {
+        return "-";
+    }
+    if (key == PhysicalKey::equal) {
+        return "=";
+    }
+    if (key == PhysicalKey::slash) {
+        return "/";
+    }
+    if (key == PhysicalKey::insert) {
+        return "Insert";
+    }
+    if (key == PhysicalKey::home) {
+        return "Home";
+    }
+    if (key == PhysicalKey::end) {
+        return "End";
+    }
+    if (key == PhysicalKey::page_up) {
+        return "PageUp";
+    }
+    if (key == PhysicalKey::page_down) {
+        return "PageDown";
+    }
+    if (key == PhysicalKey::delete_forward) {
+        return "Delete";
+    }
+    if (key == PhysicalKey::left) {
+        return "Left";
+    }
+    if (key == PhysicalKey::right) {
+        return "Right";
+    }
+    if (key == PhysicalKey::up) {
+        return "Up";
+    }
+    if (key == PhysicalKey::down) {
+        return "Down";
+    }
     return "Key " + std::to_string(key);
 }
 
 [[nodiscard]] std::string chord_text(Modifier modifiers, std::uint32_t key) {
     std::string text{};
-    if (has_modifier(modifiers, Modifier::control)) text += "Ctrl+";
-    if (has_modifier(modifiers, Modifier::alt)) text += "Alt+";
-    if (has_modifier(modifiers, Modifier::shift)) text += "Shift+";
-    if (has_modifier(modifiers, Modifier::meta)) text += "Meta+";
+    if (has_modifier(modifiers, Modifier::control)) {
+        text += "Ctrl+";
+    }
+    if (has_modifier(modifiers, Modifier::alt)) {
+        text += "Alt+";
+    }
+    if (has_modifier(modifiers, Modifier::shift)) {
+        text += "Shift+";
+    }
+    if (has_modifier(modifiers, Modifier::meta)) {
+        text += "Meta+";
+    }
     text += key_name(key);
     return text;
 }
@@ -760,10 +863,10 @@ public:
         const Color colour = decorator_colours[state];
         const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
         const double reach = std::min(bounds.width, bounds.height) * 0.3;
-        const std::array<Point, 4> diamond{Point{centre.x, centre.y - reach}, Point{centre.x + reach, centre.y},
+        const stx::Array<Point, 4> diamond{Point{centre.x, centre.y - reach}, Point{centre.x + reach, centre.y},
                                            Point{centre.x, centre.y + reach}, Point{centre.x - reach, centre.y}};
         if (state == 0U) {
-            const std::array<Point, 5> outline{diamond[0], diamond[1], diamond[2], diamond[3], diamond[0]};
+            const stx::Array<Point, 5> outline{diamond.at<0>(), diamond.at<1>(), diamond.at<2>(), diamond.at<3>(), diamond.at<0>()};
             StrokeStyle style{};
             style.color = colour;
             style.width = 1.5;
@@ -796,7 +899,7 @@ public:
         const double radius = std::max(1.0, std::min(bounds.width, bounds.height) * 0.5 - 4.0);
         const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
         const Rect square{centre.x - radius, centre.y - radius, radius * 2.0, radius * 2.0};
-        const std::array<GradientStop, 3> shade{GradientStop{0.0, Color::rgba(250, 252, 255)},
+        const stx::Array<GradientStop, 3> shade{GradientStop{0.0, Color::rgba(250, 252, 255)},
                                                 GradientStop{0.45, Color::rgba(150, 168, 186)},
                                                 GradientStop{1.0, Color::rgba(46, 60, 76)}};
         painter.save();
@@ -832,13 +935,21 @@ struct PaneSnapshot final {
         left.pinned != right.pinned || left.decorator != right.decorator) {
         return false;
     }
-    if (left.stops.size() != right.stops.size() || left.curve.size() != right.curve.size()) return false;
+    if (left.stops.size() != right.stops.size() || left.curve.size() != right.curve.size()) {
+        return false;
+    }
     for (std::size_t stop = 0; stop < left.stops.size(); ++stop) {
-        if (left.stops[stop].offset != right.stops[stop].offset) return false;
-        if (!(left.stops[stop].colour == right.stops[stop].colour)) return false;
+        if (left.stops[stop].offset != right.stops[stop].offset) {
+            return false;
+        }
+        if (!(left.stops[stop].colour == right.stops[stop].colour)) {
+            return false;
+        }
     }
     for (std::size_t point = 0; point < left.curve.size(); ++point) {
-        if (!(left.curve[point] == right.curve[point])) return false;
+        if (!(left.curve[point] == right.curve[point])) {
+            return false;
+        }
     }
     return true;
 }
@@ -938,24 +1049,36 @@ private:
     }
 
     void ensure_window_hooks() {
-        if (window_hooked_) return;
+        if (window_hooked_) {
+            return;
+        }
         Window* const window = (*body_).attached_window();
-        if (window == nullptr) return;
+        if (window == nullptr) {
+            return;
+        }
         window_hooked_ = true;
         on((*window).key_down(), *this, &AuthoringPiecesPage::on_window_key);
     }
 
     void on_window_key(KeyEventArgs& arguments) {
-        if (arguments.handled || !(*body_).effectively_visible()) return;
+        if (arguments.handled || !(*body_).effectively_visible()) {
+            return;
+        }
         Window* const window = (*body_).attached_window();
-        if (window == nullptr) return;
+        if (window == nullptr) {
+            return;
+        }
         const Control::Ptr focused = (*window).focused_control();
         // The hotkey field records every chord itself.
-        if (focused && focused == hotkey_) return;
+        if (focused && focused == hotkey_) {
+            return;
+        }
         const std::uint32_t key = arguments.physical_key;
         const bool plain = arguments.modifiers == Modifier::none;
         if (key == PhysicalKey::escape && plain) {
-            if (cancel_gestures()) arguments.handled = true;
+            if (cancel_gestures()) {
+                arguments.handled = true;
+            }
             return;
         }
         if ((*menu_popup_).is_open()) {
@@ -970,10 +1093,14 @@ private:
         }
         const bool primary = has_modifier(arguments.modifiers, Modifier::control) ||
                              has_modifier(arguments.modifiers, Modifier::meta);
-        if (!primary || (key != PhysicalKey::z && key != PhysicalKey::y)) return;
+        if (!primary || (key != PhysicalKey::z && key != PhysicalKey::y)) {
+            return;
+        }
         // Undo acts on the page: focus elsewhere in the shell, or in a text
         // field (which keeps its own undo), leaves the key alone.
-        if (focused && (!(*body_).contains(*focused) || std::dynamic_pointer_cast<TextBox>(focused))) return;
+        if (focused && (!(*body_).contains(*focused) || std::dynamic_pointer_cast<TextBox>(focused))) {
+            return;
+        }
         const bool redoing = key == PhysicalKey::y || has_modifier(arguments.modifiers, Modifier::shift);
         if (redoing) {
             redo();
@@ -1026,7 +1153,9 @@ private:
             if (vector) {
                 const JoinedSegmentPosition position = joined_segment_position(bar - column_bars, bar_count - column_bars);
                 const InlineStyleResult styled = (*control).set_inline_style(joined_corner_style(position));
-                if (!styled.succeeded()) corners_refused = true;
+                if (!styled.succeeded()) {
+                    corners_refused = true;
+                }
             }
             (*bars_group_).add_at(control, {12.0, bar_tops[bar], 296.0, bar_height});
             bars_[bar] = control;
@@ -1050,14 +1179,22 @@ private:
     // The inline style rounding only a joined bar's outer corners.
     [[nodiscard]] static std::string joined_corner_style(JoinedSegmentPosition position) {
         std::string radius = "0px";
-        if (position == JoinedSegmentPosition::first) radius = "4px 4px 0px 0px";
-        if (position == JoinedSegmentPosition::last) radius = "0px 0px 4px 4px";
-        if (position == JoinedSegmentPosition::only) radius = "4px";
+        if (position == JoinedSegmentPosition::first) {
+            radius = "4px 4px 0px 0px";
+        }
+        if (position == JoinedSegmentPosition::last) {
+            radius = "0px 0px 4px 4px";
+        }
+        if (position == JoinedSegmentPosition::only) {
+            radius = "4px";
+        }
         return "::part(track) { border-radius: " + radius + " } ::part(fill) { border-radius: " + radius + " }";
     }
 
     void on_bar_value(std::size_t bar, double value) {
-        if (multi_mode_ == MultiMode::collecting) return;
+        if (multi_mode_ == MultiMode::collecting) {
+            return;
+        }
         if (bar >= column_bars) {
             report("Vector: X " + fixed2((*bars_[4]).value.read()) + ", Y " + fixed2((*bars_[5]).value.read()) +
                    ", Z " + fixed2((*bars_[6]).value.read()));
@@ -1069,7 +1206,9 @@ private:
     void on_bar_committed(std::size_t bar, double value) {
         static_cast<void>(bar);
         static_cast<void>(value);
-        if (multi_mode_ == MultiMode::collecting || applying_) return;
+        if (multi_mode_ == MultiMode::collecting || applying_) {
+            return;
+        }
         record_edit();
     }
 
@@ -1080,7 +1219,9 @@ private:
         for (std::size_t bar = 0; bar < bar_count; ++bar) {
             const Rect bounds = (*bars_[bar]).absolute_bounds();
             const bool in_rows = position.y >= bounds.y && position.y < bounds.bottom();
-            if (in_rows && (rows_only || bounds.contains(position))) return static_cast<std::int32_t>(bar);
+            if (in_rows && (rows_only || bounds.contains(position))) {
+                return static_cast<std::int32_t>(bar);
+            }
         }
         return -1;
     }
@@ -1095,14 +1236,20 @@ private:
                 cancel_collect();
                 return;
             }
-            if (event.button != PointerButton::primary) return;
+            if (event.button != PointerButton::primary) {
+                return;
+            }
             const std::int32_t bar = bar_at(event.position, false);
-            if (bar < 0) return;
+            if (bar < 0) {
+                return;
+            }
             multi_mode_ = MultiMode::pressed;
             multi_origin_ = static_cast<std::size_t>(bar);
             multi_press_ = event.position;
             multi_delta_ = 0.0;
-            for (std::size_t index = 0; index < bar_count; ++index) multi_start_[index] = (*bars_[index]).value.read();
+            for (std::size_t index = 0; index < bar_count; ++index) {
+                multi_start_[index] = (*bars_[index]).value.read();
+            }
             return;
         }
         if (event.action == PointerAction::move) {
@@ -1117,7 +1264,9 @@ private:
                     multi_mode_ = MultiMode::single;
                 }
             }
-            if (multi_mode_ == MultiMode::collecting) update_collect(event);
+            if (multi_mode_ == MultiMode::collecting) {
+                update_collect(event);
+            }
             return;
         }
         if (event.action == PointerAction::up && event.button == PointerButton::primary) {
@@ -1154,7 +1303,9 @@ private:
         const double fine = has_modifier(event.modifiers, Modifier::shift) ? 0.1 : 1.0;
         multi_delta_ = std::fabs(across) >= press_threshold ? across * multi_rate_ * fine : 0.0;
         for (std::size_t bar = 0; bar < bar_count; ++bar) {
-            if (!(*bars_overlay_state_).collected[bar]) continue;
+            if (!(*bars_overlay_state_).collected[bar]) {
+                continue;
+            }
             ValueBar& control = *bars_[bar];
             const double start = multi_start_[bar];
             const double low = std::min(start, control.effective_soft_minimum());
@@ -1168,7 +1319,9 @@ private:
         std::string names{};
         std::size_t count = 0;
         for (std::size_t bar = 0; bar < bar_count; ++bar) {
-            if (!(*bars_overlay_state_).collected[bar]) continue;
+            if (!(*bars_overlay_state_).collected[bar]) {
+                continue;
+            }
             names += count == 0U ? "" : ", ";
             names += bar_names[bar];
             ++count;
@@ -1185,7 +1338,9 @@ private:
 
     void cancel_collect() {
         multi_mode_ = MultiMode::idle;
-        for (std::size_t bar = 0; bar < bar_count; ++bar) (*bars_[bar]).value = multi_start_[bar];
+        for (std::size_t bar = 0; bar < bar_count; ++bar) {
+            (*bars_[bar]).value = multi_start_[bar];
+        }
         (*bars_overlay_state_).collected = {};
         (*bars_overlay_).invalidate(Dirty::paint);
         (*bars_overlay_).set_pointer_capture(false);
@@ -1195,7 +1350,9 @@ private:
     // The window took the pointer back mid-drag (a deactivation): the
     // drag ends as Escape ends it.
     void on_bars_capture_lost() {
-        if (multi_mode_ == MultiMode::collecting) cancel_collect();
+        if (multi_mode_ == MultiMode::collecting) {
+            cancel_collect();
+        }
     }
 
     // -- pie menu -------------------------------------------------------------
@@ -1249,7 +1406,9 @@ private:
             close_pie(pick_radial_item(pie_layout(state.centre), arguments.location, pie_dead_zone));
             return;
         }
-        if (arguments.button != PointerButton::secondary) return;
+        if (arguments.button != PointerButton::secondary) {
+            return;
+        }
         open_pie(pie_centre(arguments.location));
         pie_pressed_ = true;
         pie_left_centre_ = false;
@@ -1260,16 +1419,24 @@ private:
 
     void on_pie_move(const MouseEventArgs& arguments) {
         PieState& state = *pie_state_;
-        if (!state.open) return;
+        if (!state.open) {
+            return;
+        }
         const RadialPick pick = pick_radial_item(pie_layout(state.centre), arguments.location, pie_dead_zone);
-        if (pie_pressed_ && pick.picked) pie_left_centre_ = true;
-        if (pick == state.pick) return;
+        if (pie_pressed_ && pick.picked) {
+            pie_left_centre_ = true;
+        }
+        if (pick == state.pick) {
+            return;
+        }
         state.pick = pick;
         (*pie_).invalidate(Dirty::paint);
     }
 
     void on_pie_up(const MouseEventArgs& arguments) {
-        if (!pie_pressed_ || arguments.button != PointerButton::secondary) return;
+        if (!pie_pressed_ || arguments.button != PointerButton::secondary) {
+            return;
+        }
         pie_pressed_ = false;
         (*pie_).set_pointer_capture(false);
         const RadialPick pick = pick_radial_item(pie_layout((*pie_state_).centre), arguments.location, pie_dead_zone);
@@ -1284,7 +1451,9 @@ private:
         PieState& state = *pie_state_;
         state.open = false;
         state.pick = RadialPick{};
-        if (pie_pressed_) (*pie_).set_pointer_capture(false);
+        if (pie_pressed_) {
+            (*pie_).set_pointer_capture(false);
+        }
         pie_pressed_ = false;
         (*pie_).invalidate(Dirty::paint);
         if (!pick.picked || pick.index >= pie_items.size()) {
@@ -1326,7 +1495,9 @@ private:
     }
 
     void on_curve_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         CurveState& state = *curve_state_;
         const Rect client = (*curve_).client_rectangle();
         const Rect plot = curve_plot({0.0, 0.0, client.width, client.height});
@@ -1357,10 +1528,14 @@ private:
             return;
         }
         std::size_t at = 1;
-        while (at < state.points.size() && state.points[at].x < unit.x) ++at;
+        while (at < state.points.size() && state.points[at].x < unit.x) {
+            ++at;
+        }
         const bool crowded = unit.x - state.points[at - 1U].x < 2.0 * curve_point_gap ||
                              (at < state.points.size() && state.points[at].x - unit.x < 2.0 * curve_point_gap);
-        if (crowded || at >= state.points.size()) return;
+        if (crowded || at >= state.points.size()) {
+            return;
+        }
         const Point added{unit.x, curve_at(state, unit.x)};
         state.points.insert(state.points.begin() + static_cast<std::ptrdiff_t>(at), added);
         state.selected = static_cast<std::int32_t>(at);
@@ -1374,15 +1549,23 @@ private:
 
     void on_curve_move(const MouseEventArgs& arguments) {
         CurveState& state = *curve_state_;
-        if (!curve_dragging_ || state.selected <= 0) return;
+        if (!curve_dragging_ || state.selected <= 0) {
+            return;
+        }
         const std::size_t selected = static_cast<std::size_t>(state.selected);
-        if (selected + 1U >= state.points.size()) return;
+        if (selected + 1U >= state.points.size()) {
+            return;
+        }
         const Point unit = curve_unit(arguments.location);
         const double low = state.points[selected - 1U].x + curve_point_gap;
         const double high = state.points[selected + 1U].x - curve_point_gap;
-        if (low > high) return;
+        if (low > high) {
+            return;
+        }
         const Point moved{std::clamp(unit.x, low, high), std::clamp(unit.y, 0.0, 1.0)};
-        if (moved == state.points[selected]) return;
+        if (moved == state.points[selected]) {
+            return;
+        }
         state.points[selected] = moved;
         refresh_tangents(state);
         curve_changed_ = true;
@@ -1391,13 +1574,19 @@ private:
 
     void on_curve_up(const MouseEventArgs& arguments) {
         static_cast<void>(arguments);
-        if (!curve_dragging_) return;
+        if (!curve_dragging_) {
+            return;
+        }
         curve_dragging_ = false;
-        if (!curve_changed_) return;
+        if (!curve_changed_) {
+            return;
+        }
         curve_changed_ = false;
         record_edit();
         const CurveState& state = *curve_state_;
-        if (state.selected < 0) return;
+        if (state.selected < 0) {
+            return;
+        }
         const Point point = state.points[static_cast<std::size_t>(state.selected)];
         report("Curve: point at (" + fixed2(point.x) + ", " + fixed2(point.y) + ")");
     }
@@ -1406,7 +1595,9 @@ private:
         const bool removing = arguments.physical_key == PhysicalKey::delete_forward ||
                               arguments.physical_key == PhysicalKey::backspace;
         CurveState& state = *curve_state_;
-        if (!removing || state.selected <= 0) return;
+        if (!removing || state.selected <= 0) {
+            return;
+        }
         const std::size_t selected = static_cast<std::size_t>(state.selected);
         if (selected + 1U >= state.points.size()) {
             report("Curve: the end points stay");
@@ -1460,7 +1651,9 @@ private:
     void show_ramp_selection() {
         const RampState& state = *ramp_state_;
         (*ramp_).accessible_name = "Color ramp, " + std::to_string(state.stops.size()) + " stops";
-        if (state.selected >= state.stops.size()) return;
+        if (state.selected >= state.stops.size()) {
+            return;
+        }
         (*ramp_selected_).text = "Stop " + std::to_string(state.selected + 1U) + " at " +
                                  percent_text(state.stops[state.selected].offset);
         ramp_syncing_ = true;
@@ -1469,7 +1662,9 @@ private:
     }
 
     void on_ramp_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         RampState& state = *ramp_state_;
         const Rect client = (*ramp_).client_rectangle();
         const Rect bar = ramp_bar({0.0, 0.0, client.width, client.height});
@@ -1491,17 +1686,23 @@ private:
             (*ramp_).invalidate(Dirty::paint);
             return;
         }
-        if (!bar.contains(arguments.location)) return;
+        if (!bar.contains(arguments.location)) {
+            return;
+        }
         const double offset = std::clamp((arguments.location.x - bar.x) / bar.width, 0.0, 1.0);
         if (state.stops.size() >= maximum_ramp_stops) {
             report("Ramp: " + std::to_string(maximum_ramp_stops) + " stops at most");
             return;
         }
         std::size_t at = 0;
-        while (at < state.stops.size() && state.stops[at].offset < offset) ++at;
+        while (at < state.stops.size() && state.stops[at].offset < offset) {
+            ++at;
+        }
         const bool crowded = (at > 0U && offset - state.stops[at - 1U].offset < 2.0 * ramp_stop_gap) ||
                              (at < state.stops.size() && state.stops[at].offset - offset < 2.0 * ramp_stop_gap);
-        if (crowded) return;
+        if (crowded) {
+            return;
+        }
         const RampStop added{offset, ramp_colour_at(state.stops, offset)};
         state.stops.insert(state.stops.begin() + static_cast<std::ptrdiff_t>(at), added);
         state.selected = at;
@@ -1513,9 +1714,13 @@ private:
     }
 
     void on_ramp_move(const MouseEventArgs& arguments) {
-        if (!ramp_dragging_) return;
+        if (!ramp_dragging_) {
+            return;
+        }
         RampState& state = *ramp_state_;
-        if (state.selected >= state.stops.size()) return;
+        if (state.selected >= state.stops.size()) {
+            return;
+        }
         const Rect client = (*ramp_).client_rectangle();
         const Rect bar = ramp_bar({0.0, 0.0, client.width, client.height});
         const std::size_t selected = state.selected;
@@ -1526,9 +1731,13 @@ private:
             state.removing = removing;
             (*ramp_).invalidate(Dirty::paint);
         }
-        if (low > high) return;
+        if (low > high) {
+            return;
+        }
         const double offset = std::clamp((arguments.location.x - bar.x) / bar.width, low, high);
-        if (offset == state.stops[selected].offset) return;
+        if (offset == state.stops[selected].offset) {
+            return;
+        }
         state.stops[selected].offset = offset;
         ramp_changed_ = true;
         (*ramp_selected_).text = "Stop " + std::to_string(selected + 1U) + " at " + percent_text(offset);
@@ -1537,7 +1746,9 @@ private:
 
     void on_ramp_up(const MouseEventArgs& arguments) {
         static_cast<void>(arguments);
-        if (!ramp_dragging_) return;
+        if (!ramp_dragging_) {
+            return;
+        }
         ramp_dragging_ = false;
         RampState& state = *ramp_state_;
         if (state.removing && state.selected < state.stops.size() && state.stops.size() > 2U) {
@@ -1552,7 +1763,9 @@ private:
         }
         state.removing = false;
         (*ramp_).invalidate(Dirty::paint);
-        if (!ramp_changed_) return;
+        if (!ramp_changed_) {
+            return;
+        }
         ramp_changed_ = false;
         show_ramp_selection();
         record_edit();
@@ -1563,9 +1776,13 @@ private:
     }
 
     void on_ramp_colour(Color colour) {
-        if (ramp_syncing_ || applying_) return;
+        if (ramp_syncing_ || applying_) {
+            return;
+        }
         RampState& state = *ramp_state_;
-        if (state.selected >= state.stops.size() || state.stops[state.selected].colour == colour) return;
+        if (state.selected >= state.stops.size() || state.stops[state.selected].colour == colour) {
+            return;
+        }
         state.stops[state.selected].colour = colour;
         (*ramp_).invalidate(Dirty::paint);
         record_edit();
@@ -1627,7 +1844,9 @@ private:
     }
 
     void on_panel_down(std::size_t panel, const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         PanelsState& state = *panels_state_;
         const double width = (*panel_headers_[panel]).client_rectangle().width;
         const double x = width > 0.0 ? arguments.location.x * panels_design.width / width : 0.0;
@@ -1645,7 +1864,9 @@ private:
             state.pinned[panel] = !state.pinned[panel];
             pin_first();
             layout_panels();
-            for (const std::shared_ptr<DrawingSurface>& header : panel_headers_) (*header).invalidate(Dirty::paint);
+            for (const std::shared_ptr<DrawingSurface>& header : panel_headers_) {
+                (*header).invalidate(Dirty::paint);
+            }
             record_edit();
             report("Panels: " + std::string(panel_titles[panel]) + (state.pinned[panel] ? " pinned" : " unpinned"));
             return;
@@ -1660,14 +1881,18 @@ private:
     [[nodiscard]] std::vector<std::size_t> other_panels(std::size_t panel) const {
         std::vector<std::size_t> others{};
         for (const std::size_t shown : (*panels_state_).order) {
-            if (shown != panel) others.push_back(shown);
+            if (shown != panel) {
+                others.push_back(shown);
+            }
         }
         return others;
     }
 
     void on_panel_move(std::size_t panel, const MouseEventArgs& arguments) {
         PanelsState& state = *panels_state_;
-        if (state.dragging != static_cast<std::int32_t>(panel)) return;
+        if (state.dragging != static_cast<std::int32_t>(panel)) {
+            return;
+        }
         const Point local = (*panels_overlay_).point_from_window(arguments.window_position);
         const double height = (*panels_overlay_).client_rectangle().height;
         const double y = height > 0.0 ? local.y * panels_design.height / height : 0.0;
@@ -1675,13 +1900,19 @@ private:
         std::size_t slot = 0;
         std::size_t pinned = 0;
         for (const std::size_t other : others) {
-            if ((panel_top_[other] + panel_bottom_[other]) * 0.5 < y) ++slot;
-            if (state.pinned[other]) ++pinned;
+            if ((panel_top_[other] + panel_bottom_[other]) * 0.5 < y) {
+                ++slot;
+            }
+            if (state.pinned[other]) {
+                ++pinned;
+            }
         }
         slot = std::max(slot, pinned);
         const double line = slot < others.size() ? panel_top_[others[slot]] - panel_gap * 0.5
                                                  : panel_bottom_[others.back()] + panel_gap * 0.5;
-        if (state.line_shown && panel_drop_ == static_cast<std::int32_t>(slot)) return;
+        if (state.line_shown && panel_drop_ == static_cast<std::int32_t>(slot)) {
+            return;
+        }
         panel_drop_ = static_cast<std::int32_t>(slot);
         state.line_shown = true;
         state.line_y = line;
@@ -1691,22 +1922,30 @@ private:
     void on_panel_up(std::size_t panel, const MouseEventArgs& arguments) {
         static_cast<void>(arguments);
         PanelsState& state = *panels_state_;
-        if (state.dragging != static_cast<std::int32_t>(panel)) return;
+        if (state.dragging != static_cast<std::int32_t>(panel)) {
+            return;
+        }
         state.dragging = -1;
         state.line_shown = false;
         (*panels_overlay_).invalidate(Dirty::paint);
         (*panel_headers_[panel]).invalidate(Dirty::paint);
-        if (panel_drop_ < 0) return;
+        if (panel_drop_ < 0) {
+            return;
+        }
         std::vector<std::size_t> order = other_panels(panel);
         const std::size_t slot = std::min(static_cast<std::size_t>(panel_drop_), order.size());
         order.insert(order.begin() + static_cast<std::ptrdiff_t>(slot), panel);
         panel_drop_ = -1;
         bool moved = false;
         for (std::size_t index = 0; index < panel_count; ++index) {
-            if (state.order[index] != order[index]) moved = true;
+            if (state.order[index] != order[index]) {
+                moved = true;
+            }
             state.order[index] = order[index];
         }
-        if (!moved) return;
+        if (!moved) {
+            return;
+        }
         layout_panels();
         record_edit();
         report("Panels: " + std::string(panel_titles[panel]) + " moved to place " + std::to_string(slot + 1U));
@@ -1736,14 +1975,18 @@ private:
         for (std::size_t box = 0; box < sweep_boxes_.size(); ++box) {
             const Rect bounds = (*sweep_boxes_[box]).absolute_bounds();
             const bool in_row = position.y >= bounds.y && position.y < bounds.bottom();
-            if (in_row && (rows_only || bounds.contains(position))) return static_cast<std::int32_t>(box);
+            if (in_row && (rows_only || bounds.contains(position))) {
+                return static_cast<std::int32_t>(box);
+            }
         }
         return -1;
     }
 
     void sweep_box(std::size_t box) {
         CheckBox& control = *sweep_boxes_[box];
-        if (control.checked.read() == sweep_target_) return;
+        if (control.checked.read() == sweep_target_) {
+            return;
+        }
         control.checked = sweep_target_;
         ++sweep_count_;
     }
@@ -1752,7 +1995,9 @@ private:
         ensure_window_hooks();
         if (event.action == PointerAction::down && event.button == PointerButton::primary) {
             sweep_pressed_ = box_at(event.position, false);
-            if (sweep_pressed_ < 0) return;
+            if (sweep_pressed_ < 0) {
+                return;
+            }
             sweep_last_ = sweep_pressed_;
             sweep_target_ = !(*sweep_boxes_[static_cast<std::size_t>(sweep_pressed_)]).checked.read();
             sweep_active_ = false;
@@ -1761,9 +2006,13 @@ private:
         }
         if (event.action == PointerAction::move && sweep_pressed_ >= 0) {
             const std::int32_t crossed = box_at(event.position, true);
-            if (crossed < 0) return;
+            if (crossed < 0) {
+                return;
+            }
             if (!sweep_active_) {
-                if (crossed == sweep_pressed_) return;
+                if (crossed == sweep_pressed_) {
+                    return;
+                }
                 // The sweep takes the pointer from the first box, so its
                 // release is no click on it.
                 sweep_active_ = true;
@@ -1772,28 +2021,38 @@ private:
             }
             const std::int32_t first = std::min(sweep_last_, crossed);
             const std::int32_t last = std::max(sweep_last_, crossed);
-            for (std::int32_t box = first; box <= last; ++box) sweep_box(static_cast<std::size_t>(box));
+            for (std::int32_t box = first; box <= last; ++box) {
+                sweep_box(static_cast<std::size_t>(box));
+            }
             sweep_last_ = crossed;
             return;
         }
-        if (event.action == PointerAction::up && event.button == PointerButton::primary) end_sweep();
+        if (event.action == PointerAction::up && event.button == PointerButton::primary) {
+            end_sweep();
+        }
     }
 
     void end_sweep() {
         const bool active = sweep_active_;
         sweep_pressed_ = -1;
         sweep_active_ = false;
-        if (!active) return;
+        if (!active) {
+            return;
+        }
         record_edit();
         report("Sweep: " + std::to_string(sweep_count_) + " boxes set " + (sweep_target_ ? "on" : "off"));
     }
 
     void on_sweep_capture_lost() {
-        if (sweep_active_) end_sweep();
+        if (sweep_active_) {
+            end_sweep();
+        }
     }
 
     void on_box_checked(std::size_t box, bool checked) {
-        if (applying_ || sweep_active_) return;
+        if (applying_ || sweep_active_) {
+            return;
+        }
         record_edit();
         report("Sweep: " + std::string(sweep_names[box]) + (checked ? " on" : " off"));
     }
@@ -1829,7 +2088,9 @@ private:
     }
 
     void on_menu_anchor() {
-        if (!(*menu_popup_).is_open()) return;
+        if (!(*menu_popup_).is_open()) {
+            return;
+        }
         static_cast<void>((*menu_search_).clear());
         on_menu_query("");
     }
@@ -1840,18 +2101,26 @@ private:
         menu_shown_.clear();
         for (std::size_t command = 0; command < menu_commands.size(); ++command) {
             scores[command] = command_score(wanted, menu_commands[command]);
-            if (scores[command] > 0) menu_shown_.push_back(command);
+            if (scores[command] > 0) {
+                menu_shown_.push_back(command);
+            }
         }
         const CommandScoreHigher higher{&scores};
         std::stable_sort(menu_shown_.begin(), menu_shown_.end(), higher);
         std::vector<std::string> lines{};
-        for (const std::size_t command : menu_shown_) lines.push_back(std::string(menu_commands[command]));
+        for (const std::size_t command : menu_shown_) {
+            lines.push_back(std::string(menu_commands[command]));
+        }
         (*menu_list_).items = std::move(lines);
-        if (!menu_shown_.empty()) (*menu_list_).select_index(0U);
+        if (!menu_shown_.empty()) {
+            (*menu_list_).select_index(0U);
+        }
     }
 
     void move_menu_selection(bool down) {
-        if (menu_shown_.empty()) return;
+        if (menu_shown_.empty()) {
+            return;
+        }
         const stxlib::Optional<std::size_t> selected = (*menu_list_).selected_index();
         const std::size_t row = selected.absent() ? 0U : *selected.value();
         const std::size_t next = down ? std::min(row + 1U, menu_shown_.size() - 1U) : (row > 0U ? row - 1U : 0U);
@@ -1868,7 +2137,9 @@ private:
     }
 
     void on_menu_activated(std::size_t row) {
-        if (row >= menu_shown_.size()) return;
+        if (row >= menu_shown_.size()) {
+            return;
+        }
         const std::string name(menu_commands[menu_shown_[row]]);
         (*menu_popup_).close();
         (*menu_last_).text = "Last run: " + name;
@@ -1918,15 +2189,21 @@ private:
     }
 
     void on_eyedropper_capture_lost() {
-        if (!(*eyedropper_state_).armed) return;
+        if (!(*eyedropper_state_).armed) {
+            return;
+        }
         (*eyedropper_state_).armed = false;
         (*eyedropper_swatch_).invalidate(Dirty::paint);
     }
 
     void on_eyedropper_press(const MouseEventArgs& arguments) {
-        if (!(*eyedropper_state_).armed) return;
+        if (!(*eyedropper_state_).armed) {
+            return;
+        }
         (*eyedropper_state_).armed = false;
-        if (arguments.button != PointerButton::primary) (*eyedropper_swatch_).set_pointer_capture(false);
+        if (arguments.button != PointerButton::primary) {
+            (*eyedropper_swatch_).set_pointer_capture(false);
+        }
         const Point at = arguments.window_position;
         const stxlib::Optional<Color> from_window = window_pixel(at);
         const bool from_field = from_window.absent();
@@ -1947,18 +2224,28 @@ private:
     // at scale 1; none where the window has no framebuffer painter.
     [[nodiscard]] stxlib::Optional<Color> window_pixel(Point at) const {
         Window* const window = (*body_).attached_window();
-        if (window == nullptr) return stxlib::Optional<Color>::none();
+        if (window == nullptr) {
+            return stxlib::Optional<Color>::none();
+        }
         WindowCaptureOptions options{};
         options.scale = 1.0;
         const std::optional<WindowCapture> picture = (*window).capture_window(options);
-        if (!picture.has_value()) return stxlib::Optional<Color>::none();
+        if (!picture.has_value()) {
+            return stxlib::Optional<Color>::none();
+        }
         const WindowCapture& capture = *picture;
-        if (at.x < 0.0 || at.y < 0.0) return stxlib::Optional<Color>::none();
+        if (at.x < 0.0 || at.y < 0.0) {
+            return stxlib::Optional<Color>::none();
+        }
         const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(at.x * capture.scale);
         const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(at.y * capture.scale);
-        if (column >= capture.pixel_width || row >= capture.pixel_height) return stxlib::Optional<Color>::none();
+        if (column >= capture.pixel_width || row >= capture.pixel_height) {
+            return stxlib::Optional<Color>::none();
+        }
         const std::size_t first = (row * static_cast<std::size_t>(capture.pixel_width) + column) * 4U;
-        if (first + 3U >= capture.bgra.size()) return stxlib::Optional<Color>::none();
+        if (first + 3U >= capture.bgra.size()) {
+            return stxlib::Optional<Color>::none();
+        }
         const std::uint32_t alpha = std::to_integer<std::uint32_t>(capture.bgra[first + 3U]);
         // The capture's pixels are premultiplied; the swatch shows the
         // straight colour.
@@ -1976,7 +2263,9 @@ private:
     // that paints it; none outside the field.
     [[nodiscard]] stxlib::Optional<Color> field_pixel(Point at) const {
         const Rect bounds = (*eyedropper_field_).absolute_bounds();
-        if (!bounds.contains(at)) return stxlib::Optional<Color>::none();
+        if (!bounds.contains(at)) {
+            return stxlib::Optional<Color>::none();
+        }
         const double across = (at.x - bounds.x) / bounds.width;
         const double down = (at.y - bounds.y) / bounds.height;
         const std::size_t column =
@@ -2024,11 +2313,15 @@ private:
     void on_hotkey_preview(PreviewKeyDownEventArgs& arguments) {
         // Every key but Tab is the field's own while it has focus, so Tab
         // still leaves it.
-        if (arguments.physical_key != PhysicalKey::tab) arguments.is_input_key = true;
+        if (arguments.physical_key != PhysicalKey::tab) {
+            arguments.is_input_key = true;
+        }
     }
 
     void on_hotkey_key(KeyEventArgs& arguments) {
-        if (modifier_key(arguments.physical_key)) return;
+        if (modifier_key(arguments.physical_key)) {
+            return;
+        }
         arguments.handled = true;
         arguments.suppress_key_press = true;
         if (arguments.physical_key == PhysicalKey::escape && arguments.modifiers == Modifier::none) {
@@ -2057,7 +2350,9 @@ private:
     }
 
     void on_decorator_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         DecoratorState& state = *decorator_state_;
         state.state = (state.state + 1U) % decorator_names.size();
         show_decorator();
@@ -2094,13 +2389,17 @@ private:
     }
 
     void on_ball_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         ball_dragging_ = true;
         turn_ball(arguments.location);
     }
 
     void on_ball_move(const MouseEventArgs& arguments) {
-        if (ball_dragging_) turn_ball(arguments.location);
+        if (ball_dragging_) {
+            turn_ball(arguments.location);
+        }
     }
 
     void on_ball_up(const MouseEventArgs& arguments) {
@@ -2111,8 +2410,12 @@ private:
     // -- undo -----------------------------------------------------------------
     [[nodiscard]] PaneSnapshot capture_snapshot() const {
         PaneSnapshot snapshot{};
-        for (std::size_t bar = 0; bar < bar_count; ++bar) snapshot.bars[bar] = (*bars_[bar]).value.read();
-        for (std::size_t box = 0; box < sweep_boxes_.size(); ++box) snapshot.checks[box] = (*sweep_boxes_[box]).checked.read();
+        for (std::size_t bar = 0; bar < bar_count; ++bar) {
+            snapshot.bars[bar] = (*bars_[bar]).value.read();
+        }
+        for (std::size_t box = 0; box < sweep_boxes_.size(); ++box) {
+            snapshot.checks[box] = (*sweep_boxes_[box]).checked.read();
+        }
         snapshot.stops = (*ramp_state_).stops;
         snapshot.curve = (*curve_state_).points;
         snapshot.panel_order = (*panels_state_).order;
@@ -2124,8 +2427,12 @@ private:
     // Writes `snapshot` back into every piece; the writes raise no edit.
     void apply_snapshot(const PaneSnapshot& snapshot) {
         applying_ = true;
-        for (std::size_t bar = 0; bar < bar_count; ++bar) (*bars_[bar]).value = snapshot.bars[bar];
-        for (std::size_t box = 0; box < sweep_boxes_.size(); ++box) (*sweep_boxes_[box]).checked = snapshot.checks[box];
+        for (std::size_t bar = 0; bar < bar_count; ++bar) {
+            (*bars_[bar]).value = snapshot.bars[bar];
+        }
+        for (std::size_t box = 0; box < sweep_boxes_.size(); ++box) {
+            (*sweep_boxes_[box]).checked = snapshot.checks[box];
+        }
         RampState& ramp = *ramp_state_;
         ramp.stops = snapshot.stops;
         ramp.selected = std::min(ramp.selected, ramp.stops.empty() ? 0U : ramp.stops.size() - 1U);
@@ -2141,7 +2448,9 @@ private:
         (*panels_state_).order = snapshot.panel_order;
         (*panels_state_).pinned = snapshot.pinned;
         layout_panels();
-        for (const std::shared_ptr<DrawingSurface>& header : panel_headers_) (*header).invalidate(Dirty::paint);
+        for (const std::shared_ptr<DrawingSurface>& header : panel_headers_) {
+            (*header).invalidate(Dirty::paint);
+        }
         (*decorator_state_).state = snapshot.decorator;
         show_decorator();
         applying_ = false;
@@ -2151,18 +2460,26 @@ private:
     // (64 steps kept) and the redo history ends. Nothing when nothing
     // changed.
     void record_edit() {
-        if (applying_) return;
+        if (applying_) {
+            return;
+        }
         PaneSnapshot current = capture_snapshot();
-        if (same_snapshot(current, committed_)) return;
+        if (same_snapshot(current, committed_)) {
+            return;
+        }
         undo_history_.push_back(std::move(committed_));
-        if (undo_history_.size() > history_limit) undo_history_.erase(undo_history_.begin());
+        if (undo_history_.size() > history_limit) {
+            undo_history_.erase(undo_history_.begin());
+        }
         redo_history_.clear();
         committed_ = std::move(current);
         show_history();
     }
 
     void undo() {
-        if (undo_history_.empty() || gesture_running()) return;
+        if (undo_history_.empty() || gesture_running()) {
+            return;
+        }
         redo_history_.push_back(std::move(committed_));
         committed_ = std::move(undo_history_.back());
         undo_history_.pop_back();
@@ -2172,7 +2489,9 @@ private:
     }
 
     void redo() {
-        if (redo_history_.empty() || gesture_running()) return;
+        if (redo_history_.empty() || gesture_running()) {
+            return;
+        }
         undo_history_.push_back(std::move(committed_));
         committed_ = std::move(redo_history_.back());
         redo_history_.pop_back();

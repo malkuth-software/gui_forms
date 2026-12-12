@@ -121,12 +121,20 @@ section of the house style that states the same rule.
 The source-text checks run in the `house-style` job on every change, with their fixture tests;
 the native build jobs need it. clang-tidy, the analyzer and the STXC compiler passes run in
 `source-gates (linux-x64)`: a pull request checks the units its change can reach, a push to
-`main` every unit. The exception graph and the state-machine gate read a Linux tree without the
-native hosts or the Skia renderer; Objective-C++ is not analyzed. The optimization lint and the
+`main` every unit. The Linux exception graph and state-machine gate omit the native hosts
+and the Skia renderer. The separate M4 check (`tools/host_audit/run.sh`) reads the macOS
+build, including the Skia adapter and the C++ expressions in Objective-C++ methods.
+It checks named AppKit callbacks with the surface exemption lifted for that report.
+It follows statically resolved messages. Dynamic receiver selection, Objective-C
+exceptions, external framework bodies and the separately built Skia archive remain
+outside that analysis. The optimization lint and the
 unwind-table check read the macOS arm64 objects; the boundary scripts, `check_native_boundaries.py`
 and the ABI audit run in gui_forms_tests. The sanitizer and ThreadSanitizer trees are built on
-request; Windows builds none. GUI.Forms' UI-thread rule is held at run time by
-`WrongThreadError`, not by annotations. `check_state_agreement.py` and `std_surface_census.py`
+request; Windows builds none. GUI.Forms checks UI-thread identity at run time and raises
+`WrongThreadError` for wrong-thread use. Clang also checks direct access to the
+frame poll's request snapshot and set of invalidated controls. A successful
+`require_root_thread` authorizes the checked root only. The compiler trusts this
+identity check and does not prove all UI access or the lifetime of aliases. `check_state_agreement.py` and `std_surface_census.py`
 print reports and never fail; `check_exact_reserve.py` and `check_allocator_startup.py` run in no
 CI job.
 

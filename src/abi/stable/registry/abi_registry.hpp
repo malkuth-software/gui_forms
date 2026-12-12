@@ -221,7 +221,8 @@ public:
     // A new reference to component, reusing its identity when it has one.
     // A new identity belongs to the calling thread: the UI thread, or the
     // sub-surface whose thread calls. Throws std::bad_alloc, leaving the
-    // registry unchanged.
+    // registry unchanged. A new identity on a stopping sub-surface
+    // throws std::logic_error before any slot or index is changed.
     [[nodiscard]] gf_object add_reference(const Component::Ptr& component);
     [[nodiscard]] gf_status retain(gf_object object, SlotIdentity slot);
     [[nodiscard]] gf_status release(gf_object object, SlotIdentity slot);
@@ -311,6 +312,9 @@ private:
         SubSurfaceDomain& operator=(SubSurfaceDomain&&) = default;
 
         bool occupied = false;
+        // Keep the thread identifiable during callbacks, but seal work
+        // admission before releasing the first object.
+        bool ending = false;
         stxlib::ThreadIdentity thread{};
         // Objects of the domain released last off its thread.
         std::vector<Component::Ptr> deferred;

@@ -22,7 +22,9 @@ public:
 int main() {
     // The program's application first: the window joins it.
     gf::ApplicationCreateResult created = gf::Application::create(gf::ApplicationConfig{});
-    if (!created) return 1;
+    if (!created) {
+        return 1;
+    }
     gf::Application& application = *created.application;
     gf::Value<int> selection(0);
     gf::Value<bool> expanded(false);
@@ -40,10 +42,14 @@ int main() {
     selection.set(1);
     expanded.set(true);
     if (actions.last_command != 2 || actions.last_choice != 1 ||
-        actions.last_section != 0 || !actions.section_open) return 1;
+        actions.last_section != 0 || !actions.section_open) {
+        return 1;
+    }
     // Replacing data preserves the three group subscriptions above.
     (*window.commands).set_items({{.id = 3, .label = "Close"}});
     (*window.commands).item(0).perform_click();
-    if (actions.last_command != 3) return 1;
+    if (actions.last_command != 3) {
+        return 1;
+    }
     return 0;
 }

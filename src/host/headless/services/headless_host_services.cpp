@@ -100,7 +100,9 @@ void HeadlessHostServices::set_dialog_handler(DialogHandler handler) {
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 HostClipboardImageResult HeadlessHostServices::read_clipboard_image_impl() {
-    if (!clipboard_image_.has_value()) return HostClipboardImageResult::nothing_read(clipboard_generation_);
+    if (!clipboard_image_.has_value()) {
+        return HostClipboardImageResult::nothing_read(clipboard_generation_);
+    }
     // A copy: the consumer's image never shares the clipboard's storage.
     return HostClipboardImageResult::image_read(*clipboard_image_, clipboard_generation_);
 }
@@ -160,7 +162,9 @@ HostServiceStatus HeadlessHostServices::play_sound_cue_impl(
 
 const HostTrayIconRequest* HeadlessHostServices::tray_icon(HostTrayIconId icon_id) const noexcept {
     for (const TrayIcon& icon : tray_icons_) {
-        if (icon.id == icon_id) return &icon.request;
+        if (icon.id == icon_id) {
+            return &icon.request;
+        }
     }
     return nullptr;
 }
@@ -186,7 +190,9 @@ HostServiceStatus HeadlessHostServices::add_tray_icon_impl(HostTrayIconId icon_i
 HostServiceStatus HeadlessHostServices::update_tray_icon_impl(HostTrayIconId icon_id,
                                                               const HostTrayIconRequest& request) {
     for (TrayIcon& icon : tray_icons_) {
-        if (icon.id == icon_id) icon.request = request;
+        if (icon.id == icon_id) {
+            icon.request = request;
+        }
     }
     std::ostringstream line;
     line << "tray update id=" << icon_id.value << " tooltip=" << request.tooltip << '\n';
@@ -221,7 +227,9 @@ HostTrayMenuResult HeadlessHostServices::show_tray_menu_impl(HostTrayIconId icon
     std::ostringstream line;
     line << "tray menu id=" << icon_id.value << " items=" << request.items.size() << '\n';
     tray_trace_ += line.str();
-    if (tray_menu_choices_.empty()) return result;
+    if (tray_menu_choices_.empty()) {
+        return result;
+    }
     result.chosen_id = std::move(tray_menu_choices_.front());
     tray_menu_choices_.pop_front();
     return result;
@@ -230,7 +238,9 @@ HostTrayMenuResult HeadlessHostServices::show_tray_menu_impl(HostTrayIconId icon
 const HostDesktopNotificationRequest* HeadlessHostServices::desktop_notification(
     HostDesktopNotificationId notification_id) const noexcept {
     for (const DesktopNotification& notification : desktop_notifications_) {
-        if (notification.id == notification_id) return &notification.request;
+        if (notification.id == notification_id) {
+            return &notification.request;
+        }
     }
     return nullptr;
 }
@@ -296,7 +306,9 @@ void HeadlessHostServices::shutdown_impl() noexcept {
 }
 void HeadlessHostServices::set_corner_report(WindowCornerPreference preference, WindowCornerReport report) noexcept {
     const std::size_t index = static_cast<std::size_t>(preference);
-    if (index < corner_reports_.size()) corner_reports_[index] = report;
+    if (index < corner_reports_.size()) {
+        corner_reports_[index] = report;
+    }
 }
 
 HostWindowCornersResult HeadlessHostServices::apply_window_corners_impl(WindowCornerPreference preference) {
@@ -310,18 +322,42 @@ HostWindowCornersResult HeadlessHostServices::apply_window_corners_impl(WindowCo
 HostWindowChromeResult HeadlessHostServices::apply_window_chrome_impl(const WindowChrome& chrome,
                                                                      WindowChromeFields fields) {
     ++chrome_requests_;
-    if (fields.contains(WindowChromeField::text)) native_chrome_.text = chrome.text;
-    if (fields.contains(WindowChromeField::icon)) native_chrome_.icon = chrome.icon;
-    if (fields.contains(WindowChromeField::form_border_style)) native_chrome_.form_border_style = chrome.form_border_style;
-    if (fields.contains(WindowChromeField::minimize_box)) native_chrome_.minimize_box = chrome.minimize_box;
-    if (fields.contains(WindowChromeField::maximize_box)) native_chrome_.maximize_box = chrome.maximize_box;
-    if (fields.contains(WindowChromeField::control_box)) native_chrome_.control_box = chrome.control_box;
-    if (fields.contains(WindowChromeField::window_state)) native_chrome_.window_state = chrome.window_state;
-    if (fields.contains(WindowChromeField::top_most)) native_chrome_.top_most = chrome.top_most;
-    if (fields.contains(WindowChromeField::opacity)) native_chrome_.opacity = chrome.opacity;
-    if (fields.contains(WindowChromeField::start_position)) native_chrome_.start_position = chrome.start_position;
-    if (fields.contains(WindowChromeField::show_in_taskbar)) native_chrome_.show_in_taskbar = chrome.show_in_taskbar;
-    if (fields.contains(WindowChromeField::minimum_size)) native_chrome_.minimum_size = chrome.minimum_size;
+    if (fields.contains(WindowChromeField::text)) {
+        native_chrome_.text = chrome.text;
+    }
+    if (fields.contains(WindowChromeField::icon)) {
+        native_chrome_.icon = chrome.icon;
+    }
+    if (fields.contains(WindowChromeField::form_border_style)) {
+        native_chrome_.form_border_style = chrome.form_border_style;
+    }
+    if (fields.contains(WindowChromeField::minimize_box)) {
+        native_chrome_.minimize_box = chrome.minimize_box;
+    }
+    if (fields.contains(WindowChromeField::maximize_box)) {
+        native_chrome_.maximize_box = chrome.maximize_box;
+    }
+    if (fields.contains(WindowChromeField::control_box)) {
+        native_chrome_.control_box = chrome.control_box;
+    }
+    if (fields.contains(WindowChromeField::window_state)) {
+        native_chrome_.window_state = chrome.window_state;
+    }
+    if (fields.contains(WindowChromeField::top_most)) {
+        native_chrome_.top_most = chrome.top_most;
+    }
+    if (fields.contains(WindowChromeField::opacity)) {
+        native_chrome_.opacity = chrome.opacity;
+    }
+    if (fields.contains(WindowChromeField::start_position)) {
+        native_chrome_.start_position = chrome.start_position;
+    }
+    if (fields.contains(WindowChromeField::show_in_taskbar)) {
+        native_chrome_.show_in_taskbar = chrome.show_in_taskbar;
+    }
+    if (fields.contains(WindowChromeField::minimum_size)) {
+        native_chrome_.minimum_size = chrome.minimum_size;
+    }
     HostWindowChromeResult result{};
     result.applied = fields;
     return result;

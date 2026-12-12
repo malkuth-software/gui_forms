@@ -56,12 +56,15 @@ private:
         Rect ticks{};
         Rect caption{};
         Rect frame{};
+        Caption reading{};
+        TickGrid marks{};
         bool horizontal{true};
         bool mirrored{};
     };
     // `laid` as drawn: mirrored in placed.frame when placed.mirrored.
     [[nodiscard]] static Rect placed_rect(const Placement& placed, Rect laid) noexcept;
     [[nodiscard]] Placement placement(Size size) const;
+    [[nodiscard]] Parts placed_parts(const Placement& placed) const;
     // The rectangle of a scale mark across the tick band at `ratio`.
     [[nodiscard]] Rect mark_at(const Placement& placed, double ratio) const noexcept;
     // The part of the field from `first` to `last`, ratios of the range.

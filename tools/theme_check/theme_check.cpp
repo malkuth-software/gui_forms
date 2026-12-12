@@ -173,7 +173,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
             return std::nullopt;
         }
     }
-    if (arguments.packages.empty() && !arguments.depth) return std::nullopt;
+    if (arguments.packages.empty() && !arguments.depth) {
+        return std::nullopt;
+    }
     if (!arguments.familiar.empty() &&
         (!arguments.depth || !arguments.packages.empty() || !arguments.library.empty() || !arguments.controls.empty())) {
         return std::nullopt;
@@ -184,7 +186,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
 // The bytes of `path`, or none when it cannot be read.
 std::optional<std::string> read_file(const std::string& path) {
     std::ifstream stream(path, std::ios::binary);
-    if (!stream) return std::nullopt;
+    if (!stream) {
+        return std::nullopt;
+    }
     std::ostringstream bytes{};
     bytes << stream.rdbuf();
     return bytes.str();
@@ -205,9 +209,13 @@ std::vector<std::string> manifest_paths(std::string_view manifest) {
         }
         const bool colon = cursor < manifest.size() && manifest[cursor] == ':';
         std::size_t opening = std::string_view::npos;
-        if (colon) opening = manifest.find('"', cursor + 1U);
+        if (colon) {
+            opening = manifest.find('"', cursor + 1U);
+        }
         std::size_t closing = std::string_view::npos;
-        if (opening != std::string_view::npos) closing = manifest.find('"', opening + 1U);
+        if (opening != std::string_view::npos) {
+            closing = manifest.find('"', opening + 1U);
+        }
         if (closing != std::string_view::npos) {
             paths.emplace_back(manifest.substr(opening + 1U, closing - opening - 1U));
             at = manifest.find(key, closing + 1U);
@@ -285,7 +293,9 @@ bool read_declarations(const Arguments& arguments, DeclaredVocabulary& vocabular
             return false;
         }
         const gui_forms::ControlDeclarations& declarations = *read.declarations;
-        for (const gui_forms::ControlAnatomy& anatomy : declarations.controls()) vocabulary.controls.push_back(anatomy);
+        for (const gui_forms::ControlAnatomy& anatomy : declarations.controls()) {
+            vocabulary.controls.push_back(anatomy);
+        }
         const std::span<const gui_forms::EnginePrimitive* const> declared = declarations.primitives().primitives();
         for (std::size_t index = built_in; index < declared.size(); ++index) {
             const gui_forms::RegistrationOutcome outcome = vocabulary.primitives.register_primitive(*declared[index]);
@@ -309,7 +319,9 @@ bool read_declarations(const Arguments& arguments, DeclaredVocabulary& vocabular
         for (const std::string& value : declarations.published_values()) {
             const bool held = std::find(vocabulary.published_values.begin(), vocabulary.published_values.end(), value) !=
                               vocabulary.published_values.end();
-            if (!held) vocabulary.published_values.push_back(value);
+            if (!held) {
+                vocabulary.published_values.push_back(value);
+            }
         }
         vocabulary.files.push_back(std::move(read.declarations));
     }
@@ -323,8 +335,12 @@ bool print_diagnostics(std::span<const ThemeCompileDiagnostic> diagnostics) {
     bool import_missing = false;
     for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
         std::cerr << gui_forms::format_theme_diagnostic(diagnostic) << '\n';
-        if (diagnostic.severity == ThemeDiagnosticSeverity::warning) warned = true;
-        if (diagnostic.name == "import_not_installed") import_missing = true;
+        if (diagnostic.severity == ThemeDiagnosticSeverity::warning) {
+            warned = true;
+        }
+        if (diagnostic.name == "import_not_installed") {
+            import_missing = true;
+        }
     }
     if (import_missing) {
         std::cerr << "note: an @import names an installed package, not one of the cascade; pass the imported "
@@ -338,19 +354,27 @@ std::int32_t check(const Arguments& arguments) {
     packages.reserve(arguments.packages.size());
     for (const std::string& directory : arguments.packages) {
         std::optional<ThemePackage> package = read_package(directory);
-        if (!package) return exit_usage;
+        if (!package) {
+            return exit_usage;
+        }
         packages.push_back(std::move(*package));
     }
     ThemeLibrary library{};
     std::int32_t status = exit_valid;
-    if (!install_library(arguments, library, status)) return status;
+    if (!install_library(arguments, library, status)) {
+        return status;
+    }
     DeclaredVocabulary vocabulary{};
-    if (!read_declarations(arguments, vocabulary, status)) return status;
+    if (!read_declarations(arguments, vocabulary, status)) {
+        return status;
+    }
     const ThemeCompileOptions options = vocabulary.options(arguments.base);
     const ThemeValidation validation = gui_forms::validate_theme_packages(packages, library, options);
     const bool warned = print_diagnostics(validation.diagnostics);
     const bool passed = validation.valid && !(arguments.warnings_as_errors && warned);
-    if (!passed) return exit_refused;
+    if (!passed) {
+        return exit_refused;
+    }
     if (!arguments.stamp.empty()) {
         std::ofstream stamp(arguments.stamp, std::ios::binary | std::ios::trunc);
         stamp << "checked\n";
@@ -381,20 +405,30 @@ std::int32_t report_depth(const Arguments& arguments) {
         std::vector<ThemePackage> packages{};
         for (const std::string& directory : arguments.packages) {
             std::optional<ThemePackage> package = read_package(directory);
-            if (!package) return exit_usage;
+            if (!package) {
+                return exit_usage;
+            }
             packages.push_back(std::move(*package));
         }
         ThemeLibrary library{};
         std::int32_t status = exit_valid;
-        if (!install_library(arguments, library, status)) return status;
-        if (!read_declarations(arguments, vocabulary, status)) return status;
+        if (!install_library(arguments, library, status)) {
+            return status;
+        }
+        if (!read_declarations(arguments, vocabulary, status)) {
+            return status;
+        }
         const ThemeCompileOptions options = vocabulary.options(arguments.base);
         const gui_forms::ThemeCompileResult result = gui_forms::compile_theme_packages(packages, library, images, options);
         static_cast<void>(print_diagnostics(result.diagnostics()));
-        if (!result.succeeded()) return exit_refused;
+        if (!result.succeeded()) {
+            return exit_refused;
+        }
         theme = result.theme();
     }
-    if (theme == nullptr) return exit_refused;
+    if (theme == nullptr) {
+        return exit_refused;
+    }
     gui_forms::ThemeDepthReading reading{};
     gui_forms::read_theme_depth(*theme, reading);
     std::cout << gui_forms::theme_depth_report(reading);

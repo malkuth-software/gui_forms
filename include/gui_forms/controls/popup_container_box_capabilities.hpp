@@ -31,7 +31,9 @@ struct PopupContainerBoxTextCapability {
     static void assign(PopupContainerBoxTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text));
     }
 };

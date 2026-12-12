@@ -35,7 +35,9 @@ struct IndicatorLampStateChoiceCapability {
     static void assign(IndicatorLampStateChoiceCapability& capability, IndicatorLampState incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.state), incoming);
-        if (!capability.state.replace(std::move(incoming))) return;
+        if (!capability.state.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.state));
     }
 };
@@ -48,7 +50,9 @@ struct IndicatorLampTextCapability {
     static void assign(IndicatorLampTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text));
     }
 };
@@ -61,7 +65,9 @@ struct IndicatorLampLightPlanesCapability {
     static void assign(IndicatorLampLightPlanesCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.light_planes), incoming);
-        if (!capability.light_planes.replace(std::move(incoming))) return;
+        if (!capability.light_planes.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.light_planes));
     }
 };
@@ -74,7 +80,9 @@ struct IndicatorLampLampColorCapability {
     static void assign(IndicatorLampLampColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.lamp_color), incoming);
-        if (!capability.lamp_color.replace(std::move(incoming))) return;
+        if (!capability.lamp_color.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.lamp_color));
     }
 };
@@ -87,7 +95,9 @@ struct IndicatorLampLampStyleCapability {
     static void assign(IndicatorLampLampStyleCapability& capability, IndicatorLampStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.lamp_style), incoming);
-        if (!capability.lamp_style.replace(std::move(incoming))) return;
+        if (!capability.lamp_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.lamp_style));
     }
 };
@@ -100,7 +110,9 @@ struct IndicatorLampLampSparkleCapability {
     static void assign(IndicatorLampLampSparkleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.lamp_sparkle), incoming);
-        if (!capability.lamp_sparkle.replace(std::move(incoming))) return;
+        if (!capability.lamp_sparkle.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.lamp_sparkle));
     }
 };

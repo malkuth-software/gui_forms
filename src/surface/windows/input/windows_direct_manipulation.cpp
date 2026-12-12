@@ -38,9 +38,10 @@ ManipulationStatus status_for(DIRECTMANIPULATION_STATUS status) noexcept {
 }
 
 template <typename Interface> void release(Interface *&pointer) noexcept {
-  if (pointer != nullptr)
-    (*pointer).Release();
-  pointer = nullptr;
+  if (pointer != nullptr) {
+        (*pointer).Release();
+    }
+    pointer = nullptr;
 }
 
 // The handler's reference count is a plain atomic, never a lock.
@@ -82,13 +83,15 @@ private:
 };
 
 HRESULT DirectManipulationHandler::answer_QueryInterface(REFIID iid, void **out) {
-  if (out == nullptr)
-    return E_POINTER;
-  *out = nullptr;
+  if (out == nullptr) {
+        return E_POINTER;
+    }
+    *out = nullptr;
   const bool known = iid == __uuidof(IUnknown) || iid == __uuidof(IDirectManipulationViewportEventHandler);
-  if (!known)
-    return E_NOINTERFACE;
-  *out = static_cast<IDirectManipulationViewportEventHandler *>(this);
+  if (!known) {
+        return E_NOINTERFACE;
+    }
+    *out = static_cast<IDirectManipulationViewportEventHandler *>(this);
   AddRef();
   return S_OK;
 }
@@ -108,9 +111,10 @@ ULONG STDMETHODCALLTYPE DirectManipulationHandler::AddRef() {
 
 ULONG DirectManipulationHandler::answer_Release() {
   const ULONG count = --references_;
-  if (count == 0U)
-    delete this;
-  return count;
+  if (count == 0U) {
+        delete this;
+    }
+    return count;
 }
 ULONG STDMETHODCALLTYPE DirectManipulationHandler::Release() {
   return gui_forms::detail::call_failing_fast("windows.DirectManipulationHandler.Release",
@@ -118,9 +122,10 @@ ULONG STDMETHODCALLTYPE DirectManipulationHandler::Release() {
 }
 
 HRESULT DirectManipulationHandler::answer_status(DIRECTMANIPULATION_STATUS current) {
-  if (owner_ != nullptr)
-    (*owner_).report_status(status_for(current));
-  return S_OK;
+  if (owner_ != nullptr) {
+        (*owner_).report_status(status_for(current));
+    }
+    return S_OK;
 }
 HRESULT STDMETHODCALLTYPE DirectManipulationHandler::OnViewportStatusChanged(IDirectManipulationViewport *viewport,
                                                                              DIRECTMANIPULATION_STATUS current,
@@ -139,12 +144,14 @@ HRESULT STDMETHODCALLTYPE DirectManipulationHandler::OnViewportUpdated(IDirectMa
 }
 
 HRESULT DirectManipulationHandler::answer_content(IDirectManipulationContent *content) {
-  if (owner_ == nullptr || content == nullptr)
-    return S_OK;
-  float matrix[6] = {1.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F};
-  if (FAILED((*content).GetContentTransform(matrix, 6)))
-    return S_OK;
-  // [m11 m12 m21 m22 m31 m32]: DirectManipulation scales uniformly, so m11
+  if (owner_ == nullptr || content == nullptr) {
+        return S_OK;
+    }
+    float matrix[6] = {1.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F};
+  if (FAILED((*content).GetContentTransform(matrix, 6))) {
+        return S_OK;
+    }
+    // [m11 m12 m21 m22 m31 m32]: DirectManipulation scales uniformly, so m11
   // is the scale and m31, m32 the offset.
   (*owner_).report_transform(static_cast<double>(matrix[0]),
                              Point{static_cast<double>(matrix[4]), static_cast<double>(matrix[5])});
@@ -176,14 +183,16 @@ DirectManipulationInput::~DirectManipulationInput() { detach(); }
 
 bool DirectManipulationInput::attach(HWND window, Sink &sink) noexcept {
   detach();
-  if (window == nullptr)
-    return false;
-  std::unique_ptr<DirectManipulationObjects> objects = std::make_unique<DirectManipulationObjects>();
+  if (window == nullptr) {
+        return false;
+    }
+    std::unique_ptr<DirectManipulationObjects> objects = std::make_unique<DirectManipulationObjects>();
   DirectManipulationObjects &held = *objects;
   if (FAILED(CoCreateInstance(__uuidof(DirectManipulationManager), nullptr, CLSCTX_INPROC_SERVER,
-                              __uuidof(IDirectManipulationManager), reinterpret_cast<void **>(&held.manager))))
-    return false;
-  window_ = window;
+                              __uuidof(IDirectManipulationManager), reinterpret_cast<void **>(&held.manager)))) {
+        return false;
+    }
+    window_ = window;
   sink_ = &sink;
   objects_ = std::move(objects);
   bool ready = SUCCEEDED((*held.manager).GetUpdateManager(__uuidof(IDirectManipulationUpdateManager),
@@ -219,17 +228,20 @@ void DirectManipulationInput::detach() noexcept {
     return;
   }
   DirectManipulationObjects &held = *objects_;
-  if (held.handler != nullptr)
-    (*held.handler).forget_owner();
-  if (held.viewport != nullptr) {
+  if (held.handler != nullptr) {
+        (*held.handler).forget_owner();
+    }
+    if (held.viewport != nullptr) {
     static_cast<void>((*held.viewport).Stop());
-    if (held.handler_added)
-      static_cast<void>((*held.viewport).RemoveEventHandler(held.handler_cookie));
-    static_cast<void>((*held.viewport).Abandon());
+    if (held.handler_added) {
+            static_cast<void>((*held.viewport).RemoveEventHandler(held.handler_cookie));
+        }
+        static_cast<void>((*held.viewport).Abandon());
   }
-  if (held.activated && held.manager != nullptr)
-    static_cast<void>((*held.manager).Deactivate(window_));
-  release(held.handler);
+  if (held.activated && held.manager != nullptr) {
+        static_cast<void>((*held.manager).Deactivate(window_));
+    }
+    release(held.handler);
   release(held.viewport);
   release(held.updates);
   release(held.manager);
@@ -241,31 +253,36 @@ void DirectManipulationInput::detach() noexcept {
 bool DirectManipulationInput::attached() const noexcept { return static_cast<bool>(objects_); }
 
 void DirectManipulationInput::pointer_hit_test(WPARAM wparam) noexcept {
-  if (!objects_ || (*objects_).viewport == nullptr)
-    return;
-  const UINT32 pointer = GET_POINTERID_WPARAM(wparam);
+  if (!objects_ || (*objects_).viewport == nullptr) {
+        return;
+    }
+    const UINT32 pointer = GET_POINTERID_WPARAM(wparam);
   POINTER_INPUT_TYPE type{};
-  if (GetPointerType(pointer, &type) != FALSE && type == touchpad_pointer)
-    static_cast<void>((*(*objects_).viewport).SetContact(pointer));
+  if (GetPointerType(pointer, &type) != FALSE && type == touchpad_pointer) {
+        static_cast<void>((*(*objects_).viewport).SetContact(pointer));
+    }
 }
 
 void DirectManipulationInput::pump() noexcept {
-  if (objects_ && (*objects_).updates != nullptr)
-    static_cast<void>((*(*objects_).updates).Update(nullptr));
+  if (objects_ && (*objects_).updates != nullptr) {
+        static_cast<void>((*(*objects_).updates).Update(nullptr));
+    }
 }
 
 void DirectManipulationInput::reset_content() noexcept {
-  if (!objects_ || (*objects_).viewport == nullptr)
-    return;
-  const DirectManipulationObjects &held = *objects_;
+  if (!objects_ || (*objects_).viewport == nullptr) {
+        return;
+    }
+    const DirectManipulationObjects &held = *objects_;
   static_cast<void>((*held.viewport).ZoomToRect(0.0F, 0.0F, static_cast<float>(held.width),
                                                 static_cast<float>(held.height), FALSE));
 }
 
 void DirectManipulationInput::resize(int width, int height) noexcept {
-  if (!objects_ || (*objects_).viewport == nullptr)
-    return;
-  DirectManipulationObjects &held = *objects_;
+  if (!objects_ || (*objects_).viewport == nullptr) {
+        return;
+    }
+    DirectManipulationObjects &held = *objects_;
   held.width = width > 0 ? width : 1;
   held.height = height > 0 ? height : 1;
   const RECT rectangle{0, 0, held.width, held.height};
@@ -273,13 +290,15 @@ void DirectManipulationInput::resize(int width, int height) noexcept {
 }
 
 void DirectManipulationInput::report_status(ManipulationStatus status) {
-  if (sink_ != nullptr)
-    (*sink_).manipulation_status(status);
+  if (sink_ != nullptr) {
+        (*sink_).manipulation_status(status);
+    }
 }
 
 void DirectManipulationInput::report_transform(double scale, Point device_offset) {
-  if (sink_ != nullptr)
-    (*sink_).manipulation_transform(scale, device_offset);
+  if (sink_ != nullptr) {
+        (*sink_).manipulation_transform(scale, device_offset);
+    }
 }
 
 } // namespace gui_forms::host::windows_detail

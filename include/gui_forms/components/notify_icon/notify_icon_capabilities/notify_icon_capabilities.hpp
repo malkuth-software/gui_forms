@@ -71,7 +71,9 @@ struct NotifyIconContextMenuCapability {
     static void assign(NotifyIconContextMenuCapability& capability, std::shared_ptr<ContextMenu> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.context_menu), incoming);
-        if (!capability.context_menu.replace(std::move(incoming))) return;
+        if (!capability.context_menu.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.context_menu));
     }
 };

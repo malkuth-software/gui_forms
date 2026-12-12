@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../collections/array.hpp"
 #include "gui_forms/drawing.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
@@ -116,7 +117,9 @@ public:
     }
 
     void include(RectF rectangle) noexcept {
-        if (rectangle.empty()) return;
+        if (rectangle.empty()) {
+            return;
+        }
         include(PointF{rectangle.left(), rectangle.top()});
         include(PointF{rectangle.right(), rectangle.bottom()});
     }
@@ -146,9 +149,15 @@ private:
 }
 
 [[nodiscard]] inline std::int32_t hex_digit(char value) noexcept {
-    if (value >= '0' && value <= '9') return value - '0';
-    if (value >= 'a' && value <= 'f') return value - 'a' + 10;
-    if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+    if (value >= '0' && value <= '9') {
+        return value - '0';
+    }
+    if (value >= 'a' && value <= 'f') {
+        return value - 'a' + 10;
+    }
+    if (value >= 'A' && value <= 'F') {
+        return value - 'A' + 10;
+    }
     return -1;
 }
 
@@ -190,10 +199,14 @@ private:
         } else {
             return false;
         }
-        if (index + count > input.size()) return false;
+        if (index + count > input.size()) {
+            return false;
+        }
         for (std::size_t offset = 1; offset < count; ++offset) {
             const unsigned char continuation = static_cast<unsigned char>(input[index + offset]);
-            if ((continuation & 0xc0U) != 0x80U) return false;
+            if ((continuation & 0xc0U) != 0x80U) {
+                return false;
+            }
             scalar = (scalar << 6U) | (continuation & 0x3fU);
         }
         if (scalar < minimum || scalar > 0x10ffffU ||
@@ -206,8 +219,10 @@ private:
 }
 
 [[nodiscard]] inline std::string number(double value) {
-    if (value == 0.0) value = 0.0;
-    std::array<char, 64> buffer{};
+    if (value == 0.0) {
+        value = 0.0;
+    }
+    stx::Array<char, 64> buffer{};
     const std::to_chars_result result = std::to_chars(buffer.data(), buffer.data() + buffer.size(),
                                       value, std::chars_format::general,
                                       std::numeric_limits<double>::max_digits10);
@@ -218,7 +233,9 @@ private:
 }
 
 [[nodiscard]] inline std::string color_text(Color color) {
-    if (color.is_empty()) return "empty";
+    if (color.is_empty()) {
+        return "empty";
+    }
     std::ostringstream output;
     output.imbue(std::locale::classic());
     output << std::hex << std::nouppercase << std::setfill('0') << std::setw(8)
@@ -341,14 +358,20 @@ inline void require_blend_positions(std::span<const double> positions,
 
 [[nodiscard]] inline std::uint8_t unpremultiply(std::uint8_t channel,
                                          std::uint8_t alpha) noexcept {
-    if (alpha == 0U) return 0U;
+    if (alpha == 0U) {
+        return 0U;
+    }
     return static_cast<std::uint8_t>(std::min(
         255U, (static_cast<std::uint32_t>(channel) * 255U + alpha / 2U) / alpha));
 }
 
 [[nodiscard]] inline std::uint8_t normalized_channel(double value) noexcept {
-    if (value <= 0.0) return 0U;
-    if (value >= 1.0) return 255U;
+    if (value <= 0.0) {
+        return 0U;
+    }
+    if (value >= 1.0) {
+        return 255U;
+    }
     return static_cast<std::uint8_t>(std::lround(value * 255.0));
 }
 
@@ -415,7 +438,9 @@ void require_enum(Enum value, std::uint32_t maximum, std::string_view field) {
     if (pen.dash_style == DashStyle::custom) {
         result += ",pattern=";
         for (std::size_t index = 0; index < pen.dash_pattern.size(); ++index) {
-            if (index != 0U) result += ",";
+            if (index != 0U) {
+                result += ",";
+            }
             result += number(pen.dash_pattern[index]);
         }
     }
@@ -423,7 +448,9 @@ void require_enum(Enum value, std::uint32_t maximum, std::string_view field) {
     if (pen.join != LineJoin::miter || pen.miter_limit != 4.0) {
         result += ",join=" + std::to_string(static_cast<std::uint32_t>(pen.join)) + "/" + number(pen.miter_limit);
     }
-    if (pen.cap != LineCap::flat) result += ",cap=" + std::to_string(static_cast<std::uint32_t>(pen.cap));
+    if (pen.cap != LineCap::flat) {
+        result += ",cap=" + std::to_string(static_cast<std::uint32_t>(pen.cap));
+    }
     if (pen.trim_start != 0.0 || pen.trim_end != 1.0 || pen.trim_offset != 0.0) {
         result += ",trim=" + number(pen.trim_start) + "/" + number(pen.trim_end) + "/" + number(pen.trim_offset);
     }
@@ -431,7 +458,9 @@ void require_enum(Enum value, std::uint32_t maximum, std::string_view field) {
 }
 
 [[nodiscard]] inline std::string brush_text(const BrushSnapshot& brush) {
-    if (brush.kind == BrushKind::solid) return color_text(brush.primary);
+    if (brush.kind == BrushKind::solid) {
+        return color_text(brush.primary);
+    }
     std::string result = std::to_string(static_cast<std::uint32_t>(brush.kind)) + "," +
         color_text(brush.primary) + "," + color_text(brush.secondary) + "," +
         std::to_string(static_cast<std::uint32_t>(brush.wrap_mode));
@@ -453,14 +482,18 @@ void require_enum(Enum value, std::uint32_t maximum, std::string_view field) {
               ",center=" + point_text(brush.center) +
               ",angle=" + number(brush.angle) + ",stops=";
     for (std::size_t index = 0; index < brush.colors.size(); ++index) {
-        if (index != 0U) result += ";";
+        if (index != 0U) {
+            result += ";";
+        }
         result += color_text(brush.colors[index]) + "@" +
                   number(brush.positions[index]);
     }
     if (brush.kind == BrushKind::radial_gradient) {
         result += ",radius=" + number(brush.radius) + ",focus=" + point_text(brush.focus);
         // An ellipse's second radius; a circle's trace is as before.
-        if (brush.radius_y != brush.radius) result += ",radius_y=" + number(brush.radius_y);
+        if (brush.radius_y != brush.radius) {
+            result += ",radius_y=" + number(brush.radius_y);
+        }
     }
     return result;
 }
@@ -468,7 +501,9 @@ void require_enum(Enum value, std::uint32_t maximum, std::string_view field) {
 [[nodiscard]] inline std::string points_text(std::span<const PointF> points) {
     std::string result;
     for (std::size_t index = 0; index < points.size(); ++index) {
-        if (index != 0U) result += ";";
+        if (index != 0U) {
+            result += ";";
+        }
         result += point_text(points[index]);
     }
     return result;
@@ -555,20 +590,28 @@ inline void append_element_text(const PathElement& element, std::string& result)
         const std::array<double, 25>& matrix = (*attributes.color_matrix.value());
         result = "matrix:";
         for (std::size_t index = 0; index < matrix.size(); ++index) {
-            if (index != 0U) result += ",";
+            if (index != 0U) {
+                result += ",";
+            }
             result += number(matrix[index]);
         }
     }
     if (!attributes.remap_table.empty()) {
-        if (!result.empty()) result += ";";
+        if (!result.empty()) {
+            result += ";";
+        }
         result += "remap:";
         for (std::size_t index = 0; index < attributes.remap_table.size(); ++index) {
-            if (index != 0U) result += ",";
+            if (index != 0U) {
+                result += ",";
+            }
             result += color_text(attributes.remap_table[index].old_color) + ">" +
                       color_text(attributes.remap_table[index].new_color);
         }
     }
-    if (result.empty()) return "identity";
+    if (result.empty()) {
+        return "identity";
+    }
     return result;
 }
 
@@ -586,7 +629,9 @@ inline void include_polygon_visibility(std::vector<PointF>& figure, PointF point
         const bool crosses = ((a.y > point.y) != (b.y > point.y)) &&
             (point.x < (b.x - a.x) * (point.y - a.y) /
                            (b.y - a.y) + a.x);
-        if (crosses) hit = !hit;
+        if (crosses) {
+            hit = !hit;
+        }
     }
     inside = fill_mode == FillMode::alternate ? inside != hit : inside || hit;
     figure.clear();
@@ -603,7 +648,9 @@ inline void include_element_visibility(const PathElement& element, PointF point,
             figure, point, fill_mode, inside);
         return;
     case PathVerb::line:
-        if (figure.empty()) figure.push_back(element.first);
+        if (figure.empty()) {
+            figure.push_back(element.first);
+        }
         figure.push_back(element.second);
         return;
     case PathVerb::quadratic: {
@@ -666,7 +713,9 @@ inline void include_element_visibility(const PathElement& element, PointF point,
     case PathVerb::arc: {
         const PointF start =
             point_on_ellipse(element.rect, element.start_angle);
-        if (figure.empty() || figure.back() != start) figure.push_back(start);
+        if (figure.empty() || figure.back() != start) {
+            figure.push_back(start);
+        }
         // One turn at most, as bounds, flattening and the raster draw it
         // (A-gf-core-05-F3): a sweep traced twice round would cross every
         // ray an even number of times and read an inside point as outside

@@ -19,9 +19,13 @@ bool is_pattern_space(char character) noexcept {
 
 std::string_view trimmed(std::string_view text) noexcept {
     std::size_t first = 0;
-    while (first < text.size() && is_pattern_space(text[first])) ++first;
+    while (first < text.size() && is_pattern_space(text[first])) {
+        ++first;
+    }
     std::size_t last = text.size();
-    while (last > first && is_pattern_space(text[last - 1U])) --last;
+    while (last > first && is_pattern_space(text[last - 1U])) {
+        --last;
+    }
     const std::string_view result = text_slice(text, first, last - first);
     return result;
 }
@@ -29,14 +33,20 @@ std::string_view trimmed(std::string_view text) noexcept {
 // One pattern as a host extension: `*` for any file, else the text after
 // `*.`. Writes `extension` only when the pattern is supported.
 FileDialogFilterError pattern_extension(std::string_view pattern, std::string& extension) {
-    if (pattern.empty()) return FileDialogFilterError::empty_pattern;
+    if (pattern.empty()) {
+        return FileDialogFilterError::empty_pattern;
+    }
     if (pattern == "*" || pattern == "*.*") {
         extension = "*";
         return FileDialogFilterError::none;
     }
-    if (pattern.size() < 3U || pattern.substr(0U, 2U) != "*.") return FileDialogFilterError::unsupported_pattern;
+    if (pattern.size() < 3U || pattern.substr(0U, 2U) != "*.") {
+        return FileDialogFilterError::unsupported_pattern;
+    }
     const std::string_view rest = pattern.substr(2U);
-    if (!detail::file_dialog_extension_valid(rest)) return FileDialogFilterError::unsupported_pattern;
+    if (!detail::file_dialog_extension_valid(rest)) {
+        return FileDialogFilterError::unsupported_pattern;
+    }
     extension.assign(rest);
     return FileDialogFilterError::none;
 }
@@ -49,12 +59,18 @@ FileDialogFilterError append_extensions(std::string_view patterns, std::vector<s
         const std::size_t separator = patterns.find(';', begin);
         const std::size_t end = separator == std::string_view::npos ? patterns.size() : separator;
         const std::string_view pattern = trimmed(patterns.substr(begin, end - begin));
-        if (extensions.size() == HostServices::maximum_dialog_extensions) return FileDialogFilterError::too_many;
+        if (extensions.size() == HostServices::maximum_dialog_extensions) {
+            return FileDialogFilterError::too_many;
+        }
         std::string extension;
         const FileDialogFilterError error = pattern_extension(pattern, extension);
-        if (error != FileDialogFilterError::none) return error;
+        if (error != FileDialogFilterError::none) {
+            return error;
+        }
         extensions.push_back(std::move(extension));
-        if (separator == std::string_view::npos) return FileDialogFilterError::none;
+        if (separator == std::string_view::npos) {
+            return FileDialogFilterError::none;
+        }
         begin = separator + 1U;
     }
 }
@@ -68,11 +84,17 @@ char ascii_lower(char character) noexcept {
 // Whether `file_name` ends in `.extension` with at least one character
 // before the dot, comparing ASCII letters without case.
 bool name_has_extension(std::string_view file_name, std::string_view extension) noexcept {
-    if (extension.empty() || file_name.size() < extension.size() + 2U) return false;
+    if (extension.empty() || file_name.size() < extension.size() + 2U) {
+        return false;
+    }
     const std::size_t dot = file_name.size() - extension.size() - 1U;
-    if (file_name[dot] != '.') return false;
+    if (file_name[dot] != '.') {
+        return false;
+    }
     for (std::size_t index = 0; index < extension.size(); ++index) {
-        if (ascii_lower(file_name[dot + 1U + index]) != ascii_lower(extension[index])) return false;
+        if (ascii_lower(file_name[dot + 1U + index]) != ascii_lower(extension[index])) {
+            return false;
+        }
     }
     return true;
 }
@@ -80,29 +102,41 @@ bool name_has_extension(std::string_view file_name, std::string_view extension) 
 } // namespace
 
 bool file_dialog_filter_matches(const HostFileDialogFilter& filter, std::string_view file_name) {
-    if (filter.extensions.empty()) return true;
+    if (filter.extensions.empty()) {
+        return true;
+    }
     for (const std::string& written : filter.extensions) {
         // Requests built by hand may keep the pattern's `*.` or `.`.
         std::string_view extension = written;
-        if (extension == "*" || extension == "*.*") return true;
+        if (extension == "*" || extension == "*.*") {
+            return true;
+        }
         while (!extension.empty() && (extension.front() == '*' || extension.front() == '.')) {
             extension.remove_prefix(1U);
         }
-        if (name_has_extension(file_name, extension)) return true;
+        if (name_has_extension(file_name, extension)) {
+            return true;
+        }
     }
     return false;
 }
 
 bool file_dialog_text_valid(std::string_view text) {
-    if (text.size() > HostServices::maximum_dialog_text_bytes) return false;
-    if (text.find('\0') != std::string_view::npos) return false;
+    if (text.size() > HostServices::maximum_dialog_text_bytes) {
+        return false;
+    }
+    if (text.find('\0') != std::string_view::npos) {
+        return false;
+    }
     const bool result = validate_utf8(text).valid();
     return result;
 }
 
 FileDialogFilterParse parse_file_dialog_filter(std::string_view filter) {
     FileDialogFilterParse result;
-    if (filter.empty()) return result;
+    if (filter.empty()) {
+        return result;
+    }
     if (!file_dialog_text_valid(filter)) {
         result.error = FileDialogFilterError::invalid_text;
         return result;
@@ -130,7 +164,9 @@ FileDialogFilterParse parse_file_dialog_filter(std::string_view filter) {
             return result;
         }
         parsed.push_back(std::move(item));
-        if (next == std::string_view::npos) break;
+        if (next == std::string_view::npos) {
+            break;
+        }
         begin = next + 1U;
     }
     result.filters = std::move(parsed);

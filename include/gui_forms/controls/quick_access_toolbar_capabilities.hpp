@@ -32,7 +32,9 @@ struct QuickAccessToolbarPlacementPropertyCapability {
     static void assign(QuickAccessToolbarPlacementPropertyCapability& capability, QuickAccessToolbarPlacement incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.placement), incoming);
-        if (!capability.placement.replace(std::move(incoming))) return;
+        if (!capability.placement.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.placement));
     }
 };

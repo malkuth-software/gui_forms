@@ -32,7 +32,9 @@ struct RibbonFontControlCommandCapability {
     static void assign(RibbonFontControlCommandCapability& capability, std::shared_ptr<FontCommand> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.command), incoming);
-        if (!capability.command.replace(std::move(incoming))) return;
+        if (!capability.command.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.command));
     }
 };

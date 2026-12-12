@@ -91,7 +91,9 @@ const RasterThreadRecordRegistration& raster_thread_record_registration() noexce
 // The calling thread's record, created on first use.
 RasterThreadRecord& raster_thread_record() {
     const RasterThreadRecordType* const type = raster_thread_record_registration().value();
-    if (type == nullptr) throw RasterRecordUnavailable(RasterRecordRefusal::not_available);
+    if (type == nullptr) {
+        throw RasterRecordUnavailable(RasterRecordRefusal::not_available);
+    }
     stxlib::OperationResult<RasterThreadRecord*> found = (*type).get();
     if (found.failed()) {
         const bool out_of_memory = (*found.error()).kind() == stxlib::ErrorKind::out_of_memory;
@@ -104,7 +106,9 @@ RasterThreadRecord& raster_thread_record() {
 
 SkiaExecutor& thread_executor() {
     RasterThreadRecord& record = raster_thread_record();
-    if (!record.executor) record.executor.emplace();
+    if (!record.executor) {
+        record.executor.emplace();
+    }
     return *record.executor;
 }
 
@@ -134,7 +138,9 @@ constexpr std::size_t maximum_font_bytes = 64U * 1024U * 1024U;
 [[nodiscard]] std::string ascii_folded(std::string_view value) {
     std::string result(value);
     for (char& character : result) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
     }
     return result;
 }
@@ -149,7 +155,9 @@ bool load_bundled_face(std::string_view family, std::string_view file, FontFaceS
     key += '\x1f';
     key += static_cast<char>('0' + static_cast<std::int32_t>(slot));
     const std::unordered_map<std::string, bool>::const_iterator found = loaded.find(key);
-    if (found != loaded.end()) return (*found).second;
+    if (found != loaded.end()) {
+        return (*found).second;
+    }
     // From the font pack compiled into the library (font pack stage 4), not from files.
     const bool result = thread_executor().register_bundled_typeface(family, file, static_cast<std::uint32_t>(slot));
     loaded.emplace(std::move(key), result);
@@ -185,14 +193,22 @@ struct HostFace final {
     constexpr std::size_t record_bytes = 16U;
     constexpr std::uint32_t os2_tag = 0x4F532F32U; // 'OS/2'
     constexpr std::size_t selection_end = 64U;     // fsSelection is at offset 62
-    if (bytes.size() < header_bytes) return requested;
+    if (bytes.size() < header_bytes) {
+        return requested;
+    }
     const std::size_t count = big_endian(bytes, 4U, 2U);
-    if ((bytes.size() - header_bytes) / record_bytes < count) return requested;
+    if ((bytes.size() - header_bytes) / record_bytes < count) {
+        return requested;
+    }
     for (std::size_t index = 0; index < count; ++index) {
         const std::size_t record = header_bytes + record_bytes * index;
-        if (big_endian(bytes, record, 4U) != os2_tag) continue;
+        if (big_endian(bytes, record, 4U) != os2_tag) {
+            continue;
+        }
         const std::size_t offset = big_endian(bytes, record + 8U, 4U);
-        if (offset > bytes.size() || bytes.size() - offset < selection_end) return requested;
+        if (offset > bytes.size() || bytes.size() - offset < selection_end) {
+            return requested;
+        }
         const std::uint32_t weight = big_endian(bytes, offset + 4U, 2U);
         const std::uint32_t selection = big_endian(bytes, offset + 62U, 2U);
         const bool bold = weight != 0U ? weight >= 600U : (selection & 0x20U) != 0U;
@@ -279,7 +295,9 @@ const FontRequest& ensure_font(std::string_view family, std::uint32_t style) {
     key += '\x1f';
     key += static_cast<char>('0' + static_cast<std::int32_t>(face_style));
     const std::unordered_map<std::string, FontRequest>::const_iterator found = requests.find(key);
-    if (found != requests.end()) return (*found).second;
+    if (found != requests.end()) {
+        return (*found).second;
+    }
 
     FontRequest request{};
     request.resolution = gui_drawing::resolve_font_family(family, face_style);
@@ -299,7 +317,9 @@ const FontRequest& ensure_font(std::string_view family, std::uint32_t style) {
         request.face_loaded = face && thread_executor().alias_family(family, request.resolution.family);
     }
     request.resolution.requested = {};
-    if (trace_fonts()) trace_font_request(family, request, selected);
+    if (trace_fonts()) {
+        trace_font_request(family, request, selected);
+    }
     const std::pair<std::unordered_map<std::string, FontRequest>::iterator, bool> inserted =
         requests.emplace(std::move(key), request);
     return (*inserted.first).second;
@@ -312,7 +332,9 @@ void register_packaged_fonts() {
     // Portsmouth Rapids is the executor's last resort when a face cannot load.
     // Marked only once both are in, so a registration that throws is tried again.
     RasterThreadRecord& record = raster_thread_record();
-    if (record.packaged_fonts_registered) return;
+    if (record.packaged_fonts_registered) {
+        return;
+    }
     static_cast<void>(ensure_font("Portsmouth Rapids", 0U));
     static_cast<void>(ensure_font("Portsmouth Rapids", 1U));
     record.packaged_fonts_registered = true;
@@ -322,7 +344,9 @@ void ensure_recorder_fonts(const GraphicsRecorder& recorder,
                            std::uint64_t first_command) {
     const std::span<const gui_drawing::DrawingCommand> commands =
         recorder.commands();
-    if (first_command >= commands.size()) return;
+    if (first_command >= commands.size()) {
+        return;
+    }
     for (const gui_drawing::DrawingCommand& command : commands.subspan(
              static_cast<std::size_t>(first_command))) {
         if (command.kind == gui_drawing::CommandKind::draw_string) {

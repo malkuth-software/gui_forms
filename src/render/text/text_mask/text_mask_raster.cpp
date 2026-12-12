@@ -49,17 +49,25 @@ RasterConfiguration make_raster_configuration(const MaskOptions& options) {
 // position beyond the mask's coordinate range.
 stxlib::glyphs::RunGlyph place_glyph(const NativeFonts& fonts, const RasterConfiguration& configuration,
                                      const NativeGlyph& glyph) {
-    if (glyph.face >= fonts.count) throw NativeFailure(TextMaskStatus::native_failure);
+    if (glyph.face >= fonts.count) {
+        throw NativeFailure(TextMaskStatus::native_failure);
+    }
     const stxlib::glyphs::Font* const font = fonts.raster_faces[glyph.face].font();
-    if (font == nullptr) throw NativeFailure(TextMaskStatus::native_failure);
-    if (glyph.glyph == 0 || glyph.glyph >= (*font).glyph_count) throw NativeFailure(TextMaskStatus::missing_font_coverage);
+    if (font == nullptr) {
+        throw NativeFailure(TextMaskStatus::native_failure);
+    }
+    if (glyph.glyph == 0 || glyph.glyph >= (*font).glyph_count) {
+        throw NativeFailure(TextMaskStatus::missing_font_coverage);
+    }
     const double device_x = glyph.x * configuration.scale;
     const double device_y = glyph.y * configuration.scale;
     if (!std::isfinite(device_x) || !std::isfinite(device_y) || std::abs(device_x) > 16'000'000.0 || std::abs(device_y) > 16'000'000.0) {
         throw MaskLimitFailure(TextMaskLimit::mask_dimension);
     }
     std::int64_t fixed_x = std::llround(device_x) * 64;
-    if (configuration.subpixel_x) fixed_x = std::llround(device_x * 64.0);
+    if (configuration.subpixel_x) {
+        fixed_x = std::llround(device_x * 64.0);
+    }
     const std::int64_t fixed_y = std::llround(device_y) * 64;
     stxlib::glyphs::RunGlyph placed{};
     placed.glyph = glyph.glyph;
@@ -129,11 +137,18 @@ NativeInk measure_native_ink(NativeFonts& fonts, const MaskOptions& options, con
         stxlib::glyphs::RunBox box{};
         const stxlib::View<stxlib::glyphs::RunGlyph> placed(work.glyphs.data(), work.glyphs.size());
         const stxlib::OperationStatus measured = fonts.raster_faces[face].measure_run(placed, configuration.style, box);
-        if (measured.failed() || box.missing_glyphs != 0U) throw NativeFailure(TextMaskStatus::native_failure);
-        if (box.oversized) throw MaskLimitFailure(TextMaskLimit::mask_dimension);
-        if (box.right <= box.left || box.bottom <= box.top) continue;
-        if (!bounds.present) bounds = {box.left, box.top, box.right, box.bottom, true};
-        else {
+        if (measured.failed() || box.missing_glyphs != 0U) {
+            throw NativeFailure(TextMaskStatus::native_failure);
+        }
+        if (box.oversized) {
+            throw MaskLimitFailure(TextMaskLimit::mask_dimension);
+        }
+        if (box.right <= box.left || box.bottom <= box.top) {
+            continue;
+        }
+        if (!bounds.present) {
+            bounds = {box.left, box.top, box.right, box.bottom, true};
+        } else {
             bounds.left = std::min<std::int64_t>(bounds.left, box.left);
             bounds.top = std::min<std::int64_t>(bounds.top, box.top);
             bounds.right = std::max<std::int64_t>(bounds.right, box.right);
@@ -159,7 +174,9 @@ void fill_native_mask(NativeFonts& fonts, const MaskOptions& options, const std:
         if (drawn.failed() || coverage.missing_glyphs != 0U || coverage.oversized) {
             throw NativeFailure(TextMaskStatus::native_failure);
         }
-        if (coverage.width == 0U || coverage.height == 0U) continue;
+        if (coverage.width == 0U || coverage.height == 0U) {
+            continue;
+        }
         const std::int64_t left = static_cast<std::int64_t>(coverage.left) - storage.metrics.ink_left_px;
         const std::int64_t top = static_cast<std::int64_t>(coverage.top) - storage.metrics.ink_top_px;
         if (left < 0 || top < 0 || left + coverage.width > storage.metrics.width_px ||
@@ -168,8 +185,11 @@ void fill_native_mask(NativeFonts& fonts, const MaskOptions& options, const std:
         }
         const std::size_t target_left = static_cast<std::size_t>(left);
         const std::size_t target_top = static_cast<std::size_t>(top);
-        if (configuration.monochrome) blend_mono_run(coverage, target_left, target_top, storage);
-        else blend_gray_run(coverage, target_left, target_top, storage);
+        if (configuration.monochrome) {
+            blend_mono_run(coverage, target_left, target_top, storage);
+        } else {
+            blend_gray_run(coverage, target_left, target_top, storage);
+        }
     }
 }
 } // namespace gui_forms::detail::mask_native

@@ -34,7 +34,9 @@ namespace gui_forms::platform {
 
 [[nodiscard]] inline stxlib::Optional<gui_forms::String> membrane_optional_text(
     const std::optional<std::string>& source) {
-    if (!source.has_value()) return stxlib::Optional<gui_forms::String>::none();
+    if (!source.has_value()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     const stxlib::Optional<gui_forms::String> result = stxlib::Optional<gui_forms::String>::of(gui_forms::String(*source));
     return result;
 }

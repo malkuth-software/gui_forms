@@ -28,7 +28,9 @@ bool Matrix::finite() const noexcept {
 }
 
 PointF Matrix::transform(PointF point) const {
-    if (!finite()) throw std::invalid_argument("matrix is not finite");
+    if (!finite()) {
+        throw std::invalid_argument("matrix is not finite");
+    }
     require_finite(point, "transformed point");
     const PointF result{point.x * m11_ + point.y * m21_ + dx_,
                         point.x * m12_ + point.y * m22_ + dy_};
@@ -67,7 +69,9 @@ Matrix Matrix::followed_by(const Matrix& next) const {
         dx_ * next.m11_ + dy_ * next.m21_ + next.dx_,
         dx_ * next.m12_ + dy_ * next.m22_ + next.dy_,
     };
-    if (!result.finite()) throw std::overflow_error("matrix composition overflowed");
+    if (!result.finite()) {
+        throw std::overflow_error("matrix composition overflowed");
+    }
     return result;
 }
 

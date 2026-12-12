@@ -43,7 +43,9 @@ std::size_t ReusableShapeWorkspace::capacity_bytes() const noexcept {
 }
 
 void ReusableShapeWorkspace::reserve(const std::size_t text_bytes) {
-    if (text_bytes <= capacity_) return;
+    if (text_bytes <= capacity_) {
+        return;
+    }
     // Sizes first, then every replacement, then publication: a failure
     // leaves the workspace as it was.
     const std::size_t visual_capacity = checked_product(text_bytes, 2U);
@@ -55,7 +57,9 @@ void ReusableShapeWorkspace::reserve(const std::size_t text_bytes) {
     }
     detail::GraphemeWorkspace graphemes{};
     const detail::GraphemeStorageStatus prepared = graphemes.prepare(text_bytes, grapheme.peak_bytes);
-    if (prepared == detail::GraphemeStorageStatus::resource_failure) throw std::bad_alloc();
+    if (prepared == detail::GraphemeStorageStatus::resource_failure) {
+        throw std::bad_alloc();
+    }
     if (prepared != detail::GraphemeStorageStatus::success) {
         throw std::length_error("Shaping workspace grapheme preparation failed");
     }
@@ -69,7 +73,9 @@ void ReusableShapeWorkspace::reserve(const std::size_t text_bytes) {
     scratch.characters.reserve(text_bytes);
     scratch.clusters.reserve(text_bytes);
     const stxlib::OperationStatus glyph_room = scratch.glyphs.reserve(scratch_glyphs);
-    if (glyph_room.failed()) throw std::bad_alloc();
+    if (glyph_room.failed()) {
+        throw std::bad_alloc();
+    }
     // Nothing below throws.
     graphemes_ = std::move(graphemes);
     scalars_ = std::move(scalars);
@@ -90,7 +96,9 @@ void ReusableShapeWorkspace::reserve(const std::size_t text_bytes) {
 
 ShapedGlyphCounts ReusableShapeWorkspace::shaped_counts() const noexcept {
     ShapedGlyphCounts counts{};
-    if (!shaped_) return counts;
+    if (!shaped_) {
+        return counts;
+    }
     counts.runs = staged_.run_count;
     counts.glyphs = staged_.glyph_count;
     return counts;
@@ -98,14 +106,18 @@ ShapedGlyphCounts ReusableShapeWorkspace::shaped_counts() const noexcept {
 
 GlyphSource ReusableShapeWorkspace::glyph_source() const noexcept {
     GlyphSource source{};
-    if (!shaped_) return source;
+    if (!shaped_) {
+        return source;
+    }
     source.engine = engine_;
     source.generation = shaped_generation_;
     return source;
 }
 
 bool ReusableShapeWorkspace::fill_cluster_advances(const std::span<double> advances) const noexcept {
-    if (!shaped_ || advances.size() != shaped_bytes_) return false;
+    if (!shaped_ || advances.size() != shaped_bytes_) {
+        return false;
+    }
     std::fill(advances.begin(), advances.end(), 0.0);
     // A glyph's cluster is the byte offset of its cluster's first byte in
     // the shaped text, in either direction; the order does not matter to a
@@ -115,7 +127,9 @@ bool ReusableShapeWorkspace::fill_cluster_advances(const std::span<double> advan
     for (std::size_t index = 0U; index < glyph_count; ++index) {
         const ShapedGlyph& glyph = staged_.glyphs[index];
         const std::size_t cluster = glyph.cluster.value();
-        if (cluster >= shaped_bytes_) continue;
+        if (cluster >= shaped_bytes_) {
+            continue;
+        }
         advances[cluster] += static_cast<double>(glyph.advance_x);
     }
     return true;
@@ -124,7 +138,9 @@ bool ReusableShapeWorkspace::fill_cluster_advances(const std::span<double> advan
 bool ReusableShapeWorkspace::copy_glyphs(const Utf8Offset text_offset, const std::size_t first_glyph,
                                          const std::span<GlyphRunRecord> runs,
                                          const std::span<PositionedGlyph> glyphs) const noexcept {
-    if (!shaped_ || runs.size() < staged_.run_count || glyphs.size() < staged_.glyph_count) return false;
+    if (!shaped_ || runs.size() < staged_.run_count || glyphs.size() < staged_.glyph_count) {
+        return false;
+    }
     const std::size_t offset = text_offset.value();
     const std::size_t run_count = staged_.run_count;
     for (std::size_t index = 0U; index < run_count; ++index) {

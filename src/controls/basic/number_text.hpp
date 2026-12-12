@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/collections/array.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
 #include <charconv>
@@ -30,7 +31,9 @@ namespace gui_forms::number_text {
 
 [[nodiscard]] inline std::string_view without_leading_blanks(std::string_view text) noexcept {
     std::size_t first = 0U;
-    while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) ++first;
+    while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) {
+        ++first;
+    }
     // remove_prefix, not substr: first never passes size(), and substr's
     // out_of_range path would make this noexcept function a throw site.
     text.remove_prefix(first);
@@ -43,14 +46,20 @@ namespace gui_forms::number_text {
     // from_chars accepts '-' but not '+'; a '+' followed by another sign is refused.
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
-        if (!rest.empty() && (rest.front() == '+' || rest.front() == '-')) return false;
+        if (!rest.empty() && (rest.front() == '+' || rest.front() == '-')) {
+            return false;
+        }
     }
-    if (rest.empty()) return false;
+    if (rest.empty()) {
+        return false;
+    }
     const char* const first = rest.data();
     const char* const last = first + rest.size();
     double parsed{};
     const std::from_chars_result result = std::from_chars(first, last, parsed, std::chars_format::general);
-    if (result.ec != std::errc{} || result.ptr != last || !std::isfinite(parsed)) return false;
+    if (result.ec != std::errc{} || result.ptr != last || !std::isfinite(parsed)) {
+        return false;
+    }
     value = parsed;
     return true;
 }
@@ -72,13 +81,19 @@ namespace gui_forms::number_text {
     // from_chars accepts '-' but not '+'; a '+' followed by another sign reads nothing.
     if (!rest.empty() && rest.front() == '+') {
         rest.remove_prefix(1U);
-        if (!rest.empty() && rest.front() == '-') return 0.0;
+        if (!rest.empty() && rest.front() == '-') {
+            return 0.0;
+        }
     }
-    if (rest.empty()) return 0.0;
+    if (rest.empty()) {
+        return 0.0;
+    }
     double parsed{};
     const std::from_chars_result result =
         std::from_chars(rest.data(), rest.data() + rest.size(), parsed, std::chars_format::general);
-    if (result.ec != std::errc{}) return 0.0;
+    if (result.ec != std::errc{}) {
+        return 0.0;
+    }
     return parsed;
 }
 
@@ -92,13 +107,19 @@ namespace gui_forms::number_text {
         negative = rest.front() == '-';
         rest.remove_prefix(1U);
     }
-    if (rest.size() > 2U && rest[0] == '0' && (rest[1] == 'x' || rest[1] == 'X')) rest.remove_prefix(2U);
-    if (rest.empty() || rest.front() == '+' || rest.front() == '-') return false;
+    if (rest.size() > 2U && rest[0] == '0' && (rest[1] == 'x' || rest[1] == 'X')) {
+        rest.remove_prefix(2U);
+    }
+    if (rest.empty() || rest.front() == '+' || rest.front() == '-') {
+        return false;
+    }
     const char* const first = rest.data();
     const char* const last = first + rest.size();
     std::int64_t magnitude{};
     const std::from_chars_result result = std::from_chars(first, last, magnitude, 16);
-    if (result.ec != std::errc{} || result.ptr != last) return false;
+    if (result.ec != std::errc{} || result.ptr != last) {
+        return false;
+    }
     value = negative ? -magnitude : magnitude;
     return true;
 }
@@ -110,11 +131,13 @@ namespace gui_forms::number_text {
 // fit 64 bytes, which no general form and no fixed form of a value below 1e40
 // reaches.
 inline void append_number_text(std::string& out, double value, std::chars_format format, std::int32_t precision) {
-    std::array<char, 64> text{};
+    stx::Array<char, 64> text{};
     char* const first = text.data();
     char* const last = first + text.size();
     const std::to_chars_result written = std::to_chars(first, last, value, format, precision);
-    if (written.ec != std::errc{}) return;
+    if (written.ec != std::errc{}) {
+        return;
+    }
     out.append(first, written.ptr);
 }
 
@@ -122,14 +145,18 @@ inline void append_number_text(std::string& out, double value, std::chars_format
 // std::hex writes it in the classic locale: a negative value is written as
 // its two's complement bits (the stream formats it unsigned).
 inline void append_hexadecimal_integer(std::string& out, std::int64_t value) {
-    std::array<char, 32> text{};
+    stx::Array<char, 32> text{};
     char* const first = text.data();
     char* const last = first + text.size();
     const std::uint64_t bits = static_cast<std::uint64_t>(value);
     const std::to_chars_result written = std::to_chars(first, last, bits, 16);
-    if (written.ec != std::errc{}) return;
+    if (written.ec != std::errc{}) {
+        return;
+    }
     for (char* digit = first; digit != written.ptr; ++digit) {
-        if (*digit >= 'a' && *digit <= 'f') *digit = static_cast<char>(*digit - 'a' + 'A');
+        if (*digit >= 'a' && *digit <= 'f') {
+            *digit = static_cast<char>(*digit - 'a' + 'A');
+        }
     }
     out.append(first, written.ptr);
 }

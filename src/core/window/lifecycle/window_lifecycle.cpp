@@ -37,7 +37,9 @@ namespace {
 // The current application, when a window made on this thread may join it.
 Application* joinable_application() noexcept {
     Application* const current = Application::current();
-    if (current == nullptr) return nullptr;
+    if (current == nullptr) {
+        return nullptr;
+    }
     const bool here = (*current).resources() && (*(*current).resources()).check_access();
     return here ? current : nullptr;
 }
@@ -45,7 +47,9 @@ Application* joinable_application() noexcept {
 // The resources of a window made without its own: the application's, or
 // fresh ones with the built-in theme.
 std::shared_ptr<ApplicationResources> default_window_resources(Application* application) {
-    if (application != nullptr) return (*application).resources();
+    if (application != nullptr) {
+        return (*application).resources();
+    }
     std::shared_ptr<ApplicationResources> own = gui_forms::detail::make_library_shared<ApplicationResources>(ImageRegistryLimits{});
     return own;
 }
@@ -54,14 +58,18 @@ std::shared_ptr<ApplicationResources> default_window_resources(Application* appl
 std::shared_ptr<ApplicationResources> limited_window_resources(Application* application,
                                                                ImageRegistryLimits limits) {
     std::shared_ptr<ApplicationResources> own = gui_forms::detail::make_library_shared<ApplicationResources>(limits);
-    if (application != nullptr) (*own).set_theme((*(*application).resources()).program_theme_ptr());
+    if (application != nullptr) {
+        (*own).set_theme((*(*application).resources()).program_theme_ptr());
+    }
     return own;
 }
 
 // The application an explicit window joins: refused off its thread or
 // once closed.
 Application& checked_application(Application& application) {
-    if (application.closed()) throw std::logic_error("GUI.Forms window: the application is closed");
+    if (application.closed()) {
+        throw std::logic_error("GUI.Forms window: the application is closed");
+    }
     if (!(*application.resources()).check_access()) {
         throw std::logic_error("GUI.Forms window: the application belongs to another thread");
     }
@@ -72,7 +80,9 @@ Application& checked_application(Application& application) {
 // --theme, GUI_FORMS_THEME_SHEET) before the first window reads their
 // theme. Off their thread nothing is settled; the constructor refuses then.
 std::shared_ptr<ApplicationResources> settled_resources(std::shared_ptr<ApplicationResources> resources) {
-    if (resources && (*resources).check_access()) (*resources).settle_theme_request();
+    if (resources && (*resources).check_access()) {
+        (*resources).settle_theme_request();
+    }
     return resources;
 }
 
@@ -97,9 +107,13 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
                Application* application)
     : SurfaceRoot(std::move(root), client_size, settled_resources(std::move(resources))) {
     owned_presenting_window() = this;
-    if (application != nullptr) owned_application_tool_tips_shown() = (*application).tool_tips_shown_;
+    if (application != nullptr) {
+        owned_application_tool_tips_shown() = (*application).tool_tips_shown_;
+    }
     // The application's key table, read until a window-local change (K.1).
-    if (application != nullptr) owned_inherited_key_bindings() = (*application).key_bindings();
+    if (application != nullptr) {
+        owned_inherited_key_bindings() = (*application).key_bindings();
+    }
     owned_tool_tips() = std::make_unique<detail::ToolTipPresenter>(*this);
     toasts_ = std::make_unique<detail::ToastPresenter>(*this);
     owned_alerts() = std::make_unique<detail::WindowAlerts>(*this);
@@ -145,7 +159,9 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
     }
     // Last: a constructor that throws never leaves itself registered.
     (*owned_resources()).attach(*this);
-    if (application != nullptr) (*application).join(*this);
+    if (application != nullptr) {
+        (*application).join(*this);
+    }
 }
 Window::~Window() {
     // Destroying the window from inside its own layout pass (a measure,
@@ -160,28 +176,42 @@ Window::~Window() {
     release_document_area();
     // The tooltip presenter goes first: it holds an overlay and a wake, and
     // raises nothing while it shuts down.
-    if (owned_tool_tips()) (*owned_tool_tips()).shutdown();
+    if (owned_tool_tips()) {
+        (*owned_tool_tips()).shutdown();
+    }
     // The toast presenter likewise holds an overlay and a wake.
-    if (toasts_) (*toasts_).shutdown();
+    if (toasts_) {
+        (*toasts_).shutdown();
+    }
     // Waiting alerts go unshown; one showing returns to nothing.
-    if (owned_alerts()) (*owned_alerts()).shutdown();
+    if (owned_alerts()) {
+        (*owned_alerts()).shutdown();
+    }
     invalidate_cursor_interaction(CursorError::closing);
     release_tree();
-    if (application_ != nullptr) (*application_).leave(*this);
+    if (application_ != nullptr) {
+        (*application_).leave(*this);
+    }
     (*owned_resources()).detach(*this);
     (*owned_lifetime()).window = nullptr;
 }
 
 void Window::resize(Size client_size) {
     require_root_thread("window resize");
-    if (!resize_surface(client_size)) return;
-    if (toasts_) (*toasts_).client_resized();
+    if (!resize_surface(client_size)) {
+        return;
+    }
+    if (toasts_) {
+        (*toasts_).client_resized();
+    }
     invalidate_cursor_interaction(CursorError::stale_metrics);
 }
 
 void Window::set_scale(double scale) {
     require_root_thread("scale mutation");
-    if (!set_surface_scale(scale)) return;
+    if (!set_surface_scale(scale)) {
+        return;
+    }
     detail::prebake_stock_icons(scale);
     invalidate_cursor_interaction(CursorError::stale_metrics);
 }
@@ -199,13 +229,17 @@ void Window::install_host_key_map(const KeyMap& defaults) {
 void Window::install_host_locale(const HostLocale& locale) {
     require_root_thread("host locale installation");
     const std::shared_ptr<ApplicationResources> shared = resources();
-    if (shared) (*shared).seed_host_locale(locale);
+    if (shared) {
+        (*shared).seed_host_locale(locale);
+    }
 }
 
 void Window::note_host_locale(const HostLocale& locale) {
     require_root_thread("host locale change");
     const std::shared_ptr<ApplicationResources> shared = resources();
-    if (shared) (*shared).note_host_locale(locale);
+    if (shared) {
+        (*shared).note_host_locale(locale);
+    }
 }
 
 } // namespace gui_forms

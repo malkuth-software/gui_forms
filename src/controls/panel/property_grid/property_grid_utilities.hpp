@@ -79,26 +79,58 @@ inline std::optional<BindingValue> compound_field_value(
     const BindingValue& value, std::string_view field_name) {
     const std::string field = registered_name(field_name);
     if (const gui_forms::Point* item = std::get_if<Point>(&value)) {
-        if (field == "x") return BindingValue{(*item).x};
-        if (field == "y") return BindingValue{(*item).y};
+        if (field == "x") {
+            return BindingValue{(*item).x};
+        }
+        if (field == "y") {
+            return BindingValue{(*item).y};
+        }
     } else if (const gui_forms::Size* item = std::get_if<Size>(&value)) {
-        if (field == "width") return BindingValue{(*item).width};
-        if (field == "height") return BindingValue{(*item).height};
+        if (field == "width") {
+            return BindingValue{(*item).width};
+        }
+        if (field == "height") {
+            return BindingValue{(*item).height};
+        }
     } else if (const gui_forms::Rect* item = std::get_if<Rect>(&value)) {
-        if (field == "x") return BindingValue{(*item).x};
-        if (field == "y") return BindingValue{(*item).y};
-        if (field == "width") return BindingValue{(*item).width};
-        if (field == "height") return BindingValue{(*item).height};
+        if (field == "x") {
+            return BindingValue{(*item).x};
+        }
+        if (field == "y") {
+            return BindingValue{(*item).y};
+        }
+        if (field == "width") {
+            return BindingValue{(*item).width};
+        }
+        if (field == "height") {
+            return BindingValue{(*item).height};
+        }
     } else if (const gui_forms::Insets* item = std::get_if<Insets>(&value)) {
-        if (field == "left") return BindingValue{(*item).left};
-        if (field == "top") return BindingValue{(*item).top};
-        if (field == "right") return BindingValue{(*item).right};
-        if (field == "bottom") return BindingValue{(*item).bottom};
+        if (field == "left") {
+            return BindingValue{(*item).left};
+        }
+        if (field == "top") {
+            return BindingValue{(*item).top};
+        }
+        if (field == "right") {
+            return BindingValue{(*item).right};
+        }
+        if (field == "bottom") {
+            return BindingValue{(*item).bottom};
+        }
     } else if (const gui_forms::Color* item = std::get_if<Color>(&value)) {
-        if (field == "red") return BindingValue{static_cast<std::uint64_t>((*item).red)};
-        if (field == "green") return BindingValue{static_cast<std::uint64_t>((*item).green)};
-        if (field == "blue") return BindingValue{static_cast<std::uint64_t>((*item).blue)};
-        if (field == "alpha") return BindingValue{static_cast<std::uint64_t>((*item).alpha)};
+        if (field == "red") {
+            return BindingValue{static_cast<std::uint64_t>((*item).red)};
+        }
+        if (field == "green") {
+            return BindingValue{static_cast<std::uint64_t>((*item).green)};
+        }
+        if (field == "blue") {
+            return BindingValue{static_cast<std::uint64_t>((*item).blue)};
+        }
+        if (field == "alpha") {
+            return BindingValue{static_cast<std::uint64_t>((*item).alpha)};
+        }
     } else if (const gui_forms::FontSpec* item = std::get_if<FontSpec>(&value)) {
         if (field == "role") {
             switch ((*item).role) {
@@ -109,12 +141,18 @@ inline std::optional<BindingValue> compound_field_value(
             // A role outside the enumeration has no spelling.
             return {};
         }
-        if (field == "size") return BindingValue{(*item).size};
+        if (field == "size") {
+            return BindingValue{(*item).size};
+        }
         if (field == "weight") {
             return BindingValue{static_cast<std::uint64_t>((*item).weight)};
         }
-        if (field == "italic") return BindingValue{(*item).italic};
-        if (field == "letter_spacing") return BindingValue{(*item).letter_spacing};
+        if (field == "italic") {
+            return BindingValue{(*item).italic};
+        }
+        if (field == "letter_spacing") {
+            return BindingValue{(*item).letter_spacing};
+        }
     }
     return {};
 }
@@ -125,62 +163,112 @@ inline std::optional<BindingValue> replace_compound_field(
     const std::string field = registered_name(field_name);
     if (gui_forms::Point* item = std::get_if<Point>(&value)) {
         const std::optional<double> number = as_type(replacement, types::float64);
-        if (!number) return {};
-        if (field == "x") (*item).x = *number;
-        else if (field == "y") (*item).y = *number;
-        else return {};
+        if (!number) {
+            return {};
+        }
+        if (field == "x") {
+            (*item).x = *number;
+        } else if (field == "y") {
+            (*item).y = *number;
+        } else {
+            return {};
+        }
     } else if (gui_forms::Size* item = std::get_if<Size>(&value)) {
         const std::optional<double> number = as_type(replacement, types::float64);
-        if (!number) return {};
-        if (field == "width") (*item).width = *number;
-        else if (field == "height") (*item).height = *number;
-        else return {};
+        if (!number) {
+            return {};
+        }
+        if (field == "width") {
+            (*item).width = *number;
+        } else if (field == "height") {
+            (*item).height = *number;
+        } else {
+            return {};
+        }
     } else if (gui_forms::Rect* item = std::get_if<Rect>(&value)) {
         const std::optional<double> number = as_type(replacement, types::float64);
-        if (!number) return {};
-        if (field == "x") (*item).x = *number;
-        else if (field == "y") (*item).y = *number;
-        else if (field == "width") (*item).width = *number;
-        else if (field == "height") (*item).height = *number;
-        else return {};
+        if (!number) {
+            return {};
+        }
+        if (field == "x") {
+            (*item).x = *number;
+        } else if (field == "y") {
+            (*item).y = *number;
+        } else if (field == "width") {
+            (*item).width = *number;
+        } else if (field == "height") {
+            (*item).height = *number;
+        } else {
+            return {};
+        }
     } else if (gui_forms::Insets* item = std::get_if<Insets>(&value)) {
         const std::optional<double> number = as_type(replacement, types::float64);
-        if (!number) return {};
-        if (field == "left") (*item).left = *number;
-        else if (field == "top") (*item).top = *number;
-        else if (field == "right") (*item).right = *number;
-        else if (field == "bottom") (*item).bottom = *number;
-        else return {};
+        if (!number) {
+            return {};
+        }
+        if (field == "left") {
+            (*item).left = *number;
+        } else if (field == "top") {
+            (*item).top = *number;
+        } else if (field == "right") {
+            (*item).right = *number;
+        } else if (field == "bottom") {
+            (*item).bottom = *number;
+        } else {
+            return {};
+        }
     } else if (gui_forms::Color* item = std::get_if<Color>(&value)) {
         // A channel outside uint8 has no form of it.
         const std::optional<std::uint8_t> read = as_type(replacement, TypeTag<std::uint8_t>{});
-        if (!read) return {};
+        if (!read) {
+            return {};
+        }
         const std::uint8_t channel = *read;
-        if (field == "red") (*item).red = channel;
-        else if (field == "green") (*item).green = channel;
-        else if (field == "blue") (*item).blue = channel;
-        else if (field == "alpha") (*item).alpha = channel;
-        else return {};
+        if (field == "red") {
+            (*item).red = channel;
+        } else if (field == "green") {
+            (*item).green = channel;
+        } else if (field == "blue") {
+            (*item).blue = channel;
+        } else if (field == "alpha") {
+            (*item).alpha = channel;
+        } else {
+            return {};
+        }
     } else if (gui_forms::FontSpec* item = std::get_if<FontSpec>(&value)) {
         if (field == "role") {
             const std::string role = registered_name(
                 binding_value_to_string(replacement));
-            if (role == "control") (*item).role = FontRole::control;
-            else if (role == "content") (*item).role = FontRole::content;
-            else if (role == "monospace") (*item).role = FontRole::monospace;
-            else return {};
+            if (role == "control") {
+                (*item).role = FontRole::control;
+            } else if (role == "content") {
+                (*item).role = FontRole::content;
+            } else if (role == "monospace") {
+                (*item).role = FontRole::monospace;
+            } else {
+                return {};
+            }
         } else if (field == "size" || field == "letter_spacing") {
             const std::optional<double> number = as_type(replacement, types::float64);
-            if (!number) return {};
-            if (field == "size") (*item).size = *number;
-            else (*item).letter_spacing = *number;
+            if (!number) {
+                return {};
+            }
+            if (field == "size") {
+                (*item).size = *number;
+            } else {
+                (*item).letter_spacing = *number;
+            }
         } else if (field == "weight") {
             const std::optional<std::uint64_t> weight = as_type(replacement, types::uint64);
-            if (!weight || *weight == 0U || *weight > 1000U) return {};
+            if (!weight || *weight == 0U || *weight > 1000U) {
+                return {};
+            }
             (*item).weight = static_cast<std::uint16_t>(*weight);
         } else if (field == "italic") {
             const std::optional<bool> italic = as_type(replacement, types::boolean);
-            if (!italic) return {};
+            if (!italic) {
+                return {};
+            }
             (*item).italic = *italic;
         } else {
             return {};

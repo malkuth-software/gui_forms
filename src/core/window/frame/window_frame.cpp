@@ -23,16 +23,22 @@ void Window::set_framebuffer_painter(Painter* const painter) {
     Access::framebuffer_painter(*this) = painter;
     // The band's rendered strips belong to the previous renderer; a band
     // that moves into or out of present time is painted again.
-    for (std::unique_ptr<PaintFramebuffer>& strip : Access::band_strip_framebuffers(*this)) strip.reset();
+    for (std::unique_ptr<PaintFramebuffer>& strip : Access::band_strip_framebuffers(*this)) {
+        strip.reset();
+    }
     Access::band_strips_generation(*this) = 0U;
-    if (composed_before != Access::band_composed_at_present(*this)) Access::repaint_band_strips(*this);
+    if (composed_before != Access::band_composed_at_present(*this)) {
+        Access::repaint_band_strips(*this);
+    }
     // The backplane replay's framebuffer belongs to the previous renderer.
     Access::backplane_framebuffer(*this).reset();
     Access::backplane_framebuffer_scale(*this) = 0.0;
     // A sub-surface configured before the painter came (a macOS view attaches
     // and its fonts load after the tree is laid out) got no framebuffer;
     // its host sends the configuration again on this notice, not on a resize.
-    if (painter != nullptr && Access::presenting_window(*this) == this) notice_framebuffer_available();
+    if (painter != nullptr && Access::presenting_window(*this) == this) {
+        notice_framebuffer_available();
+    }
 }
 
 stxlib::Optional<ControlSnapshot> Window::snapshot_control(const Control::Ptr& control, const double scale) {

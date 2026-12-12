@@ -38,7 +38,9 @@ public:
             descriptor.name = std::string(dock_site_detail::document_pane_name);
         } else if (site_ != nullptr) {
             const std::size_t index = (*site_).slot_index_of(*this);
-            if (index < (*site_).stacks_.size()) descriptor.name = (*site_).stacks_[index].title;
+            if (index < (*site_).stacks_.size()) {
+                descriptor.name = (*site_).stacks_[index].title;
+            }
         }
         descriptor.exposed = true;
         descriptor.include_descendants = true;
@@ -47,9 +49,13 @@ public:
 
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override {
         std::vector<SemanticNode> nodes{};
-        if (site_ == nullptr) return nodes;
+        if (site_ == nullptr) {
+            return nodes;
+        }
         const std::size_t index = (*site_).slot_index_of(*this);
-        if (index >= (*site_).stacks_.size()) return nodes;
+        if (index >= (*site_).stacks_.size()) {
+            return nodes;
+        }
         nodes = (*site_).caption_nodes((*site_).stacks_[index], index);
         return nodes;
     }
@@ -58,7 +64,9 @@ public:
                                   std::string_view value) override {
         if (site_ != nullptr) {
             const std::size_t index = (*site_).slot_index_of(*this);
-            if (index < (*site_).stacks_.size() && (*site_).caption_action(index, stable_id, action)) return true;
+            if (index < (*site_).stacks_.size() && (*site_).caption_action(index, stable_id, action)) {
+                return true;
+            }
         }
         const bool handled = PageView::on_semantic_child_action(stable_id, action, value);
         return handled;
@@ -107,7 +115,9 @@ public:
     [[nodiscard]] bool hit_test_local(Point) const override { return false; }
 
     void on_paint(Painter& painter, Rect) override {
-        if (site_ != nullptr) (*site_).paint_drag_layer(painter);
+        if (site_ != nullptr) {
+            (*site_).paint_drag_layer(painter);
+        }
     }
 
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override {
@@ -164,7 +174,9 @@ public:
 
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect) override {
-        if (site_ != nullptr) (*site_).paint_frame(painter, *this, panel_);
+        if (site_ != nullptr) {
+            (*site_).paint_frame(painter, *this, panel_);
+        }
     }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;

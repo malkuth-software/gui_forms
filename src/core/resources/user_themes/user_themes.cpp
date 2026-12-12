@@ -4,6 +4,7 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
+#include "../../collections/vector.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/package/theme_manifest.hpp"
 #include "theme_files.hpp"
@@ -64,11 +65,15 @@ std::string outcome_text(files::FileOutcome outcome) {
 // later folder's replacing an earlier one's.
 void find_themes(std::string_view folder, UserThemeOrigin origin, std::vector<FoundTheme>& found,
                  std::vector<std::string>& log) {
-    if (folder.empty()) return;
+    if (folder.empty()) {
+        return;
+    }
     std::vector<files::FolderEntry> entries{};
     const files::FileOutcome listed = files::list_folder(folder, false, maximum_folder_entries, entries);
     // A folder that is not there holds no themes; the user may never make one.
-    if (listed == files::FileOutcome::missing) return;
+    if (listed == files::FileOutcome::missing) {
+        return;
+    }
     if (listed != files::FileOutcome::done) {
         log.push_back(std::string(folder) + ": not read, " + outcome_text(listed));
         return;
@@ -76,7 +81,9 @@ void find_themes(std::string_view folder, UserThemeOrigin origin, std::vector<Fo
     std::size_t taken = 0U;
     for (const files::FolderEntry& entry : entries) {
         const std::string_view path = entry.path;
-        if (!path.ends_with(sheet_suffix)) continue;
+        if (!path.ends_with(sheet_suffix)) {
+            continue;
+        }
         const std::string where = files::join_path(folder, path);
         if (entry.kind != files::EntryKind::file) {
             log.push_back(where + ": skipped, not a regular file");
@@ -98,13 +105,17 @@ void find_themes(std::string_view folder, UserThemeOrigin origin, std::vector<Fo
         taken = taken + 1U;
         bool replaced = false;
         for (FoundTheme& earlier : found) {
-            if (earlier.name != name) continue;
+            if (earlier.name != name) {
+                continue;
+            }
             log.push_back(files::join_path(earlier.folder, path) + ": replaced by " + where);
             earlier.folder = std::string(folder);
             earlier.origin = origin;
             replaced = true;
         }
-        if (!replaced) found.push_back(FoundTheme{.name = name, .folder = std::string(folder), .origin = origin});
+        if (!replaced) {
+            found.push_back(FoundTheme{.name = name, .folder = std::string(folder), .origin = origin});
+        }
     }
 }
 
@@ -122,7 +133,9 @@ bool read_theme(const FoundTheme& theme, UserThemeFiles& read, std::vector<std::
     const std::string folder = files::join_path(theme.folder, theme.name);
     std::vector<files::FolderEntry> entries{};
     const files::FileOutcome listed = files::list_folder(folder, true, maximum_theme_folder_entries, entries);
-    if (listed == files::FileOutcome::missing) return true;
+    if (listed == files::FileOutcome::missing) {
+        return true;
+    }
     if (listed != files::FileOutcome::done) {
         log.push_back(folder + ": skipped, " + outcome_text(listed));
         return false;
@@ -131,7 +144,9 @@ bool read_theme(const FoundTheme& theme, UserThemeFiles& read, std::vector<std::
     std::uint64_t total = 0U;
     std::size_t file_count = 0U;
     for (const files::FolderEntry& entry : entries) {
-        if (entry.kind == files::EntryKind::folder) continue;
+        if (entry.kind == files::EntryKind::folder) {
+            continue;
+        }
         if (entry.kind != files::EntryKind::file) {
             log.push_back(files::join_path(folder, entry.path) + ": skipped the theme, not a regular file");
             return false;
@@ -145,7 +160,9 @@ bool read_theme(const FoundTheme& theme, UserThemeFiles& read, std::vector<std::
     }
     read.files.reserve(file_count);
     for (const files::FolderEntry& entry : entries) {
-        if (entry.kind != files::EntryKind::file) continue;
+        if (entry.kind != files::EntryKind::file) {
+            continue;
+        }
         ThemePackageFile file{};
         file.path = entry.path;
         const std::string where = files::join_path(folder, entry.path);
@@ -162,7 +179,9 @@ bool read_theme(const FoundTheme& theme, UserThemeFiles& read, std::vector<std::
 // Whether `result` refuses a main file only for having no theme header,
 // which makes the file no theme rather than a refused one.
 bool not_a_theme(const ThemeCompileResult& result, const UserThemeHeader& header) noexcept {
-    if (result.succeeded() || header.present) return false;
+    if (result.succeeded() || header.present) {
+        return false;
+    }
     const std::span<const ThemeCompileDiagnostic> diagnostics = result.diagnostics();
     const bool header_missing = diagnostics.size() == 1U && diagnostics[0].code == "E601" && diagnostics[0].line == 0U;
     return header_missing;
@@ -170,9 +189,15 @@ bool not_a_theme(const ThemeCompileResult& result, const UserThemeHeader& header
 
 void write_one(const std::string& path, std::string_view bytes, ThemeExportReport& report) {
     const files::FileOutcome outcome = files::write_new_file(path, bytes);
-    if (outcome == files::FileOutcome::done) report.written.push_back(path);
-    if (outcome == files::FileOutcome::exists) report.skipped.push_back(path);
-    if (outcome != files::FileOutcome::done && outcome != files::FileOutcome::exists) report.failed.push_back(path);
+    if (outcome == files::FileOutcome::done) {
+        report.written.push_back(path);
+    }
+    if (outcome == files::FileOutcome::exists) {
+        report.skipped.push_back(path);
+    }
+    if (outcome != files::FileOutcome::done && outcome != files::FileOutcome::exists) {
+        report.failed.push_back(path);
+    }
 }
 
 constexpr std::string_view export_readme =
@@ -212,14 +237,20 @@ bool value_follows(std::span<const std::string_view> arguments, std::size_t inde
 // Whether a --theme value names a sheet by its path: it holds a path
 // separator, or ends in `.css` in any case.
 bool names_sheet(std::string_view value) noexcept {
-    if (value.find('/') != std::string_view::npos || value.find('\\') != std::string_view::npos) return true;
-    if (value.size() < sheet_suffix.size()) return false;
+    if (value.find('/') != std::string_view::npos || value.find('\\') != std::string_view::npos) {
+        return true;
+    }
+    if (value.size() < sheet_suffix.size()) {
+        return false;
+    }
     const std::string_view tail = text_slice(value, value.size() - sheet_suffix.size());
     for (std::size_t index = 0U; index < tail.size(); ++index) {
         const char character = tail[index];
         const bool upper = character >= 'A' && character <= 'Z';
         const char lower = upper ? static_cast<char>(character - 'A' + 'a') : character;
-        if (lower != sheet_suffix[index]) return false;
+        if (lower != sheet_suffix[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -228,7 +259,9 @@ bool names_sheet(std::string_view value) noexcept {
 bool names_package(std::string_view value) {
     std::string manifest{};
     std::string path(value);
-    if (!path.empty() && path.back() != '/') path.push_back('/');
+    if (!path.empty() && path.back() != '/') {
+        path.push_back('/');
+    }
     path.append(theme_language::theme_manifest_file);
     return files::read_named_file(path, theme_language::maximum_manifest_bytes, manifest) == files::FileOutcome::done;
 }
@@ -273,7 +306,9 @@ void report_findings(ThemeRequestReport& report, std::span<const ThemeCompileDia
                      std::string_view sheet_path) {
     for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
         ThemeCompileDiagnostic shown = diagnostic;
-        if (!sheet_path.empty() && shown.file == requested_sheet_file) shown.file = std::string(sheet_path);
+        if (!sheet_path.empty() && shown.file == requested_sheet_file) {
+            shown.file = std::string(sheet_path);
+        }
         report_line(report, format_theme_diagnostic(shown));
         report.findings.push_back(std::move(shown));
     }
@@ -299,9 +334,13 @@ ThemeCompileOptions options_of(const ThemeRequestContext& context) {
 void apply_named(ApplicationResources& resources, const ThemeRequest& request, const ThemeRequestContext& context,
                  const ThemeLibrary& library, const ThemeCompileOptions& options, ThemeRequestReport& report) {
     const UserThemeScan scan = scan_user_themes(context.folders, resources, library, options);
-    for (const std::string& line : scan.log) report_line(report, line);
+    for (const std::string& line : scan.log) {
+        report_line(report, line);
+    }
     for (const UserThemeCandidate& candidate : scan.themes) {
-        if (candidate.name != request.value) continue;
+        if (candidate.name != request.value) {
+            continue;
+        }
         report_findings(report, candidate.diagnostics, std::string_view{});
         if (candidate.theme == nullptr) {
             report.outcome = ThemeRequestOutcome::refused;
@@ -353,7 +392,9 @@ void apply_sheet(ApplicationResources& resources, const ThemeRequest& request, c
 void apply_package(ApplicationResources& resources, const ThemeRequest& request, const ThemeLibrary& library,
                    const ThemeCompileOptions& options, ThemeRequestReport& report) {
     std::string folder = request.value;
-    if (!folder.empty() && folder.back() != '/') folder.push_back('/');
+    if (!folder.empty() && folder.back() != '/') {
+        folder.push_back('/');
+    }
     ThemePackage package{};
     const files::FileOutcome manifest_read = files::read_named_file(
         folder + std::string(theme_language::theme_manifest_file), theme_language::maximum_manifest_bytes,
@@ -368,11 +409,22 @@ void apply_package(ApplicationResources& resources, const ThemeRequest& request,
                                 problem.detail + "); the program's own theme stays");
         return;
     }
-    std::vector<std::string> paths{manifest.sheet.path};
-    if (manifest.floor.has_value()) paths.push_back((*manifest.floor).path);
-    if (manifest.floor_dark.has_value()) paths.push_back((*manifest.floor_dark).path);
-    for (const theme_language::ThemeManifestResource& resource : manifest.resources) paths.push_back(resource.file.path);
-    for (const std::string& path : paths) {
+    // Manifest storage is stable until all reads finish. Retain the
+    // order of the sheet, optional floors and resources without copying
+    // their path strings into a second owner.
+    stx::Vector<const std::string*> paths{};
+    paths.append_or_throw(&manifest.sheet.path);
+    if (manifest.floor.has_value()) {
+        paths.append_or_throw(&(*manifest.floor).path);
+    }
+    if (manifest.floor_dark.has_value()) {
+        paths.append_or_throw(&(*manifest.floor_dark).path);
+    }
+    for (const theme_language::ThemeManifestResource& resource : manifest.resources) {
+        paths.append_or_throw(&resource.file.path);
+    }
+    for (const std::string* source : paths.view()) {
+        const std::string& path = *source;
         ThemePackageFile file{};
         file.path = path;
         const files::FileOutcome read = files::read_named_file(folder + path, maximum_main_sheet_bytes, file.bytes);
@@ -399,7 +451,9 @@ void apply_package(ApplicationResources& resources, const ThemeRequest& request,
 
 std::string per_user_theme_folder(std::string_view program) {
     const std::string configuration = files::program_configuration_folder(program);
-    if (configuration.empty()) return configuration;
+    if (configuration.empty()) {
+        return configuration;
+    }
     std::string folder = files::join_path(configuration, "themes");
     return folder;
 }
@@ -407,7 +461,9 @@ std::string per_user_theme_folder(std::string_view program) {
 UserThemeScan scan_user_themes(const UserThemeFolders& folders, ApplicationResources& resources,
                                const ThemeLibrary& program, const ThemeCompileOptions& options) {
     UserThemeScan scan{};
-    if (resources.user_theme_policy() == UserThemePolicy::refused) return scan;
+    if (resources.user_theme_policy() == UserThemePolicy::refused) {
+        return scan;
+    }
     std::vector<FoundTheme> found{};
     find_themes(folders.beside_program, UserThemeOrigin::beside_program, found, scan.log);
     find_themes(folders.per_user, UserThemeOrigin::per_user, found, scan.log);
@@ -415,7 +471,9 @@ UserThemeScan scan_user_themes(const UserThemeFolders& folders, ApplicationResou
     // One set of files, reused across the themes.
     UserThemeFiles read{};
     for (const FoundTheme& theme : found) {
-        if (!read_theme(theme, read, scan.log)) continue;
+        if (!read_theme(theme, read, scan.log)) {
+            continue;
+        }
         UserThemeHeader header{};
         ThemeCompileResult result = resources.compile_user_theme(read, program, options, &header);
         const std::string main_file = files::join_path(theme.folder, theme.name + std::string(sheet_suffix));
@@ -451,7 +509,9 @@ ThemeCommandLine read_theme_command_line(std::span<const std::string_view> argum
             }
             continue;
         }
-        if (argument != theme_option) continue;
+        if (argument != theme_option) {
+            continue;
+        }
         if (!has_value || line.theme.kind != ThemeChoiceKind::unspecified) {
             ThemeCommandLine refused{};
             refused.error = has_value ? "--theme is given twice" : "--theme names a theme, or built-in";
@@ -471,14 +531,20 @@ ThemeCommandLine read_theme_command_line(std::span<const std::string_view> argum
 
 ThemeSelection select_user_theme(ApplicationResources& resources, const UserThemeScan& scan,
                                  const ThemeChoice& choice) {
-    if (choice.kind == ThemeChoiceKind::unspecified) return ThemeSelection::unchanged;
+    if (choice.kind == ThemeChoiceKind::unspecified) {
+        return ThemeSelection::unchanged;
+    }
     if (choice.kind == ThemeChoiceKind::built_in) {
         resources.set_user_theme(nullptr);
         return ThemeSelection::built_in;
     }
     for (const UserThemeCandidate& candidate : scan.themes) {
-        if (candidate.name != choice.name) continue;
-        if (candidate.theme == nullptr) return ThemeSelection::refused;
+        if (candidate.name != choice.name) {
+            continue;
+        }
+        if (candidate.theme == nullptr) {
+            return ThemeSelection::refused;
+        }
         resources.set_user_theme(candidate.theme);
         return ThemeSelection::selected;
     }
@@ -493,7 +559,9 @@ ThemeExportReport export_user_themes(const ThemeLibrary& program, const Applicat
     std::vector<std::string> icon_paths{};
     std::vector<std::string_view> icon_bytes{};
     for (const IconDeclaration& declaration : resources.icon_declarations()) {
-        if (declaration.policy != IconOverride::overridable) continue;
+        if (declaration.policy != IconOverride::overridable) {
+            continue;
+        }
         const std::string path = "icons/" + declaration.identifier + ".png";
         const stxlib::Optional<ImageId> image = resources.program_icon(declaration.identifier);
         const stxlib::Optional<ImageResourceView> view =
@@ -516,7 +584,9 @@ ThemeExportReport export_user_themes(const ThemeLibrary& program, const Applicat
         for (std::size_t index = 0U; index < icon_paths.size(); ++index) {
             write_one(files::join_path(theme_folder, icon_paths[index]), icon_bytes[index], report);
         }
-        for (const std::string& omitted : theme.omitted) report.omitted.push_back(theme.files.name + "/" + omitted);
+        for (const std::string& omitted : theme.omitted) {
+            report.omitted.push_back(theme.files.name + "/" + omitted);
+        }
     }
     write_one(files::join_path(folder, "README.txt"), export_readme, report);
     return report;
@@ -538,7 +608,9 @@ ThemeRequest read_theme_request(std::span<const std::string_view> arguments, std
         ThemeRequest request = request_of(ThemeRequestSource::command_line, line.theme.name);
         return request;
     }
-    if (environment_sheet.empty()) return ThemeRequest{};
+    if (environment_sheet.empty()) {
+        return ThemeRequest{};
+    }
     ThemeRequest request = request_of(ThemeRequestSource::environment, environment_sheet);
     return request;
 }
@@ -552,7 +624,9 @@ ThemeRequest process_theme_request() {
     const std::vector<std::string> arguments = files::process_arguments();
     std::vector<std::string_view> views{};
     views.reserve(arguments.size());
-    for (const std::string& argument : arguments) views.push_back(argument);
+    for (const std::string& argument : arguments) {
+        views.push_back(argument);
+    }
     const std::string environment_sheet = files::environment_value(theme_sheet_environment_variable);
     ThemeRequest request = read_theme_request(views, environment_sheet);
     return request;
@@ -568,7 +642,9 @@ std::vector<std::string_view> program_arguments(std::span<const std::string_view
             kept.push_back(argument);
             continue;
         }
-        if (value_follows(arguments, index)) index = index + 1U;
+        if (value_follows(arguments, index)) {
+            index = index + 1U;
+        }
     }
     return kept;
 }
@@ -577,19 +653,25 @@ UserThemeFolders process_theme_folders() {
     UserThemeFolders folders{};
     const std::string executable = files::executable_path();
     const std::size_t separator = executable.find_last_of("/\\");
-    if (executable.empty() || separator == std::string::npos) return folders;
+    if (executable.empty() || separator == std::string::npos) {
+        return folders;
+    }
     const std::string_view folder = std::string_view(executable).substr(0U, separator);
     const std::string_view file = std::string_view(executable).substr(separator + 1U);
     const std::size_t dot = file.find_last_of('.');
     const std::string_view program = dot == std::string_view::npos || dot == 0U ? file : file.substr(0U, dot);
     folders.beside_program = files::join_path(folder, "themes");
-    if (!program.empty()) folders.per_user = per_user_theme_folder(program);
+    if (!program.empty()) {
+        folders.per_user = per_user_theme_folder(program);
+    }
     return folders;
 }
 
 ThemeRequestReport apply_theme_request(ApplicationResources& resources, const ThemeRequest& request,
                                        const ThemeRequestContext& context) {
-    if (resources.window_count() != 0U) throw std::logic_error("a theme request is settled before the first window");
+    if (resources.window_count() != 0U) {
+        throw std::logic_error("a theme request is settled before the first window");
+    }
     ThemeRequestReport report{};
     report.request = request;
     if (!request.error.empty()) {
@@ -597,7 +679,9 @@ ThemeRequestReport apply_theme_request(ApplicationResources& resources, const Th
         report_line(report, "the command line's theme is ignored: " + request.error);
         return report;
     }
-    if (request.kind == ThemeRequestKind::none) return report;
+    if (request.kind == ThemeRequestKind::none) {
+        return report;
+    }
     if (resources.user_theme_policy() == UserThemePolicy::refused) {
         report.outcome = ThemeRequestOutcome::ignored_by_policy;
         report_line(report, request_text(request) + " ignored: this program refuses user themes");
@@ -630,7 +714,9 @@ ThemeRequestReport apply_theme_request(ApplicationResources& resources, const Th
 void hold_process_theme_request(ApplicationResources& resources, ThemeRequestContext context) {
     ThemeRequest request = process_theme_request();
     const bool asked = request.kind != ThemeRequestKind::none || !request.error.empty();
-    if (!asked) return;
+    if (!asked) {
+        return;
+    }
     if (context.folders.beside_program.empty() && context.folders.per_user.empty()) {
         context.folders = process_theme_folders();
     }

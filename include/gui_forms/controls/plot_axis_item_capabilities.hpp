@@ -32,7 +32,9 @@ struct PlotAxisItemDirectionCapability {
     static void assign(PlotAxisItemDirectionCapability& capability, PlotAxisDirection incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.direction), incoming);
-        if (!capability.direction.replace(std::move(incoming))) return;
+        if (!capability.direction.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.direction));
     }
 };
@@ -45,7 +47,9 @@ struct PlotAxisItemScaleCapability {
     static void assign(PlotAxisItemScaleCapability& capability, PlotAxisScale incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.scale), incoming);
-        if (!capability.scale.replace(std::move(incoming))) return;
+        if (!capability.scale.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.scale));
     }
 };
@@ -58,7 +62,9 @@ struct PlotAxisItemMinimumCapability {
     static void assign(PlotAxisItemMinimumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.minimum), incoming);
-        if (!capability.minimum.replace(std::move(incoming))) return;
+        if (!capability.minimum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.minimum));
     }
 };
@@ -71,7 +77,9 @@ struct PlotAxisItemMaximumCapability {
     static void assign(PlotAxisItemMaximumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum), incoming);
-        if (!capability.maximum.replace(std::move(incoming))) return;
+        if (!capability.maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.maximum));
     }
 };
@@ -84,7 +92,9 @@ struct PlotAxisItemLabelCapability {
     static void assign(PlotAxisItemLabelCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.label), incoming);
-        if (!capability.label.replace(std::move(incoming))) return;
+        if (!capability.label.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.label));
     }
 };
@@ -97,7 +107,9 @@ struct PlotAxisItemAutoFitCapability {
     static void assign(PlotAxisItemAutoFitCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_fit), incoming);
-        if (!capability.auto_fit.replace(std::move(incoming))) return;
+        if (!capability.auto_fit.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_fit));
     }
 };
@@ -110,7 +122,9 @@ struct PlotAxisItemFollowSpanCapability {
     static void assign(PlotAxisItemFollowSpanCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.follow_span), incoming);
-        if (!capability.follow_span.replace(std::move(incoming))) return;
+        if (!capability.follow_span.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.follow_span));
     }
 };

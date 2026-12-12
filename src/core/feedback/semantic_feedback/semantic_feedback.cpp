@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/feedback/semantic_feedback/semantic_feedback.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -26,7 +27,9 @@ std::uint64_t steady_nanoseconds() noexcept {
 
 SemanticFeedback::SemanticFeedback(Window& window, Clock clock)
     : window_(window.window_ref()), clock_(std::move(clock)) {
-    if (!clock_) clock_ = steady_nanoseconds;
+    if (!clock_) {
+        clock_ = steady_nanoseconds;
+    }
 }
 
 HostSoundCue SemanticFeedback::cue_for(SemanticFeedbackKind kind) noexcept {
@@ -63,7 +66,9 @@ SemanticFeedbackRecord SemanticFeedback::emit(SemanticFeedbackKind kind) {
                                        timestamp, "semantic_feedback.clock", clock_)) {
         return SemanticFeedbackRecord{};
     }
-    if (timestamp <= last_timestamp_) timestamp = last_timestamp_ + 1U;
+    if (timestamp <= last_timestamp_) {
+        timestamp = last_timestamp_ + 1U;
+    }
     last_timestamp_ = timestamp;
 
     SemanticFeedbackRecord record;
@@ -92,10 +97,14 @@ SemanticFeedbackRecord SemanticFeedback::emit(SemanticFeedbackKind kind) {
 }
 
 void SemanticFeedback::set_maximum_records(std::size_t maximum) {
-    if (!is_alive()) throw std::logic_error("disposed semantic feedback cannot mutate");
+    if (!is_alive()) {
+        throw std::logic_error("disposed semantic feedback cannot mutate");
+    }
     // The history is this component's own: once the window has ended there
     // is no thread to check it against, and it may still be trimmed.
-    if (Window* const window = window_.get()) (*window).verify_access("feedback history mutation");
+    if (Window* const window = window_.get()) {
+        (*window).verify_access("feedback history mutation");
+    }
     if (maximum == 0U || maximum > 65'536U) {
         throw std::invalid_argument(
             "semantic feedback history must contain 1 through 65536 records");
@@ -108,8 +117,12 @@ void SemanticFeedback::set_maximum_records(std::size_t maximum) {
 }
 
 void SemanticFeedback::clear() {
-    if (!is_alive()) throw std::logic_error("disposed semantic feedback cannot mutate");
-    if (Window* const window = window_.get()) (*window).verify_access("feedback history clear");
+    if (!is_alive()) {
+        throw std::logic_error("disposed semantic feedback cannot mutate");
+    }
+    if (Window* const window = window_.get()) {
+        (*window).verify_access("feedback history clear");
+    }
     records_.clear();
     dropped_record_count_ = 0U;
 }
@@ -145,7 +158,7 @@ const char* semantic_feedback_kind_name(SemanticFeedbackKind kind) noexcept {
 namespace {
 
 // The events SemanticFeedback adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> semantic_feedback_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> semantic_feedback_interactions{{
     {.name = "emitted", .payload = "SemanticFeedbackRecord", .mutable_payload = false},
 }};
 

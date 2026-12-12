@@ -26,7 +26,9 @@ struct PlannedFrame final {
 // Front first; equal orders keep tree order.
 struct FrontFirst final {
     [[nodiscard]] bool operator()(const PlannedFrame& left, const PlannedFrame& right) const noexcept {
-        if (left.frame.order != right.frame.order) return left.frame.order > right.frame.order;
+        if (left.frame.order != right.frame.order) {
+            return left.frame.order > right.frame.order;
+        }
         const bool earlier = left.position < right.position;
         return earlier;
     }
@@ -35,7 +37,9 @@ struct FrontFirst final {
 // By icon slot; equal slots keep tree order.
 struct SlotFirst final {
     [[nodiscard]] bool operator()(const PlannedFrame& left, const PlannedFrame& right) const noexcept {
-        if (left.frame.icon_slot != right.frame.icon_slot) return left.frame.icon_slot < right.frame.icon_slot;
+        if (left.frame.icon_slot != right.frame.icon_slot) {
+            return left.frame.icon_slot < right.frame.icon_slot;
+        }
         const bool earlier = left.position < right.position;
         return earlier;
     }
@@ -61,7 +65,9 @@ void collect_frames(const DockLayout& layout, std::vector<PlannedFrame>& out) {
 }
 
 [[nodiscard]] std::size_t icons_per_row(Size area, const DockFrameMetrics& metrics) noexcept {
-    if (!(metrics.icon_width > 0.0) || !(area.width > 0.0)) return 1U;
+    if (!(metrics.icon_width > 0.0) || !(area.width > 0.0)) {
+        return 1U;
+    }
     const double fitting = std::floor(area.width / metrics.icon_width);
     const std::size_t count = fitting < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::size_t>(fitting);
     return count;
@@ -76,7 +82,9 @@ void collect_frames(const DockLayout& layout, std::vector<PlannedFrame>& out) {
     const double caption = std::max(metrics.caption_height, 1.0);
     const double reserved = std::min(static_cast<double>(rows) * caption, std::max(0.0, area.height - caption));
     Rect region{0.0, 0.0, area.width, area.height - reserved};
-    if (!metrics.icons_at_bottom) region.y = reserved;
+    if (!metrics.icons_at_bottom) {
+        region.y = reserved;
+    }
     return region;
 }
 
@@ -84,7 +92,9 @@ void restore_and_place(DockTransaction& transaction, const PlannedFrame& planned
     if (planned.frame.state == DockFrameState::maximized) {
         transaction.edits.push_back(DockEdit::set_frame_state(planned.panel, DockFrameState::normal));
     }
-    if (!(planned.frame.bounds == bounds)) transaction.edits.push_back(DockEdit::set_frame_bounds(planned.panel, bounds));
+    if (!(planned.frame.bounds == bounds)) {
+        transaction.edits.push_back(DockEdit::set_frame_bounds(planned.panel, bounds));
+    }
 }
 
 void plan_cascade(DockTransaction& transaction, const std::vector<PlannedFrame>& front_first, Rect region,
@@ -115,7 +125,9 @@ void plan_tiles(DockTransaction& transaction, const std::vector<PlannedFrame>& f
     const std::size_t count = front_first.size();
     std::size_t lines = count <= 3U ? count : static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(count))));
     std::size_t per_line = (count + lines - 1U) / lines;
-    while (lines > 1U && per_line * (lines - 1U) >= count) --lines;
+    while (lines > 1U && per_line * (lines - 1U) >= count) {
+        --lines;
+    }
     per_line = (count + lines - 1U) / lines;
     for (std::size_t index = 0; index < count; ++index) {
         const std::size_t line = index / per_line;
@@ -171,7 +183,9 @@ DockTransaction plan_frame_arrangement(const DockLayout& layout, DockFrameArrang
     transaction.origin = DockEditOrigin::program;
     const bool usable = std::isfinite(area.width) && std::isfinite(area.height) && area.width > 0.0 &&
                         area.height > 0.0;
-    if (!usable) return transaction;
+    if (!usable) {
+        return transaction;
+    }
     std::vector<PlannedFrame> frames{};
     collect_frames(layout, frames);
     std::vector<PlannedFrame> minimized{};
@@ -187,12 +201,16 @@ DockTransaction plan_frame_arrangement(const DockLayout& layout, DockFrameArrang
         std::stable_sort(minimized.begin(), minimized.end(), SlotFirst{});
         for (std::size_t slot = 0; slot < minimized.size(); ++slot) {
             const std::uint32_t wanted = static_cast<std::uint32_t>(slot);
-            if (minimized[slot].frame.icon_slot == wanted) continue;
+            if (minimized[slot].frame.icon_slot == wanted) {
+                continue;
+            }
             transaction.edits.push_back(DockEdit::set_frame_icon_slot(minimized[slot].panel, wanted));
         }
         return transaction;
     }
-    if (shown.empty()) return transaction;
+    if (shown.empty()) {
+        return transaction;
+    }
     std::stable_sort(shown.begin(), shown.end(), FrontFirst{});
     const Rect region = working_region(area, metrics, minimized.size());
     if (arrangement == DockFrameArrangement::cascade) {

@@ -26,9 +26,13 @@ void install_core_font_source(const CoreFontSource source) noexcept {
 std::unique_ptr<CoreFontStart> CoreFontStart::start() {
     std::unique_ptr<CoreFontStart> started{};
     const CoreFontSource source = installed_source().load(std::memory_order_acquire);
-    if (source == nullptr) return started;
+    if (source == nullptr) {
+        return started;
+    }
     std::shared_ptr<BundledFontSet> fonts = (*source)();
-    if (!fonts) return started;
+    if (!fonts) {
+        return started;
+    }
     started.reset(new CoreFontStart(std::move(fonts)));
     (*started).publish();
     return started;
@@ -53,8 +57,9 @@ void CoreFontStart::finish() noexcept { batch_.finish(); }
 void CoreFontStart::publish() {
     const std::uint32_t helpers = BundledFontSet::core_decode_helpers();
     entries_.reserve(1U + helpers);
-    for (std::uint32_t helper = 0U; helper < helpers; ++helper)
+    for (std::uint32_t helper = 0U; helper < helpers; ++helper) {
         entries_.push_back(AtomicTask{.entry = &CoreFontStart::help, .context = &crew_});
+    }
     entries_.push_back(AtomicTask{.entry = &CoreFontStart::lead, .context = this});
     batch_ = AtomicThreadPool::begin_shared(entries_);
 }

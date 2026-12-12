@@ -34,7 +34,9 @@ struct BreadcrumbTrailAppearanceCapability {
     static void assign(BreadcrumbTrailAppearanceCapability& capability, BreadcrumbAppearance incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.appearance), incoming);
-        if (!capability.appearance.replace(std::move(incoming))) return;
+        if (!capability.appearance.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.appearance));
     }
 };
@@ -64,7 +66,9 @@ struct BreadcrumbTrailEditingCapability {
     static void assign(BreadcrumbTrailEditingCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.editing), incoming);
-        if (!capability.editing.replace(std::move(incoming))) return;
+        if (!capability.editing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.editing));
     }
 };
@@ -77,7 +81,9 @@ struct BreadcrumbTrailTabCompletionAvailableCapability {
     static void assign(BreadcrumbTrailTabCompletionAvailableCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.tab_completion_available), incoming);
-        if (!capability.tab_completion_available.replace(std::move(incoming))) return;
+        if (!capability.tab_completion_available.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.tab_completion_available));
     }
 };

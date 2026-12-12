@@ -1,3 +1,4 @@
+#include "../../../../core/collections/vector.hpp"
 #include "gui_forms/controls/text_decorations.hpp"
 
 #include <algorithm>
@@ -43,13 +44,27 @@ struct DecorationIsEmpty final {
 
 // Lays `style`'s set fields over `composed`.
 void overlay(TextDecorationStyle& composed, const TextDecorationStyle& style) noexcept {
-    if (style.ink.present()) composed.ink = style.ink;
-    if (style.foreground.present()) composed.foreground = style.foreground;
-    if (style.weight.present()) composed.weight = style.weight;
-    if (style.italic.present()) composed.italic = style.italic;
-    if (style.underline.present()) composed.underline = style.underline;
-    if (style.underline_color.present()) composed.underline_color = style.underline_color;
-    if (style.background.present()) composed.background = style.background;
+    if (style.ink.present()) {
+        composed.ink = style.ink;
+    }
+    if (style.foreground.present()) {
+        composed.foreground = style.foreground;
+    }
+    if (style.weight.present()) {
+        composed.weight = style.weight;
+    }
+    if (style.italic.present()) {
+        composed.italic = style.italic;
+    }
+    if (style.underline.present()) {
+        composed.underline = style.underline;
+    }
+    if (style.underline_color.present()) {
+        composed.underline_color = style.underline_color;
+    }
+    if (style.background.present()) {
+        composed.background = style.background;
+    }
 }
 
 // The extent of `items` (the smallest range holding them all), or an empty
@@ -70,15 +85,21 @@ Utf8Range extent_of(std::span<const TextDecoration> items, Utf8Offset fallback) 
 }
 
 Utf8Range union_of(Utf8Range left, Utf8Range right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const Utf8Range joined{std::min(left.start, right.start), std::max(left.end, right.end)};
     return joined;
 }
 
 bool any_changes_font(std::span<const TextDecoration> items) noexcept {
     for (const TextDecoration& item : items) {
-        if (item.style.changes_font()) return true;
+        if (item.style.changes_font()) {
+            return true;
+        }
     }
     return false;
 }
@@ -88,7 +109,9 @@ bool any_changes_font(std::span<const TextDecoration> items) noexcept {
 TextChange text_change_between(std::string_view before, std::string_view after) noexcept {
     const std::size_t shorter = std::min(before.size(), after.size());
     std::size_t prefix = 0U;
-    while (prefix < shorter && before[prefix] == after[prefix]) ++prefix;
+    while (prefix < shorter && before[prefix] == after[prefix]) {
+        ++prefix;
+    }
     // The suffix may not reach back into the prefix of either text.
     const std::size_t suffix_limit = shorter - prefix;
     std::size_t suffix = 0U;
@@ -121,14 +144,18 @@ std::size_t TextDecorations::find_layer(TextDecorationLayer id) const noexcept {
 }
 
 TextDecorationLayer TextDecorations::layer_at(std::size_t index) const {
-    if (index >= layers_.size()) throw std::out_of_range("No text decoration layer at that index");
+    if (index >= layers_.size()) {
+        throw std::out_of_range("No text decoration layer at that index");
+    }
     const TextDecorationLayer id = layers_[index].id;
     return id;
 }
 
 BorrowedSpan<TextDecoration> TextDecorations::items(TextDecorationLayer layer) const noexcept {
     const std::size_t index = find_layer(layer);
-    if (index == layers_.size() || layers_[index].id != layer) return BorrowedSpan<TextDecoration>();
+    if (index == layers_.size() || layers_[index].id != layer) {
+        return BorrowedSpan<TextDecoration>();
+    }
     const std::vector<TextDecoration>& found = layers_[index].items;
     BorrowedSpan<TextDecoration> result = detail::lend_view(found.data(), found.size(), items_lender_);
     return result;
@@ -140,7 +167,9 @@ void TextDecorations::measure_layer(Layer& layer) noexcept {
     for (const TextDecoration& item : layer.items) {
         const std::size_t length = item.range.end.value() - item.range.start.value();
         layer.longest = std::max(layer.longest, length);
-        if (item.style.changes_font()) ++layer.font_count;
+        if (item.style.changes_font()) {
+            ++layer.font_count;
+        }
     }
 }
 
@@ -170,7 +199,9 @@ void TextDecorations::install(TextDecorationLayer id, std::vector<TextDecoration
         measure_layer(target);
         font_decorations_ += target.font_count;
     }
-    if (layout) ++layout_revision_;
+    if (layout) {
+        ++layout_revision_;
+    }
 }
 
 TextDecorationChange TextDecorations::replace(TextDecorationLayer layer,
@@ -181,13 +212,17 @@ TextDecorationChange TextDecorations::replace(TextDecorationLayer layer,
     std::vector<TextDecoration> kept{};
     kept.reserve(decorations.size());
     for (const TextDecoration& decoration : decorations) {
-        if (!decoration_is_empty(decoration)) kept.push_back(decoration);
+        if (!decoration_is_empty(decoration)) {
+            kept.push_back(decoration);
+        }
     }
     std::stable_sort(kept.begin(), kept.end(), DecorationStartsBefore{});
     const std::span<const TextDecoration> previous = items(layer);
     TextDecorationChange change{};
     const bool same = previous.size() == kept.size() && std::equal(previous.begin(), previous.end(), kept.begin());
-    if (same) return change;
+    if (same) {
+        return change;
+    }
     const std::span<const TextDecoration> incoming(kept);
     change.range = union_of(extent_of(previous, Utf8Offset{}), extent_of(incoming, Utf8Offset{}));
     change.changed = true;
@@ -207,27 +242,35 @@ TextDecorationChange TextDecorations::replace_range(TextDecorationLayer layer, U
     std::vector<TextDecoration> incoming{};
     incoming.reserve(decorations.size());
     for (const TextDecoration& decoration : decorations) {
-        if (!decoration_is_empty(decoration)) incoming.push_back(decoration);
+        if (!decoration_is_empty(decoration)) {
+            incoming.push_back(decoration);
+        }
     }
     std::stable_sort(incoming.begin(), incoming.end(), DecorationStartsBefore{});
 
     // The range as it looks now: each decoration reaching into it, cut to it.
     const std::span<const TextDecoration> previous = items(layer);
-    std::vector<TextDecoration> inside{};
+    stx::Vector<TextDecoration> inside{};
     bool previous_font = false;
     for (const TextDecoration& item : previous) {
         const bool overlaps = item.range.start < range.end && item.range.end > range.start;
-        if (!overlaps) continue;
+        if (!overlaps) {
+            continue;
+        }
         TextDecoration piece = item;
         piece.range.start = std::max(item.range.start, range.start);
         piece.range.end = std::min(item.range.end, range.end);
-        if (item.style.changes_font()) previous_font = true;
-        inside.push_back(piece);
+        if (item.style.changes_font()) {
+            previous_font = true;
+        }
+        inside.append_or_throw(piece);
     }
-    std::stable_sort(inside.begin(), inside.end(), DecorationStartsBefore{});
+    std::stable_sort(inside.mutable_view().begin(), inside.mutable_view().end(), DecorationStartsBefore{});
     TextDecorationChange change{};
-    const bool same = inside.size() == incoming.size() && std::equal(inside.begin(), inside.end(), incoming.begin());
-    if (same) return change;
+    const bool same = inside.size() == incoming.size() && std::equal(inside.mutable_view().begin(), inside.mutable_view().end(), incoming.begin());
+    if (same) {
+        return change;
+    }
 
     // Decorations away from the range stay; those crossing it keep their
     // outer parts.
@@ -273,12 +316,16 @@ TextDecorationChange TextDecorations::clear_all() {
         const std::span<const TextDecoration> layer_items(layer.items);
         change.range = union_of(change.range, extent_of(layer_items, Utf8Offset{}));
         change.changed = true;
-        if (layer.font_count != 0U) change.layout = true;
+        if (layer.font_count != 0U) {
+            change.layout = true;
+        }
     }
     layers_.clear();
     items_lender_.invalidate();
     font_decorations_ = 0U;
-    if (change.layout) ++layout_revision_;
+    if (change.layout) {
+        ++layout_revision_;
+    }
     return change;
 }
 
@@ -318,13 +365,19 @@ void TextDecorations::shift_for_edit(TextChange change) {
         font_decorations_ -= layer.font_count;
         measure_layer(layer);
         font_decorations_ += layer.font_count;
-        if (layer.items.empty()) emptied_layer = true;
+        if (layer.items.empty()) {
+            emptied_layer = true;
+        }
     }
     if (emptied_layer) {
         std::vector<Layer>::iterator kept = layers_.begin();
         for (std::vector<Layer>::iterator layer = layers_.begin(); layer != layers_.end(); ++layer) {
-            if ((*layer).items.empty()) continue;
-            if (kept != layer) *kept = std::move(*layer);
+            if ((*layer).items.empty()) {
+                continue;
+            }
+            if (kept != layer) {
+                *kept = std::move(*layer);
+            }
             ++kept;
         }
         layers_.erase(kept, layers_.end());
@@ -341,14 +394,20 @@ void TextDecorations::collect_overlapping(const Layer& layer, Utf8Range window) 
     const std::vector<TextDecoration>::const_iterator first =
         std::lower_bound(layer.items.cbegin(), layer.items.cend(), probe, DecorationStartsBefore{});
     for (std::vector<TextDecoration>::const_iterator item = first; item != layer.items.cend(); ++item) {
-        if (!((*item).range.start < window.end)) break;
-        if ((*item).range.end > window.start) overlapping_.push_back(&*item);
+        if (!((*item).range.start < window.end)) {
+            break;
+        }
+        if ((*item).range.end > window.start) {
+            overlapping_.push_back(&*item);
+        }
     }
 }
 
 void TextDecorations::compose(Utf8Range window, std::vector<StyledTextRun>& runs) {
     runs.clear();
-    if (!(window.start < window.end)) return;
+    if (!(window.start < window.end)) {
+        return;
+    }
     overlapping_.clear();
     for (const Layer& layer : layers_) {
         collect_overlapping(layer, window);
@@ -379,7 +438,9 @@ void TextDecorations::compose(Utf8Range window, std::vector<StyledTextRun>& runs
         TextDecorationStyle composed{};
         for (const TextDecoration* decoration : overlapping_) {
             const bool covers = (*decoration).range.start.value() <= start && (*decoration).range.end.value() >= end;
-            if (covers) overlay(composed, (*decoration).style);
+            if (covers) {
+                overlay(composed, (*decoration).style);
+            }
         }
         if (!runs.empty() && runs.back().style == composed) {
             runs.back().range.end = Utf8Offset(end);

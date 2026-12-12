@@ -256,7 +256,9 @@ public:
                           bool important_text = false, bool important_glyph = false) = delete;
 
     [[nodiscard]] const ControlVisualRecipe& recipe() const& noexcept {
-        if (authored_) return *authored_;
+        if (authored_) {
+            return *authored_;
+        }
         return *floor_;
     }
     const ControlVisualRecipe& recipe() const&& = delete;
@@ -400,9 +402,13 @@ public:
     // Copies every recipe into this table's existing storage, allocating
     // it first when this table is empty and `other` is not.
     ControlRoleTable& operator=(const ControlRoleTable& other) {
-        if (this == &other) return *this;
+        if (this == &other) {
+            return *this;
+        }
         if (families_ == nullptr) {
-            if (!other.empty()) families_ = std::make_unique<Families>(*other.families_);
+            if (!other.empty()) {
+                families_ = std::make_unique<Families>(*other.families_);
+            }
         } else {
             *families_ = other.families();
         }
@@ -440,7 +446,9 @@ private:
         return families_ == nullptr ? default_families() : *families_;
     }
     [[nodiscard]] Families& held() {
-        if (families_ == nullptr) families_ = std::make_unique<Families>();
+        if (families_ == nullptr) {
+            families_ = std::make_unique<Families>();
+        }
         return *families_;
     }
 
@@ -607,7 +615,9 @@ struct GUI_FORMS_API ThemeWindowBackdrop final {
     // The base for `backdrop`, or null when the theme gives none.
     [[nodiscard]] const SurfaceMaterial* base_for(WindowBackdrop backdrop) const noexcept {
         for (const ThemeBackdropBase& base : bases) {
-            if (base.backdrop == backdrop) return &base.material;
+            if (base.backdrop == backdrop) {
+                return &base.material;
+            }
         }
         return nullptr;
     }

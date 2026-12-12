@@ -93,7 +93,9 @@ struct GUI_FORMS_API RectPick final {
 template <typename Source>
 bool SeriesPicker::nearest_monotone(const Source& source, SeriesIdentity series, const PlotTransform& transform,
                                     Point device, double radius, PickResult& result) const noexcept {
-    if (source.size() == 0U || !(radius >= 0.0)) return false;
+    if (source.size() == 0U || !(radius >= 0.0)) {
+        return false;
+    }
     const double low_x = transform.x_from_device(device.x - radius);
     const double high_x = transform.x_from_device(device.x + radius);
     const double minimum = low_x < high_x ? low_x : high_x;
@@ -104,9 +106,13 @@ bool SeriesPicker::nearest_monotone(const Source& source, SeriesIdentity series,
         const double x = source.x(index);
         const double y = source.y(index);
         const Point candidate = transform.to_device(x, y);
-        if (!std::isfinite(candidate.x) || !std::isfinite(candidate.y)) continue;
+        if (!std::isfinite(candidate.x) || !std::isfinite(candidate.y)) {
+            continue;
+        }
         const double distance = std::hypot(candidate.x - device.x, candidate.y - device.y);
-        if (distance > radius || !(distance < result.distance)) continue;
+        if (distance > radius || !(distance < result.distance)) {
+            continue;
+        }
         result = PickResult{true, series, ElementIndex{index}, x, y, candidate, distance};
         replaced = true;
     }
@@ -117,12 +123,16 @@ template <typename Source>
 void SeriesPicker::build_grid(const Source& source, const PlotTransform& transform) noexcept {
     grid_valid_ = false;
     const std::size_t cells = cell_start_.empty() ? 0U : cell_start_.size() - 1U;
-    if (cells == 0U || source.size() > elements_.size()) return;
+    if (cells == 0U || source.size() > elements_.size()) {
+        return;
+    }
     const Rect plot = transform.plot();
     // Square cells covering the plot, as many as the reservation allows.
     const double area = plot.width * plot.height;
     double size = std::sqrt(area / static_cast<double>(cells));
-    if (!(size > 0.0)) return;
+    if (!(size > 0.0)) {
+        return;
+    }
     std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(plot.width / size));
     std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(plot.height / size));
     while (columns * rows > cells) {
@@ -139,25 +149,33 @@ void SeriesPicker::build_grid(const Source& source, const PlotTransform& transfo
     // Counting sort: count per cell (into start + 1), prefix-sum, place.
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const Point point = transform.to_device(source.x(index), source.y(index));
-        if (!plot.contains(point)) continue;
+        if (!plot.contains(point)) {
+            continue;
+        }
         const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>((point.x - plot.x) / size);
         const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>((point.y - plot.y) / size);
         const std::size_t cell = (row < rows ? row : rows - 1U) * columns + (column < columns ? column : columns - 1U);
         cell_start_[cell + 1U] = cell_start_[cell + 1U] + 1U;
     }
-    for (std::size_t cell = 0U; cell < used; ++cell) cell_start_[cell + 1U] = cell_start_[cell + 1U] + cell_start_[cell];
+    for (std::size_t cell = 0U; cell < used; ++cell) {
+        cell_start_[cell + 1U] = cell_start_[cell + 1U] + cell_start_[cell];
+    }
     // Place each element at its cell's next free slot, using the cell's
     // start as a cursor and restoring the starts afterwards.
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const Point point = transform.to_device(source.x(index), source.y(index));
-        if (!plot.contains(point)) continue;
+        if (!plot.contains(point)) {
+            continue;
+        }
         const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>((point.x - plot.x) / size);
         const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>((point.y - plot.y) / size);
         const std::size_t cell = (row < rows ? row : rows - 1U) * columns + (column < columns ? column : columns - 1U);
         elements_[cell_start_[cell]] = static_cast<std::uint32_t>(index);
         cell_start_[cell] = cell_start_[cell] + 1U;
     }
-    for (std::size_t cell = used; cell > 0U; --cell) cell_start_[cell] = cell_start_[cell - 1U];
+    for (std::size_t cell = used; cell > 0U; --cell) {
+        cell_start_[cell] = cell_start_[cell - 1U];
+    }
     cell_start_[0] = 0U;
     grid_valid_ = true;
     grid_builds_ = grid_builds_ + 1U;
@@ -167,19 +185,25 @@ template <typename Source>
 bool SeriesPicker::nearest_unordered(const Source& source, SeriesIdentity series, std::uint64_t revision,
                                      const PlotTransform& transform, Point device, double radius,
                                      PickResult& result) noexcept {
-    if (source.size() == 0U || !(radius >= 0.0)) return false;
+    if (source.size() == 0U || !(radius >= 0.0)) {
+        return false;
+    }
     if (revision != built_revision_ || !(grid_plot_ == transform.plot()) || !grid_valid_) {
         build_grid(source, transform);
         built_revision_ = revision;
     }
-    if (!grid_valid_) return false;
+    if (!grid_valid_) {
+        return false;
+    }
     const double left = (device.x - radius - grid_plot_.x) / cell_size_;
     const double right = (device.x + radius - grid_plot_.x) / cell_size_;
     const double top = (device.y - radius - grid_plot_.y) / cell_size_;
     const double bottom = (device.y + radius - grid_plot_.y) / cell_size_;
     const double last_column = static_cast<double>(grid_columns_) - 1.0;
     const double last_row = static_cast<double>(grid_rows_) - 1.0;
-    if (right < 0.0 || bottom < 0.0 || left > last_column || top > last_row) return false;
+    if (right < 0.0 || bottom < 0.0 || left > last_column || top > last_row) {
+        return false;
+    }
     const std::size_t first_column = gui_forms::detail::saturating_cast<std::size_t>(std::fmax(0.0, std::floor(left)));
     const std::size_t end_column =
         gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_column, std::floor(right))) + 1U;
@@ -196,13 +220,17 @@ bool SeriesPicker::nearest_unordered(const Source& source, SeriesIdentity series
                 const double y = source.y(index);
                 const Point candidate = transform.to_device(x, y);
                 const double distance = std::hypot(candidate.x - device.x, candidate.y - device.y);
-                if (distance > radius) continue;
+                if (distance > radius) {
+                    continue;
+                }
                 // Equal distances keep the earliest element, as the
                 // monotone search does.
                 const bool nearer = distance < result.distance ||
                                     (distance == result.distance && result.series == series &&
                                      index < result.element.value);
-                if (!nearer) continue;
+                if (!nearer) {
+                    continue;
+                }
                 result = PickResult{true, series, ElementIndex{index}, x, y, candidate, distance};
                 replaced = true;
             }

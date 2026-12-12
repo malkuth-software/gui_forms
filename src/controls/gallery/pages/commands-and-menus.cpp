@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/commands/color_command/color_command.hpp"
 #include "gui_forms/commands/font_command/font_command.hpp"
@@ -39,7 +40,9 @@ std::string style_id(std::string_view name) {
             pending_separator = true;
             continue;
         }
-        if (pending_separator && identity.back() != '.') identity.push_back('-');
+        if (pending_separator && identity.back() != '.') {
+            identity.push_back('-');
+        }
         pending_separator = false;
         identity.push_back(upper ? static_cast<char>(character - 'A' + 'a') : character);
     }
@@ -98,7 +101,9 @@ private:
         std::shared_ptr<Command> command =
             gui_forms::detail::make_library_shared<Command>(std::string(id), std::string(text));
         (*command).set_description(std::string(description));
-        if (!shortcut.empty()) (*command).set_shortcut(std::string(shortcut));
+        if (!shortcut.empty()) {
+            (*command).set_shortcut(std::string(shortcut));
+        }
         return command;
     }
 
@@ -289,12 +294,18 @@ private:
         std::vector<RibbonGalleryCategory> categories{{"headings", "Headings"}, {"body", "Body text"},
                                                       {"quotes", "Quotations"}};
         std::vector<RibbonGalleryItem> items;
-        const std::array<const char*, 4> heading_names{"Title", "Heading 1", "Heading 2", "Heading 3"};
-        const std::array<const char*, 4> body_names{"Normal", "Compact", "Emphasis", "Strong"};
-        const std::array<const char*, 3> quote_names{"Quote", "Intense", "Reference"};
-        for (const char* name : heading_names) items.push_back({style_id(name), name, {}, "headings"});
-        for (const char* name : body_names) items.push_back({style_id(name), name, {}, "body"});
-        for (const char* name : quote_names) items.push_back({style_id(name), name, {}, "quotes"});
+        const stx::Array<const char*, 4> heading_names{"Title", "Heading 1", "Heading 2", "Heading 3"};
+        const stx::Array<const char*, 4> body_names{"Normal", "Compact", "Emphasis", "Strong"};
+        const stx::Array<const char*, 3> quote_names{"Quote", "Intense", "Reference"};
+        for (const char* name : heading_names.view()) {
+            items.push_back({style_id(name), name, {}, "headings"});
+        }
+        for (const char* name : body_names.view()) {
+            items.push_back({style_id(name), name, {}, "body"});
+        }
+        for (const char* name : quote_names.view()) {
+            items.push_back({style_id(name), name, {}, "quotes"});
+        }
         const std::shared_ptr<RibbonGallery>& in_ribbon = document_.gallery_commands_styles;
         (*in_ribbon).item_size = Size{72.0, 24.0};
         (*in_ribbon).show_labels = true;
@@ -368,8 +379,10 @@ private:
         (*gallery).set_column_range(2U, 5U);
         (*gallery).columns = 5U;
         std::vector<RibbonGalleryItem> items;
-        const std::array<const char*, 6> names{"Title", "Heading", "Normal", "Compact", "Quote", "Strong"};
-        for (const char* name : names) items.push_back({style_id(name), name, {}, {}});
+        const stx::Array<const char*, 6> names{"Title", "Heading", "Normal", "Compact", "Quote", "Strong"};
+        for (const char* name : names.view()) {
+            items.push_back({style_id(name), name, {}, {}});
+        }
         (*gallery).set_items({}, std::move(items));
         (*gallery).command = styles_;
         return gallery;
@@ -657,7 +670,9 @@ private:
     }
 
     void on_context_open(const bool open) {
-        if (!open) (*status_).text = "Context menu closed · invoker focus restored";
+        if (!open) {
+            (*status_).text = "Context menu closed · invoker focus restored";
+        }
     }
 
     void on_context_requested(ButtonBase& source) {

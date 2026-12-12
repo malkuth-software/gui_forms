@@ -19,9 +19,13 @@ namespace {
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 32 bytes per level
 [[nodiscard]] const SemanticNode* node_at(const std::vector<SemanticNode>& nodes, Point point) {
     for (const SemanticNode& node : nodes) {
-        if (!contains_point(node.bounds, point)) continue;
+        if (!contains_point(node.bounds, point)) {
+            continue;
+        }
         const SemanticNode* deeper = node_at(node.children, point);
-        if (deeper != nullptr) return deeper;
+        if (deeper != nullptr) {
+            return deeper;
+        }
         return &node;
     }
     return nullptr;
@@ -36,7 +40,9 @@ const SemanticNode* node_at(std::vector<SemanticNode>&& nodes, Point point) = de
 // chain (Control::absolute_bounds, which then flushes nothing either).
 [[nodiscard]] Rect kept_window_bounds(const Control& control) {
     const BorrowedPointer<SurfaceRoot> root = control.attached_surface_root();
-    if (root == nullptr) return control.absolute_bounds();
+    if (root == nullptr) {
+        return control.absolute_bounds();
+    }
     const Rect bounds = SurfaceTreeAccess::absolute_bounds_of(*root, control);
     return bounds;
 }
@@ -50,9 +56,13 @@ const SemanticNode* node_at(std::vector<SemanticNode>&& nodes, Point point) = de
 [[nodiscard]] const SemanticNode* node_with_state(const std::vector<SemanticNode>& nodes,
                                                   SemanticState state) {
     for (const SemanticNode& node : nodes) {
-        if (has_semantic_state(node.states, state)) return &node;
+        if (has_semantic_state(node.states, state)) {
+            return &node;
+        }
         const SemanticNode* deeper = node_with_state(node.children, state);
-        if (deeper != nullptr) return deeper;
+        if (deeper != nullptr) {
+            return deeper;
+        }
     }
     return nullptr;
 }
@@ -118,15 +128,21 @@ ToolTipSubject tool_tip_subject_of(const Control::Ptr& control, std::string item
 // A cover of the control itself covers every part of it too.
 bool covered(const ToolTipCovers& covers, const Control& control, std::string_view item_id) {
     const std::pair<std::uint64_t, std::string> whole{control.runtime_id().value, std::string{}};
-    if (covers.find(whole) != covers.end()) return true;
-    if (item_id.empty()) return false;
+    if (covers.find(whole) != covers.end()) {
+        return true;
+    }
+    if (item_id.empty()) {
+        return false;
+    }
     const std::pair<std::uint64_t, std::string> part{control.runtime_id().value, std::string(item_id)};
     const bool found = covers.find(part) != covers.end();
     return found;
 }
 
 bool available(const ToolTipSettings& settings, const Control& control) noexcept {
-    if (!control.effectively_visible()) return false;
+    if (!control.effectively_visible()) {
+        return false;
+    }
     const bool shown = settings.show_when_disabled || control.effectively_enabled();
     return shown;
 }
@@ -143,7 +159,9 @@ ToolTipSubject resolve_pointer_subject(const Control::Ptr& hovered, Point positi
                                        const ToolTipSettings& settings, const ToolTipCovers& covers) {
     for (Control::Ptr current = hovered; current; current = (*current).parent()) {
         const Rect bounds = kept_window_bounds(*current);
-        if (!available(settings, *current)) return nothing_over(bounds);
+        if (!available(settings, *current)) {
+            return nothing_over(bounds);
+        }
         if ((*current).publishes_item_tool_tips()) {
             const std::vector<SemanticNode> nodes = (*current).tool_tip_items();
             const SemanticNode* node = node_at(nodes, position);
@@ -151,14 +169,18 @@ ToolTipSubject resolve_pointer_subject(const Control::Ptr& hovered, Point positi
                 const bool enabled = settings.show_when_disabled ||
                                      has_semantic_state((*node).states, SemanticState::enabled);
                 if (tool_tip_text_shows((*node).tool_tip)) {
-                    if (!enabled || covered(covers, *current, (*node).stable_id)) return nothing_over((*node).bounds);
+                    if (!enabled || covered(covers, *current, (*node).stable_id)) {
+                        return nothing_over((*node).bounds);
+                    }
                     return tool_tip_subject_of(current, (*node).stable_id, (*node).tool_tip, (*node).bounds);
                 }
             }
         }
         if ((*current).tool_tip_presentation() != ToolTipPresentation::owner_item &&
             tool_tip_text_shows((*current).tool_tip_text.read())) {
-            if (covered(covers, *current, {})) return nothing_over(bounds);
+            if (covered(covers, *current, {})) {
+                return nothing_over(bounds);
+            }
             return tool_tip_subject_of(current, {}, (*current).tool_tip_text.read(), bounds);
         }
     }
@@ -176,19 +198,27 @@ ToolTipSubject resolve_focus_subject(const Control::Ptr& focused, const ToolTipS
     for (Control::Ptr current = focused; current; current = (*current).parent()) {
         const Rect bounds = (*current).absolute_bounds();
         if ((*current).tool_tip_presentation() == ToolTipPresentation::field_hint ||
-            !available(settings, *current)) return nothing_over(bounds);
+            !available(settings, *current)) {
+            return nothing_over(bounds);
+        }
         if ((*current).publishes_item_tool_tips()) {
             const std::vector<SemanticNode> nodes = (*current).tool_tip_items();
             const SemanticNode* node = node_with_state(nodes, SemanticState::focused);
-            if (node == nullptr && current == focused) node = node_with_state(nodes, SemanticState::selected);
+            if (node == nullptr && current == focused) {
+                node = node_with_state(nodes, SemanticState::selected);
+            }
             if (node != nullptr && tool_tip_text_shows((*node).tool_tip) && !(*node).bounds.empty()) {
-                if (covered(covers, *current, (*node).stable_id)) return nothing_over((*node).bounds);
+                if (covered(covers, *current, (*node).stable_id)) {
+                    return nothing_over((*node).bounds);
+                }
                 return tool_tip_subject_of(current, (*node).stable_id, (*node).tool_tip, (*node).bounds);
             }
         }
         if ((*current).tool_tip_presentation() != ToolTipPresentation::owner_item &&
             tool_tip_text_shows((*current).tool_tip_text.read())) {
-            if (covered(covers, *current, {})) return nothing_over(bounds);
+            if (covered(covers, *current, {})) {
+                return nothing_over(bounds);
+            }
             return tool_tip_subject_of(current, {}, (*current).tool_tip_text.read(), bounds);
         }
     }

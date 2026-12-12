@@ -3,6 +3,7 @@
 // (CompiledThemeRules::compile_with_built_in), so that any theme rule for
 // the same parts takes precedence.
 
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 
 #include <array>
@@ -126,9 +127,9 @@ void add_clear_material(ThemeRule& rule) {
     layers.field = MaterialField::fills;
     layers.fills.push_back(MaterialFillLayer::solid(clear));
     rule.materials.push_back(layers);
-    const std::array<MaterialField, 4> edges{MaterialField::border_top_colour, MaterialField::border_right_colour,
+    const stx::Array<MaterialField, 4> edges{MaterialField::border_top_colour, MaterialField::border_right_colour,
                                              MaterialField::border_bottom_colour, MaterialField::border_left_colour};
-    for (const MaterialField edge : edges) {
+    for (const MaterialField edge : edges.view()) {
         MaterialDeclaration line{};
         line.field = edge;
         line.colour = clear;
@@ -158,7 +159,9 @@ void add_clear_layer(ThemeRuleSheet& sheet, std::string_view control_type, std::
 // plate where the study draws the dent (owner, 2026-11-22).
 void add_ribbon_button(ThemeRuleSheet& sheet, std::string_view part, bool checkable) {
     add_dithered_rise(sheet, "ribbon", part);
-    if (checkable) add_selected_gold(sheet, "ribbon", part, AnatomyState::checked);
+    if (checkable) {
+        add_selected_gold(sheet, "ribbon", part, AnatomyState::checked);
+    }
 }
 
 // A menu item (the menu strip anatomy's `menu_item` part, which the menu
@@ -172,8 +175,8 @@ void add_menu_item(ThemeRuleSheet& sheet) {
     rise.declarations.push_back(RuleDeclaration::primitive("dithered_bulge"));
     rise.transitions.push_back(ribbon_rise());
     sheet.rules.push_back(std::move(rise));
-    const std::array<AnatomyState, 3> plated{AnatomyState::open, AnatomyState::pressed, AnatomyState::selected};
-    for (const AnatomyState state : plated) {
+    const stx::Array<AnatomyState, 3> plated{AnatomyState::open, AnatomyState::pressed, AnatomyState::selected};
+    for (const AnatomyState state : plated.view()) {
         ThemeRule plate = built_in_rule("menu_plate:menu_item", "menu_strip", "menu_item");
         plate.selector.states.push_back(state);
         plate.declarations.push_back(RuleDeclaration::primitive(built_in_primitive_name));

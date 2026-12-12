@@ -10,7 +10,9 @@ HostImageError validate_host_image(HostImageView image) noexcept {
         return HostImageError::invalid_dimensions;
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(image.width) * image.height;
-    if (pixels > HostImage::maximum_pixels) return HostImageError::too_large;
+    if (pixels > HostImage::maximum_pixels) {
+        return HostImageError::too_large;
+    }
     const std::uint64_t row = static_cast<std::uint64_t>(image.width) * 4U;
     if (image.row_bytes < row ||
         image.row_bytes > std::numeric_limits<std::size_t>::max()) {

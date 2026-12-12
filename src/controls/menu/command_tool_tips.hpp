@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/collections/vector.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
 
 #include <vector>
@@ -25,14 +26,18 @@ namespace gui_forms::menu_detail {
 // Walks with an explicit stack of the levels still to visit: the pointers
 // borrow `nodes`' child vectors, which nothing resizes during the walk.
 inline void name_command_tool_tips(std::vector<SemanticNode>& nodes) {
-    std::vector<std::vector<SemanticNode>*> pending{&nodes};
+    stx::Vector<std::vector<SemanticNode>*> pending{};
+    pending.append_or_throw(&nodes);
     while (!pending.empty()) {
-        std::vector<SemanticNode>& level = *pending.back();
-        pending.pop_back();
+        std::vector<SemanticNode>& level = *pending.take_last();
         for (SemanticNode& node : level) {
             const bool unnamed = node.name.empty() || node.name == node.stable_id;
-            if (names_command(node.role) && node.tool_tip.empty() && !unnamed) node.tool_tip = node.name;
-            if (!node.children.empty()) pending.push_back(&node.children);
+            if (names_command(node.role) && node.tool_tip.empty() && !unnamed) {
+                node.tool_tip = node.name;
+            }
+            if (!node.children.empty()) {
+                pending.append_or_throw(&node.children);
+            }
         }
     }
 }

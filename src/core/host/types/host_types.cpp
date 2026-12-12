@@ -81,7 +81,9 @@ WindowChromeHit resolve_window_chrome_hit(
     std::span<const std::string> drag_region_ids) {
     WindowChromeHit result;
     const Control::Ptr target = window.hit_test(position);
-    if (!target) return result;
+    if (!target) {
+        return result;
+    }
     result.target_stable_id = std::string((*target).stable_id().value());
     for (const std::string& region_id : drag_region_ids) {
         const Control::Ptr region = window.find(region_id);

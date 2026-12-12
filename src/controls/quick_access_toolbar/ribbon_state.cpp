@@ -20,7 +20,9 @@ constexpr std::string_view command_key = "quick_access.command";
 bool single_line(std::string_view text) noexcept {
     for (const char value : text) {
         const unsigned char byte = static_cast<unsigned char>(value);
-        if (byte < 0x20U || byte == 0x7FU) return false;
+        if (byte < 0x20U || byte == 0x7FU) {
+            return false;
+        }
     }
     return true;
 }
@@ -31,7 +33,9 @@ bool valid_command_id(std::string_view id) {
 }
 
 std::string_view placement_name(QuickAccessToolbarPlacement placement) noexcept {
-    if (placement == QuickAccessToolbarPlacement::below_ribbon) return "below_ribbon";
+    if (placement == QuickAccessToolbarPlacement::below_ribbon) {
+        return "below_ribbon";
+    }
     return "above_ribbon";
 }
 
@@ -87,19 +91,27 @@ RibbonStateParseResult parse_ribbon_state(std::string_view text) {
     std::size_t start = 0U;
     while (start < text.size()) {
         std::size_t end = text.find('\n', start);
-        if (end == std::string_view::npos) end = text.size();
+        if (end == std::string_view::npos) {
+            end = text.size();
+        }
         std::string_view line = text.substr(start, end - start);
         start = end + 1U;
         ++line_number;
         // A file edited on Windows may end its lines with CR LF.
-        if (!line.empty() && line.back() == '\r') line.remove_suffix(1U);
+        if (!line.empty() && line.back() == '\r') {
+            line.remove_suffix(1U);
+        }
         if (line_number == 1U) {
-            if (line == header) continue;
+            if (line == header) {
+                continue;
+            }
             const bool other_version = line.substr(0U, header_prefix.size()) == header_prefix;
             report(result, 1U, other_version ? RibbonStateIssue::unsupported_version : RibbonStateIssue::missing_header);
             return result;
         }
-        if (line.empty()) continue;
+        if (line.empty()) {
+            continue;
+        }
         const std::size_t equals = line.find('=');
         if (equals == std::string_view::npos || equals == 0U) {
             report(result, line_number, RibbonStateIssue::malformed_line);
@@ -144,7 +156,9 @@ RibbonStateParseResult parse_ribbon_state(std::string_view text) {
             report(result, line_number, RibbonStateIssue::malformed_line);
         }
     }
-    if (line_number == 0U) report(result, 1U, RibbonStateIssue::missing_header);
+    if (line_number == 0U) {
+        report(result, 1U, RibbonStateIssue::missing_header);
+    }
     return result;
 }
 

@@ -1,0 +1,6 @@
+#pragma once
+#include <string_view>
+namespace bridge {
+inline constexpr std::string_view night_sheet = R"css(@DARK@)css";
+inline constexpr std::string_view day_sheet = R"css(@DAY@)css";
+}

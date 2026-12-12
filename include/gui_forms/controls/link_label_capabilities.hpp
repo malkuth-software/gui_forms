@@ -31,7 +31,9 @@ struct LinkLabelVisitedCapability {
     static void assign(LinkLabelVisitedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.visited), incoming);
-        if (!capability.visited.replace(std::move(incoming))) return;
+        if (!capability.visited.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.visited));
     }
 };

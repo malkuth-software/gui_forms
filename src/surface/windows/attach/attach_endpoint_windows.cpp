@@ -95,9 +95,13 @@ std::string host_message(DWORD code) {
 }
 
 std::wstring wide(std::string_view text) {
-    if (text.empty() || text.size() > static_cast<std::size_t>(INT_MAX)) return std::wstring{};
+    if (text.empty() || text.size() > static_cast<std::size_t>(INT_MAX)) {
+        return std::wstring{};
+    }
     const int count = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-    if (count <= 0) return std::wstring{};
+    if (count <= 0) {
+        return std::wstring{};
+    }
     std::wstring made(static_cast<std::size_t>(count), L'\0');
     static_cast<void>(
         MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), made.data(), count));
@@ -105,10 +109,14 @@ std::wstring wide(std::string_view text) {
 }
 
 std::string narrow(std::wstring_view text) {
-    if (text.empty() || text.size() > static_cast<std::size_t>(INT_MAX)) return std::string{};
+    if (text.empty() || text.size() > static_cast<std::size_t>(INT_MAX)) {
+        return std::string{};
+    }
     const int count =
         WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-    if (count <= 0) return std::string{};
+    if (count <= 0) {
+        return std::string{};
+    }
     std::string made(static_cast<std::size_t>(count), '\0');
     static_cast<void>(WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), made.data(), count,
                                           nullptr, nullptr));
@@ -120,7 +128,9 @@ class OwnedHandle final {
 public:
     explicit OwnedHandle(HANDLE handle) noexcept : handle_(handle) {}
     ~OwnedHandle() {
-        if (valid()) static_cast<void>(CloseHandle(handle_));
+        if (valid()) {
+            static_cast<void>(CloseHandle(handle_));
+        }
     }
     OwnedHandle(const OwnedHandle&) = delete;
     OwnedHandle& operator=(const OwnedHandle&) = delete;
@@ -136,48 +146,72 @@ private:
 std::vector<unsigned char> token_user(HANDLE process) {
     std::vector<unsigned char> sid{};
     HANDLE token_handle = nullptr;
-    if (!OpenProcessToken(process, TOKEN_QUERY, &token_handle)) return sid;
+    if (!OpenProcessToken(process, TOKEN_QUERY, &token_handle)) {
+        return sid;
+    }
     const OwnedHandle token(token_handle);
     DWORD size = 0U;
     static_cast<void>(GetTokenInformation(token.get(), TokenUser, nullptr, 0U, &size));
-    if (size == 0U) return sid;
+    if (size == 0U) {
+        return sid;
+    }
     std::vector<unsigned char> buffer(size);
-    if (!GetTokenInformation(token.get(), TokenUser, buffer.data(), size, &size)) return sid;
+    if (!GetTokenInformation(token.get(), TokenUser, buffer.data(), size, &size)) {
+        return sid;
+    }
     const TOKEN_USER& user = *reinterpret_cast<const TOKEN_USER*>(buffer.data());
     const DWORD length = GetLengthSid(user.User.Sid);
     sid.resize(length);
-    if (!CopySid(length, sid.data(), user.User.Sid)) sid.clear();
+    if (!CopySid(length, sid.data(), user.User.Sid)) {
+        sid.clear();
+    }
     return sid;
 }
 
 // The SID's string form ("S-1-5-21-..."); empty when it cannot be made.
 std::wstring sid_text(const std::vector<unsigned char>& sid) {
-    if (sid.empty()) return std::wstring{};
+    if (sid.empty()) {
+        return std::wstring{};
+    }
     LPWSTR text = nullptr;
-    if (!ConvertSidToStringSidW(const_cast<unsigned char*>(sid.data()), &text)) return std::wstring{};
+    if (!ConvertSidToStringSidW(const_cast<unsigned char*>(sid.data()), &text)) {
+        return std::wstring{};
+    }
     std::wstring made(text);
     static_cast<void>(LocalFree(text));
     return made;
 }
 
 bool process_alive(std::int64_t process_id) noexcept {
-    if (process_id <= 0) return false;
+    if (process_id <= 0) {
+        return false;
+    }
     const OwnedHandle process(OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(process_id)));
-    if (!process.valid()) return GetLastError() == ERROR_ACCESS_DENIED;
+    if (!process.valid()) {
+        return GetLastError() == ERROR_ACCESS_DENIED;
+    }
     return WaitForSingleObject(process.get(), 0U) == WAIT_TIMEOUT;
 }
 
 // The run directory's path (backslashes), or empty.
 std::string run_directory_path() {
     const stxlib::OperationResult<stxlib::Path> found = stxlib::known_directory(stxlib::KnownDirectory::user_cache);
-    if (found.failed()) return std::string{};
+    if (found.failed()) {
+        return std::string{};
+    }
     const stxlib::PathText text = (*found.value()).text();
-    if (!text.is_unicode()) return std::string{};
+    if (!text.is_unicode()) {
+        return std::string{};
+    }
     const stxlib::TextView view = text.unicode();
     std::string directory(view.data(), static_cast<std::size_t>(view.count()));
     std::replace(directory.begin(), directory.end(), '/', '\\');
-    while (directory.size() > 3U && directory.back() == '\\') directory.pop_back();
-    if (directory.empty()) return directory;
+    while (directory.size() > 3U && directory.back() == '\\') {
+        directory.pop_back();
+    }
+    if (directory.empty()) {
+        return directory;
+    }
     return directory + "\\gui-forms\\run";
 }
 
@@ -207,26 +241,36 @@ bool make_private(const std::string& directory, const std::vector<unsigned char>
 }
 
 std::int64_t name_process(std::string_view name, std::string_view suffix) noexcept {
-    if (name.size() <= suffix.size() || name.substr(name.size() - suffix.size()) != suffix) return 0;
+    if (name.size() <= suffix.size() || name.substr(name.size() - suffix.size()) != suffix) {
+        return 0;
+    }
     const std::size_t digits = name.size() - suffix.size();
     std::int64_t process = 0;
     const std::from_chars_result parsed = std::from_chars(name.data(), name.data() + digits, process);
-    if (parsed.ec != std::errc{} || parsed.ptr != name.data() + digits) return 0;
+    if (parsed.ec != std::errc{} || parsed.ptr != name.data() + digits) {
+        return 0;
+    }
     return process;
 }
 
 bool read_small_file(const std::string& path, std::size_t limit, std::string& text) {
     const OwnedHandle file(CreateFileW(wide(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr,
                                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
-    if (!file.valid()) return false;
+    if (!file.valid()) {
+        return false;
+    }
     text.clear();
     char buffer[4096] = {};
     for (;;) {
         DWORD read_count = 0U;
         // stxc-wait: disk a small file in the private run directory
-        if (!ReadFile(file.get(), buffer, sizeof(buffer), &read_count, nullptr) || read_count == 0U) break;
+        if (!ReadFile(file.get(), buffer, sizeof(buffer), &read_count, nullptr) || read_count == 0U) {
+            break;
+        }
         text.append(buffer, read_count);
-        if (text.size() > limit) return false;
+        if (text.size() > limit) {
+            return false;
+        }
     }
     return true;
 }
@@ -236,7 +280,9 @@ bool write_file_whole(const std::string& path, std::string_view text) {
     {
         const OwnedHandle file(
             CreateFileW(staged.c_str(), GENERIC_WRITE, 0U, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
-        if (!file.valid()) return false;
+        if (!file.valid()) {
+            return false;
+        }
         DWORD wrote = 0U;
         // stxc-wait: disk a small file in the private run directory
         if (!WriteFile(file.get(), text.data(), static_cast<DWORD>(text.size()), &wrote, nullptr) ||
@@ -266,7 +312,9 @@ bool same_stream(io::StreamId left, io::StreamId right) noexcept {
 // The text as a TextView; empty when it is not UTF-8.
 stxlib::TextView text_view(const std::string& text) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
-    if (checked.failed()) return stxlib::TextView{};
+    if (checked.failed()) {
+        return stxlib::TextView{};
+    }
     return *checked.value();
 }
 
@@ -334,12 +382,16 @@ AttachEndpoint::AttachEndpoint(std::unique_ptr<State> state) noexcept : state_(s
 std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(io::Loop& loop, const AttachProgram& program,
                                                        const io::ListenerOptions& options, std::string& error) {
     const std::string directory = attach_run_directory(true, error);
-    if (directory.empty()) return nullptr;
+    if (directory.empty()) {
+        return nullptr;
+    }
     const std::int64_t process = static_cast<std::int64_t>(GetCurrentProcessId());
     std::unique_ptr<State> state = std::make_unique<State>();
     (*state).loop = &loop;
     (*state).path = attach_socket_path(process, error);
-    if ((*state).path.empty()) return nullptr;
+    if ((*state).path.empty()) {
+        return nullptr;
+    }
     (*state).info_path = directory + "\\" + std::to_string(static_cast<long long>(process)) + std::string(info_suffix);
     // An entry left under this name by an ended process with the same pid.
     static_cast<void>(DeleteFileW(wide((*state).info_path).c_str()));
@@ -366,9 +418,13 @@ std::unique_ptr<AttachEndpoint> AttachEndpoint::listen(io::Loop& loop, const Att
 }
 
 AttachEndpoint::~AttachEndpoint() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
-    if (state.listener.present()) static_cast<void>((*state.loop).close_listener(state.listener));
+    if (state.listener.present()) {
+        static_cast<void>((*state.loop).close_listener(state.listener));
+    }
     static_cast<void>(DeleteFileW(wide(state.info_path).c_str()));
 }
 
@@ -388,18 +444,24 @@ std::vector<AttachListing> list_attach_endpoints() {
     std::vector<AttachListing> listings{};
     std::string error{};
     const std::string directory = attach_run_directory(false, error);
-    if (directory.empty()) return listings;
+    if (directory.empty()) {
+        return listings;
+    }
     WIN32_FIND_DATAW found{};
     const std::wstring pattern = wide(directory + "\\*");
     HANDLE search = FindFirstFileW(pattern.c_str(), &found);
-    if (search == INVALID_HANDLE_VALUE) return listings;
+    if (search == INVALID_HANDLE_VALUE) {
+        return listings;
+    }
     std::vector<std::string> stale{};
     do {
         const std::string name = narrow(found.cFileName);
         const std::int64_t socket_process = name_process(name, socket_suffix);
         const std::int64_t info_process = name_process(name, info_suffix);
         const std::int64_t process = socket_process != 0 ? socket_process : info_process;
-        if (process == 0) continue;
+        if (process == 0) {
+            continue;
+        }
         const std::string path = directory + "\\" + name;
         if (!process_alive(process)) {
             // An ended program's command folder goes with its entry.
@@ -412,15 +474,21 @@ std::vector<AttachListing> list_attach_endpoints() {
             stale.push_back(path);
             continue;
         }
-        if (info_process == 0) continue;
+        if (info_process == 0) {
+            continue;
+        }
         std::string text{};
         AttachListing listing{};
-        if (!read_small_file(path, 64U * 1024U, text) || !parse_attach_info(text, listing)) continue;
+        if (!read_small_file(path, 64U * 1024U, text) || !parse_attach_info(text, listing)) {
+            continue;
+        }
         listing.process = process;
         listings.push_back(std::move(listing));
     } while (FindNextFileW(search, &found));
     static_cast<void>(FindClose(search));
-    for (const std::string& path : stale) static_cast<void>(DeleteFileW(wide(path).c_str()));
+    for (const std::string& path : stale) {
+        static_cast<void>(DeleteFileW(wide(path).c_str()));
+    }
     std::sort(listings.begin(), listings.end(), OlderProcess{});
     return listings;
 }
@@ -435,7 +503,9 @@ constexpr std::size_t door_inbox_lines = 16U;
 
 std::string fresh_door_id() {
     stxlib::Byte bytes[4] = {};
-    if (stxlib::fill_entropy(stxlib::MutableView<stxlib::Byte>(bytes, 4U)).failed()) return std::string{};
+    if (stxlib::fill_entropy(stxlib::MutableView<stxlib::Byte>(bytes, 4U)).failed()) {
+        return std::string{};
+    }
     constexpr std::string_view digits = "0123456789abcdef";
     std::string id{};
     for (const stxlib::Byte byte : bytes) {
@@ -450,9 +520,13 @@ std::string fresh_door_id() {
 std::string temporary_folder() {
     wchar_t buffer[MAX_PATH + 2] = {};
     const DWORD length = GetTempPathW(MAX_PATH + 1, buffer);
-    if (length == 0U || length > MAX_PATH + 1) return std::string{};
+    if (length == 0U || length > MAX_PATH + 1) {
+        return std::string{};
+    }
     std::string folder = narrow(std::wstring_view(buffer, length));
-    while (folder.size() > 3U && folder.back() == '\\') folder.pop_back();
+    while (folder.size() > 3U && folder.back() == '\\') {
+        folder.pop_back();
+    }
     return folder;
 }
 
@@ -505,11 +579,15 @@ void deliver(DoorState& state) {
     io::Loop& loop = *state.loop;
     for (;;) {
         if (!state.sending.present()) {
-            if (state.readers.empty() || state.replies.empty() || state.stopping) return;
+            if (state.readers.empty() || state.replies.empty() || state.stopping) {
+                return;
+            }
             state.sending = state.readers.front();
             state.readers.pop_front();
             state.pending.clear();
-            for (const WaitingReply& waiting : state.replies) state.pending += waiting.text;
+            for (const WaitingReply& waiting : state.replies) {
+                state.pending += waiting.text;
+            }
             state.replies.clear();
             state.sent = 0U;
         }
@@ -519,7 +597,9 @@ void deliver(DoorState& state) {
                 state.sending,
                 stxlib::View<stxlib::Byte>(reinterpret_cast<const stxlib::Byte*>(state.pending.data() + state.sent),
                                            piece));
-            if (result == io::SendResult::would_block) return;
+            if (result == io::SendResult::would_block) {
+                return;
+            }
             state.sent = result == io::SendResult::accepted ? state.sent + piece : state.pending.size();
         }
         static_cast<void>(loop.close(state.sending, io::CloseMode::flush));
@@ -531,12 +611,16 @@ void deliver(DoorState& state) {
 
 void forget_stream(DoorState& state, io::StreamId stream) {
     for (std::size_t index = 0U; index < state.streams.size(); ++index) {
-        if (!same_stream(state.streams[index], stream)) continue;
+        if (!same_stream(state.streams[index], stream)) {
+            continue;
+        }
         state.streams.erase(state.streams.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
     for (std::size_t index = 0U; index < state.readers.size(); ++index) {
-        if (!same_stream(state.readers[index], stream)) continue;
+        if (!same_stream(state.readers[index], stream)) {
+            continue;
+        }
         state.readers.erase(state.readers.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -549,7 +633,9 @@ void forget_stream(DoorState& state, io::StreamId stream) {
 
 io::Take in_message(void* context, const io::Message& message) noexcept {
     DoorState& state = *static_cast<DoorState*>(context);
-    if (message.oversized) return io::Take::taken;
+    if (message.oversized) {
+        return io::Take::taken;
+    }
     try {
         const std::string_view line(reinterpret_cast<const char*>(message.bytes.data()), message.bytes.count());
         return state.inbox.push(*state.loop, message.grant.stream, line) ? io::Take::taken : io::Take::would_block;
@@ -603,14 +689,18 @@ void door_accepted(void* context, io::ListenerId listener, io::StreamId stream, 
         }
         close = close || state.stopping;
     }
-    if (close) static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
+    if (close) {
+        static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
+    }
 }
 
 void door_listener_ended(void* context, io::ListenerId, const io::StreamEnd&) noexcept {
     DoorState& state = *static_cast<DoorState*>(context);
     {
         const stxlib::ScopedLock lock(state.mutex);
-        if (state.listeners > 0U) state.listeners -= 1U;
+        if (state.listeners > 0U) {
+            state.listeners -= 1U;
+        }
     }
     state.changed.notify_all();
 }
@@ -707,7 +797,9 @@ std::unique_ptr<CommandDoor> CommandDoor::open(io::Loop& loop, std::string& erro
 }
 
 CommandDoor::~CommandDoor() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     state.inbox.interrupt();
     std::vector<io::StreamId> streams{};
@@ -719,8 +811,12 @@ CommandDoor::~CommandDoor() {
     // Stop: the listeners and every stream close (discarding, so no reader
     // that stopped reading holds this), then wait for their ended events.
     io::Loop& loop = *state.loop;
-    if (state.in_listener.present()) static_cast<void>(loop.close_listener(state.in_listener));
-    if (state.out_listener.present()) static_cast<void>(loop.close_listener(state.out_listener));
+    if (state.in_listener.present()) {
+        static_cast<void>(loop.close_listener(state.in_listener));
+    }
+    if (state.out_listener.present()) {
+        static_cast<void>(loop.close_listener(state.out_listener));
+    }
     for (const io::StreamId stream : streams) {
         static_cast<void>(loop.close(stream, io::CloseMode::discard));
         loop.resume(stream);
@@ -729,7 +825,9 @@ CommandDoor::~CommandDoor() {
         stxlib::ScopedLock lock(state.mutex);
         state.changed.wait(lock, &door_quiet, &state);
     }
-    if (state.folder.empty()) return;
+    if (state.folder.empty()) {
+        return;
+    }
     for (const std::string_view file : door_files) {
         static_cast<void>(DeleteFileW(wide(state.folder + "\\" + std::string(file)).c_str()));
     }
@@ -764,7 +862,9 @@ void CommandDoor::reply(std::string framed) {
     WaitingReply waiting{};
     waiting.text = std::move(framed);
     state.replies.push_back(std::move(waiting));
-    while (state.replies.size() > door_reply_limit) state.replies.pop_front();
+    while (state.replies.size() > door_reply_limit) {
+        state.replies.pop_front();
+    }
     deliver(state);
 }
 
@@ -785,19 +885,29 @@ void CommandDoor::write_info(std::string_view text) {
 
 std::string door_folder_path(std::string_view id) {
     const std::string base = temporary_folder();
-    if (base.empty()) return std::string{};
+    if (base.empty()) {
+        return std::string{};
+    }
     return base + "\\" + std::string(id);
 }
 
 void remove_door_folder(std::string_view id, std::int64_t process) noexcept {
     try {
-        if (!door_id_valid(id) || process <= 0) return;
+        if (!door_id_valid(id) || process <= 0) {
+            return;
+        }
         const std::string folder = door_folder_path(id);
-        if (folder.empty() || !plain_directory(folder)) return;
+        if (folder.empty() || !plain_directory(folder)) {
+            return;
+        }
         std::string text{};
-        if (!read_small_file(folder + "\\info", 64U * 1024U, text)) return;
+        if (!read_small_file(folder + "\\info", 64U * 1024U, text)) {
+            return;
+        }
         const std::string wanted = "\npid: " + std::to_string(static_cast<long long>(process)) + "\n";
-        if (("\n" + text).find(wanted) == std::string::npos) return;
+        if (("\n" + text).find(wanted) == std::string::npos) {
+            return;
+        }
         for (const std::string_view file : door_files) {
             static_cast<void>(DeleteFileW(wide(folder + "\\" + std::string(file)).c_str()));
         }

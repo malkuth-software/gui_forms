@@ -166,7 +166,9 @@ public:
     // same settle, a mark written before it) is ever taken for the followed
     // change's.
     void account_state_paint_mark(std::uint64_t before, std::uint64_t after) noexcept {
-        if (remember_pending_ && marks_seen_ == before) marks_seen_ = after;
+        if (remember_pending_ && marks_seen_ == before) {
+            marks_seen_ = after;
+        }
     }
     // The index of the variant written under `framework_key` and `states`,
     // or maximum_variants for none.

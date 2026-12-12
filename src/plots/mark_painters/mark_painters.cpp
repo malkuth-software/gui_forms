@@ -31,7 +31,9 @@ MarkStatistics SeriesMarkPainter::paint_infinite_lines(Painter& painter, std::sp
     for (const double value : values) {
         const bool vertical = orientation == InfiniteLineOrientation::vertical;
         const double device = vertical ? transform.x().forward(value) : transform.y().forward(value);
-        if (!std::isfinite(device)) continue;
+        if (!std::isfinite(device)) {
+            continue;
+        }
         if (written == segments_.size()) {
             statistics.truncated = true;
             break;
@@ -42,7 +44,9 @@ MarkStatistics SeriesMarkPainter::paint_infinite_lines(Painter& painter, std::sp
         written = written + 1U;
     }
     statistics.points_drawn = written;
-    if (written == 0U) return statistics;
+    if (written == 0U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), stroke);
     return statistics;
@@ -67,7 +71,9 @@ MarkStatistics SeriesMarkPainter::paint_grid(Painter& painter, const TickSet& ti
                                     : PaintSegment{Point{plot.left(), snapped}, Point{plot.right(), snapped}};
         written = written + 1U;
     }
-    if (written != 0U) painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), minor);
+    if (written != 0U) {
+        painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), minor);
+    }
     statistics.points_drawn = written;
     written = 0U;
     for (const MajorTick& tick : ticks.majors()) {
@@ -76,7 +82,9 @@ MarkStatistics SeriesMarkPainter::paint_grid(Painter& painter, const TickSet& ti
                                     : PaintSegment{Point{plot.left(), snapped}, Point{plot.right(), snapped}};
         written = written + 1U;
     }
-    if (written != 0U) painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), major);
+    if (written != 0U) {
+        painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), major);
+    }
     statistics.points_drawn = statistics.points_drawn + written;
     return statistics;
 }
@@ -116,7 +124,9 @@ MarkStatistics SeriesMarkPainter::paint_ticks(Painter& painter, const TickSet& t
         written = written + 1U;
     }
     statistics.points_drawn = written;
-    if (written != 0U) painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), stroke);
+    if (written != 0U) {
+        painter.stroke_segments(std::span<const PaintSegment>(segments_.data(), written), stroke);
+    }
     return statistics;
 }
 
@@ -125,7 +135,9 @@ MarkStatistics SeriesMarkPainter::paint_heatmap(Painter& painter, std::span<cons
                                                 const Colormap& map, const Scale& scale,
                                                 const PlotTransform& transform) {
     MarkStatistics statistics{};
-    if (rows == 0U || columns == 0U || values.size() / columns < rows) return statistics;
+    if (rows == 0U || columns == 0U || values.size() / columns < rows) {
+        return statistics;
+    }
     const std::size_t cells = rows * columns;
     statistics.points_in = cells;
     if (cells > rects_.size()) {
@@ -161,11 +173,15 @@ MarkStatistics SeriesMarkPainter::paint_histogram(Painter& painter, std::span<co
     MarkStatistics statistics{};
     const std::size_t count = std::min(counts.size(), bins.count);
     statistics.points_in = count;
-    if (count == 0U || !(bins.maximum > bins.minimum)) return statistics;
+    if (count == 0U || !(bins.maximum > bins.minimum)) {
+        return statistics;
+    }
     std::size_t written = 0U;
     const double extent = bins.maximum - bins.minimum;
     for (std::size_t bin = 0U; bin < count; ++bin) {
-        if (counts[bin] == 0U) continue;
+        if (counts[bin] == 0U) {
+            continue;
+        }
         if (written == rects_.size()) {
             statistics.truncated = true;
             break;
@@ -174,12 +190,16 @@ MarkStatistics SeriesMarkPainter::paint_histogram(Painter& painter, std::span<co
         const double right = bins.minimum + extent * static_cast<double>(bin + 1U) / static_cast<double>(bins.count);
         const Point first = transform.to_device(left, 0.0);
         const Point second = transform.to_device(right, static_cast<double>(counts[bin]));
-        if (!detail::finite_point(first) || !detail::finite_point(second)) continue;
+        if (!detail::finite_point(first) || !detail::finite_point(second)) {
+            continue;
+        }
         rects_[written] = detail::rect_between(first, second);
         written = written + 1U;
     }
     statistics.points_drawn = written;
-    if (written == 0U) return statistics;
+    if (written == 0U) {
+        return statistics;
+    }
     const detail::PlotClip clip(painter, transform);
     painter.fill_rects(std::span<const Rect>(rects_.data(), written), fill);
     return statistics;

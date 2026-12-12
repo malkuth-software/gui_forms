@@ -36,7 +36,9 @@ struct RibbonApplicationModesCapability {
     static void assign(RibbonApplicationModesCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.application_modes), incoming);
-        if (!capability.application_modes.replace(std::move(incoming))) return;
+        if (!capability.application_modes.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.application_modes));
     }
 };
@@ -49,7 +51,9 @@ struct RibbonDocumentMinimumHeightCapability {
     static void assign(RibbonDocumentMinimumHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.document_minimum_height), incoming);
-        if (!capability.document_minimum_height.replace(std::move(incoming))) return;
+        if (!capability.document_minimum_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.document_minimum_height));
     }
 };
@@ -62,7 +66,9 @@ struct RibbonMinimizedCapability {
     static void assign(RibbonMinimizedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.minimized), incoming);
-        if (!capability.minimized.replace(std::move(incoming))) return;
+        if (!capability.minimized.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.minimized));
     }
 };
@@ -75,7 +81,9 @@ struct RibbonApplicationTextCapability {
     static void assign(RibbonApplicationTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.application_text), incoming);
-        if (!capability.application_text.replace(std::move(incoming))) return;
+        if (!capability.application_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.application_text));
     }
 };
@@ -88,7 +96,9 @@ struct RibbonRecentCaptionCapability {
     static void assign(RibbonRecentCaptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.recent_caption), incoming);
-        if (!capability.recent_caption.replace(std::move(incoming))) return;
+        if (!capability.recent_caption.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.recent_caption));
     }
 };
@@ -101,7 +111,9 @@ struct RibbonBackstageCapability {
     static void assign(RibbonBackstageCapability& capability, std::shared_ptr<BackstageView> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.backstage), incoming);
-        if (!capability.backstage.replace(std::move(incoming))) return;
+        if (!capability.backstage.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.backstage));
     }
 };
@@ -114,7 +126,9 @@ struct RibbonFocusRegionCapability {
     static void assign(RibbonFocusRegionCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.focus_region), incoming);
-        if (!capability.focus_region.replace(std::move(incoming))) return;
+        if (!capability.focus_region.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.focus_region));
     }
 };
@@ -144,7 +158,9 @@ struct RibbonTabsActivateOnReleaseCapability {
     static void assign(RibbonTabsActivateOnReleaseCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.tabs_activate_on_release), incoming);
-        if (!capability.tabs_activate_on_release.replace(std::move(incoming))) return;
+        if (!capability.tabs_activate_on_release.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.tabs_activate_on_release));
     }
 };
@@ -157,7 +173,9 @@ struct RibbonHelpButtonVisibleCapability {
     static void assign(RibbonHelpButtonVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.help_button_visible), incoming);
-        if (!capability.help_button_visible.replace(std::move(incoming))) return;
+        if (!capability.help_button_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.help_button_visible));
     }
 };

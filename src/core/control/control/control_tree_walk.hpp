@@ -72,7 +72,9 @@ inline Control* SubtreeWalk::next() noexcept {
         }
         Control* const child = children[frame.next_child].get();
         ++frame.next_child;
-        if (child == nullptr) continue;
+        if (child == nullptr) {
+            continue;
+        }
         last_ = child;
         descend_ = true;
         return last_;

@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "display_extent.hpp"
 
 #include "../../text/prepared/prepared_storage.hpp"
@@ -38,8 +39,12 @@ Rect grown(const Rect area, const double by) noexcept {
 
 // The union of two areas, either of which may be `nothing`.
 Rect joined(const Rect first, const Rect second) noexcept {
-    if (is_nothing(first)) return second;
-    if (is_nothing(second)) return first;
+    if (is_nothing(first)) {
+        return second;
+    }
+    if (is_nothing(second)) {
+        return first;
+    }
     const double left = std::min(first.x, second.x);
     const double top = std::min(first.y, second.y);
     const double right = std::max(first.x + first.width, second.x + second.width);
@@ -50,7 +55,9 @@ Rect joined(const Rect first, const Rect second) noexcept {
 
 Rect point_bounds(const std::span<const Point> points) noexcept {
     Rect bounds = nothing;
-    for (const Point point : points) bounds = joined(bounds, Rect{point.x, point.y, 0.0, 0.0});
+    for (const Point point : points) {
+        bounds = joined(bounds, Rect{point.x, point.y, 0.0, 0.0});
+    }
     return bounds;
 }
 
@@ -63,8 +70,12 @@ Rect marks_reach(const DisplayCommand& command, bool& known) {
         command.operation == DisplayOperation::fill_hatch) {
         return command.rect;
     }
-    if (command.operation == DisplayOperation::stroke_rounded_rect_corners) return grown(command.rect, command.scalar * 0.5 + 1.0);
-    if (!command.marks) return nothing;
+    if (command.operation == DisplayOperation::stroke_rounded_rect_corners) {
+        return grown(command.rect, command.scalar * 0.5 + 1.0);
+    }
+    if (!command.marks) {
+        return nothing;
+    }
     const DisplayMarks& marks = *command.marks;
     const double stroke_reach = marks.stroke.width * 0.5 + 1.0;
     switch (command.operation) {
@@ -91,7 +102,9 @@ Rect marks_reach(const DisplayCommand& command, bool& known) {
     case DisplayOperation::fill_rects:
     case DisplayOperation::fill_rects_each: {
         Rect bounds = nothing;
-        for (const Rect rect : marks.rects) bounds = joined(bounds, rect);
+        for (const Rect rect : marks.rects) {
+            bounds = joined(bounds, rect);
+        }
         return bounds;
     }
     case DisplayOperation::stroke_segments: {
@@ -205,7 +218,9 @@ Rect display_command_reach(const DisplayCommand& command, Painter& measurer, boo
     default:
         break;
     }
-    if (state_operation(command.operation)) return Rect{};
+    if (state_operation(command.operation)) {
+        return Rect{};
+    }
     // Prepared text and any operation not named above.
     known = false;
     return Rect{};
@@ -216,14 +231,20 @@ namespace {
 // The walk over recorded state calls, each level carrying the translation
 // in force.
 Rect placed_area(const DisplayExtentLevel& level, const Rect area) noexcept {
-    if (level.transformed) return level.transform_bounds;
+    if (level.transformed) {
+        return level.transform_bounds;
+    }
     Rect placed{area.x + level.offset.x, area.y + level.offset.y, area.width, area.height};
-    if (level.clipped) placed = Rect::intersection(placed, level.clip);
+    if (level.clipped) {
+        placed = Rect::intersection(placed, level.clip);
+    }
     return placed;
 }
 
 void clip_level(DisplayExtentLevel& level, const Rect rect) noexcept {
-    if (level.transformed) return;
+    if (level.transformed) {
+        return;
+    }
     const Rect placed{rect.x + level.offset.x, rect.y + level.offset.y, rect.width, rect.height};
     level.clip = level.clipped ? Rect::intersection(level.clip, placed) : placed;
     level.clipped = true;
@@ -239,12 +260,12 @@ Rect mapped_bounds(const DisplayCommand& command, const DisplayExtentLevel& leve
     const double dx = command.scalar;
     const double dy = command.secondary_scalar;
     const Rect bounds = command.rect;
-    const std::array<Point, 4> corners{{{bounds.x, bounds.y},
+    const stx::Array<Point, 4> corners{{{bounds.x, bounds.y},
                                         {bounds.x + bounds.width, bounds.y},
                                         {bounds.x, bounds.y + bounds.height},
                                         {bounds.x + bounds.width, bounds.y + bounds.height}}};
     Rect mapped = nothing;
-    for (const Point corner : corners) {
+    for (const Point corner : corners.view()) {
         const Point to{xx * corner.x + xy * corner.y + dx, yx * corner.x + yy * corner.y + dy};
         mapped = joined(mapped, Rect{to.x, to.y, 0.0, 0.0});
     }
@@ -261,7 +282,9 @@ bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& 
         const DisplayExtentLevel copy = levels.back();
         levels.push_back(copy);
         // A group composites within its bounds.
-        if (command.operation == DisplayOperation::begin_group) clip_level(levels.back(), command.rect);
+        if (command.operation == DisplayOperation::begin_group) {
+            clip_level(levels.back(), command.rect);
+        }
         return true;
     }
     case DisplayOperation::begin_transform: {
@@ -275,7 +298,9 @@ bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& 
     case DisplayOperation::restore:
     case DisplayOperation::end_group:
     case DisplayOperation::end_transform:
-        if (levels.size() > 1U) levels.pop_back();
+        if (levels.size() > 1U) {
+            levels.pop_back();
+        }
         return true;
     case DisplayOperation::translate:
         levels.back().offset = Point{levels.back().offset.x + command.first.x, levels.back().offset.y + command.first.y};
@@ -287,7 +312,9 @@ bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& 
         return true;
     case DisplayOperation::clip_path:
         // An invalid path's bounds are empty: it is taken as no clip.
-        if (!command.rect.empty()) clip_level(levels.back(), command.rect);
+        if (!command.rect.empty()) {
+            clip_level(levels.back(), command.rect);
+        }
         return true;
     // A drawing operation, which the caller places.
     default:
@@ -318,7 +345,9 @@ Rect placed_reach(const DisplayCommand& command, const DisplayExtentLevel& level
         }
         return level.transformed ? level.transform_bounds : level.clip;
     }
-    if (reach.empty()) return Rect{};
+    if (reach.empty()) {
+        return Rect{};
+    }
     if (command.operation == DisplayOperation::draw_text_utf8 && text_reach == TextReach::grown) {
         reach = grown(reach, command.font.size * 0.5);
     }
@@ -333,13 +362,21 @@ std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, 
     levels.push_back(DisplayExtentLevel{});
     Rect extent = nothing;
     for (const DisplayCommand& command : commands) {
-        if (step_state(command, levels)) continue;
+        if (step_state(command, levels)) {
+            continue;
+        }
         bool bounded = true;
         const Rect placed = placed_reach(command, levels.back(), measurer, bounded, TextReach::grown);
-        if (!bounded) return std::nullopt;
-        if (!placed.empty()) extent = joined(extent, placed);
+        if (!bounded) {
+            return std::nullopt;
+        }
+        if (!placed.empty()) {
+            extent = joined(extent, placed);
+        }
     }
-    if (is_nothing(extent)) return Rect{};
+    if (is_nothing(extent)) {
+        return Rect{};
+    }
     return extent;
 }
 
@@ -362,8 +399,12 @@ enum class RasterCompare : std::uint8_t { digest, bytes };
 // or every byte (`compare`).
 bool same_raster(const std::shared_ptr<const PartRaster>& first, const std::shared_ptr<const PartRaster>& second,
                  const RasterCompare compare) noexcept {
-    if (first == second) return true;
-    if (!first || !second) return false;
+    if (first == second) {
+        return true;
+    }
+    if (!first || !second) {
+        return false;
+    }
     if (!((*first).extent() == (*second).extent()) || !((*first).scale() == (*second).scale()) ||
         (*first).row_bytes() != (*second).row_bytes()) {
         return false;
@@ -380,22 +421,30 @@ bool same_raster(const std::shared_ptr<const PartRaster>& first, const std::shar
 
 bool same_material(const std::shared_ptr<const SurfaceMaterial>& first,
                    const std::shared_ptr<const SurfaceMaterial>& second) noexcept {
-    if (first == second) return true;
+    if (first == second) {
+        return true;
+    }
     const bool same = first && second && *first == *second;
     return same;
 }
 
 bool same_effect(const std::shared_ptr<const PaintGroupEffect>& first,
                  const std::shared_ptr<const PaintGroupEffect>& second) noexcept {
-    if (first == second) return true;
+    if (first == second) {
+        return true;
+    }
     const bool same = first && second && *first == *second;
     return same;
 }
 
 bool same_marks(const std::shared_ptr<const DisplayMarks>& first,
                 const std::shared_ptr<const DisplayMarks>& second) noexcept {
-    if (first == second) return true;
-    if (!first || !second) return false;
+    if (first == second) {
+        return true;
+    }
+    if (!first || !second) {
+        return false;
+    }
     const DisplayMarks& a = *first;
     const DisplayMarks& b = *second;
     const bool same = a.points == b.points && a.lower_points == b.lower_points && a.rects == b.rects &&
@@ -414,8 +463,12 @@ bool same_marks(const std::shared_ptr<const DisplayMarks>& first,
 // the same authority. Its geometry is a function of those.
 bool same_prepared_text(const std::shared_ptr<const PreparedTextStorage>& first,
                         const std::shared_ptr<const PreparedTextStorage>& second) noexcept {
-    if (first == second) return true;
-    if (!first || !second || !(*first).input || !(*second).input) return false;
+    if (first == second) {
+        return true;
+    }
+    if (!first || !second || !(*first).input || !(*second).input) {
+        return false;
+    }
     const PreparedInputStorage& a = *(*first).input;
     const PreparedInputStorage& b = *(*second).input;
     if (!same_layout_authority((*first).authority, (*second).authority) || !same_prepared_text_key(a.key, b.key) ||
@@ -471,7 +524,9 @@ Rect visible_reach(const DisplayCommand& command, const Rect placed) {
     }
     const PartRaster& raster = *command.part_raster;
     const DeviceExtent extent = raster.extent();
-    if (extent.width == 0U || extent.height == 0U) return Rect{};
+    if (extent.width == 0U || extent.height == 0U) {
+        return Rect{};
+    }
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
     const std::size_t row_bytes = raster.row_bytes();
     if (row_bytes < static_cast<std::size_t>(extent.width) * 4U ||
@@ -493,7 +548,9 @@ Rect visible_reach(const DisplayCommand& command, const Rect placed) {
             bottom = std::max(bottom, y + 1U);
         }
     }
-    if (right <= left || bottom <= top) return Rect{};
+    if (right <= left || bottom <= top) {
+        return Rect{};
+    }
     const double across = placed.width / static_cast<double>(extent.width);
     const double down = placed.height / static_cast<double>(extent.height);
     const Rect visible{placed.x + static_cast<double>(left) * across, placed.y + static_cast<double>(top) * down,
@@ -505,7 +562,9 @@ Rect visible_reach(const DisplayCommand& command, const Rect placed) {
 // differing only in their pixels, and the place meets `region`.
 bool spans_with_pixels(const DisplayCommand& first, const DisplayCommand& second, const Rect placed,
                        const Rect region) noexcept {
-    if (first.operation != second.operation || Rect::intersection(placed, region).empty()) return false;
+    if (first.operation != second.operation || Rect::intersection(placed, region).empty()) {
+        return false;
+    }
     switch (first.operation) {
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
@@ -539,40 +598,66 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
         levels.push_back(DisplayExtentLevel{});
         const DisplayCommandList& commands = *lists[which];
         for (std::size_t index = 0U; index < commands.size(); ++index) {
-            if (step_state(commands[index], levels)) continue;
+            if (step_state(commands[index], levels)) {
+                continue;
+            }
             bool bounded = true;
             const Rect reach = visible_reach(
                 commands[index], placed_reach(commands[index], levels.back(), measurer, bounded, TextReach::line_box));
             // What lies past the area the chunk can show is never drawn.
             const Rect placed = bounded ? Rect::intersection(reach, visible) : reach;
-            if (bounded && (placed.empty() || region.contains(placed))) continue;
+            if (bounded && (placed.empty() || region.contains(placed))) {
+                continue;
+            }
             out.push_back(PlacedCommand{index, placed, bounded});
         }
     }
-    if (first_outside.size() != second_outside.size()) return false;
+    if (first_outside.size() != second_outside.size()) {
+        return false;
+    }
     for (std::size_t position = 0U; position < first_outside.size(); ++position) {
         const PlacedCommand& a = first_outside[position];
         const PlacedCommand& b = second_outside[position];
-        if (a.bounded != b.bounded || !(a.placed == b.placed)) return false;
-        if (same_command(first[a.index], second[b.index], RasterCompare::bytes)) continue;
+        if (a.bounded != b.bounded || !(a.placed == b.placed)) {
+            return false;
+        }
+        if (same_command(first[a.index], second[b.index], RasterCompare::bytes)) {
+            continue;
+        }
         // A pixel source spanning the region, at the same place: its
         // payload changed, and a localized mark changes the pixels inside
         // the region. Its pixels outside cannot be compared from the
         // command (an image is named by id, a backdrop is sampled), so the
         // command counts as inside: the mark claims its change.
-        if (!spans_with_pixels(first[a.index], second[b.index], a.placed, region)) return false;
+        if (!spans_with_pixels(first[a.index], second[b.index], a.placed, region)) {
+            return false;
+        }
     }
     return true;
 }
 
 std::string_view display_command_difference(const DisplayCommand& first, const DisplayCommand& second) noexcept {
-    if (first.operation != second.operation) return "operation";
-    if (!(first.first == second.first) || !(first.second == second.second)) return "points";
-    if (!(first.rect == second.rect)) return "rect";
-    if (!(first.color == second.color)) return "colour";
-    if (!(first.font == second.font)) return "font";
-    if (first.image != second.image || first.image_revision != second.image_revision) return "image";
-    if (first.live_surface != second.live_surface) return "live surface";
+    if (first.operation != second.operation) {
+        return "operation";
+    }
+    if (!(first.first == second.first) || !(first.second == second.second)) {
+        return "points";
+    }
+    if (!(first.rect == second.rect)) {
+        return "rect";
+    }
+    if (!(first.color == second.color)) {
+        return "colour";
+    }
+    if (!(first.font == second.font)) {
+        return "font";
+    }
+    if (first.image != second.image || first.image_revision != second.image_revision) {
+        return "image";
+    }
+    if (first.live_surface != second.live_surface) {
+        return "live surface";
+    }
     if (first.scalar != second.scalar || first.secondary_scalar != second.secondary_scalar ||
         first.tertiary_scalar != second.tertiary_scalar) {
         return "scalar";
@@ -584,25 +669,39 @@ std::string_view display_command_difference(const DisplayCommand& first, const D
     if (first.image_pattern_wrap != second.image_pattern_wrap || first.image_sampling != second.image_sampling) {
         return "image sampling";
     }
-    if (first.text != second.text) return "text";
+    if (first.text != second.text) {
+        return "text";
+    }
     if (first.text_orientation != second.text_orientation || first.text_degrees != second.text_degrees) {
         return "text orientation";
     }
-    if (!same_raster(first.part_raster, second.part_raster, RasterCompare::bytes)) return "part raster";
-    if (!same_material(first.surface_material, second.surface_material)) return "surface material";
+    if (!same_raster(first.part_raster, second.part_raster, RasterCompare::bytes)) {
+        return "part raster";
+    }
+    if (!same_material(first.surface_material, second.surface_material)) {
+        return "surface material";
+    }
     if (!same_prepared_text(first.prepared_text, second.prepared_text)) {
-        if (!first.prepared_text || !second.prepared_text) return "prepared text presence";
+        if (!first.prepared_text || !second.prepared_text) {
+            return "prepared text presence";
+        }
         if (!same_layout_authority((*first.prepared_text).authority, (*second.prepared_text).authority)) {
             return "prepared text authority";
         }
-        if (!(*first.prepared_text).input || !(*second.prepared_text).input) return "prepared text input";
+        if (!(*first.prepared_text).input || !(*second.prepared_text).input) {
+            return "prepared text input";
+        }
         if (!same_prepared_text_key((*(*first.prepared_text).input).key, (*(*second.prepared_text).input).key)) {
             return "prepared text key";
         }
         return "prepared text bytes";
     }
-    if (!same_effect(first.group_effect, second.group_effect)) return "group effect";
-    if (!same_marks(first.marks, second.marks)) return "marks";
+    if (!same_effect(first.group_effect, second.group_effect)) {
+        return "group effect";
+    }
+    if (!same_marks(first.marks, second.marks)) {
+        return "marks";
+    }
     if (first.prepared_authority.session != second.prepared_authority.session ||
         first.prepared_authority.epoch != second.prepared_authority.epoch) {
         return "prepared authority";
@@ -611,9 +710,13 @@ std::string_view display_command_difference(const DisplayCommand& first, const D
 }
 
 bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept {
-    if (first.size() != second.size()) return false;
+    if (first.size() != second.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < first.size(); ++index) {
-        if (!same_command(first[index], second[index], RasterCompare::digest)) return false;
+        if (!same_command(first[index], second[index], RasterCompare::digest)) {
+            return false;
+        }
     }
     return true;
 }

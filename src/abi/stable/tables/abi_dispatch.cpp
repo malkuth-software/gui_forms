@@ -28,7 +28,9 @@ gf_status dispatch_begin_invoke_body(gf_object target, const gf_callback* callba
     } catch (...) {
         // Not queued (post moves the binding only once it is): the
         // caller keeps the callback, and no release follows (N34).
-        if (binding) (*binding).disarm();
+        if (binding) {
+            (*binding).disarm();
+        }
         throw;
     }
     if (posted != GF_STATUS_OK && binding) {

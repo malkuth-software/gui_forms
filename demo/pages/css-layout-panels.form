@@ -25,13 +25,14 @@
       bounds="26 52 920 24"/>
 
   <scaled-group-box id="gallery.css-layout.flex.group"
-      text="FlexPanel · grow shares · wrap · gaps · auto margin · centered column"
+      text="FlexPanel · grow shares · wrap · gap rules · auto margin · centered column"
       design-size="930 170"
       bounds="24 84 930 170"
       classes="paper group-caption">
     <flex-panel id="gallery.css-layout.flex.row"
         accessible-name="Growing flex row"
-        style="flex-wrap: wrap; align-items: center; row-gap: 6px; column-gap: 8px"
+        classes="muted divided"
+        style="flex-wrap: balance; align-items: center; row-gap: var(--row-gap); column-gap: var(--column-gap); row-rule: 1px solid; column-rule: 1px solid currentColor"
         padding="6"
         bounds="18 38 560 114">
       <button id="gallery.css-layout.flex.row.item.0"
@@ -61,7 +62,8 @@
     </flex-panel>
     <flex-panel id="gallery.css-layout.flex.column"
         accessible-name="Centered flex column"
-        style="flex-direction: column; justify-content: center; align-items: center; row-gap: 6px"
+        classes="muted"
+        style="flex-direction: column; place-content: center; align-items: center; row-gap: 6px; row-rule: 1px solid"
         bounds="596 38 316 114">
       <button id="gallery.css-layout.flex.column.item.0"
           text="W"

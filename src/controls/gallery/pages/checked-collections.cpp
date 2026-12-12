@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/checked_combo_box.hpp"
 #include "gui_forms/controls/checked_list_box.hpp"
 #include "gui_forms/controls/command_bar.hpp"
@@ -45,11 +46,7 @@ private:
         // design coordinates. The copy of the child list keeps the iteration
         // valid while the root shrinks.
         Control& root = *document_.gallery_checked_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         immediate_ = document_.gallery_checked_immediate_list;
         list_view_ = document_.gallery_checked_list_view_list;
         mark_toggle_ = document_.gallery_checked_list_view_mark;
@@ -77,22 +74,26 @@ private:
 
     void build_deliberate() {
         CheckedListBox& deliberate = *document_.gallery_checked_deliberate_list;
-        constexpr std::array<CheckState, 6> states{CheckState::checked,       CheckState::checked,
+        constexpr stx::Array<CheckState, 6> states{{CheckState::checked,       CheckState::checked,
                                                    CheckState::indeterminate, CheckState::checked,
-                                                   CheckState::unchecked,     CheckState::unchecked};
-        for (std::size_t index = 0U; index < states.size(); ++index) {
-            deliberate.set_item_check_state(index, states[index]);
+                                                   CheckState::unchecked,     CheckState::unchecked}};
+        std::size_t index = 0U;
+        for (const CheckState state : states.view()) {
+            deliberate.set_item_check_state(index, state);
+            ++index;
         }
         on(deliberate.item_check_state_changed(), *this, &CheckedCollectionsPage::on_item_checked, 0);
     }
 
     void build_immediate() {
         (*immediate_).check_on_click = true;
-        constexpr std::array<CheckState, 6> states{CheckState::checked,   CheckState::checked,
+        constexpr stx::Array<CheckState, 6> states{{CheckState::checked,   CheckState::checked,
                                                    CheckState::unchecked, CheckState::indeterminate,
-                                                   CheckState::checked,   CheckState::unchecked};
-        for (std::size_t index = 0U; index < states.size(); ++index) {
-            (*immediate_).set_item_check_state(index, states[index]);
+                                                   CheckState::checked,   CheckState::unchecked}};
+        std::size_t index = 0U;
+        for (const CheckState state : states.view()) {
+            (*immediate_).set_item_check_state(index, state);
+            ++index;
         }
         (*immediate_).select_index(1U);
         (*immediate_).select_index(4U, true, false);

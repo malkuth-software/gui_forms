@@ -72,7 +72,9 @@ struct OwnerAnswer final {
 // valid.
 ViewportFit floored_fit(const Control& owner, double content_floor) noexcept {
     ViewportFit fit = owner.viewport_fit.read();
-    if (!detail::ControlTreeAccess::type_constants(owner).shows_media_content) fit.minimum_scale = std::max(fit.minimum_scale, content_floor);
+    if (!detail::ControlTreeAccess::type_constants(owner).shows_media_content) {
+        fit.minimum_scale = std::max(fit.minimum_scale, content_floor);
+    }
     fit.maximum_scale = std::max(fit.maximum_scale, fit.minimum_scale);
     return fit;
 }
@@ -133,7 +135,9 @@ OwnerAnswer answer_of(const Control& owner, bool may_scroll, Rect content, Rect 
 std::size_t SurfaceRoot::unanswered_overflow_count() const noexcept {
     std::size_t count = 0U;
     for (const OverflowRecord& record : overflow_records_) {
-        if (!record.answered) ++count;
+        if (!record.answered) {
+            ++count;
+        }
     }
     return count;
 }
@@ -148,11 +152,15 @@ void SurfaceRoot::queue_viewport_check(Control& owner) {
     // flush and released with the slot, so it never carries a pass of
     // another root.
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(owner);
-    if (segment_.marked(slot, detail::tracker::SlotMark::viewport_check_queued)) return;
+    if (segment_.marked(slot, detail::tracker::SlotMark::viewport_check_queued)) {
+        return;
+    }
     // Listed before it is marked, so a list that cannot grow leaves the
     // owner to be queued again by a later arrangement in this flush.
     const stxlib::OperationStatus listed = viewport_checks_.push(owner.weak_from_this());
-    if (listed.failed()) return;
+    if (listed.failed()) {
+        return;
+    }
     segment_.set_mark(slot, detail::tracker::SlotMark::viewport_check_queued);
 }
 
@@ -168,7 +176,9 @@ void SurfaceRoot::check_viewports() {
     // storage stays the window's for the next flush.
     for (stxlib::usize index = 0U; index < viewport_checks_.count(); ++index) {
         const Control::Ptr owner = viewport_checks_[index].lock();
-        if (!owner || !(*owner).is_alive() || !detail::ControlTreeAccess::indexed_by(*owner, segment())) continue;
+        if (!owner || !(*owner).is_alive() || !detail::ControlTreeAccess::indexed_by(*owner, segment())) {
+            continue;
+        }
         check_viewport_owner(owner);
     }
     viewport_checks_.clear();
@@ -179,7 +189,9 @@ void SurfaceRoot::requeue_framed_descendants(Control& owner) {
     // In fixed storage (the depth rule); listing changes no child list.
     detail::SubtreeWalk walk(owner);
     for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
-        if (current == &owner || is_identity_frame(detail::ControlTreeAccess::root_content_frame(*current))) continue;
+        if (current == &owner || is_identity_frame(detail::ControlTreeAccess::root_content_frame(*current))) {
+            continue;
+        }
         // Listed whatever its pass: its floor and bounds are measured
         // against the scale above it, which has just changed. A list that
         // cannot grow leaves its frame until its next arrangement.
@@ -216,12 +228,16 @@ void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
             const Rect bounds = (*child).committed_arranged_bounds();
             content = any_child ? union_of(content, bounds) : bounds;
             any_child = true;
-            if (!reaches_past(bounds, laid_out)) continue;
+            if (!reaches_past(bounds, laid_out)) {
+                continue;
+            }
             children_overflow = true;
             // A child the dock and anchor engine placed was placed by its
             // position; one a layout container placed did not fit after
             // reflow.
-            if (detail::ControlTreeAccess::arranged_by_dock_layout(*child)) placed_child = true;
+            if (detail::ControlTreeAccess::arranged_by_dock_layout(*child)) {
+                placed_child = true;
+            }
         }
     }
     // The design size: content designed larger than the viewport, laid out
@@ -238,8 +254,12 @@ void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
     OwnerAnswer answer{};
     if (children_overflow || design_overflow) {
         Rect whole = viewport;
-        if (children_overflow) whole = union_of(whole, content);
-        if (design_overflow) whole = union_of(whole, Rect{viewport.x, viewport.y, design.width, design.height});
+        if (children_overflow) {
+            whole = union_of(whole, content);
+        }
+        if (design_overflow) {
+            whole = union_of(whole, Rect{viewport.x, viewport.y, design.width, design.height});
+        }
         const double outer_scale = local_frame_of(control).scale;
         answer = answer_of(control, true, whole, viewport, outer_scale, presentation_settings_.minimum_content_scale);
     }
@@ -308,7 +328,9 @@ void SurfaceRoot::check_root_slot() {
 }
 
 void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame& frame) {
-    if (detail::ControlTreeAccess::root_content_frame(*owner) == frame) return;
+    if (detail::ControlTreeAccess::root_content_frame(*owner) == frame) {
+        return;
+    }
     // Where the children were shown, then where they will be: both inside
     // the owner's child viewport, which is all they paint in. Each child is
     // recorded again at its new scale when it paints (recorded_frame_scale_)
@@ -325,7 +347,9 @@ void SurfaceRoot::set_content_frame(const Control::Ptr& owner, const ScaleFrame&
 }
 
 void SurfaceRoot::set_root_frame(const ScaleFrame& frame) {
-    if (root_frame_ == frame || !root_) return;
+    if (root_frame_ == frame || !root_) {
+        return;
+    }
     const DamageCauseScope cause(*this, InvalidationCause::layout, root_.get(), "set_root_frame");
     add_subtree_damage(root_);
     root_frame_ = frame;
@@ -348,7 +372,9 @@ void SurfaceRoot::update_overflow_record(const Control::Ptr& owner, OverflowScop
     }
     const bool known = found < overflow_records_.count();
     if (!overflowing) {
-        if (known) remove_overflow_record(found);
+        if (known) {
+            remove_overflow_record(found);
+        }
         return;
     }
     bool changed = true;
@@ -382,7 +408,9 @@ void SurfaceRoot::update_overflow_record(const Control::Ptr& owner, OverflowScop
         static_cast<void>(record_pushed);
         static_cast<void>(key_pushed);
     }
-    if (!changed) return;
+    if (!changed) {
+        return;
+    }
     metrics_.record_overflow(record.answer, record.answered);
     try {
         LayoutDiagnostic diagnostic{};
@@ -401,9 +429,13 @@ void SurfaceRoot::fill_overlay_overflows() {
     for (stxlib::usize index = 0U; index < overflow_records_.count(); ++index) {
         const OverflowRecord& record = overflow_records_[index];
         const bool clipped = record.answered && record.answer == OverflowAnswer::clip;
-        if (record.answered && !clipped) continue;
+        if (record.answered && !clipped) {
+            continue;
+        }
         const Control::Ptr owner = overflow_record_keys_[index].owner.lock();
-        if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, segment())) continue;
+        if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, segment())) {
+            continue;
+        }
         OverflowOutline outline{};
         outline.kind = clipped ? OverflowOutlineKind::clipped : OverflowOutlineKind::unanswered;
         outline.bounds = overflow_record_keys_[index].scope == OverflowScope::root_slot
@@ -411,7 +443,9 @@ void SurfaceRoot::fill_overlay_overflows() {
                              : absolute_child_viewport_of(*owner);
         // An outline the scratch cannot hold is not shown this paint.
         const stxlib::OperationStatus kept = overflow_outline_scratch_.push_copy(outline);
-        if (kept.failed() || overflow_outline_scratch_.count() >= maximum_overflow_outlines) break;
+        if (kept.failed() || overflow_outline_scratch_.count() >= maximum_overflow_outlines) {
+            break;
+        }
     }
     (*invalidation_overlay_).set_overflow_outlines(overflow_outline_scratch_.view());
 }
@@ -428,7 +462,9 @@ void SurfaceRoot::prune_overflow_records() noexcept {
         --index;
         const Control::Ptr owner = overflow_record_keys_[index].owner.lock();
         const bool attached = owner && (*owner).is_alive() && detail::ControlTreeAccess::indexed_by(*owner, segment());
-        if (!attached) remove_overflow_record(index);
+        if (!attached) {
+            remove_overflow_record(index);
+        }
     }
 }
 

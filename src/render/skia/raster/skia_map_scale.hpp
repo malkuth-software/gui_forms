@@ -23,11 +23,15 @@ namespace gui_forms::skia_map_scale {
 [[nodiscard]] inline double minimum_map_scale(double xx, double xy, double yx, double yy) noexcept {
     const double sum = xx * xx + xy * xy + yx * yx + yy * yy;
     const double determinant = xx * yy - xy * yx;
-    if (!std::isfinite(sum) || !std::isfinite(determinant) || !(sum > 0.0)) return 0.0;
+    if (!std::isfinite(sum) || !std::isfinite(determinant) || !(sum > 0.0)) {
+        return 0.0;
+    }
     const double gap_squared = sum * sum - 4.0 * determinant * determinant;
     const double gap = std::sqrt(std::max(gap_squared, 0.0));
     const double largest = std::sqrt((sum + gap) * 0.5);
-    if (!(largest > 0.0)) return 0.0;
+    if (!(largest > 0.0)) {
+        return 0.0;
+    }
     const double smallest = std::abs(determinant) / largest;
     return smallest;
 }
@@ -45,7 +49,9 @@ struct ReducedExtent final {
 
 [[nodiscard]] inline std::uint32_t reduced_side(std::uint32_t source, double logical, double scale) noexcept {
     const double device = std::ceil(logical * scale);
-    if (!(device < static_cast<double>(source))) return source;
+    if (!(device < static_cast<double>(source))) {
+        return source;
+    }
     const double kept = std::max(device, 1.0);
     return static_cast<std::uint32_t>(kept);
 }
@@ -57,7 +63,9 @@ struct ReducedExtent final {
     const bool usable = source.width > 0U && source.height > 0U && std::isfinite(minimum_scale) &&
                         minimum_scale > 0.0 && std::isfinite(destination.width) && destination.width > 0.0 &&
                         std::isfinite(destination.height) && destination.height > 0.0;
-    if (!usable) return result;
+    if (!usable) {
+        return result;
+    }
     result.extent.width = reduced_side(source.width, destination.width, minimum_scale);
     result.extent.height = reduced_side(source.height, destination.height, minimum_scale);
     result.reduced = result.extent.width < source.width || result.extent.height < source.height;

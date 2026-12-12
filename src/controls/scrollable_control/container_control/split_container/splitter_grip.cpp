@@ -62,7 +62,9 @@ SplitterGrip::SplitterGrip(StableId stable_id)
 }
 
 void SplitterGrip::set_orientation(Orientation orientation) {
-    if (orientation_ == orientation) return;
+    if (orientation_ == orientation) {
+        return;
+    }
     orientation_ = orientation;
     cursor = stxlib::Optional<CursorKind>::of(orientation == Orientation::vertical ? CursorKind::resize_horizontal
                                                                    : CursorKind::resize_vertical);
@@ -70,7 +72,9 @@ void SplitterGrip::set_orientation(Orientation orientation) {
 }
 
 void SplitterGrip::set_visible_geometry(double origin, double width) {
-    if (visible_origin_ == origin && visible_width_ == width) return;
+    if (visible_origin_ == origin && visible_width_ == width) {
+        return;
+    }
     visible_origin_ = origin;
     visible_width_ = width;
     invalidate(Dirty::paint);
@@ -79,7 +83,9 @@ void SplitterGrip::set_visible_geometry(double origin, double width) {
 
 void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
                                             bool collapsed) {
-    if (collapse_panel_ == panel && collapsed_ == collapsed) return;
+    if (collapse_panel_ == panel && collapsed_ == collapsed) {
+        return;
+    }
     collapse_panel_ = panel;
     collapsed_ = collapsed;
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
@@ -87,7 +93,9 @@ void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
 }
 
 void SplitterGrip::set_dragging(const bool dragging) {
-    if (dragging_ == dragging) return;
+    if (dragging_ == dragging) {
+        return;
+    }
     dragging_ = dragging;
     retarget_transition();
     invalidate(Dirty::paint);
@@ -95,7 +103,9 @@ void SplitterGrip::set_dragging(const bool dragging) {
 }
 
 void SplitterGrip::set_actuator_pressed(const bool pressed) {
-    if (actuator_pressed_ == pressed) return;
+    if (actuator_pressed_ == pressed) {
+        return;
+    }
     actuator_pressed_ = pressed;
     retarget_transition();
     invalidate(Dirty::paint);
@@ -108,7 +118,9 @@ void SplitterGrip::set_transition_duration(FrameInterval duration) {
         throw std::invalid_argument(
             "split seam transition duration must be between zero and 1000 milliseconds");
     }
-    if (transition_duration_ == duration) return;
+    if (transition_duration_ == duration) {
+        return;
+    }
     transition_duration_ = duration;
     if (duration == FrameInterval::zero()) {
         complete_transition();
@@ -139,27 +151,43 @@ void SplitterGrip::reset_interaction() noexcept {
 }
 
 SplitSeamState SplitterGrip::seam_state() const noexcept {
-    if (!effectively_enabled()) return SplitSeamState::disabled;
+    if (!effectively_enabled()) {
+        return SplitSeamState::disabled;
+    }
     // A drag on the drag engine: a pointer drag holds the capture, a keyboard
     // drag none; the engine ends either (end_drag clears dragging_) when the
     // capture is lost.
-    if (dragging_) return SplitSeamState::dragging;
-    if (focused_) return SplitSeamState::focused;
-    if (hot_) return SplitSeamState::hot;
-    if (near_) return SplitSeamState::nearby;
-    if (collapsed_) return SplitSeamState::collapsed;
+    if (dragging_) {
+        return SplitSeamState::dragging;
+    }
+    if (focused_) {
+        return SplitSeamState::focused;
+    }
+    if (hot_) {
+        return SplitSeamState::hot;
+    }
+    if (near_) {
+        return SplitSeamState::nearby;
+    }
+    if (collapsed_) {
+        return SplitSeamState::collapsed;
+    }
     return SplitSeamState::idle;
 }
 
 void SplitterGrip::note_owner_states() {
     // Only a SplitContainer makes a grip; its friendship opens invalidate_states.
-    if (const Control::Ptr owner = parent()) static_cast<SplitContainer&>(*owner).invalidate_states();
+    if (const Control::Ptr owner = parent()) {
+        static_cast<SplitContainer&>(*owner).invalidate_states();
+    }
 }
 
 void SplitterGrip::arrange(const Rect final_bounds) {
     const bool had_actuator = !actuator_bounds().empty();
     Control::arrange(final_bounds);
-    if (!actuator_bounds().empty() != had_actuator) note_owner_states();
+    if (!actuator_bounds().empty() != had_actuator) {
+        note_owner_states();
+    }
 }
 
 Rect SplitterGrip::actuator_bounds() const noexcept {
@@ -193,7 +221,9 @@ Insets SplitterGrip::visual_outsets() const noexcept {
 
 bool SplitterGrip::begin_keyboard_drag() {
     const Control::Ptr owner = parent();
-    if (!owner) return false;
+    if (!owner) {
+        return false;
+    }
     const bool started = (*owner).begin_keyboard_drag();
     return started;
 }
@@ -201,10 +231,14 @@ bool SplitterGrip::begin_keyboard_drag() {
 void SplitterGrip::handle_pointer(PointerEvent& event) {
     if (event.action != PointerAction::enter &&
         event.action != PointerAction::move &&
-        event.action != PointerAction::leave) return;
+        event.action != PointerAction::leave) {
+        return;
+    }
     const bool near = event.action != PointerAction::leave;
     const bool hot = near && point_in_proximity(event.position);
-    if (near_ == near && hot_ == hot) return;
+    if (near_ == near && hot_ == hot) {
+        return;
+    }
     near_ = near;
     hot_ = hot;
     retarget_transition();
@@ -218,7 +252,9 @@ void SplitterGrip::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -226,7 +262,9 @@ void SplitterGrip::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -234,7 +272,9 @@ void SplitterGrip::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -242,7 +282,9 @@ void SplitterGrip::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -250,7 +292,9 @@ void SplitterGrip::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
@@ -262,7 +306,9 @@ void SplitterGrip::on_focus_changed(bool focused) {
 }
 
 void SplitterGrip::on_focus_cue_changed(bool) {
-    if (!focused_) return;
+    if (!focused_) {
+        return;
+    }
     retarget_transition();
     invalidate(invalidation::focus);
 }
@@ -275,7 +321,9 @@ Size SplitterGrip::target_actuator_size() const noexcept {
     if (hot_ || dragging_ || actuator_pressed_ || focus_cue) {
         return {expanded_actuator_width, expanded_actuator_extent};
     }
-    if (near_) return {near_actuator_width, near_actuator_extent};
+    if (near_) {
+        return {near_actuator_width, near_actuator_extent};
+    }
     return {rest_actuator_width, rest_actuator_extent};
 }
 
@@ -289,7 +337,9 @@ void SplitterGrip::complete_transition() noexcept {
 
 void SplitterGrip::update_transition_registration() {
     transition_frames_.stop();
-    if (!transition_active_ || window() == nullptr) return;
+    if (!transition_active_ || window() == nullptr) {
+        return;
+    }
     const std::shared_ptr<SplitterGrip> self =
         std::static_pointer_cast<SplitterGrip>(shared_from_this());
     transition_frames_.start_every_frame(*this, TransitionTick{self});
@@ -314,7 +364,9 @@ AnimationTickResult SplitterGrip::on_transition_tick(FrameTime now) {
 
 void SplitterGrip::retarget_transition() {
     const Size target = target_actuator_size();
-    if (target == transition_to_ && transition_active_) return;
+    if (target == transition_to_ && transition_active_) {
+        return;
+    }
     transition_from_ = presented_actuator_;
     transition_to_ = target;
     const bool reduced = surface_presentation().reduced_motion;
@@ -345,9 +397,15 @@ void SplitterGrip::on_attachment_committed() noexcept {
     // them and leaving the window. Found through parent links (noexcept);
     // a grip with no parent is not under a root.
     Control::Ptr root = parent();
-    if (!root) return;
-    while (const Control::Ptr above = (*root).parent()) root = above;
-    if (observed_root_.lock() == root) return;
+    if (!root) {
+        return;
+    }
+    while (const Control::Ptr above = (*root).parent()) {
+        root = above;
+    }
+    if (observed_root_.lock() == root) {
+        return;
+    }
     root_pointer_.disconnect();
     observed_root_.reset();
     pointer_.reset();
@@ -377,10 +435,16 @@ void SplitterGrip::on_detached_from_window() noexcept {
 }
 
 void SplitterGrip::on_root_pointer(const PointerEvent& event) {
-    if (event.action == PointerAction::wheel) return;
+    if (event.action == PointerAction::wheel) {
+        return;
+    }
     stxlib::Optional<Point> next{};
-    if (event.action != PointerAction::leave) next = hit_point_from_window(event.position);
-    if (next == pointer_) return;
+    if (event.action != PointerAction::leave) {
+        next = hit_point_from_window(event.position);
+    }
+    if (next == pointer_) {
+        return;
+    }
     // Recorded, and the dots marked when the pointer was or is within
     // reach; their opacity is decided when they are painted.
     const double reach = grip_reach();
@@ -389,7 +453,9 @@ void SplitterGrip::on_root_pointer(const PointerEvent& event) {
     pointer_ = next;
     const bool was_near = before.present() && *before.value() < reach;
     const bool is_near = after.present() && *after.value() < reach;
-    if (!was_near && !is_near) return;
+    if (!was_near && !is_near) {
+        return;
+    }
     Rect runs[2]{};
     const std::size_t count = grip_dot_runs(runs);
     for (std::size_t run = 0; run < count; ++run) {
@@ -404,7 +470,9 @@ double SplitterGrip::grip_reach() const noexcept {
 
 stxlib::Optional<double> SplitterGrip::pointer_seam_distance(
     const stxlib::Optional<Point>& local) const noexcept {
-    if (local.absent()) return stxlib::Optional<double>::none();
+    if (local.absent()) {
+        return stxlib::Optional<double>::none();
+    }
     const Point point = *local.value();
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
@@ -430,13 +498,17 @@ std::size_t SplitterGrip::grip_dot_runs(Rect (&runs)[2]) const noexcept {
     const double cross = std::floor(visible_origin_ + visible_width_ * 0.5) - 2.0;
     if (collapse_panel_ == SplitFixedPanel::none) {
         const double extent = grip_run_extent(grip_dots_alone);
-        if (extent > length) return 0U;
+        if (extent > length) {
+            return 0U;
+        }
         runs[0] = grip_run(vertical, cross, std::floor(middle - extent * 0.5), extent);
         return 1U;
     }
     const double extent = grip_run_extent(grip_dots_flanking);
     const double clear = std::ceil(expanded_actuator_extent * 0.5) + grip_dots_tab_gap;
-    if (middle - clear - extent < 0.0 || middle + clear + extent > length) return 0U;
+    if (middle - clear - extent < 0.0 || middle + clear + extent > length) {
+        return 0U;
+    }
     runs[0] = grip_run(vertical, cross, middle - clear - extent, extent);
     runs[1] = grip_run(vertical, cross, middle + clear, extent);
     return 2U;
@@ -444,14 +516,18 @@ std::size_t SplitterGrip::grip_dot_runs(Rect (&runs)[2]) const noexcept {
 
 double SplitterGrip::grip_dot_opacity() const noexcept {
     const SplitSeamState state = seam_state();
-    if (state == SplitSeamState::disabled) return 0.0;
+    if (state == SplitSeamState::disabled) {
+        return 0.0;
+    }
     if (state == SplitSeamState::dragging ||
         (state == SplitSeamState::focused && surface_focus_cue_visible())) {
         return 1.0;
     }
     const double reach = grip_reach();
     const stxlib::Optional<double> distance = pointer_seam_distance(pointer_);
-    if (distance.absent() || !(reach > 0.0)) return 0.0;
+    if (distance.absent() || !(reach > 0.0)) {
+        return 0.0;
+    }
     // Smoothstep from the reach to the seam: no edge where the dots appear.
     const double closeness = std::clamp(1.0 - *distance.value() / reach, 0.0, 1.0);
     return closeness * closeness * (3.0 - 2.0 * closeness);
@@ -459,10 +535,14 @@ double SplitterGrip::grip_dot_opacity() const noexcept {
 
 void SplitterGrip::paint_grip_dots(Painter& painter, const AnatomyStateSet& states) {
     const double opacity = grip_dot_opacity();
-    if (!(opacity > 0.0)) return;
+    if (!(opacity > 0.0)) {
+        return;
+    }
     Rect runs[2]{};
     const std::size_t count = grip_dot_runs(runs);
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     PartPaint dots;
     dots.family = ControlVisualRole::panel;
     dots.role = PartRole::grip;
@@ -470,18 +550,24 @@ void SplitterGrip::paint_grip_dots(Painter& painter, const AnatomyStateSet& stat
     dots.states = states;
     const Rect group = count == 1U ? runs[0] : Rect::united(runs[0], runs[1]);
     const bool fading = opacity < 1.0;
-    if (fading) painter.begin_group(PaintGroup{.bounds = group, .opacity = opacity});
+    if (fading) {
+        painter.begin_group(PaintGroup{.bounds = group, .opacity = opacity});
+    }
     static constexpr std::string_view run_names[2]{"before", "after"};
     for (std::size_t run = 0; run < count; ++run) {
         dots.bounds = runs[run];
         dots.key.set(PartKey{"grip_dots", count == 1U ? std::string_view{} : run_names[run], {}});
         paint_part(painter, *this, dots);
     }
-    if (fading) painter.end_group();
+    if (fading) {
+        painter.end_group();
+    }
 }
 
 void SplitterGrip::advance_animation(FrameTime now) {
-    if (!transition_active_) return;
+    if (!transition_active_) {
+        return;
+    }
     if (surface_presentation().reduced_motion) {
         complete_transition();
         invalidate(Dirty::paint);
@@ -494,7 +580,9 @@ void SplitterGrip::advance_animation(FrameTime now) {
             (transition_to_.width - transition_from_.width) * transition_progress_,
         transition_from_.height +
             (transition_to_.height - transition_from_.height) * transition_progress_};
-    if (sample.finished) complete_transition();
+    if (sample.finished) {
+        complete_transition();
+    }
     // The transition timer's tick damages the actuator's old and new place.
 }
 
@@ -522,7 +610,9 @@ Rect SplitterGrip::actuator_bounds(double cross_extent,
 
 bool SplitterGrip::point_in_proximity(const Point window_point) const noexcept {
     const stxlib::Optional<Point> mapped = hit_point_from_window(window_point);
-    if (mapped.absent()) return false;
+    if (mapped.absent()) {
+        return false;
+    }
     const Point local = (*mapped.value());
     return actuator_bounds(expanded_actuator_width,
                            expanded_actuator_extent).contains(local);
@@ -540,8 +630,12 @@ void SplitterGrip::on_paint(Painter& painter, Rect) {
     const bool disabled = state == SplitSeamState::disabled;
     const bool dragging = state == SplitSeamState::dragging;
     AnatomyStateSet states{};
-    if (disabled) states.insert(AnatomyState::disabled);
-    if (dragging) states.insert(AnatomyState::pressed);
+    if (disabled) {
+        states.insert(AnatomyState::disabled);
+    }
+    if (dragging) {
+        states.insert(AnatomyState::pressed);
+    }
     PartPaint band;
     band.family = ControlVisualRole::panel;
     band.role = PartRole::face;
@@ -566,9 +660,13 @@ void SplitterGrip::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, band);
     // The dotted grip on the band, shown as the pointer nears.
     AnatomyStateSet dot_states = states;
-    if (engaged()) dot_states.insert(AnatomyState::hot);
+    if (engaged()) {
+        dot_states.insert(AnatomyState::hot);
+    }
     paint_grip_dots(painter, dot_states);
-    if (collapse_panel_ == SplitFixedPanel::none) return;
+    if (collapse_panel_ == SplitFixedPanel::none) {
+        return;
+    }
 
     const bool expanded_grip = engaged();
     const bool first = collapse_panel_ == SplitFixedPanel::first;
@@ -580,7 +678,9 @@ void SplitterGrip::on_paint(Painter& painter, Rect) {
         arrow = first == collapsed_ ? PartMark::arrow_down : PartMark::arrow_up;
     }
     AnatomyStateSet tab_states = states;
-    if (expanded_grip) tab_states.insert(AnatomyState::hot);
+    if (expanded_grip) {
+        tab_states.insert(AnatomyState::hot);
+    }
     PartPaint actuator;
     actuator.family = ControlVisualRole::button;
     actuator.role = PartRole::actuator;

@@ -314,9 +314,13 @@ private:
             case DisplayOperation::end_transform:
                 // The recorder refuses an end with no begin: none at the
                 // top level.
-                if (levels_.size() <= 1U) continue;
+                if (levels_.size() <= 1U) {
+                    continue;
+                }
                 end_clip_shapes(level.clip_shapes);
-                if (level.group) static_cast<void>(writer_.end_group());
+                if (level.group) {
+                    static_cast<void>(writer_.end_group());
+                }
                 levels_.pop_back();
                 continue;
             case DisplayOperation::translate:
@@ -335,7 +339,9 @@ private:
             case DisplayOperation::clip_rounded_rect:
             case DisplayOperation::clip_rounded_rect_corners:
             case DisplayOperation::clip_path:
-                if (level.dropped) continue;
+                if (level.dropped) {
+                    continue;
+                }
                 // A path clip with an invalid path clips everything away
                 // (Painter::clip_path: an empty rectangle clip) for the
                 // rest of its level.
@@ -375,7 +381,9 @@ private:
             // A drawing command: drawn below with the current level's state.
             default: break;
             }
-            if (levels_.back().dropped) continue;
+            if (levels_.back().dropped) {
+                continue;
+            }
             draw(index, command, levels_.back().state);
         }
     }
@@ -421,7 +429,9 @@ private:
         const Rect placed = placement_of(state).map.bounds_of(rect);
         const double edges[4] = {placed.x, placed.y, placed.right(), placed.bottom()};
         for (const double edge : edges) {
-            if (std::fabs(edge - std::round(edge)) > tolerance) return true;
+            if (std::fabs(edge - std::round(edge)) > tolerance) {
+                return true;
+            }
         }
         return false;
     }
@@ -488,7 +498,9 @@ private:
         }
         const bool kinded = map_command(index, command, state);
         static_cast<void>(writer_.end_source_command());
-        if (!kinded) drop_kindless(command);
+        if (!kinded) {
+            drop_kindless(command);
+        }
     }
 
     // A call with no kind: a material kept as a call, which only a deferring
@@ -515,7 +527,9 @@ private:
         PaintPlacement placement{};
         const PaintMap content = then(state.map, PaintMap::translation(state.offset.x, state.offset.y));
         placement.map = then(PaintMap::scale_translation(scale_, 0.0, 0.0), content);
-        if (state.clipped) placement.clip = Rect::intersection(device_rect(state.clip, scale_), whole_paint_plane);
+        if (state.clipped) {
+            placement.clip = Rect::intersection(device_rect(state.clip, scale_), whole_paint_plane);
+        }
         return placement;
     }
 
@@ -530,7 +544,9 @@ private:
     // has one (its items written, or none: a call the painter draws nothing
     // for, or items the writer refused for bad geometry, each counted).
     bool map_command(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!has_kind(command)) return false;
+        if (!has_kind(command)) {
+            return false;
+        }
         switch (command.operation) {
         case DisplayOperation::fill_rect: return map_fill_rect(command, state);
         case DisplayOperation::fill_rects:
@@ -568,9 +584,13 @@ private:
     // box is exact. False when `rect` is not aligned there (or a transform
     // group's map is in force).
     bool emit_aligned_fill(const Rect rect, const Color color, const DrawState& state) {
-        if (state.transformed) return false;
+        if (state.transformed) {
+            return false;
+        }
         const Rect visible = visible_device_rect(rect, state);
-        if (visible.empty() || !pixel_aligned(visible) || !valid_paint_rect(visible)) return false;
+        if (visible.empty() || !pixel_aligned(visible) || !valid_paint_rect(visible)) {
+            return false;
+        }
         PaintPlacement placement{};
         placement.clip = placement_of(state).clip;
         write_pending_clips();
@@ -591,14 +611,20 @@ private:
     // One colour over `rect`: a fill when aligned in device pixels, else a
     // rect shape.
     void emit_rect_fill(const Rect rect, const Color color, const DrawState& state) {
-        if (emit_aligned_fill(rect, color, state)) return;
+        if (emit_aligned_fill(rect, color, state)) {
+            return;
+        }
         static_cast<void>(emit_rect_shape(rect, color, state));
     }
 
     // fill_rect: a fill when aligned in device pixels, else a rect shape.
     bool map_fill_rect(const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite() || command.rect.empty()) return drop_call();
-        if (emit_aligned_fill(command.rect, command.color, state)) return true;
+        if (!command.rect.finite() || command.rect.empty()) {
+            return drop_call();
+        }
+        if (emit_aligned_fill(command.rect, command.color, state)) {
+            return true;
+        }
         return mapped(emit_rect_shape(command.rect, command.color, state));
     }
 
@@ -608,10 +634,14 @@ private:
     bool map_fill_rects(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const bool each = command.operation == DisplayOperation::fill_rects_each;
-        if (marks.rects.empty() || (each && marks.colors.size() != marks.rects.size())) return drop_call();
+        if (marks.rects.empty() || (each && marks.colors.size() != marks.rects.size())) {
+            return drop_call();
+        }
         for (std::size_t at = 0U; at < marks.rects.size(); ++at) {
             const Rect rect = marks.rects[at];
-            if (!rect.finite() || rect.empty()) continue;
+            if (!rect.finite() || rect.empty()) {
+                continue;
+            }
             const Color color = each ? marks.colors[at] : command.color;
             emit_rect_fill(rect, color, state);
         }
@@ -645,11 +675,15 @@ private:
         const std::int64_t row_end = gui_forms::detail::saturating_cast<std::int64_t>(last_row);
         for (std::int64_t row = row_begin; row < row_end; ++row) {
             for (std::int64_t column = column_begin; column < column_end; ++column) {
-                if ((column + row) % 2 == 0) continue;
+                if ((column + row) % 2 == 0) {
+                    continue;
+                }
                 const Rect cell{pattern.anchor.x + static_cast<double>(column) * pattern.cell,
                                 pattern.anchor.y + static_cast<double>(row) * pattern.cell, pattern.cell, pattern.cell};
                 const Rect shown = Rect::intersection(cell, rect);
-                if (!shown.empty()) emit_rect_fill(shown, pattern.second, state);
+                if (!shown.empty()) {
+                    emit_rect_fill(shown, pattern.second, state);
+                }
             }
         }
         return true;
@@ -661,7 +695,9 @@ private:
     bool map_grid(const DisplayCommand& command, const DrawState& state) {
         const Rect rect = command.rect;
         const GridPattern& pattern = (*command.marks).grid;
-        if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) return drop_call();
+        if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) {
+            return drop_call();
+        }
         const double half = pattern.line_width * 0.5;
         const GridLineRange columns = grid_line_range(rect.x, rect.right(), pattern.origin.x, pattern.spacing, half);
         const GridLineRange rows = grid_line_range(rect.y, rect.bottom(), pattern.origin.y, pattern.spacing, half);
@@ -672,12 +708,16 @@ private:
             const bool majors = pass == 1;
             const Color colour = majors ? pattern.major : pattern.minor;
             for (std::int64_t line = columns.first; line < columns.first + columns.count; ++line) {
-                if (grid_line_is_major(line, pattern.major_every) != majors) continue;
+                if (grid_line_is_major(line, pattern.major_every) != majors) {
+                    continue;
+                }
                 const double x = pattern.origin.x + static_cast<double>(line) * pattern.spacing;
                 emit_rect_fill(Rect{x - half, rect.y, pattern.line_width, rect.height}, colour, inside);
             }
             for (std::int64_t line = rows.first; line < rows.first + rows.count; ++line) {
-                if (grid_line_is_major(line, pattern.major_every) != majors) continue;
+                if (grid_line_is_major(line, pattern.major_every) != majors) {
+                    continue;
+                }
                 const double y = pattern.origin.y + static_cast<double>(line) * pattern.spacing;
                 emit_rect_fill(Rect{rect.x, y - half, rect.width, pattern.line_width}, colour, inside);
             }
@@ -693,12 +733,18 @@ private:
         const DisplayMarks& marks = *command.marks;
         const std::vector<Point>& upper = marks.points;
         const std::vector<Point>& lower = marks.lower_points;
-        if (upper.size() < 2U || upper.size() != lower.size()) return drop_call();
+        if (upper.size() < 2U || upper.size() != lower.size()) {
+            return drop_call();
+        }
         for (std::size_t at = 0U; at < upper.size(); ++at) {
-            if (!finite_point(upper[at]) || !finite_point(lower[at])) return drop_call();
+            if (!finite_point(upper[at]) || !finite_point(lower[at])) {
+                return drop_call();
+            }
         }
         Rect bounds{};
-        if (!reach_or_clip(command, state, bounds)) return drop_call();
+        if (!reach_or_clip(command, state, bounds)) {
+            return drop_call();
+        }
         ShapePayload shape{};
         PaintGeometry& geometry = shape.geometry;
         geometry.outline = PaintOutline::path;
@@ -728,7 +774,9 @@ private:
     // (the call strokes every segment whole).
     bool map_segments(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
-        if (!valid_stroke_style(marks.stroke)) return drop_call();
+        if (!valid_stroke_style(marks.stroke)) {
+            return drop_call();
+        }
         ShapePayload shape{};
         PaintGeometry& geometry = shape.geometry;
         geometry.outline = PaintOutline::path;
@@ -737,7 +785,9 @@ private:
         Rect ends{};
         bool any = false;
         for (const PaintSegment& segment : marks.segments) {
-            if (!finite_point(segment.from) || !finite_point(segment.to)) continue;
+            if (!finite_point(segment.from) || !finite_point(segment.to)) {
+                continue;
+            }
             geometry.verbs.push_back(PaintPathVerb::move_to);
             geometry.points.push_back(segment.from);
             geometry.verbs.push_back(PaintPathVerb::line_to);
@@ -746,7 +796,9 @@ private:
             ends = any ? joined_spans(ends, span) : span;
             any = true;
         }
-        if (!any) return drop_call();
+        if (!any) {
+            return drop_call();
+        }
         const double reach = marks.stroke.width * 0.5 + 1.0;
         const Rect bounds{ends.x - reach, ends.y - reach, ends.width + reach + reach, ends.height + reach + reach};
         geometry.rect = bounds;
@@ -769,12 +821,16 @@ private:
     bool map_markers(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const MarkerStyle& style = marks.marker;
-        if (marks.points.empty() || !valid_marker_style(style)) return drop_call();
+        if (marks.points.empty() || !valid_marker_style(style)) {
+            return drop_call();
+        }
         const bool stroked_shape = style.shape == MarkerShape::cross || style.shape == MarkerShape::plus ||
                                    style.shape == MarkerShape::asterisk;
         const bool draw_fill = !stroked_shape && style.fill.alpha != 0U;
         const bool draw_edge = style.edge.alpha != 0U && style.edge_width > 0.0;
-        if (!draw_fill && !draw_edge) return true;
+        if (!draw_fill && !draw_edge) {
+            return true;
+        }
         const double half = style.size * 0.5;
         const double reach = half + style.edge_width + 1.0;
         StrokeStyle edge{};
@@ -784,7 +840,9 @@ private:
         std::array<PaintSegment, maximum_marker_lines> lines{};
         const PaintPlacement placement = placement_of(state);
         for (const Point& center : marks.points) {
-            if (!finite_point(center)) continue;
+            if (!finite_point(center)) {
+                continue;
+            }
             const Rect bounds{center.x - reach, center.y - reach, reach + reach, reach + reach};
             PaintGeometry geometry{};
             if (style.shape == MarkerShape::circle) {
@@ -819,11 +877,15 @@ private:
                     geometry.verbs.push_back(at == 0U ? PaintPathVerb::move_to : PaintPathVerb::line_to);
                     geometry.points.push_back(outline[at]);
                 }
-                if (count != 0U) geometry.verbs.push_back(PaintPathVerb::close);
+                if (count != 0U) {
+                    geometry.verbs.push_back(PaintPathVerb::close);
+                }
                 geometry.fill_rule = PolygonFillRule::nonzero;
                 geometry.rect = bounds;
             }
-            if (geometry.outline == PaintOutline::path && geometry.points.empty()) continue;
+            if (geometry.outline == PaintOutline::path && geometry.points.empty()) {
+                continue;
+            }
             if (draw_fill) {
                 ShapePayload fill{};
                 fill.geometry = geometry;
@@ -849,7 +911,9 @@ private:
     // reaches it and whose cover is asked at Gather. A call with no
     // surface draws nothing (SkiaRaster::draw_live_surface).
     bool map_live(const DisplayCommand& command, const DrawState& state) {
-        if (!command.live_surface) return drop_call();
+        if (!command.live_surface) {
+            return drop_call();
+        }
         LivePayload live{};
         live.surface = command.live_surface;
         live.destination = command.rect;
@@ -863,7 +927,9 @@ private:
     // the image's source pixels, wrapped as the call says
     // (Painter::fill_image_pattern, which Generate's default calls).
     bool map_image_pattern(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite() || !std::isfinite(command.scalar)) return drop_call();
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) {
+            return drop_call();
+        }
         PixelsPayload pixels{};
         pixels.source = PixelSource::image;
         pixels.destination = command.rect;
@@ -884,7 +950,9 @@ private:
     // Painter::fill_hatch). Solid when both colours are; the writer draws
     // it at full opacity (its colours carry its alpha).
     bool map_hatch(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (command.rect.empty() || !command.rect.finite()) return drop_call();
+        if (command.rect.empty() || !command.rect.finite()) {
+            return drop_call();
+        }
         const HatchPattern& pattern = (*command.marks).hatch;
         PixelsPayload pixels{};
         pixels.source = PixelSource::hatch;
@@ -903,9 +971,13 @@ private:
     // recorded the call). Its reach is not followed: its box is the clip in
     // force within the picture's extent (reach_or_clip).
     bool map_prepared_text(const DisplayCommand& command, const DrawState& state) {
-        if (!command.prepared_text) return drop_call();
+        if (!command.prepared_text) {
+            return drop_call();
+        }
         Rect bounds{};
-        if (!reach_or_clip(command, state, bounds)) return drop_call();
+        if (!reach_or_clip(command, state, bounds)) {
+            return drop_call();
+        }
         GlyphsPayload glyphs{};
         glyphs.origin = command.first;
         glyphs.rect = bounds;
@@ -917,8 +989,12 @@ private:
 
     // Part rasters, plain or scaled, and materials baked to a raster.
     bool map_part_raster(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.part_raster) return drop_call();
-        if (!command.rect.finite() || !std::isfinite(command.scalar)) return drop_call();
+        if (!command.part_raster) {
+            return drop_call();
+        }
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) {
+            return drop_call();
+        }
         PixelsPayload pixels{};
         pixels.source = command.surface_material ? PixelSource::material : PixelSource::part_raster;
         pixels.destination = command.rect;
@@ -931,7 +1007,9 @@ private:
             // A baked material: its box lies `outset` inside the raster
             // (replay_display_chunk's draw_baked_surface_material).
             const double outset = command.secondary_scalar;
-            if (!std::isfinite(outset)) return drop_call();
+            if (!std::isfinite(outset)) {
+                return drop_call();
+            }
             pixels.material_box =
                 Rect{command.first.x + outset, command.first.y + outset, command.second.x, command.second.y};
             pixels.material_outset = outset;
@@ -940,14 +1018,18 @@ private:
         pixels.retained = command.retained_cache;
         const bool solid = (*command.part_raster).opaque();
         const PaintPlacement placement = placement_of(state);
-        if (write_clipped_part(pixels, placement, state)) return true;
+        if (write_clipped_part(pixels, placement, state)) {
+            return true;
+        }
         write_pending_clips();
         return mapped(writer_.emit_pixels(placement, std::move(pixels), solid));
     }
 
     // Images, whole or a region, at their sampling.
     bool map_image(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite() || !std::isfinite(command.scalar)) return drop_call();
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) {
+            return drop_call();
+        }
         PixelsPayload pixels{};
         pixels.source = PixelSource::image;
         pixels.destination = command.rect;
@@ -957,9 +1039,13 @@ private:
         pixels.command = static_cast<std::uint32_t>(index);
         if (command.operation != DisplayOperation::draw_image) {
             pixels.source_region = Rect{command.first.x, command.first.y, command.second.x, command.second.y};
-            if (!valid_paint_rect(pixels.source_region)) return drop_call();
+            if (!valid_paint_rect(pixels.source_region)) {
+                return drop_call();
+            }
         }
-        if (command.operation == DisplayOperation::draw_image_region_sampled) pixels.sampling = command.image_sampling;
+        if (command.operation == DisplayOperation::draw_image_region_sampled) {
+            pixels.sampling = command.image_sampling;
+        }
         write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
@@ -970,7 +1056,9 @@ private:
     // glyph kernel blends.
     bool map_text(const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
-        if (!reach_or_clip(command, state, bounds)) return drop_call();
+        if (!reach_or_clip(command, state, bounds)) {
+            return drop_call();
+        }
         const bool uniform = state.map.axis_aligned() && state.map.a > 0.0 && state.map.a == state.map.d;
         const bool kept = command.retained_cache != nullptr && command.text_degrees == 0.0 &&
                           command.text_orientation == TextOrientation::horizontal && uniform;
@@ -982,7 +1070,9 @@ private:
         glyphs.color = command.color;
         glyphs.orientation = command.text_orientation;
         glyphs.degrees = command.text_degrees;
-        if (kept) glyphs.retained = command.retained_cache;
+        if (kept) {
+            glyphs.retained = command.retained_cache;
+        }
         write_pending_clips();
         return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
@@ -991,7 +1081,9 @@ private:
     // one's coverage when the list is written (paint_keep_policy.hpp).
     bool map_shadow(const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
-        if (!reach_or_clip(command, state, bounds)) return drop_call();
+        if (!reach_or_clip(command, state, bounds)) {
+            return drop_call();
+        }
         ShadowPayload shadow{};
         shadow.rect = command.rect;
         shadow.radii = uniform_radii(command.scalar);
@@ -1008,7 +1100,9 @@ private:
     // ellipse's radii, and conic, kept or not (a kept gradient's cache is
     // the painter's own).
     bool map_gradient(const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite()) return drop_call();
+        if (!command.rect.finite()) {
+            return drop_call();
+        }
         GradientPayload gradient{};
         gradient.geometry.outline = PaintOutline::rect;
         gradient.geometry.rect = command.rect;
@@ -1058,9 +1152,13 @@ private:
     // Shapes: strokes of rectangles, rounded rectangles (one radius or per
     // corner, filled or stroked), lines, paths, polygons and polylines.
     bool map_shape(const DisplayCommand& command, const DrawState& state) {
-        if (degenerate_shape(command)) return drop_call();
+        if (degenerate_shape(command)) {
+            return drop_call();
+        }
         Rect bounds{};
-        if (!reach_or_clip(command, state, bounds)) return drop_call();
+        if (!reach_or_clip(command, state, bounds)) {
+            return drop_call();
+        }
         ShapePayload shape{};
         PaintGeometry& geometry = shape.geometry;
         geometry.rect = command.rect;
@@ -1121,7 +1219,9 @@ private:
             geometry.points = marks.points;
             geometry.verbs.assign(marks.points.size(), PaintPathVerb::line_to);
             geometry.verbs.front() = PaintPathVerb::move_to;
-            if (closed) geometry.verbs.push_back(PaintPathVerb::close);
+            if (closed) {
+                geometry.verbs.push_back(PaintPathVerb::close);
+            }
             geometry.fill_rule = marks.fill_rule;
             geometry.rect = bounds;
             if (!closed) {
@@ -1176,7 +1276,9 @@ private:
             break;
         // The other shaped clip is a path (clip_path).
         default: {
-            if (!marks_path_valid(command)) return false;
+            if (!marks_path_valid(command)) {
+                return false;
+            }
             const DisplayMarks& marks = *command.marks;
             geometry.outline = PaintOutline::path;
             share_path(marks, geometry);
@@ -1185,7 +1287,9 @@ private:
             break;
         }
         }
-        if (!command.rect.finite()) return false;
+        if (!command.rect.finite()) {
+            return false;
+        }
         return begin_clip_item(std::move(geometry), rule, state);
     }
 
@@ -1223,7 +1327,9 @@ private:
             return true;
         }
         write_pending_clips();
-        if (!writer_.begin_clip_shape(placement, std::move(clip))) return false;
+        if (!writer_.begin_clip_shape(placement, std::move(clip))) {
+            return false;
+        }
         open.written = true;
         clips_.push_back(std::move(open));
         return true;
@@ -1234,7 +1340,9 @@ private:
     // them.
     void write_pending_clips() {
         for (OpenClip& open : clips_) {
-            if (!open.pending) continue;
+            if (!open.pending) {
+                continue;
+            }
             open.pending = false;
             open.written = writer_.begin_clip_shape(open.placement, std::move(open.payload));
         }
@@ -1244,7 +1352,9 @@ private:
     // begin was written.
     void end_clip_shapes(const std::uint32_t count) {
         for (std::uint32_t at = 0U; at < count && !clips_.empty(); ++at) {
-            if (clips_.back().written) static_cast<void>(writer_.end_clip_shape());
+            if (clips_.back().written) {
+                static_cast<void>(writer_.end_clip_shape());
+            }
             clips_.pop_back();
         }
     }
@@ -1265,7 +1375,9 @@ private:
             return false;
         }
         for (const OpenClip& open : clips_) {
-            if (!open.pending || !open.built) return false;
+            if (!open.pending || !open.built) {
+                return false;
+            }
         }
         const PaintMap& map = placement.map;
         const PartRaster& raster = *pixels.part_raster;
@@ -1275,12 +1387,16 @@ private:
             return false;
         }
         const ClipShapeCoverage& coverage = *clips_.back().coverage;
-        if (coverage.alpha.size() != static_cast<std::size_t>(coverage.width) * coverage.height) return false;
+        if (coverage.alpha.size() != static_cast<std::size_t>(coverage.width) * coverage.height) {
+            return false;
+        }
         const float left_float = static_cast<float>(pixels.destination.x) * static_cast<float>(map.a) +
                                  static_cast<float>(map.e);
         const float top_float = static_cast<float>(pixels.destination.y) * static_cast<float>(map.d) +
                                 static_cast<float>(map.f);
-        if (!std::isfinite(left_float) || !std::isfinite(top_float)) return false;
+        if (!std::isfinite(left_float) || !std::isfinite(top_float)) {
+            return false;
+        }
         const std::int64_t raster_left = std::llround(static_cast<double>(left_float));
         const std::int64_t raster_top = std::llround(static_cast<double>(top_float));
         const DeviceExtent extent = raster.extent();
@@ -1292,10 +1408,14 @@ private:
                                             coverage.left + static_cast<std::int64_t>(coverage.width));
         const std::int64_t bottom = std::min(raster_top + static_cast<std::int64_t>(extent.height),
                                              coverage.top + static_cast<std::int64_t>(coverage.height));
-        if (left >= right || top >= bottom) return mapped(true);
+        if (left >= right || top >= bottom) {
+            return mapped(true);
+        }
         const DeviceExtent cut{static_cast<std::uint32_t>(right - left), static_cast<std::uint32_t>(bottom - top)};
         std::shared_ptr<PartRaster> product = PartRaster::create(cut, DeviceScale{1.0});
-        if (!product) return false;
+        if (!product) {
+            return false;
+        }
         {
             const PartRasterView view = (*product).view();
             // The coverage, the source and the product as values: the byte
@@ -1374,7 +1494,9 @@ private:
     // degrees clockwise from +x (paint_path.hpp). None for a square corner.
     static void corner_arc(std::vector<PaintPathVerb>& verbs, std::vector<Point>& points, const Point centre,
                            const double radius, const double start) {
-        if (radius <= 0.0) return;
+        if (radius <= 0.0) {
+            return;
+        }
         verbs.push_back(PaintPathVerb::arc_to);
         points.push_back(centre);
         points.push_back(Point{radius, radius});
@@ -1383,7 +1505,9 @@ private:
 
     // A corner's radius held to half the rectangle's shorter side.
     [[nodiscard]] static double geometry_radius(const double radius, const double half) noexcept {
-        if (!std::isfinite(radius) || radius <= 0.0) return 0.0;
+        if (!std::isfinite(radius) || radius <= 0.0) {
+            return 0.0;
+        }
         return std::fmin(radius, std::fmax(half, 0.0));
     }
 
@@ -1394,16 +1518,22 @@ private:
     [[nodiscard]] std::shared_ptr<const ClipShapeCoverage> build_coverage(const PaintGeometry& geometry,
                                                                          const PolygonFillRule rule,
                                                                          const PaintPlacement& placement) {
-        if (!clips_.empty() && !clips_.back().built) return nullptr;
+        if (!clips_.empty() && !clips_.back().built) {
+            return nullptr;
+        }
         try {
             outline_path(geometry, path_verbs_, path_points_);
             PaintPathView view{};
             view.verbs = std::span<const PaintPathVerb>(path_verbs_.data(), path_verbs_.size());
             view.points = std::span<const Point>(path_points_.data(), path_points_.size());
-            if (!valid_paint_path(view)) return nullptr;
+            if (!valid_paint_path(view)) {
+                return nullptr;
+            }
             const PaintMap& map = placement.map;
             const double stretch = std::fmax(stxlib::math::hypot(map.a, map.b), stxlib::math::hypot(map.c, map.d));
-            if (!std::isfinite(stretch) || stretch <= 0.0) return nullptr;
+            if (!std::isfinite(stretch) || stretch <= 0.0) {
+                return nullptr;
+            }
             const double tolerance = clip_flattening_tolerance / stretch;
             FlattenedPath flat{};
             std::size_t capacity = 1024U;
@@ -1412,11 +1542,17 @@ private:
                 flat_contours_.resize(std::max<std::size_t>(capacity / 4U, 16U));
                 flat = flatten_paint_path(view, tolerance, std::span<Point>(flat_points_.data(), flat_points_.size()),
                                           std::span<FlattenedContour>(flat_contours_.data(), flat_contours_.size()));
-                if (!flat.truncated) break;
-                if (capacity >= maximum_clip_points) return nullptr;
+                if (!flat.truncated) {
+                    break;
+                }
+                if (capacity >= maximum_clip_points) {
+                    return nullptr;
+                }
                 capacity *= 4U;
             }
-            if (flat.point_count == 0U) return nullptr;
+            if (flat.point_count == 0U) {
+                return nullptr;
+            }
             Point low = map.apply(flat_points_[0U]);
             Point high = low;
             for (std::size_t at = 0U; at < flat.point_count; ++at) {
@@ -1448,14 +1584,18 @@ private:
                     std::span<const Point>(flat_points_.data(), flat.point_count),
                     std::span<const FlattenedContour>(flat_contours_.data(), flat.contour_count), rule, bounds,
                     mask_workspace_, std::span<std::uint16_t>(coverage.coverage.data(), coverage.coverage.size()));
-                if (status != ClipMaskStatus::success) return nullptr;
+                if (status != ClipMaskStatus::success) {
+                    return nullptr;
+                }
                 if (!clips_.empty()) {
                     const ClipShapeCoverage& enclosing = *clips_.back().coverage;
                     const ClipMaskBounds outer{enclosing.left, enclosing.top, enclosing.width, enclosing.height};
                     const bool multiplied = intersect_clip_mask(
                         outer, std::span<const std::uint16_t>(enclosing.coverage.data(), enclosing.coverage.size()),
                         bounds, std::span<std::uint16_t>(coverage.coverage.data(), coverage.coverage.size()));
-                    if (!multiplied) return nullptr;
+                    if (!multiplied) {
+                        return nullptr;
+                    }
                 }
                 coverage.alpha.resize(coverage.coverage.size());
                 // Both vectors' storage and the count as values: the byte
@@ -1482,7 +1622,9 @@ private:
         try {
             bool known = true;
             Rect reach = display_command_reach(command, measurer_, known);
-            if (!known || !reach.finite()) return false;
+            if (!known || !reach.finite()) {
+                return false;
+            }
             if (command.operation == DisplayOperation::draw_text_utf8 && !reach.empty()) {
                 const double rise = command.font.size * text_rise;
                 reach = Rect{reach.x - rise, reach.y - rise, reach.width + rise + rise, reach.height + rise + rise};
@@ -1508,12 +1650,16 @@ private:
     // picture's extent, taken back to the command's own coordinates. False
     // only when the state's map cannot be inverted.
     [[nodiscard]] bool reach_or_clip(const DisplayCommand& command, const DrawState& state, Rect& bounds) {
-        if (item_bounds(command, bounds)) return true;
+        if (item_bounds(command, bounds)) {
+            return true;
+        }
         const PaintPlacement placement = placement_of(state);
         const Rect device = Rect::intersection(placement.clip, picture_box_);
         const PaintMap& map = placement.map;
         const double determinant = map.a * map.d - map.b * map.c;
-        if (!std::isfinite(determinant) || determinant == 0.0) return false;
+        if (!std::isfinite(determinant) || determinant == 0.0) {
+            return false;
+        }
         PaintMap inverse{};
         inverse.a = map.d / determinant;
         inverse.b = -map.b / determinant;
@@ -1533,7 +1679,9 @@ private:
         while (next_splice_ < splices_.size() && splices_[next_splice_].command <= index) {
             const RecordedSplice& placed = splices_[next_splice_];
             ++next_splice_;
-            if (side_ == nullptr) continue;
+            if (side_ == nullptr) {
+                continue;
+            }
             const std::span<const PaintItem> items = (*side_).items();
             const std::size_t end = std::min<std::size_t>(placed.end, items.size());
             write_pending_clips();

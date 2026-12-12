@@ -1,3 +1,5 @@
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/virtual_rows_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -67,12 +69,14 @@ using input_control_detail::includes;
 }
 
 [[nodiscard]] stxlib::Optional<VirtualRowIndex> as_row_index(stxlib::Optional<std::size_t> row) noexcept {
-    if (row.absent()) return stxlib::Optional<VirtualRowIndex>::none();
+    if (row.absent()) {
+        return stxlib::Optional<VirtualRowIndex>::none();
+    }
     const VirtualRowIndex index{*row.value()};
     return stxlib::Optional<VirtualRowIndex>::of(index);
 }
 
-constexpr std::array<PartField<VirtualRowsView::Parts>, 5> virtual_rows_view_part_fields{{
+constexpr stx::Array<PartField<VirtualRowsView::Parts>, 5> virtual_rows_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &VirtualRowsView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -88,7 +92,7 @@ constexpr std::array<PartField<VirtualRowsView::Parts>, 5> virtual_rows_view_par
      .member = &VirtualRowsView::Parts::column_headers},
 }};
 
-constexpr std::array<StateField<VirtualRowsView::States>, 5> virtual_rows_view_state_fields{{
+constexpr stx::Array<StateField<VirtualRowsView::States>, 5> virtual_rows_view_state_fields{{
     {.state = AnatomyState::normal, .member = &VirtualRowsView::States::normal},
     {.state = AnatomyState::enabled, .member = &VirtualRowsView::States::enabled},
     {.state = AnatomyState::disabled, .member = &VirtualRowsView::States::disabled},
@@ -96,7 +100,7 @@ constexpr std::array<StateField<VirtualRowsView::States>, 5> virtual_rows_view_s
     {.state = AnatomyState::focus_visible, .member = &VirtualRowsView::States::focus_visible},
 }};
 
-constexpr std::array<PartField<VirtualRowsView::RowParts>, 3> virtual_rows_view_row_part_fields{{
+constexpr stx::Array<PartField<VirtualRowsView::RowParts>, 3> virtual_rows_view_row_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &VirtualRowsView::RowParts::row},
     {.declaration = {.name = "row_face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -105,7 +109,7 @@ constexpr std::array<PartField<VirtualRowsView::RowParts>, 3> virtual_rows_view_
      .member = &VirtualRowsView::RowParts::row_focus},
 }};
 
-constexpr std::array<StateField<VirtualRowsView::RowStates>, 5> virtual_rows_view_row_state_fields{{
+constexpr stx::Array<StateField<VirtualRowsView::RowStates>, 5> virtual_rows_view_row_state_fields{{
     {.state = AnatomyState::selected, .member = &VirtualRowsView::RowStates::selected},
     {.state = AnatomyState::hot, .member = &VirtualRowsView::RowStates::hot},
     {.state = AnatomyState::current, .member = &VirtualRowsView::RowStates::current},
@@ -113,7 +117,7 @@ constexpr std::array<StateField<VirtualRowsView::RowStates>, 5> virtual_rows_vie
     {.state = AnatomyState::focus_visible, .member = &VirtualRowsView::RowStates::focus_visible},
 }};
 
-constexpr std::array<PartField<VirtualRowsView::ColumnHeaderParts>, 4> virtual_rows_view_column_part_fields{{
+constexpr stx::Array<PartField<VirtualRowsView::ColumnHeaderParts>, 4> virtual_rows_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &VirtualRowsView::ColumnHeaderParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -124,28 +128,28 @@ constexpr std::array<PartField<VirtualRowsView::ColumnHeaderParts>, 4> virtual_r
      .member = &VirtualRowsView::ColumnHeaderParts::column_divider},
 }};
 
-constexpr std::array<StateField<VirtualRowsView::ColumnHeaderStates>, 3> virtual_rows_view_column_state_fields{{
+constexpr stx::Array<StateField<VirtualRowsView::ColumnHeaderStates>, 3> virtual_rows_view_column_state_fields{{
     {.state = AnatomyState::hot, .member = &VirtualRowsView::ColumnHeaderStates::hot},
     {.state = AnatomyState::pressed, .member = &VirtualRowsView::ColumnHeaderStates::pressed},
     {.state = AnatomyState::selected, .member = &VirtualRowsView::ColumnHeaderStates::selected},
 }};
 
-constexpr std::array<PartDeclaration, 5> virtual_rows_view_parts = part_declarations(virtual_rows_view_part_fields);
-constexpr std::array<AnatomyState, 5> virtual_rows_view_states = state_declarations(virtual_rows_view_state_fields);
-constexpr std::array<PartDeclaration, 3> virtual_rows_view_row_parts =
+constexpr stx::Array<PartDeclaration, 5> virtual_rows_view_parts = part_declarations(virtual_rows_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> virtual_rows_view_states = state_declarations(virtual_rows_view_state_fields);
+constexpr stx::Array<PartDeclaration, 3> virtual_rows_view_row_parts =
     part_declarations(virtual_rows_view_row_part_fields);
-constexpr std::array<AnatomyState, 5> virtual_rows_view_row_states =
+constexpr stx::Array<AnatomyState, 5> virtual_rows_view_row_states =
     state_declarations(virtual_rows_view_row_state_fields);
 
-constexpr std::array<PartDeclaration, 4> virtual_rows_view_column_parts =
+constexpr stx::Array<PartDeclaration, 4> virtual_rows_view_column_parts =
     part_declarations(virtual_rows_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> virtual_rows_view_column_states =
+constexpr stx::Array<AnatomyState, 3> virtual_rows_view_column_states =
     state_declarations(virtual_rows_view_column_state_fields);
 
 constexpr ItemSystemIndex row_system{0U};
 constexpr ItemSystemIndex column_header_system{1U};
 
-constexpr std::array<ItemSystemDeclaration, 2> virtual_rows_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> virtual_rows_view_item_systems{{
     {.name = "row", .parts = virtual_rows_view_row_parts, .states = virtual_rows_view_row_states,
      .custom_states = {}},
     {.name = "column_header", .parts = virtual_rows_view_column_parts, .states = virtual_rows_view_column_states,
@@ -161,7 +165,7 @@ constexpr ControlAnatomy virtual_rows_view_anatomy{
 };
 
 // The events VirtualRowsView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 7> virtual_rows_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 7> virtual_rows_view_interactions{{
     {.name = "selection_changed", .payload = "VirtualRowSelection", .mutable_payload = false},
     {.name = "row_activated", .payload = "VirtualRowIndex", .mutable_payload = false},
     {.name = "scrolled", .payload = "VirtualRowScroll", .mutable_payload = false},
@@ -182,7 +186,9 @@ public:
         *flag_ = true;
     }
     ~CallbackScope() {
-        if (flag_ != nullptr) *flag_ = previous_;
+        if (flag_ != nullptr) {
+            *flag_ = previous_;
+        }
     }
     CallbackScope(const CallbackScope&) = delete;
     CallbackScope& operator=(const CallbackScope&) = delete;
@@ -234,7 +240,9 @@ void VirtualRowsView::set_row_callbacks(VirtualRowsCallbacks callbacks) {
 void VirtualRowsView::reset_rows(std::size_t count) {
     require_outside_callback();
     require_mutable();
-    if (count > maximum_rows) throw std::length_error("VirtualRowsView holds at most maximum_rows rows");
+    if (count > maximum_rows) {
+        throw std::length_error("VirtualRowsView holds at most maximum_rows rows");
+    }
     const Control::Ptr lifetime = shared_from_this();
     const stxlib::Optional<std::size_t> previous = selected_;
     const bool had_selection = previous.present() || !ranges_.empty();
@@ -251,8 +259,12 @@ void VirtualRowsView::reset_rows(std::size_t count) {
     hot_.reset();
     rows_changed();
     report_scroll();
-    if (!is_alive()) return;
-    if (had_selection) raise_selection(previous);
+    if (!is_alive()) {
+        return;
+    }
+    if (had_selection) {
+        raise_selection(previous);
+    }
 }
 
 std::size_t VirtualRowsView::row_count() const noexcept {
@@ -263,9 +275,15 @@ void VirtualRowsView::insert_rows(VirtualRowIndex at, std::size_t count) {
     require_outside_callback();
     require_mutable();
     const std::size_t rows = row_count();
-    if (at.value > rows) throw std::out_of_range("VirtualRowsView insertion point past the end");
-    if (count > maximum_rows - rows) throw std::length_error("VirtualRowsView holds at most maximum_rows rows");
-    if (count == 0U) return;
+    if (at.value > rows) {
+        throw std::out_of_range("VirtualRowsView insertion point past the end");
+    }
+    if (count > maximum_rows - rows) {
+        throw std::length_error("VirtualRowsView holds at most maximum_rows rows");
+    }
+    if (count == 0U) {
+        return;
+    }
     (*heights_).insert(at.value, count);
     // Rows appended at the end are counted for the next announcement,
     // saturating rather than wrapping.
@@ -273,12 +291,16 @@ void VirtualRowsView::insert_rows(VirtualRowIndex at, std::size_t count) {
         const std::size_t room = SIZE_MAX - pending_appended_;
         pending_appended_ = count > room ? SIZE_MAX : pending_appended_ + count;
     }
-    if (selected_.present() && *selected_.value() >= at.value) selected_.set(*selected_.value() + count);
+    if (selected_.present() && *selected_.value() >= at.value) {
+        selected_.set(*selected_.value() + count);
+    }
     if (selection_anchor_.present() && *selection_anchor_.value() >= at.value) {
         selection_anchor_.set(*selection_anchor_.value() + count);
     }
     shift_selection_for_insert(at.value, count);
-    if (hot_.present() && *hot_.value() >= at.value) hot_.set(*hot_.value() + count);
+    if (hot_.present() && *hot_.value() >= at.value) {
+        hot_.set(*hot_.value() + count);
+    }
     // Rows inserted at or before the anchor push it down with its content;
     // an end anchor stays the end.
     if (anchored_at_end_) {
@@ -297,7 +319,9 @@ void VirtualRowsView::erase_rows(VirtualRowIndex at, std::size_t count) {
     if (at.value > rows || count > rows - at.value) {
         throw std::out_of_range("VirtualRowsView erased range past the end");
     }
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     const std::size_t end = at.value + count;
     const Control::Ptr lifetime = shared_from_this();
     const stxlib::Optional<std::size_t> previous = selected_;
@@ -314,7 +338,9 @@ void VirtualRowsView::erase_rows(VirtualRowIndex at, std::size_t count) {
         selection_anchor_.set(*selection_anchor_.value() - count);
     } else if (selection_anchor_.present() && *selection_anchor_.value() >= at.value) {
         selection_anchor_.set(at.value);
-        if (at.value >= row_count()) selection_anchor_.reset();
+        if (at.value >= row_count()) {
+            selection_anchor_.reset();
+        }
     }
     if (hot_.present() && *hot_.value() >= at.value && *hot_.value() < end) {
         hot_.reset();
@@ -332,8 +358,12 @@ void VirtualRowsView::erase_rows(VirtualRowIndex at, std::size_t count) {
     }
     rows_changed();
     report_scroll();
-    if (!is_alive()) return;
-    if (selection_erased) raise_selection(previous);
+    if (!is_alive()) {
+        return;
+    }
+    if (selection_erased) {
+        raise_selection(previous);
+    }
 }
 
 void VirtualRowsView::refresh_rows(VirtualRowIndex first, std::size_t count) {
@@ -343,7 +373,9 @@ void VirtualRowsView::refresh_rows(VirtualRowIndex first, std::size_t count) {
     if (first.value > rows || count > rows - first.value) {
         throw std::out_of_range("VirtualRowsView refreshed range past the end");
     }
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     // Every position (and so the anchor and the selection) stays where it
     // was.
     (*heights_).forget(first.value, count);
@@ -358,7 +390,9 @@ void VirtualRowsView::invalidate_rows(VirtualRowIndex first, std::size_t count) 
     if (first.value > rows || count > rows - first.value) {
         throw std::out_of_range("VirtualRowsView invalidated range past the end");
     }
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     // The invalidated rows in view before, and the content span they took.
     const std::size_t end = first.value + count;
     const std::size_t shown_first = std::max(first.value, first_realized_);
@@ -407,7 +441,9 @@ void VirtualRowsView::set_estimated_row_height(double height) {
     if (!std::isfinite(height) || height < minimum_row_height || height > maximum_row_height) {
         throw std::invalid_argument("VirtualRowsView estimated row height outside its bounds");
     }
-    if (same_value((*heights_).estimated_height(), RowHeightIndex::stored_estimate(height))) return;
+    if (same_value((*heights_).estimated_height(), RowHeightIndex::stored_estimate(height))) {
+        return;
+    }
     (*heights_).assign(row_count(), height);
     rows_changed();
     report_scroll();
@@ -418,7 +454,9 @@ double VirtualRowsView::estimated_row_height() const noexcept {
 }
 
 bool VirtualRowsView::row_measured(VirtualRowIndex row) const noexcept {
-    if (row.value >= row_count()) return false;
+    if (row.value >= row_count()) {
+        return false;
+    }
     const bool measured = (*heights_).measured(row.value);
     return measured;
 }
@@ -443,7 +481,9 @@ double VirtualRowsView::maximum_offset() const noexcept {
 
 double VirtualRowsView::anchored_offset() const noexcept {
     const double maximum = maximum_offset();
-    if (anchored_at_end_) return maximum;
+    if (anchored_at_end_) {
+        return maximum;
+    }
     const double top = (*heights_).offset_of(anchor_row_) - anchor_top_;
     const double offset = std::clamp(top, 0.0, maximum);
     return offset;
@@ -490,14 +530,18 @@ stxlib::Optional<double> VirtualRowsView::request_row_height(std::size_t row, do
         }
     }
     ++statistics_.rows_measured;
-    if (!std::isfinite(request.height)) return stxlib::Optional<double>::none();
+    if (!std::isfinite(request.height)) {
+        return stxlib::Optional<double>::none();
+    }
     const double height = std::clamp(request.height, minimum_row_height, maximum_row_height);
     return stxlib::Optional<double>::of(height);
 }
 
 bool VirtualRowsView::measure_row(std::size_t row) {
     const stxlib::Optional<double> height = request_row_height(row, (*heights_).height_of(row));
-    if (height.absent()) return false;
+    if (height.absent()) {
+        return false;
+    }
     static_cast<void>((*heights_).set_height(row, *height.value()));
     return true;
 }
@@ -523,7 +567,9 @@ std::size_t VirtualRowsView::measure_band(double top, double bottom, std::size_t
     // Each row is at least minimum_row_height tall, so the walk visits at
     // most (bottom - top) / minimum_row_height + 1 rows.
     while (!cursor.at_end() && asked < budget) {
-        if (cursor.top() + shift >= bottom) break;
+        if (cursor.top() + shift >= bottom) {
+            break;
+        }
         const std::size_t row = cursor.row();
         const double current = cursor.height();
         if (!cursor.measured()) {
@@ -538,7 +584,9 @@ std::size_t VirtualRowsView::measure_band(double top, double bottom, std::size_t
                 // A refused row stays unmeasured and ends the stretch; the
                 // store leaves the cursor stale, and advance re-seeks it
                 // at this row first.
-                if (heights.store_staged(stretch_first, stretch_length)) stored = stored + fresh;
+                if (heights.store_staged(stretch_first, stretch_length)) {
+                    stored = stored + fresh;
+                }
                 stretch_first = row + 1U;
                 stretch_length = 0U;
                 fresh = 0U;
@@ -552,7 +600,9 @@ std::size_t VirtualRowsView::measure_band(double top, double bottom, std::size_t
         }
         heights.advance(cursor);
     }
-    if (heights.store_staged(stretch_first, stretch_length)) stored = stored + fresh;
+    if (heights.store_staged(stretch_first, stretch_length)) {
+        stored = stored + fresh;
+    }
     return stored;
 }
 
@@ -577,7 +627,9 @@ bool VirtualRowsView::settle() {
         while (passes < maximum_settle_passes && asked < maximum_measured_per_settle) {
             ++passes;
             const double placed = anchored_offset();
-            if (placed != offset_) ++statistics_.anchor_corrections;
+            if (placed != offset_) {
+                ++statistics_.anchor_corrections;
+            }
             offset_ = placed;
             const std::size_t stored =
                 measure_band(offset_ - overscan, offset_ + height + overscan, maximum_measured_per_settle, asked);
@@ -591,7 +643,9 @@ bool VirtualRowsView::settle() {
         enforce_measured_budget(band_first, band_end);
     }
     const double placed = anchored_offset();
-    if (placed != offset_) ++statistics_.anchor_corrections;
+    if (placed != offset_) {
+        ++statistics_.anchor_corrections;
+    }
     offset_ = placed;
     capture_anchor();
     band_complete_ = complete;
@@ -601,10 +655,14 @@ bool VirtualRowsView::settle() {
 }
 
 void VirtualRowsView::enforce_measured_budget(std::size_t band_first, std::size_t band_end) {
-    if (measured_budget_.absent()) return;
+    if (measured_budget_.absent()) {
+        return;
+    }
     const std::size_t budget = *measured_budget_.value();
     const std::size_t measured = (*heights_).measured_count();
-    if (measured <= budget) return;
+    if (measured <= budget) {
+        return;
+    }
     const std::size_t count = row_count();
     // The keep window: budget / 2 rows on each side of the first visible
     // row, widened to the band.
@@ -617,15 +675,21 @@ void VirtualRowsView::enforce_measured_budget(std::size_t band_first, std::size_
     // Coarsened, not forgotten: each side becomes one approximate run with
     // its exact total, so every offset in the keep window, the total and
     // the anchor stay as they were.
-    if (keep_end < count) (*heights_).coarsen(keep_end, count - keep_end);
-    if (keep_first > 0U) (*heights_).coarsen(0U, keep_first);
+    if (keep_end < count) {
+        (*heights_).coarsen(keep_end, count - keep_end);
+    }
+    if (keep_first > 0U) {
+        (*heights_).coarsen(0U, keep_first);
+    }
     const std::size_t remaining = (*heights_).measured_count();
     statistics_.rows_forgotten = statistics_.rows_forgotten + (measured - remaining);
     ++statistics_.budget_compactions;
 }
 
 void VirtualRowsView::report_scroll() {
-    if (offset_ == reported_offset_ && first_realized_ == reported_first_) return;
+    if (offset_ == reported_offset_ && first_realized_ == reported_first_) {
+        return;
+    }
     reported_offset_ = offset_;
     reported_first_ = first_realized_;
     VirtualRowScroll change{};
@@ -646,7 +710,9 @@ void VirtualRowsView::update_realized() noexcept {
     RowHeightIndex::Cursor cursor{};
     (*heights_).seek_offset(cursor, offset_);
     first_realized_ = cursor.row();
-    while (!cursor.at_end() && cursor.top() < bottom) (*heights_).advance(cursor);
+    while (!cursor.at_end() && cursor.top() < bottom) {
+        (*heights_).advance(cursor);
+    }
     end_realized_ = cursor.row();
 }
 
@@ -660,7 +726,9 @@ void VirtualRowsView::note_scroll_start() noexcept {
     scroll_copyable_ = band_complete_ && first_realized_ < end_realized_;
     scroll_reference_row_ = first_realized_;
     scroll_reference_top_ = 0.0;
-    if (scroll_copyable_) scroll_reference_top_ = (*heights_).offset_of(scroll_reference_row_) - offset_;
+    if (scroll_copyable_) {
+        scroll_reference_top_ = (*heights_).offset_of(scroll_reference_row_) - offset_;
+    }
 }
 
 // Settles at the new anchor, then moves the painted pixels by what the
@@ -702,14 +770,16 @@ void VirtualRowsView::set_follow_tail(bool follow) {
 void VirtualRowsView::set_announces_appends(bool announce) {
     require_outside_callback();
     announces_appends_ = announce;
-    if (!announce) pending_appended_ = 0U;
+    if (!announce) {
+        pending_appended_ = 0U;
+    }
 }
 
 // Writes "<n> new row(s), <total> in all" into announcement_, reusing its
 // storage, and clears the pending count. The total makes two equal counts in
 // a row still rename the live region, so each is announced.
 void VirtualRowsView::compose_announcement() {
-    std::array<char, row_digits_capacity> digits{};
+    stx::Array<char, row_digits_capacity> digits{};
     const std::size_t appended = write_decimal(digits, pending_appended_);
     announcement_.assign(digits.data(), appended);
     announcement_.append(pending_appended_ == 1U ? announcement_one_row : announcement_rows);
@@ -721,7 +791,9 @@ void VirtualRowsView::compose_announcement() {
 
 void VirtualRowsView::scroll_to_offset(double offset) {
     require_outside_callback();
-    if (!std::isfinite(offset)) throw std::invalid_argument("VirtualRowsView scroll offset must be finite");
+    if (!std::isfinite(offset)) {
+        throw std::invalid_argument("VirtualRowsView scroll offset must be finite");
+    }
     note_scroll_start();
     offset_ = std::clamp(offset, 0.0, maximum_offset());
     capture_anchor();
@@ -730,10 +802,14 @@ void VirtualRowsView::scroll_to_offset(double offset) {
 
 void VirtualRowsView::scroll_to_row(VirtualRowIndex row, VirtualRowAlignment alignment) {
     require_outside_callback();
-    if (row.value >= row_count()) throw std::out_of_range("VirtualRowsView row past the end");
+    if (row.value >= row_count()) {
+        throw std::out_of_range("VirtualRowsView row past the end");
+    }
     note_scroll_start();
     // Measure the row first, so its height is final when it is placed.
-    if (!(*heights_).measured(row.value) && viewport_.width > 0.0) static_cast<void>(measure_row(row.value));
+    if (!(*heights_).measured(row.value) && viewport_.width > 0.0) {
+        static_cast<void>(measure_row(row.value));
+    }
     const double top = (*heights_).offset_of(row.value);
     const double extent = (*heights_).height_of(row.value);
     const double shown = top - offset_;
@@ -772,15 +848,21 @@ Rect VirtualRowsView::row_rectangle(std::size_t row) const noexcept {
 }
 
 Rect VirtualRowsView::row_bounds(VirtualRowIndex row) const {
-    if (row.value >= row_count()) throw std::out_of_range("VirtualRowsView row past the end");
+    if (row.value >= row_count()) {
+        throw std::out_of_range("VirtualRowsView row past the end");
+    }
     const Rect bounds = row_rectangle(row.value);
     return bounds;
 }
 
 stxlib::Optional<VirtualRowIndex> VirtualRowsView::row_at(Point local_point) const noexcept {
-    if (!viewport_.contains(local_point) || row_count() == 0U) return stxlib::Optional<VirtualRowIndex>::none();
+    if (!viewport_.contains(local_point) || row_count() == 0U) {
+        return stxlib::Optional<VirtualRowIndex>::none();
+    }
     const double content = offset_ + (local_point.y - viewport_.y);
-    if (content >= (*heights_).total_height()) return stxlib::Optional<VirtualRowIndex>::none();
+    if (content >= (*heights_).total_height()) {
+        return stxlib::Optional<VirtualRowIndex>::none();
+    }
     const VirtualRowIndex index{(*heights_).row_at(content)};
     return stxlib::Optional<VirtualRowIndex>::of(index);
 }
@@ -796,9 +878,13 @@ void VirtualRowsView::update_scroll_bar() {
 }
 
 void VirtualRowsView::sync_scroll_bar() {
-    if (!vertical_bar_ || !bar_shown_) return;
+    if (!vertical_bar_ || !bar_shown_) {
+        return;
+    }
     const double maximum = maximum_offset();
-    if (!(maximum > 0.0)) return;
+    if (!(maximum > 0.0)) {
+        return;
+    }
     synchronizing_scroll_ = true;
     VScrollBar& bar = *vertical_bar_;
     bar.set_range(0.0, maximum);
@@ -809,8 +895,12 @@ void VirtualRowsView::sync_scroll_bar() {
 }
 
 void VirtualRowsView::on_vertical_scroll(double value) {
-    if (synchronizing_scroll_ || in_callback_ || !is_alive()) return;
-    if (value == offset_) return;
+    if (synchronizing_scroll_ || in_callback_ || !is_alive()) {
+        return;
+    }
+    if (value == offset_) {
+        return;
+    }
     scroll_to_offset(value);
 }
 
@@ -823,16 +913,22 @@ stxlib::Optional<VirtualRowIndex> VirtualRowsView::selected_row() const noexcept
 void VirtualRowsView::set_selection_mode(ListSelectionMode mode) {
     require_outside_callback();
     require_mutable();
-    if (mode == selection_mode_) return;
+    if (mode == selection_mode_) {
+        return;
+    }
     selection_mode_ = mode;
     dragging_ = false;
     invalidate(Dirty::semantics);
-    if (mode != ListSelectionMode::one) return;
+    if (mode != ListSelectionMode::one) {
+        return;
+    }
     // The single mode keeps the current row selected alone.
     const std::size_t wanted = selected_.present() ? 1U : 0U;
     const bool same = ranges_.size() == wanted &&
                       (wanted == 0U || ranges_[0] == range_of(*selected_.value(), 1U));
-    if (same) return;
+    if (same) {
+        return;
+    }
     if (selected_.present()) {
         select_only(*selected_.value(), 1U);
     } else {
@@ -850,10 +946,14 @@ void VirtualRowsView::set_selected_row(stxlib::Optional<VirtualRowIndex> row) {
     }
     const stxlib::Optional<std::size_t> previous = selected_;
     stxlib::Optional<std::size_t> next{};
-    if (row.present()) next.set((*row.value()).value);
+    if (row.present()) {
+        next.set((*row.value()).value);
+    }
     const std::size_t wanted = next.present() ? 1U : 0U;
     const bool same_set = ranges_.size() == wanted && (wanted == 0U || ranges_[0] == range_of(*next.value(), 1U));
-    if (same_set && next == previous) return;
+    if (same_set && next == previous) {
+        return;
+    }
     if (next.present()) {
         select_only(*next.value(), 1U);
     } else {
@@ -866,7 +966,9 @@ void VirtualRowsView::set_selected_row(stxlib::Optional<VirtualRowIndex> row) {
 }
 
 bool VirtualRowsView::row_selected(VirtualRowIndex row) const noexcept {
-    if (row.value >= row_count()) return false;
+    if (row.value >= row_count()) {
+        return false;
+    }
     const bool selected = selected_at(row.value);
     return selected;
 }
@@ -894,7 +996,9 @@ void VirtualRowsView::select_range(VirtualRowIndex anchor, VirtualRowIndex curre
     const std::size_t count = std::max(anchor.value, current.value) - first + 1U;
     const bool same_set = ranges_.size() == 1U && ranges_[0] == range_of(first, count);
     selection_anchor_.set(anchor.value);
-    if (same_set && previous == stxlib::Optional<std::size_t>::of(current.value)) return;
+    if (same_set && previous == stxlib::Optional<std::size_t>::of(current.value)) {
+        return;
+    }
     select_only(first, count);
     selected_.set(current.value);
     invalidate(Dirty::paint | Dirty::semantics);
@@ -904,7 +1008,9 @@ void VirtualRowsView::select_range(VirtualRowIndex anchor, VirtualRowIndex curre
 void VirtualRowsView::clear_selection() {
     require_outside_callback();
     require_mutable();
-    if (ranges_.empty()) return;
+    if (ranges_.empty()) {
+        return;
+    }
     ranges_.clear();
     invalidate(Dirty::paint | Dirty::semantics);
     raise_selection(selected_);
@@ -922,7 +1028,9 @@ bool VirtualRowsView::selected_at(std::size_t row) const noexcept {
             high = middle;
         }
     }
-    if (low == 0U) return false;
+    if (low == 0U) {
+        return false;
+    }
     const VirtualRowRange& range = ranges_[low - 1U];
     const bool inside = row - range.first.value < range.count;
     return inside;
@@ -930,13 +1038,17 @@ bool VirtualRowsView::selected_at(std::size_t row) const noexcept {
 
 void VirtualRowsView::select_only(std::size_t first, std::size_t count) {
     ranges_.clear();
-    if (count > 0U) ranges_.push_back(range_of(first, count));
+    if (count > 0U) {
+        ranges_.push_back(range_of(first, count));
+    }
 }
 
 void VirtualRowsView::toggle_row(std::size_t row) {
     // The index of the first range starting after the row.
     std::size_t after = 0U;
-    while (after < ranges_.size() && ranges_[after].first.value <= row) ++after;
+    while (after < ranges_.size() && ranges_[after].first.value <= row) {
+        ++after;
+    }
     if (after > 0U && row - ranges_[after - 1U].first.value < ranges_[after - 1U].count) {
         // Selected: split its range around it.
         const VirtualRowRange range = ranges_[after - 1U];
@@ -1004,7 +1116,9 @@ bool VirtualRowsView::shift_selection_for_erase(std::size_t at, std::size_t coun
             range.first.value = std::min(range.first.value, at);
             range.count = before + after;
         }
-        if (range.count == 0U) continue;
+        if (range.count == 0U) {
+            continue;
+        }
         if (kept > 0U && ranges_[kept - 1U].first.value + ranges_[kept - 1U].count == range.first.value) {
             ranges_[kept - 1U].count = ranges_[kept - 1U].count + range.count;
             continue;
@@ -1020,7 +1134,9 @@ void VirtualRowsView::select_and_reveal(std::size_t row, SelectGesture gesture) 
     // Checked before the selection changes: a row a handler removed is not
     // selected, and scroll_to_row below cannot throw with the selection
     // already naming it (A-gf-controls-14-F3).
-    if (row >= row_count()) return;
+    if (row >= row_count()) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     const stxlib::Optional<std::size_t> previous = selected_;
     const bool extended = selection_mode_ == ListSelectionMode::multiple_extended;
@@ -1041,9 +1157,13 @@ void VirtualRowsView::select_and_reveal(std::size_t row, SelectGesture gesture) 
     }
     selected_.set(row);
     scroll_to_row(VirtualRowIndex{row}, VirtualRowAlignment::nearest);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
-    if (changed || previous != selected_) raise_selection(previous);
+    if (changed || previous != selected_) {
+        raise_selection(previous);
+    }
 }
 
 void VirtualRowsView::raise_selection(stxlib::Optional<std::size_t> previous) {
@@ -1104,11 +1224,15 @@ void VirtualRowsView::arrange(Rect final_bounds) {
     update_realized();
     // One announcement per layout for every row appended since the last
     // (insert_rows already asked for new semantics).
-    if (pending_appended_ > 0U) compose_announcement();
+    if (pending_appended_ > 0U) {
+        compose_announcement();
+    }
     bar_shown_ = maximum_offset() > 0.0 && !bar_.empty();
     if (vertical_bar_) {
         set_child_layout_collapsed(vertical_bar_, !bar_shown_);
-        if (bar_shown_) set_child_layout(vertical_bar_, bar_);
+        if (bar_shown_) {
+            set_child_layout(vertical_bar_, bar_);
+        }
     }
     sync_scroll_bar();
     report_scroll();
@@ -1116,13 +1240,21 @@ void VirtualRowsView::arrange(Rect final_bounds) {
 
 AnatomyStateSet VirtualRowsView::row_states(std::size_t row) const {
     AnatomyStateSet states;
-    if (selected_at(row)) states.insert(AnatomyState::selected);
-    if (hot_.present() && *hot_.value() == row) states.insert(AnatomyState::hot);
+    if (selected_at(row)) {
+        states.insert(AnatomyState::selected);
+    }
+    if (hot_.present() && *hot_.value() == row) {
+        states.insert(AnatomyState::hot);
+    }
     // The current row carries the focus; in the extended mode it may be
     // unselected.
     const bool current = selected_.present() && *selected_.value() == row && focused_;
-    if (current) states.insert(AnatomyState::current);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (current) {
+        states.insert(AnatomyState::current);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     if (current && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -1169,7 +1301,9 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
             // The row is an item piece (stage C, 2.9): a scroll keeps the
             // rows it specified before (finish_scroll's mark_items_moved).
             PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, bounds);
-            if (scope.keep()) continue;
+            if (scope.keep()) {
+                continue;
+            }
             row_identity(row, row_id);
             const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(row);
             plate.role = PartRole::face;
@@ -1209,7 +1343,9 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
         }
         painter.restore();
     }
-    if (!columns_.empty()) paint_column_headers(painter);
+    if (!columns_.empty()) {
+        paint_column_headers(painter);
+    }
     statistics_.rows_painted = statistics_.rows_painted + painted;
     statistics_.last_paint_rows = painted;
     // With no row to carry the focus cue, the view itself shows it.
@@ -1231,12 +1367,18 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
 // row's, built once for the row and only when a column is owner drawn.
 void VirtualRowsView::paint_owner_cells(Painter& painter, std::size_t row, Rect bounds, AnatomyStateSet states,
                                         Color foreground) {
-    if (columns_.empty()) return;
+    if (columns_.empty()) {
+        return;
+    }
     std::string identity{};
     const FontSpec face = part_text_font("row", states);
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
-        if (columns_[column].draw_mode != ItemDrawMode::owner_draw) continue;
-        if (identity.empty()) row_identity(row, identity);
+        if (columns_[column].draw_mode != ItemDrawMode::owner_draw) {
+            continue;
+        }
+        if (identity.empty()) {
+            row_identity(row, identity);
+        }
         ItemContentPaint item{.painter = painter};
         item.index = row;
         item.column = column;
@@ -1253,13 +1395,17 @@ void VirtualRowsView::paint_owner_cells(Painter& painter, std::size_t row, Rect 
 // -- input ------------------------------------------------------------------------------
 
 void VirtualRowsView::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input() || in_callback_) return;
+    if (!eligible_for_input() || in_callback_) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const Point local = frame_to_inner(local_frame, event.position);
     const Control::Ptr lifetime = shared_from_this();
     if (event.action == PointerAction::wheel) {
         // Nothing to scroll: the wheel is left to the parent.
-        if (event.wheel_delta.y == 0.0 || !(maximum_offset() > 0.0)) return;
+        if (event.wheel_delta.y == 0.0 || !(maximum_offset() > 0.0)) {
+            return;
+        }
         double step = event.wheel_delta.y;
         if (event.wheel_unit == WheelDeltaUnit::lines) {
             step = event.wheel_delta.y * wheel_rows_per_line * (*heights_).estimated_height();
@@ -1276,25 +1422,37 @@ void VirtualRowsView::handle_pointer(PointerEvent& event) {
         stxlib::Optional<std::size_t> hot{};
         if (event.action == PointerAction::move) {
             const stxlib::Optional<VirtualRowIndex> under = row_at(local);
-            if (under.present()) hot.set((*under.value()).value);
+            if (under.present()) {
+                hot.set((*under.value()).value);
+            }
         }
         if (hot != hot_) {
             hot_ = hot;
             invalidate(Dirty::paint);
         }
-        if (event.action == PointerAction::move && dragging_) drag_to(local);
+        if (event.action == PointerAction::move && dragging_) {
+            drag_to(local);
+        }
         return;
     }
-    if (event.action != PointerAction::down || event.button != PointerButton::primary) return;
+    if (event.action != PointerAction::down || event.button != PointerButton::primary) {
+        return;
+    }
     if (header_press(local, event.modifiers)) {
         event.handled = true;
         return;
     }
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return;
+    }
     event.handled = true;
     const stxlib::Optional<VirtualRowIndex> under = row_at(local);
-    if (under.absent()) return;
+    if (under.absent()) {
+        return;
+    }
     const std::size_t row = (*under.value()).value;
     const bool again = selected_.present() && *selected_.value() == row;
     const bool extended = selection_mode_ == ListSelectionMode::multiple_extended;
@@ -1305,17 +1463,23 @@ void VirtualRowsView::handle_pointer(PointerEvent& event) {
         gesture = SelectGesture::toggle;
     }
     select_and_reveal(row, gesture);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     // A plain or Shift press drags a range until the release.
     dragging_ = extended && gesture != SelectGesture::toggle && event.click_count < 2U;
-    if (event.click_count >= 2U && again) activate(row);
+    if (event.click_count >= 2U && again) {
+        activate(row);
+    }
 }
 
 // The row under a dragging pointer, or the row just past the viewport's
 // edge when the pointer is beyond it; extending to it scrolls it in.
 void VirtualRowsView::drag_to(Point local) {
     const std::size_t count = row_count();
-    if (count == 0U || first_realized_ >= end_realized_) return;
+    if (count == 0U || first_realized_ >= end_realized_) {
+        return;
+    }
     std::size_t row = 0U;
     if (local.y < viewport_.y) {
         row = first_realized_ > 0U ? first_realized_ - 1U : 0U;
@@ -1325,14 +1489,20 @@ void VirtualRowsView::drag_to(Point local) {
         const double content = offset_ + (local.y - viewport_.y);
         row = std::min((*heights_).row_at(content), count - 1U);
     }
-    if (selected_.present() && *selected_.value() == row) return;
+    if (selected_.present() && *selected_.value() == row) {
+        return;
+    }
     select_and_reveal(row, SelectGesture::extend);
 }
 
 void VirtualRowsView::handle_key(KeyEvent& event) {
-    if (!focused_ || in_callback_ || !effectively_enabled() || event.action != KeyAction::down) return;
+    if (!focused_ || in_callback_ || !effectively_enabled() || event.action != KeyAction::down) {
+        return;
+    }
     const std::size_t count = row_count();
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     const std::uint32_t key = event.physical_key;
     const bool has_selection = selected_.present();
@@ -1345,23 +1515,33 @@ void VirtualRowsView::handle_key(KeyEvent& event) {
         return;
     }
     if (key == PhysicalKey::enter || key == PhysicalKey::space) {
-        if (has_selection) activate(from);
+        if (has_selection) {
+            activate(from);
+        }
         event.handled = true;
         return;
     }
     std::size_t target = from;
     if (key == PhysicalKey::up) {
-        if (has_selection && from > 0U) target = from - 1U;
+        if (has_selection && from > 0U) {
+            target = from - 1U;
+        }
     } else if (key == PhysicalKey::down) {
-        if (has_selection && from + 1U < count) target = from + 1U;
+        if (has_selection && from + 1U < count) {
+            target = from + 1U;
+        }
     } else if (key == PhysicalKey::page_up) {
         const double top = (*heights_).offset_of(from) - viewport_.height;
         target = top > 0.0 ? (*heights_).row_at(top) : 0U;
-        if (target == from && from > 0U) target = from - 1U;
+        if (target == from && from > 0U) {
+            target = from - 1U;
+        }
     } else if (key == PhysicalKey::page_down) {
         const double bottom = (*heights_).offset_of(from) + viewport_.height;
         target = (*heights_).row_at(bottom);
-        if (target == from && from + 1U < count) target = from + 1U;
+        if (target == from && from + 1U < count) {
+            target = from + 1U;
+        }
     } else if (key == PhysicalKey::home) {
         target = 0U;
     } else if (key == PhysicalKey::end) {
@@ -1378,7 +1558,9 @@ void VirtualRowsView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -1386,7 +1568,9 @@ void VirtualRowsView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -1396,8 +1580,12 @@ void VirtualRowsView::on_mouse_up(MouseEventArgs& arguments) {
         const PointerEvent event = pointer_event_of(arguments);
         const ScaleFrame local_frame = window_frame();
         const Point local = frame_to_inner(local_frame, event.position);
-        if (header_release(local)) arguments.handled = true;
-        if (!is_alive()) return;
+        if (header_release(local)) {
+            arguments.handled = true;
+        }
+        if (!is_alive()) {
+            return;
+        }
     }
     Control::on_mouse_up(arguments);
 }
@@ -1415,7 +1603,9 @@ void VirtualRowsView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -1423,16 +1613,22 @@ void VirtualRowsView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void VirtualRowsView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void VirtualRowsView::on_focus_changed(bool focused) {
@@ -1443,7 +1639,7 @@ void VirtualRowsView::on_focus_changed(bool focused) {
 // -- semantics --------------------------------------------------------------------------
 
 void VirtualRowsView::row_identity(std::size_t row, std::string& identity) const {
-    std::array<char, row_digits_capacity> digits{};
+    stx::Array<char, row_digits_capacity> digits{};
     const std::size_t length = write_decimal(digits, row);
     identity.assign(stable_id().value());
     identity.append(row_segment);
@@ -1453,16 +1649,28 @@ void VirtualRowsView::row_identity(std::size_t row, std::string& identity) const
 stxlib::Optional<std::size_t> VirtualRowsView::row_of_child_id(std::string_view stable_id_text) const noexcept {
     const std::string_view view_id = stable_id().value();
     const std::size_t prefix = view_id.size() + row_segment.size();
-    if (stable_id_text.size() <= prefix) return stxlib::Optional<std::size_t>::none();
-    if (text_slice(stable_id_text, 0U, view_id.size()) != view_id) return stxlib::Optional<std::size_t>::none();
-    if (text_slice(stable_id_text, view_id.size(), row_segment.size()) != row_segment) return stxlib::Optional<std::size_t>::none();
+    if (stable_id_text.size() <= prefix) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (text_slice(stable_id_text, 0U, view_id.size()) != view_id) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (text_slice(stable_id_text, view_id.size(), row_segment.size()) != row_segment) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::string_view digits = text_slice(stable_id_text, prefix);
     // One canonical spelling per row: no leading zero but "0" itself.
-    if (digits.size() > 1U && digits.front() == '0') return stxlib::Optional<std::size_t>::none();
+    if (digits.size() > 1U && digits.front() == '0') {
+        return stxlib::Optional<std::size_t>::none();
+    }
     std::size_t row = 0U;
     const std::from_chars_result parsed = std::from_chars(digits.data(), digits.data() + digits.size(), row);
-    if (parsed.ec != std::errc{} || parsed.ptr != digits.data() + digits.size()) return stxlib::Optional<std::size_t>::none();
-    if (row >= row_count()) return stxlib::Optional<std::size_t>::none();
+    if (parsed.ec != std::errc{} || parsed.ptr != digits.data() + digits.size()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (row >= row_count()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(row);
 }
 
@@ -1485,7 +1693,9 @@ SemanticDescriptor VirtualRowsView::semantic_descriptor() const {
                 return descriptor;
             }
         }
-        if (validate_utf8(description_.name).valid()) descriptor.value = description_.name;
+        if (validate_utf8(description_.name).valid()) {
+            descriptor.value = description_.name;
+        }
     }
     if (selection_mode_ == ListSelectionMode::multiple_extended) {
         descriptor.states |= SemanticState::multiselectable;
@@ -1524,21 +1734,29 @@ std::vector<SemanticNode> VirtualRowsView::semantic_virtual_children() const {
         node.role = SemanticRole::list_item;
         if (!callbacks_.describe) {
             // Without a describe target a row is named by its position.
-            std::array<char, row_digits_capacity> digits{};
+            stx::Array<char, row_digits_capacity> digits{};
             const std::size_t length = write_decimal(digits, row + 1U);
             node.name.assign(digits.data(), length);
         } else if (validate_utf8(description_.name).valid()) {
             node.name = description_.name;
         }
-        if (validate_utf8(description_.value).valid()) node.value = description_.value;
+        if (validate_utf8(description_.value).valid()) {
+            node.value = description_.value;
+        }
         node.position_in_set.set(row + 1U);
         node.set_size.set(count);
         const Rect shown = Rect::intersection(row_rectangle(row), viewport_);
         node.bounds = frame_to_outer(local_frame, shown);
         node.states = SemanticState::visible | SemanticState::focusable;
-        if (enabled) node.states |= SemanticState::enabled;
-        if (selected_at(row)) node.states |= SemanticState::selected;
-        if (selected_.present() && *selected_.value() == row && focused_) node.states |= SemanticState::focused;
+        if (enabled) {
+            node.states |= SemanticState::enabled;
+        }
+        if (selected_at(row)) {
+            node.states |= SemanticState::selected;
+        }
+        if (selected_.present() && *selected_.value() == row && focused_) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::select, SemanticAction::press};
         children.push_back(std::move(node));
     }
@@ -1553,40 +1771,58 @@ std::vector<SemanticNode> VirtualRowsView::semantic_virtual_children() const {
     announcements.name = announcement_;
     announcements.bounds = frame_to_outer(local_frame, viewport_);
     announcements.states = SemanticState::visible;
-    if (enabled) announcements.states |= SemanticState::enabled;
+    if (enabled) {
+        announcements.states |= SemanticState::enabled;
+    }
     children.push_back(std::move(announcements));
     return children;
 }
 
 bool VirtualRowsView::on_semantic_child_action(std::string_view stable_id_text, SemanticAction action,
                                                std::string_view) {
-    if (!effectively_enabled() || in_callback_) return false;
+    if (!effectively_enabled() || in_callback_) {
+        return false;
+    }
     // A column header's press is a click on it (a sortable column only).
     const stxlib::Optional<std::size_t> column = column_of_child_id(stable_id_text);
     if (column.present()) {
-        if (action != SemanticAction::press || !columns_[*column.value()].sortable) return false;
+        if (action != SemanticAction::press || !columns_[*column.value()].sortable) {
+            return false;
+        }
         VirtualRowsHeaderClick click{};
         click.column = *column.value();
         gui_forms::detail::call_out_last(header_clicked_, click);
         return true;
     }
     const stxlib::Optional<std::size_t> row = row_of_child_id(stable_id_text);
-    if (row.absent()) return false;
+    if (row.absent()) {
+        return false;
+    }
     if (action != SemanticAction::focus && action != SemanticAction::select && action != SemanticAction::press) {
         return false;
     }
     const Control::Ptr lifetime = shared_from_this();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
     // The focus request and the selection run the program's handlers, which
     // may erase or reset the rows: the row is found again from its ID after
     // each (A-gf-controls-14-F3).
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     const stxlib::Optional<std::size_t> focused_row = row_of_child_id(stable_id_text);
-    if (focused_row.absent()) return false;
+    if (focused_row.absent()) {
+        return false;
+    }
     select_and_reveal(*focused_row.value(), SelectGesture::replace);
-    if (action != SemanticAction::press || !is_alive()) return true;
+    if (action != SemanticAction::press || !is_alive()) {
+        return true;
+    }
     const stxlib::Optional<std::size_t> selected_row = row_of_child_id(stable_id_text);
-    if (selected_row.present()) activate(*selected_row.value());
+    if (selected_row.present()) {
+        activate(*selected_row.value());
+    }
     return true;
 }
 
@@ -1607,12 +1843,18 @@ void VirtualRowsView::publish_part_geometry(std::span<PartGeometry> geometry) co
     record.region = PartGeometry::from_bounds(client_);
     record.well = PartGeometry::from_bounds(client_);
     record.well.authored_background = back_color.read();
-    if (bar_shown_) record.vertical_scroll_bar = PartGeometry::from_bounds(bar_);
+    if (bar_shown_) {
+        record.vertical_scroll_bar = PartGeometry::from_bounds(bar_);
+    }
     record.focus = PartGeometry::from_bounds(client_);
-    if (!header_.empty()) record.column_headers = PartGeometry::from_bounds(header_);
+    if (!header_.empty()) {
+        record.column_headers = PartGeometry::from_bounds(header_);
+    }
     // The view's own focus cue shows while focused with the cue.
     AnatomyStateSet focus_states;
-    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) {
+        focus_states.insert(AnatomyState::focus_visible);
+    }
     record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), virtual_rows_view_part_fields, record, geometry);
 }
@@ -1639,7 +1881,9 @@ std::size_t VirtualRowsView::realized_item_count() const {
 }
 
 std::string VirtualRowsView::realized_item_stable_id(std::size_t item) const {
-    if (item >= realized_item_count()) throw std::out_of_range("VirtualRowsView realized item past the end");
+    if (item >= realized_item_count()) {
+        throw std::out_of_range("VirtualRowsView realized item past the end");
+    }
     const std::size_t rows = end_realized_ - first_realized_;
     std::string identity;
     if (item >= rows) {
@@ -1660,7 +1904,9 @@ ItemSystemIndex VirtualRowsView::publish_realized_item_system(std::size_t item) 
 // view's own realized_items; checked here too, as the stable-ID and state
 // accessors are (A-gf-controls-14-F5).
 void VirtualRowsView::publish_realized_item_geometry(std::size_t item, std::span<PartGeometry> geometry) const {
-    if (item >= realized_item_count()) throw std::out_of_range("VirtualRowsView realized item past the end");
+    if (item >= realized_item_count()) {
+        throw std::out_of_range("VirtualRowsView realized item past the end");
+    }
     const std::size_t rows = end_realized_ - first_realized_;
     if (item >= rows) {
         const ColumnHeaderParts header = column_header_parts(item - rows);
@@ -1681,7 +1927,9 @@ VirtualRowsView::RowParts VirtualRowsView::row_parts(std::size_t row) const {
     RowParts record;
     record.row = PartGeometry::from_bounds(bounds);
     record.row_face = PartGeometry::from_bounds(bounds);
-    if (drawn_states.contains(AnatomyState::focus_visible)) record.row_focus = PartGeometry::from_bounds(bounds);
+    if (drawn_states.contains(AnatomyState::focus_visible)) {
+        record.row_focus = PartGeometry::from_bounds(bounds);
+    }
     // Drawn uncut under the viewport's clip, in the row's states.
     record.row.drawn.set(drawn_row);
     record.row_face.drawn.set(drawn_row);
@@ -1692,9 +1940,13 @@ VirtualRowsView::RowParts VirtualRowsView::row_parts(std::size_t row) const {
 }
 
 AnatomyStateSet VirtualRowsView::realized_item_anatomy_states(std::size_t item) const {
-    if (item >= realized_item_count()) throw std::out_of_range("VirtualRowsView realized item past the end");
+    if (item >= realized_item_count()) {
+        throw std::out_of_range("VirtualRowsView realized item past the end");
+    }
     const std::size_t rows = end_realized_ - first_realized_;
-    if (item >= rows) return column_states(item - rows);
+    if (item >= rows) {
+        return column_states(item - rows);
+    }
     const AnatomyStateSet states = row_states(first_realized_ + item);
     return states;
 }

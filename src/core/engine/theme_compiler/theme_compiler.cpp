@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "gui_forms/integrity/sha256/sha256.hpp"
@@ -72,7 +74,9 @@ struct ThemeLibraryAccess final {
     // The library's shared images, or null for a moved-from library. The
     // record of what is loaded changes under a const library.
     [[nodiscard]] static ThemeImageShares* images(const ThemeLibrary& library) noexcept {
-        if (library.state_ == nullptr) return nullptr;
+        if (library.state_ == nullptr) {
+            return nullptr;
+        }
         return &(*library.state_).images;
     }
 };
@@ -112,7 +116,9 @@ ThemeCompileResult refusal(const ThemeDiagnostic& problem) {
 // Whether a rule of `sheet` holds only under `prefers-color-scheme: dark`.
 bool sheet_has_dark_rules(const ThemeRuleSheet& sheet) noexcept {
     for (const ThemeRule& rule : sheet.rules) {
-        if (rule.media.dark_scheme == stxlib::Optional<bool>::of(true)) return true;
+        if (rule.media.dark_scheme == stxlib::Optional<bool>::of(true)) {
+            return true;
+        }
     }
     return false;
 }
@@ -130,13 +136,17 @@ ThemeDiagnostic problem_of(DiagnosticCode code, std::string file, std::string de
 // A package's sheet as `<theme>/<path>`; a user theme's sheet, whose pack
 // has no sheet path, by its own name (`harbour.css`, `harbour/editor.css`).
 std::string sheet_file(const VerifiedThemePack& pack) {
-    if (pack.manifest.sheet.path.empty()) return pack.manifest.name;
+    if (pack.manifest.sheet.path.empty()) {
+        return pack.manifest.name;
+    }
     return pack.manifest.name + "/" + pack.manifest.sheet.path;
 }
 
 // A package's manifest; a user theme's sheet stands for its implied one.
 std::string manifest_file(const VerifiedThemePack& pack) {
-    if (pack.manifest.sheet.path.empty()) return pack.manifest.name;
+    if (pack.manifest.sheet.path.empty()) {
+        return pack.manifest.name;
+    }
     return pack.manifest.name + "/" + std::string(theme_language::theme_manifest_file);
 }
 
@@ -157,14 +167,20 @@ struct ClosureSegment final {
 bool roots_have_dark_rules(const ThemeRuleSheet& sheet, std::span<const ClosureSegment> segments,
                            std::span<const VerifiedThemePack* const> roots) noexcept {
     for (const ThemeRule& rule : sheet.rules) {
-        if (rule.provenance.file != closure_file || rule.media.dark_scheme != stxlib::Optional<bool>::of(true)) continue;
+        if (rule.provenance.file != closure_file || rule.media.dark_scheme != stxlib::Optional<bool>::of(true)) {
+            continue;
+        }
         std::size_t found = 0U;
         for (std::size_t index = 0U; index < segments.size(); ++index) {
-            if (segments[index].start <= rule.provenance.offset) found = index;
+            if (segments[index].start <= rule.provenance.offset) {
+                found = index;
+            }
         }
         const VerifiedThemePack* const pack = segments[found].pack;
         const bool written_by_root = std::find(roots.begin(), roots.end(), pack) != roots.end();
-        if (written_by_root) return true;
+        if (written_by_root) {
+            return true;
+        }
     }
     return false;
 }
@@ -176,7 +192,9 @@ std::string combined_text(std::span<const VerifiedThemePack* const> order, std::
     std::string text{};
     segments.clear();
     for (const VerifiedThemePack* const pack : order) {
-        if (!text.empty()) text.push_back('\n');
+        if (!text.empty()) {
+            text.push_back('\n');
+        }
         const std::size_t start = text.size();
         segments.push_back(ClosureSegment{pack, start});
         text += (*pack).sheet;
@@ -185,18 +203,24 @@ std::string combined_text(std::span<const VerifiedThemePack* const> order, std::
                 text[start + offset] = ' ';
             }
         }
-        if ((*pack).sheet.starts_with("\xEF\xBB\xBF")) text.replace(start, 3U, "   ");
+        if ((*pack).sheet.starts_with("\xEF\xBB\xBF")) {
+            text.replace(start, 3U, "   ");
+        }
     }
     return text;
 }
 
 // Places a diagnostic of the combined text in its own sheet.
 void place(ThemeDiagnostic& diagnostic, std::span<const ClosureSegment> segments) {
-    if (diagnostic.file != closure_file || segments.empty()) return;
+    if (diagnostic.file != closure_file || segments.empty()) {
+        return;
+    }
     const std::size_t offset = diagnostic.position.offset.value;
     std::size_t found = 0U;
     for (std::size_t index = 0U; index < segments.size(); ++index) {
-        if (segments[index].start <= offset) found = index;
+        if (segments[index].start <= offset) {
+            found = index;
+        }
     }
     const VerifiedThemePack& pack = *segments[found].pack;
     diagnostic.file = sheet_file(pack);
@@ -214,16 +238,24 @@ void place(ThemeDiagnostic& diagnostic, std::span<const ClosureSegment> segments
 // user layer. `segments` are in increasing order of start.
 void place_rules(ThemeRuleSheet& sheet, std::span<const ClosureSegment> segments,
                  std::span<const VerifiedThemePack* const> roots, const VerifiedThemePack* base, ThemeRuleSet set) {
-    if (segments.empty()) return;
+    if (segments.empty()) {
+        return;
+    }
     std::vector<theme_language::LineStartTable> lines(segments.size());
-    for (std::size_t index = 0U; index < segments.size(); ++index) lines[index].reset((*segments[index].pack).sheet);
+    for (std::size_t index = 0U; index < segments.size(); ++index) {
+        lines[index].reset((*segments[index].pack).sheet);
+    }
     for (ThemeRule& rule : sheet.rules) {
         RuleProvenance& provenance = rule.provenance;
-        if (provenance.file != closure_file) continue;
+        if (provenance.file != closure_file) {
+            continue;
+        }
         const std::size_t offset = provenance.offset;
         std::size_t found = 0U;
         for (std::size_t index = 0U; index < segments.size(); ++index) {
-            if (segments[index].start <= offset) found = index;
+            if (segments[index].start <= offset) {
+                found = index;
+            }
         }
         const VerifiedThemePack& pack = *segments[found].pack;
         const std::size_t within = std::min(offset - segments[found].start, pack.sheet.size());
@@ -235,8 +267,12 @@ void place_rules(ThemeRuleSheet& sheet, std::span<const ClosureSegment> segments
         provenance.offset = position.offset.value;
         provenance.pack = pack.manifest.name;
         const bool own_base = &pack == base;
-        if (!own_base) provenance.pack_hash = theme_language::package_sha256_hex(pack.identity);
-        if (set == ThemeRuleSet::user) continue;
+        if (!own_base) {
+            provenance.pack_hash = theme_language::package_sha256_hex(pack.identity);
+        }
+        if (set == ThemeRuleSet::user) {
+            continue;
+        }
         const bool root = std::find(roots.begin(), roots.end(), &pack) != roots.end();
         provenance.layer = root && !own_base ? ThemeLayer::project_theme : ThemeLayer::library_pack;
     }
@@ -249,9 +285,13 @@ void check_coverage(const VerifiedThemePack& pack, std::span<const ControlAnatom
         const std::string registered = theme_language::registered_name_from_kebab(name);
         bool known = false;
         for (const ControlAnatomy& anatomy : controls) {
-            if (!registered.empty() && anatomy.control_id == registered) known = true;
+            if (!registered.empty() && anatomy.control_id == registered) {
+                known = true;
+            }
         }
-        if (known) continue;
+        if (known) {
+            continue;
+        }
         diagnostics.push_back(
             public_diagnostic(problem_of(DiagnosticCode::unknown_selector_name, manifest_file(pack), name)));
     }
@@ -268,7 +308,9 @@ bool same_registry(const std::weak_ptr<detail::ImageRegistryLiveness>& left,
 // with byte 0x89).
 bool is_svg_text(std::string_view encoded) noexcept {
     std::size_t at = 0U;
-    if (encoded.starts_with("\xEF\xBB\xBF")) at = 3U;
+    if (encoded.starts_with("\xEF\xBB\xBF")) {
+        at = 3U;
+    }
     while (at < encoded.size() &&
            (encoded[at] == ' ' || encoded[at] == '\t' || encoded[at] == '\r' || encoded[at] == '\n')) {
         ++at;
@@ -320,7 +362,9 @@ std::shared_ptr<detail::ThemeImageLease> lease_image(const std::string& encoded,
     std::shared_ptr<detail::ThemeImageLease> found{};
     for (std::size_t index = 0U; index < shares.entries.size(); ++index) {
         std::shared_ptr<detail::ThemeImageLease> held = shares.entries[index].lease.lock();
-        if (held == nullptr || (*held).registry().expired()) continue;
+        if (held == nullptr || (*held).registry().expired()) {
+            continue;
+        }
         if (found == nullptr && shares.entries[index].digest == digest && same_registry((*held).registry(), registry)) {
             found = held;
         }
@@ -328,7 +372,9 @@ std::shared_ptr<detail::ThemeImageLease> lease_image(const std::string& encoded,
         kept = kept + 1U;
     }
     shares.entries.resize(kept);
-    if (found != nullptr) return found;
+    if (found != nullptr) {
+        return found;
+    }
     const ImageLoadResult image = is_svg_text(encoded) ? load_svg_image(encoded, images)
                                                        : images.load_png(std::as_bytes(std::span<const char>(encoded)));
     if (!image) {
@@ -364,7 +410,9 @@ constexpr std::size_t maximum_icon_bytes = std::size_t{1} << 20U;
 // transparent: in premultiplied pixels a zero alpha means a zero pixel.
 bool any_pixel_visible(std::span<const std::byte> pixels) noexcept {
     for (std::size_t alpha = 3U; alpha < pixels.size(); alpha += 4U) {
-        if (pixels[alpha] != std::byte{0}) return true;
+        if (pixels[alpha] != std::byte{0}) {
+            return true;
+        }
     }
     return false;
 }
@@ -397,7 +445,9 @@ std::shared_ptr<detail::ThemeImageLease> checked_icon(const UserIcon& icon, Imag
     // At most 1024 * 4 bytes a row and 4 MiB in all: no overflow.
     const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
     const std::size_t needed = row_bytes * static_cast<std::size_t>(height);
-    if (pixels.size() < needed) pixels.resize(needed);
+    if (pixels.size() < needed) {
+        pixels.resize(needed);
+    }
     const std::span<std::byte> target_pixels(pixels.data(), needed);
     const image::PixelTarget target{image::PixelOrder::bgra, image::PixelAlpha::premultiplied};
     // An SVG icon is already pixels (load_svg_image), checked as they are.
@@ -438,14 +488,18 @@ std::shared_ptr<const StockIconVectors> stock_replacement_vectors(const std::str
         return nullptr;
     }
     const std::shared_ptr<const StockIconVectors> vectors = detail::stock_icon_vectors_from_drawing(owned.drawing(), grid);
-    if (vectors == nullptr) refused = "draws nothing";
+    if (vectors == nullptr) {
+        refused = "draws nothing";
+    }
     return vectors;
 }
 
 // Whether `order` already holds a pack named `name`.
 bool order_names(std::span<const VerifiedThemePack* const> order, std::string_view name) noexcept {
     for (const VerifiedThemePack* const pack : order) {
-        if ((*pack).manifest.name == name) return true;
+        if ((*pack).manifest.name == name) {
+            return true;
+        }
     }
     return false;
 }
@@ -459,7 +513,9 @@ bool order_names(std::span<const VerifiedThemePack* const> order, std::string_vi
 // Whether `controls` holds an anatomy for `control_id`.
 bool names_control(std::span<const ControlAnatomy> controls, std::string_view control_id) {
     for (const ControlAnatomy& control : controls) {
-        if (control.control_id == control_id) return true;
+        if (control.control_id == control_id) {
+            return true;
+        }
     }
     return false;
 }
@@ -471,7 +527,9 @@ bool names_control(std::span<const ControlAnatomy> controls, std::string_view co
 // `storage` only in that case.
 std::span<const ControlAnatomy> with_canvas_anatomy(std::span<const ControlAnatomy> controls,
                                                     std::vector<ControlAnatomy>& storage) {
-    if (names_control(controls, node_canvas_control_id)) return controls;
+    if (names_control(controls, node_canvas_control_id)) {
+        return controls;
+    }
     storage.clear();
     storage.reserve(controls.size() + 1U);
     storage.insert(storage.end(), controls.begin(), controls.end());
@@ -487,15 +545,21 @@ std::span<const ControlAnatomy> with_canvas_anatomy(std::span<const ControlAnato
 // none is named (with_canvas_anatomy). Fills `storage` when it adds any.
 std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& options,
                                                    std::vector<ControlAnatomy>& storage) {
-    if (options.base == ThemeBase::gui_forms) return with_canvas_anatomy(options.controls, storage);
+    if (options.base == ThemeBase::gui_forms) {
+        return with_canvas_anatomy(options.controls, storage);
+    }
     const std::span<const ControlAnatomy> stock = stock_control_anatomies();
     storage.reserve(options.controls.size() + stock.size() + 1U);
     storage.insert(storage.end(), options.controls.begin(), options.controls.end());
     for (const ControlAnatomy& control : stock) {
-        if (!names_control(options.controls, control.control_id)) storage.push_back(control);
+        if (!names_control(options.controls, control.control_id)) {
+            storage.push_back(control);
+        }
     }
     const std::span<const ControlAnatomy> gathered(storage);
-    if (!names_control(gathered, node_canvas_control_id)) storage.push_back(node_canvas_anatomy());
+    if (!names_control(gathered, node_canvas_control_id)) {
+        storage.push_back(node_canvas_anatomy());
+    }
     const std::span<const ControlAnatomy> merged(storage);
     return merged;
 }
@@ -507,7 +571,7 @@ std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& op
 constexpr std::size_t maximum_relation_diagnostics = 32U;
 
 std::string relation_detail(const ThemeRelationRow& row) {
-    std::array<char, 96> numbers{};
+    stx::Array<char, 96> numbers{};
     // A diagnostic's detail: a cut one is harmless, so the count is not read.
     static_cast<void>(std::snprintf(numbers.data(), numbers.size(), " %.3f, outside [%.3f, %.3f]", row.measured,
                                     row.minimum, row.maximum));
@@ -522,10 +586,14 @@ bool report_relations(const Theme& theme, std::span<const ClosureSegment> segmen
     bool refuses = false;
     std::size_t reported = 0U;
     for (const ThemeRelationRow& row : reading.relations) {
-        if (row.passed) continue;
+        if (row.passed) {
+            continue;
+        }
         const bool contrast = row.form == RelationForm::contrast;
         refuses = refuses || contrast;
-        if (reported == maximum_relation_diagnostics) continue;
+        if (reported == maximum_relation_diagnostics) {
+            continue;
+        }
         reported = reported + 1U;
         ThemeDiagnostic problem{};
         problem.code = contrast ? DiagnosticCode::relation_contrast_broken : DiagnosticCode::relation_broken;
@@ -582,7 +650,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
             return refusal(problem);
         }
         for (const VerifiedThemePack* const pack : reached) {
-            if (!order_names(order, (*pack).manifest.name)) order.push_back(pack);
+            if (!order_names(order, (*pack).manifest.name)) {
+                order.push_back(pack);
+            }
         }
     }
     // The pack the theme's own findings name: the last root, which the
@@ -597,12 +667,16 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         for (const std::string& name : (*pack).manifest.published_values) {
             bool offered = false;
             for (const std::string& application : options.published_values) {
-                if (application == name) offered = true;
+                if (application == name) {
+                    offered = true;
+                }
             }
             if (!offered) {
                 return refusal(problem_of(DiagnosticCode::published_value_invalid, manifest_file(*pack), name));
             }
-            if (std::find(published.begin(), published.end(), name) == published.end()) published.push_back(name);
+            if (std::find(published.begin(), published.end(), name) == published.end()) {
+                published.push_back(name);
+            }
         }
     }
     // A layered user theme publishes no values (CompiledThemeRules::
@@ -667,7 +741,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     // the user's to answer for (W201), though its rules stand at the user
     // levels.
     std::optional<std::uint32_t> colour_authority_end{};
-    if (segments.size() > 1U) colour_authority_end = static_cast<std::uint32_t>(segments[1].start);
+    if (segments.size() > 1U) {
+        colour_authority_end = static_cast<std::uint32_t>(segments[1].start);
+    }
     const theme_language::ThemeSource source{.file = closure_file, .text = text};
     // The program's primitives where it gave a registry (one that starts
     // from the built-ins); the theme holds it (ThemeDefinition::primitives).
@@ -702,7 +778,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         detail::FloorTheme floor = detail::evaluate_floor_theme(owner.manifest.name, floor_file, owner.floor,
                                                                 dark_file, owner.floor_dark, nullptr,
                                                                 options.system_colours);
-        if (operations != nullptr) *operations += floor.operations;
+        if (operations != nullptr) {
+            *operations += floor.operations;
+        }
         if (!floor.evaluated || floor.definition == nullptr) {
             return ThemeCompileResult::refused(std::move(floor.diagnostics));
         }
@@ -721,15 +799,21 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     theme_language::ThemeCompiler compiler{};
     theme_language::ThemeDiagnosticList diagnostics{};
     const theme_language::CompileOutcome outcome = compiler.compile(input, (*definition).rules, diagnostics);
-    if (operations != nullptr) *operations += compiler.work().operations();
+    if (operations != nullptr) {
+        *operations += compiler.work().operations();
+    }
     std::vector<ThemeCompileDiagnostic> found{};
-    for (const VerifiedThemePack* const pack : order) check_coverage(*pack, options.controls, found);
+    for (const VerifiedThemePack* const pack : order) {
+        check_coverage(*pack, options.controls, found);
+    }
     for (const ThemeDiagnostic& diagnostic : diagnostics.records()) {
         ThemeDiagnostic placed = diagnostic;
         place(placed, segments);
         found.push_back(public_diagnostic(placed));
     }
-    if (outcome != theme_language::CompileOutcome::compiled) return ThemeCompileResult::refused(std::move(found));
+    if (outcome != theme_language::CompileOutcome::compiled) {
+        return ThemeCompileResult::refused(std::move(found));
+    }
     // `@seed` (perceptual depth): the theme is derived from the seed, as
     // lodestone is, and the sheets are compiled again onto it, so that
     // what they write stands over what the seed derives.
@@ -742,7 +826,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         seed.reserved_hue_margin_degrees = written.gold_margin_degrees;
         seed.follows_host = false;
         const PerceptualThemeBuild build = build_perceptual_theme(seed);
-        if (build.build.theme == nullptr) return ThemeCompileResult::refused(std::move(found));
+        if (build.build.theme == nullptr) {
+            return ThemeCompileResult::refused(std::move(found));
+        }
         std::string base_sheet = detail::perceptual_seed_base_sheet(build.light, build.dark);
         base_sheet.append(build.parts_sheet);
         const ThemeDefinition& seeded = (*build.build.theme).definition();
@@ -766,7 +852,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         found.push_back(public_diagnostic(
             problem_of(DiagnosticCode::scheme_rules_without_variant, sheet_file(root), "color-scheme: light dark")));
     }
-    if (!id.empty()) (*definition).id = std::string(id);
+    if (!id.empty()) {
+        (*definition).id = std::string(id);
+    }
     if (options.accent_seeding.derivation != ThemeAccentDerivation::none) {
         (*definition).accent_seeding = options.accent_seeding;
     }
@@ -811,7 +899,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         }
         const std::vector<std::string_view>::iterator named = std::find(names.begin(), names.end(), use.resource);
         // Not reached: the value pass admits listed resources alone.
-        if (named == names.end()) continue;
+        if (named == names.end()) {
+            continue;
+        }
         const std::string& file = *bytes[static_cast<std::size_t>(named - names.begin())];
         std::string refused{};
         const std::shared_ptr<const StockIconVectors> vectors = stock_replacement_vectors(file, use.grid, refused);
@@ -823,11 +913,15 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
         std::vector<StockIconReplacement>& replacements = (*definition).stock_icons;
         bool replaced = false;
         for (StockIconReplacement& replacement : replacements) {
-            if (!(replacement.icon == icon)) continue;
+            if (!(replacement.icon == icon)) {
+                continue;
+            }
             replacement.vectors = vectors;
             replaced = true;
         }
-        if (!replaced) replacements.push_back(StockIconReplacement{icon, vectors});
+        if (!replaced) {
+            replacements.push_back(StockIconReplacement{icon, vectors});
+        }
     }
     for (const UserIcon& icon : icons) {
         std::string refused{};
@@ -858,7 +952,9 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     // (ruling 4: a broken contrast refuses it, the rest warn). A layered
     // user theme is checked under the program's theme, not alone.
     const bool related = set == ThemeRuleSet::program && !(*definition).rules.depth.relations.empty();
-    if (related && report_relations(*theme, segments, found)) return ThemeCompileResult::refused(std::move(found));
+    if (related && report_relations(*theme, segments, found)) {
+        return ThemeCompileResult::refused(std::move(found));
+    }
     return ThemeCompileResult::compiled(std::move(theme), std::move(found));
 }
 
@@ -870,12 +966,18 @@ enum class UserThemeFileKind : std::uint8_t { sub_sheet, resource, icon, other }
 
 UserThemeFileKind user_file_kind(std::string_view path) noexcept {
     const bool top_level = path.find('/') == std::string_view::npos;
-    if (top_level && path.ends_with(".css")) return UserThemeFileKind::sub_sheet;
+    if (top_level && path.ends_with(".css")) {
+        return UserThemeFileKind::sub_sheet;
+    }
     const bool image = path.ends_with(".png") || path.ends_with(".svg");
-    if (top_level && image) return UserThemeFileKind::resource;
+    if (top_level && image) {
+        return UserThemeFileKind::resource;
+    }
     constexpr std::string_view icons = "icons/";
     const bool in_icons = path.starts_with(icons) && path.find('/', icons.size()) == std::string_view::npos;
-    if (in_icons && image) return UserThemeFileKind::icon;
+    if (in_icons && image) {
+        return UserThemeFileKind::icon;
+    }
     return UserThemeFileKind::other;
 }
 
@@ -935,11 +1037,15 @@ bool read_user_sheet(const UserSheet& sheet, std::string_view, std::span<const U
         const std::size_t end = last.offset.value + last.length.value;
         if (node.kind == theme_language::SyntaxNodeKind::theme_header) {
             for (std::size_t offset = first; offset < end; ++offset) {
-                if (pack.sheet[offset] != '\n' && pack.sheet[offset] != '\r') pack.sheet[offset] = ' ';
+                if (pack.sheet[offset] != '\n' && pack.sheet[offset] != '\r') {
+                    pack.sheet[offset] = ' ';
+                }
             }
             continue;
         }
-        if (node.kind != theme_language::SyntaxNodeKind::import_rule) continue;
+        if (node.kind != theme_language::SyntaxNodeKind::import_rule) {
+            continue;
+        }
         const theme_language::Token& written = tokens.tokens[node.content.first.value];
         const std::string_view quoted = std::string_view(*sheet.text).substr(written.offset.value, written.length.value);
         const std::string_view name = quoted.substr(1U, quoted.size() - 2U);
@@ -951,7 +1057,9 @@ bool read_user_sheet(const UserSheet& sheet, std::string_view, std::span<const U
         bool pinned = false;
         if (name.ends_with(".css")) {
             for (const UserSheet& sub : subs) {
-                if (sub.path != name) continue;
+                if (sub.path != name) {
+                    continue;
+                }
                 pin.name = sub.name;
                 pin.manifest_sha256 = sub.identity;
                 pinned = true;
@@ -971,16 +1079,22 @@ bool read_user_sheet(const UserSheet& sheet, std::string_view, std::span<const U
             }
         }
         imported.name = pin.name;
-        if (pinned) pack.manifest.imports.push_back(pin);
+        if (pinned) {
+            pack.manifest.imports.push_back(pin);
+        }
         pack.imports.push_back(std::move(imported));
     }
-    if (header == nullptr) return true;
+    if (header == nullptr) {
+        return true;
+    }
     if (theme_language::read_theme_header(source, tokens, lines, tree, *header, diagnostics) !=
         theme_language::ThemeHeaderOutcome::read) {
         problem = first_error(diagnostics, sheet.name);
         return false;
     }
-    for (const ThemeDiagnostic& diagnostic : diagnostics.records()) warnings.push_back(public_diagnostic(diagnostic));
+    for (const ThemeDiagnostic& diagnostic : diagnostics.records()) {
+        warnings.push_back(public_diagnostic(diagnostic));
+    }
     return true;
 }
 
@@ -992,11 +1106,15 @@ struct UserSheetNameOrder final {
 // Whether any of `packs` imports the sheet named `name`.
 bool imported_by(std::span<const VerifiedThemePack> packs, const VerifiedThemePack& main, std::string_view name) {
     for (const theme_language::ThemeSheetImport& imported : main.imports) {
-        if (imported.name == name) return true;
+        if (imported.name == name) {
+            return true;
+        }
     }
     for (const VerifiedThemePack& pack : packs) {
         for (const theme_language::ThemeSheetImport& imported : pack.imports) {
-            if (imported.name == name) return true;
+            if (imported.name == name) {
+                return true;
+            }
         }
     }
     return false;
@@ -1011,7 +1129,9 @@ ThemeLibrary& ThemeLibrary::operator=(ThemeLibrary&&) noexcept = default;
 
 std::vector<ThemeCompileDiagnostic> ThemeLibrary::install(const ThemePackage& package) {
     std::vector<ThemeCompileDiagnostic> diagnostics{};
-    if (state_ == nullptr) state_ = std::make_unique<State>();
+    if (state_ == nullptr) {
+        state_ = std::make_unique<State>();
+    }
     theme_language::ThemePackageBytes bytes{};
     bytes.manifest = package.manifest;
     for (const ThemePackageFile& file : package.files) {
@@ -1180,8 +1300,8 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     }
     std::size_t total = 0U;
     std::vector<UserSheet> subs{};
-    std::vector<const ThemePackageFile*> resources{};
-    std::vector<const ThemePackageFile*> icon_files{};
+    stx::Vector<const ThemePackageFile*> resources{};
+    stx::Vector<const ThemePackageFile*> icon_files{};
     for (std::size_t index = 0U; index < files.files.size(); ++index) {
         const ThemePackageFile& file = files.files[index];
         const std::string where = files.name + "/" + file.path;
@@ -1206,8 +1326,12 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
         if (kind == UserThemeFileKind::resource && !theme_language::package_resource_name_valid(file.path)) {
             return refusal(problem_of(DiagnosticCode::manifest_invalid, where, "a resource name the rules refuse"));
         }
-        if (kind == UserThemeFileKind::resource) resources.push_back(&file);
-        if (kind == UserThemeFileKind::icon) icon_files.push_back(&file);
+        if (kind == UserThemeFileKind::resource) {
+            resources.append_or_throw(&file);
+        }
+        if (kind == UserThemeFileKind::icon) {
+            icon_files.append_or_throw(&file);
+        }
         if (kind == UserThemeFileKind::sub_sheet) {
             subs.push_back(UserSheet{.name = where,
                                      .path = file.path,
@@ -1255,7 +1379,7 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     main.manifest.version = read.version;
     main.manifest.author = read.author;
     main.manifest.provenance = read.provenance;
-    for (const ThemePackageFile* const file : resources) {
+    for (const ThemePackageFile* const file : resources.view()) {
         theme_language::ThemeManifestResource resource{};
         resource.name = (*file).path;
         resource.file.path = (*file).path;
@@ -1284,7 +1408,9 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
         main.imports.clear();
         main.manifest.imports.clear();
         for (std::size_t position = 0U; position < subs.size(); ++position) {
-            if (implied[position] == 0U) continue;
+            if (implied[position] == 0U) {
+                continue;
+            }
             theme_language::ThemeSheetImport imported{};
             imported.name = subs[position].name;
             main.imports.push_back(imported);
@@ -1298,7 +1424,9 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
                 main.manifest.imports.push_back(theme_language::ThemeManifestImport{imported.name, (*target).identity});
             }
         }
-        if (round == 1U) break;
+        if (round == 1U) {
+            break;
+        }
         ThemeDiagnostic unused{};
         if (theme_language::resolve_theme_imports(main, index, reached, unused) !=
             theme_language::ThemeImportOutcome::resolved) {
@@ -1307,16 +1435,20 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
         bool all = true;
         for (std::size_t position = 0U; position < subs.size(); ++position) {
             const VerifiedThemePack* const sub = index.find(subs[position].name);
-            if (std::find(reached.begin(), reached.end(), sub) != reached.end()) continue;
+            if (std::find(reached.begin(), reached.end(), sub) != reached.end()) {
+                continue;
+            }
             implied[position] = 1U;
             all = false;
         }
-        if (all) break;
+        if (all) {
+            break;
+        }
     }
     // The icon overrides, each naming an icon the program lets it replace;
     // any other is a warning and is ignored.
     std::vector<UserIcon> icons{};
-    for (const ThemePackageFile* const file : icon_files) {
+    for (const ThemePackageFile* const file : icon_files.view()) {
         const std::string where = files.name + "/" + (*file).path;
         constexpr std::string_view icons_folder = "icons/";
         // ".png" and ".svg" are one length.
@@ -1326,7 +1458,9 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
             path.substr(icons_folder.size(), path.size() - icons_folder.size() - extension.size());
         const IconDeclaration* declared = nullptr;
         for (const IconDeclaration& declaration : options.icons) {
-            if (declaration.identifier == identifier) declared = &declaration;
+            if (declaration.identifier == identifier) {
+                declared = &declaration;
+            }
         }
         if (declared == nullptr) {
             warnings.push_back(public_diagnostic(
@@ -1349,9 +1483,15 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     const VerifiedThemePack* const roots[] = {&main};
     ThemeCompileResult compiled = compile_closure(roots, index, images, shares == nullptr ? unshared : *shares, options,
                                                   set, files.name, icons);
-    if (!compiled.succeeded()) return compiled;
-    if (warnings.empty()) return compiled;
-    for (const ThemeCompileDiagnostic& later : compiled.diagnostics()) warnings.push_back(later);
+    if (!compiled.succeeded()) {
+        return compiled;
+    }
+    if (warnings.empty()) {
+        return compiled;
+    }
+    for (const ThemeCompileDiagnostic& later : compiled.diagnostics()) {
+        warnings.push_back(later);
+    }
     return ThemeCompileResult::compiled(compiled.theme(), std::move(warnings));
 }
 
@@ -1381,7 +1521,9 @@ struct PackNameOrder final {
 
 std::vector<ThemePackageExport> export_theme_packages(const ThemeLibrary& library) {
     std::vector<ThemePackageExport> exports{};
-    if (library.size() == 0U) return exports;
+    if (library.size() == 0U) {
+        return exports;
+    }
     const std::span<const VerifiedThemePack> packs = ThemeLibraryAccess::index(library).packs();
     exports.reserve(packs.size());
     for (const VerifiedThemePack& pack : packs) {
@@ -1420,12 +1562,22 @@ namespace {
 // apart (style_rule).
 bool theme_reader_taken(const ThemeRule& rule, std::span<const std::string> defined, std::string_view control_type,
                         std::string_view stable_id) noexcept {
-    if (rule.level == CascadeLevel::inline_style || rule.level == CascadeLevel::important_inline_style) return false;
-    if (rule.source_position == 0U) return false;
-    if (!rule.selector.control_type.empty() && rule.selector.control_type != control_type) return false;
-    if (!rule.selector.stable_id.empty() && rule.selector.stable_id != stable_id) return false;
+    if (rule.level == CascadeLevel::inline_style || rule.level == CascadeLevel::important_inline_style) {
+        return false;
+    }
+    if (rule.source_position == 0U) {
+        return false;
+    }
+    if (!rule.selector.control_type.empty() && rule.selector.control_type != control_type) {
+        return false;
+    }
+    if (!rule.selector.stable_id.empty() && rule.selector.stable_id != stable_id) {
+        return false;
+    }
     for (const std::string& name : rule.reads) {
-        if (std::binary_search(defined.begin(), defined.end(), name)) return true;
+        if (std::binary_search(defined.begin(), defined.end(), name)) {
+            return true;
+        }
     }
     return false;
 }
@@ -1440,11 +1592,19 @@ bool style_rule(const ThemeRule& rule) noexcept {
 // where none of its own definitions holds for a part, the theme's does.
 bool theme_definition_taken(const ThemeRule& rule, std::span<const std::string> read, std::string_view control_type,
                             std::string_view stable_id) noexcept {
-    if (style_rule(rule) || rule.source_position == 0U) return false;
-    if (!rule.selector.control_type.empty() && rule.selector.control_type != control_type) return false;
-    if (!rule.selector.stable_id.empty() && rule.selector.stable_id != stable_id) return false;
+    if (style_rule(rule) || rule.source_position == 0U) {
+        return false;
+    }
+    if (!rule.selector.control_type.empty() && rule.selector.control_type != control_type) {
+        return false;
+    }
+    if (!rule.selector.stable_id.empty() && rule.selector.stable_id != stable_id) {
+        return false;
+    }
     for (const ScopedDefinition& definition : rule.scoped_definitions) {
-        if (std::binary_search(read.begin(), read.end(), definition.name)) return true;
+        if (std::binary_search(read.begin(), read.end(), definition.name)) {
+            return true;
+        }
     }
     return false;
 }
@@ -1462,7 +1622,9 @@ void place_recompiled(ThemeDiagnostic& diagnostic, std::size_t from, std::string
         // end.
         std::size_t within = 0U;
         for (const theme_language::InlineSheetPiece& piece : pieces) {
-            if (piece.written > offset) break;
+            if (piece.written > offset) {
+                break;
+            }
             within = piece.style + std::min(offset - piece.written, piece.length);
         }
         within = std::min(within, text.size());
@@ -1472,10 +1634,14 @@ void place_recompiled(ThemeDiagnostic& diagnostic, std::size_t from, std::string
         diagnostic.position = lines.position(text, theme_language::ByteOffset{static_cast<std::uint32_t>(within)});
         return;
     }
-    if (record.sheets.empty()) return;
+    if (record.sheets.empty()) {
+        return;
+    }
     std::size_t found = 0U;
     for (std::size_t index = 0U; index < record.sheets.size(); ++index) {
-        if (record.sheets[index].start <= offset) found = index;
+        if (record.sheets[index].start <= offset) {
+            found = index;
+        }
     }
     const detail::ThemeSourceSheet& sheet = record.sheets[found];
     const std::string_view own = std::string_view(record.text).substr(sheet.start, sheet.length);
@@ -1541,9 +1707,13 @@ bool append_theme_readers(const ThemeRecompile& recompile, const ControlAnatomy&
     std::vector<ControlAnatomy> controls = record.controls;
     bool listed = false;
     for (const ControlAnatomy& control : controls) {
-        if (control.control_id == anatomy.control_id) listed = true;
+        if (control.control_id == anatomy.control_id) {
+            listed = true;
+        }
     }
-    if (!listed) controls.push_back(anatomy);
+    if (!listed) {
+        controls.push_back(anatomy);
+    }
     // Borrows of the record's strings, which outlive the compilation.
     std::vector<std::string_view> names{};
     std::vector<theme_language::ThemeImageResource> images{};
@@ -1579,32 +1749,46 @@ bool append_theme_readers(const ThemeRecompile& recompile, const ControlAnatomy&
     for (const ThemeDiagnostic& diagnostic : found.records()) {
         const bool in_style = diagnostic.position.offset.value >= from;
         const bool error = theme_language::diagnostic_severity(diagnostic.code) == theme_language::DiagnosticSeverity::error;
-        if (!in_style && !error) continue;
+        if (!in_style && !error) {
+            continue;
+        }
         ThemeDiagnostic placed = diagnostic;
         place_recompiled(placed, from, recompile.text, file, pieces, record);
         const ThemeCompileDiagnostic published = public_diagnostic(placed);
         const std::span<const ThemeCompileDiagnostic> own =
             std::span<const ThemeCompileDiagnostic>(diagnostics).subspan(recompile.own_first, own_end - recompile.own_first);
-        if (in_style && reported(published, own)) continue;
+        if (in_style && reported(published, own)) {
+            continue;
+        }
         diagnostics.push_back(published);
     }
-    if (outcome != theme_language::CompileOutcome::compiled) return false;
+    if (outcome != theme_language::CompileOutcome::compiled) {
+        return false;
+    }
     if (recompile.declarations) {
         // The style's rules as lowered here replace its own compilation's;
         // the theme's definitions of the scoped names they read come first,
         // below them.
         std::vector<std::string> read{};
         for (const ThemeRule& rule : lowered.rules) {
-            if (!style_rule(rule)) continue;
-            for (const ScopedCondition& condition : rule.scoped_conditions) read.push_back(condition.name);
+            if (!style_rule(rule)) {
+                continue;
+            }
+            for (const ScopedCondition& condition : rule.scoped_conditions) {
+                read.push_back(condition.name);
+            }
         }
         std::sort(read.begin(), read.end());
         sheet.rules.clear();
         for (ThemeRule& rule : lowered.rules) {
-            if (theme_definition_taken(rule, read, anatomy.control_id, stable_id)) sheet.rules.push_back(rule);
+            if (theme_definition_taken(rule, read, anatomy.control_id, stable_id)) {
+                sheet.rules.push_back(rule);
+            }
         }
         for (ThemeRule& rule : lowered.rules) {
-            if (style_rule(rule)) sheet.rules.push_back(std::move(rule));
+            if (style_rule(rule)) {
+                sheet.rules.push_back(std::move(rule));
+            }
         }
     }
     for (ThemeRule& rule : lowered.rules) {
@@ -1624,7 +1808,9 @@ namespace {
 std::string first_error_text(std::span<const ThemeCompileDiagnostic> diagnostics) {
     std::string text{};
     for (const ThemeCompileDiagnostic& diagnostic : diagnostics) {
-        if (diagnostic.severity != ThemeDiagnosticSeverity::error) continue;
+        if (diagnostic.severity != ThemeDiagnosticSeverity::error) {
+            continue;
+        }
         text = " (" + diagnostic.code + " " + diagnostic.name + " in " + diagnostic.file + ":" +
                std::to_string(diagnostic.line) + ":" + std::to_string(diagnostic.column) + ")";
         break;
@@ -1673,8 +1859,12 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
     theme_language::ThemeDiagnosticList found{};
     const std::size_t own_first = diagnostics.size();
     const theme_language::CompileOutcome outcome = compiler.compile(input, sheet, found);
-    for (const ThemeDiagnostic& diagnostic : found.records()) diagnostics.push_back(public_diagnostic(diagnostic));
-    if (outcome != theme_language::CompileOutcome::compiled) return nullptr;
+    for (const ThemeDiagnostic& diagnostic : found.records()) {
+        diagnostics.push_back(public_diagnostic(diagnostic));
+    }
+    if (outcome != theme_language::CompileOutcome::compiled) {
+        return nullptr;
+    }
     // A style defining custom properties, or reading one the theme in
     // effect defines, is compiled against that theme (P12b): the theme's
     // rules reading the style's names are lowered again with its
@@ -1693,7 +1883,9 @@ std::shared_ptr<const detail::ControlInlineStyle> detail::compile_inline_style(
                                        .defined = defined,
                                        .declarations = reads_theme,
                                        .own_first = own_first};
-        if (!append_theme_readers(recompile, anatomy, stable_id, file, record, sheet, diagnostics)) return nullptr;
+        if (!append_theme_readers(recompile, anatomy, stable_id, file, record, sheet, diagnostics)) {
+            return nullptr;
+        }
     }
     const CompiledThemeRules* const against = bound ? &theme.engine().rules() : nullptr;
     std::shared_ptr<ControlInlineStyle> style = gui_forms::detail::make_library_shared<ControlInlineStyle>();
@@ -1711,9 +1903,13 @@ namespace {
 // names the look's own rules read: the look holds a copy of it, so that
 // its rules find the theme's definition where the look defines none.
 bool theme_look_definition(const ThemeRule& rule, std::size_t from, std::span<const std::string> read) noexcept {
-    if (rule.provenance.offset >= from) return false;
+    if (rule.provenance.offset >= from) {
+        return false;
+    }
     for (const ScopedDefinition& definition : rule.scoped_definitions) {
-        if (std::binary_search(read.begin(), read.end(), definition.name)) return true;
+        if (std::binary_search(read.begin(), read.end(), definition.name)) {
+            return true;
+        }
     }
     return false;
 }
@@ -1739,9 +1935,13 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
     for (const ControlAnatomy& own : controls) {
         bool listed = false;
         for (const ControlAnatomy& control : record.controls) {
-            if (control.control_id == own.control_id) listed = true;
+            if (control.control_id == own.control_id) {
+                listed = true;
+            }
         }
-        if (!listed) vocabulary.push_back(own);
+        if (!listed) {
+            vocabulary.push_back(own);
+        }
     }
     // Borrows of the record's strings, which outlive the compilation.
     std::vector<std::string_view> names{};
@@ -1781,7 +1981,9 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
         const std::size_t offset = diagnostic.position.offset.value;
         const bool in_look = offset >= from;
         const bool error = theme_language::diagnostic_severity(diagnostic.code) == theme_language::DiagnosticSeverity::error;
-        if (!in_look && !error) continue;
+        if (!in_look && !error) {
+            continue;
+        }
         ThemeDiagnostic placed = diagnostic;
         if (in_look) {
             const std::size_t within = std::min(offset - from, text.size());
@@ -1790,23 +1992,33 @@ std::shared_ptr<const CompiledThemeRules> detail::compile_theme_look(
         }
         diagnostics.push_back(public_diagnostic(placed));
     }
-    if (outcome != theme_language::CompileOutcome::compiled) return nullptr;
+    if (outcome != theme_language::CompileOutcome::compiled) {
+        return nullptr;
+    }
     // The names the look's rules read, then the theme's definitions of
     // them and the look's rules, in that order.
     std::vector<std::string> read{};
     for (const ThemeRule& rule : lowered.rules) {
-        if (rule.provenance.offset < from) continue;
-        for (const ScopedCondition& condition : rule.scoped_conditions) read.push_back(condition.name);
+        if (rule.provenance.offset < from) {
+            continue;
+        }
+        for (const ScopedCondition& condition : rule.scoped_conditions) {
+            read.push_back(condition.name);
+        }
     }
     std::sort(read.begin(), read.end());
     ThemeRuleSheet sheet{};
     sheet.requires_engine = lowered.requires_engine;
     sheet.published_values = lowered.published_values;
     for (ThemeRule& rule : lowered.rules) {
-        if (theme_look_definition(rule, from, read)) sheet.rules.push_back(rule);
+        if (theme_look_definition(rule, from, read)) {
+            sheet.rules.push_back(rule);
+        }
     }
     for (ThemeRule& rule : lowered.rules) {
-        if (rule.provenance.offset >= from) sheet.rules.push_back(std::move(rule));
+        if (rule.provenance.offset >= from) {
+            sheet.rules.push_back(std::move(rule));
+        }
     }
     std::shared_ptr<const CompiledThemeRules> compiled = gui_forms::detail::make_library_shared<const CompiledThemeRules>(
         CompiledThemeRules::compile_look(sheet, registry, &theme.engine().rules()));
@@ -1838,7 +2050,9 @@ detail::BuiltInThemeCompilation detail::compile_built_in_theme(const ThemeDefini
     for (const ThemeDiagnostic& diagnostic : diagnostics.records()) {
         result.diagnostics.push_back(public_diagnostic(diagnostic));
     }
-    if (outcome != theme_language::CompileOutcome::compiled) return result;
+    if (outcome != theme_language::CompileOutcome::compiled) {
+        return result;
+    }
     std::shared_ptr<ThemeSourceRecord> record = gui_forms::detail::make_library_shared<ThemeSourceRecord>();
     (*record).text = std::string(sheet);
     (*record).file = std::string(file);
@@ -1900,7 +2114,9 @@ detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string
             return result;
         }
         const stxlib::Optional<SheetStructure>& declared = (*read.theme).definition().rules.structure;
-        if (declared.present()) chosen = *declared.value();
+        if (declared.present()) {
+            chosen = *declared.value();
+        }
     }
     definition.structure.geometry.scroll_arrows = chosen.scroll_arrows;
     definition.structure.geometry.splitter_grip_reach = chosen.splitter_grip_reach;
@@ -1951,7 +2167,9 @@ detail::FloorSheetEvaluation detail::evaluate_floor_sheet(std::string_view file,
         compile_built_in_theme(definition, file, sheet, stock_control_anatomies(), colours);
     result.diagnostics = std::move(compiled.diagnostics);
     result.operations = compiled.operations;
-    if (compiled.theme == nullptr) return result;
+    if (compiled.theme == nullptr) {
+        return result;
+    }
     const CompiledThemeRules& rules = (*compiled.theme).engine().rules();
     for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
         const ControlVisualRole role = static_cast<ControlVisualRole>(index);

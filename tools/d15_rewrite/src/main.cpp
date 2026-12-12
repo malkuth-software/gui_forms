@@ -174,30 +174,49 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
                                     "color", "colour", "width", "height", "bounds", "position", "source", "target"};
 
 [[nodiscard]] bool parse_stage(llvm::StringRef text, d15::Stage& stage) {
-    if (text.equals_insensitive("V1")) stage = d15::Stage::v1_optional;
-    else if (text.equals_insensitive("V2")) stage = d15::Stage::v2_text_view;
-    else if (text.equals_insensitive("V3")) stage = d15::Stage::v3_owned_text;
-    else if (text.equals_insensitive("V4")) stage = d15::Stage::v4_sequences;
-    else if (text.equals_insensitive("V5")) stage = d15::Stage::v5_ownership;
-    else return false;
+    if (text.equals_insensitive("V1")) {
+        stage = d15::Stage::v1_optional;
+    } else if (text.equals_insensitive("V2")) {
+        stage = d15::Stage::v2_text_view;
+    } else if (text.equals_insensitive("V3")) {
+        stage = d15::Stage::v3_owned_text;
+    } else if (text.equals_insensitive("V4")) {
+        stage = d15::Stage::v4_sequences;
+    } else if (text.equals_insensitive("V5")) {
+        stage = d15::Stage::v5_ownership;
+    } else {
+        return false;
+    }
     return true;
 }
 
 [[nodiscard]] bool parse_kind(llvm::StringRef text, d15::EntityKind& kind) {
-    if (text == "field") kind = d15::EntityKind::field;
-    else if (text == "variable") kind = d15::EntityKind::variable;
-    else if (text == "parameter") kind = d15::EntityKind::parameter;
-    else if (text == "return") kind = d15::EntityKind::function_return;
-    else if (text == "alias") kind = d15::EntityKind::alias;
-    else if (text == "shared_base") kind = d15::EntityKind::shared_base;
-    else return false;
+    if (text == "field") {
+        kind = d15::EntityKind::field;
+    } else if (text == "variable") {
+        kind = d15::EntityKind::variable;
+    } else if (text == "parameter") {
+        kind = d15::EntityKind::parameter;
+    } else if (text == "return") {
+        kind = d15::EntityKind::function_return;
+    } else if (text == "alias") {
+        kind = d15::EntityKind::alias;
+    } else if (text == "shared_base") {
+        kind = d15::EntityKind::shared_base;
+    } else {
+        return false;
+    }
     return true;
 }
 
 [[nodiscard]] std::string trimmed_directory(llvm::StringRef text) {
     llvm::StringRef value = text.trim();
-    while (value.ends_with("/")) value = value.drop_back();
-    while (value.starts_with("./")) value = value.drop_front(2U);
+    while (value.ends_with("/")) {
+        value = value.drop_back();
+    }
+    while (value.starts_with("./")) {
+        value = value.drop_front(2U);
+    }
     const std::string result(value);
     return result;
 }
@@ -222,12 +241,16 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
 // skipped. False when the file cannot be read.
 [[nodiscard]] bool read_list(const std::string& path, std::vector<std::string>& entries) {
     std::string text;
-    if (!d15::read_file(path, text)) return false;
+    if (!d15::read_file(path, text)) {
+        return false;
+    }
     llvm::SmallVector<llvm::StringRef, 64U> lines;
     llvm::StringRef(text).split(lines, '\n', -1, false);
     for (const llvm::StringRef line : lines) {
         const llvm::StringRef entry = line.trim();
-        if (entry.empty() || entry.starts_with("#")) continue;
+        if (entry.empty() || entry.starts_with("#")) {
+            continue;
+        }
         entries.push_back(trimmed_directory(entry));
     }
     return true;
@@ -238,16 +261,24 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
 // qualified names. False when the file cannot be read.
 [[nodiscard]] bool read_exports(const std::string& path, std::set<std::string>& names) {
     std::string text;
-    if (!d15::read_file(path, text)) return false;
+    if (!d15::read_file(path, text)) {
+        return false;
+    }
     llvm::SmallVector<llvm::StringRef, 256U> lines;
     llvm::StringRef(text).split(lines, '\n', -1, false);
     for (const llvm::StringRef line : lines) {
         llvm::StringRef entry = line.trim();
-        if (!entry.consume_front("using ")) continue;
-        if (!entry.consume_back(";")) continue;
+        if (!entry.consume_front("using ")) {
+            continue;
+        }
+        if (!entry.consume_back(";")) {
+            continue;
+        }
         entry = entry.trim();
         entry.consume_front("::");
-        if (entry.empty() || entry.contains('=') || entry.starts_with("namespace ")) continue;
+        if (entry.empty() || entry.contains('=') || entry.starts_with("namespace ")) {
+            continue;
+        }
         names.insert(std::string(entry));
     }
     return true;
@@ -262,22 +293,40 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
     llvm::sys::fs::make_absolute(root);
     llvm::sys::path::remove_dots(root, true);
     options.source_root = std::string(root.str());
-    while (options.source_root.size() > 1U && options.source_root.back() == '/') options.source_root.pop_back();
+    while (options.source_root.size() > 1U && options.source_root.back() == '/') {
+        options.source_root.pop_back();
+    }
 
     // With a workspace root, the gui_forms defaults live under --gui-forms-dir.
     options.gui_forms_directory = gui_forms_directory_option.empty() ? std::string()
                                                                      : trimmed_directory(gui_forms_directory_option);
     const std::string prefix = options.gui_forms_directory.empty() ? std::string() : options.gui_forms_directory + "/";
-    for (const std::string& value : seed_option) options.seed_directories.push_back(trimmed_directory(value));
-    if (options.seed_directories.empty()) options.seed_directories.push_back(prefix + "include/gui_forms");
-    for (const std::string& value : seed_exclude_option) options.seed_exclusions.push_back(trimmed_directory(value));
-    if (seed_exclude_option.empty()) options.seed_exclusions.push_back(prefix + "include/gui_forms/c");
-    for (const std::string& value : scope_option) options.scope_directories.push_back(trimmed_directory(value));
-    if (options.scope_directories.empty()) {
-        for (const char* directory : default_scope) options.scope_directories.push_back(prefix + directory);
+    for (const std::string& value : seed_option) {
+        options.seed_directories.push_back(trimmed_directory(value));
     }
-    for (const char* directory : default_exclusions) options.scope_exclusions.push_back(prefix + directory);
-    for (const std::string& value : exclude_option) options.scope_exclusions.push_back(trimmed_directory(value));
+    if (options.seed_directories.empty()) {
+        options.seed_directories.push_back(prefix + "include/gui_forms");
+    }
+    for (const std::string& value : seed_exclude_option) {
+        options.seed_exclusions.push_back(trimmed_directory(value));
+    }
+    if (seed_exclude_option.empty()) {
+        options.seed_exclusions.push_back(prefix + "include/gui_forms/c");
+    }
+    for (const std::string& value : scope_option) {
+        options.scope_directories.push_back(trimmed_directory(value));
+    }
+    if (options.scope_directories.empty()) {
+        for (const char* directory : default_scope) {
+            options.scope_directories.push_back(prefix + directory);
+        }
+    }
+    for (const char* directory : default_exclusions) {
+        options.scope_exclusions.push_back(prefix + directory);
+    }
+    for (const std::string& value : exclude_option) {
+        options.scope_exclusions.push_back(trimmed_directory(value));
+    }
     bool no_evidence = false;
     for (const std::string& value : evidence_option) {
         if (value == "none") {
@@ -286,8 +335,12 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
         }
         options.evidence_directories.push_back(trimmed_directory(value));
     }
-    if (evidence_option.empty()) options.evidence_directories.push_back("tests");
-    if (no_evidence) options.evidence_directories.clear();
+    if (evidence_option.empty()) {
+        options.evidence_directories.push_back("tests");
+    }
+    if (no_evidence) {
+        options.evidence_directories.clear();
+    }
     options.only_pattern = only_option;
 
     // Per-stage defaults (README.md, "Stages").
@@ -374,7 +427,9 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
     }
     options.guarded_copy = guarded_copy_option;
     options.move_only_values = move_only_option;
-    for (const std::string& value : exclude_value_type_option) options.excluded_value_types.push_back(value);
+    for (const std::string& value : exclude_value_type_option) {
+        options.excluded_value_types.push_back(value);
+    }
     for (const std::string& list : exclude_value_types_option) {
         std::string text;
         if (!d15::read_file(list, text)) {
@@ -385,10 +440,14 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
         llvm::StringRef(text).split(lines, '\n', -1, false);
         for (const llvm::StringRef line : lines) {
             const llvm::StringRef entry = line.split('#').first.trim();
-            if (!entry.empty()) options.excluded_value_types.push_back(std::string(entry));
+            if (!entry.empty()) {
+                options.excluded_value_types.push_back(std::string(entry));
+            }
         }
     }
-    for (const std::string& value : fixed_declaration_option) options.fixed_declarations.push_back(value);
+    for (const std::string& value : fixed_declaration_option) {
+        options.fixed_declarations.push_back(value);
+    }
     for (const std::string& list : fixed_declarations_option) {
         std::string text;
         if (!d15::read_file(list, text)) {
@@ -399,7 +458,9 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
         llvm::StringRef(text).split(lines, '\n', -1, false);
         for (const llvm::StringRef line : lines) {
             const llvm::StringRef entry = line.split('#').first.trim();
-            if (!entry.empty()) options.fixed_declarations.push_back(std::string(entry));
+            if (!entry.empty()) {
+                options.fixed_declarations.push_back(std::string(entry));
+            }
         }
     }
     if ((options.guarded_copy || options.move_only_values || !options.excluded_value_types.empty() ||
@@ -426,7 +487,9 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
         llvm::sys::path::remove_dots(from, true);
         d15::PathMap map;
         map.from = std::string(from.str());
-        while (map.from.size() > 1U && map.from.back() == '/') map.from.pop_back();
+        while (map.from.size() > 1U && map.from.back() == '/') {
+            map.from.pop_back();
+        }
         map.to = trimmed_directory(llvm::StringRef(value).drop_front(equals + 1U));
         options.path_maps.push_back(map);
     }
@@ -434,7 +497,9 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
 }
 
 [[nodiscard]] bool within(const std::string& relative, const std::string& directory) {
-    if (relative == directory) return true;
+    if (relative == directory) {
+        return true;
+    }
     const bool result = relative.size() > directory.size() && relative.compare(0U, directory.size(), directory) == 0 &&
         relative[directory.size()] == '/';
     return result;
@@ -442,7 +507,9 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
 
 [[nodiscard]] bool within_any(const std::string& relative, const std::vector<std::string>& directories) {
     for (const std::string& directory : directories) {
-        if (within(relative, directory)) return true;
+        if (within(relative, directory)) {
+            return true;
+        }
     }
     return false;
 }
@@ -452,7 +519,9 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
     llvm::sys::path::remove_dots(path, true);
     const llvm::StringRef normal = path.str();
     const std::string& root = options.source_root;
-    if (normal.size() <= root.size() + 1U || !normal.starts_with(root) || normal[root.size()] != '/') return false;
+    if (normal.size() <= root.size() + 1U || !normal.starts_with(root) || normal[root.size()] != '/') {
+        return false;
+    }
     relative = std::string(normal.drop_front(root.size() + 1U));
     return true;
 }
@@ -462,9 +531,13 @@ class CountingDiagnostics final : public clang::DiagnosticConsumer {
 public:
     void HandleDiagnostic(clang::DiagnosticsEngine::Level level, const clang::Diagnostic& information) override {
         clang::DiagnosticConsumer::HandleDiagnostic(level, information);
-        if (level < clang::DiagnosticsEngine::Error) return;
+        if (level < clang::DiagnosticsEngine::Error) {
+            return;
+        }
         ++errors_;
-        if (!first_.empty()) return;
+        if (!first_.empty()) {
+            return;
+        }
         llvm::SmallString<256U> text;
         information.FormatDiagnostic(text);
         std::string location;
@@ -560,7 +633,9 @@ clang::tooling::CommandLineArguments without_precompiled_headers(const clang::to
         }
         if (argument == "-Xclang" && next_exists && arguments[index + 1U] == "-include-pch") {
             index += 2U;
-            if (index < count && arguments[index] == "-Xclang") index += 1U;
+            if (index < count && arguments[index] == "-Xclang") {
+                index += 1U;
+            }
             index += 1U;
             continue;
         }
@@ -629,9 +704,15 @@ void run_phase(const clang::tooling::CompilationDatabase& database, const std::v
 }
 
 [[nodiscard]] bool residue_less(const d15::Residue& left, const d15::Residue& right) noexcept {
-    if (left.path != right.path) return left.path < right.path;
-    if (left.line != right.line) return left.line < right.line;
-    if (left.column != right.column) return left.column < right.column;
+    if (left.path != right.path) {
+        return left.path < right.path;
+    }
+    if (left.line != right.line) {
+        return left.line < right.line;
+    }
+    if (left.column != right.column) {
+        return left.column < right.column;
+    }
     return left.reason < right.reason;
 }
 
@@ -663,15 +744,27 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
     std::set<std::string> names;
     for (const std::string& key : closure.converted) {
         std::map<std::string, d15::EntityFact>::const_iterator fact = closure.entities.find(key);
-        if (fact == closure.entities.end()) continue;
-        if ((*fact).second.kind == d15::EntityKind::local) continue;
+        if (fact == closure.entities.end()) {
+            continue;
+        }
+        if ((*fact).second.kind == d15::EntityKind::local) {
+            continue;
+        }
         const std::string& name = (*fact).second.name;
-        if (name.size() < 4U) continue;
+        if (name.size() < 4U) {
+            continue;
+        }
         bool common = false;
-        for (const char* word : common_names) common = common || name == word;
-        if (!common) names.insert(name);
+        for (const char* word : common_names) {
+            common = common || name == word;
+        }
+        if (!common) {
+            names.insert(name);
+        }
     }
-    if (names.empty()) return;
+    if (names.empty()) {
+        return;
+    }
     for (const std::string& directory : options.scope_directories) {
         llvm::SmallString<512U> start(options.source_root);
         llvm::sys::path::append(start, directory);
@@ -679,13 +772,23 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
         for (llvm::sys::fs::recursive_directory_iterator entry(start, error), end; entry != end && !error;
              entry.increment(error)) {
             const std::string absolute = (*entry).path();
-            if (!source_extension(absolute)) continue;
+            if (!source_extension(absolute)) {
+                continue;
+            }
             std::string relative;
-            if (!relative_to_root(options, absolute, relative)) continue;
-            if (within_any(relative, options.scope_exclusions)) continue;
-            if (seen.find(relative) != seen.end()) continue;
+            if (!relative_to_root(options, absolute, relative)) {
+                continue;
+            }
+            if (within_any(relative, options.scope_exclusions)) {
+                continue;
+            }
+            if (seen.find(relative) != seen.end()) {
+                continue;
+            }
             std::string text;
-            if (!d15::read_file(absolute, text)) continue;
+            if (!d15::read_file(absolute, text)) {
+                continue;
+            }
             std::size_t line_start = 0U;
             unsigned line_number = 1U;
             while (line_start <= text.size()) {
@@ -700,7 +803,9 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
                         const std::size_t after = at + name.size();
                         const bool right = after >= line.size() || !identifier_character(line[after]);
                         if (left && right) {
-                            if (!matched.empty()) matched += ", ";
+                            if (!matched.empty()) {
+                                matched += ", ";
+                            }
                             matched += name;
                             break;
                         }
@@ -717,7 +822,9 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
                     item.snippet = std::string(line.trim());
                     residue.push_back(item);
                 }
-                if (newline == std::string::npos) break;
+                if (newline == std::string::npos) {
+                    break;
+                }
                 line_start = newline + 1U;
                 ++line_number;
             }
@@ -728,10 +835,14 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
 [[nodiscard]] bool write_residue(const std::string& path, const std::vector<d15::Residue>& residue) {
     std::error_code error;
     llvm::raw_fd_ostream output(path, error);
-    if (error) return false;
+    if (error) {
+        return false;
+    }
     for (const d15::Residue& item : residue) {
         output << item.path << ':' << item.line << ':' << item.column << ": " << item.reason;
-        if (!item.snippet.empty()) output << " | " << item.snippet;
+        if (!item.snippet.empty()) {
+            output << " | " << item.snippet;
+        }
         output << '\n';
     }
     return true;
@@ -742,7 +853,9 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
                                 const std::vector<d15::Residue>& residue, const std::size_t units) {
     std::error_code error;
     llvm::raw_fd_ostream output(path, error);
-    if (error) return false;
+    if (error) {
+        return false;
+    }
     llvm::json::Array failure_records;
     for (const ParseFailure& failure : collector.failures) {
         llvm::json::Object record;
@@ -762,7 +875,9 @@ void scan_uncompiled(const d15::Options& options, const d15::Closure& closure, c
     llvm::json::Array converted_records;
     for (const std::string& key : closure.converted) {
         std::map<std::string, d15::EntityFact>::const_iterator fact = closure.entities.find(key);
-        if (fact == closure.entities.end()) continue;
+        if (fact == closure.entities.end()) {
+            continue;
+        }
         llvm::json::Object record;
         record["kind"] = d15::entity_kind_name((*fact).second.kind);
         record["name"] = (*fact).second.qualified_name;
@@ -814,8 +929,12 @@ std::vector<std::string> argument_values(int argc, const char** argv, const std:
         }
         const std::string single_equals = single + "=";
         const std::string doubled_equals = doubled + "=";
-        if (argument.rfind(single_equals, 0) == 0) values.push_back(argument.substr(single_equals.size()));
-        if (argument.rfind(doubled_equals, 0) == 0) values.push_back(argument.substr(doubled_equals.size()));
+        if (argument.rfind(single_equals, 0) == 0) {
+            values.push_back(argument.substr(single_equals.size()));
+        }
+        if (argument.rfind(doubled_equals, 0) == 0) {
+            values.push_back(argument.substr(doubled_equals.size()));
+        }
     }
     return values;
 }
@@ -882,24 +1001,36 @@ int main(int argc, const char** argv) {
     std::vector<std::string> named = (*parsed).getSourcePathList();
     const std::vector<std::string> candidates = named.empty() ? database.getAllFiles() : named;
     std::vector<std::string> unit_directories;
-    for (const std::string& value : units_option) unit_directories.push_back(trimmed_directory(value));
+    for (const std::string& value : units_option) {
+        unit_directories.push_back(trimmed_directory(value));
+    }
     for (const std::string& candidate : candidates) {
         if (!named.empty()) {
             units.push_back(candidate);
             continue;
         }
-        if (llvm::sys::path::extension(candidate) == ".c") continue;
+        if (llvm::sys::path::extension(candidate) == ".c") {
+            continue;
+        }
         std::string relative;
-        if (!relative_to_root(options, candidate, relative)) continue;
-        if (within_any(relative, options.scope_exclusions)) continue;
-        if (!unit_directories.empty() && !within_any(relative, unit_directories)) continue;
+        if (!relative_to_root(options, candidate, relative)) {
+            continue;
+        }
+        if (within_any(relative, options.scope_exclusions)) {
+            continue;
+        }
+        if (!unit_directories.empty() && !within_any(relative, unit_directories)) {
+            continue;
+        }
         if (within_any(relative, options.scope_directories)) {
             units.push_back(candidate);
             continue;
         }
         const bool evidence = options.stage == d15::Stage::v2_text_view &&
             within_any(relative, options.evidence_directories);
-        if (evidence) evidence_units.push_back(candidate);
+        if (evidence) {
+            evidence_units.push_back(candidate);
+        }
     }
     std::sort(units.begin(), units.end());
     units.erase(std::unique(units.begin(), units.end()), units.end());
@@ -978,7 +1109,9 @@ int main(int argc, const char** argv) {
 
     std::size_t changed = 0U;
     for (const d15::FileOutcome& outcome : outcomes) {
-        if (outcome.changed) ++changed;
+        if (outcome.changed) {
+            ++changed;
+        }
     }
     const std::vector<ParseFailure>& failures = mode_option == "plan" ? planning.failures : rewriting.failures;
     if (!quiet_option) {
@@ -1005,6 +1138,8 @@ int main(int argc, const char** argv) {
         llvm::errs() << "d15_rewrite: cannot write " << report_option << '\n';
         return 2;
     }
-    if (mode_option == "check" && changed > 0U) return 1;
+    if (mode_option == "check" && changed > 0U) {
+        return 1;
+    }
     return EXIT_SUCCESS;
 }

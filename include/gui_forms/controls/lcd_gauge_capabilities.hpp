@@ -35,7 +35,9 @@ struct LcdGaugeBacklightCapability {
     static void assign(LcdGaugeBacklightCapability& capability, LcdBacklight incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.backlight), incoming);
-        if (!capability.backlight.replace(std::move(incoming))) return;
+        if (!capability.backlight.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.backlight));
     }
 };
@@ -48,7 +50,9 @@ struct LcdGaugeLampColorCapability {
     static void assign(LcdGaugeLampColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.lamp_color), incoming);
-        if (!capability.lamp_color.replace(std::move(incoming))) return;
+        if (!capability.lamp_color.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.lamp_color));
     }
 };

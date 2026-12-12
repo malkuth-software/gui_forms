@@ -1,4 +1,5 @@
 // The web host's computed input (web_input_rules.hpp).
+#include "../../../core/collections/array.hpp"
 #include "web_input_rules.hpp"
 
 #include <array>
@@ -16,7 +17,7 @@ struct CodeUsage final {
 
 // KeyboardEvent.code values and their USB HID usages (HID Usage Tables,
 // Keyboard/Keypad page 0x07). Searched in order; the table is small.
-constexpr std::array<CodeUsage, 114> code_usages{{
+constexpr stx::Array<CodeUsage, 114> code_usages{{
     {"KeyA", 0x04U}, {"KeyB", 0x05U}, {"KeyC", 0x06U}, {"KeyD", 0x07U}, {"KeyE", 0x08U},
     {"KeyF", 0x09U}, {"KeyG", 0x0AU}, {"KeyH", 0x0BU}, {"KeyI", 0x0CU}, {"KeyJ", 0x0DU},
     {"KeyK", 0x0EU}, {"KeyL", 0x0FU}, {"KeyM", 0x10U}, {"KeyN", 0x11U}, {"KeyO", 0x12U},
@@ -63,8 +64,10 @@ Modifier web_modifiers(std::uint32_t bits) noexcept {
 }
 
 std::uint32_t web_physical_key(std::string_view code) noexcept {
-    for (std::size_t index = 0U; index < code_usages.size(); ++index) {
-        if (code_usages[index].code == code) return code_usages[index].usage;
+    for (const CodeUsage& entry : code_usages.view()) {
+        if (entry.code == code) {
+            return entry.usage;
+        }
     }
     return 0U;
 }
@@ -83,7 +86,9 @@ PointerButton web_pointer_button(std::int32_t button) noexcept {
 }
 
 std::optional<surface_detail::SurfacePointerAction> web_pointer_action(std::int32_t action) noexcept {
-    if (action < 0 || action > 5) return std::nullopt;
+    if (action < 0 || action > 5) {
+        return std::nullopt;
+    }
     const surface_detail::SurfacePointerAction result = static_cast<surface_detail::SurfacePointerAction>(action);
     return result;
 }

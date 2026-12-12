@@ -35,7 +35,9 @@ struct SplitContainerOrientationCapability {
     static void assign(SplitContainerOrientationCapability& capability, Orientation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.orientation), incoming);
-        if (!capability.orientation.replace(std::move(incoming))) return;
+        if (!capability.orientation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.orientation));
     }
 };
@@ -99,7 +101,9 @@ struct SplitContainerSplitterGeometryCapability {
     static void assign(SplitContainerSplitterGeometryCapability& capability, SplitSeamGeometry incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.splitter_geometry), incoming);
-        if (!capability.splitter_geometry.replace(std::move(incoming))) return;
+        if (!capability.splitter_geometry.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.splitter_geometry));
     }
 };
@@ -129,7 +133,9 @@ struct SplitContainerFirstMinimumCapability {
     static void assign(SplitContainerFirstMinimumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.first_minimum), incoming);
-        if (!capability.first_minimum.replace(std::move(incoming))) return;
+        if (!capability.first_minimum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.first_minimum));
     }
 };
@@ -142,7 +148,9 @@ struct SplitContainerSecondMinimumCapability {
     static void assign(SplitContainerSecondMinimumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.second_minimum), incoming);
-        if (!capability.second_minimum.replace(std::move(incoming))) return;
+        if (!capability.second_minimum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.second_minimum));
     }
 };
@@ -155,7 +163,9 @@ struct SplitContainerFirstMaximumCapability {
     static void assign(SplitContainerFirstMaximumCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.first_maximum), incoming);
-        if (!capability.first_maximum.replace(std::move(incoming))) return;
+        if (!capability.first_maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.first_maximum));
     }
 };
@@ -168,7 +178,9 @@ struct SplitContainerSecondMaximumCapability {
     static void assign(SplitContainerSecondMaximumCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.second_maximum), incoming);
-        if (!capability.second_maximum.replace(std::move(incoming))) return;
+        if (!capability.second_maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.second_maximum));
     }
 };
@@ -181,7 +193,9 @@ struct SplitContainerSplitterFixedCapability {
     static void assign(SplitContainerSplitterFixedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.splitter_fixed), incoming);
-        if (!capability.splitter_fixed.replace(std::move(incoming))) return;
+        if (!capability.splitter_fixed.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.splitter_fixed));
     }
 };
@@ -194,7 +208,9 @@ struct SplitContainerFixedPanelCapability {
     static void assign(SplitContainerFixedPanelCapability& capability, SplitFixedPanel incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.fixed_panel), incoming);
-        if (!capability.fixed_panel.replace(std::move(incoming))) return;
+        if (!capability.fixed_panel.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.fixed_panel));
     }
 };
@@ -207,7 +223,9 @@ struct SplitContainerCollapsePanelCapability {
     static void assign(SplitContainerCollapsePanelCapability& capability, SplitFixedPanel incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.collapse_panel), incoming);
-        if (!capability.collapse_panel.replace(std::move(incoming))) return;
+        if (!capability.collapse_panel.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.collapse_panel));
     }
 };
@@ -220,7 +238,9 @@ struct SplitContainerAutomaticCollapseThresholdCapability {
     static void assign(SplitContainerAutomaticCollapseThresholdCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.automatic_collapse_threshold), incoming);
-        if (!capability.automatic_collapse_threshold.replace(std::move(incoming))) return;
+        if (!capability.automatic_collapse_threshold.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.automatic_collapse_threshold));
     }
 };
@@ -233,7 +253,9 @@ struct SplitContainerKeyboardIncrementCapability {
     static void assign(SplitContainerKeyboardIncrementCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.keyboard_increment), incoming);
-        if (!capability.keyboard_increment.replace(std::move(incoming))) return;
+        if (!capability.keyboard_increment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.keyboard_increment));
     }
 };

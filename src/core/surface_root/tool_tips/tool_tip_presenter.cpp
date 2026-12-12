@@ -33,9 +33,13 @@ constexpr FontSpec tool_tip_font{FontRole::content, 12.0, 400, false};
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 48 bytes per level
 [[nodiscard]] const SemanticNode* item_with_id(const std::vector<SemanticNode>& nodes, std::string_view stable_id) {
     for (const SemanticNode& node : nodes) {
-        if (node.stable_id == stable_id) return &node;
+        if (node.stable_id == stable_id) {
+            return &node;
+        }
         const SemanticNode* deeper = item_with_id(node.children, stable_id);
-        if (deeper != nullptr) return deeper;
+        if (deeper != nullptr) {
+            return deeper;
+        }
     }
     return nullptr;
 }
@@ -99,21 +103,29 @@ bool ToolTipPresenter::hover_allowed() const noexcept {
 // 2026-11-09); the open surface's own items take the hover.
 bool ToolTipPresenter::outside_scope(const Control::Ptr& control) const noexcept {
     const Control::Ptr scope = window_.active_focus_scope_root();
-    if (!scope || !control) return false;
+    if (!scope || !control) {
+        return false;
+    }
     for (Control::Ptr current = control; current; current = (*current).parent()) {
-        if (current == scope) return false;
+        if (current == scope) {
+            return false;
+        }
     }
     return true;
 }
 
 void ToolTipPresenter::scope_changed() {
     if (const Showing* showing = std::get_if<Showing>(&state_)) {
-        if ((*showing).origin != ToolTipOrigin::pointer || !outside_scope((*showing).subject.control.lock())) return;
+        if ((*showing).origin != ToolTipOrigin::pointer || !outside_scope((*showing).subject.control.lock())) {
+            return;
+        }
         static_cast<void>(raise(close(Idle{})));
         return;
     }
     if (const Waiting* waiting = std::get_if<Waiting>(&state_)) {
-        if ((*waiting).origin != ToolTipOrigin::pointer || !outside_scope((*waiting).subject.control.lock())) return;
+        if ((*waiting).origin != ToolTipOrigin::pointer || !outside_scope((*waiting).subject.control.lock())) {
+            return;
+        }
         state_ = Idle{};
         wake_.disconnect();
     }
@@ -246,7 +258,9 @@ std::optional<ToolTipEvent> ToolTipPresenter::open(ToolTipOrigin origin, ToolTip
     splash.subject = std::move(subject);
     if (show_in_splash(splash, lines)) {
         state_ = std::move(splash);
-        if (stay.count() > 0) arm(FrameClock::now() + stay);
+        if (stay.count() > 0) {
+            arm(FrameClock::now() + stay);
+        }
         return change;
     }
     subject = std::move(splash.subject);
@@ -277,13 +291,19 @@ std::optional<ToolTipEvent> ToolTipPresenter::open(ToolTipOrigin origin, ToolTip
     showing.overlay = std::move(overlay);
     position(showing);
     state_ = std::move(showing);
-    if (stay.count() > 0) arm(FrameClock::now() + stay);
+    if (stay.count() > 0) {
+        arm(FrameClock::now() + stay);
+    }
     return change;
 }
 
 TransientWindow* ToolTipPresenter::splash_window() {
-    if (transient_ && (*transient_).connected()) return transient_.get();
-    if (transient_refused_) return nullptr;
+    if (transient_ && (*transient_).connected()) {
+        return transient_.get();
+    }
+    if (transient_refused_) {
+        return nullptr;
+    }
     // A run that cannot open one now (no run yet, a host without Splash
     // windows) is asked again on a later show; that check opens nothing.
     if (native_popup_refusal(SurfaceApplicationAccess::application_window(window_), HostTransientKind::tool_tip) !=
@@ -310,7 +330,9 @@ TransientWindow* ToolTipPresenter::splash_window() {
 
 bool ToolTipPresenter::show_in_splash(Showing& showing, ToolTipLines& lines) {
     TransientWindow* splash = splash_window();
-    if (splash == nullptr) return false;
+    if (splash == nullptr) {
+        return false;
+    }
     if (!transient_bubble_) {
         transient_bubble_ = make_control<ToolTipBubble>(StableId("tooltip.splash.bubble"), std::string(),
                                                        ToolTipLines{});
@@ -320,7 +342,9 @@ bool ToolTipPresenter::show_in_splash(Showing& showing, ToolTipLines& lines) {
     // face alone: no shadow (owner, 2026-11-08: Q-S2 (b)).
     (*transient_bubble_).set_shadow(native_popup_translucent(SurfaceApplicationAccess::application_window(window_), window_));
     const bool placed = position(showing);
-    if (placed) adopt_bake();
+    if (placed) {
+        adopt_bake();
+    }
     return placed;
 }
 
@@ -329,11 +353,17 @@ bool ToolTipPresenter::show_in_splash(Showing& showing, ToolTipLines& lines) {
 void ToolTipPresenter::prebake(const ToolTipSubject& subject) {
     pending_bake_ = PendingBake{};
     const SplashBakerSlot slot = current_splash_baker();
-    if (slot.baker == nullptr || subject.text.empty()) return;
-    if (!transient_ || !(*transient_).connected() || !transient_bubble_) return;
+    if (slot.baker == nullptr || subject.text.empty()) {
+        return;
+    }
+    if (!transient_ || !(*transient_).connected() || !transient_bubble_) {
+        return;
+    }
     const SurfaceRoot* const root = (*transient_bubble_).attached_surface_root();
     const Control::Ptr control = subject.control.lock();
-    if (root == nullptr || !control || !(*control).is_alive()) return;
+    if (root == nullptr || !control || !(*control).is_alive()) {
+        return;
+    }
 
     // Broken and measured as open() will break them for this subject.
     bake_lines_.font = (*control).effective_font(tool_tip_font);
@@ -354,9 +384,13 @@ void ToolTipPresenter::prebake(const ToolTipSubject& subject) {
     recorder.restore();
     const std::shared_ptr<const DisplayChunk> chunk =
         recorder.finish(0U, PaintPlane::overlay, Rect{0.0, 0.0, whole.width, whole.height});
-    if (!chunk) return;
+    if (!chunk) {
+        return;
+    }
     DisplaySnapshotResult made = make_display_snapshot(*chunk, whole, DeviceScale{scale});
-    if (!made.snapshot) return;
+    if (!made.snapshot) {
+        return;
+    }
 
     PendingBake pending{};
     pending.armed = true;
@@ -373,15 +407,21 @@ void ToolTipPresenter::prebake(const ToolTipSubject& subject) {
 }
 
 void ToolTipPresenter::adopt_bake() {
-    if (!pending_bake_.armed || !transient_bubble_) return;
+    if (!pending_bake_.armed || !transient_bubble_) {
+        return;
+    }
     PendingBake pending = std::move(pending_bake_);
     pending_bake_ = PendingBake{};
     const SplashBakerSlot slot = current_splash_baker();
-    if (slot.baker == nullptr || slot.run != pending.run) return;
+    if (slot.baker == nullptr || slot.run != pending.run) {
+        return;
+    }
     SplashBakeOutcome outcome = (*slot.baker).take(pending.ticket);
     // A bake still painting is left to the baker's bound; this show paints
     // live.
-    if (outcome.state != SplashBakeState::finished || !outcome.raster) return;
+    if (outcome.state != SplashBakeState::finished || !outcome.raster) {
+        return;
+    }
     (*transient_bubble_).set_baked(std::move(outcome.raster), std::move(pending.key));
 }
 
@@ -389,14 +429,18 @@ void ToolTipPresenter::transient_closed() {
     Showing* showing = std::get_if<Showing>(&state_);
     const bool shown_there = showing != nullptr && (*showing).overlay == nullptr;
     transient_closed_.disconnect();
-    if (shown_there) static_cast<void>(raise(close(Idle{})));
+    if (shown_there) {
+        static_cast<void>(raise(close(Idle{})));
+    }
 }
 
 std::optional<ToolTipEvent> ToolTipPresenter::close(State next) {
     Showing* showing = std::get_if<Showing>(&state_);
     if (showing == nullptr) {
         state_ = std::move(next);
-        if (!std::holds_alternative<Waiting>(state_)) wake_.disconnect();
+        if (!std::holds_alternative<Waiting>(state_)) {
+            wake_.disconnect();
+        }
         return std::nullopt;
     }
     ToolTipEvent change = std::move(spare_event_);
@@ -410,20 +454,28 @@ std::optional<ToolTipEvent> ToolTipPresenter::close(State next) {
     // The subject's text storage is kept for the next program show.
     spare_text_ = std::move((*showing).subject.text);
     change.keyboard_initiated = (*showing).origin == ToolTipOrigin::keyboard;
-    if ((*showing).overlay == nullptr && transient_) (*transient_).hide();
+    if ((*showing).overlay == nullptr && transient_) {
+        (*transient_).hide();
+    }
     // Moving the state out first leaves the presenter consistent while the
     // overlay's destructor detaches the overlay.
     State previous = std::move(state_);
     state_ = std::move(next);
-    if (!std::holds_alternative<Waiting>(state_)) wake_.disconnect();
+    if (!std::holds_alternative<Waiting>(state_)) {
+        wake_.disconnect();
+    }
     last_closed_ = FrameClock::now();
     return change;
 }
 
 void ToolTipPresenter::replace(ToolTipOrigin origin, ToolTipSubject subject,
                                stxlib::Optional<std::chrono::milliseconds> duration) {
-    if (!raise(close(Idle{}))) return;
-    if (std::holds_alternative<Showing>(state_)) return;
+    if (!raise(close(Idle{}))) {
+        return;
+    }
+    if (std::holds_alternative<Showing>(state_)) {
+        return;
+    }
     static_cast<void>(raise(open(origin, std::move(subject), duration)));
 }
 
@@ -439,7 +491,9 @@ bool ToolTipPresenter::position(Showing& showing) {
     const bool anchored = showing.origin != ToolTipOrigin::pointer;
     const Rect anchor = showing.subject.anchor;
     if (showing.overlay == nullptr) {
-        if (!transient_ || !transient_bubble_) return false;
+        if (!transient_ || !transient_bubble_) {
+            return false;
+        }
         const Size face = (*transient_bubble_).face_size();
         const Insets outsets = (*transient_bubble_).visual_outsets();
         const double x = anchored ? anchor.x + 8.0 : pointer_.x + 14.0;
@@ -447,11 +501,19 @@ bool ToolTipPresenter::position(Showing& showing) {
         const Rect window_bounds{x - outsets.left, y - outsets.top, face.width + outsets.left + outsets.right,
                                  face.height + outsets.top + outsets.bottom};
         const std::optional<Rect> desktop = desktop_placement(SurfaceApplicationAccess::application_window(window_), window_bounds, placement_monitors_);
-        if (!desktop.has_value()) return false;
-        if (!transient_layer_) transient_layer_ = make_control<ToolTipLayer>(StableId("tooltip.splash.layer"));
-        if ((*transient_bubble_).parent() != transient_layer_) (*transient_layer_).add_child(transient_bubble_);
+        if (!desktop.has_value()) {
+            return false;
+        }
+        if (!transient_layer_) {
+            transient_layer_ = make_control<ToolTipLayer>(StableId("tooltip.splash.layer"));
+        }
+        if ((*transient_bubble_).parent() != transient_layer_) {
+            (*transient_layer_).add_child(transient_bubble_);
+        }
         (*transient_bubble_).set_requested_bounds({outsets.left, outsets.top, face.width, face.height});
-        if ((*transient_).shown()) return (*transient_).move(*desktop);
+        if ((*transient_).shown()) {
+            return (*transient_).move(*desktop);
+        }
         const bool shown = (*transient_).show(transient_layer_, *desktop);
         return shown;
     }
@@ -473,9 +535,13 @@ bool ToolTipPresenter::position(Showing& showing) {
 }
 
 bool ToolTipPresenter::raise(std::optional<ToolTipEvent> change) {
-    if (!change) return true;
+    if (!change) {
+        return true;
+    }
     // A handler that destroyed the window destroyed this presenter with it.
-    if (!SurfaceRequestAccess::publish_tool_tip_change(window_, *change)) return false;
+    if (!SurfaceRequestAccess::publish_tool_tip_change(window_, *change)) {
+        return false;
+    }
     // Its storage serves the next event (a handler that opened or closed a
     // tooltip meanwhile took the spare and built its own).
     spare_event_ = std::move(*change);
@@ -503,12 +569,18 @@ void ToolTipPresenter::pointer_wait(const Control::Ptr& hovered, FrameTime now) 
         return;
     }
     if (const Settled* settled = std::get_if<Settled>(&state_)) {
-        if (contains_point((*settled).region, pointer_) && (*settled).hovered.lock() == hovered) return;
+        if (contains_point((*settled).region, pointer_) && (*settled).hovered.lock() == hovered) {
+            return;
+        }
     }
     if (const Waiting* waiting = std::get_if<Waiting>(&state_)) {
-        if ((*waiting).origin != ToolTipOrigin::pointer) return;
+        if ((*waiting).origin != ToolTipOrigin::pointer) {
+            return;
+        }
         // Still over the thing that waits: the wake checks the rest.
-        if (contains_point((*waiting).subject.anchor, pointer_) && (*waiting).hovered.lock() == hovered) return;
+        if (contains_point((*waiting).subject.anchor, pointer_) && (*waiting).hovered.lock() == hovered) {
+            return;
+        }
     }
     ToolTipSubject subject = resolve_pointer_subject(hovered, pointer_, window_.tool_tip_settings(), covers_);
     if (subject.text.empty() || outside_scope(subject.control.lock())) {
@@ -520,7 +592,9 @@ void ToolTipPresenter::pointer_wait(const Control::Ptr& hovered, FrameTime now) 
         return;
     }
     wait(ToolTipOrigin::pointer, std::move(subject), now);
-    if (Waiting* waiting = std::get_if<Waiting>(&state_)) (*waiting).hovered = hovered;
+    if (Waiting* waiting = std::get_if<Waiting>(&state_)) {
+        (*waiting).hovered = hovered;
+    }
 }
 
 void ToolTipPresenter::pointer_moved(Point position, const Control::Ptr& hovered, FrameTime now) {
@@ -528,8 +602,12 @@ void ToolTipPresenter::pointer_moved(Point position, const Control::Ptr& hovered
     last_motion_ = now;
     if (Showing* showing = std::get_if<Showing>(&state_)) {
         // Keyboard and program tooltips stay while the pointer moves.
-        if ((*showing).origin != ToolTipOrigin::pointer) return;
-        if (contains_point((*showing).subject.anchor, position) && hover_allowed()) return;
+        if ((*showing).origin != ToolTipOrigin::pointer) {
+            return;
+        }
+        if (contains_point((*showing).subject.anchor, position) && hover_allowed()) {
+            return;
+        }
         std::optional<ToolTipEvent> change = close(Idle{});
         pointer_wait(hovered, now);
         static_cast<void>(raise(std::move(change)));
@@ -551,7 +629,9 @@ void ToolTipPresenter::pointer_pressed() {
         return;
     }
     if (const Waiting* waiting = std::get_if<Waiting>(&state_)) {
-        if ((*waiting).origin != ToolTipOrigin::pointer) return;
+        if ((*waiting).origin != ToolTipOrigin::pointer) {
+            return;
+        }
         // A press over the thing the pointer waits on ends the wait until
         // the pointer leaves it.
         Control::Ptr hovered = window_.hit_test(pointer_);
@@ -567,11 +647,15 @@ void ToolTipPresenter::pointer_pressed() {
 
 void ToolTipPresenter::pointer_left() {
     if (const Showing* showing = std::get_if<Showing>(&state_)) {
-        if ((*showing).origin == ToolTipOrigin::pointer) static_cast<void>(raise(close(Idle{})));
+        if ((*showing).origin == ToolTipOrigin::pointer) {
+            static_cast<void>(raise(close(Idle{})));
+        }
         return;
     }
     if (const Waiting* waiting = std::get_if<Waiting>(&state_)) {
-        if ((*waiting).origin != ToolTipOrigin::pointer) return;
+        if ((*waiting).origin != ToolTipOrigin::pointer) {
+            return;
+        }
     }
     state_ = Idle{};
     wake_.disconnect();
@@ -580,7 +664,9 @@ void ToolTipPresenter::pointer_left() {
 void ToolTipPresenter::focus_changed(const Control::Ptr& focused) {
     std::optional<ToolTipEvent> change{};
     if (const Showing* showing = std::get_if<Showing>(&state_)) {
-        if ((*showing).origin == ToolTipOrigin::keyboard) change = close(Idle{});
+        if ((*showing).origin == ToolTipOrigin::keyboard) {
+            change = close(Idle{});
+        }
     } else if (const Waiting* waiting = std::get_if<Waiting>(&state_)) {
         if ((*waiting).origin == ToolTipOrigin::keyboard) {
             state_ = Idle{};
@@ -592,7 +678,9 @@ void ToolTipPresenter::focus_changed(const Control::Ptr& focused) {
         ToolTipSubject subject = resolve_focus_subject(focused, window_.tool_tip_settings(), covers_);
         keyboard_subject_ = subject;
         if (!subject.text.empty()) {
-            if (!change) change = close(Idle{});
+            if (!change) {
+                change = close(Idle{});
+            }
             wait(ToolTipOrigin::keyboard, std::move(subject), FrameClock::now());
         }
     }
@@ -603,11 +691,17 @@ void ToolTipPresenter::focus_changed(const Control::Ptr& focused) {
 // (a strip's arrow keys) or shown the focus cue (Tab): the thing under
 // focus is found again, and a different one waits to show.
 void ToolTipPresenter::key_handled() {
-    if (!focus_allowed() || !window_.focus_cue_visible()) return;
+    if (!focus_allowed() || !window_.focus_cue_visible()) {
+        return;
+    }
     const Control::Ptr focused = window_.focused_control();
-    if (!focused) return;
+    if (!focused) {
+        return;
+    }
     ToolTipSubject subject = resolve_focus_subject(focused, window_.tool_tip_settings(), covers_);
-    if (same_tool_tip_thing(subject, keyboard_subject_) && keyboard_subject_.control.lock()) return;
+    if (same_tool_tip_thing(subject, keyboard_subject_) && keyboard_subject_.control.lock()) {
+        return;
+    }
     keyboard_subject_ = subject;
     std::optional<ToolTipEvent> change{};
     if (std::holds_alternative<Showing>(state_)) {
@@ -618,7 +712,9 @@ void ToolTipPresenter::key_handled() {
             wake_.disconnect();
         }
     }
-    if (!subject.text.empty()) wait(ToolTipOrigin::keyboard, std::move(subject), FrameClock::now());
+    if (!subject.text.empty()) {
+        wait(ToolTipOrigin::keyboard, std::move(subject), FrameClock::now());
+    }
     static_cast<void>(raise(std::move(change)));
 }
 
@@ -626,7 +722,9 @@ void ToolTipPresenter::escape_pressed() {
     // The focused thing is the keyboard's subject now, so a later key on the
     // same thing does not wait on it again (key_handled).
     const Control::Ptr focused = window_.focused_control();
-    if (focused) keyboard_subject_ = resolve_focus_subject(focused, window_.tool_tip_settings(), covers_);
+    if (focused) {
+        keyboard_subject_ = resolve_focus_subject(focused, window_.tool_tip_settings(), covers_);
+    }
     // As a press: a showing bubble closes (the pointer's settles, not
     // again until the pointer leaves its thing), and a pointer wait
     // settles the same way.
@@ -656,9 +754,13 @@ void ToolTipPresenter::root_arranged() {
         return;
     }
     const Control::Ptr control = (*showing).subject.control.lock();
-    if (!control) return;
+    if (!control) {
+        return;
+    }
     const Rect anchor = (*control).absolute_bounds();
-    if (anchor == (*showing).subject.anchor) return;
+    if (anchor == (*showing).subject.anchor) {
+        return;
+    }
     (*showing).subject.anchor = anchor;
     position(*showing);
 }
@@ -691,18 +793,24 @@ void ToolTipPresenter::text_changed(const Control& control) {
 
 void ToolTipPresenter::items_changed(const Control& control) {
     if (Showing* showing = std::get_if<Showing>(&state_)) {
-        if ((*showing).subject.item_id.empty() || (*showing).subject.control.lock().get() != &control) return;
+        if ((*showing).subject.item_id.empty() || (*showing).subject.control.lock().get() != &control) {
+            return;
+        }
         const std::vector<SemanticNode> items = control.tool_tip_items();
         const SemanticNode* item = item_with_id(items, (*showing).subject.item_id);
         const ToolTipOrigin origin = (*showing).origin;
         if (item == nullptr || !tool_tip_text_shows((*item).tool_tip)) {
             std::optional<ToolTipEvent> change = close(Idle{});
             // The pointer may rest over another part of the control now.
-            if (origin == ToolTipOrigin::pointer) pointer_wait(window_.hit_test(pointer_), last_motion_);
+            if (origin == ToolTipOrigin::pointer) {
+                pointer_wait(window_.hit_test(pointer_), last_motion_);
+            }
             static_cast<void>(raise(std::move(change)));
             return;
         }
-        if ((*item).tool_tip == (*showing).subject.text) return;
+        if ((*item).tool_tip == (*showing).subject.text) {
+            return;
+        }
         ToolTipSubject subject = (*showing).subject;
         subject.text = (*item).tool_tip;
         replace(origin, std::move(subject), stxlib::Optional<std::chrono::milliseconds>::none());
@@ -710,7 +818,9 @@ void ToolTipPresenter::items_changed(const Control& control) {
     }
     Control::Ptr hovered{};
     if (const Waiting* waiting = std::get_if<Waiting>(&state_)) {
-        if ((*waiting).origin == ToolTipOrigin::pointer) hovered = (*waiting).hovered.lock();
+        if ((*waiting).origin == ToolTipOrigin::pointer) {
+            hovered = (*waiting).hovered.lock();
+        }
     } else if (const Settled* settled = std::get_if<Settled>(&state_)) {
         hovered = (*settled).hovered.lock();
     }
@@ -723,7 +833,9 @@ void ToolTipPresenter::items_changed(const Control& control) {
         return;
     }
     const Control::Ptr focused = window_.focused_control();
-    if (focused.get() == &control) key_handled();
+    if (focused.get() == &control) {
+        key_handled();
+    }
 }
 
 void ToolTipPresenter::settings_changed() {
@@ -760,7 +872,9 @@ void ToolTipPresenter::cover(RuntimeId control, std::string_view item_id, bool c
         return;
     }
     const std::map<std::pair<std::uint64_t, std::string>, std::size_t>::iterator found = covers_.find(key);
-    if (found == covers_.end()) return;
+    if (found == covers_.end()) {
+        return;
+    }
     if ((*found).second <= 1U) {
         covers_.erase(found);
         return;
@@ -770,7 +884,9 @@ void ToolTipPresenter::cover(RuntimeId control, std::string_view item_id, bool c
 
 void ToolTipPresenter::show_program(const Control::Ptr& target,
                                     stxlib::Optional<std::chrono::milliseconds> duration) {
-    if (SurfaceRequestAccess::tool_tips_held(window_)) return;
+    if (SurfaceRequestAccess::tool_tips_held(window_)) {
+        return;
+    }
     std::string text = std::move(spare_text_);
     text.assign((*target).tool_tip_text.read());
     ToolTipSubject subject = tool_tip_subject_of(target, {}, std::move(text), (*target).absolute_bounds());
@@ -780,7 +896,9 @@ void ToolTipPresenter::show_program(const Control::Ptr& target,
 void ToolTipPresenter::show_program_item(const Control::Ptr& control, std::string item_id, std::string text,
                                          Rect anchor, stxlib::Optional<std::chrono::milliseconds> duration) {
     // None while a model holds control; a request is then declined.
-    if (SurfaceRequestAccess::tool_tips_held(window_)) return;
+    if (SurfaceRequestAccess::tool_tips_held(window_)) {
+        return;
+    }
     ToolTipSubject subject = tool_tip_subject_of(control, std::move(item_id), std::move(text), anchor);
     replace(ToolTipOrigin::program, std::move(subject), duration);
 }
@@ -794,12 +912,16 @@ void ToolTipPresenter::request(const Control::Ptr& owner, std::uint64_t id, std:
                        (*showing).subject.control.lock() == owner;
     // An owner that cannot show one now (hidden, or disabled without
     // disabled tooltips) leaves the presenter idle.
-    if (!shows) SurfaceRequestAccess::answer_tool_tip_request(window_, id, SurfaceRequestResult::declined);
+    if (!shows) {
+        SurfaceRequestAccess::answer_tool_tip_request(window_, id, SurfaceRequestResult::declined);
+    }
 }
 
 void ToolTipPresenter::withdraw(std::string_view item_id) {
     const Showing* showing = std::get_if<Showing>(&state_);
-    if (showing == nullptr || (*showing).subject.item_id != item_id) return;
+    if (showing == nullptr || (*showing).subject.item_id != item_id) {
+        return;
+    }
     static_cast<void>(raise(close(Idle{})));
 }
 
@@ -816,24 +938,34 @@ bool ToolTipPresenter::visible() const noexcept {
 
 Control::Ptr ToolTipPresenter::target() const noexcept {
     const Showing* showing = std::get_if<Showing>(&state_);
-    if (showing == nullptr) return {};
+    if (showing == nullptr) {
+        return {};
+    }
     const Control::Ptr control = (*showing).subject.control.lock();
     return control;
 }
 
 std::string ToolTipPresenter::item_id() const {
     const Showing* showing = std::get_if<Showing>(&state_);
-    if (showing == nullptr) return {};
+    if (showing == nullptr) {
+        return {};
+    }
     return (*showing).subject.item_id;
 }
 
 ShownSplash ToolTipPresenter::shown_splash() const {
     ShownSplash shown{};
-    if (!transient_ || !(*transient_).connected() || !(*transient_).shown()) return shown;
+    if (!transient_ || !(*transient_).connected() || !(*transient_).shown()) {
+        return shown;
+    }
     const std::optional<Rect> desktop = (*transient_).desktop_frame();
-    if (!desktop.has_value()) return shown;
+    if (!desktop.has_value()) {
+        return shown;
+    }
     const std::optional<Rect> placed = client_placement(SurfaceApplicationAccess::application_window(window_), *desktop);
-    if (!placed.has_value()) return shown;
+    if (!placed.has_value()) {
+        return shown;
+    }
     shown.model = (*transient_).model();
     shown.bounds = *placed;
     return shown;
@@ -841,7 +973,9 @@ ShownSplash ToolTipPresenter::shown_splash() const {
 
 std::string ToolTipPresenter::text() const {
     const Showing* showing = std::get_if<Showing>(&state_);
-    if (showing == nullptr) return {};
+    if (showing == nullptr) {
+        return {};
+    }
     return (*showing).subject.text;
 }
 

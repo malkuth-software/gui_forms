@@ -74,9 +74,13 @@ struct GUI_FORMS_API BackdropChain final {
     bool append(const BackdropOperation& operation) noexcept;
 
     friend bool operator==(const BackdropChain& left, const BackdropChain& right) noexcept {
-        if (left.length != right.length) return false;
+        if (left.length != right.length) {
+            return false;
+        }
         for (std::size_t index = 0U; index < left.length && index < maximum_operations; ++index) {
-            if (left.operations[index] != right.operations[index]) return false;
+            if (left.operations[index] != right.operations[index]) {
+                return false;
+            }
         }
         return true;
     }

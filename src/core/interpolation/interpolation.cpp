@@ -22,7 +22,9 @@ namespace {
 std::optional<std::size_t> required_elements(std::size_t count, std::size_t stride, std::size_t width) noexcept {
     const std::size_t steps = count - 1;
     const std::size_t room = std::numeric_limits<std::size_t>::max() - width;
-    if (steps != 0 && stride > room / steps) return std::nullopt;
+    if (steps != 0 && stride > room / steps) {
+        return std::nullopt;
+    }
     const std::size_t required = steps * stride + width;
     return required;
 }
@@ -39,7 +41,9 @@ bool samples_in_range(std::span<const double> samples, std::size_t count, std::s
         const std::size_t first = node * stride;
         for (std::size_t index = first; index < first + width; ++index) {
             const double value = samples[index];
-            if (!(value >= range.low && value <= range.high)) return false;
+            if (!(value >= range.low && value <= range.high)) {
+                return false;
+            }
         }
     }
     return true;
@@ -65,7 +69,9 @@ bool spans_overlap(std::span<const double> first, std::span<const double> second
 }
 
 stxlib::conv::Mode engine_mode(Sampling sampling) noexcept {
-    if (sampling == Sampling::pixel_area) return stxlib::conv::Mode::canon;
+    if (sampling == Sampling::pixel_area) {
+        return stxlib::conv::Mode::canon;
+    }
     return stxlib::conv::Mode::preview;
 }
 
@@ -74,9 +80,13 @@ stxlib::conv::Mode engine_mode(Sampling sampling) noexcept {
 // it holds, a canon reduction past 340 : 1); unsupported and anything else
 // cannot follow this seam's checks and are grouped as numerical_failure.
 Status from_engine(const stxlib::OperationStatus& status) noexcept {
-    if (status.succeeded()) return Status::ok;
+    if (status.succeeded()) {
+        return Status::ok;
+    }
     const stxlib::ErrorRecord* const record = status.error();
-    if (record == nullptr) return Status::numerical_failure;
+    if (record == nullptr) {
+        return Status::numerical_failure;
+    }
     switch ((*record).kind()) {
     case stxlib::ErrorKind::invalid_argument:
     case stxlib::ErrorKind::limit_exceeded:
@@ -139,7 +149,9 @@ void spread_lines(const SourceLines& source, const TargetLines& target, std::siz
         const std::span<const double> from = source_line(source, line, lanes);
         const std::span<double> to = target_line(target, line, lanes);
         for (std::size_t node = 0; node < target.nodes; ++node) {
-            for (std::size_t lane = 0; lane < lanes; ++lane) to[node * target.node_stride + lane] = from[lane];
+            for (std::size_t lane = 0; lane < lanes; ++lane) {
+                to[node * target.node_stride + lane] = from[lane];
+            }
         }
     }
 }
@@ -177,9 +189,13 @@ Status transfer_lines(stxlib::conv::LineField& field, const SourceLines& source,
                       std::size_t lanes, stxlib::conv::Mode mode) noexcept {
     for (std::size_t line = 0; line < source.lines; ++line) {
         const Status compiled = compile_line(field, source, line, lanes);
-        if (compiled != Status::ok) return compiled;
+        if (compiled != Status::ok) {
+            return compiled;
+        }
         const Status result = from_engine(stxlib::conv::transfer(field, mode, engine_target(target, line, lanes)));
-        if (result != Status::ok) return result;
+        if (result != Status::ok) {
+            return result;
+        }
     }
     return Status::ok;
 }
@@ -190,9 +206,13 @@ Status transfer_line_points(stxlib::conv::LineField& field, const SourceLines& s
     const stxlib::View<double> at(positions.data(), positions.size());
     for (std::size_t line = 0; line < source.lines; ++line) {
         const Status compiled = compile_line(field, source, line, lanes);
-        if (compiled != Status::ok) return compiled;
+        if (compiled != Status::ok) {
+            return compiled;
+        }
         const Status result = from_engine(stxlib::conv::transfer_points(field, at, engine_target(target, line, lanes)));
-        if (result != Status::ok) return result;
+        if (result != Status::ok) {
+            return result;
+        }
     }
     return Status::ok;
 }
@@ -203,7 +223,9 @@ Status engine_lines(const SourceLines& source, const TargetLines& target, std::s
                     const LineRequest& request) noexcept {
     stxlib::OperationResult<stxlib::conv::LineField> made =
         stxlib::conv::LineField::make(source.nodes, lanes, stxlib::conv::FieldOptions{});
-    if (made.failed()) return from_engine(made.status());
+    if (made.failed()) {
+        return from_engine(made.status());
+    }
     stxlib::conv::LineField field = std::move(made).take_value();
     if (!request.positions.empty()) {
         const Status at_points = transfer_line_points(field, source, target, lanes, request.positions);
@@ -233,16 +255,26 @@ struct LineExtents final {
 // Checks shape, range, storage and samples in that order, before anything is
 // allocated or written, and records the spans the engine may touch.
 Status check_line(const SourceLine& source, const TargetLine& target, ValueRange range, LineExtents& extents) noexcept {
-    if (source.length == 0 || target.length == 0 || source.lanes == 0) return Status::invalid_shape;
-    if (source.lanes > stxlib::conv::max_line_lanes) return Status::invalid_shape;
+    if (source.length == 0 || target.length == 0 || source.lanes == 0) {
+        return Status::invalid_shape;
+    }
+    if (source.lanes > stxlib::conv::max_line_lanes) {
+        return Status::invalid_shape;
+    }
     if (source.length > stxlib::conv::max_line_nodes || target.length > stxlib::conv::max_line_nodes) {
         return Status::invalid_shape;
     }
-    if (source.node_stride < source.lanes || target.node_stride < source.lanes) return Status::invalid_shape;
-    if (!range_valid(range)) return Status::invalid_range;
+    if (source.node_stride < source.lanes || target.node_stride < source.lanes) {
+        return Status::invalid_shape;
+    }
+    if (!range_valid(range)) {
+        return Status::invalid_range;
+    }
     const std::optional<std::size_t> source_needed = required_elements(source.length, source.node_stride, source.lanes);
     const std::optional<std::size_t> target_needed = required_elements(target.length, target.node_stride, source.lanes);
-    if (!source_needed.has_value() || !target_needed.has_value()) return Status::invalid_shape;
+    if (!source_needed.has_value() || !target_needed.has_value()) {
+        return Status::invalid_shape;
+    }
     if (source.samples.size() < *source_needed || target.samples.size() < *target_needed) {
         return Status::insufficient_storage;
     }
@@ -272,30 +304,42 @@ TargetLines one_target_line(const TargetLine& target, const LineExtents& extents
 Status resample_line(const SourceLine& source, const TargetLine& target, Sampling sampling, ValueRange range) noexcept {
     LineExtents extents{};
     const Status checked = check_line(source, target, range, extents);
-    if (checked != Status::ok) return checked;
+    if (checked != Status::ok) {
+        return checked;
+    }
     LineRequest request{};
     request.mode = engine_mode(sampling);
     const Status result =
         resample_lines(one_source_line(source, extents), one_target_line(target, extents), source.lanes, request);
-    if (result == Status::ok) clamp_written(extents.target, target.length, target.node_stride, source.lanes, range);
+    if (result == Status::ok) {
+        clamp_written(extents.target, target.length, target.node_stride, source.lanes, range);
+    }
     return result;
 }
 
 Status interpolate_line_at(const SourceLine& source, std::span<const double> positions, const TargetLine& target,
                            ValueRange range) noexcept {
-    if (positions.size() != target.length) return Status::invalid_shape;
+    if (positions.size() != target.length) {
+        return Status::invalid_shape;
+    }
     LineExtents extents{};
     const Status checked = check_line(source, target, range, extents);
-    if (checked != Status::ok) return checked;
+    if (checked != Status::ok) {
+        return checked;
+    }
     const double last_node = static_cast<double>(source.length - 1);
     for (const double position : positions) {
-        if (!(position >= 0.0 && position <= last_node)) return Status::position_out_of_range;
+        if (!(position >= 0.0 && position <= last_node)) {
+            return Status::position_out_of_range;
+        }
     }
     LineRequest request{};
     request.positions = positions;
     const Status result =
         resample_lines(one_source_line(source, extents), one_target_line(target, extents), source.lanes, request);
-    if (result == Status::ok) clamp_written(extents.target, target.length, target.node_stride, source.lanes, range);
+    if (result == Status::ok) {
+        clamp_written(extents.target, target.length, target.node_stride, source.lanes, range);
+    }
     return result;
 }
 
@@ -307,13 +351,21 @@ Status resample_image(const SourceImage& source, const TargetImage& target, Samp
     if (source.width == 0 || source.height == 0 || source.channels == 0 || target.width == 0 || target.height == 0) {
         return Status::invalid_shape;
     }
-    if (source.channels > stxlib::conv::max_line_lanes) return Status::invalid_shape;
+    if (source.channels > stxlib::conv::max_line_lanes) {
+        return Status::invalid_shape;
+    }
     // A row is width x channels elements, overflow-checked.
     const std::optional<std::size_t> source_row = required_elements(source.width, source.channels, source.channels);
     const std::optional<std::size_t> target_row = required_elements(target.width, source.channels, source.channels);
-    if (!source_row.has_value() || !target_row.has_value()) return Status::invalid_shape;
-    if (source.row_stride < *source_row || target.row_stride < *target_row) return Status::invalid_shape;
-    if (!range_valid(range)) return Status::invalid_range;
+    if (!source_row.has_value() || !target_row.has_value()) {
+        return Status::invalid_shape;
+    }
+    if (source.row_stride < *source_row || target.row_stride < *target_row) {
+        return Status::invalid_shape;
+    }
+    if (!range_valid(range)) {
+        return Status::invalid_range;
+    }
     const std::optional<std::size_t> source_needed = required_elements(source.height, source.row_stride, *source_row);
     const std::optional<std::size_t> target_needed = required_elements(target.height, target.row_stride, *target_row);
     const std::optional<std::size_t> working_needed = required_elements(source.height, *target_row, *target_row);
@@ -325,7 +377,9 @@ Status resample_image(const SourceImage& source, const TargetImage& target, Samp
     }
     const std::span<const double> source_samples = source.samples.first(*source_needed);
     const std::span<double> target_samples = target.samples.first(*target_needed);
-    if (spans_overlap(source_samples, target_samples)) return Status::overlap;
+    if (spans_overlap(source_samples, target_samples)) {
+        return Status::overlap;
+    }
     if (!samples_in_range(source_samples, source.height, source.row_stride, *source_row, range)) {
         return Status::sample_out_of_range;
     }
@@ -347,13 +401,23 @@ Status resample_image(const SourceImage& source, const TargetImage& target, Samp
     const SourceLines columns_from{working, target.width, source.height, *target_row, channels};
     const TargetLines columns_to{target_samples, target.height, target.row_stride, channels};
     Status rows = Status::ok;
-    if (source.width == target.width) copy_lines(rows_from, rows_to, channels);
-    else rows = resample_lines(rows_from, rows_to, channels, request);
-    if (rows != Status::ok) return rows;
+    if (source.width == target.width) {
+        copy_lines(rows_from, rows_to, channels);
+    } else {
+        rows = resample_lines(rows_from, rows_to, channels, request);
+    }
+    if (rows != Status::ok) {
+        return rows;
+    }
     Status columns = Status::ok;
-    if (source.height == target.height) copy_lines(columns_from, columns_to, channels);
-    else columns = resample_lines(columns_from, columns_to, channels, request);
-    if (columns == Status::ok) clamp_written(target_samples, target.height, target.row_stride, *target_row, range);
+    if (source.height == target.height) {
+        copy_lines(columns_from, columns_to, channels);
+    } else {
+        columns = resample_lines(columns_from, columns_to, channels, request);
+    }
+    if (columns == Status::ok) {
+        clamp_written(target_samples, target.height, target.row_stride, *target_row, range);
+    }
     return columns;
 }
 

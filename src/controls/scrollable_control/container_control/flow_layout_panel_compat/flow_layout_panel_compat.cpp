@@ -1,3 +1,5 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/flow_layout_panel_compat.hpp"
 #include "../container_layout_utilities.hpp"
 #include "../../scrollable_anatomy.hpp"
@@ -48,7 +50,7 @@ void write_flow_break(Component& container, const Control& child, const BindingV
     flow.flow_break[child] = std::get<bool>(value);
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> flow_direction_enum_choices{{{"left_to_right", 0}, {"right_to_left", 1}, {"top_down", 2}, {"bottom_up", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> flow_direction_enum_choices{{{"left_to_right", 0}, {"right_to_left", 1}, {"top_down", 2}, {"bottom_up", 3}}};
 constexpr PropertyEnumerationSpec flow_direction_enum_spec{"flow_direction", flow_direction_enum_choices, false};
 constexpr PropertyEnumerationSource flow_direction_enum = &property_enumeration<flow_direction_enum_spec>;
 
@@ -61,7 +63,7 @@ std::shared_ptr<const PropertyEnumDescriptor> main_alignment_enum() {
     return value;
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> cross_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> cross_alignment_enum_choices{{{"start", 0}, {"center", 1}, {"end", 2}, {"stretch", 3}}};
 constexpr PropertyEnumerationSpec cross_alignment_enum_spec{"flow_cross_alignment", cross_alignment_enum_choices, false};
 constexpr PropertyEnumerationSource cross_alignment_enum = &property_enumeration<cross_alignment_enum_spec>;
 
@@ -102,7 +104,9 @@ void FlowLayoutPanelCompat::written(
 
 bool FlowLayoutPanelCompat::replace_flow_break(const Control& child, bool value) {
     const std::uint64_t id = child.runtime_id().value;
-    if (recorded_flow_break(id) == value) return false;
+    if (recorded_flow_break(id) == value) {
+        return false;
+    }
     records_[id].flow_break = value;
     erase_default_record(id);
     return true;
@@ -126,8 +130,12 @@ void FlowLayoutPanelCompat::child_leaving(const Control& child) noexcept {
 
 void FlowLayoutPanelCompat::erase_default_record(std::uint64_t id) {
     const ItemMap::iterator found = records_.find(id);
-    if (found == records_.end()) return;
-    if (!(*found).second.flow_break && (*found).second.grow == 0.0) records_.erase(found);
+    if (found == records_.end()) {
+        return;
+    }
+    if (!(*found).second.flow_break && (*found).second.grow == 0.0) {
+        records_.erase(found);
+    }
 }
 
 void FlowLayoutPanelCompat::set_flex_grow(const Control& child, double grow) {
@@ -141,14 +149,18 @@ void FlowLayoutPanelCompat::set_flex_grow(const Control& child, double grow) {
             "FlowLayoutPanelCompat flex grow must be finite and between zero and 1024");
     }
     const std::uint64_t id = child.runtime_id().value;
-    if (flex_grow(child) == grow) return;
+    if (flex_grow(child) == grow) {
+        return;
+    }
     records_[id].grow = grow;
     erase_default_record(id);
     invalidate(invalidation::bounds);
 }
 
 double FlowLayoutPanelCompat::flex_grow(const Control& child) const {
-    if (child.parent().get() != this || !child.is_alive()) return 0.0;
+    if (child.parent().get() != this || !child.is_alive()) {
+        return 0.0;
+    }
     const ItemMap::const_iterator found = records_.find(child.runtime_id().value);
     return found == records_.end() ? 0.0 : (*found).second.grow;
 }
@@ -156,11 +168,17 @@ double FlowLayoutPanelCompat::flex_grow(const Control& child) const {
 // Drops the records of children that have left, by marking the live ones
 // with this pass's number (no per-pass set).
 void FlowLayoutPanelCompat::reconcile_records(std::uint64_t pass) {
-    if (records_.empty()) return;
+    if (records_.empty()) {
+        return;
+    }
     for (const Control::Ptr& child : children()) {
-        if (!child || !(*child).is_alive() || (*child).parent().get() != this) continue;
+        if (!child || !(*child).is_alive() || (*child).parent().get() != this) {
+            continue;
+        }
         const ItemMap::iterator found = records_.find((*child).runtime_id().value);
-        if (found != records_.end()) (*found).second.seen_pass = pass;
+        if (found != records_.end()) {
+            (*found).second.seen_pass = pass;
+        }
     }
     ItemMap::iterator entry = records_.begin();
     while (entry != records_.end()) {
@@ -193,7 +211,9 @@ MainPlacement place_along(FlowMainAlignment alignment, double free, std::size_t 
         placement.origin = free;
         return placement;
     case FlowMainAlignment::space_between:
-        if (count > 1U) placement.spacing = free / static_cast<double>(count - 1U);
+        if (count > 1U) {
+            placement.spacing = free / static_cast<double>(count - 1U);
+        }
         return placement;
     case FlowMainAlignment::space_around:
         if (count != 0U) {
@@ -283,10 +303,16 @@ Size FlowLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace& 
     workspace.lines.clear();
     FlowLine line{};
     for (const Control::Ptr& child : workspace.retained) {
-        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         const Size desired = preferred_child_size(child, inner);
-        if (!is_alive()) return {};
-        if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!is_alive()) {
+            return {};
+        }
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         const bool break_after = recorded_flow_break((*child).runtime_id().value);
         const FlowItem item{child, desired, (*child).margin.read(), flex_grow(*child), break_after};
         const double item_main = horizontal
@@ -301,7 +327,9 @@ Size FlowLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace& 
             workspace.lines.push_back(line);
             line = FlowLine{workspace.items.size(), 0U, 0.0, 0.0};
         }
-        if (line.count != 0U) line.main += main_spacing;
+        if (line.count != 0U) {
+            line.main += main_spacing;
+        }
         line.main += item_main;
         line.cross = std::max(line.cross, item_cross);
         workspace.items.push_back(item);
@@ -311,7 +339,9 @@ Size FlowLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace& 
             line = FlowLine{workspace.items.size(), 0U, 0.0, 0.0};
         }
     }
-    if (line.count != 0U) workspace.lines.push_back(line);
+    if (line.count != 0U) {
+        workspace.lines.push_back(line);
+    }
     // The items are held by the workspace now; the snapshot's references
     // are not needed past this point.
     workspace.retained.clear();
@@ -324,7 +354,9 @@ Size FlowLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace& 
             std::span<const FlowItem>(workspace.items).subspan(current.first, current.count);
         const double available_main = std::max(0.0, main_limit - current.main);
         double total_grow = 0.0;
-        for (const FlowItem& item : line_items) total_grow += item.grow;
+        for (const FlowItem& item : line_items) {
+            total_grow += item.grow;
+        }
         const double free_main = assign && total_grow > 0.0
             ? 0.0 : available_main;
         const MainPlacement main_placement =
@@ -386,13 +418,17 @@ Size FlowLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace& 
                 const Point offset = scroll_position();
                 slot.x -= offset.x;
                 slot.y -= offset.y;
-                if (right_to_left) slot.x = available.width - slot.x - slot.width;
+                if (right_to_left) {
+                    slot.x = available.width - slot.x - slot.width;
+                }
                 set_child_layout(item.control, slot);
             }
         }
         content_main = std::max(content_main, current.main);
         cross_origin += current.cross;
-        if (line_index + 1U < workspace.lines.size()) cross_origin += cross_spacing;
+        if (line_index + 1U < workspace.lines.size()) {
+            cross_origin += cross_spacing;
+        }
     }
     // Releases the pass's references to the children; the capacity stays.
     workspace.items.clear();
@@ -441,14 +477,18 @@ void FlowLayoutPanelCompat::arrange(Rect final_bounds) {
     // viewport until the two scrollbar decisions settle (at most three passes).
     for (std::int32_t pass = 0; pass < 3; ++pass) {
         Size content = layout_children(available, false);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         const Size extra = auto_scroll_margin.read();
         content.width += extra.width;
         content.height += extra.height;
         arrange_scroll_viewport(client, content);
         const Rect viewport = scroll_snapshot().viewport_rectangle;
         const Size next{viewport.width, viewport.height};
-        if (next == available) break;
+        if (next == available) {
+            break;
+        }
         available = next;
     }
     static_cast<void>(layout_children(available, true));
@@ -586,7 +626,7 @@ FlowCrossAlignment PropertyValueTraits<FlowCrossAlignment>::from_binding(const B
 }
 
 const std::array<PropertyEntry, FlowLayoutPanelCompat::flow_layout_panel_compat_property_count>& FlowLayoutPanelCompat::flow_layout_panel_compat_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"flow_direction", &describe_property<flow_layout_panel_compat_flow_direction_spec>,
          &read_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::flow_direction), &FlowLayoutPanelCompat::flow_direction>,
          &write_cell_entry<FlowLayoutPanelCompat, decltype(&FlowLayoutPanelCompat::flow_direction), &FlowLayoutPanelCompat::flow_direction>,
@@ -642,7 +682,9 @@ void FlowLayoutPanelCompat::written(const decltype(wrap_contents)&) {
 
 void FlowLayoutPanelCompat::prepare_write(const decltype(item_spacing)&, Size& incoming) {
     require_mutable();
-    if (!ic::admits_item_spacing(incoming)) throw std::invalid_argument("FlowLayoutPanelCompat item spacing must be finite and between zero and 256");
+    if (!ic::admits_item_spacing(incoming)) {
+        throw std::invalid_argument("FlowLayoutPanelCompat item spacing must be finite and between zero and 256");
+    }
 }
 
 void FlowLayoutPanelCompat::written(const decltype(item_spacing)&) {
@@ -651,7 +693,9 @@ void FlowLayoutPanelCompat::written(const decltype(item_spacing)&) {
 
 void FlowLayoutPanelCompat::prepare_write(const decltype(main_alignment)&, FlowMainAlignment& incoming) {
     require_mutable();
-    if (incoming > FlowMainAlignment::space_evenly) throw std::invalid_argument("FlowLayoutPanelCompat main alignment is unknown");
+    if (incoming > FlowMainAlignment::space_evenly) {
+        throw std::invalid_argument("FlowLayoutPanelCompat main alignment is unknown");
+    }
 }
 
 void FlowLayoutPanelCompat::written(const decltype(main_alignment)&) {
@@ -660,7 +704,9 @@ void FlowLayoutPanelCompat::written(const decltype(main_alignment)&) {
 
 void FlowLayoutPanelCompat::prepare_write(const decltype(cross_alignment)&, FlowCrossAlignment& incoming) {
     require_mutable();
-    if (incoming > FlowCrossAlignment::stretch) throw std::invalid_argument("FlowLayoutPanelCompat cross alignment is unknown");
+    if (incoming > FlowCrossAlignment::stretch) {
+        throw std::invalid_argument("FlowLayoutPanelCompat cross alignment is unknown");
+    }
 }
 
 void FlowLayoutPanelCompat::written(const decltype(cross_alignment)&) {

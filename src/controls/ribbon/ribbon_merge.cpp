@@ -33,7 +33,9 @@ std::string merge_key(std::string_view text) {
             }
             continue;
         }
-        if (letter >= 'A' && letter <= 'Z') letter = static_cast<char>(letter - 'A' + 'a');
+        if (letter >= 'A' && letter <= 'Z') {
+            letter = static_cast<char>(letter - 'A' + 'a');
+        }
         key += letter;
     }
     return key;
@@ -55,30 +57,42 @@ std::vector<RibbonTabSpec> merged_tabs(const std::vector<RibbonTabSpec>& own,
     std::vector<RibbonTabSpec> merged;
     merged.reserve(own.size() + source.size());
     for (const RibbonTabSpec& tab : own) {
-        if (is_core(tab)) merged.push_back(tab);
+        if (is_core(tab)) {
+            merged.push_back(tab);
+        }
     }
     const std::size_t own_core = merged.size();
     for (const RibbonTabSpec& tab : source) {
-        if (!is_core(tab)) continue;
+        if (!is_core(tab)) {
+            continue;
+        }
         bool joined = false;
         if (!is_panel(tab)) {
             const std::string key = merge_key(tab.text);
             for (std::size_t at = 0; at < own_core && !joined; ++at) {
                 RibbonTabSpec& target = merged[at];
-                if (is_panel(target) || merge_key(target.text) != key) continue;
+                if (is_panel(target) || merge_key(target.text) != key) {
+                    continue;
+                }
                 target.groups.insert(target.groups.end(), tab.groups.begin(), tab.groups.end());
                 target.reduction_order.insert(target.reduction_order.end(), tab.reduction_order.begin(),
                                               tab.reduction_order.end());
                 joined = true;
             }
         }
-        if (!joined) merged.push_back(tab);
+        if (!joined) {
+            merged.push_back(tab);
+        }
     }
     for (const RibbonTabSpec& tab : own) {
-        if (!is_core(tab)) merged.push_back(tab);
+        if (!is_core(tab)) {
+            merged.push_back(tab);
+        }
     }
     for (const RibbonTabSpec& tab : source) {
-        if (!is_core(tab)) merged.push_back(tab);
+        if (!is_core(tab)) {
+            merged.push_back(tab);
+        }
     }
     return merged;
 }
@@ -98,12 +112,20 @@ struct Ribbon::MergeState final {
 
 bool Ribbon::merge(Ribbon& source) {
     require_mutable();
-    if (&source == this) throw std::invalid_argument("Ribbon cannot merge into itself");
+    if (&source == this) {
+        throw std::invalid_argument("Ribbon cannot merge into itself");
+    }
     const std::shared_ptr<Ribbon> held = std::static_pointer_cast<Ribbon>(source.shared_from_this());
-    if (merge_) static_cast<void>(revert_merge());
-    if (source.tabs_.empty() || source.merge_) return false;
+    if (merge_) {
+        static_cast<void>(revert_merge());
+    }
+    if (source.tabs_.empty() || source.merge_) {
+        return false;
+    }
     stxlib::OperationResult<stxlib::Unique<MergeState>> made = stxlib::Unique<MergeState>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<MergeState> state = std::move(made).take_value();
     (*state).source = held;
     (*state).own_tabs = tabs_;
@@ -143,7 +165,9 @@ bool Ribbon::merge(Ribbon& source) {
 
 bool Ribbon::revert_merge() {
     require_mutable();
-    if (!merge_) return false;
+    if (!merge_) {
+        return false;
+    }
     stxlib::Unique<MergeState> state = std::move(merge_);
     std::vector<RibbonTabSetAvailability> availability;
     for (const RibbonTabSetSpec& set : (*state).source_sets) {
@@ -158,7 +182,9 @@ bool Ribbon::revert_merge() {
     }
     merging_ = false;
     const std::shared_ptr<Ribbon> source = (*state).source.lock();
-    if (!source) return true;
+    if (!source) {
+        return true;
+    }
     (*source).set_tabs(std::move((*state).source_tabs), std::move((*state).source_sets));
     for (std::size_t set = 0; set < (*source).tab_sets_.size() && set < availability.size(); ++set) {
         (*source).set_tab_set_availability((*source).tab_sets_[set].stable_id, availability[set]);
@@ -167,7 +193,9 @@ bool Ribbon::revert_merge() {
 }
 
 std::shared_ptr<Ribbon> Ribbon::merge_source() const {
-    if (!merge_) return nullptr;
+    if (!merge_) {
+        return nullptr;
+    }
     std::shared_ptr<Ribbon> source = (*merge_).source.lock();
     return source;
 }

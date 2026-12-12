@@ -64,8 +64,12 @@ inline constexpr std::uint32_t linear_light_weight_one = 65536U;
 // weight is the same with or without fused multiply-add.
 [[nodiscard]] constexpr std::uint32_t linear_light_weight(double fraction) noexcept {
     // !(fraction > 0.0) takes NaN to 0 as well.
-    if (!(fraction > 0.0)) return 0U;
-    if (fraction >= 1.0) return linear_light_weight_one;
+    if (!(fraction > 0.0)) {
+        return 0U;
+    }
+    if (fraction >= 1.0) {
+        return linear_light_weight_one;
+    }
     const double scaled = fraction * static_cast<double>(linear_light_weight_one);
     const double rounded = scaled + 0.5;
     const std::uint32_t weight = static_cast<std::uint32_t>(rounded);
@@ -102,15 +106,23 @@ namespace detail {
 // exactly; equal colors give that color. A result whose alpha is zero is
 // transparent black. Alpha is rounded to the nearest byte, halves up.
 [[nodiscard]] constexpr Color interpolate_linear_light(Color from, Color to, std::uint32_t weight) noexcept {
-    if (weight == 0U) return from;
-    if (weight >= linear_light_weight_one) return to;
-    if (from == to) return from;
+    if (weight == 0U) {
+        return from;
+    }
+    if (weight >= linear_light_weight_one) {
+        return to;
+    }
+    if (from == to) {
+        return from;
+    }
     const std::uint64_t later = weight;
     const std::uint64_t keep = linear_light_weight_one - weight;
     const std::uint64_t from_alpha = from.alpha;
     const std::uint64_t to_alpha = to.alpha;
     const std::uint64_t alpha_sum = from_alpha * keep + to_alpha * later;
-    if (alpha_sum == 0U) return Color{0U, 0U, 0U, 0U};
+    if (alpha_sum == 0U) {
+        return Color{0U, 0U, 0U, 0U};
+    }
     const std::uint8_t alpha = static_cast<std::uint8_t>((alpha_sum + 32768U) >> 16U);
     const std::uint8_t red = detail::linear_light_channel(from.red, from.alpha, to.red, to.alpha, keep, later,
                                                           alpha_sum);
@@ -144,15 +156,23 @@ namespace detail {
 // (GradientInterpolation::srgb, CSS's `in srgb`): the straight channels
 // rounded to the nearest byte, halves up, as is alpha.
 [[nodiscard]] constexpr Color interpolate_srgb(Color from, Color to, std::uint32_t weight) noexcept {
-    if (weight == 0U) return from;
-    if (weight >= linear_light_weight_one) return to;
-    if (from == to) return from;
+    if (weight == 0U) {
+        return from;
+    }
+    if (weight >= linear_light_weight_one) {
+        return to;
+    }
+    if (from == to) {
+        return from;
+    }
     const std::uint64_t later = weight;
     const std::uint64_t keep = linear_light_weight_one - weight;
     const std::uint64_t from_alpha = from.alpha;
     const std::uint64_t to_alpha = to.alpha;
     const std::uint64_t alpha_sum = from_alpha * keep + to_alpha * later;
-    if (alpha_sum == 0U) return Color{0U, 0U, 0U, 0U};
+    if (alpha_sum == 0U) {
+        return Color{0U, 0U, 0U, 0U};
+    }
     const std::uint8_t alpha = static_cast<std::uint8_t>((alpha_sum + 32768U) >> 16U);
     const std::uint8_t red = detail::srgb_channel(from.red, from.alpha, to.red, to.alpha, keep, later, alpha_sum);
     const std::uint8_t green = detail::srgb_channel(from.green, from.alpha, to.green, to.alpha, keep, later,
@@ -167,7 +187,9 @@ namespace detail {
 // engine's mixing of a gradient's two neighboring stops.
 [[nodiscard]] constexpr Color interpolate_gradient(Color from, Color to, std::uint32_t weight,
                                                    GradientInterpolation space) noexcept {
-    if (space == GradientInterpolation::srgb) return interpolate_srgb(from, to, weight);
+    if (space == GradientInterpolation::srgb) {
+        return interpolate_srgb(from, to, weight);
+    }
     const Color mixed = interpolate_linear_light(from, to, weight);
     return mixed;
 }

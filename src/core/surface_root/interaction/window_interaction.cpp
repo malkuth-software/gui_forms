@@ -46,17 +46,23 @@ FrameRequestToken SurfaceRoot::request_one_shot_wake(FrameTime deadline, std::fu
 FrameRequestToken SurfaceRoot::request_ambient_wake(FrameTime deadline, std::function<void(FrameTime)> callback) {
     FrameRequestToken token = request_one_shot_wake(deadline, std::move(callback));
     // The request is the newest in the schedule when one was made.
-    if (token.connected() && !frame_requests_.empty()) (*frame_requests_.back()).ambient = true;
+    if (token.connected() && !frame_requests_.empty()) {
+        (*frame_requests_.back()).ambient = true;
+    }
     return token;
 }
 
 detail::InteractionState& SurfaceRoot::interaction_state() {
-    if (!interaction_) interaction_ = std::make_unique<detail::InteractionState>();
+    if (!interaction_) {
+        interaction_ = std::make_unique<detail::InteractionState>();
+    }
     return *interaction_;
 }
 
 FrameTime SurfaceRoot::input_now() const noexcept {
-    if (input_time_source_ != nullptr) return (*input_time_source_).now();
+    if (input_time_source_ != nullptr) {
+        return (*input_time_source_).now();
+    }
     return FrameClock::now();
 }
 
@@ -78,13 +84,17 @@ void SurfaceRoot::sync_hover_wake() {
     // The deadline moves later while the pointer wanders; a wake armed for
     // an earlier deadline finds the hover not yet due and re-arms then, so
     // a move allocates no new wake.
-    if (hover_wake_.connected()) return;
+    if (hover_wake_.connected()) {
+        return;
+    }
     hover_wake_ = request_one_shot_wake((*interaction_).hover_deadline(), InteractionHoverWake{this});
 }
 
 void SurfaceRoot::interaction_hover_due(FrameTime now) {
     hover_wake_.disconnect();
-    if (!interaction_) return;
+    if (!interaction_) {
+        return;
+    }
     const Control::Ptr control = (*interaction_).take_hover(now, false);
     // Not yet due (an earlier poll): wake again at the deadline.
     sync_hover_wake();
@@ -92,7 +102,9 @@ void SurfaceRoot::interaction_hover_due(FrameTime now) {
 }
 
 void SurfaceRoot::raise_mouse_hover(const Control::Ptr& control) {
-    if (!control || !eligible(control) || !detail::ControlTreeAccess::mouse_events_(*control)) return;
+    if (!control || !eligible(control) || !detail::ControlTreeAccess::mouse_events_(*control)) {
+        return;
+    }
     metrics_.record_callback_emitted();
     detail::call_out_last_to(&detail::ControlTreeAccess::on_mouse_hover, *control);
 }
@@ -100,7 +112,9 @@ void SurfaceRoot::raise_mouse_hover(const Control::Ptr& control) {
 void SurfaceRoot::dispatch_host_hover(Point position) {
     require_root_thread("hover dispatch");
     static_cast<void>(position);
-    if (!interaction_) return;
+    if (!interaction_) {
+        return;
+    }
     const Control::Ptr control = (*interaction_).take_hover(input_now(), true);
     raise_mouse_hover(control);
 }
@@ -110,8 +124,12 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
     metrics_.record_input();
     const bool keyboard = origin == ContextRequestOrigin::keyboard;
     Control::Ptr target = keyboard ? focused_.lock() : captured_.lock();
-    if (!target && !keyboard) target = hit_test(position);
-    if (!target || !eligible(target)) return false;
+    if (!target && !keyboard) {
+        target = hit_test(position);
+    }
+    if (!target || !eligible(target)) {
+        return false;
+    }
     // A keyboard request has no pointer position: it carries the focused
     // control's origin.
     const Rect target_bounds = (*target).absolute_bounds();
@@ -125,7 +143,9 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
     const std::vector<Control::Ptr> route = route_to(target);
     for (ControlList::const_reverse_iterator iterator = route.rbegin(); iterator != route.rend(); ++iterator) {
         const Control::Ptr& control = *iterator;
-        if (!eligible(control)) continue;
+        if (!eligible(control)) {
+            continue;
+        }
         const Rect bounds = (*control).absolute_bounds();
         request.location = Point{request.window_position.x - bounds.x, request.window_position.y - bounds.y};
         metrics_.record_callback_emitted();
@@ -137,14 +157,18 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
                               request)) {
             return true;
         }
-        if (request.handled) return true;
+        if (request.handled) {
+            return true;
+        }
     }
     return false;
 }
 
 InteractionSnapshot SurfaceRoot::interaction_snapshot() const {
     InteractionSnapshot snapshot{};
-    if (interaction_) (*interaction_).fill_snapshot(snapshot);
+    if (interaction_) {
+        (*interaction_).fill_snapshot(snapshot);
+    }
     snapshot.hover_pending = snapshot.hover_pending && hover_wake_.connected();
     const Control::Ptr focused = focused_.lock();
     const Control::Ptr captured = captured_.lock();

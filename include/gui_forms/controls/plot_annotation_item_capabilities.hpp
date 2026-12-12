@@ -32,7 +32,9 @@ struct PlotAnnotationItemTextCapability {
     static void assign(PlotAnnotationItemTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text));
     }
 };
@@ -45,7 +47,9 @@ struct PlotAnnotationItemXCapability {
     static void assign(PlotAnnotationItemXCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.x), incoming);
-        if (!capability.x.replace(std::move(incoming))) return;
+        if (!capability.x.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.x));
     }
 };
@@ -58,7 +62,9 @@ struct PlotAnnotationItemYCapability {
     static void assign(PlotAnnotationItemYCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.y), incoming);
-        if (!capability.y.replace(std::move(incoming))) return;
+        if (!capability.y.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.y));
     }
 };

@@ -22,7 +22,9 @@ public:
         : liveness_(std::move(liveness)) {}
     void operator()() const {
         const std::shared_ptr<WindowAlerts::Liveness> held = liveness_.lock();
-        if (!held || (*held).alerts == nullptr) return;
+        if (!held || (*held).alerts == nullptr) {
+            return;
+        }
         (*(*held).alerts).show_next();
     }
 
@@ -47,7 +49,9 @@ void WindowAlerts::raise(AlertRecord record) {
 
 void WindowAlerts::withdraw(std::uint64_t id) {
     for (std::deque<AlertRecord>::iterator current = waiting_.begin(); current != waiting_.end(); ++current) {
-        if ((*current).id != id) continue;
+        if ((*current).id != id) {
+            continue;
+        }
         const AlertRecord withdrawn = std::move(*current);
         waiting_.erase(current);
         answer(withdrawn, SurfaceRequestResult::revoked, HostDialogChoice::none);
@@ -61,7 +65,9 @@ void WindowAlerts::shutdown() noexcept {
 }
 
 void WindowAlerts::schedule() {
-    if (scheduled_ || showing_ || waiting_.empty() || (*liveness_).alerts == nullptr) return;
+    if (scheduled_ || showing_ || waiting_.empty() || (*liveness_).alerts == nullptr) {
+        return;
+    }
     scheduled_ = true;
     static_cast<void>(window_.dispatcher().begin_invoke(ShowNextAlert(liveness_)));
 }
@@ -76,7 +82,9 @@ void WindowAlerts::answer(const AlertRecord& record, SurfaceRequestResult result
 
 void WindowAlerts::show_next() {
     scheduled_ = false;
-    if (showing_ || waiting_.empty()) return;
+    if (showing_ || waiting_.empty()) {
+        return;
+    }
     const AlertRecord record = std::move(waiting_.front());
     waiting_.pop_front();
     const Control::Ptr owner = record.owner.lock();
@@ -103,7 +111,9 @@ void WindowAlerts::show_next() {
     HostDialogRequest host_request;
     host_request.request_id = take_dialog_request_id();
     const Control::Ptr root = window_.root();
-    if (root) host_request.owner_id.assign((*root).stable_id().value());
+    if (root) {
+        host_request.owner_id.assign((*root).stable_id().value());
+    }
     host_request.payload = std::move(payload);
     // Held across the modal loop: a window destroyed inside it clears it.
     const std::shared_ptr<Liveness> liveness = liveness_;
@@ -119,7 +129,9 @@ void WindowAlerts::show_next() {
         }
         throw;
     }
-    if ((*liveness).alerts == nullptr) return;
+    if ((*liveness).alerts == nullptr) {
+        return;
+    }
     showing_ = false;
     const HostMessageDialogResult* const message = std::get_if<HostMessageDialogResult>(&shown.payload);
     if (!shown.status.accepted() || message == nullptr) {

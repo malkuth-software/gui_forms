@@ -64,7 +64,9 @@ struct GUI_FORMS_API StrokeStyle final {
             return false;
         }
         for (std::size_t index = 0U; index < maximum_dash_intervals; ++index) {
-            if (left.dashes[index] != right.dashes[index]) return false;
+            if (left.dashes[index] != right.dashes[index]) {
+                return false;
+            }
         }
         return true;
     }

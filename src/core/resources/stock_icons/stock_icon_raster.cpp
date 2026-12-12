@@ -6,6 +6,7 @@
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "stock_icon_cache.hpp"
 #include "../vector_drawing/vector_stroker.hpp"
+#include "../../collections/buffer.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -52,28 +53,38 @@ struct BakeStorage final {
     std::vector<FlattenedContour> contours;
     std::vector<FillEdge> edges;
     std::vector<Crossing> crossings;
-    std::vector<double> row;
-    std::vector<double> layer;
+    stx::Buffer<double> row;
+    stx::Buffer<double> layer;
     detail::VectorStroker stroker;
+
+    BakeStorage(std::size_t point_count, std::size_t contour_count, std::size_t side, std::size_t area)
+        : points(point_count), contours(contour_count), row(side), layer(area) {}
 };
 
 // Adds the span [left, right) of one sub-row to `row`, each pixel by the
 // part of it the span covers, divided by the sub-row count.
-void add_span(std::vector<double>& row, double left, double right) {
+void add_span(std::span<double> row, double left, double right) {
     const double side = static_cast<double>(row.size());
     left = std::clamp(left, 0.0, side);
     right = std::clamp(right, 0.0, side);
-    if (right <= left) return;
+    if (right <= left) {
+        return;
+    }
     const double weight = 1.0 / static_cast<double>(fill_sub_rows);
     const std::size_t first = static_cast<std::size_t>(left);
     const std::size_t last = std::min(static_cast<std::size_t>(right), row.size() - 1U);
+    std::span<double>::iterator pixel_position = row.begin() + static_cast<std::ptrdiff_t>(first);
     if (first == last) {
-        row[first] += (right - left) * weight;
+        *pixel_position += (right - left) * weight;
         return;
     }
-    row[first] += (static_cast<double>(first) + 1.0 - left) * weight;
-    for (std::size_t pixel = first + 1U; pixel < last; ++pixel) row[pixel] += weight;
-    row[last] += (right - static_cast<double>(last)) * weight;
+    *pixel_position += (static_cast<double>(first) + 1.0 - left) * weight;
+    ++pixel_position;
+    for (std::size_t pixel = first + 1U; pixel < last; ++pixel) {
+        *pixel_position += weight;
+        ++pixel_position;
+    }
+    *pixel_position += (right - static_cast<double>(last)) * weight;
 }
 
 // The flattened path of `path` in pixel coordinates (the grid scaled by
@@ -93,6 +104,10 @@ FlattenedPath flatten_scaled(PaintPathView path, double factor, BakeStorage& sto
 // sub-rows.
 void fill_polygons(std::span<const Point> points, std::span<const FlattenedContour> contours, PolygonFillRule rule,
                    std::uint32_t side, BakeStorage& storage) {
+    const stx::Buffer<double>::Write row_loan = storage.row.mutable_view();
+    std::span<double> row_values = row_loan.unchecked_span();
+    const stx::Buffer<double>::Write layer_loan = storage.layer.mutable_view();
+    std::span<double> layer_values = layer_loan.unchecked_span();
     storage.edges.clear();
     std::size_t start = 0U;
     for (const FlattenedContour& contour : contours) {
@@ -100,7 +115,9 @@ void fill_polygons(std::span<const Point> points, std::span<const FlattenedConto
         for (std::size_t index = start; index < end; ++index) {
             const Point from = points[index];
             const Point to = points[index + 1U < end ? index + 1U : start];
-            if (from.y == to.y) continue;
+            if (from.y == to.y) {
+                continue;
+            }
             const bool down = to.y > from.y;
             const FillEdge edge = down ? FillEdge{from.x, from.y, to.x, to.y, 1} : FillEdge{to.x, to.y, from.x, from.y, -1};
             storage.edges.push_back(edge);
@@ -108,13 +125,15 @@ void fill_polygons(std::span<const Point> points, std::span<const FlattenedConto
         start = end;
     }
     for (std::uint32_t y = 0U; y < side; ++y) {
-        std::fill(storage.row.begin(), storage.row.end(), 0.0);
+        storage.row.zero();
         for (std::size_t sub = 0U; sub < fill_sub_rows; ++sub) {
             const double sample_y =
                 static_cast<double>(y) + (static_cast<double>(sub) + 0.5) / static_cast<double>(fill_sub_rows);
             storage.crossings.clear();
             for (const FillEdge& edge : storage.edges) {
-                if (sample_y < edge.y0 || sample_y >= edge.y1) continue;
+                if (sample_y < edge.y0 || sample_y >= edge.y1) {
+                    continue;
+                }
                 const double x = edge.x0 + (sample_y - edge.y0) * (edge.x1 - edge.x0) / (edge.y1 - edge.y0);
                 storage.crossings.push_back(Crossing{x, edge.winding});
             }
@@ -123,12 +142,18 @@ void fill_polygons(std::span<const Point> points, std::span<const FlattenedConto
             for (std::size_t index = 0U; index + 1U < storage.crossings.size(); ++index) {
                 winding += storage.crossings[index].winding;
                 const bool inside = rule == PolygonFillRule::even_odd ? (winding & 1) != 0 : winding != 0;
-                if (inside) add_span(storage.row, storage.crossings[index].x, storage.crossings[index + 1U].x);
+                if (inside) {
+                    add_span(row_values, storage.crossings[index].x, storage.crossings[index + 1U].x);
+                }
             }
         }
         const std::size_t row_start = static_cast<std::size_t>(y) * side;
+        std::span<double>::iterator row_position = row_values.begin();
+        std::span<double>::iterator layer_position = layer_values.begin() + static_cast<std::ptrdiff_t>(row_start);
         for (std::uint32_t x = 0U; x < side; ++x) {
-            storage.layer[row_start + x] = std::min(1.0, storage.row[x]);
+            *layer_position = std::min(1.0, *row_position);
+            ++row_position;
+            ++layer_position;
         }
     }
 }
@@ -160,13 +185,13 @@ void stroke_coverage(const FlattenedPath& flattened, const StockIconLayer& layer
 
 bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, std::span<std::uint8_t> coverage) {
     const std::size_t area = static_cast<std::size_t>(side) * side;
-    if (side == 0U || side > maximum_icon_side || coverage.size() < area) return false;
-    BakeStorage storage;
-    storage.points.resize(maximum_flattened_points);
-    storage.contours.resize(maximum_flattened_contours);
-    storage.row.assign(side, 0.0);
-    storage.layer.assign(area, 0.0);
-    std::vector<double> total(area, 0.0);
+    if (side == 0U || side > maximum_icon_side || coverage.size() < area) {
+        return false;
+    }
+    BakeStorage storage(maximum_flattened_points, maximum_flattened_contours, side, area);
+    stx::Buffer<double> total(area);
+    const stx::Buffer<double>::Write total_loan = total.mutable_view();
+    std::span<double> total_values = total_loan.unchecked_span();
     const double factor = static_cast<double>(side) / vectors.grid();
     for (std::size_t index = 0U; index < vectors.layer_count(); ++index) {
         const StockIconLayer& layer = vectors.layer(index);
@@ -188,16 +213,22 @@ bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, s
         default:
             // Fallback: StockIconVectors::create refuses an unknown paint, so
             // none reaches here; such a layer would draw nothing.
-            std::fill(storage.layer.begin(), storage.layer.end(), 0.0);
+            storage.layer.zero();
             break;
         }
         // One colour painted over itself: source-over of the coverages.
-        for (std::size_t cell = 0U; cell < area; ++cell) {
-            total[cell] = total[cell] + storage.layer[cell] * (1.0 - total[cell]);
+        const stx::Buffer<double>::Read layer_loan = storage.layer.view();
+        const std::span<const double> layer_values = layer_loan.unchecked_span();
+        std::span<const double>::iterator layer_position = layer_values.begin();
+        for (double& value : total_values) {
+            value += *layer_position * (1.0 - value);
+            ++layer_position;
         }
     }
-    for (std::size_t cell = 0U; cell < area; ++cell) {
-        coverage[cell] = static_cast<std::uint8_t>(std::lround(std::clamp(total[cell], 0.0, 1.0) * 255.0));
+    std::span<std::uint8_t>::iterator coverage_position = coverage.begin();
+    for (const double value : total_values) {
+        *coverage_position = static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0, 1.0) * 255.0));
+        ++coverage_position;
     }
     return true;
 }
@@ -205,9 +236,13 @@ bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, s
 std::shared_ptr<const PartRaster> detail::coloured_stock_icon(std::span<const std::uint8_t> coverage,
                                                               std::uint32_t side, DeviceScale scale, Color colour) {
     const std::size_t area = static_cast<std::size_t>(side) * side;
-    if (side == 0U || side > maximum_icon_side || coverage.size() < area) return nullptr;
+    if (side == 0U || side > maximum_icon_side || coverage.size() < area) {
+        return nullptr;
+    }
     std::shared_ptr<PartRaster> raster = PartRaster::create(DeviceExtent{side, side}, scale);
-    if (!raster) return nullptr;
+    if (!raster) {
+        return nullptr;
+    }
     const PartRasterView view = (*raster).view();
     for (std::size_t cell = 0U; cell < area; ++cell) {
         // Premultiplied BGRA: alpha is the colour's alpha times the coverage,
@@ -226,10 +261,19 @@ std::shared_ptr<const PartRaster> detail::coloured_stock_icon(std::span<const st
 
 std::shared_ptr<const PartRaster> bake_stock_icon(const StockIconVectors& vectors, std::uint32_t side,
                                                   DeviceScale scale, Color colour) {
-    if (side == 0U || side > maximum_icon_side) return nullptr;
-    std::vector<std::uint8_t> coverage(static_cast<std::size_t>(side) * side);
-    if (!rasterize_stock_icon(vectors, side, coverage)) return nullptr;
-    const std::shared_ptr<const PartRaster> raster = detail::coloured_stock_icon(coverage, side, scale, colour);
+    if (side == 0U || side > maximum_icon_side) {
+        return nullptr;
+    }
+    stx::Buffer<std::uint8_t> coverage(static_cast<std::size_t>(side) * side);
+    {
+        const stx::Buffer<std::uint8_t>::Write coverage_values = coverage.mutable_view();
+        if (!rasterize_stock_icon(vectors, side, coverage_values.unchecked_span())) {
+            return nullptr;
+        }
+    }
+    const stx::Buffer<std::uint8_t>::Read coverage_read = coverage.view();
+    const std::shared_ptr<const PartRaster> raster =
+        detail::coloured_stock_icon(coverage_read.unchecked_span(), side, scale, colour);
     return raster;
 }
 

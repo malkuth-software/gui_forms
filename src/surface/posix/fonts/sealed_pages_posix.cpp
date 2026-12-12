@@ -8,9 +8,13 @@ namespace {
 // mmap returns page-aligned, zeroed memory; the kernel rounds the length up to whole pages, and
 // mprotect and munmap accept the same unrounded length.
 std::byte* reserve_pages(std::size_t bytes) noexcept {
-    if (bytes == 0U) return nullptr;
+    if (bytes == 0U) {
+        return nullptr;
+    }
     void* mapped = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    if (mapped == MAP_FAILED) return nullptr;
+    if (mapped == MAP_FAILED) {
+        return nullptr;
+    }
     std::byte* pages = static_cast<std::byte*>(mapped);
     return pages;
 }

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/dial.hpp"
 #include "gui_forms/controls/linear_gauge.hpp"
@@ -101,18 +102,14 @@ void InstrumentsPage::mount_document(const std::shared_ptr<Surface>& body) {
     // copy of the child list keeps the iteration valid while the root
     // shrinks.
     Control& root = *document_.gallery_instruments_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void InstrumentsPage::on_ghosts_changed(bool ghosts) {
-    const std::array<std::shared_ptr<SevenSegmentDisplay>, 4> displays{
+    const stx::Array<std::shared_ptr<SevenSegmentDisplay>, 4> displays{
         document_.gallery_instruments_clock, document_.gallery_instruments_reading, document_.gallery_instruments_word,
         document_.gallery_instruments_dial_readout};
-    for (const std::shared_ptr<SevenSegmentDisplay>& display : displays) {
+    for (const std::shared_ptr<SevenSegmentDisplay>& display : displays.view()) {
         (*display).ghost_segments = ghosts;
     }
 }

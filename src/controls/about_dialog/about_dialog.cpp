@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/about_dialog/about_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -20,12 +21,16 @@ TaskDialogPage about_page(const AboutInfo& info) {
     page.caption = info.caption.empty() ? "About " + info.product : info.caption;
     page.heading = info.product;
     if (!info.version.empty()) {
-        if (!page.heading.empty()) page.heading += ' ';
+        if (!page.heading.empty()) {
+            page.heading += ' ';
+        }
         page.heading += info.version;
     }
     page.text = info.description;
     if (!info.copyright.empty()) {
-        if (!page.text.empty()) page.text += "\n\n";
+        if (!page.text.empty()) {
+            page.text += "\n\n";
+        }
         page.text += info.copyright;
     }
     page.icon = TaskDialogIcon::information;
@@ -57,7 +62,9 @@ AboutDialog::~AboutDialog() {
 }
 
 bool AboutDialog::show(const Control::Ptr& owner) {
-    if (!is_alive() || !task_dialog_) throw std::logic_error("GUI.Forms cannot show a disposed AboutDialog");
+    if (!is_alive() || !task_dialog_) {
+        throw std::logic_error("GUI.Forms cannot show a disposed AboutDialog");
+    }
     const bool opened = (*task_dialog_).show(owner);
     return opened;
 }
@@ -68,7 +75,9 @@ bool AboutDialog::shown() const noexcept {
 }
 
 void AboutDialog::close() {
-    if (!shown()) return;
+    if (!shown()) {
+        return;
+    }
     (*task_dialog_).close(ok_id);
 }
 
@@ -80,7 +89,9 @@ void AboutDialog::on_task_dialog_closed(const TaskDialogResult&) {
 void AboutDialog::release_task_dialog() noexcept {
     const std::shared_ptr<TaskDialog> dialog = std::move(task_dialog_);
     task_dialog_.reset();
-    if (!dialog) return;
+    if (!dialog) {
+        return;
+    }
     try {
         (*dialog).dispose();
     } catch (...) {
@@ -96,7 +107,7 @@ void AboutDialog::on_dispose() noexcept {
 namespace {
 
 // The events AboutDialog adds to those of Component.
-constexpr std::array<InteractionDeclaration, 1> about_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> about_dialog_interactions{{
     {.name = "closed", .payload = "DialogResult", .mutable_payload = false},
 }};
 

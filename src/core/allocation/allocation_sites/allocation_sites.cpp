@@ -119,18 +119,24 @@ public:
 // full. Under the lock.
 [[nodiscard]] std::uint32_t site_of(const stxlib::uptr* const frames, const std::uint32_t count) noexcept {
     std::uint64_t key = count;
-    for (std::uint32_t index = 0; index < count; ++index) key = mixed(key ^ frames[index]);
+    for (std::uint32_t index = 0; index < count; ++index) {
+        key = mixed(key ^ frames[index]);
+    }
     std::size_t slot = static_cast<std::size_t>(key) & (site_capacity - 1U);
     for (std::size_t probe = 0; probe < site_capacity; ++probe) {
         Site& site = tables.sites[slot];
         if (site.frame_count == 0U) {
             site.key = key;
             site.frame_count = count == 0U ? 1U : count;
-            for (std::uint32_t index = 0; index < count; ++index) site.frames[index] = frames[index];
+            for (std::uint32_t index = 0; index < count; ++index) {
+                site.frames[index] = frames[index];
+            }
             tables.site_count = tables.site_count + 1U;
             return static_cast<std::uint32_t>(slot);
         }
-        if (site.key == key) return static_cast<std::uint32_t>(slot);
+        if (site.key == key) {
+            return static_cast<std::uint32_t>(slot);
+        }
         slot = (slot + 1U) & (site_capacity - 1U);
     }
     return no_site;
@@ -153,7 +159,9 @@ void note_allocation(const void* const block, const std::size_t size) noexcept {
     }
     const TablesLock scope;
     tables.live_bytes = tables.live_bytes + size;
-    if (tables.live_bytes > tables.peak_live_bytes) tables.peak_live_bytes = tables.live_bytes;
+    if (tables.live_bytes > tables.peak_live_bytes) {
+        tables.peak_live_bytes = tables.live_bytes;
+    }
     std::uint32_t site = no_site;
     if (after) {
         tables.allocations_after = tables.allocations_after + 1U;
@@ -187,10 +195,14 @@ void note_release(const void* const block) noexcept {
     std::size_t slot = live_slot(address);
     for (std::size_t probe = 0; probe < live_capacity; ++probe) {
         LiveBlock& entry = tables.live[slot];
-        if (entry.address == 0U) return; // untracked
+        if (entry.address == 0U) {
+            return; // untracked
+        }
         if (entry.address == address) {
             tables.live_bytes = tables.live_bytes - entry.bytes;
-            if (entry.site != no_site) tables.sites[entry.site].live = tables.sites[entry.site].live - 1U;
+            if (entry.site != no_site) {
+                tables.sites[entry.site].live = tables.sites[entry.site].live - 1U;
+            }
             entry = LiveBlock{.address = tombstone, .bytes = 0, .site = no_site};
             return;
         }
@@ -223,13 +235,17 @@ void write_allocation_report() noexcept {
     // A copy of the sites, taken under the lock; the writing happens after
     // it (std::fprintf and the symbol lookups may take the C library's
     // locks). A report asked for while one runs writes nothing.
-    if (reporting.exchange(true, std::memory_order_acq_rel)) return;
+    if (reporting.exchange(true, std::memory_order_acq_rel)) {
+        return;
+    }
     std::size_t count = 0;
     AllocationMeasurement totals{};
     {
         const TablesLock scope;
         for (std::size_t slot = 0; slot < site_capacity; ++slot) {
-            if (tables.sites[slot].frame_count == 0U) continue;
+            if (tables.sites[slot].frame_count == 0U) {
+                continue;
+            }
             ordered[count] = tables.sites[slot];
             count = count + 1U;
         }

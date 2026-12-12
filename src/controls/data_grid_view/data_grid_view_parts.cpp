@@ -1,6 +1,8 @@
 // DataGridView layout, part geometry, painting and anatomy. Every part has
 // one geometry function, used both by on_paint and by the published anatomy.
 
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "data_grid_view_cells_control.hpp"
@@ -58,7 +60,9 @@ constexpr double fit_tolerance = 0.5;
 
 // A square of `side` centred in `area`, on whole units.
 Rect centred_square(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect square{std::floor(area.x + (area.width - side) * 0.5),
                       std::floor(area.y + (area.height - side) * 0.5), side, side};
     return square;
@@ -86,7 +90,9 @@ Rect cell_inside(Rect cell) noexcept {
 // Windows Forms mirrors a cell's alignment under RightToLeft.
 PartTextAlignment reading_alignment(const stxlib::Optional<DataGridViewContentAlignment>& held) noexcept {
     const DataGridViewContentAlignment* const alignment = held.value();
-    if (alignment == nullptr) return PartTextAlignment::start;
+    if (alignment == nullptr) {
+        return PartTextAlignment::start;
+    }
     switch (*alignment) {
     case DataGridViewContentAlignment::top_center:
     case DataGridViewContentAlignment::middle_center:
@@ -110,8 +116,12 @@ PartTextAlignment text_alignment(const stxlib::Optional<DataGridViewContentAlign
                                  const Control& grid) noexcept {
     const bool mirrored = grid.effective_layout_direction() == LayoutDirection::right_to_left;
     const PartTextAlignment reading = reading_alignment(alignment);
-    if (mirrored && reading == PartTextAlignment::start) return PartTextAlignment::end;
-    if (mirrored && reading == PartTextAlignment::end) return PartTextAlignment::start;
+    if (mirrored && reading == PartTextAlignment::start) {
+        return PartTextAlignment::end;
+    }
+    if (mirrored && reading == PartTextAlignment::end) {
+        return PartTextAlignment::start;
+    }
     return reading;
 }
 
@@ -120,7 +130,9 @@ enum class LinePlacement : std::uint8_t { top, middle, bottom };
 
 LinePlacement line_placement(const stxlib::Optional<DataGridViewContentAlignment>& held) noexcept {
     const DataGridViewContentAlignment* const alignment = held.value();
-    if (alignment == nullptr) return LinePlacement::middle;
+    if (alignment == nullptr) {
+        return LinePlacement::middle;
+    }
     switch (*alignment) {
     case DataGridViewContentAlignment::top_start:
     case DataGridViewContentAlignment::top_center:
@@ -162,7 +174,9 @@ Rect padded_rect(Rect area, Insets padding) noexcept {
 // The box one line of text takes in `content`: the whole box in the middle
 // (the content role centres the line), else a line at its top or bottom.
 Rect line_box(Rect content, LinePlacement placement, double line_height) noexcept {
-    if (placement == LinePlacement::middle || content.height <= line_height) return content;
+    if (placement == LinePlacement::middle || content.height <= line_height) {
+        return content;
+    }
     if (placement == LinePlacement::top) {
         const Rect top{content.x, content.y, content.width, line_height};
         return top;
@@ -259,7 +273,9 @@ void DataGridView::written(const decltype(auto_size_columns_mode)&) {
 DataGridViewAutoSizeColumnMode DataGridView::column_auto_size_mode(std::size_t column) const {
     require_column(column);
     const DataGridViewAutoSizeColumnMode own = columns_[column].auto_size_mode;
-    if (own != DataGridViewAutoSizeColumnMode::not_set) return own;
+    if (own != DataGridViewAutoSizeColumnMode::not_set) {
+        return own;
+    }
     return column_mode(auto_size_columns_mode.read());
 }
 
@@ -269,7 +285,9 @@ void DataGridView::set_column_auto_size_mode(std::size_t column, DataGridViewAut
     if (static_cast<std::uint8_t>(mode) > static_cast<std::uint8_t>(DataGridViewAutoSizeColumnMode::fill)) {
         throw std::invalid_argument("DataGridView column auto size mode is outside the enumeration");
     }
-    if (columns_[column].auto_size_mode == mode) return;
+    if (columns_[column].auto_size_mode == mode) {
+        return;
+    }
     columns_[column].auto_size_mode = mode;
     structure_changed();
 }
@@ -280,7 +298,9 @@ void DataGridView::set_column_fill_weight(std::size_t column, double weight) {
     if (!std::isfinite(weight) || weight <= 0.0) {
         throw std::invalid_argument("DataGridView column fill weight must be finite and positive");
     }
-    if (columns_[column].fill_weight == weight) return;
+    if (columns_[column].fill_weight == weight) {
+        return;
+    }
     columns_[column].fill_weight = weight;
     structure_changed();
 }
@@ -292,7 +312,9 @@ bool DataGridView::row_resizable() const noexcept {
 }
 
 bool DataGridView::column_resizable(std::size_t column) const {
-    if (column >= columns_.size()) return false;
+    if (column >= columns_.size()) {
+        return false;
+    }
     const bool allowed = columns_[column].resizable.value_or(allow_user_to_resize_columns.read());
     const bool result = allowed && column_auto_size_mode(column) == DataGridViewAutoSizeColumnMode::none;
     return result;
@@ -345,19 +367,25 @@ void DataGridView::cell_changed(const CellKey& key) {
 // either way, so its next note asks for a gather again).
 void DataGridView::gather_content_regions() {
     const std::span<const ContentItemKey> cells = cells_region_.pending();
-    if (cells.empty()) return;
+    if (cells.empty()) {
+        return;
+    }
     const GridLayout layout = grid_layout();
     const IndexSpan rows = row_span(layout);
     try {
         settle_rows_damage(false, layout);
         for (const ContentItemKey& cell : cells) {
             const bool shown = rows.contains(static_cast<std::size_t>(cell.major)) && cell.minor < columns_.size();
-            if (!shown) continue;
+            if (!shown) {
+                continue;
+            }
             const DataGridViewRowPosition row{static_cast<std::size_t>(cell.major)};
             const std::size_t column = static_cast<std::size_t>(cell.minor);
             const Rect bounds = cell_bounds(row, column, layout);
             const Rect visible = Rect::intersection(bounds, cell_pane(row, column, layout));
-            if (!visible.empty()) invalidate(visible);
+            if (!visible.empty()) {
+                invalidate(visible);
+            }
         }
     } catch (...) {
         cells_region_.clear_pending();
@@ -376,7 +404,9 @@ double DataGridView::preferred_cell_width(DataGridViewRowPosition row, std::size
     const std::uint64_t revision = structure_revision_;
     FormattedCell formatted = formatted_cell(row, column);
     // A formatting handler that changed the grid leaves no width to measure.
-    if (structure_revision_ != revision) return 0.0;
+    if (structure_revision_ != revision) {
+        return 0.0;
+    }
     const std::string text = shown_text(row, column, std::move(formatted.text));
     const DataGridViewCellStyle& style = formatted.style;
     const double scale = effective_text_scale();
@@ -402,13 +432,17 @@ double DataGridView::preferred_cell_width(DataGridViewRowPosition row, std::size
         const Window* const host = attached_window();
         if (image != nullptr && (*image).value != 0U && host != nullptr) {
             const stxlib::Optional<ImageResourceView> resource = (*host).image_resources().find(*image);
-            if (resource.present()) content = static_cast<double>(((*resource.value())).metadata.width);
+            if (resource.present()) {
+                content = static_cast<double>(((*resource.value())).metadata.width);
+            }
         }
     } else {
         // Text and link cells: their text.
         content = text_width;
     }
-    if (show_cell_errors.read() && !cell_error_text(row, column).empty()) content += error_glyph_size + cell_padding;
+    if (show_cell_errors.read() && !cell_error_text(row, column).empty()) {
+        content += error_glyph_size + cell_padding;
+    }
     // The cell's grid line is inside its width.
     const double result = content + padding.left + padding.right + 1.0;
     return result;
@@ -434,7 +468,9 @@ double DataGridView::preferred_column_header_width(std::size_t column) const {
 
 stxlib::Optional<double> DataGridView::automatic_width(std::size_t column, DataGridViewAutoSizeColumnMode mode,
                                                     const GridLayout& layout) const {
-    if (!measures(mode) || column >= columns_.size()) return stxlib::Optional<double>::none();
+    if (!measures(mode) || column >= columns_.size()) {
+        return stxlib::Optional<double>::none();
+    }
     const std::uint64_t revision = structure_revision_;
     double widest = 0.0;
     const bool header = mode == DataGridViewAutoSizeColumnMode::column_header ||
@@ -447,11 +483,15 @@ stxlib::Optional<double> DataGridView::automatic_width(std::size_t column, DataG
         // Every row, or the rows shown: the frozen ones, then the scrolling
         // ones.
         IndexSpan span{0U, 0U, row_count()};
-        if (displayed_only(mode)) span = row_span(layout);
+        if (displayed_only(mode)) {
+            span = row_span(layout);
+        }
         for (std::size_t position = span.start(); position < span.end; position = span.next(position)) {
             widest = std::max(widest, preferred_cell_width(DataGridViewRowPosition{position}, column));
             // A formatting handler changed the grid: the rows are not these.
-            if (structure_revision_ != revision) return stxlib::Optional<double>::none();
+            if (structure_revision_ != revision) {
+                return stxlib::Optional<double>::none();
+            }
         }
     }
     const double result = std::max(columns_[column].minimum_width, widest);
@@ -468,19 +508,31 @@ void DataGridView::apply_auto_sizes() {
     const GridLayout layout = grid_layout();
     bool fills = false;
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
-        if (!columns_[column].visible) continue;
+        if (!columns_[column].visible) {
+            continue;
+        }
         const DataGridViewAutoSizeColumnMode mode = column_auto_size_mode(column);
-        if (mode == DataGridViewAutoSizeColumnMode::fill) fills = true;
+        if (mode == DataGridViewAutoSizeColumnMode::fill) {
+            fills = true;
+        }
         // Widths from every row or the header change only with the grid's
         // content; widths from the rows shown change with every scroll.
-        if (!measures(mode) || (!auto_size_stale_ && !displayed_only(mode))) continue;
+        if (!measures(mode) || (!auto_size_stale_ && !displayed_only(mode))) {
+            continue;
+        }
         const stxlib::Optional<double> width = automatic_width(column, mode, layout);
-        if (structure_revision_ != revision) return;
-        if (width.present()) columns_[column].width = *width.value();
+        if (structure_revision_ != revision) {
+            return;
+        }
+        if (width.present()) {
+            columns_[column].width = *width.value();
+        }
         columns_placed_changed();
     }
     auto_size_stale_ = false;
-    if (fills) distribute_fill_width();
+    if (fills) {
+        distribute_fill_width();
+    }
 }
 
 void DataGridView::distribute_fill_width() {
@@ -491,7 +543,9 @@ void DataGridView::distribute_fill_width() {
     for (std::size_t column = 0U; column < columns_.size(); ++column) {
         DataGridViewColumn& definition = columns_[column];
         // A hidden column takes no width and no share.
-        if (!definition.visible) continue;
+        if (!definition.visible) {
+            continue;
+        }
         if (column_auto_size_mode(column) == DataGridViewAutoSizeColumnMode::fill) {
             definition.width = definition.minimum_width;
             columns_placed_changed();
@@ -529,7 +583,9 @@ void DataGridView::distribute_fill_width() {
             continue;
         }
         DataGridViewColumn& definition = columns_[column];
-        if (weights > 0.0) definition.width = available * definition.fill_weight / weights;
+        if (weights > 0.0) {
+            definition.width = available * definition.fill_weight / weights;
+        }
         columns_placed_changed();
     }
 }
@@ -542,7 +598,9 @@ void DataGridView::auto_resize_column(std::size_t column, DataGridViewAutoSizeCo
     }
     const stxlib::Optional<double> width = automatic_width(column, mode, grid_layout());
     // A formatting handler may have changed the columns.
-    if (width.absent() || !is_alive() || column >= columns_.size() || columns_[column].width == *width.value()) return;
+    if (width.absent() || !is_alive() || column >= columns_.size() || columns_[column].width == *width.value()) {
+        return;
+    }
     columns_[column].width = *width.value();
     columns_placed_changed();
     structure_changed();
@@ -578,7 +636,9 @@ double DataGridView::preferred_cell_height(DataGridViewRowPosition row, std::siz
     const std::uint64_t revision = structure_revision_;
     FormattedCell formatted = formatted_cell(row, column);
     // A formatting handler that changed the grid leaves no height to measure.
-    if (structure_revision_ != revision) return 0.0;
+    if (structure_revision_ != revision) {
+        return 0.0;
+    }
     const std::string text = shown_text(row, column, std::move(formatted.text));
     const DataGridViewCellStyle& style = formatted.style;
     const double scale = effective_text_scale();
@@ -600,12 +660,16 @@ double DataGridView::preferred_cell_height(DataGridViewRowPosition row, std::siz
         const Window* const host = attached_window();
         if (image != nullptr && (*image).value != 0U && host != nullptr) {
             const stxlib::Optional<ImageResourceView> resource = (*host).image_resources().find(*image);
-            if (resource.present()) content = static_cast<double>(((*resource.value())).metadata.height);
+            if (resource.present()) {
+                content = static_cast<double>(((*resource.value())).metadata.height);
+            }
         }
     } else if (kind == DataGridViewColumnKind::text && style.wrap_mode.value_or(false) && !text.empty()) {
         // The lines at the content's width, as cell_layout wraps them.
         double reserved = 0.0;
-        if (show_cell_errors.read() && !cell_error_text(row, column).empty()) reserved = error_glyph_size + cell_padding;
+        if (show_cell_errors.read() && !cell_error_text(row, column).empty()) {
+            reserved = error_glyph_size + cell_padding;
+        }
         const double width = std::max(0.0, columns_[column].width - 1.0 - padding.left - padding.right - reserved);
         std::vector<LineBreakOpportunity> opportunities(text.size(), LineBreakOpportunity::prohibited);
         static_cast<void>(fill_line_break_opportunities_utf8(text, std::span<LineBreakOpportunity>(opportunities)));
@@ -623,7 +687,9 @@ double DataGridView::preferred_cell_height(DataGridViewRowPosition row, std::siz
 }
 
 double DataGridView::preferred_column_headers_height() const {
-    if (shown_order_.empty()) return column_headers_height.read();
+    if (shown_order_.empty()) {
+        return column_headers_height.read();
+    }
     const double scale = effective_text_scale();
     double tallest = 0.0;
     for (const std::size_t column : shown_order_) {
@@ -639,21 +705,29 @@ double DataGridView::preferred_column_headers_height() const {
 void DataGridView::auto_resize_column_headers_height() {
     require_mutable();
     const double wanted = std::clamp(preferred_column_headers_height(), 4.0, 256.0);
-    if (wanted != column_headers_height.read()) column_headers_height = wanted;
+    if (wanted != column_headers_height.read()) {
+        column_headers_height = wanted;
+    }
 }
 
 void DataGridView::apply_column_headers_auto_size() {
-    if (column_headers_height_size_mode.read() != DataGridViewColumnHeadersHeightSizeMode::auto_size) return;
+    if (column_headers_height_size_mode.read() != DataGridViewColumnHeadersHeightSizeMode::auto_size) {
+        return;
+    }
     const double wanted = std::clamp(preferred_column_headers_height(), 4.0, 256.0);
     // Written only when it differs, and without restarting layout: this
     // arrange places the band at the new height (header_auto_size_writing_).
-    if (wanted == column_headers_height.read()) return;
+    if (wanted == column_headers_height.read()) {
+        return;
+    }
     header_auto_size_writing_ = true;
     column_headers_height = wanted;
 }
 
 double DataGridView::preferred_row_header_height(DataGridViewRowPosition row) const {
-    if (row.value >= row_count()) throw std::out_of_range("DataGridView row is past the end");
+    if (row.value >= row_count()) {
+        throw std::out_of_range("DataGridView row is past the end");
+    }
     const DataGridViewCellStyle style = inherited_row_header_style();
     const double scale = effective_text_scale();
     const FontSpec face = cell_face(style);
@@ -669,21 +743,29 @@ stxlib::Optional<double> DataGridView::automatic_height(std::size_t position, Da
     double tallest = 0.0;
     const bool header = mode == DataGridViewAutoSizeRowMode::row_header ||
                         (mode == DataGridViewAutoSizeRowMode::all_cells && row_headers_visible.read());
-    if (header) tallest = preferred_row_header_height(row);
+    if (header) {
+        tallest = preferred_row_header_height(row);
+    }
     if (mode != DataGridViewAutoSizeRowMode::row_header) {
         for (std::size_t column = 0U; column < columns_.size(); ++column) {
             tallest = std::max(tallest, preferred_cell_height(row, column));
             // A formatting handler changed the grid: the rows are not these.
-            if (structure_revision_ != revision) return stxlib::Optional<double>::none();
+            if (structure_revision_ != revision) {
+                return stxlib::Optional<double>::none();
+            }
         }
     }
-    if (tallest <= 0.0) tallest = row_height.read();
+    if (tallest <= 0.0) {
+        tallest = row_height.read();
+    }
     const double result = std::clamp(tallest, minimum_row_height.read(), 4096.0);
     return stxlib::Optional<double>::of(result);
 }
 
 void DataGridView::apply_row_auto_sizes() {
-    if (auto_size_rows_mode.read() == DataGridViewAutoSizeRowsMode::none) return;
+    if (auto_size_rows_mode.read() == DataGridViewAutoSizeRowsMode::none) {
+        return;
+    }
     const double scale = effective_text_scale();
     if (scale != row_auto_size_scale_) {
         row_auto_size_scale_ = scale;
@@ -714,8 +796,12 @@ void DataGridView::apply_row_auto_sizes() {
         row_height_scratch_.reserve(count);
         for (std::size_t position = 0U; position < count; ++position) {
             const stxlib::Optional<double> height = automatic_height(position, each);
-            if (structure_revision_ != revision) return;
-            if (height.present()) row_height_scratch_.push_back(DataGridViewRowHeight{position, *height.value()});
+            if (structure_revision_ != revision) {
+                return;
+            }
+            if (height.present()) {
+                row_height_scratch_.push_back(DataGridViewRowHeight{position, *height.value()});
+            }
         }
         row_heights_.reset(count, row_height.read(), row_height_scratch_);
         row_heights_stale_ = false;
@@ -732,16 +818,24 @@ void DataGridView::apply_row_auto_sizes() {
     const std::size_t frozen = frozen_rows();
     for (std::size_t position = 0U; position < frozen && heights.top(position) < data_height; ++position) {
         const stxlib::Optional<double> height = automatic_height(position, each);
-        if (structure_revision_ != revision) return;
-        if (height.present()) row_heights_.set_height(position, *height.value());
+        if (structure_revision_ != revision) {
+            return;
+        }
+        if (height.present()) {
+            row_heights_.set_height(position, *height.value());
+        }
     }
     const double viewport = data_height - heights.top(frozen);
     const std::size_t first = scroll_first_row();
     const double first_top = heights.top(first);
     for (std::size_t position = first; position < count && heights.top(position) - first_top < viewport; ++position) {
         const stxlib::Optional<double> height = automatic_height(position, each);
-        if (structure_revision_ != revision) return;
-        if (height.present()) row_heights_.set_height(position, *height.value());
+        if (structure_revision_ != revision) {
+            return;
+        }
+        if (height.present()) {
+            row_heights_.set_height(position, *height.value());
+        }
     }
     row_auto_size_stale_ = false;
 }
@@ -761,13 +855,17 @@ void DataGridView::written(const decltype(auto_size_rows_mode)&) {
 
 void DataGridView::auto_resize_row(DataGridViewRowPosition row, DataGridViewAutoSizeRowMode mode) {
     require_mutable();
-    if (row.value >= row_count()) throw std::out_of_range("DataGridView row is past the end");
+    if (row.value >= row_count()) {
+        throw std::out_of_range("DataGridView row is past the end");
+    }
     if (static_cast<std::uint8_t>(mode) > static_cast<std::uint8_t>(DataGridViewAutoSizeRowMode::row_header)) {
         throw std::invalid_argument("DataGridView auto size row mode is outside the enumeration");
     }
     const stxlib::Optional<double> height = automatic_height(row.value, mode);
     // A formatting handler may have changed the rows.
-    if (height.absent() || !is_alive() || row.value >= row_count()) return;
+    if (height.absent() || !is_alive() || row.value >= row_count()) {
+        return;
+    }
     set_row_height_at(row, *height.value());
 }
 
@@ -779,7 +877,9 @@ void DataGridView::auto_resize_rows(DataGridViewAutoSizeRowsMode mode) {
     }
     const DataGridViewAutoSizeRowMode each = row_mode(mode);
     IndexSpan span{0U, 0U, row_count()};
-    if (displayed_rows_only(mode)) span = row_span(grid_layout());
+    if (displayed_rows_only(mode)) {
+        span = row_span(grid_layout());
+    }
     // Read the count each time: a handler may change the rows.
     for (std::size_t position = span.start(); is_alive() && position < span.end && position < row_count();
          position = span.next(position)) {
@@ -812,7 +912,9 @@ void DataGridView::columns_placed_changed() {
     for (std::size_t position = 0U; position < shown_order_.size(); ++position) {
         const std::size_t column = shown_order_[position];
         column_strip_widths_[position] = columns_[column].width;
-        if (columns_[column].frozen) frozen = position + 1U;
+        if (columns_[column].frozen) {
+            frozen = position + 1U;
+        }
     }
     column_strip_.assign(column_strip_widths_, frozen);
 }
@@ -838,7 +940,9 @@ DataGridView::GridLayout DataGridView::grid_layout() const {
         const double available_height = std::max(0.0, height - header_height - (horizontal ? bar : 0.0));
         const bool next_horizontal = content_x > available_width + fit_tolerance;
         const bool next_vertical = content_y > available_height + fit_tolerance;
-        if (next_horizontal == horizontal && next_vertical == vertical) break;
+        if (next_horizontal == horizontal && next_vertical == vertical) {
+            break;
+        }
         horizontal = next_horizontal;
         vertical = next_vertical;
     }
@@ -857,9 +961,15 @@ DataGridView::GridLayout DataGridView::grid_layout() const {
     }
     // The vertical bar runs beside the rows, under the column headers; the
     // horizontal bar runs the full width short of the corner.
-    if (vertical) layout.vertical_bar = {width - bar, header_height, bar, layout.data.height};
-    if (horizontal) layout.horizontal_bar = {0.0, height - bar, std::max(0.0, width - vertical_bar), bar};
-    if (vertical && horizontal) layout.scroll_corner = {width - bar, height - bar, bar, bar};
+    if (vertical) {
+        layout.vertical_bar = {width - bar, header_height, bar, layout.data.height};
+    }
+    if (horizontal) {
+        layout.horizontal_bar = {0.0, height - bar, std::max(0.0, width - vertical_bar), bar};
+    }
+    if (vertical && horizontal) {
+        layout.scroll_corner = {width - bar, height - bar, bar, bar};
+    }
     // Right to left the grid mirrors whole, as Windows Forms' DataGridView
     // does under RightToLeft: row headers and the vertical bar at the right
     // edge are at the left, and columns run from the right (column_left).
@@ -873,10 +983,18 @@ DataGridView::GridLayout DataGridView::grid_layout() const {
         if (!layout.row_header_band.empty()) {
             layout.row_header_band = horizontally_mirrored(layout.row_header_band, frame);
         }
-        if (!layout.top_left.empty()) layout.top_left = horizontally_mirrored(layout.top_left, frame);
-        if (!layout.vertical_bar.empty()) layout.vertical_bar = horizontally_mirrored(layout.vertical_bar, frame);
-        if (!layout.horizontal_bar.empty()) layout.horizontal_bar = horizontally_mirrored(layout.horizontal_bar, frame);
-        if (!layout.scroll_corner.empty()) layout.scroll_corner = horizontally_mirrored(layout.scroll_corner, frame);
+        if (!layout.top_left.empty()) {
+            layout.top_left = horizontally_mirrored(layout.top_left, frame);
+        }
+        if (!layout.vertical_bar.empty()) {
+            layout.vertical_bar = horizontally_mirrored(layout.vertical_bar, frame);
+        }
+        if (!layout.horizontal_bar.empty()) {
+            layout.horizontal_bar = horizontally_mirrored(layout.horizontal_bar, frame);
+        }
+        if (!layout.scroll_corner.empty()) {
+            layout.scroll_corner = horizontally_mirrored(layout.scroll_corner, frame);
+        }
     }
     return layout;
 }
@@ -890,7 +1008,9 @@ double DataGridView::column_left(std::size_t column, const GridLayout& layout) c
     const ColumnStrip& strip = column_strip();
     // Frozen columns do not scroll.
     double x = reading_start;
-    if (display >= strip.frozen()) x -= horizontal_offset_ * layout.scale;
+    if (display >= strip.frozen()) {
+        x -= horizontal_offset_ * layout.scale;
+    }
     x += strip.start(display) * layout.scale;
     if (layout.mirrored) {
         const double drawn = frame_sum - x - shown_width(column) * layout.scale;
@@ -937,7 +1057,9 @@ std::size_t DataGridView::visible_display_end(const GridLayout& layout) const no
     // A frozen column starting past the band ends the shown columns; else
     // the first scrolling column whose scrolled left edge does.
     const std::size_t frozen_end = strip.first_start_at_or_past(right, 0U, strip.frozen());
-    if (frozen_end < strip.frozen()) return frozen_end;
+    if (frozen_end < strip.frozen()) {
+        return frozen_end;
+    }
     const std::size_t result = strip.first_start_at_or_past(right + horizontal_offset_, strip.frozen(), strip.count());
     return result;
 }
@@ -979,8 +1101,12 @@ Rect DataGridView::column_pane(bool frozen, Rect band, const GridLayout& layout)
     // right edge right to left; the scrolling columns take the rest.
     const double pane_width = frozen ? width : band.width - width;
     double left = band.x;
-    if (frozen && layout.mirrored) left = band.x + band.width - width;
-    if (!frozen && !layout.mirrored) left = band.x + width;
+    if (frozen && layout.mirrored) {
+        left = band.x + band.width - width;
+    }
+    if (!frozen && !layout.mirrored) {
+        left = band.x + width;
+    }
     const Rect pane{left, band.y, pane_width, band.height};
     return pane;
 }
@@ -1017,7 +1143,9 @@ DataGridViewDisplayIndex DataGridView::order_target_at(double x, const GridLayou
         // Before the pointer in reading order: to its left, or to its right
         // right to left.
         const bool before = layout.mirrored ? middle > x : middle < x;
-        if (before) boundary = position + 1U;
+        if (before) {
+            boundary = position + 1U;
+        }
     }
     if (shown_order_.empty()) {
         const DataGridViewDisplayIndex none{0U};
@@ -1038,13 +1166,17 @@ const DataGridViewRowHeights& DataGridView::row_heights() const {
     const double default_height = std::max(row_height.read(), minimum);
     const bool current = !row_heights_stale_ && row_heights_.count() == count &&
                          row_heights_.default_height() == default_height;
-    if (current) return row_heights_;
+    if (current) {
+        return row_heights_;
+    }
     // Each own height at its row's present position; rows gone are skipped
     // (drop_missing_rows erases them).
     row_height_scratch_.clear();
     for (const RowHeightsById::value_type& own : own_row_heights_) {
         const stxlib::Optional<std::size_t> position = find_row(own.first);
-        if (position.absent() || *position.value() >= count) continue;
+        if (position.absent() || *position.value() >= count) {
+            continue;
+        }
         const DataGridViewRowHeight given{*position.value(), std::max(own.second, minimum)};
         row_height_scratch_.push_back(given);
     }
@@ -1062,7 +1194,9 @@ void DataGridView::rows_changed() {
 double DataGridView::row_offset(std::size_t position, const GridLayout& layout) const {
     const DataGridViewRowHeights& heights = row_heights();
     const std::size_t frozen = frozen_rows();
-    if (position < frozen) return heights.top(position) * layout.scale;
+    if (position < frozen) {
+        return heights.top(position) * layout.scale;
+    }
     const std::size_t first = scroll_first_row();
     const double result = (heights.top(frozen) + heights.top(position) - heights.top(first)) * layout.scale;
     return result;
@@ -1076,9 +1210,13 @@ std::size_t DataGridView::first_row_ending_at(std::size_t last, const GridLayout
     // The first row must start at or below `target` for `last` to end at
     // the viewport's bottom.
     const double target = heights.top(last + 1U) - viewport;
-    if (target <= heights.top(frozen)) return std::min(frozen, last);
+    if (target <= heights.top(frozen)) {
+        return std::min(frozen, last);
+    }
     std::size_t first = heights.position_at(target);
-    if (first < heights.count() && heights.top(first) < target) ++first;
+    if (first < heights.count() && heights.top(first) < target) {
+        ++first;
+    }
     const std::size_t result = std::min(first, last);
     return result;
 }
@@ -1088,11 +1226,15 @@ std::size_t DataGridView::visible_row_end(const GridLayout& layout) const {
     const std::size_t count = heights.count();
     const std::size_t first = scroll_first_row();
     const double room = layout.data.height / layout.scale - heights.top(frozen_rows());
-    if (first >= count || layout.data.height <= 0.0 || room <= 0.0) return first;
+    if (first >= count || layout.data.height <= 0.0 || room <= 0.0) {
+        return first;
+    }
     // Rows whose top lies inside the viewport, the last one perhaps cut off.
     const double bottom = heights.top(first) + room;
     const std::size_t last = heights.position_at(bottom);
-    if (last >= count) return count;
+    if (last >= count) {
+        return count;
+    }
     const std::size_t end = heights.top(last) < bottom ? last + 1U : last;
     return end;
 }
@@ -1107,7 +1249,9 @@ std::size_t DataGridView::fully_visible_rows(const GridLayout& layout) const {
     const std::size_t count = heights.count();
     const std::size_t first = scroll_first_row();
     const double room = layout.data.height / layout.scale - heights.top(frozen_rows());
-    if (first >= count || layout.data.height <= 0.0 || room <= 0.0) return 0U;
+    if (first >= count || layout.data.height <= 0.0 || room <= 0.0) {
+        return 0U;
+    }
     // The row holding the viewport's bottom is cut off, or starts there.
     const double bottom = heights.top(first) + room;
     const std::size_t last = heights.position_at(bottom);
@@ -1136,7 +1280,9 @@ DataGridView::IndexSpan DataGridView::row_span(const GridLayout& layout) const {
 
 std::size_t DataGridView::maximum_first_row(const GridLayout& layout) const {
     const std::size_t count = row_count();
-    if (count == 0U) return 0U;
+    if (count == 0U) {
+        return 0U;
+    }
     const std::size_t result = first_row_ending_at(count - 1U, layout);
     return result;
 }
@@ -1156,7 +1302,9 @@ DataGridView::Parts DataGridView::grid_parts(const GridLayout& layout) const {
     // The background colour stands where no cell is; on_paint keeps the
     // theme's ground under the cells.
     record.well.authored_background = background_color.read();
-    if (border_style.read() != BorderStyle::none) record.edge = PartGeometry::from_bounds(layout.client);
+    if (border_style.read() != BorderStyle::none) {
+        record.edge = PartGeometry::from_bounds(layout.client);
+    }
     record.column_header_band = PartGeometry::from_bounds(layout.column_header_band);
     record.row_header_band = PartGeometry::from_bounds(layout.row_header_band);
     record.top_left_header = PartGeometry::from_bounds(layout.top_left);
@@ -1166,7 +1314,9 @@ DataGridView::Parts DataGridView::grid_parts(const GridLayout& layout) const {
     // The editor covers the current cell inside its grid lines, at its row's
     // present position.
     stxlib::Optional<DataGridViewCellAddress> current{};
-    if (editing_ && edit_kind_ == EditKind::text) current = current_cell();
+    if (editing_ && edit_kind_ == EditKind::text) {
+        current = current_cell();
+    }
     if (current.present() && (*current.value()).column < columns_.size()) {
         const Rect cell = cell_bounds((*current.value()).row, (*current.value()).column, layout);
         const Rect inside{cell.x, cell.y, std::max(0.0, cell.width - 1.0), std::max(0.0, cell.height - 1.0)};
@@ -1199,7 +1349,9 @@ DataGridView::Parts DataGridView::grid_parts(const GridLayout& layout) const {
 
 DataGridView::RowParts DataGridView::row_parts(DataGridViewRowPosition row, const GridLayout& layout) const {
     RowParts record;
-    if (!row_headers_visible.read()) return record;
+    if (!row_headers_visible.read()) {
+        return record;
+    }
     // A scrolling row's header passes under the frozen rows' headers.
     const Rect clip = row_pane(row.value < frozen_rows(), layout.row_header_band, layout);
     const Rect header = row_header_bounds(row, layout);
@@ -1285,7 +1437,9 @@ DataGridView::CellLayout DataGridView::cell_layout(DataGridViewRowPosition row, 
         const std::uint64_t revision = structure_revision_;
         result.content = formatted_cell(row, column);
         // A formatting handler that changed the grid leaves no parts to lay out.
-        if (structure_revision_ != revision) return result;
+        if (structure_revision_ != revision) {
+            return result;
+        }
         result.content.text = shown_text(row, column, std::move(result.content.text));
     }
     const DataGridViewCellStyle& style = result.content.style;
@@ -1323,7 +1477,9 @@ DataGridView::CellLayout DataGridView::cell_layout(DataGridViewRowPosition row, 
         // The part is the image as it is seen: cut at the cell's edges.
         const stxlib::Optional<CellImage> placed_image = cell_image(row, column, inside);
         const CellImage* const image = placed_image.value();
-        if (image != nullptr) record.cell_image = visible_part((*image).bounds, Rect::intersection(inside, clip));
+        if (image != nullptr) {
+            record.cell_image = visible_part((*image).bounds, Rect::intersection(inside, clip));
+        }
     } else {
         double reserved = 0.0;
         if (kind == DataGridViewColumnKind::combo_box && shows_drop_down(row, column)) {
@@ -1383,7 +1539,9 @@ DataGridView::CellLayout DataGridView::cell_layout(DataGridViewRowPosition row, 
     // its link colours, and a check box its theme's.
     const AuthoredColours colours = authored_colours(style, is_cell_selected(row, column));
     record.cell_selection.authored_background = colours.background;
-    if (kind != DataGridViewColumnKind::link) record.cell_content.authored_foreground = colours.foreground;
+    if (kind != DataGridViewColumnKind::link) {
+        record.cell_content.authored_foreground = colours.foreground;
+    }
     record.cell_button_label.authored_foreground = colours.foreground;
     record.cell_vertical_rule.authored_foreground = grid_color.read();
     record.cell_horizontal_rule.authored_foreground = grid_color.read();
@@ -1394,8 +1552,12 @@ DataGridView::CellLayout DataGridView::cell_layout(DataGridViewRowPosition row, 
     AnatomyStateSet drawn_states = cell_states(row, column);
     const DataGridViewRowPrePaintEvent* const answer = row_paint_of(row);
     if (answer != nullptr && !(*answer).handled) {
-        if (!(*answer).parts.selection) drawn_states.erase(AnatomyState::selected);
-        if (!(*answer).parts.focus) drawn_states.erase(AnatomyState::focus_visible);
+        if (!(*answer).parts.selection) {
+            drawn_states.erase(AnatomyState::selected);
+        }
+        if (!(*answer).parts.focus) {
+            drawn_states.erase(AnatomyState::focus_visible);
+        }
     }
     record.cell.drawn_states.set(drawn_states);
     record.cell_selection.drawn_states.set(drawn_states);
@@ -1424,7 +1586,9 @@ FontSpec DataGridView::cell_face(const DataGridViewCellStyle& style) const {
 
 stxlib::Optional<DataGridView::CellLink> DataGridView::cell_link(std::string_view text, PartTextAlignment alignment,
                                                                  FontSpec face, Rect content) const {
-    if (content.empty() || text.empty()) return stxlib::Optional<CellLink>::none();
+    if (content.empty() || text.empty()) {
+        return stxlib::Optional<CellLink>::none();
+    }
     // The link is as wide as its text, measured with the font it is drawn
     // in, and no wider than the content area, which cuts it as it cuts a
     // text cell's text.
@@ -1450,7 +1614,9 @@ stxlib::Optional<DataGridView::CellLink> DataGridView::cell_link(std::string_vie
 stxlib::Optional<DataGridView::CellImage> DataGridView::cell_image(DataGridViewRowPosition row, std::size_t column,
                                                                    Rect inside) const {
     const DataGridViewColumn& definition = columns_[column];
-    if (definition.kind != DataGridViewColumnKind::image) return stxlib::Optional<CellImage>::none();
+    if (definition.kind != DataGridViewColumnKind::image) {
+        return stxlib::Optional<CellImage>::none();
+    }
     const BindingValue value = stored_value(row, column);
     const ImageId* const image = std::get_if<ImageId>(&value);
     const Window* const host = attached_window();
@@ -1458,12 +1624,16 @@ stxlib::Optional<DataGridView::CellImage> DataGridView::cell_image(DataGridViewR
         return stxlib::Optional<CellImage>::none();
     }
     const stxlib::Optional<ImageResourceView> resource = (*host).image_resources().find(*image);
-    if (resource.absent()) return stxlib::Optional<CellImage>::none();
+    if (resource.absent()) {
+        return stxlib::Optional<CellImage>::none();
+    }
     // An image's pixels are logical units, as in PictureBox; the grid's text
     // scale does not apply to them.
     const double width = static_cast<double>(((*resource.value())).metadata.width);
     const double height = static_cast<double>(((*resource.value())).metadata.height);
-    if (width <= 0.0 || height <= 0.0) return stxlib::Optional<CellImage>::none();
+    if (width <= 0.0 || height <= 0.0) {
+        return stxlib::Optional<CellImage>::none();
+    }
     CellImage result;
     result.image = *image;
     if (definition.image_layout == DataGridViewImageLayout::stretch) {
@@ -1484,7 +1654,9 @@ stxlib::Optional<DataGridView::CellImage> DataGridView::cell_image(DataGridViewR
 
 DataGridView::ColumnParts DataGridView::column_parts(std::size_t column, const GridLayout& layout) const {
     ColumnParts record;
-    if (!column_headers_visible.read()) return record;
+    if (!column_headers_visible.read()) {
+        return record;
+    }
     // Column headers scroll with the cells, between the row headers (or
     // the frozen columns' headers) and the grid's right edge.
     const std::size_t display = column < shown_indices_.size() ? shown_indices_[column] : shown_order_.size();
@@ -1568,45 +1740,79 @@ constexpr CustomStateIndex visited_state{0U};
 
 AnatomyStateSet DataGridView::row_states(DataGridViewRowPosition row) const {
     AnatomyStateSet states;
-    if (is_row_selected(row)) states.insert(AnatomyState::selected);
-    if (is_current_row(row)) states.insert(AnatomyState::current);
-    if (read_only.read() || row_read_only(row)) states.insert(AnatomyState::read_only);
-    if (!row_error_text(row).empty()) states.insert(AnatomyState::invalid);
-    if (resizing_row_ == stxlib::Optional<std::size_t>::of(row.value)) states.insert(AnatomyState::captured);
+    if (is_row_selected(row)) {
+        states.insert(AnatomyState::selected);
+    }
+    if (is_current_row(row)) {
+        states.insert(AnatomyState::current);
+    }
+    if (read_only.read() || row_read_only(row)) {
+        states.insert(AnatomyState::read_only);
+    }
+    if (!row_error_text(row).empty()) {
+        states.insert(AnatomyState::invalid);
+    }
+    if (resizing_row_ == stxlib::Optional<std::size_t>::of(row.value)) {
+        states.insert(AnatomyState::captured);
+    }
     return states;
 }
 
 AnatomyStateSet DataGridView::cell_states(DataGridViewRowPosition row, std::size_t column) const {
     AnatomyStateSet states;
     const bool current = is_current_cell(row, column);
-    if (is_cell_selected(row, column)) states.insert(AnatomyState::selected);
-    if (current) states.insert(AnatomyState::current);
-    if (cell_read_only(row, column)) states.insert(AnatomyState::read_only);
+    if (is_cell_selected(row, column)) {
+        states.insert(AnatomyState::selected);
+    }
+    if (current) {
+        states.insert(AnatomyState::current);
+    }
+    if (cell_read_only(row, column)) {
+        states.insert(AnatomyState::read_only);
+    }
     const bool edit_invalid = current && editing_ && edit_invalid_;
-    if (edit_invalid || !cell_error_text(row, column).empty()) states.insert(AnatomyState::invalid);
+    if (edit_invalid || !cell_error_text(row, column).empty()) {
+        states.insert(AnatomyState::invalid);
+    }
     const DataGridViewColumnKind kind = columns_[column].kind;
     if (kind == DataGridViewColumnKind::check_box) {
         const stxlib::Optional<bool> state = check_state(row, column);
-        if (state == stxlib::Optional<bool>::of(true)) states.insert(AnatomyState::checked);
-        if (state.absent()) states.insert(AnatomyState::indeterminate);
+        if (state == stxlib::Optional<bool>::of(true)) {
+            states.insert(AnatomyState::checked);
+        }
+        if (state.absent()) {
+            states.insert(AnatomyState::indeterminate);
+        }
     }
     const bool pressed = pressed_content_.present() && ((*pressed_content_.value())).column == column &&
                          ((*pressed_content_.value())).row_id == row_id_text(row);
-    if (pressed) states.insert(AnatomyState::pressed);
+    if (pressed) {
+        states.insert(AnatomyState::pressed);
+    }
     if (kind == DataGridViewColumnKind::link && is_link_visited(row_id_text(row), column)) {
         states.insert(visited_state);
     }
-    if (current && edit_kind_ == EditKind::choice) states.insert(AnatomyState::open);
+    if (current && edit_kind_ == EditKind::choice) {
+        states.insert(AnatomyState::open);
+    }
     const bool cue = surface_focus_cue_visible();
-    if (current && focused_ && cue && !editing_) states.insert(AnatomyState::focus_visible);
+    if (current && focused_ && cue && !editing_) {
+        states.insert(AnatomyState::focus_visible);
+    }
     return states;
 }
 
 AnatomyStateSet DataGridView::column_states(std::size_t column) const {
     AnatomyStateSet states;
-    if (hot_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::hot);
-    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::pressed);
-    if (resizing_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::captured);
+    if (hot_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (resizing_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::captured);
+    }
     if (columns_[column].sort_glyph == DataGridViewSortDirection::ascending) {
         states.insert(sorted_ascending_state);
     } else if (columns_[column].sort_glyph == DataGridViewSortDirection::descending) {
@@ -1617,7 +1823,9 @@ AnatomyStateSet DataGridView::column_states(std::size_t column) const {
 
 AnatomyStateSet DataGridView::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (read_only.read()) states.insert(AnatomyState::read_only);
+    if (read_only.read()) {
+        states.insert(AnatomyState::read_only);
+    }
     return states;
 }
 
@@ -1645,7 +1853,9 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
             // The column under the strip as well, for the mouse events.
             result.zone = HitZone::column_headers_divider;
             for (std::size_t display = displays.start(); display < displays.end; display = displays.next(display)) {
-                if (display >= displays.frozen_end && !scrolling_columns.contains(local)) continue;
+                if (display >= displays.frozen_end && !scrolling_columns.contains(local)) {
+                    continue;
+                }
                 const std::size_t column = shown_order_[display];
                 const ColumnParts placed = column_parts(column, layout);
                 if (placed.column_header.present && placed.column_header.bounds.contains(local)) {
@@ -1657,7 +1867,9 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
             return result;
         }
         for (std::size_t display = displays.start(); display < displays.end; display = displays.next(display)) {
-            if (display >= displays.frozen_end && !scrolling_columns.contains(local)) continue;
+            if (display >= displays.frozen_end && !scrolling_columns.contains(local)) {
+                continue;
+            }
             const std::size_t column = shown_order_[display];
             const ColumnParts placed = column_parts(column, layout);
             if (placed.column_grip.present && placed.column_grip.bounds.contains(local)) {
@@ -1667,7 +1879,9 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
             }
         }
         for (std::size_t display = displays.start(); display < displays.end; display = displays.next(display)) {
-            if (display >= displays.frozen_end && !scrolling_columns.contains(local)) continue;
+            if (display >= displays.frozen_end && !scrolling_columns.contains(local)) {
+                continue;
+            }
             const std::size_t column = shown_order_[display];
             const ColumnParts placed = column_parts(column, layout);
             if (placed.column_header.present && placed.column_header.bounds.contains(local)) {
@@ -1697,7 +1911,9 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
         // the one under the point is tried as well.
         const std::size_t above = row.value > 0U ? row.value - 1U : row.value;
         for (std::size_t position = above; position <= row.value; ++position) {
-            if (!rows.contains(position)) continue;
+            if (!rows.contains(position)) {
+                continue;
+            }
             const RowParts placed = row_parts(DataGridViewRowPosition{position}, layout);
             if (placed.row_grip.present && placed.row_grip.bounds.contains(local)) {
                 result.zone = HitZone::row_divider;
@@ -1711,10 +1927,16 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
         }
         return result;
     }
-    if (!layout.data.contains(local)) return result;
-    if (!rows.contains(row.value)) return result;
+    if (!layout.data.contains(local)) {
+        return result;
+    }
+    if (!rows.contains(row.value)) {
+        return result;
+    }
     for (std::size_t display = displays.start(); display < displays.end; display = displays.next(display)) {
-        if (display >= displays.frozen_end && !scrolling_columns.contains(local)) continue;
+        if (display >= displays.frozen_end && !scrolling_columns.contains(local)) {
+            continue;
+        }
         const std::size_t column = shown_order_[display];
         if (cell_bounds(row, column, layout).contains(local)) {
             result.zone = HitZone::cell;
@@ -1731,7 +1953,9 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
 void DataGridView::paint_row(Painter& painter, DataGridViewRowPosition row, const GridLayout& layout) const {
     // A row_pre_paint handler may keep the row header from being painted.
     const DataGridViewRowPrePaintEvent* const answer = row_paint_of(row);
-    if (answer != nullptr && ((*answer).handled || !(*answer).parts.row_header)) return;
+    if (answer != nullptr && ((*answer).handled || !(*answer).parts.row_header)) {
+        return;
+    }
     const RowParts parts = row_parts(row, layout);
     const std::string row_id = row_id_text(row);
     const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(row.value);
@@ -1813,12 +2037,16 @@ bool DataGridView::resolve_cell(DataGridViewRowPosition row, std::size_t column,
                                 DataGridViewCellsCell& resolved) {
     const std::uint64_t revision = structure_revision_;
     const CellLayout placed = cell_layout(row, column, layout, source.provided);
-    if (structure_revision_ != revision) return false;
+    if (structure_revision_ != revision) {
+        return false;
+    }
     const CellParts& parts = placed.parts;
     resolved = DataGridViewCellsCell{};
     DataGridViewCellsParts& out = resolved.parts;
     out.cell = moved_part(parts.cell, offset);
-    if (!parts.cell.present) return true;
+    if (!parts.cell.present) {
+        return true;
+    }
     out.selection = moved_part(parts.cell_selection, offset);
     out.content = moved_part(parts.cell_content, offset);
     out.link = moved_part(parts.cell_link, offset);
@@ -1870,7 +2098,9 @@ bool DataGridView::resolve_cell(DataGridViewRowPosition row, std::size_t column,
     }
     // The row's row_pre_paint answer, when a paint is drawing it.
     const DataGridViewRowPrePaintEvent* const answer = row_paint_of(row);
-    if (answer != nullptr) apply_row_paint(*answer, resolved);
+    if (answer != nullptr) {
+        apply_row_paint(*answer, resolved);
+    }
     return true;
 }
 
@@ -1901,8 +2131,12 @@ bool DataGridView::prepare_row_paints(const GridLayout& layout) {
         answer.selected = is_row_selected(row);
         answer.current = current.present() && *current.value() == position;
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         row_pre_paint_, answer)) return false;
-        if (!is_alive() || structure_revision_ != revision) return false;
+                                         row_pre_paint_, answer)) {
+            return false;
+        }
+        if (!is_alive() || structure_revision_ != revision) {
+            return false;
+        }
         // The answer is found by the row it was asked for.
         answer.row = row;
         row_paints_.push_back(std::move(answer));
@@ -1912,7 +2146,9 @@ bool DataGridView::prepare_row_paints(const GridLayout& layout) {
 
 const DataGridViewRowPrePaintEvent* DataGridView::row_paint_of(DataGridViewRowPosition row) const noexcept {
     for (const DataGridViewRowPrePaintEvent& answer : row_paints_) {
-        if (answer.row == row) return &answer;
+        if (answer.row == row) {
+            return &answer;
+        }
     }
     return nullptr;
 }
@@ -1936,7 +2172,9 @@ void DataGridView::apply_row_paint(const DataGridViewRowPrePaintEvent& answer, D
         parts.drop_down = PartGeometry{};
         parts.drop_down_glyph = PartGeometry{};
     }
-    if (!answer.parts.selection) cell.states.erase(AnatomyState::selected);
+    if (!answer.parts.selection) {
+        cell.states.erase(AnatomyState::selected);
+    }
     if (!answer.parts.background) {
         parts.selection.authored_background.reset();
     } else if (answer.background.present()) {
@@ -1946,7 +2184,9 @@ void DataGridView::apply_row_paint(const DataGridViewRowPrePaintEvent& answer, D
         parts.focus = PartGeometry{};
         cell.states.erase(AnatomyState::focus_visible);
     }
-    if (!answer.parts.error_glyph) parts.error = PartGeometry{};
+    if (!answer.parts.error_glyph) {
+        parts.error = PartGeometry{};
+    }
 }
 
 bool DataGridView::gather_row_overlays(const GridLayout& layout, Point offset) {
@@ -1957,8 +2197,12 @@ bool DataGridView::gather_row_overlays(const GridLayout& layout, Point offset) {
         const DataGridViewRowPrePaintEvent& answer = row_paints_[index];
         DataGridViewRowPostPaintEvent post{answer.row_id, answer.row, answer.bounds, answer.selected, answer.current, {}};
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         row_post_paint_, post)) return false;
-        if (!is_alive() || structure_revision_ != revision) return false;
+                                         row_post_paint_, post)) {
+            return false;
+        }
+        if (!is_alive() || structure_revision_ != revision) {
+            return false;
+        }
         for (const DataGridViewRowOverlayPart& overlay : post.overlays) {
             const Rect given = overlay.bounds;
             if (!std::isfinite(given.x) || !std::isfinite(given.y) || !std::isfinite(given.width) ||
@@ -1967,7 +2211,9 @@ bool DataGridView::gather_row_overlays(const GridLayout& layout, Point offset) {
             }
             DataGridViewRowOverlayPart placed = overlay;
             placed.bounds = Rect::intersection(Rect{given.x + offset.x, given.y + offset.y, given.width, given.height}, data);
-            if (placed.bounds.empty()) continue;
+            if (placed.bounds.empty()) {
+                continue;
+            }
             row_overlays_.push_back(placed);
         }
     }
@@ -1980,8 +2226,12 @@ bool DataGridView::paint_cell(Painter& painter, DataGridViewRowPosition row, std
     paint_scratch_.text.clear();
     paint_scratch_.lines.clear();
     DataGridViewCellsCell resolved{};
-    if (!resolve_cell(row, column, layout, Point{}, CellTextSource{}, paint_scratch_, resolved)) return false;
-    if (!resolved.parts.cell.present) return true;
+    if (!resolve_cell(row, column, layout, Point{}, CellTextSource{}, paint_scratch_, resolved)) {
+        return false;
+    }
+    if (!resolved.parts.cell.present) {
+        return true;
+    }
     // The cell's identity: its parts' keys borrow it, and draw_item_content's
     // handlers see it, through the whole raise.
     paint_stable_id_ = cell_stable_id(row, column);
@@ -1999,7 +2249,9 @@ bool DataGridView::paint_cell(Painter& painter, DataGridViewRowPosition row, std
                                  .font = resolved.font,
                                  .text = item_content_text(*this, ControlVisualRole::editor, resolved.states)};
         default_content = raise_item_content_paint(draw_item_content_, request);
-        if (!is_alive() || structure_revision_ != revision) return false;
+        if (!is_alive() || structure_revision_ != revision) {
+            return false;
+        }
     }
     // A sparkline cell draws its series in place of its text.
     const bool sparkline = columns_[column].kind == DataGridViewColumnKind::sparkline;
@@ -2015,7 +2267,9 @@ void DataGridView::gather_sparkline_values(DataGridViewRowPosition row, std::siz
     sparkline_values_.clear();
     const BindingValue value = stored_value(row, column);
     const PropertyCollectionValue* const collection = std::get_if<PropertyCollectionValue>(&value);
-    if (collection == nullptr) return;
+    if (collection == nullptr) {
+        return;
+    }
     const std::span<const BindingValue> items = property_collection_items(*collection);
     sparkline_values_.reserve(items.size());
     for (std::size_t index = 0U; index < items.size(); ++index) {
@@ -2029,7 +2283,9 @@ void DataGridView::gather_sparkline_values(DataGridViewRowPosition row, std::siz
             number = static_cast<double>(*unsigned_number);
         }
         // An infinity is a gap too: paint_sparkline takes finite values or NaN.
-        if (std::isinf(number)) number = std::numeric_limits<double>::quiet_NaN();
+        if (std::isinf(number)) {
+            number = std::numeric_limits<double>::quiet_NaN();
+        }
         sparkline_values_.push_back(number);
     }
 }
@@ -2037,8 +2293,12 @@ void DataGridView::gather_sparkline_values(DataGridViewRowPosition row, std::siz
 void DataGridView::paint_sparkline_cell(Painter& painter, DataGridViewRowPosition row, std::size_t column,
                                         Rect content, const GridLayout& layout) {
     gather_sparkline_values(row, column);
-    if (sparkline_values_.empty() || content.width <= 0.0 || content.height <= 0.0) return;
-    if (sparkline_workspaces_.size() < columns_.size()) sparkline_workspaces_.resize(columns_.size());
+    if (sparkline_values_.empty() || content.width <= 0.0 || content.height <= 0.0) {
+        return;
+    }
+    if (sparkline_workspaces_.size() < columns_.size()) {
+        sparkline_workspaces_.resize(columns_.size());
+    }
     SparklineStyle style{};
     style.line = product::accent_colour(*this, sparkline_accent);
     style.line.alpha = 255U;
@@ -2115,7 +2375,9 @@ void DataGridView::on_paint(Painter& painter, Rect) {
     const IndexSpan displays = display_span(layout);
     // The rows' pre-paint hooks, before any row is drawn; a handler that
     // changed the grid invalidated it, and the next paint draws it whole.
-    if (!prepare_row_paints(layout)) return;
+    if (!prepare_row_paints(layout)) {
+        return;
+    }
     if (grid.well.authored_background.present() && rows.count() != 0U && displays.count() != 0U) {
         // Under the cells the well keeps the theme's ground, as Windows
         // Forms' cells keep their own back colour over BackgroundColor: the
@@ -2131,23 +2393,32 @@ void DataGridView::on_paint(Painter& painter, Rect) {
     }
     if (!layout.data.empty() && cells_on_region()) {
         // The cell region paints the cells, off this thread (stage S7).
-        if (!send_cells_snapshot(layout, grid)) return;
+        if (!send_cells_snapshot(layout, grid)) {
+            return;
+        }
     } else if (!layout.data.empty()) {
         // Four panes, each cut to its own rectangle so that scrolling cells
         // pass under the frozen ones: scrolling rows and columns, frozen
         // columns, frozen rows, and both frozen. Without frozen columns or
         // rows only the first has cells and it is the whole data area.
-        const std::array<PaneRange, 4> panes{{
+        const stx::Array<PaneRange, 4> panes{{
             {rows.first, rows.end, displays.first, displays.end, false, false},
             {rows.first, rows.end, 0U, displays.frozen_end, false, true},
             {0U, rows.frozen_end, displays.first, displays.end, true, false},
             {0U, rows.frozen_end, 0U, displays.frozen_end, true, true},
         }};
         bool unchanged = true;
-        for (std::size_t pane_index = 0U; pane_index < panes.size(); ++pane_index) {
-            const PaneRange& pane = panes[pane_index];
-            if (!unchanged) break;
-            if (pane.row_begin >= pane.row_end || pane.display_begin >= pane.display_end) continue;
+        std::size_t next_panes_position = 0;
+        for (const PaneRange& panes_item : panes.view()) {
+            const std::size_t pane_index = next_panes_position;
+            ++next_panes_position;
+            const PaneRange& pane = panes_item;
+            if (!unchanged) {
+                break;
+            }
+            if (pane.row_begin >= pane.row_end || pane.display_begin >= pane.display_end) {
+                continue;
+            }
             painter.save();
             const Rect pane_clip = row_pane(pane.rows_frozen, column_pane(pane.columns_frozen, layout.data, layout), layout);
             painter.clip_rect(pane_clip);
@@ -2159,7 +2430,9 @@ void DataGridView::on_paint(Painter& painter, Rect) {
                 const Rect row_band{pane_clip.x, first_cell.y, pane_clip.width, first_cell.height};
                 PartItemScope scope(painter, *this, PartItemIdentity{position * 4U + pane_index, structure_revision_},
                                     row_band);
-                if (scope.keep()) continue;
+                if (scope.keep()) {
+                    continue;
+                }
                 for (std::size_t display = pane.display_begin; unchanged && display < pane.display_end; ++display) {
                     unchanged = paint_cell(painter, row, shown_order_[display], layout);
                 }
@@ -2168,9 +2441,13 @@ void DataGridView::on_paint(Painter& painter, Rect) {
         }
         // A handler changed the grid: the change invalidated it, and the
         // next paint draws it whole.
-        if (!unchanged) return;
+        if (!unchanged) {
+            return;
+        }
         // The rows' overlay parts, over every cell.
-        if (!gather_row_overlays(layout, Point{})) return;
+        if (!gather_row_overlays(layout, Point{})) {
+            return;
+        }
         painter.save();
         painter.clip_rect(layout.data);
         for (std::size_t index = 0U; index < row_overlays_.size(); ++index) {
@@ -2241,7 +2518,7 @@ void DataGridView::on_paint(Painter& painter, Rect) {
 
 namespace {
 
-constexpr std::array<PartField<DataGridView::Parts>, 12> grid_part_fields{{
+constexpr stx::Array<PartField<DataGridView::Parts>, 12> grid_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DataGridView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -2268,7 +2545,7 @@ constexpr std::array<PartField<DataGridView::Parts>, 12> grid_part_fields{{
      .member = &DataGridView::Parts::column_drop_indicator},
 }};
 
-constexpr std::array<StateField<DataGridView::States>, 6> grid_state_fields{{
+constexpr stx::Array<StateField<DataGridView::States>, 6> grid_state_fields{{
     {.state = AnatomyState::normal, .member = &DataGridView::States::normal},
     {.state = AnatomyState::enabled, .member = &DataGridView::States::enabled},
     {.state = AnatomyState::disabled, .member = &DataGridView::States::disabled},
@@ -2277,7 +2554,7 @@ constexpr std::array<StateField<DataGridView::States>, 6> grid_state_fields{{
     {.state = AnatomyState::read_only, .member = &DataGridView::States::read_only},
 }};
 
-constexpr std::array<PartField<DataGridView::RowParts>, 6> row_part_fields{{
+constexpr stx::Array<PartField<DataGridView::RowParts>, 6> row_part_fields{{
     {.declaration = {.name = "row_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DataGridView::RowParts::row_header},
     {.declaration = {.name = "row_header_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2292,7 +2569,7 @@ constexpr std::array<PartField<DataGridView::RowParts>, 6> row_part_fields{{
      .member = &DataGridView::RowParts::row_grip},
 }};
 
-constexpr std::array<StateField<DataGridView::RowStates>, 5> row_state_fields{{
+constexpr stx::Array<StateField<DataGridView::RowStates>, 5> row_state_fields{{
     {.state = AnatomyState::selected, .member = &DataGridView::RowStates::selected},
     {.state = AnatomyState::current, .member = &DataGridView::RowStates::current},
     {.state = AnatomyState::read_only, .member = &DataGridView::RowStates::read_only},
@@ -2300,7 +2577,7 @@ constexpr std::array<StateField<DataGridView::RowStates>, 5> row_state_fields{{
     {.state = AnatomyState::captured, .member = &DataGridView::RowStates::captured},
 }};
 
-constexpr std::array<PartField<DataGridView::CellParts>, 16> cell_part_fields{{
+constexpr stx::Array<PartField<DataGridView::CellParts>, 16> cell_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DataGridView::CellParts::cell},
     {.declaration = {.name = "cell_selection", .role = PartRole::selection, .composed_from = {}, .states = {}},
@@ -2335,7 +2612,7 @@ constexpr std::array<PartField<DataGridView::CellParts>, 16> cell_part_fields{{
      .member = &DataGridView::CellParts::cell_error},
 }};
 
-constexpr std::array<StateField<DataGridView::CellStates>, 9> cell_state_fields{{
+constexpr stx::Array<StateField<DataGridView::CellStates>, 9> cell_state_fields{{
     {.state = AnatomyState::selected, .member = &DataGridView::CellStates::selected},
     {.state = AnatomyState::current, .member = &DataGridView::CellStates::current},
     {.state = AnatomyState::read_only, .member = &DataGridView::CellStates::read_only},
@@ -2347,7 +2624,7 @@ constexpr std::array<StateField<DataGridView::CellStates>, 9> cell_state_fields{
     {.state = AnatomyState::focus_visible, .member = &DataGridView::CellStates::focus_visible},
 }};
 
-constexpr std::array<PartField<DataGridView::ColumnParts>, 5> column_part_fields{{
+constexpr stx::Array<PartField<DataGridView::ColumnParts>, 5> column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DataGridView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2360,7 +2637,7 @@ constexpr std::array<PartField<DataGridView::ColumnParts>, 5> column_part_fields
      .member = &DataGridView::ColumnParts::column_grip},
 }};
 
-constexpr std::array<StateField<DataGridView::ColumnStates>, 3> column_state_fields{{
+constexpr stx::Array<StateField<DataGridView::ColumnStates>, 3> column_state_fields{{
     {.state = AnatomyState::hot, .member = &DataGridView::ColumnStates::hot},
     {.state = AnatomyState::pressed, .member = &DataGridView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &DataGridView::ColumnStates::captured},
@@ -2368,29 +2645,29 @@ constexpr std::array<StateField<DataGridView::ColumnStates>, 3> column_state_fie
 
 // "visited" has no counterpart in the design language's state set, so a
 // link cell declares it as the grid's own, as LinkLabel does.
-constexpr std::array<CustomStateDeclaration, 1> cell_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> cell_custom_states{{
     {.name = "visited"},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 
-constexpr std::array<PartDeclaration, 12> grid_parts_declared = part_declarations(grid_part_fields);
-constexpr std::array<AnatomyState, 6> grid_states_declared = state_declarations(grid_state_fields);
-constexpr std::array<PartDeclaration, 6> row_parts_declared = part_declarations(row_part_fields);
-constexpr std::array<AnatomyState, 5> row_states_declared = state_declarations(row_state_fields);
-constexpr std::array<PartDeclaration, 16> cell_parts_declared = part_declarations(cell_part_fields);
-constexpr std::array<AnatomyState, 9> cell_states_declared = state_declarations(cell_state_fields);
-constexpr std::array<PartDeclaration, 5> column_parts_declared = part_declarations(column_part_fields);
-constexpr std::array<AnatomyState, 3> column_states_declared = state_declarations(column_state_fields);
+constexpr stx::Array<PartDeclaration, 12> grid_parts_declared = part_declarations(grid_part_fields);
+constexpr stx::Array<AnatomyState, 6> grid_states_declared = state_declarations(grid_state_fields);
+constexpr stx::Array<PartDeclaration, 6> row_parts_declared = part_declarations(row_part_fields);
+constexpr stx::Array<AnatomyState, 5> row_states_declared = state_declarations(row_state_fields);
+constexpr stx::Array<PartDeclaration, 16> cell_parts_declared = part_declarations(cell_part_fields);
+constexpr stx::Array<AnatomyState, 9> cell_states_declared = state_declarations(cell_state_fields);
+constexpr stx::Array<PartDeclaration, 5> column_parts_declared = part_declarations(column_part_fields);
+constexpr stx::Array<AnatomyState, 3> column_states_declared = state_declarations(column_state_fields);
 
 constexpr ItemSystemIndex row_system{0U};
 constexpr ItemSystemIndex cell_system{1U};
 constexpr ItemSystemIndex column_system{2U};
 
-constexpr std::array<ItemSystemDeclaration, 3> grid_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 3> grid_item_systems{{
     {.name = "row", .parts = row_parts_declared, .states = row_states_declared, .custom_states = {}},
     {.name = "cell", .parts = cell_parts_declared, .states = cell_states_declared,
      .custom_states = cell_custom_states},
@@ -2491,15 +2768,23 @@ ItemSystemIndex DataGridView::publish_realized_item_system(std::size_t item) con
 
 std::string DataGridView::realized_item_stable_id(std::size_t item) const {
     const RealizedSlot slot = realized_slot(grid_layout(), item);
-    if (slot.system == row_system) return row_id_text(slot.row);
-    if (slot.system == cell_system) return cell_stable_id(slot.row, slot.column);
+    if (slot.system == row_system) {
+        return row_id_text(slot.row);
+    }
+    if (slot.system == cell_system) {
+        return cell_stable_id(slot.row, slot.column);
+    }
     return column_stable_id(slot.column);
 }
 
 AnatomyStateSet DataGridView::realized_item_anatomy_states(std::size_t item) const {
     const RealizedSlot slot = realized_slot(grid_layout(), item);
-    if (slot.system == row_system) return row_states(slot.row);
-    if (slot.system == cell_system) return cell_states(slot.row, slot.column);
+    if (slot.system == row_system) {
+        return row_states(slot.row);
+    }
+    if (slot.system == cell_system) {
+        return cell_states(slot.row, slot.column);
+    }
     return column_states(slot.column);
 }
 
@@ -2563,7 +2848,9 @@ std::vector<DataGridView::Cell> DataGridView::realized_cells() const {
 
 std::vector<DataGridView::Column> DataGridView::realized_columns() const {
     const GridLayout layout = grid_layout();
-    if (!column_headers_visible.read()) return {};
+    if (!column_headers_visible.read()) {
+        return {};
+    }
     const IndexSpan display_run = display_span(layout);
     const std::size_t count = display_run.count();
     std::vector<Column> records;
@@ -2585,7 +2872,7 @@ std::vector<DataGridView::Column> DataGridView::realized_columns() const {
 namespace {
 
 // The events DataGridView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 53> data_grid_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 53> data_grid_view_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "selection_changed", .payload = "", .mutable_payload = false},
     {.name = "current_cell_changed", .payload = "stxlib::Optional<DataGridViewCellAddress>", .mutable_payload = false},

@@ -76,11 +76,7 @@ void SemanticFeedbackPage::mount_document(const std::shared_ptr<Surface>& body) 
     // copy of the child list keeps the iteration valid while the root
     // shrinks.
     Control& root = *document_.gallery_semantic_feedback_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
     latest_ = document_.gallery_semantic_latest;
     trace_ = document_.gallery_semantic_trace;
     accounting_ = document_.gallery_semantic_accounting;
@@ -115,7 +111,9 @@ void SemanticFeedbackPage::connect_policy() {
 }
 
 bool SemanticFeedbackPage::ensure_feedback() {
-    if (feedback_) return true;
+    if (feedback_) {
+        return true;
+    }
     Window* const window = (*latest_).attached_window();
     if (window == nullptr) {
         (*latest_).text = "SemanticFeedback needs an attached Window";
@@ -128,8 +126,12 @@ bool SemanticFeedbackPage::ensure_feedback() {
 }
 
 void SemanticFeedbackPage::on_announce(const std::int32_t index) {
-    if (index < 0 || static_cast<std::size_t>(index) >= kinds.size()) return;
-    if (!ensure_feedback()) return;
+    if (index < 0 || static_cast<std::size_t>(index) >= kinds.size()) {
+        return;
+    }
+    if (!ensure_feedback()) {
+        return;
+    }
     // SemanticFeedback::emit raises emitted_: the page may not survive it.
     SemanticFeedbackRecord record{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), record, &SemanticFeedback::emit, *feedback_,
@@ -140,18 +142,24 @@ void SemanticFeedbackPage::on_announce(const std::int32_t index) {
 }
 
 void SemanticFeedbackPage::on_clear() {
-    if (feedback_) (*feedback_).clear();
+    if (feedback_) {
+        (*feedback_).clear();
+    }
     (*latest_).text = "History cleared · no transition announced yet";
     refresh_records();
 }
 
 void SemanticFeedbackPage::on_sound_changed(const bool enabled) {
     Window* const window = (*latest_).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     // A per-window override (Part K): the application's settings still
     // reach the window's other fields.
     PresentationOverrides overrides{};
-    if (const PresentationOverrides* const current = (*window).presentation_overrides()) overrides = *current;
+    if (const PresentationOverrides* const current = (*window).presentation_overrides()) {
+        overrides = *current;
+    }
     overrides.sound_enabled.set(enabled);
     (*window).set_presentation_overrides(overrides);
 }

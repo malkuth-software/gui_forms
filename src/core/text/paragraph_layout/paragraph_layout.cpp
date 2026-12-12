@@ -44,7 +44,9 @@ constexpr double paragraph_fit_tolerance = 1.0 / 1024.0;
             pending_space = size != 0U;
             continue;
         }
-        if (pending_space) ++size;
+        if (pending_space) {
+            ++size;
+        }
         pending_space = false;
         ++size;
     }
@@ -135,14 +137,20 @@ struct ParagraphPass final {
 };
 
 void note_status(ParagraphPass& pass, TextResolutionStatus status) noexcept {
-    if (status == TextResolutionStatus::invalid_request) return;
-    if (less_exact(status, pass.status)) pass.status = status;
+    if (status == TextResolutionStatus::invalid_request) {
+        return;
+    }
+    if (less_exact(status, pass.status)) {
+        pass.status = status;
+    }
 }
 
 // Whether a line may end at `position` (after byte position - 1): the
 // text's end, or an allowed or mandatory opportunity.
 [[nodiscard]] bool line_may_end(const ParagraphPass& pass, std::size_t position) noexcept {
-    if (position == pass.text.size()) return true;
+    if (position == pass.text.size()) {
+        return true;
+    }
     const LineBreakOpportunity opportunity = pass.opportunities[position - 1U];
     const bool may_end = opportunity == LineBreakOpportunity::allowed || opportunity == LineBreakOpportunity::mandatory;
     return may_end;
@@ -150,19 +158,25 @@ void note_status(ParagraphPass& pass, TextResolutionStatus status) noexcept {
 
 // Whether a line must end at `position`, before the text's end.
 [[nodiscard]] bool line_must_end(const ParagraphPass& pass, std::size_t position) noexcept {
-    if (position == pass.text.size()) return false;
+    if (position == pass.text.size()) {
+        return false;
+    }
     const bool forced = pass.opportunities[position - 1U] == LineBreakOpportunity::mandatory;
     return forced;
 }
 
 [[nodiscard]] std::size_t content_end(std::string_view text, std::size_t begin, std::size_t end) noexcept {
-    while (end > begin && hanging_byte(text[end - 1U])) --end;
+    while (end > begin && hanging_byte(text[end - 1U])) {
+        --end;
+    }
     return end;
 }
 
 [[nodiscard]] std::size_t next_line_end(const ParagraphPass& pass, std::size_t position) noexcept {
     std::size_t next = position + 1U;
-    while (!line_may_end(pass, next)) ++next;
+    while (!line_may_end(pass, next)) {
+        ++next;
+    }
     return next;
 }
 
@@ -171,7 +185,9 @@ void note_status(ParagraphPass& pass, TextResolutionStatus status) noexcept {
 [[nodiscard]] std::size_t previous_line_end(const ParagraphPass& pass, std::size_t begin,
                                             std::size_t position) noexcept {
     std::size_t previous = position - 1U;
-    while (previous > begin + 1U && !line_may_end(pass, previous)) --previous;
+    while (previous > begin + 1U && !line_may_end(pass, previous)) {
+        --previous;
+    }
     return previous;
 }
 
@@ -181,9 +197,13 @@ void note_status(ParagraphPass& pass, TextResolutionStatus status) noexcept {
 // read, not shaped again); a shaping the workspace refuses (more glyphs
 // than it stages) is measured with the plain call.
 [[nodiscard]] double whole_width(ParagraphPass& pass, std::size_t begin, std::size_t end) {
-    if (end == begin) return 0.0;
+    if (end == begin) {
+        return 0.0;
+    }
     const ByteSpan wanted{begin, end};
-    if (pass.workspace != nullptr && pass.has_shaped && pass.shaped == wanted) return pass.shaped_width;
+    if (pass.workspace != nullptr && pass.has_shaped && pass.shaped == wanted) {
+        return pass.shaped_width;
+    }
     const std::string_view run = pass.text.substr(begin, end - begin);
     ++pass.shaping_calls;
     pass.shaped_bytes += static_cast<std::uint64_t>(run.size());
@@ -193,7 +213,9 @@ void note_status(ParagraphPass& pass, TextResolutionStatus status) noexcept {
         pass.has_shaped = extent.status != TextResolutionStatus::invalid_request;
         pass.shaped = wanted;
         pass.shaped_width = extent.logical_size.width;
-        if (!pass.has_shaped) extent = (*pass.provider).measure_text_extent_utf8(run, pass.font);
+        if (!pass.has_shaped) {
+            extent = (*pass.provider).measure_text_extent_utf8(run, pass.font);
+        }
     } else if (pass.provider != nullptr) {
         extent = (*pass.provider).measure_text_extent_utf8(run, pass.font);
     } else {
@@ -210,7 +232,9 @@ void note_status(ParagraphPass& pass, TextResolutionStatus status) noexcept {
 // wherever a measured run becomes the line's choice; an empty run has no
 // glyphs. Copies nothing without glyph output.
 void capture_glyphs(ParagraphPass& pass, std::size_t begin, std::size_t end) noexcept {
-    if (!pass.fill_glyphs) return;
+    if (!pass.fill_glyphs) {
+        return;
+    }
     const ByteSpan run{begin, end};
     pass.capture = GlyphCapture{};
     if (end == begin) {
@@ -219,7 +243,9 @@ void capture_glyphs(ParagraphPass& pass, std::size_t begin, std::size_t end) noe
         pass.capture.written = true;
         return;
     }
-    if (!pass.has_shaped || !(pass.shaped == run)) return;
+    if (!pass.has_shaped || !(pass.shaped == run)) {
+        return;
+    }
     const ShapingWorkspace& workspace = *pass.workspace;
     const ShapedGlyphCounts counts = workspace.shaped_counts();
     const bool runs_fit = pass.run_cursor <= pass.glyph_runs.size() &&
@@ -231,7 +257,9 @@ void capture_glyphs(ParagraphPass& pass, std::size_t begin, std::size_t end) noe
         written = workspace.copy_glyphs(Utf8Offset(begin), pass.glyph_cursor, pass.glyph_runs.subspan(pass.run_cursor),
                                         pass.glyphs.subspan(pass.glyph_cursor));
     }
-    if (!pass.glyph_source.valid()) pass.glyph_source = workspace.glyph_source();
+    if (!pass.glyph_source.valid()) {
+        pass.glyph_source = workspace.glyph_source();
+    }
     pass.capture.valid = true;
     pass.capture.run = run;
     pass.capture.counts = counts;
@@ -243,8 +271,12 @@ void capture_glyphs(ParagraphPass& pass, std::size_t begin, std::size_t end) noe
 // not the text's last (a run shaped alone has none after its last).
 [[nodiscard]] double advance_sum(const ParagraphPass& pass, std::size_t begin, std::size_t end) noexcept {
     double sum = 0.0;
-    for (std::size_t index = begin; index < end; ++index) sum += pass.advances[index];
-    if (end > begin && end < pass.text.size()) sum -= pass.font.letter_spacing;
+    for (std::size_t index = begin; index < end; ++index) {
+        sum += pass.advances[index];
+    }
+    if (end > begin && end < pass.text.size()) {
+        sum -= pass.font.letter_spacing;
+    }
     return sum;
 }
 
@@ -276,13 +308,21 @@ struct LineChoice final {
             content_sum = running;
             content = position;
         }
-        if (!line_may_end(pass, position)) continue;
+        if (!line_may_end(pass, position)) {
+            continue;
+        }
         double estimate = content_sum;
-        if (content > begin && content < size) estimate -= pass.font.letter_spacing;
-        if (has_accepted && estimate > pass.limit) break;
+        if (content > begin && content < size) {
+            estimate -= pass.font.letter_spacing;
+        }
+        if (has_accepted && estimate > pass.limit) {
+            break;
+        }
         accepted = LineChoice{begin, content, position, estimate};
         has_accepted = true;
-        if (line_must_end(pass, position)) break;
+        if (line_must_end(pass, position)) {
+            break;
+        }
     }
     return accepted;
 }
@@ -307,10 +347,14 @@ struct LineChoice final {
     }
     while (choice.next < pass.text.size() && !line_must_end(pass, choice.next)) {
         const std::size_t candidate = next_line_end(pass, choice.next);
-        if (candidate == known_too_wide) break;
+        if (candidate == known_too_wide) {
+            break;
+        }
         const std::size_t candidate_content = content_end(pass.text, begin, candidate);
         const double candidate_width = whole_width(pass, begin, candidate_content);
-        if (candidate_width > pass.limit) break;
+        if (candidate_width > pass.limit) {
+            break;
+        }
         choice.next = candidate;
         choice.content = candidate_content;
         choice.width = candidate_width;
@@ -335,29 +379,43 @@ struct LineChoice final {
 [[nodiscard]] LineChoice break_inside_word(ParagraphPass& pass, std::size_t begin, std::size_t word_end,
                                            LineChoice whole_word) {
     std::size_t first_break = begin + 1U;
-    while (first_break < word_end && !cluster_starts(pass, first_break)) ++first_break;
-    if (first_break >= word_end) return whole_word;
+    while (first_break < word_end && !cluster_starts(pass, first_break)) {
+        ++first_break;
+    }
+    if (first_break >= word_end) {
+        return whole_word;
+    }
     // Advance sums: the last cluster start whose run fits, at least the
     // first.
     std::size_t chosen = first_break;
     double running = 0.0;
-    for (std::size_t index = begin; index < first_break; ++index) running += pass.advances[index];
+    for (std::size_t index = begin; index < first_break; ++index) {
+        running += pass.advances[index];
+    }
     for (std::size_t position = first_break + 1U; position < word_end; ++position) {
         running += pass.advances[position - 1U];
-        if (!cluster_starts(pass, position)) continue;
+        if (!cluster_starts(pass, position)) {
+            continue;
+        }
         const double estimate = running - pass.font.letter_spacing;
-        if (estimate > pass.limit) break;
+        if (estimate > pass.limit) {
+            break;
+        }
         chosen = position;
     }
     LineChoice choice{begin, chosen, chosen, advance_sum(pass, begin, chosen)};
-    if (pass.fit != ParagraphFit::verified) return choice;
+    if (pass.fit != ParagraphFit::verified) {
+        return choice;
+    }
     choice.width = whole_width(pass, begin, chosen);
     capture_glyphs(pass, begin, chosen);
     std::size_t known_too_wide = 0U;
     while (choice.next != first_break && choice.width > pass.limit) {
         known_too_wide = choice.next;
         std::size_t previous = choice.next - 1U;
-        while (previous > first_break && !cluster_starts(pass, previous)) --previous;
+        while (previous > first_break && !cluster_starts(pass, previous)) {
+            --previous;
+        }
         choice.next = previous;
         choice.content = previous;
         choice.width = whole_width(pass, begin, previous);
@@ -365,10 +423,16 @@ struct LineChoice final {
     }
     while (true) {
         std::size_t candidate = choice.next + 1U;
-        while (candidate < word_end && !cluster_starts(pass, candidate)) ++candidate;
-        if (candidate >= word_end || candidate == known_too_wide) break;
+        while (candidate < word_end && !cluster_starts(pass, candidate)) {
+            ++candidate;
+        }
+        if (candidate >= word_end || candidate == known_too_wide) {
+            break;
+        }
         const double candidate_width = whole_width(pass, begin, candidate);
-        if (candidate_width > pass.limit) break;
+        if (candidate_width > pass.limit) {
+            break;
+        }
         choice.next = candidate;
         choice.content = candidate;
         choice.width = candidate_width;
@@ -389,7 +453,9 @@ struct LineGlyphRuns final {
 // runs, and moves the slot past the line's runs and glyphs.
 [[nodiscard]] LineGlyphRuns finish_line_glyphs(ParagraphPass& pass, const LineChoice& choice) {
     const LineGlyphRuns none{};
-    if (!pass.fill_glyphs) return none;
+    if (!pass.fill_glyphs) {
+        return none;
+    }
     const ByteSpan run{choice.begin, choice.content};
     if (!pass.capture.valid || !(pass.capture.run == run)) {
         static_cast<void>(whole_width(pass, choice.begin, choice.content));
@@ -400,7 +466,9 @@ struct LineGlyphRuns final {
         pass.capture = GlyphCapture{};
         return none;
     }
-    if (!pass.capture.written) pass.glyphs_fit = false;
+    if (!pass.capture.written) {
+        pass.glyphs_fit = false;
+    }
     const LineGlyphRuns runs{pass.run_cursor, pass.capture.counts.runs};
     pass.run_cursor += pass.capture.counts.runs;
     pass.glyph_cursor += pass.capture.counts.glyphs;
@@ -413,10 +481,18 @@ struct LineGlyphRuns final {
 // alone and too wide.
 [[nodiscard]] LineChoice choose_line(ParagraphPass& pass, std::size_t begin) {
     LineChoice choice = estimate_line(pass, begin);
-    if (pass.fit == ParagraphFit::verified) choice = verify_line(pass, choice);
-    if (pass.overflow_wrap != ParagraphOverflowWrap::break_word) return choice;
-    if (choice.width <= pass.limit) return choice;
-    if (choice.next != next_line_end(pass, begin)) return choice;
+    if (pass.fit == ParagraphFit::verified) {
+        choice = verify_line(pass, choice);
+    }
+    if (pass.overflow_wrap != ParagraphOverflowWrap::break_word) {
+        return choice;
+    }
+    if (choice.width <= pass.limit) {
+        return choice;
+    }
+    if (choice.next != next_line_end(pass, begin)) {
+        return choice;
+    }
     const LineChoice broken = break_inside_word(pass, begin, choice.content, choice);
     return broken;
 }
@@ -445,7 +521,9 @@ struct ScalarCursor final {
 
 [[nodiscard]] ScalarIndex advance_cursor(std::string_view text, ScalarCursor& cursor, std::size_t byte) noexcept {
     for (; cursor.byte < byte; ++cursor.byte) {
-        if (!continuation_byte(text[cursor.byte])) ++cursor.scalar;
+        if (!continuation_byte(text[cursor.byte])) {
+            ++cursor.scalar;
+        }
     }
     const ScalarIndex index(cursor.scalar);
     return index;
@@ -455,9 +533,15 @@ enum class LineOutput : std::uint8_t { records, count_only };
 
 [[nodiscard]] std::optional<ParagraphRequestError> request_error(std::string_view text,
                                                                  const ParagraphStyle& style) noexcept {
-    if (!validate_utf8(text).valid()) return ParagraphRequestError::invalid_utf8;
-    if (!valid_font_spec(style.font)) return ParagraphRequestError::invalid_font;
-    if (!std::isfinite(style.width) || style.width < 0.0) return ParagraphRequestError::invalid_width;
+    if (!validate_utf8(text).valid()) {
+        return ParagraphRequestError::invalid_utf8;
+    }
+    if (!valid_font_spec(style.font)) {
+        return ParagraphRequestError::invalid_font;
+    }
+    if (!std::isfinite(style.width) || style.width < 0.0) {
+        return ParagraphRequestError::invalid_width;
+    }
     if (!std::isfinite(style.line_box.height) || !(style.line_box.height > 0.0)) {
         return ParagraphRequestError::invalid_line_box;
     }
@@ -471,7 +555,9 @@ template <LineOutput Output>
                                             const ParagraphStyle& style, const ParagraphStorage& storage) {
     // Checks, before anything is written.
     const std::optional<ParagraphRequestError> error = request_error(text, style);
-    if (error) return ParagraphLayoutResult::refused(*error);
+    if (error) {
+        return ParagraphLayoutResult::refused(*error);
+    }
     const ParagraphGlyphOutput glyph_output =
         Output == LineOutput::records ? style.glyph_output : ParagraphGlyphOutput::none;
     const ParagraphStorageRequirement bound = paragraph_storage_bound(text, style.white_space, glyph_output);
@@ -481,7 +567,9 @@ template <LineOutput Output>
     const bool per_byte_short = storage.opportunities.size() < size || storage.advances.size() < size ||
                                 storage.collapsed_text.size() < bound.collapsed_bytes ||
                                 (workspace != nullptr && (*workspace).capacity_bytes() < size);
-    if (per_byte_short) return ParagraphLayoutResult::storage_too_small(bound);
+    if (per_byte_short) {
+        return ParagraphLayoutResult::storage_too_small(bound);
+    }
 
     // The laid-out text: the caller's, or its collapsed form in the
     // caller's storage.
@@ -493,7 +581,9 @@ template <LineOutput Output>
     }
     ParagraphMetrics metrics{};
     metrics.laid_out_bytes = size;
-    if (size == 0U) return ParagraphLayoutResult::laid_out(metrics);
+    if (size == 0U) {
+        return ParagraphLayoutResult::laid_out(metrics);
+    }
 
     // Break opportunities: prohibited everywhere until the provider
     // answers; a provider that refuses the (valid) text leaves the
@@ -501,7 +591,9 @@ template <LineOutput Output>
     const std::span<LineBreakOpportunity> opportunities = storage.opportunities.first(size);
     std::fill(opportunities.begin(), opportunities.end(), LineBreakOpportunity::prohibited);
     TextResolutionStatus break_status = TextResolutionStatus::invalid_request;
-    if (provider != nullptr) break_status = (*provider).fill_line_break_opportunities_utf8(laid_out, opportunities);
+    if (provider != nullptr) {
+        break_status = (*provider).fill_line_break_opportunities_utf8(laid_out, opportunities);
+    }
     if (break_status == TextResolutionStatus::invalid_request) {
         break_status = estimate_line_break_opportunities_utf8(laid_out, opportunities);
     }
@@ -565,7 +657,9 @@ template <LineOutput Output>
         const LineChoice choice = choose_line(pass, begin);
         const LineGlyphRuns line_runs = finish_line_glyphs(pass, choice);
         widest = std::max(widest, choice.width);
-        if (choice.width > pass.limit) ++overflowing;
+        if (choice.width > pass.limit) {
+            ++overflowing;
+        }
         if constexpr (Output == LineOutput::records) {
             if (line_count < lines.size()) {
                 ParagraphLine line{};
@@ -656,7 +750,9 @@ const ParagraphStorageRequirement* ParagraphLayoutResult::required_storage() con
 
 stxlib::Optional<ParagraphRequestError> ParagraphLayoutResult::error() const noexcept {
     const ParagraphRequestError* const refused_error = std::get_if<ParagraphRequestError>(&state_);
-    if (refused_error == nullptr) return stxlib::Optional<ParagraphRequestError>::none();
+    if (refused_error == nullptr) {
+        return stxlib::Optional<ParagraphRequestError>::none();
+    }
     const stxlib::Optional<ParagraphRequestError> result = stxlib::Optional<ParagraphRequestError>::of(*refused_error);
     return result;
 }
@@ -710,7 +806,9 @@ namespace {
 std::size_t paint_lines(Painter& painter, std::string_view text, std::span<const ParagraphLine> lines,
                         const ParagraphGlyphRuns* glyphs, const ParagraphStyle& style, const ParagraphPaint& paint) {
     const double line_height = style.line_box.height;
-    if (lines.empty() || !std::isfinite(line_height) || !(line_height > 0.0)) return 0U;
+    if (lines.empty() || !std::isfinite(line_height) || !(line_height > 0.0)) {
+        return 0U;
+    }
     // Lines are line_height apart from the box's top, so the visible ones
     // are an index interval: no line outside it is visited.
     const double top = paint.visible.y - paint.origin.y;
@@ -718,7 +816,9 @@ std::size_t paint_lines(Painter& painter, std::string_view text, std::span<const
     const double first_row = std::floor(top / line_height);
     const double end_row = std::ceil(bottom / line_height);
     const double line_total = static_cast<double>(lines.size());
-    if (!std::isfinite(first_row) || !std::isfinite(end_row) || end_row <= 0.0 || first_row >= line_total) return 0U;
+    if (!std::isfinite(first_row) || !std::isfinite(end_row) || end_row <= 0.0 || first_row >= line_total) {
+        return 0U;
+    }
     const std::size_t first = first_row > 0.0 ? gui_forms::detail::saturating_cast<std::size_t>(first_row) : 0U;
     const std::size_t end =
         end_row < line_total ? gui_forms::detail::saturating_cast<std::size_t>(end_row) : lines.size();
@@ -727,8 +827,12 @@ std::size_t paint_lines(Painter& painter, std::string_view text, std::span<const
         const ParagraphLine& line = lines[index];
         const std::size_t line_begin = line.bytes.start.value();
         const std::size_t line_end = line.bytes.end.value();
-        if (line_begin > line_end || line_end > text.size()) break;
-        if (line_begin == line_end) continue;
+        if (line_begin > line_end || line_end > text.size()) {
+            break;
+        }
+        if (line_begin == line_end) {
+            continue;
+        }
         const std::string_view run = text.substr(line_begin, line_end - line_begin);
         const double baseline = snap_text_baseline(paint.origin.y + line.baseline, paint.device_scale);
         const Point origin{paint.origin.x + line.x, baseline};
@@ -767,27 +871,45 @@ std::size_t paint_paragraph(Painter& painter, std::string_view text, std::span<c
 }
 
 void ParagraphBuffers::reserve(std::size_t per_byte, std::size_t lines) {
-    if (lines_.size() < lines) lines_.resize(lines);
-    if (collapsed_text_.size() < per_byte) collapsed_text_.resize(per_byte);
-    if (opportunities_.size() < per_byte) opportunities_.resize(per_byte, LineBreakOpportunity::prohibited);
-    if (advances_.size() < per_byte) advances_.resize(per_byte, 0.0);
-    if (workspace_) (*workspace_).reserve(per_byte);
+    if (lines_.size() < lines) {
+        lines_.resize(lines);
+    }
+    if (collapsed_text_.size() < per_byte) {
+        collapsed_text_.resize(per_byte);
+    }
+    if (opportunities_.size() < per_byte) {
+        opportunities_.resize(per_byte, LineBreakOpportunity::prohibited);
+    }
+    if (advances_.size() < per_byte) {
+        advances_.resize(per_byte, 0.0);
+    }
+    if (workspace_) {
+        (*workspace_).reserve(per_byte);
+    }
 }
 
 void ParagraphBuffers::reserve(const ParagraphStorageRequirement& required) {
     reserve(required.per_byte, required.lines);
-    if (glyph_runs_.size() < required.glyph_runs) glyph_runs_.resize(required.glyph_runs);
-    if (glyphs_.size() < required.glyphs) glyphs_.resize(required.glyphs);
+    if (glyph_runs_.size() < required.glyph_runs) {
+        glyph_runs_.resize(required.glyph_runs);
+    }
+    if (glyphs_.size() < required.glyphs) {
+        glyphs_.resize(required.glyphs);
+    }
 }
 
 void ParagraphBuffers::reserve(const ParagraphStorageRequirement& required, TextMetricsProvider* provider) {
     reserve(required);
-    if (provider == nullptr) return;
+    if (provider == nullptr) {
+        return;
+    }
     if (!workspace_ || workspace_provider_ != provider) {
         // The replacement is reserved before it replaces the old one, so a
         // failure keeps the old workspace.
         std::unique_ptr<ShapingWorkspace> created = (*provider).create_shaping_workspace();
-        if (!created) return;
+        if (!created) {
+            return;
+        }
         (*created).reserve(required.per_byte);
         workspace_ = std::move(created);
         workspace_provider_ = provider;

@@ -29,7 +29,9 @@ double interpolated(std::uint8_t low, std::uint8_t high, double f) noexcept {
 // engine's bake interpolates them (gui_forms/types/linear_light/linear_light.hpp).
 Color stop_colour_at(std::span<const GradientStop> stops, double t) noexcept {
     std::size_t next = 1U;
-    while (next + 1U < stops.size() && t > stops[next].offset) next = next + 1U;
+    while (next + 1U < stops.size() && t > stops[next].offset) {
+        next = next + 1U;
+    }
     const GradientStop& low = stops[next - 1U];
     const GradientStop& high = stops[next];
     const double span = high.offset - low.offset;
@@ -41,7 +43,9 @@ Color stop_colour_at(std::span<const GradientStop> stops, double t) noexcept {
 // The first fill's colour at `t` along it: a solid fill's colour, or a
 // linear gradient's (which `t` of 0, 0.5 and 1 reach in every spread).
 Color first_fill_colour(const MaterialFillLayer& fill, double t) noexcept {
-    if (fill.kind != MaterialFillKind::linear_gradient) return fill.color;
+    if (fill.kind != MaterialFillKind::linear_gradient) {
+        return fill.color;
+    }
     const Color colour = stop_colour_at(std::span<const GradientStop>(fill.stops.data(), fill.stops.size()), t);
     return colour;
 }
@@ -92,7 +96,9 @@ SurfaceMaterial gloss_material(const GlossColours& colours, double corner_radius
 SurfaceMaterial finished_surface_material(const SurfaceMaterial& material) {
     SurfaceMaterial result = material;
     result.finish = 0.0;
-    if (!(material.finish > 0.0) || material.fills.empty()) return result;
+    if (!(material.finish > 0.0) || material.fills.empty()) {
+        return result;
+    }
     const double finish = std::min(material.finish, 1.0);
     const MaterialFillLayer& first = material.fills.front();
     const Color top = first_fill_colour(first, 0.0);

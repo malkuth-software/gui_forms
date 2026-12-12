@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
@@ -33,11 +35,11 @@ namespace {
 
 // The ComboBoxStyle and ComboBoxFilter enumerations, numbered as declared.
 // Static storage; any thread may read them.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> combo_box_style_enum_choices{{{"drop_down_list", 0}, {"drop_down", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> combo_box_style_enum_choices{{{"drop_down_list", 0}, {"drop_down", 1}}};
 constexpr PropertyEnumerationSpec combo_box_style_enum_spec{"combo_box_style", combo_box_style_enum_choices, false};
 constexpr PropertyEnumerationSource combo_box_style_enum = &property_enumeration<combo_box_style_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> combo_box_filter_enum_choices{{{"none", 0}, {"prefix", 1}, {"substring", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> combo_box_filter_enum_choices{{{"none", 0}, {"prefix", 1}, {"substring", 2}}};
 constexpr PropertyEnumerationSpec combo_box_filter_enum_spec{"combo_box_filter", combo_box_filter_enum_choices, false};
 constexpr PropertyEnumerationSource combo_box_filter_enum = &property_enumeration<combo_box_filter_enum_spec>;
 
@@ -58,7 +60,9 @@ ComboBox::ComboBox(StableId stable_id) : ListControl(std::move(stable_id)) {
 BindingValue ComboBox::items_property_value() const {
     std::vector<BindingValue> values;
     values.reserve(items.read().size());
-    for (const std::string& item : items.read()) values.emplace_back(item);
+    for (const std::string& item : items.read()) {
+        values.emplace_back(item);
+    }
     return BindingValue{make_property_collection(
         "String", BindingValueKind::text, std::move(values))};
 }
@@ -215,11 +219,15 @@ void ComboBox::create_editor() {
     // The editor takes the focus for the field.
     focusable = false;
     Window* const host = window();
-    if (had_focus && host != nullptr) static_cast<void>((*host).request_focus(editor_));
+    if (had_focus && host != nullptr) {
+        static_cast<void>((*host).request_focus(editor_));
+    }
 }
 
 void ComboBox::remove_editor() {
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     const bool had_focus = focused_;
     editor_text_.disconnect();
     editor_focus_.disconnect();
@@ -230,11 +238,15 @@ void ComboBox::remove_editor() {
     focusable = true;
     set_tool_tip_presentation(ToolTipPresentation::bubble);
     Window* const host = window();
-    if (had_focus && host != nullptr) static_cast<void>((*host).request_focus(shared_from_this()));
+    if (had_focus && host != nullptr) {
+        static_cast<void>((*host).request_focus(shared_from_this()));
+    }
 }
 
 void ComboBox::configure_editor_auto_complete() {
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     TextBox& editor = *editor_;
     // The items reach the editor as a collection of their own, rebuilt with
     // them, so the editor's source is always custom_source or a host's.
@@ -264,7 +276,9 @@ void ComboBox::compute_rows(std::string_view pattern) {
     const bool filtering = editor_ && drop_down_filter.read() != ComboBoxFilter::none && !pattern.empty();
     rows_.reserve(items.read().size());
     if (!filtering) {
-        for (std::size_t index = 0U; index < items.read().size(); ++index) rows_.push_back(index);
+        for (std::size_t index = 0U; index < items.read().size(); ++index) {
+            rows_.push_back(index);
+        }
         return;
     }
     const TextMatchMode mode = drop_down_filter.read() == ComboBoxFilter::prefix
@@ -273,16 +287,22 @@ void ComboBox::compute_rows(std::string_view pattern) {
     for (std::size_t index = 0U; index < items.read().size(); ++index) {
         const stxlib::Optional<std::size_t> match = find_text_match(items[index], pattern, mode, false);
         const std::size_t* const found = match.value();
-        if (found == nullptr) continue;
+        if (found == nullptr) {
+            continue;
+        }
         rows_.push_back(index);
         row_matches_.push_back(TextMatchRange{.offset = *found, .length = pattern.size()});
     }
 }
 
 stxlib::Optional<std::size_t> ComboBox::row_of_item(stxlib::Optional<std::size_t> item) const noexcept {
-    if (item.absent()) return stxlib::Optional<std::size_t>::none();
+    if (item.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t row = 0U; row < rows_.size(); ++row) {
-        if (rows_[row] == *item.value()) return stxlib::Optional<std::size_t>::of(row);
+        if (rows_[row] == *item.value()) {
+            return stxlib::Optional<std::size_t>::of(row);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -297,12 +317,16 @@ double ComboBox::drop_down_height(std::size_t rows) const {
 
 void ComboBox::show_rows() {
     DropDownOpening* const shown = drop_down();
-    if (shown == nullptr || !(*shown).list) return;
+    if (shown == nullptr || !(*shown).list) {
+        return;
+    }
     const std::shared_ptr<Panel> shown_layer = (*shown).layer;
     DropDownList& list = static_cast<DropDownList&>(*(*shown).list);
     std::vector<std::string> texts;
     texts.reserve(rows_.size());
-    for (const std::size_t item : rows_) texts.push_back(items[item]);
+    for (const std::size_t item : rows_) {
+        texts.push_back(items[item]);
+    }
     synchronizing_list_ = true;
     list.items = std::move(texts);
     if (!row_matches_.empty()) {
@@ -310,7 +334,9 @@ void ComboBox::show_rows() {
         const std::string prefix = std::string(list.stable_id().value()) + ".item.";
         std::vector<std::string> identities;
         identities.reserve(rows_.size());
-        for (const std::size_t item : rows_) identities.push_back(prefix + std::to_string(item));
+        for (const std::size_t item : rows_) {
+            identities.push_back(prefix + std::to_string(item));
+        }
         list.set_item_stable_ids(std::move(identities));
     }
     list.set_matches(row_matches_);
@@ -331,13 +357,17 @@ void ComboBox::show_rows() {
             const Rect combo = absolute_bounds();
             const stxlib::Optional<Rect> face =
                 drop_down_popup_face(*window(), combo, placement.preferred_size, combo.x);
-            if (face.present()) static_cast<void>(lift_.move((*face.value())));
+            if (face.present()) {
+                static_cast<void>(lift_.move((*face.value())));
+            }
         }
     }
 }
 
 void ComboBox::refresh_open_rows(std::string_view pattern) {
-    if (drop_down() == nullptr) return;
+    if (drop_down() == nullptr) {
+        return;
+    }
     compute_rows(pattern);
     if (rows_.empty()) {
         close_drop_down();
@@ -347,14 +377,22 @@ void ComboBox::refresh_open_rows(std::string_view pattern) {
 }
 
 bool ComboBox::step_row(std::uint32_t key) {
-    if (rows_.empty()) return false;
+    if (rows_.empty()) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> row = row_of_item(selected_index_);
-    if (key != PhysicalKey::down && key != PhysicalKey::up) return false;
+    if (key != PhysicalKey::down && key != PhysicalKey::up) {
+        return false;
+    }
     // From no selected row either key goes to the first row; otherwise one
     // row on, stopping at the ends.
     std::size_t next = 0U;
-    if (row.present() && key == PhysicalKey::down) next = std::min(*row.value() + 1U, rows_.size() - 1U);
-    if (row.present() && key == PhysicalKey::up && *row.value() > 0U) next = *row.value() - 1U;
+    if (row.present() && key == PhysicalKey::down) {
+        next = std::min(*row.value() + 1U, rows_.size() - 1U);
+    }
+    if (row.present() && key == PhysicalKey::up && *row.value() > 0U) {
+        next = *row.value() - 1U;
+    }
     selected_index = stxlib::Optional<std::size_t>::of(rows_[next]);
     return true;
 }
@@ -396,9 +434,13 @@ void ComboBox::written(const decltype(auto_complete_custom_source)&) {
 
 void ComboBox::editor_text_changed(const std::string& typed_text) {
     on_text_changed();
-    if (!is_alive() || synchronizing_text_) return;
+    if (!is_alive() || synchronizing_text_) {
+        return;
+    }
     match_editor_text();
-    if (!is_alive() || programmatic_text_ || drop_down_filter.read() == ComboBoxFilter::none) return;
+    if (!is_alive() || programmatic_text_ || drop_down_filter.read() == ComboBoxFilter::none) {
+        return;
+    }
     // Typing searches: the list opens on the matching items, narrows and
     // widens with the text, and closes when nothing matches.
     if (presentation_.is_open()) {
@@ -411,12 +453,16 @@ void ComboBox::editor_text_changed(const std::string& typed_text) {
 void ComboBox::editor_focus_changed(bool focused) {
     focused_ = focused;
     // The drop_down style's list holds no focus: it closes with the field's.
-    if (!focused && presentation_.is_open()) close_drop_down();
+    if (!focused && presentation_.is_open()) {
+        close_drop_down();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void ComboBox::match_editor_text() {
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     const std::string typed = (*editor_).text.read();
     stxlib::Optional<std::size_t> found{};
     for (std::size_t index = 0U; index < items.read().size(); ++index) {
@@ -427,7 +473,9 @@ void ComboBox::match_editor_text() {
             break;
         }
     }
-    if (selected_index_ == found) return;
+    if (selected_index_ == found) {
+        return;
+    }
     selected_index_ = found;
     static_cast<void>(record_selected_index(selected_index_));
     DropDownOpening* const shown = drop_down();
@@ -449,7 +497,9 @@ void ComboBox::match_editor_text() {
 }
 
 void ComboBox::overlay_selection_changed(const ListSelectionChange& change) {
-    if (synchronizing_list_ || change.active_index.absent() || *change.active_index.value() >= rows_.size()) return;
+    if (synchronizing_list_ || change.active_index.absent() || *change.active_index.value() >= rows_.size()) {
+        return;
+    }
     selected_index = stxlib::Optional<std::size_t>::of(rows_[*change.active_index.value()]);
 }
 
@@ -458,7 +508,9 @@ void ComboBox::on_anchored_dismissal(OverlayDismissReason) {
 }
 
 bool ComboBox::step_selection(std::uint32_t key) {
-    if (items.read().empty()) return false;
+    if (items.read().empty()) {
+        return false;
+    }
     std::size_t next = selected_index_.value_or(0U);
     if (key == PhysicalKey::up) {
         next = next == 0U ? 0U : next - 1U;
@@ -483,7 +535,9 @@ void ComboBox::prepare_edit(const decltype(items)&, const CollectionEdit& edit, 
         }
     }
     edit_selection_.reset();
-    if (selected_index_.present()) edit_selection_ = edit.remap(*selected_index_.value());
+    if (selected_index_.present()) {
+        edit_selection_ = edit.remap(*selected_index_.value());
+    }
     edit_former_text_.assign(selected_text());
 }
 
@@ -498,9 +552,13 @@ void ComboBox::written(const decltype(items)&, const CollectionEdit&) {
         // filter_pattern_.
         const std::string pattern = filter_pattern_;
         refresh_open_rows(pattern);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         match_editor_text();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
         publish_change(items_changed_);
         return;
@@ -510,15 +568,21 @@ void ComboBox::written(const decltype(items)&, const CollectionEdit&) {
     static_cast<void>(record_selected_index(selected_index_));
     const bool text_changed = selected_text() != edit_former_text_;
     refresh_open_rows({});
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
     if (selection_moved) {
         on_selected_index_changed();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     if (text_changed) {
         on_text_changed();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     publish_change(items_changed_);
 }
@@ -539,9 +603,13 @@ void ComboBox::write_view(const decltype(selected_index)&, stxlib::Optional<std:
         synchronizing_text_ = true;
         (*editor_).text = items[*incoming.value()];
         synchronizing_text_ = false;
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (selected_index_ == incoming) return;
+    if (selected_index_ == incoming) {
+        return;
+    }
     selected_index_ = incoming;
     static_cast<void>(record_selected_index(selected_index_));
     DropDownOpening* const shown = drop_down();
@@ -549,18 +617,25 @@ void ComboBox::write_view(const decltype(selected_index)&, stxlib::Optional<std:
         const std::shared_ptr<ListBox> list = (*shown).list;
         synchronizing_list_ = true;
         const stxlib::Optional<std::size_t> row = row_of_item(incoming);
-        if (row.present()) (*list).select_index(*row.value());
-        else (*list).clear_selection();
+        if (row.present()) {
+            (*list).select_index(*row.value());
+        } else {
+            (*list).clear_selection();
+        }
         synchronizing_list_ = false;
     }
     invalidate(Dirty::paint | Dirty::semantics);
     on_selected_index_changed();
-    if (editor_ || !is_alive()) return;
+    if (editor_ || !is_alive()) {
+        return;
+    }
     on_text_changed();
 }
 
 std::string_view ComboBox::selected_text() const noexcept {
-    if (!selected_index_.present()) return std::string_view{};
+    if (!selected_index_.present()) {
+        return std::string_view{};
+    }
     // The selection is always an item's index (the selection follows every
     // edit of the list), so the borrowed read's checked index holds; the
     // collection's own operator[] would throw std::out_of_range instead.
@@ -578,7 +653,9 @@ void ComboBox::prepare_write(const decltype(placeholder_text)&, std::string& inc
 // The edit field shows the placeholder itself, so it wins over the combo
 // box's field hint there too.
 void ComboBox::written(const decltype(placeholder_text)&) {
-    if (editor_) (*editor_).placeholder_text = placeholder_text.read();
+    if (editor_) {
+        (*editor_).placeholder_text = placeholder_text.read();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -608,9 +685,13 @@ void ComboBox::prepare_write(const decltype(font)&, FontSpec& incoming) {
 }
 
 void ComboBox::written(const decltype(font)&) {
-    if (editor_) (*editor_).font = font.read();
+    if (editor_) {
+        (*editor_).font = font.read();
+    }
     DropDownOpening* const shown = drop_down();
-    if (shown != nullptr && (*shown).list) (*(*shown).list).font = font.read();
+    if (shown != nullptr && (*shown).list) {
+        (*(*shown).list).font = font.read();
+    }
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
     on_font_changed();
 }
@@ -624,18 +705,29 @@ bool ComboBox::read_view(const decltype(dropped_down)&) const {
 // Opened by the button, a key or the program, the list shows every item.
 void ComboBox::write_view(const decltype(dropped_down)&, bool incoming) {
     require_mutable();
-    if (incoming == presentation_.is_shown()) return;
-    if (incoming) open_drop_down({});
-    else close_drop_down();
+    if (incoming == presentation_.is_shown()) {
+        return;
+    }
+    if (incoming) {
+        open_drop_down({});
+    } else {
+        close_drop_down();
+    }
 }
 
 void ComboBox::open_drop_down(std::string_view pattern) {
     // Opening, open or closing: the one presentation there is serves.
-    if (!presentation_.is_closed() || !attached() || window() == nullptr || items.read().empty()) return;
+    if (!presentation_.is_closed() || !attached() || window() == nullptr || items.read().empty()) {
+        return;
+    }
     compute_rows(pattern);
-    if (rows_.empty()) return;
+    if (rows_.empty()) {
+        return;
+    }
     const Control::Ptr owner = (*window()).root();
-    if (!owner) return;
+    if (!owner) {
+        return;
+    }
     const Rect combo = absolute_bounds();
     const Size client = (*window()).client_size();
     const double overlay_height = drop_down_height(rows_.size());
@@ -674,8 +766,11 @@ void ComboBox::open_drop_down(std::string_view pattern) {
         drop_down_popup_face(*window(), combo, Size{requested_width, overlay_height}, combo.x);
     const bool lifted =
         face.present() && lift_list(list, (*face.value()), PopupLiftInput::forwarded, opening.popup_closed);
-    if (lifted) (*layer).focusable = true;
-    else (*layer).add_child(list);
+    if (lifted) {
+        (*layer).focusable = true;
+    } else {
+        (*layer).add_child(list);
+    }
 
     opening.layer = layer;
     opening.list = list;
@@ -713,7 +808,9 @@ void ComboBox::open_drop_down(std::string_view pattern) {
         throw;
     }
     if (!is_alive() || !presentation_.settle_open()) {
-        if (started && window() != nullptr) static_cast<void>((*window()).end_focus_scope(started));
+        if (started && window() != nullptr) {
+            static_cast<void>((*window()).end_focus_scope(started));
+        }
         return;
     }
     (*presentation_.open_state()).lease.scope = started;
@@ -746,14 +843,18 @@ void ComboBox::open_field_list(double width, double height) {
     const stxlib::Optional<Rect> face = drop_down_popup_face(*window(), combo, Size{width, height}, combo.x);
     const bool lifted =
         face.present() && lift_list(field_list, (*face.value()), PopupLiftInput::kept_by_owner, opening.popup_closed);
-    if (!lifted) (*anchored).set_content(field_list);
+    if (!lifted) {
+        (*anchored).set_content(field_list);
+    }
     opening.layer = anchored;
     opening.list = field_list;
     // No focus scope: the list is open as soon as it is shown.
     presentation_ = OverlayPresentation<DropDownOpening>::open(std::move(opening));
     show_rows();
     DropDownOpening* const shown = presentation_.open_state();
-    if (shown == nullptr) return;
+    if (shown == nullptr) {
+        return;
+    }
     (*shown).selection = (*field_list).selection_changed().subscribe(
         *this, detail::WeakMemberCallback<
             void (ComboBox::*)(const ListSelectionChange&)>(
@@ -776,8 +877,12 @@ void ComboBox::open_field_list(double width, double height) {
 
 bool ComboBox::lift_list(const std::shared_ptr<ListBox>& list, const Rect face, const PopupLiftInput input,
                          SubscriptionToken& popup_closed) {
-    if (window() == nullptr) return false;
-    if (!lift_.lift(*window(), list, face, input)) return false;
+    if (window() == nullptr) {
+        return false;
+    }
+    if (!lift_.lift(*window(), list, face, input)) {
+        return false;
+    }
     const std::weak_ptr<ComboBox> weak = std::static_pointer_cast<ComboBox>(shared_from_this());
     popup_closed = (*window()).popup_window_closed().subscribe(
         *this, detail::WeakMemberCallback<void (ComboBox::*)(std::size_t)>(
@@ -791,7 +896,9 @@ void ComboBox::release_lift() noexcept {
 }
 
 void ComboBox::on_popup_window_closed(const std::size_t slot) {
-    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) return;
+    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) {
+        return;
+    }
     close_drop_down();
 }
 
@@ -805,7 +912,9 @@ void ComboBox::close_drop_down() {
     // Opening or open becomes closing: a handler the steps run can neither
     // close nor open the list again until it is closed.
     const bool changed = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.selection.disconnect();
     closing.activation.disconnect();
@@ -827,12 +936,16 @@ void ComboBox::close_drop_down() {
     clear_rows();
     invalidate(Dirty::semantics);
     invalidate_states();
-    if (changed) publish_change(drop_down_changed_, false);
+    if (changed) {
+        publish_change(drop_down_changed_, false);
+    }
 }
 
 void ComboBox::on_overlay_revoked() {
     const bool changed = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.selection.disconnect();
     closing.activation.disconnect();
@@ -852,11 +965,15 @@ void ComboBox::on_overlay_revoked() {
     clear_rows();
     invalidate(Dirty::semantics);
     invalidate_states();
-    if (changed) publish_change(drop_down_changed_, false);
+    if (changed) {
+        publish_change(drop_down_changed_, false);
+    }
 }
 
 void ComboBox::commit_overlay_selection(std::size_t row) {
-    if (row >= rows_.size()) return;
+    if (row >= rows_.size()) {
+        return;
+    }
     selected_index = stxlib::Optional<std::size_t>::of(rows_[row]);
     close_drop_down();
 }
@@ -876,8 +993,12 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     const AnatomyStateSet states = anatomy_states();
     stxlib::Optional<Color> ground{};
     stxlib::Optional<Color> ink{};
-    if (has_background_override() || has_style_override()) ground.set(background());
-    if (has_style_override()) ink.set(style().text);
+    if (has_background_override() || has_style_override()) {
+        ground.set(background());
+    }
+    if (has_style_override()) {
+        ink.set(style().text);
+    }
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
@@ -917,12 +1038,17 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     // The drop_down style's editor shows its own text; otherwise the field
     // shows the selected item, or the placeholder without one.
     std::string_view field_text{};
-    if (!editor_) field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());
+    if (!editor_) {
+        field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());
+    }
     const ControlVisualContext context = part_visual_context(*this, states);
     const ControlVisualRecipe& editor_recipe = product::floor_recipe(*this, ControlVisualRole::editor, context);
     stxlib::Optional<Color> text_ink{};
-    if (selected_index_.absent()) text_ink.set(editor_recipe.muted_text);
-    else if (ink.present() && effectively_enabled()) text_ink = ink;
+    if (selected_index_.absent()) {
+        text_ink.set(editor_recipe.muted_text);
+    } else if (ink.present() && effectively_enabled()) {
+        text_ink = ink;
+    }
     // The content part centres its line box on its bounds, so the drawn
     // bounds are that box on the field's baseline, ending left of the
     // button.
@@ -968,7 +1094,9 @@ void ComboBox::arrange(Rect final_bounds) {
 void ComboBox::on_mouse_down(MouseEventArgs& arguments) {
     if (eligible_for_input() && arguments.button == PointerButton::primary) {
         Window* const host = window();
-        if (editor_ && host != nullptr) static_cast<void>((*host).request_focus(editor_));
+        if (editor_ && host != nullptr) {
+            static_cast<void>((*host).request_focus(editor_));
+        }
         dropped_down = !presentation_.is_open();
         arguments.handled = true;
     }
@@ -976,13 +1104,17 @@ void ComboBox::on_mouse_down(MouseEventArgs& arguments) {
 }
 
 void ComboBox::on_mouse_up(MouseEventArgs& arguments) {
-    if (eligible_for_input() && arguments.button == PointerButton::primary) arguments.handled = true;
+    if (eligible_for_input() && arguments.button == PointerButton::primary) {
+        arguments.handled = true;
+    }
     Control::on_mouse_up(arguments);
 }
 
 void ComboBox::on_key_down(KeyEventArgs& arguments) {
     ListControl::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !enabled.read()) return;
+    if (arguments.handled || !focused_ || !enabled.read()) {
+        return;
+    }
     if (arguments.physical_key == PhysicalKey::escape && presentation_.is_open()) {
         close_drop_down();
         arguments.handled = true;
@@ -1003,7 +1135,9 @@ void ComboBox::on_key_down(KeyEventArgs& arguments) {
 void ComboBox::on_key_preview(KeyEvent& event) {
     // The drop_down style: the editor has the focus, and this sees its keys
     // first. Keys the editor's own suggestion list needs are left to it.
-    if (!editor_ || !enabled.read() || event.action != KeyAction::down) return;
+    if (!editor_ || !enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
     const std::uint32_t key = event.physical_key;
     const bool alt = includes(event.modifiers, Modifier::alt);
     if (key == PhysicalKey::f4 || (key == PhysicalKey::down && alt)) {
@@ -1012,8 +1146,12 @@ void ComboBox::on_key_preview(KeyEvent& event) {
         event.handled = true;
         return;
     }
-    if ((*editor_).auto_complete_open()) return;
-    if (event.modifiers != Modifier::none) return;
+    if ((*editor_).auto_complete_open()) {
+        return;
+    }
+    if (event.modifiers != Modifier::none) {
+        return;
+    }
     if (key == PhysicalKey::up || key == PhysicalKey::down) {
         // Up and Down choose the previous or next item: of the open list's
         // rows, or of all the items while it is closed.
@@ -1034,7 +1172,9 @@ void ComboBox::on_key_preview(KeyEvent& event) {
 void ComboBox::on_focus_changed(bool focused) {
     // In the drop_down style the editor's focus is the field's
     // (editor_focus_changed); this control is not focusable then.
-    if (editor_) return;
+    if (editor_) {
+        return;
+    }
     focused_ = focused;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1046,7 +1186,9 @@ SemanticDescriptor ComboBox::semantic_descriptor() const {
     descriptor.value = text.read();
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
-    if (presentation_.is_open()) descriptor.states |= SemanticState::expanded;
+    if (presentation_.is_open()) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.actions = {SemanticAction::focus,
         presentation_.is_open() ? SemanticAction::collapse : SemanticAction::expand};
     if (editor_) {
@@ -1069,7 +1211,9 @@ bool ComboBox::on_semantic_action(SemanticAction action, std::string_view value)
         return true;
     }
     if (editor_ && action == SemanticAction::set_value) {
-        if (!validate_utf8(value).valid()) return false;
+        if (!validate_utf8(value).valid()) {
+            return false;
+        }
         text = std::string(value);
         return true;
     }
@@ -1102,7 +1246,7 @@ void ComboBox::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<ComboBox::Parts>, 7> combo_box_extra_part_fields{{
+constexpr stx::Array<PartField<ComboBox::Parts>, 7> combo_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ComboBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -1119,7 +1263,7 @@ constexpr std::array<PartField<ComboBox::Parts>, 7> combo_box_extra_part_fields{
      .member = &ComboBox::Parts::disclosure},
 }};
 
-constexpr std::array<StateField<ComboBox::States>, 10> combo_box_state_fields{{
+constexpr stx::Array<StateField<ComboBox::States>, 10> combo_box_state_fields{{
     {.state = AnatomyState::normal, .member = &ComboBox::States::normal},
     {.state = AnatomyState::hot, .member = &ComboBox::States::hot},
     {.state = AnatomyState::pressed, .member = &ComboBox::States::pressed},
@@ -1132,10 +1276,10 @@ constexpr std::array<StateField<ComboBox::States>, 10> combo_box_state_fields{{
     {.state = AnatomyState::closed, .member = &ComboBox::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7>
     combo_box_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(combo_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> combo_box_states =
+constexpr stx::Array<AnatomyState, 10> combo_box_states =
     state_declarations(combo_box_state_fields);
 
 constexpr ControlAnatomy combo_box_anatomy{
@@ -1208,7 +1352,9 @@ void ComboBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect square{std::floor(center_x) - 4.0, square_top, 8.0, 8.0};
     record.disclosure.drawn.set(mirrored ? horizontally_mirrored(square, bounds) : square);
     std::string_view field_text{};
-    if (!editor_) field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());
+    if (!editor_) {
+        field_text = selected_index_.present() ? selected_text() : std::string_view(placeholder_text.read());
+    }
     const FontSpec field_font = text_font(font.read());
     const Size measured = resolve_text_layout_utf8(field_text, field_font).logical_size;
     const double box_height = std::max(measured.height, field_font.size * 1.2);
@@ -1242,7 +1388,7 @@ AnatomyStateSet ComboBox::anatomy_states() const {
 namespace {
 
 // The events ComboBox adds to those of ListControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> combo_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> combo_box_interactions{{
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},
     {.name = "items_changed", .payload = "", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
@@ -1375,7 +1521,7 @@ ComboBoxFilter PropertyValueTraits<ComboBoxFilter>::from_binding(const BindingVa
 }
 
 const std::array<PropertyEntry, ComboBox::combo_box_property_count>& ComboBox::combo_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 6U> own{{
+    static constexpr stx::Array<PropertyEntry, 6U> own{{
         {"text", &describe_property<combo_box_text_spec>,
          &read_cell_entry<ComboBox, decltype(&ComboBox::text), &ComboBox::text>,
          &write_cell_entry<ComboBox, decltype(&ComboBox::text), &ComboBox::text>,
@@ -1445,8 +1591,12 @@ void ComboBox::on_drop_down_style_changed() {}
 
 bool ComboBox::agrees_with_itself() const noexcept {
     const DropDownOpening* const open = presentation_.open_state();
-    if (open != nullptr) return (*open).lease.overlay.connected() && (*open).layer && (*open).list;
-    if (!presentation_.is_closed()) return true;
+    if (open != nullptr) {
+        return (*open).lease.overlay.connected() && (*open).layer && (*open).list;
+    }
+    if (!presentation_.is_closed()) {
+        return true;
+    }
     return !lift_.lifted();
 }
 

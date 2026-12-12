@@ -915,8 +915,12 @@ gf_status schema_effect_at_body(std::uint64_t effect, gf_schema_effect* record) 
     const EffectEntry& entry = registry.at(static_cast<std::size_t>(effect));
     const EffectDeclaration& declaration = *entry.declaration;
     gf_schema_effect_flags flags = 0U;
-    if (entry.verified) flags = flags | GF_SCHEMA_EFFECT_FLAGS_VERIFIED;
-    if (declaration.setup_on_geometry) flags = flags | GF_SCHEMA_EFFECT_FLAGS_SETUP_ON_GEOMETRY;
+    if (entry.verified) {
+        flags = flags | GF_SCHEMA_EFFECT_FLAGS_VERIFIED;
+    }
+    if (declaration.setup_on_geometry) {
+        flags = flags | GF_SCHEMA_EFFECT_FLAGS_SETUP_ON_GEOMETRY;
+    }
     gf_schema_effect complete{};
     complete.struct_size = sizeof(gf_schema_effect);
     complete.time_model = effect_time_model_of(declaration.time_model);

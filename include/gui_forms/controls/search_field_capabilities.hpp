@@ -67,7 +67,9 @@ struct SearchFieldSearchDelayCapability {
     static void assign(SearchFieldSearchDelayCapability& capability, std::chrono::milliseconds incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.search_delay), incoming);
-        if (!capability.search_delay.replace(std::move(incoming))) return;
+        if (!capability.search_delay.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.search_delay));
     }
 };
@@ -80,7 +82,9 @@ struct SearchFieldBusyCapability {
     static void assign(SearchFieldBusyCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.busy), incoming);
-        if (!capability.busy.replace(std::move(incoming))) return;
+        if (!capability.busy.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.busy));
     }
 };

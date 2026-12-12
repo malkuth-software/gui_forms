@@ -28,7 +28,9 @@ template <std::floating_point Value>
     using Bits = std::conditional_t<sizeof(Value) == sizeof(std::uint32_t), std::uint32_t, std::uint64_t>;
     const bool left_nan = left != left;
     const bool right_nan = right != right;
-    if (left_nan || right_nan) return left_nan && right_nan;
+    if (left_nan || right_nan) {
+        return left_nan && right_nan;
+    }
     const bool same = std::bit_cast<Bits>(left) == std::bit_cast<Bits>(right);
     return same;
 }
@@ -39,8 +41,12 @@ template <typename Value>
 template <typename Value>
 [[nodiscard]] constexpr bool same_representation(const stxlib::Optional<Value>& left,
                                                  const stxlib::Optional<Value>& right) {
-    if (left.present() != right.present()) return false;
-    if (left.absent()) return true;
+    if (left.present() != right.present()) {
+        return false;
+    }
+    if (left.absent()) {
+        return true;
+    }
     const bool same = same_value(*left.value(), *right.value());
     return same;
 }

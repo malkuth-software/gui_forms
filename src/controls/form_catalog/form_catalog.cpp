@@ -14,7 +14,9 @@ namespace gui_forms::form_catalog {
 bool adopt_tab_page(Control& owner, const Control::Ptr& child) {
     TabControl* const tabs = dynamic_cast<TabControl*>(&owner);
     const std::shared_ptr<TabPage> page = std::dynamic_pointer_cast<TabPage>(child);
-    if (tabs == nullptr || !page) return false;
+    if (tabs == nullptr || !page) {
+        return false;
+    }
     (*tabs).add_page(page);
     return true;
 }
@@ -23,7 +25,9 @@ void add_registry_types(form_language::FormSchema& schema) {
     schema.types.reserve(schema.types.size() + form_catalog.size() + 1U);
     for (const FormCatalogEntry& entry : form_catalog) {
         // Made only from a definition: never by its id (form_catalog.hpp).
-        if (entry.construction == CatalogConstruction::definition) continue;
+        if (entry.construction == CatalogConstruction::definition) {
+            continue;
+        }
         (*entry.add)(entry, schema);
     }
 }

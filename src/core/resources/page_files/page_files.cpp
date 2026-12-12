@@ -32,18 +32,26 @@ constexpr std::size_t maximum_page_file_bytes = 64U * 1024U * 1024U;
 // no `..` part, and only ASCII letters, digits, `.`, `_`, `-` and `/` (so no
 // scheme, query or escape).
 bool plainly_relative(std::string_view path) noexcept {
-    if (path.empty() || path.front() == '/') return false;
+    if (path.empty() || path.front() == '/') {
+        return false;
+    }
     for (const char character : path) {
         const bool allowed = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
                              (character >= '0' && character <= '9') || character == '.' || character == '_' ||
                              character == '-' || character == '/';
-        if (!allowed) return false;
+        if (!allowed) {
+            return false;
+        }
     }
     std::size_t start = 0U;
     while (start <= path.size()) {
         std::size_t end = path.find('/', start);
-        if (end == std::string_view::npos) end = path.size();
-        if (path.substr(start, end - start) == "..") return false;
+        if (end == std::string_view::npos) {
+            end = path.size();
+        }
+        if (path.substr(start, end - start) == "..") {
+            return false;
+        }
         start = end + 1U;
     }
     return true;
@@ -112,14 +120,18 @@ PageFileTable& page_file_table() {
 // Needs the table's lock.
 PageFileEntry* entry_by_path(PageFileTable& table, std::string_view path) noexcept {
     for (PageFileEntry& entry : table.entries) {
-        if (entry.path == path) return &entry;
+        if (entry.path == path) {
+            return &entry;
+        }
     }
     return nullptr;
 }
 
 PageFileEntry* entry_by_id(PageFileTable& table, std::uint32_t id) noexcept {
     for (PageFileEntry& entry : table.entries) {
-        if (entry.id == id) return &entry;
+        if (entry.id == id) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -128,10 +140,14 @@ PageFileEntry* entry_by_id(PageFileTable& table, std::uint32_t id) noexcept {
 // entry not being fetched when the table is full) if there is none.
 PageFileEntry& kept_entry(PageFileTable& table, std::string_view path) {
     PageFileEntry* found = entry_by_path(table, path);
-    if (found != nullptr) return *found;
+    if (found != nullptr) {
+        return *found;
+    }
     if (table.entries.size() >= maximum_kept_page_files) {
         for (std::list<PageFileEntry>::iterator at = table.entries.begin(); at != table.entries.end(); ++at) {
-            if ((*at).state == EntryState::pending) continue;
+            if ((*at).state == EntryState::pending) {
+                continue;
+            }
             table.entries.erase(at);
             break;
         }
@@ -146,7 +162,9 @@ PageFileEntry& kept_entry(PageFileTable& table, std::string_view path) {
 
 std::chrono::milliseconds back_off_after(std::uint32_t refusals) noexcept {
     std::chrono::milliseconds window = first_back_off;
-    for (std::uint32_t step = 1U; step < refusals && window < longest_back_off; ++step) window *= 2;
+    for (std::uint32_t step = 1U; step < refusals && window < longest_back_off; ++step) {
+        window *= 2;
+    }
     return std::min(window, longest_back_off);
 }
 
@@ -239,7 +257,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void gf_page_file_arrived(int id, int data, int 
         }
         table.changed.notify_all();
     }
-    if (stored) gui_forms::detail::wake_for_arrived_content();
+    if (stored) {
+        gui_forms::detail::wake_for_arrived_content();
+    }
 }
 #endif
 
@@ -247,7 +267,9 @@ namespace gui_forms {
 
 PageFileAnswer request_page_file(std::string_view path) {
     PageFileAnswer answer{};
-    if (!plainly_relative(path)) return answer;
+    if (!plainly_relative(path)) {
+        return answer;
+    }
 #if defined(__EMSCRIPTEN__)
     PageFileTable& table = page_file_table();
     std::uint32_t started = 0U;
@@ -279,7 +301,9 @@ PageFileAnswer request_page_file(std::string_view path) {
         answer.status = PageFileStatus::pending;
     }
     // The path stays where it is while the entry is pending.
-    if (started != 0U) start_fetch(started, started_path, 0);
+    if (started != 0U) {
+        start_fetch(started, started_path, 0);
+    }
 #else
     static_cast<void>(maximum_page_file_bytes);
 #endif
@@ -289,12 +313,16 @@ PageFileAnswer request_page_file(std::string_view path) {
 PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds limit) {
     PageFileAnswer answer = request_page_file(path);
 #if defined(__EMSCRIPTEN__)
-    if (answer.status != PageFileStatus::pending || emscripten_is_main_browser_thread()) return answer;
+    if (answer.status != PageFileStatus::pending || emscripten_is_main_browser_thread()) {
+        return answer;
+    }
     PageFileTable& table = page_file_table();
     {
         stxlib::ScopedLock lock(table.mutex);
         const PageFileEntry* entry = entry_by_path(table, path);
-        if (entry == nullptr) return answer;
+        if (entry == nullptr) {
+            return answer;
+        }
         const ArrivalWait wait{.table = &table, .id = (*entry).id};
         static_cast<void>(table.changed.wait_for(lock, &arrival_wait_over, &wait,
                                                  stxlib::Duration::milliseconds(limit.count())));
@@ -307,7 +335,9 @@ PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds 
 }
 
 void report_unusable_page_file(std::string_view path, std::string_view why) {
-    if (!plainly_relative(path)) return;
+    if (!plainly_relative(path)) {
+        return;
+    }
 #if defined(__EMSCRIPTEN__)
     PageFileTable& table = page_file_table();
     std::uint32_t started = 0U;
@@ -332,7 +362,9 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
     std::fprintf(stderr, "GUI.Forms: the page file %s is not used (%s, refusal %u); fetched again in %lld s.\n",
                  shown.c_str(), reason.c_str(), static_cast<unsigned int>(refusals),
                  static_cast<long long>(window.count() / 1000));
-    if (started != 0U) start_fetch(started, started_path, static_cast<int>(window.count()));
+    if (started != 0U) {
+        start_fetch(started, started_path, static_cast<int>(window.count()));
+    }
 #else
     static_cast<void>(why);
 #endif

@@ -32,7 +32,9 @@ struct DockWorkspaceClosePromptCapability {
     static void assign(DockWorkspaceClosePromptCapability& capability, DockClosePrompt incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.close_prompt), incoming);
-        if (!capability.close_prompt.replace(std::move(incoming))) return;
+        if (!capability.close_prompt.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.close_prompt));
     }
 };
@@ -45,7 +47,9 @@ struct DockWorkspaceFlyoutOpeningCapability {
     static void assign(DockWorkspaceFlyoutOpeningCapability& capability, DockFlyoutOpening incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.flyout_opening), incoming);
-        if (!capability.flyout_opening.replace(std::move(incoming))) return;
+        if (!capability.flyout_opening.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.flyout_opening));
     }
 };

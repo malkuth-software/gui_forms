@@ -55,9 +55,13 @@ constexpr UINT maximum_value_length = 1024U * 1024U;
 // maximum_value_length or not valid UTF-16, leaving `text` empty.
 bool utf8_from_bstr(BSTR value, std::string& text) {
     text.clear();
-    if (value == nullptr) return true;
+    if (value == nullptr) {
+        return true;
+    }
     const UINT length = SysStringLen(value);
-    if (length > maximum_value_length) return false;
+    if (length > maximum_value_length) {
+        return false;
+    }
     const std::wstring_view wide(value, length);
     const bool converted = utf8_from_wide(wide, text);
     return converted;
@@ -148,35 +152,61 @@ LONG msaa_role(SemanticRole role) noexcept {
 LONG msaa_state(const SemanticNode& node) noexcept {
     const SemanticState states = node.states;
     LONG bits = 0;
-    if (!has_semantic_state(states, SemanticState::enabled)) bits |= STATE_SYSTEM_UNAVAILABLE;
-    if (!has_semantic_state(states, SemanticState::visible)) bits |= STATE_SYSTEM_INVISIBLE;
-    if (has_semantic_state(states, SemanticState::focused)) bits |= STATE_SYSTEM_FOCUSED;
-    if (has_semantic_state(states, SemanticState::focusable)) bits |= STATE_SYSTEM_FOCUSABLE;
+    if (!has_semantic_state(states, SemanticState::enabled)) {
+        bits |= STATE_SYSTEM_UNAVAILABLE;
+    }
+    if (!has_semantic_state(states, SemanticState::visible)) {
+        bits |= STATE_SYSTEM_INVISIBLE;
+    }
+    if (has_semantic_state(states, SemanticState::focused)) {
+        bits |= STATE_SYSTEM_FOCUSED;
+    }
+    if (has_semantic_state(states, SemanticState::focusable)) {
+        bits |= STATE_SYSTEM_FOCUSABLE;
+    }
     // A toggle button (a button with checked) is pressed, as a Win32
     // push-like check box is; every other checked node is checked.
     if (has_semantic_state(states, SemanticState::checked)) {
         bits |= button_role(node.role) ? STATE_SYSTEM_PRESSED : STATE_SYSTEM_CHECKED;
     }
-    if (has_semantic_state(states, SemanticState::mixed)) bits |= STATE_SYSTEM_MIXED;
-    if (has_semantic_state(states, SemanticState::selected)) bits |= STATE_SYSTEM_SELECTED;
-    if (semantic_has_action(node, SemanticAction::select)) bits |= STATE_SYSTEM_SELECTABLE;
-    if (has_semantic_state(states, SemanticState::read_only)) bits |= STATE_SYSTEM_READONLY;
+    if (has_semantic_state(states, SemanticState::mixed)) {
+        bits |= STATE_SYSTEM_MIXED;
+    }
+    if (has_semantic_state(states, SemanticState::selected)) {
+        bits |= STATE_SYSTEM_SELECTED;
+    }
+    if (semantic_has_action(node, SemanticAction::select)) {
+        bits |= STATE_SYSTEM_SELECTABLE;
+    }
+    if (has_semantic_state(states, SemanticState::read_only)) {
+        bits |= STATE_SYSTEM_READONLY;
+    }
     // A node that can expand and is not expanded is collapsed.
     if (has_semantic_state(states, SemanticState::expanded)) {
         bits |= STATE_SYSTEM_EXPANDED;
     } else if (semantic_has_action(node, SemanticAction::expand)) {
         bits |= STATE_SYSTEM_COLLAPSED;
     }
-    if (has_semantic_state(states, SemanticState::protected_content)) bits |= STATE_SYSTEM_PROTECTED;
-    if (has_semantic_state(states, SemanticState::busy)) bits |= STATE_SYSTEM_BUSY;
+    if (has_semantic_state(states, SemanticState::protected_content)) {
+        bits |= STATE_SYSTEM_PROTECTED;
+    }
+    if (has_semantic_state(states, SemanticState::busy)) {
+        bits |= STATE_SYSTEM_BUSY;
+    }
     // MSAA has a has-popup state but no position-in-set field; UI
     // Automation carries PositionInSet and SizeOfSet. It has no invalid
     // state either.
-    if (node.has_popup) bits |= STATE_SYSTEM_HASPOPUP;
+    if (node.has_popup) {
+        bits |= STATE_SYSTEM_HASPOPUP;
+    }
     // MSAA has no checkable or modal state (the role says it); it has a
     // multiple-selection state.
-    if (has_semantic_state(states, SemanticState::multiselectable)) bits |= STATE_SYSTEM_MULTISELECTABLE;
-    if (node.role == SemanticRole::link) bits |= STATE_SYSTEM_LINKED;
+    if (has_semantic_state(states, SemanticState::multiselectable)) {
+        bits |= STATE_SYSTEM_MULTISELECTABLE;
+    }
+    if (node.role == SemanticRole::link) {
+        bits |= STATE_SYSTEM_LINKED;
+    }
     return bits;
 }
 
@@ -184,12 +214,22 @@ LONG msaa_state(const SemanticNode& node) noexcept {
 // publishes, else expand or collapse by its expanded state. Focus is not a
 // default action; a client reaches it through accSelect.
 std::optional<SemanticAction> default_action(const SemanticNode& node) noexcept {
-    if (semantic_has_action(node, SemanticAction::press)) return SemanticAction::press;
-    if (semantic_has_action(node, SemanticAction::show_menu)) return SemanticAction::show_menu;
-    if (semantic_has_action(node, SemanticAction::select)) return SemanticAction::select;
+    if (semantic_has_action(node, SemanticAction::press)) {
+        return SemanticAction::press;
+    }
+    if (semantic_has_action(node, SemanticAction::show_menu)) {
+        return SemanticAction::show_menu;
+    }
+    if (semantic_has_action(node, SemanticAction::select)) {
+        return SemanticAction::select;
+    }
     const bool expanded = has_semantic_state(node.states, SemanticState::expanded);
-    if (expanded && semantic_has_action(node, SemanticAction::collapse)) return SemanticAction::collapse;
-    if (!expanded && semantic_has_action(node, SemanticAction::expand)) return SemanticAction::expand;
+    if (expanded && semantic_has_action(node, SemanticAction::collapse)) {
+        return SemanticAction::collapse;
+    }
+    if (!expanded && semantic_has_action(node, SemanticAction::expand)) {
+        return SemanticAction::expand;
+    }
     return std::nullopt;
 }
 
@@ -197,21 +237,31 @@ std::optional<SemanticAction> default_action(const SemanticNode& node) noexcept 
 // control proxies use. Null when the node has none.
 const wchar_t* default_action_verb(const SemanticNode& node) noexcept {
     const std::optional<SemanticAction> action = default_action(node);
-    if (!action) return nullptr;
+    if (!action) {
+        return nullptr;
+    }
     switch (*action) {
     case SemanticAction::press: {
         const bool opens = node.has_popup &&
                            (node.role == SemanticRole::menu_item ||
                             node.role == SemanticRole::menu_bar_item ||
                             node.role == SemanticRole::menu_button);
-        if (opens) return L"Open";
+        if (opens) {
+            return L"Open";
+        }
         if (checkable_role(node.role)) {
             const bool checked = has_semantic_state(node.states, SemanticState::checked);
             return checked ? L"Uncheck" : L"Check";
         }
-        if (node.role == SemanticRole::radio_button) return L"Check";
-        if (node.role == SemanticRole::link) return L"Jump";
-        if (node.role == SemanticRole::menu_item) return L"Execute";
+        if (node.role == SemanticRole::radio_button) {
+            return L"Check";
+        }
+        if (node.role == SemanticRole::link) {
+            return L"Jump";
+        }
+        if (node.role == SemanticRole::menu_item) {
+            return L"Execute";
+        }
         return L"Press";
     }
     case SemanticAction::show_menu: return L"Open";
@@ -269,16 +319,22 @@ void publish_automation_tree(const std::shared_ptr<SemanticSource>& source) {
     for (int pass = 0; pass < maximum_publication_passes; ++pass) {
         state.publish_again = false;
         SemanticTreeRef current;
-        if (!state.snapshot(current)) break;
+        if (!state.snapshot(current)) {
+            break;
+        }
         if (current != state.published) {
             const SemanticTreeRef previous = state.published;
             if (previous && UiaClientsAreListening()) {
                 raise_automation_events(held, *previous, *current);
             }
-            if (state.model.get() == nullptr) break;
+            if (state.model.get() == nullptr) {
+                break;
+            }
             state.published = std::move(current);
         }
-        if (!state.publish_again) break;
+        if (!state.publish_again) {
+            break;
+        }
     }
 }
 
@@ -380,30 +436,42 @@ private:
 };
 
 HRESULT MsaaElement::resolve_self(SemanticTreeRef& client, SemanticLocation& self) {
-    if (!(*source_).snapshot(client)) return CO_E_OBJNOTCONNECTED;
-    if (!locate_semantic_element(*client, id_, self)) return CO_E_OBJNOTCONNECTED;
+    if (!(*source_).snapshot(client)) {
+        return CO_E_OBJNOTCONNECTED;
+    }
+    if (!locate_semantic_element(*client, id_, self)) {
+        return CO_E_OBJNOTCONNECTED;
+    }
     return S_OK;
 }
 
 HRESULT MsaaElement::resolve(const VARIANT& child, SemanticTreeRef& client,
                              SemanticLocation& target) {
-    if (child.vt != VT_I4) return E_INVALIDARG;
+    if (child.vt != VT_I4) {
+        return E_INVALIDARG;
+    }
     SemanticLocation self;
     const HRESULT status = resolve_self(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     if (child.lVal == CHILDID_SELF) {
         target = self;
         return S_OK;
     }
     const std::size_t count = (*self.node).children.size();
-    if (child.lVal < 0 || static_cast<std::size_t>(child.lVal) > count) return E_INVALIDARG;
+    if (child.lVal < 0 || static_cast<std::size_t>(child.lVal) > count) {
+        return E_INVALIDARG;
+    }
     target = child_location(self, static_cast<std::size_t>(child.lVal) - 1U);
     return S_OK;
 }
 
 HRESULT MsaaElement::object_for(const SemanticLocation& location, IDispatch** out) noexcept {
     MsaaElement* element = new (std::nothrow) MsaaElement(source_, location.id);
-    if (element == nullptr) return E_OUTOFMEMORY;
+    if (element == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     *out = static_cast<IDispatch*>(element);
     return S_OK;
 }
@@ -416,7 +484,9 @@ HRESULT MsaaElement::variant_for(const SemanticLocation& found, VARIANT* out) no
     }
     IDispatch* dispatch = nullptr;
     const HRESULT status = object_for(found, &dispatch);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     (*out).vt = VT_DISPATCH;
     (*out).pdispVal = dispatch;
     return S_OK;
@@ -424,12 +494,16 @@ HRESULT MsaaElement::variant_for(const SemanticLocation& found, VARIANT* out) no
 
 HRESULT MsaaElement::text_property(const VARIANT& child, BSTR* out,
                                    TextProperty property) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const SemanticNode& node = *target.node;
     switch (property) {
     case TextProperty::name: return utf8_to_bstr(node.name, out);
@@ -437,7 +511,9 @@ HRESULT MsaaElement::text_property(const VARIANT& child, BSTR* out,
     case TextProperty::description: return utf8_to_bstr(node.description, out);
     case TextProperty::keyboard_shortcut: {
         // A mnemonic is reached with Alt, as Win32 menus and dialogs publish it.
-        if (node.access_key.empty()) return S_FALSE;
+        if (node.access_key.empty()) {
+            return S_FALSE;
+        }
         const std::string shortcut = "Alt+" + node.access_key;
         return utf8_to_bstr(shortcut, out);
     }
@@ -446,10 +522,14 @@ HRESULT MsaaElement::text_property(const VARIANT& child, BSTR* out,
 }
 
 HRESULT MsaaElement::answer_QueryInterface(REFIID iid, void** out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
     const bool known = iid == IID_IUnknown || iid == IID_IDispatch || iid == IID_IAccessible;
-    if (!known) return E_NOINTERFACE;
+    if (!known) {
+        return E_NOINTERFACE;
+    }
     *out = static_cast<IAccessible*>(this);
     AddRef();
     return S_OK;
@@ -468,7 +548,9 @@ ULONG STDMETHODCALLTYPE MsaaElement::AddRef() {
 
 ULONG MsaaElement::answer_Release() {
     const ULONG count = --references_;
-    if (count == 0U) delete this;
+    if (count == 0U) {
+        delete this;
+    }
     return count;
 }
 ULONG STDMETHODCALLTYPE MsaaElement::Release() {
@@ -476,7 +558,9 @@ ULONG STDMETHODCALLTYPE MsaaElement::Release() {
 }
 
 HRESULT MsaaElement::answer_GetTypeInfoCount(UINT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = 0U;
     return S_OK;
 }
@@ -485,7 +569,9 @@ HRESULT STDMETHODCALLTYPE MsaaElement::GetTypeInfoCount(UINT* out) {
 }
 
 HRESULT MsaaElement::answer_GetTypeInfo(UINT, LCID, ITypeInfo** out) {
-    if (out != nullptr) *out = nullptr;
+    if (out != nullptr) {
+        *out = nullptr;
+    }
     return E_NOTIMPL;
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::GetTypeInfo(UINT unnamed_0, LCID unnamed_1, ITypeInfo** out) {
@@ -508,19 +594,25 @@ HRESULT STDMETHODCALLTYPE MsaaElement::Invoke(DISPID unnamed_0, REFIID unnamed_1
 }
 
 HRESULT MsaaElement::answer_get_accParent(IDispatch** out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_self(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     if (self.parent == nullptr) {
         // The client object's parent is the window's standard object.
         return CreateStdAccessibleObject((*source_).hwnd, OBJID_WINDOW, IID_IDispatch,
                                          reinterpret_cast<void**>(out));
     }
     SemanticLocation parent;
-    if (!parent_semantic_location(*client, self, parent)) return CO_E_OBJNOTCONNECTED;
+    if (!parent_semantic_location(*client, self, parent)) {
+        return CO_E_OBJNOTCONNECTED;
+    }
     return object_for(parent, out);
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::get_accParent(IDispatch** out) {
@@ -528,12 +620,16 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accParent(IDispatch** out) {
 }
 
 HRESULT MsaaElement::answer_get_accChildCount(LONG* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = 0;
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_self(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     *out = static_cast<LONG>((*self.node).children.size());
     return S_OK;
 }
@@ -542,13 +638,19 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accChildCount(LONG* out) {
 }
 
 HRESULT MsaaElement::answer_get_accChild(VARIANT child, IDispatch** out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
-    if (child.vt == VT_I4 && child.lVal == CHILDID_SELF) return E_INVALIDARG;
+    if (child.vt == VT_I4 && child.lVal == CHILDID_SELF) {
+        return E_INVALIDARG;
+    }
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     return object_for(target, out);
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::get_accChild(VARIANT child, IDispatch** out) {
@@ -577,12 +679,16 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accDescription(VARIANT child, BSTR* o
 }
 
 HRESULT MsaaElement::answer_get_accRole(VARIANT child, VARIANT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const bool client_object = target.parent == nullptr;
     (*out).vt = VT_I4;
     (*out).lVal = client_object ? ROLE_SYSTEM_CLIENT : msaa_role((*target.node).role);
@@ -593,12 +699,16 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accRole(VARIANT child, VARIANT* out) 
 }
 
 HRESULT MsaaElement::answer_get_accState(VARIANT child, VARIANT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     (*out).vt = VT_I4;
     (*out).lVal = msaa_state(*target.node);
     return S_OK;
@@ -615,8 +725,12 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accHelp(VARIANT child, BSTR* out) {
 }
 
 HRESULT MsaaElement::answer_get_accHelpTopic(BSTR* file, VARIANT, LONG* topic) {
-    if (file != nullptr) *file = nullptr;
-    if (topic != nullptr) *topic = 0;
+    if (file != nullptr) {
+        *file = nullptr;
+    }
+    if (topic != nullptr) {
+        *topic = 0;
+    }
     return S_FALSE;
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::get_accHelpTopic(BSTR* file, VARIANT unnamed_1, LONG* topic) {
@@ -631,14 +745,20 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accKeyboardShortcut(VARIANT child, BS
 }
 
 HRESULT MsaaElement::answer_get_accFocus(VARIANT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_self(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     SemanticLocation found;
-    if (!find_state_location(self, SemanticState::focused, found)) return S_FALSE;
+    if (!find_state_location(self, SemanticState::focused, found)) {
+        return S_FALSE;
+    }
     return variant_for(found, out);
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::get_accFocus(VARIANT* out) {
@@ -646,14 +766,20 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accFocus(VARIANT* out) {
 }
 
 HRESULT MsaaElement::answer_get_accSelection(VARIANT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_self(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     SemanticLocation found;
-    if (!find_state_location(self, SemanticState::selected, found)) return S_FALSE;
+    if (!find_state_location(self, SemanticState::selected, found)) {
+        return S_FALSE;
+    }
     return variant_for(found, out);
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::get_accSelection(VARIANT* out) {
@@ -661,17 +787,27 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accSelection(VARIANT* out) {
 }
 
 HRESULT MsaaElement::answer_get_accDefaultAction(VARIANT child, BSTR* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     *out = nullptr;
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
-    if (target.parent == nullptr) return S_FALSE;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (target.parent == nullptr) {
+        return S_FALSE;
+    }
     const wchar_t* verb = default_action_verb(*target.node);
-    if (verb == nullptr) return S_FALSE;
+    if (verb == nullptr) {
+        return S_FALSE;
+    }
     *out = SysAllocString(verb);
-    if (*out == nullptr) return E_OUTOFMEMORY;
+    if (*out == nullptr) {
+        return E_OUTOFMEMORY;
+    }
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::get_accDefaultAction(VARIANT child, BSTR* out) {
@@ -680,11 +816,15 @@ HRESULT STDMETHODCALLTYPE MsaaElement::get_accDefaultAction(VARIANT child, BSTR*
 
 HRESULT MsaaElement::answer_accSelect(LONG flags, VARIANT child) {
     const LONG supported = SELFLAG_TAKEFOCUS | SELFLAG_TAKESELECTION;
-    if (flags == 0 || (flags & ~supported) != 0) return E_INVALIDARG;
+    if (flags == 0 || (flags & ~supported) != 0) {
+        return E_INVALIDARG;
+    }
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     bool done = true;
     if ((flags & SELFLAG_TAKEFOCUS) != 0) {
         done = (*source_).perform(target, SemanticAction::focus, {});
@@ -694,7 +834,9 @@ HRESULT MsaaElement::answer_accSelect(LONG flags, VARIANT child) {
         SemanticTreeRef current;
         SemanticLocation selected;
         const HRESULT again = resolve(child, current, selected);
-        if (FAILED(again)) return again;
+        if (FAILED(again)) {
+            return again;
+        }
         const bool taken = (*source_).perform(selected, SemanticAction::select, {});
         done = done && taken;
     }
@@ -706,7 +848,9 @@ HRESULT STDMETHODCALLTYPE MsaaElement::accSelect(LONG flags, VARIANT child) {
 
 HRESULT MsaaElement::answer_accLocation(LONG* x, LONG* y, LONG* width, LONG* height,
                                                   VARIANT child) {
-    if (x == nullptr || y == nullptr || width == nullptr || height == nullptr) return E_POINTER;
+    if (x == nullptr || y == nullptr || width == nullptr || height == nullptr) {
+        return E_POINTER;
+    }
     *x = 0;
     *y = 0;
     *width = 0;
@@ -714,7 +858,9 @@ HRESULT MsaaElement::answer_accLocation(LONG* x, LONG* y, LONG* width, LONG* hei
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const Rect bounds = (*target.node).bounds;
     const double scale = (*source_).scale;
     POINT origin{};
@@ -730,21 +876,31 @@ HRESULT STDMETHODCALLTYPE MsaaElement::accLocation(LONG* x, LONG* y, LONG* width
 }
 
 HRESULT MsaaElement::answer_accNavigate(LONG direction, VARIANT start, VARIANT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation from;
     const HRESULT status = resolve(start, client, from);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     const std::size_t count = (*from.node).children.size();
     if (direction == NAVDIR_FIRSTCHILD || direction == NAVDIR_LASTCHILD) {
-        if (count == 0U) return S_FALSE;
+        if (count == 0U) {
+            return S_FALSE;
+        }
         const std::size_t index = direction == NAVDIR_FIRSTCHILD ? 0U : count - 1U;
         return variant_for(child_location(from, index), out);
     }
-    if (direction != NAVDIR_NEXT && direction != NAVDIR_PREVIOUS) return S_FALSE;
+    if (direction != NAVDIR_NEXT && direction != NAVDIR_PREVIOUS) {
+        return S_FALSE;
+    }
     SemanticLocation parent;
-    if (!parent_semantic_location(*client, from, parent)) return S_FALSE;
+    if (!parent_semantic_location(*client, from, parent)) {
+        return S_FALSE;
+    }
     const std::size_t siblings = (*parent.node).children.size();
     if (direction == NAVDIR_NEXT && from.index + 1U < siblings) {
         return variant_for(child_location(parent, from.index + 1U), out);
@@ -759,12 +915,16 @@ HRESULT STDMETHODCALLTYPE MsaaElement::accNavigate(LONG direction, VARIANT start
 }
 
 HRESULT MsaaElement::answer_accHitTest(LONG x, LONG y, VARIANT* out) {
-    if (out == nullptr) return E_POINTER;
+    if (out == nullptr) {
+        return E_POINTER;
+    }
     VariantInit(out);
     SemanticTreeRef client;
     SemanticLocation self;
     const HRESULT status = resolve_self(client, self);
-    if (FAILED(status)) return status;
+    if (FAILED(status)) {
+        return status;
+    }
     POINT origin{};
     ClientToScreen((*source_).hwnd, &origin);
     const double scale = (*source_).scale;
@@ -773,7 +933,9 @@ HRESULT MsaaElement::answer_accHitTest(LONG x, LONG y, VARIANT* out) {
     const double logical_x = (static_cast<double>(x) - static_cast<double>(origin.x)) / scale;
     const double logical_y = (static_cast<double>(y) - static_cast<double>(origin.y)) / scale;
     SemanticLocation hit;
-    if (!hit_semantic_location(self, logical_x, logical_y, hit)) return S_FALSE;
+    if (!hit_semantic_location(self, logical_x, logical_y, hit)) {
+        return S_FALSE;
+    }
     return variant_for(hit, out);
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::accHitTest(LONG x, LONG y, VARIANT* out) {
@@ -784,10 +946,16 @@ HRESULT MsaaElement::answer_accDoDefaultAction(VARIANT child) {
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
-    if (target.parent == nullptr) return DISP_E_MEMBERNOTFOUND;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (target.parent == nullptr) {
+        return DISP_E_MEMBERNOTFOUND;
+    }
     const std::optional<SemanticAction> action = default_action(*target.node);
-    if (!action) return DISP_E_MEMBERNOTFOUND;
+    if (!action) {
+        return DISP_E_MEMBERNOTFOUND;
+    }
     const bool handled = (*source_).perform(target, *action, {});
     return handled ? S_OK : E_FAIL;
 }
@@ -806,10 +974,16 @@ HRESULT MsaaElement::answer_put_accValue(VARIANT child, BSTR value) {
     SemanticTreeRef client;
     SemanticLocation target;
     const HRESULT status = resolve(child, client, target);
-    if (FAILED(status)) return status;
-    if (!semantic_has_action(*target.node, SemanticAction::set_value)) return DISP_E_MEMBERNOTFOUND;
+    if (FAILED(status)) {
+        return status;
+    }
+    if (!semantic_has_action(*target.node, SemanticAction::set_value)) {
+        return DISP_E_MEMBERNOTFOUND;
+    }
     std::string text;
-    if (!utf8_from_bstr(value, text)) return E_INVALIDARG;
+    if (!utf8_from_bstr(value, text)) {
+        return E_INVALIDARG;
+    }
     const bool handled = (*source_).perform(target, SemanticAction::set_value, text);
     return handled ? S_OK : E_FAIL;
 }
@@ -849,10 +1023,14 @@ void WindowsAccessibility::detach() noexcept {
 }
 
 LRESULT WindowsAccessibility::object(WPARAM parameter) noexcept {
-    if ((*source_).model.get() == nullptr) return 0;
+    if ((*source_).model.get() == nullptr) {
+        return 0;
+    }
     (*source_).observed = true;
     MsaaElement* root = new (std::nothrow) MsaaElement(source_, SemanticElementId{});
-    if (root == nullptr) return 0;
+    if (root == nullptr) {
+        return 0;
+    }
     const LRESULT result = LresultFromObject(IID_IAccessible, parameter, root);
     (*root).Release();
     return result;
@@ -877,7 +1055,9 @@ thread_local bool automation_apartment_pinned = false;
 // serves takes one more reference on the thread's apartment and never
 // releases it: the apartment ends when the thread does.
 void WindowsAccessibility::pin_automation_apartment() noexcept {
-    if (automation_apartment_pinned) return;
+    if (automation_apartment_pinned) {
+        return;
+    }
     const HRESULT pinned = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     automation_apartment_pinned = SUCCEEDED(pinned);
 }
@@ -890,7 +1070,9 @@ bool WindowsAccessibility::automation_request(LPARAM lparam) noexcept {
 
 LRESULT WindowsAccessibility::automation_object(WPARAM wparam, LPARAM lparam) {
     SemanticSource& source = *source_;
-    if (source.model.get() == nullptr || source.hwnd == nullptr) return 0;
+    if (source.model.get() == nullptr || source.hwnd == nullptr) {
+        return 0;
+    }
     pin_automation_apartment();
     if (!source.automation_observed) {
         // The tree the first client sees is the one later changes are
@@ -899,7 +1081,9 @@ LRESULT WindowsAccessibility::automation_object(WPARAM wparam, LPARAM lparam) {
         publish_automation_tree(source_);
     }
     IRawElementProviderSimple* root = make_automation_element(source_, SemanticElementId{});
-    if (root == nullptr) return 0;
+    if (root == nullptr) {
+        return 0;
+    }
     const LRESULT result = UiaReturnRawElementProvider(source.hwnd, wparam, lparam, root);
     (*root).Release();
     return result;
@@ -909,17 +1093,29 @@ void WindowsAccessibility::notify(double scale) {
     SemanticSource& source = *source_;
     source.scale = scale;
     Window* const window = source.model.get();
-    if (window == nullptr || (!source.observed && !source.automation_observed)) return;
-    if ((*window).semantic_generation() == source.generation) return;
+    if (window == nullptr || (!source.observed && !source.automation_observed)) {
+        return;
+    }
+    if ((*window).semantic_generation() == source.generation) {
+        return;
+    }
     // The tree is the source's current one, which the UI Automation
     // publication below reuses.
     SemanticTreeRef tree;
-    if (!source.snapshot(tree)) return;
+    if (!source.snapshot(tree)) {
+        return;
+    }
     const std::uint64_t generation = source.current_key.semantic_generation;
-    if (generation == source.generation) return;
+    if (generation == source.generation) {
+        return;
+    }
     source.generation = generation;
-    if (source.automation_observed) publish_automation_tree(source_);
-    if (!source.observed) return;
+    if (source.automation_observed) {
+        publish_automation_tree(source_);
+    }
+    if (!source.observed) {
+        return;
+    }
     // The tree's identities; a reorder only when nodes came or went.
     std::vector<std::uint64_t> identities;
     std::vector<const SemanticNode*> pending{tree.get()};
@@ -927,7 +1123,9 @@ void WindowsAccessibility::notify(double scale) {
         const SemanticNode* const node = pending.back();
         pending.pop_back();
         identities.push_back((*node).runtime_id);
-        for (const SemanticNode& child : (*node).children) pending.push_back(&child);
+        for (const SemanticNode& child : (*node).children) {
+            pending.push_back(&child);
+        }
     }
     std::sort(identities.begin(), identities.end());
     if (identities != source.announced_ids) {

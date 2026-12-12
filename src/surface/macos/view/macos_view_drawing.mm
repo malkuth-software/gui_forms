@@ -62,7 +62,9 @@ std::vector<std::byte> encode_presented_raster(gui_forms::Window* model, const S
 @implementation GUIFormsOverlayTimerTarget
 - (instancetype)initWithView:(GUIFormsView*)view {
     self = [super init];
-    if (self != nil) _view = view;
+    if (self != nil) {
+        _view = view;
+    }
     return self;
 }
 - (void)tick:(NSTimer*)sender {
@@ -158,10 +160,14 @@ using gui_forms::host::macos::MacPresentedFrame;
     // indexes (audit M4): the second entry fails fast.
     const gui_forms::host::DrawReentryGuard reentry(_drawing, "macos.draw_retained_rect");
     std::optional<MacCpuScope> cpuScope{};
-    if (_cpuAttribution.enabled) cpuScope.emplace(_cpuAttribution, 0U);
+    if (_cpuAttribution.enabled) {
+        cpuScope.emplace(_cpuAttribution, 0U);
+    }
     const std::chrono::steady_clock::time_point started =
         std::chrono::steady_clock::now();
-    if (_causalTrace && (*_causalTrace).enabled) (*_causalTrace).record_draw_entry(started);
+    if (_causalTrace && (*_causalTrace).enabled) {
+        (*_causalTrace).record_draw_entry(started);
+    }
     const MacDrawExtent extent = [self prepareRasterForDraw:dirtyRect];
     const MacDrawPlan plan = [self decideDrawReuse:extent];
     const MacPaintedFrame painted = [self paintFrame:plan started:started];
@@ -181,7 +187,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     // The first-frame show (first_frame_show.hpp): a presented frame
     // releases a window waiting off screen. The show itself is never
     // performed inside this draw (noteFramePresentedForFirstShow).
-    if (presentation.presented) [self noteFramePresentedForFirstShow];
+    if (presentation.presented) {
+        [self noteFramePresentedForFirstShow];
+    }
     // Do not collect the next model invalidation from inside AppKit's paint
     // transaction. setNeedsDisplayInRect: may leave the view dirty without
     // enqueueing a second draw when invoked synchronously by drawRect:, which
@@ -260,7 +268,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     // Scroll copies move pixels of a raster that still holds the last
     // presentation; otherwise their clips are repainted.
     if (!reusableRaster && !_pendingCopies.empty()) {
-        for (const gui_forms::ScrollCopy& copy : _pendingCopies) _pendingDamage.add(copy.clip);
+        for (const gui_forms::ScrollCopy& copy : _pendingCopies) {
+            _pendingDamage.add(copy.clip);
+        }
         _pendingCopies.clear();
     }
     const bool copiesPending = !_pendingCopies.empty();
@@ -293,7 +303,9 @@ using gui_forms::host::macos::MacPresentedFrame;
         const NSRect rect = flushedRects[index];
         _flushedRects.push_back(GFRect{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height});
     }
-    if (flushedCount == 0) _flushedRects.push_back(nativeDamage);
+    if (flushedCount == 0) {
+        _flushedRects.push_back(nativeDamage);
+    }
     for (std::size_t index = 0; index < _pendingLivePresentations.size(); ++index) {
         const LiveSurfacePresentation& update = _pendingLivePresentations[index];
         // Overlay fragments of one surface share one frame and its one region.
@@ -308,7 +320,9 @@ using gui_forms::host::macos::MacPresentedFrame;
         if (source == index && update.surface) {
             // Takes the frame and clears its invalid region in one step.
             frame = (*update.surface).acquire_for_presentation((__bridge const void*)self);
-            if (frame) regionsTaken = true;
+            if (frame) {
+                regionsTaken = true;
+            }
         }
         const gui_forms::LiveSurfaceFrame& drawn = source == index ? frame : _liveFrames[source];
         GFRect region = update.clip;
@@ -333,7 +347,9 @@ using gui_forms::host::macos::MacPresentedFrame;
                 bool flushed = true;
                 for (std::size_t later = index; later < _pendingLivePresentations.size(); ++later) {
                     const LiveSurfacePresentation& fragment = _pendingLivePresentations[later];
-                    if (fragment.surface != update.surface) continue;
+                    if (fragment.surface != update.surface) {
+                        continue;
+                    }
                     const GFRect share = fragment.copy_region(changed);
                     flushed = flushed && gui_forms::detail::live_region_flushed(share, flushRects);
                 }
@@ -350,7 +366,9 @@ using gui_forms::host::macos::MacPresentedFrame;
         if (drawn && drawn.opaque()) {
             const GFRect covered = gui_forms::detail::opaque_live_clip(
                 GFRect::intersection(update.clip, update.destination), scale);
-            if (!covered.empty()) _opaqueLiveClips.push_back(covered);
+            if (!covered.empty()) {
+                _opaqueLiveClips.push_back(covered);
+            }
         }
         _liveFrameSources.push_back(source);
         _liveRegions.push_back(region);
@@ -372,7 +390,9 @@ using gui_forms::host::macos::MacPresentedFrame;
             _uncoveredDamage.push_back(dirty);
         }
     }
-    if (drawnCount == 0 && !occludedCopy) _uncoveredDamage.push_back(nativeDamage);
+    if (drawnCount == 0 && !occludedCopy) {
+        _uncoveredDamage.push_back(nativeDamage);
+    }
     // Nothing owed and no live frame: AppKit's request is a copy of the raster
     // as it stands, and this draw prepares and paints nothing. A resize, a
     // scale change, a reallocated backing or a discarded candidate fails the
@@ -400,12 +420,18 @@ using gui_forms::host::macos::MacPresentedFrame;
     // records no outline of its own: the window is told which areas the
     // fade asked for.
     if (withinFade && !copyOnly) {
-        for (const GFRect area : _overlayFadeAreas) (*_model).note_overlay_redraw(area);
+        for (const GFRect area : _overlayFadeAreas) {
+            (*_model).note_overlay_redraw(area);
+        }
     }
     // Once the ticks have stopped, the last tick's areas have been drawn.
     _overlayFadeAnswered = YES;
-    if (_overlayTimer == nil) _overlayFadeAreas.clear();
-    if (copyOnly) _uncoveredDamage.clear();
+    if (_overlayTimer == nil) {
+        _overlayFadeAreas.clear();
+    }
+    if (copyOnly) {
+        _uncoveredDamage.clear();
+    }
     if (reusableRaster && !copyOnly) {
         // Paint the gathered set, not AppKit's coalesced request: outside the
         // model's damage (already in _pendingDamage) and the live surfaces,
@@ -418,7 +444,9 @@ using gui_forms::host::macos::MacPresentedFrame;
         gui_forms::detail::append_within_live_destinations(_uncoveredDamage, _liveDestinations, _liveExposure);
         bool livePending{false};
         for (const GFRect region : _liveRegions) {
-            if (!region.empty()) livePending = true;
+            if (!region.empty()) {
+                livePending = true;
+            }
         }
         // Live frames narrowed to nothing leave nothing to paint, and empty
         // frame damage would mean the whole raster (a prepared frame clears its
@@ -427,7 +455,9 @@ using gui_forms::host::macos::MacPresentedFrame;
             _uncoveredDamage.swap(_liveExposure);
         }
     }
-    for (const GFRect rectangle : _uncoveredDamage) _pendingDamage.add(rectangle);
+    for (const GFRect rectangle : _uncoveredDamage) {
+        _pendingDamage.add(rectangle);
+    }
     const bool liveOnly = _pendingDamage.empty();
     if (narrowedAny && !liveOnly) {
         // Retained painting can reach beneath live clips; copy those pixels too.
@@ -470,7 +500,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     static_cast<void>(_raster.synchronize_images((*_model).image_resources()));
 #endif
     DamageRegion frameDamage = _pendingDamage;
-    for (const GFRect region : _liveRegions) frameDamage.add(region);
+    for (const GFRect region : _liveRegions) {
+        frameDamage.add(region);
+    }
     if (narrowedAny && frameDamage.empty()) {
         // Nothing changed, but empty frame damage means the whole raster.
         for (std::size_t index = 0; index < _liveRegions.size(); ++index) {
@@ -506,12 +538,16 @@ using gui_forms::host::macos::MacPresentedFrame;
             } else {
                 _uncoveredDamage.push_back(extent);
             }
-            for (const GFRect rectangle : _uncoveredDamage) _pendingDamage.add(rectangle);
+            for (const GFRect rectangle : _uncoveredDamage) {
+                _pendingDamage.add(rectangle);
+            }
             liveOnly = _pendingDamage.empty();
         }
     }
 #else
-    if (frameReady) _raster.begin_frame(frameDamage);
+    if (frameReady) {
+        _raster.begin_frame(frameDamage);
+    }
 #endif
     // The scroll copies move the begun frame's pixels before its damage is
     // painted. A frame not begun repaints their clips later; a copy the
@@ -521,12 +557,16 @@ using gui_forms::host::macos::MacPresentedFrame;
     if (!_pendingCopies.empty()) {
         bool applied = frameReady;
         for (const gui_forms::ScrollCopy& copy : _pendingCopies) {
-            if (applied) applied = _raster.scroll_copy(copy.clip, copy.offset);
+            if (applied) {
+                applied = _raster.scroll_copy(copy.clip, copy.offset);
+            }
             _appliedCopyClips.push_back(copy.clip);
         }
         _pendingCopies.clear();
         if (!applied) {
-            for (const GFRect clip : _appliedCopyClips) _pendingDamage.add(clip);
+            for (const GFRect clip : _appliedCopyClips) {
+                _pendingDamage.add(clip);
+            }
             if (frameReady) {
                 _raster.end_frame();
                 frameReady = false;
@@ -576,15 +616,21 @@ using gui_forms::host::macos::MacPresentedFrame;
             // Reconfiguration can retire the last frame before a replacement
             // is published. Its clip granted no opaque coverage above.
             const gui_forms::LiveSurfaceFrame& frame = _liveFrames[_liveFrameSources[index]];
-            if (!frame) continue;
+            if (!frame) {
+                continue;
+            }
             // Empty: this fragment's region holds no published change.
-            if (_liveRegions[index].empty()) continue;
+            if (_liveRegions[index].empty()) {
+                continue;
+            }
             _raster.save();
             _raster.clip_rect(_liveRegions[index]);
             liveDrawsSucceeded = _raster.draw_live_surface_frame(
                 frame, update.destination, 1.0);
             _raster.restore();
-            if (!liveDrawsSucceeded) break;
+            if (!liveDrawsSucceeded) {
+                break;
+            }
             (*_model).note_live_surface_presented(update, _liveRegions[index]);
         }
         _raster.end_frame();
@@ -608,7 +654,9 @@ using gui_forms::host::macos::MacPresentedFrame;
 #endif
     // A frame that moved pixels and was not presented repaints the clips.
     if (receipt.absent()) {
-        for (const GFRect clip : _appliedCopyClips) _pendingDamage.add(clip);
+        for (const GFRect clip : _appliedCopyClips) {
+            _pendingDamage.add(clip);
+        }
     }
     _appliedCopyClips.clear();
     _liveFrameGenerations.clear();
@@ -699,7 +747,9 @@ using gui_forms::host::macos::MacPresentedFrame;
             const std::int32_t bottomPixel = gui_forms::detail::saturating_cast<std::int32_t>(bottom);
             box.right = std::clamp<std::int32_t>(rightPixel, box.left, frameWidth);
             box.bottom = std::clamp<std::int32_t>(bottomPixel, box.top, frameHeight);
-            if (box.right > box.left && box.bottom > box.top) _presentBoxes.push_back(box);
+            if (box.right > box.left && box.bottom > box.top) {
+                _presentBoxes.push_back(box);
+            }
         }
         // The band alone needs the scratch frame only where a box reaches a
         // strip; elsewhere the raster is drawn as it is.
@@ -717,7 +767,9 @@ using gui_forms::host::macos::MacPresentedFrame;
             }
         }
         if (needsScratch && !_presentBoxes.empty()) {
-            if (_overlayScratch.size() != frameBytes) _overlayScratch.assign(frameBytes, std::byte{0});
+            if (_overlayScratch.size() != frameBytes) {
+                _overlayScratch.assign(frameBytes, std::byte{0});
+            }
             gui_forms::InvalidationOverlayTarget target{};
             target.pixels = std::span<std::byte>(_overlayScratch);
             target.width = static_cast<std::uint32_t>(frameWidth);
@@ -725,7 +777,9 @@ using gui_forms::host::macos::MacPresentedFrame;
             target.row_bytes = rowBytes;
             const std::byte* const source = static_cast<const std::byte*>(pixels);
             const gui_forms::InvalidationClock::time_point now = gui_forms::InvalidationClock::now();
-            if (overlay != nullptr) (*overlay).expire(now);
+            if (overlay != nullptr) {
+                (*overlay).expire(now);
+            }
             for (const gui_forms::DevicePixelRect& box : _presentBoxes) {
                 const std::size_t rowOffset = static_cast<std::size_t>(box.left) * 4U;
                 const std::size_t rowLength = static_cast<std::size_t>(box.right - box.left) * 4U;
@@ -733,9 +787,15 @@ using gui_forms::host::macos::MacPresentedFrame;
                     const std::size_t offset = static_cast<std::size_t>(y) * rowBytes + rowOffset;
                     std::memcpy(_overlayScratch.data() + offset, source + offset, rowLength);
                 }
-                if (composesBand) (*_model).compose_band(target, frameScale, box);
-                if (showsHeatMap) gui_forms::compose_blend_heat_map(target, heatMap, box);
-                if (overlay != nullptr) (*overlay).compose(target, frameScale, now, box);
+                if (composesBand) {
+                    (*_model).compose_band(target, frameScale, box);
+                }
+                if (showsHeatMap) {
+                    gui_forms::compose_blend_heat_map(target, heatMap, box);
+                }
+                if (overlay != nullptr) {
+                    (*overlay).compose(target, frameScale, now, box);
+                }
             }
             pixels = _overlayScratch.data();
         }
@@ -773,7 +833,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     // Each surface shown learns the generation it showed and the display
     // timing of this pass (threaded sub-surfaces design note sections 7 and
     // 8), once per pass, before the presentations are released.
-    if (livePresented) [self reportLivePresentations];
+    if (livePresented) {
+        [self reportLivePresentations];
+    }
     // Outlines recorded by this draw may reach outside its dirty rectangles
     // (labels, the legend, the counters card): the fade timer's first tick
     // presents them. An overlay just turned off leaves its last areas to
@@ -784,14 +846,18 @@ using gui_forms::host::macos::MacPresentedFrame;
     }
     if (presented) {
 #if defined(GUI_FORMS_PREPARED_TEXT)
-        if (painted.committed) _pendingLivePresentations.clear();
+        if (painted.committed) {
+            _pendingLivePresentations.clear();
+        }
 #else
         _pendingLivePresentations.clear();
 #endif
     }
     // A taken region is validated only by a presented raster, as EndPaint
     // validates an update region. Otherwise the next pass copies everything.
-    if (plan.regions_taken) _liveRegionLost = livePresented ? NO : YES;
+    if (plan.regions_taken) {
+        _liveRegionLost = livePresented ? NO : YES;
+    }
     presentation.presented = presented;
     presentation.live_presented = livePresented;
     presentation.copy_nanoseconds = copyNanoseconds;
@@ -855,7 +921,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     }
     const std::chrono::steady_clock::time_point releaseStarted =
         std::chrono::steady_clock::now();
-    if (image != nullptr) CGImageRelease(image);
+    if (image != nullptr) {
+        CGImageRelease(image);
+    }
     CGDataProviderRelease(provider);
     const std::chrono::steady_clock::time_point releaseEnded =
         std::chrono::steady_clock::now();
@@ -866,7 +934,9 @@ using gui_forms::host::macos::MacPresentedFrame;
 // The shim with the copy path, the macOS host's only path (the IOSurface
 // direct path was retired: docs/user/presentation.md).
 - (gui_forms::host::presentation::PresentationShim&)presenter {
-    if (_presenter) return *_presenter;
+    if (_presenter) {
+        return *_presenter;
+    }
     _copyPath = std::make_unique<gui_forms::host::macos::MacViewCopyPath>(self);
     _presenter = std::make_unique<gui_forms::host::presentation::PresentationShim>(_copyPath.get(), nullptr, nullptr);
     return *_presenter;
@@ -898,10 +968,14 @@ using gui_forms::host::macos::MacPresentedFrame;
         for (NSInteger index = 0; index < drawnCount; ++index) {
             drawnArea += drawnRects[index].size.width * drawnRects[index].size.height;
         }
-        if (drawnCount == 0) drawnArea = nativeDamage.width * nativeDamage.height;
+        if (drawnCount == 0) {
+            drawnArea = nativeDamage.width * nativeDamage.height;
+        }
         if (livePresented) {
             for (std::size_t index = 0; index < _liveRegions.size(); ++index) {
-                if (_liveRegions[index].empty()) continue;
+                if (_liveRegions[index].empty()) {
+                    continue;
+                }
                 liveArea += _liveRegions[index].width * _liveRegions[index].height;
                 bool firstOfFrame = true;
                 for (std::size_t earlier = 0; earlier < index; ++earlier) {
@@ -910,7 +984,9 @@ using gui_forms::host::macos::MacPresentedFrame;
                         firstOfFrame = false;
                     }
                 }
-                if (firstOfFrame) ++liveFramesCopied;
+                if (firstOfFrame) {
+                    ++liveFramesCopied;
+                }
             }
         }
         const double retainedArea = std::max(0.0, drawnArea - liveArea);
@@ -920,7 +996,9 @@ using gui_forms::host::macos::MacPresentedFrame;
             drawnCount > 0 ? static_cast<std::uint64_t>(drawnCount) : 1U;
         // The window records the copy time with the retained report; a
         // live-only flush reports it with its first live frame.
-        if (receipt.present()) retainedCopied.copy_nanoseconds = copyNanoseconds;
+        if (receipt.present()) {
+            retainedCopied.copy_nanoseconds = copyNanoseconds;
+        }
     }
     std::uint64_t unreportedCopy = receipt.present() ? 0U : copyNanoseconds;
     const std::uint64_t elapsedNanoseconds = presentation.elapsed_nanoseconds;
@@ -944,16 +1022,22 @@ using gui_forms::host::macos::MacPresentedFrame;
             (receipt.present() ? liveElapsed : elapsedNanoseconds) / liveFramesCopied;
         for (std::size_t index = 0; index < _liveRegions.size(); ++index) {
             // One report per surface frame, at its first fragment.
-            if (_liveFrameSources[index] != index) continue;
+            if (_liveFrameSources[index] != index) {
+                continue;
+            }
             gui_forms::PresentedArea liveCopied;
             for (std::size_t fragment = index; fragment < _liveRegions.size(); ++fragment) {
-                if (_liveFrameSources[fragment] != index || _liveRegions[fragment].empty()) continue;
+                if (_liveFrameSources[fragment] != index || _liveRegions[fragment].empty()) {
+                    continue;
+                }
                 const GFRect region = _liveRegions[fragment];
                 liveCopied.device_pixels += static_cast<std::uint64_t>(
                     std::llround(region.width * region.height * devicePixelsPerPoint));
                 ++liveCopied.rectangles;
             }
-            if (liveCopied.rectangles == 0U) continue;
+            if (liveCopied.rectangles == 0U) {
+                continue;
+            }
             liveCopied.copy_nanoseconds = unreportedCopy;
             unreportedCopy = 0U;
             (*_model).notify_live_presented(liveDuration, liveCopied);
@@ -966,7 +1050,9 @@ using gui_forms::host::macos::MacPresentedFrame;
                      stride:(std::size_t)stride
                       limit:(std::size_t)limit {
     _drawTrace.reset();
-    if (enabled == NO) return;
+    if (enabled == NO) {
+        return;
+    }
     _drawTrace = std::make_unique<MacDrawTrace>();
     MacDrawTrace& trace = *_drawTrace;
     trace.capture_directory = std::move(directory);
@@ -976,10 +1062,14 @@ using gui_forms::host::macos::MacPresentedFrame;
 
 - (BOOL)readDrawTrace:(std::vector<MacDrawRecord>&)records {
     records.clear();
-    if (!_drawTrace) return NO;
+    if (!_drawTrace) {
+        return NO;
+    }
     const MacDrawTrace& trace = *_drawTrace;
     records.reserve(trace.count);
-    for (std::size_t index = 0U; index < trace.count; ++index) records.push_back(trace.records[index]);
+    for (std::size_t index = 0U; index < trace.count; ++index) {
+        records.push_back(trace.records[index]);
+    }
     return trace.overflow ? YES : NO;
 }
 
@@ -1008,19 +1098,27 @@ using gui_forms::host::macos::MacPresentedFrame;
     } else {
         trace.overflow = true;
     }
-    if (presented == NO) return;
+    if (presented == NO) {
+        return;
+    }
     ++trace.presented;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // The frame files: Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
-    if (trace.capture_directory.empty() || trace.captured >= trace.capture_limit) return;
-    if ((trace.presented - 1U) % trace.capture_stride != 0U) return;
+    if (trace.capture_directory.empty() || trace.captured >= trace.capture_limit) {
+        return;
+    }
+    if ((trace.presented - 1U) % trace.capture_stride != 0U) {
+        return;
+    }
     char name[32]{};
     // The buffer fits the longest text this format writes.
     static_cast<void>(std::snprintf(name, sizeof name, "/frame_%04zu.png", trace.captured));
     const std::string path = trace.capture_directory + name;
     const double captureScale = self.window == nil ? 1.0 : self.window.backingScaleFactor;
     const std::vector<std::byte> encoded = encode_presented_raster(_model.get(), _raster, captureScale);
-    if (gui_forms::host::detail::complete_frame_capture(path, encoded, captureScale)) ++trace.captured;
+    if (gui_forms::host::detail::complete_frame_capture(path, encoded, captureScale)) {
+        ++trace.captured;
+    }
 #endif
 }
 
@@ -1058,10 +1156,14 @@ using gui_forms::host::macos::MacPresentedFrame;
 // link first ticked or while it has no link.
 - (gui_forms::LiveDisplayTiming)liveDisplayTiming {
     gui_forms::LiveDisplayTiming timing{};
-    if (_displayLink == nil) return timing;
+    if (_displayLink == nil) {
+        return timing;
+    }
     const CFTimeInterval vblank = _displayLink.timestamp;
     const CFTimeInterval period = _displayLink.duration;
-    if (vblank <= 0.0 || period <= 0.0) return timing;
+    if (vblank <= 0.0 || period <= 0.0) {
+        return timing;
+    }
     // CADisplayLink times are CACurrentMediaTime seconds; carry the age of
     // the vertical blank over to the steady clock.
     const CFTimeInterval age = std::max(0.0, CACurrentMediaTime() - vblank);
@@ -1081,15 +1183,25 @@ using gui_forms::host::macos::MacPresentedFrame;
 - (void)reportLivePresentations {
     const gui_forms::LiveDisplayTiming timing = [self liveDisplayTiming];
     for (std::size_t index = 0; index < _pendingLivePresentations.size(); ++index) {
-        if (index >= _liveRegions.size() || index >= _liveFrameSources.size()) break;
-        if (_liveRegions[index].empty() || !_pendingLivePresentations[index].surface) continue;
+        if (index >= _liveRegions.size() || index >= _liveFrameSources.size()) {
+            break;
+        }
+        if (_liveRegions[index].empty() || !_pendingLivePresentations[index].surface) {
+            continue;
+        }
         const std::size_t source = _liveFrameSources[index];
-        if (source >= _liveFrameGenerations.size() || _liveFrameGenerations[source] == 0U) continue;
+        if (source >= _liveFrameGenerations.size() || _liveFrameGenerations[source] == 0U) {
+            continue;
+        }
         bool first = true;
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
-            if (_liveFrameSources[earlier] == source && !_liveRegions[earlier].empty()) first = false;
+            if (_liveFrameSources[earlier] == source && !_liveRegions[earlier].empty()) {
+                first = false;
+            }
         }
-        if (!first) continue;
+        if (!first) {
+            continue;
+        }
         (*_pendingLivePresentations[index].surface).notify_presented(_liveFrameGenerations[source], timing);
     }
 }
@@ -1101,7 +1213,9 @@ using gui_forms::host::macos::MacPresentedFrame;
 // causes no paint of its own; a faded outline leaves the raster's pixels.
 // The timer stops once nothing shows. UI thread.
 - (void)armInvalidationOverlayTimer {
-    if (_overlayTimer != nil || self.window == nil) return;
+    if (_overlayTimer != nil || self.window == nil) {
+        return;
+    }
     GUIFormsOverlayTimerTarget* proxy = [[GUIFormsOverlayTimerTarget alloc] initWithView:self];
     // A local, as _overlayTimer is nullable and addTimer: is not (STXC F6).
     NSTimer* const timer = [NSTimer timerWithTimeInterval:(1.0 / 30.0)
@@ -1114,7 +1228,9 @@ using gui_forms::host::macos::MacPresentedFrame;
 }
 
 - (void)stopInvalidationOverlayTimer {
-    if (_overlayTimer == nil) return;
+    if (_overlayTimer == nil) {
+        return;
+    }
     [_overlayTimer invalidate];
     _overlayTimer = nil;
 }
@@ -1203,7 +1319,9 @@ presentation::PresentOutcome MacViewCopyPath::copy(const presentation::PresentSo
     static_cast<void>(rects);
     const GFSize size{presentation_width, presentation_height};
     const BOOL drawn = [view_ copyFramePixels:source.pixels presentationSize:size copyNanoseconds:copy_nanoseconds];
-    if (drawn == YES) return presentation::PresentOutcome::presented;
+    if (drawn == YES) {
+        return presentation::PresentOutcome::presented;
+    }
     return presentation::PresentOutcome::failed;
 }
 

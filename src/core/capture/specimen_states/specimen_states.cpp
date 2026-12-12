@@ -12,7 +12,9 @@ namespace {
 
 bool declares(const ControlAnatomy& anatomy, AnatomyState state) noexcept {
     for (const AnatomyState declared : anatomy.states) {
-        if (declared == state) return true;
+        if (declared == state) {
+            return true;
+        }
     }
     return false;
 }
@@ -85,7 +87,9 @@ SpecimenStateResult show_indeterminate(Control& control) {
     // A two-state box coerces indeterminate to checked (CheckBox's write).
     if (writable_property(control, "three_state")) {
         const SpecimenStateResult three = write_value(control, "three_state", BindingValue(true));
-        if (three.route == SpecimenStateRoute::refused) return three;
+        if (three.route == SpecimenStateRoute::refused) {
+            return three;
+        }
     }
     SpecimenStateResult result = write_value(control, "check_state", BindingValue(std::string("indeterminate")));
     return result;

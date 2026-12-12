@@ -13,7 +13,9 @@ namespace {
 
 std::string text_of(std::span<const unsigned char> bytes) {
     std::string text(bytes.size(), '\0');
-    for (std::size_t index = 0U; index < bytes.size(); ++index) text[index] = static_cast<char>(bytes[index]);
+    for (std::size_t index = 0U; index < bytes.size(); ++index) {
+        text[index] = static_cast<char>(bytes[index]);
+    }
     return text;
 }
 
@@ -22,7 +24,9 @@ std::string text_of(std::span<const unsigned char> bytes) {
 ThemePackage built_in_theme_package(std::string_view id) {
     ThemePackage package{};
     for (const EmbeddedThemeFile& file : embedded_theme_files) {
-        if (file.theme != id) continue;
+        if (file.theme != id) {
+            continue;
+        }
         if (file.path == "theme.json") {
             package.manifest = text_of(file.bytes);
             continue;

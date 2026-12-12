@@ -22,14 +22,20 @@ struct OffsetPast final {
 void append_count(std::ostringstream& stream, const char* name, const stxlib::Optional<std::size_t>& value) {
     stream << ",\"" << name << "\":";
     const std::size_t* const count = value.value();
-    if (count != nullptr) stream << *count;
-    else stream << "null";
+    if (count != nullptr) {
+        stream << *count;
+    } else {
+        stream << "null";
+    }
 }
 void append_number(std::ostringstream& stream, const char* name, const stxlib::Optional<double>& value) {
     stream << ",\"" << name << "\":";
     const double* const number = value.value();
-    if (number != nullptr) stream << detail::JsonNumber{*number};
-    else stream << "null";
+    if (number != nullptr) {
+        stream << detail::JsonNumber{*number};
+    } else {
+        stream << "null";
+    }
 }
 
 // Recurses once per semantic level: at most the control nesting limit
@@ -48,26 +54,44 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     stream << ",\"description\":";
     append_json_string(stream, node.description);
     stream << ",\"numeric_value\":";
-    if (node.numeric_value.present()) stream << detail::JsonNumber{*node.numeric_value.value()};
-    else stream << "null";
+    if (node.numeric_value.present()) {
+        stream << detail::JsonNumber{*node.numeric_value.value()};
+    } else {
+        stream << "null";
+    }
     stream << ",\"minimum_value\":";
-    if (node.minimum_value.present()) stream << detail::JsonNumber{*node.minimum_value.value()};
-    else stream << "null";
+    if (node.minimum_value.present()) {
+        stream << detail::JsonNumber{*node.minimum_value.value()};
+    } else {
+        stream << "null";
+    }
     stream << ",\"maximum_value\":";
-    if (node.maximum_value.present()) stream << detail::JsonNumber{*node.maximum_value.value()};
-    else stream << "null";
+    if (node.maximum_value.present()) {
+        stream << detail::JsonNumber{*node.maximum_value.value()};
+    } else {
+        stream << "null";
+    }
     stream << ",\"position_in_set\":";
-    if (node.position_in_set.present()) stream << *node.position_in_set.value();
-    else stream << "null";
+    if (node.position_in_set.present()) {
+        stream << *node.position_in_set.value();
+    } else {
+        stream << "null";
+    }
     stream << ",\"set_size\":";
-    if (node.set_size.present()) stream << *node.set_size.value();
-    else stream << "null";
+    if (node.set_size.present()) {
+        stream << *node.set_size.value();
+    } else {
+        stream << "null";
+    }
     stream << ",\"has_popup\":" << (node.has_popup ? "true" : "false");
     stream << ",\"controlled_panel\":";
     append_json_string(stream, node.controlled_panel);
     stream << ",\"orientation\":";
-    if (node.orientation.present()) append_json_string(stream, semantic_orientation_name(*node.orientation.value()));
-    else stream << "null";
+    if (node.orientation.present()) {
+        append_json_string(stream, semantic_orientation_name(*node.orientation.value()));
+    } else {
+        stream << "null";
+    }
     append_count(stream, "level", node.level);
     stream << ",\"modal\":" << (node.modal ? "true" : "false");
     append_count(stream, "row_index", node.row_index);
@@ -93,15 +117,21 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
            << ',' << detail::JsonNumber{node.bounds.width} << ',' << detail::JsonNumber{node.bounds.height} << ']';
     // Written only under a contain or cover (stage VA), so a snapshot of a
     // window that scales nothing reads as before.
-    if (node.effective_scale != 1.0) stream << ",\"effective_scale\":" << detail::JsonNumber{node.effective_scale};
+    if (node.effective_scale != 1.0) {
+        stream << ",\"effective_scale\":" << detail::JsonNumber{node.effective_scale};
+    }
     stream << ",\"states\":" << static_cast<std::uint32_t>(node.states) << ",\"actions\":[";
     for (std::size_t index = 0; index < node.actions.size(); ++index) {
-        if (index != 0U) stream << ',';
+        if (index != 0U) {
+            stream << ',';
+        }
         append_json_string(stream, semantic_action_name(node.actions[index]));
     }
     stream << "],\"children\":[";
     for (std::size_t index = 0; index < node.children.size(); ++index) {
-        if (index != 0U) stream << ',';
+        if (index != 0U) {
+            stream << ',';
+        }
         append_node(stream, node.children[index]);
     }
     stream << "]}";
@@ -236,11 +266,15 @@ void append_inner_boundaries(const SemanticTextLayout& layout, std::string_view 
         boundaries.insert(boundaries.end(), layout.word_starts.begin(), layout.word_starts.end());
         return;
     case SemanticTextUnit::line:
-        for (const SemanticTextLine& line : layout.lines) boundaries.push_back(line.range.start);
+        for (const SemanticTextLine& line : layout.lines) {
+            boundaries.push_back(line.range.start);
+        }
         return;
     case SemanticTextUnit::paragraph:
         for (std::size_t index = 0U; index < value.size(); ++index) {
-            if (value[index] == '\n') boundaries.push_back(Utf8Offset{index + 1U});
+            if (value[index] == '\n') {
+                boundaries.push_back(Utf8Offset{index + 1U});
+            }
         }
         return;
     case SemanticTextUnit::document:
@@ -318,7 +352,9 @@ std::string SemanticSnapshot::to_json() const {
     stream << "{\"generation\":" << generation << ",\"node_count\":"
            << node_count << ",\"roots\":[";
     for (std::size_t index = 0; index < roots.size(); ++index) {
-        if (index != 0U) stream << ',';
+        if (index != 0U) {
+            stream << ',';
+        }
         append_node(stream, roots[index]);
     }
     stream << "]}";

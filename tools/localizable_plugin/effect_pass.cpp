@@ -58,13 +58,17 @@ constexpr std::uint64_t saturated = std::numeric_limits<std::uint64_t>::max();
 constexpr std::uint64_t loop_pass_overhead = 2U;
 
 std::uint64_t saturating_add(std::uint64_t left, std::uint64_t right) {
-    if (saturated - left < right) return saturated;
+    if (saturated - left < right) {
+        return saturated;
+    }
     const std::uint64_t sum = left + right;
     return sum;
 }
 
 std::uint64_t saturating_multiply(std::uint64_t left, std::uint64_t right) {
-    if (left != 0U && right > saturated / left) return saturated;
+    if (left != 0U && right > saturated / left) {
+        return saturated;
+    }
     const std::uint64_t product = left * right;
     return product;
 }
@@ -81,9 +85,13 @@ bool in_top_namespace(const clang::Decl* declaration, llvm::StringRef name) {
         context = (*context).getParent();
     }
     const clang::NamespaceDecl* space = llvm::dyn_cast_or_null<clang::NamespaceDecl>(context);
-    if (space == nullptr) return false;
+    if (space == nullptr) {
+        return false;
+    }
     const clang::DeclContext* outer = (*(*space).getParent()).getRedeclContext();
-    if (!(*outer).isTranslationUnit()) return false;
+    if (!(*outer).isTranslationUnit()) {
+        return false;
+    }
     return (*space).getName() == name;
 }
 
@@ -99,13 +107,21 @@ const clang::CXXRecordDecl* record_of(clang::QualType type) {
 std::optional<std::uint64_t> integral_argument(const clang::CXXRecordDecl* record, unsigned index) {
     const clang::ClassTemplateSpecializationDecl* specialization =
         llvm::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(record);
-    if (specialization == nullptr) return std::nullopt;
+    if (specialization == nullptr) {
+        return std::nullopt;
+    }
     const clang::TemplateArgumentList& arguments = (*specialization).getTemplateArgs();
-    if (index >= arguments.size()) return std::nullopt;
+    if (index >= arguments.size()) {
+        return std::nullopt;
+    }
     const clang::TemplateArgument& argument = arguments.get(index);
-    if (argument.getKind() != clang::TemplateArgument::Integral) return std::nullopt;
+    if (argument.getKind() != clang::TemplateArgument::Integral) {
+        return std::nullopt;
+    }
     const llvm::APSInt value = argument.getAsIntegral();
-    if (value.isSigned() && value.isNegative()) return std::nullopt;
+    if (value.isSigned() && value.isNegative()) {
+        return std::nullopt;
+    }
     const std::uint64_t bound = value.getZExtValue();
     return bound;
 }
@@ -116,14 +132,20 @@ std::optional<std::uint64_t> vocabulary_cost(const clang::FunctionDecl* function
     std::vector<const clang::FunctionDecl*> candidates;
     candidates.push_back(function);
     const clang::FunctionDecl* pattern = (*function).getTemplateInstantiationPattern();
-    if (pattern != nullptr) candidates.push_back(pattern);
+    if (pattern != nullptr) {
+        candidates.push_back(pattern);
+    }
     for (const clang::FunctionDecl* candidate : candidates) {
         for (const clang::FunctionDecl* declaration : (*candidate).redecls()) {
             for (const clang::AnnotateAttr* attribute : (*declaration).specific_attrs<clang::AnnotateAttr>()) {
-                if ((*attribute).getAnnotation() != vocabulary_annotation || (*attribute).args_size() < 1U) continue;
+                if ((*attribute).getAnnotation() != vocabulary_annotation || (*attribute).args_size() < 1U) {
+                    continue;
+                }
                 const clang::Expr* fixed = *(*attribute).args_begin();
                 const std::optional<llvm::APSInt> value = (*fixed).getIntegerConstantExpr(context);
-                if (!value || (*value).isNegative()) return std::nullopt;
+                if (!value || (*value).isNegative()) {
+                    return std::nullopt;
+                }
                 const std::uint64_t cost = (*value).getZExtValue();
                 return cost;
             }
@@ -149,12 +171,16 @@ std::string library_category(const clang::FunctionDecl* function, const clang::S
         name == "arc4random" || name == "drand48") {
         return "library randomness";
     }
-    if (contains(file, "math") || contains(file, "complex")) return "<cmath> (the host's libm)";
+    if (contains(file, "math") || contains(file, "complex")) {
+        return "<cmath> (the host's libm)";
+    }
     if (contains(file, "chrono") || contains(file, "time.h") || contains(file, "ctime") || name == "clock" ||
         name == "time" || name == "clock_gettime" || name == "mach_absolute_time") {
         return "a clock";
     }
-    if (contains(file, "atomic") || llvm::StringRef(owner_name).starts_with("atomic")) return "atomics";
+    if (contains(file, "atomic") || llvm::StringRef(owner_name).starts_with("atomic")) {
+        return "atomics";
+    }
     if (contains(file, "thread") || contains(file, "mutex") || contains(file, "condition_variable") ||
         contains(file, "future") || contains(file, "semaphore") || contains(file, "latch") ||
         contains(file, "barrier")) {
@@ -181,13 +207,21 @@ bool admitted_accessor(const clang::FunctionDecl* function) {
     const clang::CXXMethodDecl* method = llvm::dyn_cast<clang::CXXMethodDecl>(function);
     if (method != nullptr) {
         const clang::CXXRecordDecl* owner = (*method).getParent();
-        if (!(*owner).isInStdNamespace() || (*owner).getName() != "array") return false;
-        if ((*method).getOverloadedOperator() == clang::OO_Subscript) return true;
-        if (!(*method).getDeclName().isIdentifier()) return false;
+        if (!(*owner).isInStdNamespace() || (*owner).getName() != "array") {
+            return false;
+        }
+        if ((*method).getOverloadedOperator() == clang::OO_Subscript) {
+            return true;
+        }
+        if (!(*method).getDeclName().isIdentifier()) {
+            return false;
+        }
         const llvm::StringRef name = (*method).getName();
         return name == "size" || name == "empty" || name == "front" || name == "back" || name == "data";
     }
-    if (!(*function).isInStdNamespace() || !(*function).getDeclName().isIdentifier()) return false;
+    if (!(*function).isInStdNamespace() || !(*function).getDeclName().isIdentifier()) {
+        return false;
+    }
     const llvm::StringRef name = (*function).getName();
     return name == "move" || name == "forward" || name == "as_const";
 }
@@ -197,9 +231,15 @@ bool admitted_accessor(const clang::FunctionDecl* function) {
 // std::unique_ptr and the like own storage). Empty when admitted.
 std::string refused_standard_type(clang::QualType type) {
     const clang::CXXRecordDecl* record = record_of(type);
-    if (record == nullptr || !(*record).isInStdNamespace() || !(*record).hasDefinition()) return {};
-    if ((*record).getName() == "function" || (*record).getName() == "move_only_function") return "std::function";
-    if ((*record).hasNonTrivialDestructor()) return "allocation";
+    if (record == nullptr || !(*record).isInStdNamespace() || !(*record).hasDefinition()) {
+        return {};
+    }
+    if ((*record).getName() == "function" || (*record).getName() == "move_only_function") {
+        return "std::function";
+    }
+    if ((*record).hasNonTrivialDestructor()) {
+        return "allocation";
+    }
     return {};
 }
 
@@ -241,7 +281,9 @@ public:
     void error(clang::SourceLocation location, const std::string& message) {
         diagnostics_.Report(location, error_) << message;
         diagnostics_.Report(effect_location_, note_) << ("while verifying effect '" + effect_name_ + "'");
-        if (!frames_.empty()) frames_.back().obeys = false;
+        if (!frames_.empty()) {
+            frames_.back().obeys = false;
+        }
     }
 
     void note(clang::SourceLocation location, const std::string& message) {
@@ -252,11 +294,17 @@ public:
     const FunctionCost& function_cost(const clang::FunctionDecl* function, clang::SourceLocation call_site) {
         const clang::FunctionDecl* key = (*function).getCanonicalDecl();
         const std::map<const clang::FunctionDecl*, FunctionCost>::const_iterator known = costs_.find(key);
-        if (known != costs_.end()) return (*known).second;
+        if (known != costs_.end()) {
+            return (*known).second;
+        }
         for (const clang::FunctionDecl* running : running_) {
-            if (running != key) continue;
+            if (running != key) {
+                continue;
+            }
             std::string path;
-            for (const clang::FunctionDecl* step : running_) path += (*step).getQualifiedNameAsString() + " → ";
+            for (const clang::FunctionDecl* step : running_) {
+                path += (*step).getQualifiedNameAsString() + " → ";
+            }
             path += (*function).getQualifiedNameAsString();
             error(call_site, "effect code may not recurse: '" + (*function).getQualifiedNameAsString() +
                                  "' is called again while it runs (" + path + ")");
@@ -285,7 +333,9 @@ public:
         result.operations = operations;
         frames_.pop_back();
         running_.pop_back();
-        if (!frames_.empty() && !result.obeys) frames_.back().obeys = false;
+        if (!frames_.empty() && !result.obeys) {
+            frames_.back().obeys = false;
+        }
         const std::pair<std::map<const clang::FunctionDecl*, FunctionCost>::iterator, bool> inserted =
             costs_.emplace(key, result);
         return (*inserted.first).second;
@@ -297,7 +347,9 @@ public:
         FunctionCost result = function_cost(function, (*function).getLocation());
         FunctionCost outer = frames_.back();
         frames_.pop_back();
-        if (!outer.obeys) result.obeys = false;
+        if (!outer.obeys) {
+            result.obeys = false;
+        }
         return result;
     }
 
@@ -306,16 +358,26 @@ public:
     void collect_loops(const clang::FunctionDecl* function, std::set<const clang::FunctionDecl*>& seen,
                        std::vector<LoopCost>& out) const {
         const clang::FunctionDecl* key = (*function).getCanonicalDecl();
-        if (!seen.insert(key).second) return;
+        if (!seen.insert(key).second) {
+            return;
+        }
         const std::map<const clang::FunctionDecl*, FunctionCost>::const_iterator known = costs_.find(key);
-        if (known == costs_.end()) return;
-        for (const LoopCost& loop : (*known).second.loops) out.push_back(loop);
-        for (const clang::FunctionDecl* callee : (*known).second.callees) collect_loops(callee, seen, out);
+        if (known == costs_.end()) {
+            return;
+        }
+        for (const LoopCost& loop : (*known).second.loops) {
+            out.push_back(loop);
+        }
+        for (const clang::FunctionDecl* callee : (*known).second.callees) {
+            collect_loops(callee, seen, out);
+        }
     }
 
 private:
     std::uint64_t cost(const clang::Stmt* statement) {
-        if (statement == nullptr) return 0U;
+        if (statement == nullptr) {
+            return 0U;
+        }
         if (llvm::isa<clang::WhileStmt>(statement)) {
             error((*statement).getBeginLoc(), "effect code may not use a 'while' loop");
             return 0U;
@@ -376,7 +438,9 @@ private:
         if (const clang::DeclStmt* declarations = llvm::dyn_cast<clang::DeclStmt>(statement)) {
             return declaration_cost(declarations);
         }
-        if (const clang::CallExpr* call = llvm::dyn_cast<clang::CallExpr>(statement)) return call_cost(call);
+        if (const clang::CallExpr* call = llvm::dyn_cast<clang::CallExpr>(statement)) {
+            return call_cost(call);
+        }
         if (const clang::CXXConstructExpr* construct = llvm::dyn_cast<clang::CXXConstructExpr>(statement)) {
             return construct_cost(construct);
         }
@@ -402,7 +466,9 @@ private:
             const std::uint64_t elements = (*array).getArraySize().getZExtValue();
             return saturating_multiply(elements, cost((*array).getSubExpr()));
         }
-        if (llvm::isa<clang::UnaryExprOrTypeTraitExpr>(statement)) return 0U;
+        if (llvm::isa<clang::UnaryExprOrTypeTraitExpr>(statement)) {
+            return 0U;
+        }
         if (const clang::BinaryOperator* binary = llvm::dyn_cast<clang::BinaryOperator>(statement)) {
             return binary_cost(binary);
         }
@@ -418,7 +484,9 @@ private:
             return cost((*member).getBase());
         }
         std::uint64_t operations = 0U;
-        for (const clang::Stmt* child : (*statement).children()) operations = saturating_add(operations, cost(child));
+        for (const clang::Stmt* child : (*statement).children()) {
+            operations = saturating_add(operations, cost(child));
+        }
         return operations;
     }
 
@@ -428,7 +496,9 @@ private:
     // address taken.
     void check_reference(const clang::ValueDecl* declaration, clang::SourceLocation location, bool written) {
         if (const clang::VarDecl* variable = llvm::dyn_cast_or_null<clang::VarDecl>(declaration)) {
-            if (!(*variable).hasGlobalStorage() || (*variable).isConstexpr()) return;
+            if (!(*variable).hasGlobalStorage() || (*variable).isConstexpr()) {
+                return;
+            }
             const std::string name = (*variable).getQualifiedNameAsString();
             if (written) {
                 error(location, "effect code may not write the global variable '" + name + "'");
@@ -454,7 +524,9 @@ private:
                 continue;
             }
             if (const clang::MemberExpr* member = llvm::dyn_cast<clang::MemberExpr>(current)) {
-                if (llvm::isa<clang::VarDecl>((*member).getMemberDecl())) return current;
+                if (llvm::isa<clang::VarDecl>((*member).getMemberDecl())) {
+                    return current;
+                }
                 current = (*(*member).getBase()).IgnoreParenImpCasts();
                 continue;
             }
@@ -524,7 +596,9 @@ private:
         std::uint64_t operations = 0U;
         for (const clang::Decl* declaration : (*declarations).decls()) {
             const clang::VarDecl* variable = llvm::dyn_cast<clang::VarDecl>(declaration);
-            if (variable == nullptr) continue;
+            if (variable == nullptr) {
+                continue;
+            }
             if ((*variable).hasGlobalStorage() && !(*variable).isConstexpr()) {
                 error((*variable).getLocation(), "effect code may not declare the static variable '" +
                                                      (*variable).getNameAsString() + "', which is a global");
@@ -550,14 +624,18 @@ private:
     }
 
     std::uint64_t destructor_cost(const clang::CXXDestructorDecl* destructor, clang::SourceLocation location) {
-        if (destructor == nullptr || (*destructor).isTrivial()) return 0U;
+        if (destructor == nullptr || (*destructor).isTrivial()) {
+            return 0U;
+        }
         const FunctionCost& body = function_cost(destructor, location);
         note_callee(destructor);
         return saturating_add(1U, body.operations);
     }
 
     void note_callee(const clang::FunctionDecl* function) {
-        if (!frames_.empty()) frames_.back().callees.push_back((*function).getCanonicalDecl());
+        if (!frames_.empty()) {
+            frames_.back().callees.push_back((*function).getCanonicalDecl());
+        }
     }
 
     std::uint64_t arguments_cost(const clang::CallExpr* call) {
@@ -601,10 +679,16 @@ private:
             }
         }
         // A trivial copy or move assignment copies bytes: no operations.
-        if ((*callee).isTrivial()) return operations;
+        if ((*callee).isTrivial()) {
+            return operations;
+        }
         const std::optional<std::uint64_t> vocabulary = vocabulary_cost(callee, context_);
-        if (vocabulary) return saturating_add(operations, *vocabulary);
-        if (admitted_accessor(callee)) return operations;
+        if (vocabulary) {
+            return saturating_add(operations, *vocabulary);
+        }
+        if (admitted_accessor(callee)) {
+            return operations;
+        }
         const unsigned builtin = (*callee).getBuiltinID();
         const clang::SourceManager& sources = context_.getSourceManager();
         const bool system = sources.isInSystemHeader((*callee).getLocation());
@@ -639,9 +723,13 @@ private:
             operations = saturating_add(operations, cost(argument));
         }
         const clang::CXXConstructorDecl* constructor = (*construct).getConstructor();
-        if (constructor == nullptr || (*constructor).isTrivial()) return operations;
+        if (constructor == nullptr || (*constructor).isTrivial()) {
+            return operations;
+        }
         const std::optional<std::uint64_t> vocabulary = vocabulary_cost(constructor, context_);
-        if (vocabulary) return saturating_add(operations, *vocabulary);
+        if (vocabulary) {
+            return saturating_add(operations, *vocabulary);
+        }
         const clang::SourceManager& sources = context_.getSourceManager();
         if ((*constructor).isInStdNamespace() || sources.isInSystemHeader((*constructor).getLocation())) {
             const std::string category = library_category(constructor, sources);
@@ -687,7 +775,9 @@ private:
     }
 
     void record_loop(clang::SourceLocation location, std::uint64_t passes, std::uint64_t per_pass) {
-        if (frames_.empty()) return;
+        if (frames_.empty()) {
+            return;
+        }
         LoopCost loop;
         loop.location = location;
         loop.passes = passes;
@@ -798,7 +888,9 @@ private:
                 // The last value run is the greatest first + k·stride that
                 // satisfies the condition; the step past it must not wrap.
                 llvm::APInt end = last;
-                if (kind == clang::BO_LE) end = last + 1;
+                if (kind == clang::BO_LE) {
+                    end = last + 1;
+                }
                 if (end.sle(first)) {
                     // '<' and '<=' are false at once. '!=' is false at once
                     // only when the loop starts on its limit; started past
@@ -825,7 +917,9 @@ private:
         } else {
             if (kind == clang::BO_GT || kind == clang::BO_GE || kind == clang::BO_NE) {
                 llvm::APInt end = last;
-                if (kind == clang::BO_GE) end = last - 1;
+                if (kind == clang::BO_GE) {
+                    end = last - 1;
+                }
                 if (first.sle(end)) {
                     // As counting up: '!=' is false at once only on its limit.
                     bounded = kind != clang::BO_NE || first == end;
@@ -868,9 +962,13 @@ private:
     // Whether `statement` writes `variable`: assigns or increments it, takes
     // its address, or binds it to a reference that may modify it.
     bool writes(const clang::Stmt* statement, const clang::VarDecl* variable) const {
-        if (statement == nullptr) return false;
+        if (statement == nullptr) {
+            return false;
+        }
         if (const clang::BinaryOperator* binary = llvm::dyn_cast<clang::BinaryOperator>(statement)) {
-            if ((*binary).isAssignmentOp() && names((*binary).getLHS(), variable)) return true;
+            if ((*binary).isAssignmentOp() && names((*binary).getLHS(), variable)) {
+                return true;
+            }
         }
         if (const clang::UnaryOperator* unary = llvm::dyn_cast<clang::UnaryOperator>(statement)) {
             if (((*unary).isIncrementDecrementOp() || (*unary).getOpcode() == clang::UO_AddrOf) &&
@@ -885,34 +983,54 @@ private:
                 first = 1U;
             }
             for (unsigned index = first; index < (*call).getNumArgs(); ++index) {
-                if (!names((*call).getArg(index), variable)) continue;
-                if (callee == nullptr || index - first >= (*callee).getNumParams()) return true;
-                if (modifying_reference((*(*callee).getParamDecl(index - first)).getType())) return true;
+                if (!names((*call).getArg(index), variable)) {
+                    continue;
+                }
+                if (callee == nullptr || index - first >= (*callee).getNumParams()) {
+                    return true;
+                }
+                if (modifying_reference((*(*callee).getParamDecl(index - first)).getType())) {
+                    return true;
+                }
             }
         }
         if (const clang::CXXConstructExpr* construct = llvm::dyn_cast<clang::CXXConstructExpr>(statement)) {
             const clang::CXXConstructorDecl* constructor = (*construct).getConstructor();
             for (unsigned index = 0U; index < (*construct).getNumArgs(); ++index) {
-                if (!names((*construct).getArg(index), variable)) continue;
-                if (constructor == nullptr || index >= (*constructor).getNumParams()) return true;
-                if (modifying_reference((*(*constructor).getParamDecl(index)).getType())) return true;
+                if (!names((*construct).getArg(index), variable)) {
+                    continue;
+                }
+                if (constructor == nullptr || index >= (*constructor).getNumParams()) {
+                    return true;
+                }
+                if (modifying_reference((*(*constructor).getParamDecl(index)).getType())) {
+                    return true;
+                }
             }
         }
         if (const clang::DeclStmt* declarations = llvm::dyn_cast<clang::DeclStmt>(statement)) {
             for (const clang::Decl* declaration : (*declarations).decls()) {
                 const clang::VarDecl* local = llvm::dyn_cast<clang::VarDecl>(declaration);
-                if (local == nullptr || (*local).getInit() == nullptr) continue;
-                if (modifying_reference((*local).getType()) && names((*local).getInit(), variable)) return true;
+                if (local == nullptr || (*local).getInit() == nullptr) {
+                    continue;
+                }
+                if (modifying_reference((*local).getType()) && names((*local).getInit(), variable)) {
+                    return true;
+                }
             }
         }
         for (const clang::Stmt* child : (*statement).children()) {
-            if (writes(child, variable)) return true;
+            if (writes(child, variable)) {
+                return true;
+            }
         }
         return false;
     }
 
     static bool modifying_reference(clang::QualType type) {
-        if (!(*type).isReferenceType()) return false;
+        if (!(*type).isReferenceType()) {
+            return false;
+        }
         const bool constant = (*type).getPointeeType().isConstQualified();
         return !constant || (*type).isRValueReferenceType();
     }
@@ -941,7 +1059,9 @@ struct DeclaredEffect final {
 
 const clang::FieldDecl* field_named(const clang::RecordDecl* record, llvm::StringRef name) {
     for (const clang::FieldDecl* field : (*record).fields()) {
-        if ((*field).getName() == name) return field;
+        if ((*field).getName() == name) {
+            return field;
+        }
     }
     return nullptr;
 }
@@ -949,9 +1069,13 @@ const clang::FieldDecl* field_named(const clang::RecordDecl* record, llvm::Strin
 std::optional<std::uint64_t> unsigned_field(const clang::APValue& value, const clang::RecordDecl* record,
                                             llvm::StringRef name) {
     const clang::FieldDecl* field = field_named(record, name);
-    if (field == nullptr || !value.isStruct()) return std::nullopt;
+    if (field == nullptr || !value.isStruct()) {
+        return std::nullopt;
+    }
     const clang::APValue& member = value.getStructField((*field).getFieldIndex());
-    if (!member.isInt()) return std::nullopt;
+    if (!member.isInt()) {
+        return std::nullopt;
+    }
     const std::uint64_t result = member.getInt().getZExtValue();
     return result;
 }
@@ -960,7 +1084,9 @@ std::optional<std::uint64_t> unsigned_field(const clang::APValue& value, const c
 // and a size, whatever the library names its two fields.
 std::optional<std::string> string_view_text(const clang::APValue& value, clang::QualType type) {
     const clang::CXXRecordDecl* record = record_of(type);
-    if (record == nullptr || !value.isStruct()) return std::nullopt;
+    if (record == nullptr || !value.isStruct()) {
+        return std::nullopt;
+    }
     const clang::StringLiteral* literal = nullptr;
     std::uint64_t offset = 0U;
     std::optional<std::uint64_t> size;
@@ -974,9 +1100,13 @@ std::optional<std::string> string_view_text(const clang::APValue& value, clang::
             size = member.getInt().getZExtValue();
         }
     }
-    if (literal == nullptr || !size) return std::nullopt;
+    if (literal == nullptr || !size) {
+        return std::nullopt;
+    }
     const llvm::StringRef bytes = (*literal).getBytes();
-    if (offset > bytes.size() || *size > bytes.size() - offset) return std::nullopt;
+    if (offset > bytes.size() || *size > bytes.size() - offset) {
+        return std::nullopt;
+    }
     return bytes.substr(offset, *size).str();
 }
 
@@ -985,25 +1115,37 @@ std::optional<DeclaredEffect> read_declaration(const clang::CXXRecordDecl* effec
     const clang::VarDecl* variable = nullptr;
     for (const clang::NamedDecl* candidate : found) {
         variable = llvm::dyn_cast<clang::VarDecl>(candidate);
-        if (variable != nullptr) break;
+        if (variable != nullptr) {
+            break;
+        }
     }
-    if (variable == nullptr) return std::nullopt;
+    if (variable == nullptr) {
+        return std::nullopt;
+    }
     const clang::APValue* value = (*variable).evaluateValue();
     const clang::RecordDecl* record = (*(*variable).getType().getCanonicalType()).getAsRecordDecl();
-    if (value == nullptr || record == nullptr || !(*value).isStruct()) return std::nullopt;
+    if (value == nullptr || record == nullptr || !(*value).isStruct()) {
+        return std::nullopt;
+    }
     DeclaredEffect declared;
     const clang::FieldDecl* name = field_named(record, "name");
     const clang::FieldDecl* cost = field_named(record, "cost");
-    if (name == nullptr || cost == nullptr) return std::nullopt;
+    if (name == nullptr || cost == nullptr) {
+        return std::nullopt;
+    }
     const std::optional<std::string> text =
         string_view_text((*value).getStructField((*name).getFieldIndex()), (*name).getType());
     const clang::RecordDecl* cost_record = (*(*cost).getType().getCanonicalType()).getAsRecordDecl();
-    if (!text || cost_record == nullptr) return std::nullopt;
+    if (!text || cost_record == nullptr) {
+        return std::nullopt;
+    }
     const std::optional<std::uint64_t> fixed =
         unsigned_field((*value).getStructField((*cost).getFieldIndex()), cost_record, "fixed");
     const std::optional<std::uint64_t> setup_cost = unsigned_field(*value, record, "setup_cost");
     const std::optional<std::uint64_t> state_budget = unsigned_field(*value, record, "state_budget");
-    if (!fixed || !setup_cost || !state_budget) return std::nullopt;
+    if (!fixed || !setup_cost || !state_budget) {
+        return std::nullopt;
+    }
     declared.name = *text;
     declared.fixed = *fixed;
     declared.setup_cost = *setup_cost;
@@ -1017,7 +1159,9 @@ const clang::CXXMethodDecl* method_named(const clang::CXXRecordDecl* effect, llv
     const clang::DeclContext::lookup_result found = (*effect).lookup(&context.Idents.get(name));
     for (const clang::NamedDecl* candidate : found) {
         const clang::CXXMethodDecl* method = llvm::dyn_cast<clang::CXXMethodDecl>(candidate);
-        if (method != nullptr && !(*method).isStatic() && (*method).getNumParams() == parameters) return method;
+        if (method != nullptr && !(*method).isStatic() && (*method).getNumParams() == parameters) {
+            return method;
+        }
     }
     return nullptr;
 }
@@ -1026,7 +1170,9 @@ const clang::CXXMethodDecl* method_named(const clang::CXXRecordDecl* effect, llv
 // bases, nested records and arrays.
 void find_borrowing_members(clang::QualType type, const std::string& path,
                             std::vector<std::pair<std::string, std::string>>& out, unsigned depth) {
-    if (depth > 32U) return;
+    if (depth > 32U) {
+        return;
+    }
     const clang::QualType canonical = type.getCanonicalType();
     if ((*canonical).isPointerType() || (*canonical).isReferenceType() || (*canonical).isMemberPointerType() ||
         (*canonical).isBlockPointerType()) {
@@ -1038,7 +1184,9 @@ void find_borrowing_members(clang::QualType type, const std::string& path,
         return;
     }
     const clang::CXXRecordDecl* record = (*canonical).getAsCXXRecordDecl();
-    if (record == nullptr || !(*record).hasDefinition()) return;
+    if (record == nullptr || !(*record).hasDefinition()) {
+        return;
+    }
     for (const clang::CXXBaseSpecifier& base : (*record).bases()) {
         find_borrowing_members(base.getType(), path, out, depth + 1U);
     }
@@ -1068,7 +1216,9 @@ std::vector<const clang::DeclContext*> namespaces_at(clang::ASTContext& context,
         for (const clang::DeclContext* scope : current) {
             for (const clang::NamedDecl* candidate : (*scope).lookup(&context.Idents.get(name))) {
                 const clang::NamespaceDecl* space = llvm::dyn_cast<clang::NamespaceDecl>(candidate);
-                if (space != nullptr) next.push_back(space);
+                if (space != nullptr) {
+                    next.push_back(space);
+                }
             }
         }
         current = next;
@@ -1085,19 +1235,31 @@ std::vector<RegisteredEffect> registered_types(clang::ASTContext& context, const
     for (const clang::DeclContext* space : spaces) {
         for (const clang::NamedDecl* candidate : (*space).lookup(&context.Idents.get(maker))) {
             const clang::FunctionTemplateDecl* maker_template = llvm::dyn_cast<clang::FunctionTemplateDecl>(candidate);
-            if (maker_template == nullptr) continue;
+            if (maker_template == nullptr) {
+                continue;
+            }
             for (const clang::FunctionDecl* specialization : (*maker_template).specializations()) {
                 const clang::TemplateArgumentList* arguments = (*specialization).getTemplateSpecializationArgs();
-                if (arguments == nullptr || (*arguments).size() < 1U) continue;
+                if (arguments == nullptr || (*arguments).size() < 1U) {
+                    continue;
+                }
                 const clang::TemplateArgument& argument = (*arguments).get(0U);
-                if (argument.getKind() != clang::TemplateArgument::Type) continue;
+                if (argument.getKind() != clang::TemplateArgument::Type) {
+                    continue;
+                }
                 const clang::CXXRecordDecl* registered_record = record_of(argument.getAsType());
-                if (registered_record == nullptr) continue;
+                if (registered_record == nullptr) {
+                    continue;
+                }
                 bool seen = false;
                 for (const RegisteredEffect& known : found) {
-                    if (known.record == (*registered_record).getCanonicalDecl()) seen = true;
+                    if (known.record == (*registered_record).getCanonicalDecl()) {
+                        seen = true;
+                    }
                 }
-                if (seen) continue;
+                if (seen) {
+                    continue;
+                }
                 RegisteredEffect registered;
                 registered.record = (*registered_record).getCanonicalDecl();
                 registered.type = argument.getAsType().getCanonicalType();
@@ -1122,18 +1284,28 @@ std::optional<DeclaredSignal> read_signal_declaration(const clang::CXXRecordDecl
     const clang::VarDecl* variable = nullptr;
     for (const clang::NamedDecl* candidate : found) {
         variable = llvm::dyn_cast<clang::VarDecl>(candidate);
-        if (variable != nullptr) break;
+        if (variable != nullptr) {
+            break;
+        }
     }
-    if (variable == nullptr) return std::nullopt;
+    if (variable == nullptr) {
+        return std::nullopt;
+    }
     const clang::APValue* value = (*variable).evaluateValue();
     const clang::RecordDecl* record = (*(*variable).getType().getCanonicalType()).getAsRecordDecl();
-    if (value == nullptr || record == nullptr || !(*value).isStruct()) return std::nullopt;
+    if (value == nullptr || record == nullptr || !(*value).isStruct()) {
+        return std::nullopt;
+    }
     const clang::FieldDecl* name = field_named(record, "name");
-    if (name == nullptr) return std::nullopt;
+    if (name == nullptr) {
+        return std::nullopt;
+    }
     const std::optional<std::string> text =
         string_view_text((*value).getStructField((*name).getFieldIndex()), (*name).getType());
     const std::optional<std::uint64_t> per_sample = unsigned_field(*value, record, "operations_per_sample");
-    if (!text || !per_sample) return std::nullopt;
+    if (!text || !per_sample) {
+        return std::nullopt;
+    }
     DeclaredSignal declared;
     declared.name = *text;
     declared.operations_per_sample = *per_sample;
@@ -1148,9 +1320,13 @@ std::optional<std::uint64_t> signal_sink_capacity(clang::ASTContext& context) {
     for (const clang::DeclContext* space : spaces) {
         for (const clang::NamedDecl* candidate : (*space).lookup(&context.Idents.get("signal_sink_capacity"))) {
             const clang::VarDecl* variable = llvm::dyn_cast<clang::VarDecl>(candidate);
-            if (variable == nullptr || !(*variable).isConstexpr()) continue;
+            if (variable == nullptr || !(*variable).isConstexpr()) {
+                continue;
+            }
             const clang::APValue* value = (*variable).evaluateValue();
-            if (value == nullptr || !(*value).isInt()) continue;
+            if (value == nullptr || !(*value).isInt()) {
+                continue;
+            }
             const std::uint64_t capacity = (*value).getInt().getZExtValue();
             return capacity;
         }
@@ -1204,11 +1380,15 @@ void report_over_budget(EffectWalker& walker, const clang::CXXMethodDecl* entry,
 void verify_signals(clang::ASTContext& context, EffectWalker& walker, std::vector<EffectRecord>& records) {
     const std::vector<llvm::StringRef> path{"gui_forms", "plots"};
     const std::vector<RegisteredEffect> programs = registered_types(context, path, "make_signal_entry");
-    if (programs.empty()) return;
+    if (programs.empty()) {
+        return;
+    }
     const std::optional<std::uint64_t> capacity = signal_sink_capacity(context);
     for (const RegisteredEffect& registered : programs) {
         const clang::CXXRecordDecl* program = (*registered.record).getDefinition();
-        if (program == nullptr) continue;
+        if (program == nullptr) {
+            continue;
+        }
         const std::string type_name = (*program).getQualifiedNameAsString();
         walker.begin_effect(type_name, (*program).getLocation());
         const std::optional<DeclaredSignal> declared = read_signal_declaration(program, context);
@@ -1231,7 +1411,9 @@ void verify_signals(clang::ASTContext& context, EffectWalker& walker, std::vecto
             continue;
         }
         const FunctionCost result = walker.entry_cost(run);
-        if (!result.obeys) continue;
+        if (!result.obeys) {
+            continue;
+        }
         const std::uint64_t budget = saturating_multiply((*declared).operations_per_sample, *capacity);
         if (result.operations > budget) {
             report_over_budget(walker, run, "signal program '" + (*declared).name + "': the static bound of run",
@@ -1241,7 +1423,9 @@ void verify_signals(clang::ASTContext& context, EffectWalker& walker, std::vecto
                                budget);
             passed = false;
         }
-        if (!passed) continue;
+        if (!passed) {
+            continue;
+        }
         const std::uint64_t state_size =
             static_cast<std::uint64_t>(context.getTypeSizeInChars(registered.type).getQuantity());
         EffectRecord record;
@@ -1262,7 +1446,9 @@ std::vector<EffectRecord> verify_effects(clang::ASTContext& context, clang::Diag
     for (const RegisteredEffect& registered : effects) {
         const clang::CXXRecordDecl* effect = (*registered.record).getDefinition();
         const clang::SourceLocation where = registered.location;
-        if (effect == nullptr) continue;
+        if (effect == nullptr) {
+            continue;
+        }
         const std::string type_name = (*effect).getQualifiedNameAsString();
         walker.begin_effect(type_name, (*effect).getLocation());
         const std::optional<DeclaredEffect> declared = read_declaration(effect, context);
@@ -1298,20 +1484,26 @@ std::vector<EffectRecord> verify_effects(clang::ASTContext& context, clang::Diag
         const std::array<const char*, 2> budget_names{"fixed budget (cost.fixed)", "setup budget (setup_cost)"};
         for (std::size_t index = 0U; index < entries.size(); ++index) {
             const clang::CXXMethodDecl* entry = entries[index];
-            if (entry == nullptr) continue;
+            if (entry == nullptr) {
+                continue;
+            }
             const FunctionCost result = walker.entry_cost(entry);
             if (!result.obeys) {
                 passed = false;
                 continue;
             }
             bounds[index] = result.operations;
-            if (result.operations <= budgets[index]) continue;
+            if (result.operations <= budgets[index]) {
+                continue;
+            }
             report_over_budget(walker, entry,
                                "effect '" + (*declared).name + "': the static bound of " + labels[index],
                                result.operations, budget_names[index], budgets[index]);
             passed = false;
         }
-        if (!passed) continue;
+        if (!passed) {
+            continue;
+        }
         EffectRecord record;
         record.name = (*declared).name;
         record.bound = static_cast<std::uint32_t>(bounds[0]);

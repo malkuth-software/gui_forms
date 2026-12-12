@@ -33,7 +33,9 @@ struct DrawingSurfaceHitTestVisibleCapability {
     static void assign(DrawingSurfaceHitTestVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.hit_test_visible), incoming);
-        if (!capability.hit_test_visible.replace(std::move(incoming))) return;
+        if (!capability.hit_test_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.hit_test_visible));
     }
 };
@@ -46,7 +48,9 @@ struct DrawingSurfaceSemanticRoleCapability {
     static void assign(DrawingSurfaceSemanticRoleCapability& capability, SemanticRole incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.semantic_role), incoming);
-        if (!capability.semantic_role.replace(std::move(incoming))) return;
+        if (!capability.semantic_role.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.semantic_role));
     }
 };
@@ -59,7 +63,9 @@ struct DrawingSurfaceBackgroundCapability {
     static void assign(DrawingSurfaceBackgroundCapability& capability, Color incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.background), incoming);
-        if (!capability.background.replace(std::move(incoming))) return;
+        if (!capability.background.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.background));
     }
 };

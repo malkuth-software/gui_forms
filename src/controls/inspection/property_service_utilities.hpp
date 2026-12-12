@@ -40,7 +40,9 @@ inline void require_conversion_context(
 
 inline void replace_text(std::string& text, std::string_view from,
                          std::string_view to) {
-    if (from.empty()) return;
+    if (from.empty()) {
+        return;
+    }
     std::size_t position = 0U;
     while ((position = text.find(from, position)) != std::string::npos) {
         text.replace(position, from.size(), to);
@@ -68,7 +70,9 @@ inline std::string localize_number(
     bool plain_digits = integer_end > first_digit;
     for (std::size_t index = first_digit; index < integer_end; ++index) {
         const char character = text[index];
-        if (character < '0' || character > '9') plain_digits = false;
+        if (character < '0' || character > '9') {
+            plain_digits = false;
+        }
     }
     if (context.use_grouping && !context.group_separator.empty() && plain_digits) {
         // Insertions go right to left, each before the integer part's end, so
@@ -90,7 +94,9 @@ inline std::optional<std::string> invariant_number_text(
         replace_text(normalized, context.group_separator, {});
     }
     if (context.decimal_separator != ".") {
-        if (normalized.find('.') != std::string::npos) return {};
+        if (normalized.find('.') != std::string::npos) {
+            return {};
+        }
         replace_text(normalized, context.decimal_separator, ".");
     }
     return normalized;

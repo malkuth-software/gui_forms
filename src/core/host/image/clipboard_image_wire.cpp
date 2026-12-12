@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "clipboard_image_wire.hpp"
 
 #include "host_image_pixels.hpp"
@@ -10,7 +11,7 @@
 
 namespace gui_forms::detail {
 namespace {
-constexpr std::array<std::byte, 4> magic{std::byte{'G'}, std::byte{'F'}, std::byte{'I'}, std::byte{'M'}};
+constexpr stx::Array<std::byte, 4> magic{std::byte{'G'}, std::byte{'F'}, std::byte{'I'}, std::byte{'M'}};
 // Tight premultiplied BGRA8 rows, the host image's own pixels.
 constexpr std::uint32_t premultiplied_bgra_version = 2U;
 // Tight straight RGBA8 rows, read only.

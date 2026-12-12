@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/rich_text_box.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
@@ -38,7 +39,7 @@ constexpr std::array<BarButtonText, rich_text_bar_button_count> bar_button_texts
 }};
 
 // The heading menu's choices: body text and the first three levels.
-constexpr std::array<std::string_view, 4> heading_choices{"Body", "Heading 1", "Heading 2", "Heading 3"};
+constexpr stx::Array<std::string_view, 4> heading_choices{"Body", "Heading 1", "Heading 2", "Heading 3"};
 
 constexpr double bar_padding = 3.0;
 constexpr double button_inset = 7.0;
@@ -52,7 +53,9 @@ constexpr double arrow_width = 12.0;
 } // namespace
 
 double RichTextBox::bar_height() const noexcept {
-    if (!control_bar_visible.read()) return 0.0;
+    if (!control_bar_visible.read()) {
+        return 0.0;
+    }
     const FontSpec bar_font = text_font(font.read());
     const double height = std::max(24.0, std::round(bar_font.size * 1.4) + 2.0 * bar_padding + 4.0);
     return height;
@@ -60,14 +63,18 @@ double RichTextBox::bar_height() const noexcept {
 
 std::array<Rect, rich_text_bar_button_count> RichTextBox::bar_buttons() const {
     std::array<Rect, rich_text_bar_button_count> buttons{};
-    if (!control_bar_visible.read()) return buttons;
+    if (!control_bar_visible.read()) {
+        return buttons;
+    }
     const FontSpec bar_font = text_font(font.read());
     const double height = bar_height() - 2.0 * bar_padding;
     double x = bar_padding + 1.0;
     for (std::size_t index = 0U; index < rich_text_bar_button_count; ++index) {
         const std::string_view label = bar_button_texts[index].label;
         double width = measure_text_extent_utf8(label, bar_font).logical_size.width + 2.0 * button_inset;
-        if (button_of(index) == RichTextBarButton::heading) width += arrow_width;
+        if (button_of(index) == RichTextBarButton::heading) {
+            width += arrow_width;
+        }
         width = std::max(width, height);
         buttons[index] = {x, bar_padding, width, height};
         x += width + 2.0;
@@ -78,7 +85,9 @@ std::array<Rect, rich_text_bar_button_count> RichTextBox::bar_buttons() const {
 stxlib::Optional<std::size_t> RichTextBox::bar_button_at(Point local) const {
     const std::array<Rect, rich_text_bar_button_count> buttons = bar_buttons();
     const Rect bar{0.0, 0.0, local_bounds().width, bar_height()};
-    if (!bar.contains(local)) return stxlib::Optional<std::size_t>::none();
+    if (!bar.contains(local)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t index = 0U; index < buttons.size(); ++index) {
         if (buttons[index].contains(local)) {
             const stxlib::Optional<std::size_t> found = stxlib::Optional<std::size_t>::of(index);
@@ -132,18 +141,32 @@ AnatomyStateSet RichTextBox::realized_item_anatomy_states(std::size_t item) cons
     require_realized_item(item);
     AnatomyStateSet states{};
     const RichTextFormat format = selection_format();
-    if (hot_button_.present() && (*hot_button_.value()) == item) states.insert(AnatomyState::hot);
-    if (pressed_button_.present() && (*pressed_button_.value()) == item) states.insert(AnatomyState::pressed);
+    if (hot_button_.present() && (*hot_button_.value()) == item) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_button_.present() && (*pressed_button_.value()) == item) {
+        states.insert(AnatomyState::pressed);
+    }
     const RichTextFormatState state = bar_button_state(button_of(item), format);
-    if (state == RichTextFormatState::on) states.insert(AnatomyState::checked);
-    if (state == RichTextFormatState::mixed) states.insert(AnatomyState::indeterminate);
-    if (read_only.read() || !enabled.read()) states.insert(AnatomyState::disabled);
-    if (heading_menu_open_ && button_of(item) == RichTextBarButton::heading) states.insert(AnatomyState::open);
+    if (state == RichTextFormatState::on) {
+        states.insert(AnatomyState::checked);
+    }
+    if (state == RichTextFormatState::mixed) {
+        states.insert(AnatomyState::indeterminate);
+    }
+    if (read_only.read() || !enabled.read()) {
+        states.insert(AnatomyState::disabled);
+    }
+    if (heading_menu_open_ && button_of(item) == RichTextBarButton::heading) {
+        states.insert(AnatomyState::open);
+    }
     return states;
 }
 
 void RichTextBox::paint_bar(Painter& painter) const {
-    if (!control_bar_visible.read()) return;
+    if (!control_bar_visible.read()) {
+        return;
+    }
     const Rect bounds = local_bounds();
     const double height = bar_height();
     PartPaint strip;
@@ -187,8 +210,12 @@ void RichTextBox::paint_bar(Painter& painter) const {
         part.role = PartRole::label;
         part.font = bar_font;
         const RichTextBarButton kind = button_of(index);
-        if (kind == RichTextBarButton::bold) part.font.weight = 700U;
-        if (kind == RichTextBarButton::italic) part.font.italic = true;
+        if (kind == RichTextBarButton::bold) {
+            part.font.weight = 700U;
+        }
+        if (kind == RichTextBarButton::italic) {
+            part.font.italic = true;
+        }
         part.alignment = PartTextAlignment::center;
         part.bounds = declared_button.button_label.bounds;
         part.states = declared_button.button_label.drawn_state_set();
@@ -243,7 +270,9 @@ bool RichTextBox::bar_pointer(PointerEvent& event, Point local) {
             return true;
         }
         const bool over_bar = local.y < bar_height();
-        if (over_bar && cursor.read() != stxlib::Optional<CursorKind>::of(CursorKind::arrow)) cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+        if (over_bar && cursor.read() != stxlib::Optional<CursorKind>::of(CursorKind::arrow)) {
+            cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+        }
         return over_bar;
     }
     if (event.action == PointerAction::leave) {
@@ -254,10 +283,16 @@ bool RichTextBox::bar_pointer(PointerEvent& event, Point local) {
         return false;
     }
     if (event.action == PointerAction::down && event.button == PointerButton::primary) {
-        if (local.y >= bar_height()) return false;
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
+        if (local.y >= bar_height()) {
+            return false;
+        }
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(shared_from_this()));
+        }
         event.handled = true;
-        if (under.absent() || read_only.read()) return true;
+        if (under.absent() || read_only.read()) {
+            return true;
+        }
         if (button_of((*under.value())) == RichTextBarButton::heading) {
             open_heading_menu();
             return true;
@@ -273,7 +308,9 @@ bool RichTextBox::bar_pointer(PointerEvent& event, Point local) {
         set_pointer_capture(false);
         invalidate(Dirty::paint);
         event.handled = true;
-        if (under.present() && (*under.value()) == pressed) invoke_bar_button(button_of(pressed));
+        if (under.present() && (*under.value()) == pressed) {
+            invoke_bar_button(button_of(pressed));
+        }
         return true;
     }
     return false;
@@ -308,7 +345,9 @@ void RichTextBox::invoke_bar_button(RichTextBarButton button) {
 }
 
 void RichTextBox::open_heading_menu() {
-    if (!heading_menu_ || window() == nullptr || read_only.read()) return;
+    if (!heading_menu_ || window() == nullptr || read_only.read()) {
+        return;
+    }
     const RichTextFormat format = selection_format();
     // Mixed lines check no choice; a level past the menu's (4 to 6) neither.
     const std::optional<std::size_t> level = format.heading == RichTextFormatState::mixed
@@ -316,15 +355,17 @@ void RichTextBox::open_heading_menu() {
     const std::string prefix = std::string(stable_id().value()) + ".heading.";
     std::vector<MenuItemSpec> items{};
     items.reserve(heading_choices.size());
-    for (std::size_t index = 0U; index < heading_choices.size(); ++index) {
+    std::size_t index = 0;
+    for (const std::string_view choice : heading_choices.view()) {
         std::string identity = prefix + std::to_string(index);
         if (!heading_commands_[index]) {
-            heading_commands_[index] = gui_forms::detail::make_library_shared<Command>(identity, std::string(heading_choices[index]));
+            heading_commands_[index] = gui_forms::detail::make_library_shared<Command>(identity, std::string(choice));
         }
         Command& command = *heading_commands_[index];
         command.set_checked(level.has_value() && index == *level);
         items.emplace_back(std::move(identity), MenuItemKind::radio, heading_commands_[index],
-                           std::string(heading_choices[index]));
+                           std::string(choice));
+        ++index;
     }
     (*heading_menu_).set_items(std::move(items));
     const std::array<Rect, rich_text_bar_button_count> buttons = bar_buttons();
@@ -349,7 +390,9 @@ void RichTextBox::heading_menu_open_changed(bool open) {
     heading_menu_open_ = open;
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -358,7 +401,9 @@ void RichTextBox::heading_menu_open_changed(bool open) {
 std::vector<SemanticNode> RichTextBox::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes{};
     const std::size_t count = realized_item_count();
-    if (count == 0U) return nodes;
+    if (count == 0U) {
+        return nodes;
+    }
     const ScaleFrame local_frame = window_frame();
     const std::array<Rect, rich_text_bar_button_count> buttons = bar_buttons();
     const RichTextFormat format = selection_format();
@@ -373,29 +418,43 @@ std::vector<SemanticNode> RichTextBox::semantic_virtual_children() const {
         const Rect bounds = buttons[index];
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible;
-        if (usable) node.states |= SemanticState::enabled;
+        if (usable) {
+            node.states |= SemanticState::enabled;
+        }
         if (button == RichTextBarButton::heading) {
             node.role = SemanticRole::menu_button;
             node.has_popup = true;
-            if (heading_menu_open_) node.states |= SemanticState::expanded;
+            if (heading_menu_open_) {
+                node.states |= SemanticState::expanded;
+            }
             // The level's choice; "Mixed" when the lines differ, and the
             // level as a heading past the menu's choices.
             if (format.heading == RichTextFormatState::mixed) {
                 node.value = "Mixed";
             } else if (format.heading_level < heading_choices.size()) {
-                node.value = std::string(heading_choices[format.heading_level]);
+                node.value = std::string(*(heading_choices.begin() + static_cast<std::ptrdiff_t>(format.heading_level)));
             } else {
                 node.value = "Heading " + std::to_string(format.heading_level);
             }
-            if (usable) node.actions = {SemanticAction::show_menu, SemanticAction::press};
+            if (usable) {
+                node.actions = {SemanticAction::show_menu, SemanticAction::press};
+            }
         } else {
             node.role = SemanticRole::button;
             const bool toggles = button != RichTextBarButton::link;
-            if (toggles) node.states |= SemanticState::checkable;
+            if (toggles) {
+                node.states |= SemanticState::checkable;
+            }
             const RichTextFormatState state = bar_button_state(button, format);
-            if (toggles && state == RichTextFormatState::on) node.states |= SemanticState::checked;
-            if (toggles && state == RichTextFormatState::mixed) node.states |= SemanticState::mixed;
-            if (usable) node.actions = {SemanticAction::press};
+            if (toggles && state == RichTextFormatState::on) {
+                node.states |= SemanticState::checked;
+            }
+            if (toggles && state == RichTextFormatState::mixed) {
+                node.states |= SemanticState::mixed;
+            }
+            if (usable) {
+                node.actions = {SemanticAction::press};
+            }
         }
         nodes.push_back(std::move(node));
     }
@@ -405,11 +464,17 @@ std::vector<SemanticNode> RichTextBox::semantic_virtual_children() const {
 bool RichTextBox::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view value) {
     const std::size_t count = realized_item_count();
     for (std::size_t index = 0U; index < count; ++index) {
-        if (id != realized_item_stable_id(index)) continue;
-        if (!enabled.read() || read_only.read()) return false;
+        if (id != realized_item_stable_id(index)) {
+            continue;
+        }
+        if (!enabled.read() || read_only.read()) {
+            return false;
+        }
         const RichTextBarButton button = button_of(index);
         const bool menu = button == RichTextBarButton::heading && action == SemanticAction::show_menu;
-        if (action != SemanticAction::press && !menu) return false;
+        if (action != SemanticAction::press && !menu) {
+            return false;
+        }
         invoke_bar_button(button);
         return true;
     }

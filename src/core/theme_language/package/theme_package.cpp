@@ -30,8 +30,12 @@ const ThemePackageEntry* entry_at(const ThemePackageBytes& bytes, std::string_vi
     const ThemePackageEntry* found = nullptr;
     twice = false;
     for (const ThemePackageEntry& entry : bytes.files) {
-        if (entry.path != path) continue;
-        if (found != nullptr) twice = true;
+        if (entry.path != path) {
+            continue;
+        }
+        if (found != nullptr) {
+            twice = true;
+        }
         found = &entry;
     }
     return found;
@@ -39,11 +43,19 @@ const ThemePackageEntry* entry_at(const ThemePackageBytes& bytes, std::string_vi
 
 // Whether the manifest lists `path`, as the sheet or a resource.
 bool listed(const ThemeManifest& manifest, std::string_view path) noexcept {
-    if (manifest.sheet.path == path) return true;
-    if (manifest.floor.has_value() && (*manifest.floor).path == path) return true;
-    if (manifest.floor_dark.has_value() && (*manifest.floor_dark).path == path) return true;
+    if (manifest.sheet.path == path) {
+        return true;
+    }
+    if (manifest.floor.has_value() && (*manifest.floor).path == path) {
+        return true;
+    }
+    if (manifest.floor_dark.has_value() && (*manifest.floor_dark).path == path) {
+        return true;
+    }
     for (const ThemeManifestResource& resource : manifest.resources) {
-        if (resource.file.path == path) return true;
+        if (resource.file.path == path) {
+            return true;
+        }
     }
     return false;
 }
@@ -80,7 +92,9 @@ bool read_sheet_imports(VerifiedThemePack& pack, ThemeDiagnostic& problem) {
     }
     if (diagnostics.error_count() != 0U) {
         for (const ThemeDiagnostic& diagnostic : diagnostics.records()) {
-            if (diagnostic_severity(diagnostic.code) != DiagnosticSeverity::error) continue;
+            if (diagnostic_severity(diagnostic.code) != DiagnosticSeverity::error) {
+                continue;
+            }
             problem = diagnostic;
             return false;
         }
@@ -89,7 +103,9 @@ bool read_sheet_imports(VerifiedThemePack& pack, ThemeDiagnostic& problem) {
     }
     pack.imports.clear();
     for (const SyntaxNode& node : tree.nodes) {
-        if (node.kind != SyntaxNodeKind::import_rule) continue;
+        if (node.kind != SyntaxNodeKind::import_rule) {
+            continue;
+        }
         const Token& written = tokens.tokens[node.content.first.value];
         const std::string_view quoted = pack.sheet;
         const std::string_view text = quoted.substr(written.offset.value + 1U, written.length.value - 2U);
@@ -101,7 +117,9 @@ bool read_sheet_imports(VerifiedThemePack& pack, ThemeDiagnostic& problem) {
         imported.end = ByteOffset{last.offset.value + last.length.value};
         bool pinned = false;
         for (const ThemeManifestImport& listed_import : pack.manifest.imports) {
-            if (listed_import.name == imported.name) pinned = true;
+            if (listed_import.name == imported.name) {
+                pinned = true;
+            }
         }
         if (!pinned) {
             problem = package_problem(DiagnosticCode::import_not_installed, source.file, clipped_theme_detail(text));
@@ -129,13 +147,17 @@ ThemePackageOutcome verify_theme_package(const ThemePackageBytes& bytes, EngineV
         return ThemePackageOutcome::refused;
     }
     for (const ThemePackageEntry& entry : bytes.files) {
-        if (listed(pack.manifest, entry.path)) continue;
+        if (listed(pack.manifest, entry.path)) {
+            continue;
+        }
         // A file the manifest does not list: a package carries only what
         // its hashes vouch for.
         problem = package_problem(DiagnosticCode::manifest_invalid, entry.path, clipped_theme_detail(entry.path));
         return ThemePackageOutcome::refused;
     }
-    if (!listed_bytes(bytes, pack.manifest.sheet, pack.sheet, problem)) return ThemePackageOutcome::refused;
+    if (!listed_bytes(bytes, pack.manifest.sheet, pack.sheet, problem)) {
+        return ThemePackageOutcome::refused;
+    }
     pack.floor.clear();
     pack.floor_dark.clear();
     if (pack.manifest.floor.has_value() && !listed_bytes(bytes, *pack.manifest.floor, pack.floor, problem)) {
@@ -153,32 +175,42 @@ ThemePackageOutcome verify_theme_package(const ThemePackageBytes& bytes, EngineV
     pack.resources.assign(pack.manifest.resources.size(), std::string{});
     for (std::size_t index = 0U; index < pack.manifest.resources.size(); ++index) {
         const ThemePackageFile& file = pack.manifest.resources[index].file;
-        if (!listed_bytes(bytes, file, pack.resources[index], problem)) return ThemePackageOutcome::refused;
+        if (!listed_bytes(bytes, file, pack.resources[index], problem)) {
+            return ThemePackageOutcome::refused;
+        }
     }
     if (pack.sheet.size() > maximum_sheet_bytes) {
         problem = package_problem(DiagnosticCode::sheet_too_large, pack.manifest.sheet.path,
                                   std::to_string(maximum_sheet_bytes));
         return ThemePackageOutcome::refused;
     }
-    if (!read_sheet_imports(pack, problem)) return ThemePackageOutcome::refused;
+    if (!read_sheet_imports(pack, problem)) {
+        return ThemePackageOutcome::refused;
+    }
     pack.identity = package_sha256(bytes.manifest);
     return ThemePackageOutcome::verified;
 }
 
 bool InstalledThemeIndex::install(VerifiedThemePack pack) {
     for (VerifiedThemePack& installed : packs_) {
-        if (installed.manifest.name != pack.manifest.name) continue;
+        if (installed.manifest.name != pack.manifest.name) {
+            continue;
+        }
         installed = std::move(pack);
         return true;
     }
-    if (packs_.size() >= maximum_installed_themes) return false;
+    if (packs_.size() >= maximum_installed_themes) {
+        return false;
+    }
     packs_.push_back(std::move(pack));
     return true;
 }
 
 bool InstalledThemeIndex::remove(std::string_view name) noexcept {
     for (std::size_t index = 0U; index < packs_.size(); ++index) {
-        if (packs_[index].manifest.name != name) continue;
+        if (packs_[index].manifest.name != name) {
+            continue;
+        }
         packs_.erase(packs_.begin() + static_cast<std::ptrdiff_t>(index));
         return true;
     }
@@ -187,7 +219,9 @@ bool InstalledThemeIndex::remove(std::string_view name) noexcept {
 
 const VerifiedThemePack* InstalledThemeIndex::find(std::string_view name) const& noexcept {
     for (const VerifiedThemePack& pack : packs_) {
-        if (pack.manifest.name == name) return &pack;
+        if (pack.manifest.name == name) {
+            return &pack;
+        }
     }
     return nullptr;
 }
@@ -201,7 +235,9 @@ struct ImportFrame final {
 
 const ThemeManifestImport* pin_of(const VerifiedThemePack& pack, std::string_view name) noexcept {
     for (const ThemeManifestImport& pinned : pack.manifest.imports) {
-        if (pinned.name == name) return &pinned;
+        if (pinned.name == name) {
+            return &pinned;
+        }
     }
     return nullptr;
 }
@@ -232,7 +268,9 @@ ThemeImportOutcome resolve_theme_imports(const VerifiedThemePack& root, const In
         DiagnosticCode refusal = DiagnosticCode::manifest_invalid;
         bool refused = false;
         for (const ImportFrame& frame : stack) {
-            if ((*frame.pack).manifest.name != written.name) continue;
+            if ((*frame.pack).manifest.name != written.name) {
+                continue;
+            }
             refusal = DiagnosticCode::import_cycle;
             refused = true;
         }
@@ -250,7 +288,9 @@ ThemeImportOutcome resolve_theme_imports(const VerifiedThemePack& root, const In
         }
         bool seen = false;
         for (const VerifiedThemePack* const done : order) {
-            if (done == installed) seen = true;
+            if (done == installed) {
+                seen = true;
+            }
         }
         if (!refused && !seen) {
             imported = imported + 1U;
@@ -267,7 +307,9 @@ ThemeImportOutcome resolve_theme_imports(const VerifiedThemePack& root, const In
             order.clear();
             return ThemeImportOutcome::refused;
         }
-        if (seen) continue;
+        if (seen) {
+            continue;
+        }
         stack.push_back(ImportFrame{installed, 0U});
     }
     return ThemeImportOutcome::resolved;
