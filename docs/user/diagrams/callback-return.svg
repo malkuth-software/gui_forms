@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 498" width="680" height="498" font-family="Portsmouth, sans-serif" role="img" aria-label="After the callback, read the lifetime record before consulting the sender."><defs><marker id="a1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker><marker id="a0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker><marker id="a1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs><rect width="680" height="498" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">Returning from a selection handler</text>
+<text x="20.0" y="58.0" font-size="14" fill="#303944">A handler can change the selection or close the document. The lifetime record stays</text>
+<text x="20.0" y="76.0" font-size="14" fill="#303944">accessible even if the sender has been destroyed.</text>
+<rect x="20.0" y="96.0" width="640.0" height="384.0" rx="8" fill="#fbfcfe" stroke="#0b57d0" stroke-width="1.3" stroke-dasharray="3 4"/>
+<rect x="34.0" y="117.0" width="154.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="111.0" y="147.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">select</text>
+<text x="111.0" y="165.0" font-size="14" fill="#303944" text-anchor="middle">commit the change</text>
+<rect x="248.0" y="117.0" width="161.0" height="68.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="328.5" y="147.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">call_out</text>
+<text x="328.5" y="165.0" font-size="14" fill="#303944" text-anchor="middle">emit the event</text>
+<rect x="469.0" y="117.0" width="177.0" height="68.0" rx="5" fill="#f6f8fa" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="557.5" y="147.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">application</text>
+<text x="557.5" y="165.0" font-size="14" fill="#303944" text-anchor="middle">run the handler</text>
+<polyline points="188.0,151.0 248.0,151.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<polyline points="409.0,151.0 469.0,151.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<rect x="34.0" y="265.0" width="154.0" height="66.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
+<text x="111.0" y="285.0" font-size="14" fill="#042452" text-anchor="middle" font-weight="700">lifetime record</text>
+<text x="111.0" y="303.0" font-size="14" fill="#303944" text-anchor="middle">held across the</text>
+<text x="111.0" y="321.0" font-size="14" fill="#303944" text-anchor="middle">call</text>
+<rect x="248.0" y="265.0" width="161.0" height="66.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="328.5" y="294.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">survived()</text>
+<text x="328.5" y="312.0" font-size="14" fill="#303944" text-anchor="middle">read the record</text>
+<rect x="248.0" y="394.0" width="161.0" height="66.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="328.5" y="423.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">is_alive()</text>
+<text x="328.5" y="441.0" font-size="14" fill="#303944" text-anchor="middle">ask the sender</text>
+<text x="122.0" y="230.0" font-size="14" fill="#00377a">retain</text>
+<polyline points="111.0,185.0 111.0,265.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<polyline points="188.0,298.0 248.0,298.0" fill="none" stroke="#0b57d0" stroke-width="1.6" marker-end="url(#a0b57d0)"/>
+<polyline points="557.5,185.0 557.5,226.0 328.5,226.0 328.5,265.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<text x="443.0" y="217.0" font-size="14" fill="#303944" text-anchor="middle">handler returns</text>
+<polyline points="328.5,331.0 328.5,394.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<text x="342.0" y="367.0" font-size="14" fill="#074623">yes</text>
+<rect x="469.0" y="265.0" width="177.0" height="66.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
+<text x="557.5" y="294.0" font-size="14" fill="#042452" text-anchor="middle" font-weight="700">destroyed</text>
+<text x="557.5" y="312.0" font-size="14" fill="#303944" text-anchor="middle">return immediately</text>
+<polyline points="409.0,298.0 469.0,298.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<text x="439.0" y="289.0" font-size="14" fill="#303944" text-anchor="middle">no</text>
+<rect x="469.0" y="394.0" width="177.0" height="66.0" rx="5" fill="#eef4ff" stroke="#0b57d0" stroke-width="1.4"/>
+<text x="557.5" y="423.0" font-size="14" fill="#042452" text-anchor="middle" font-weight="700">disposed</text>
+<text x="557.5" y="441.0" font-size="14" fill="#303944" text-anchor="middle">stop active work</text>
+<polyline points="409.0,427.0 469.0,427.0" fill="none" stroke="#1f2328" stroke-width="1.6" marker-end="url(#a1f2328)"/>
+<text x="439.0" y="418.0" font-size="14" fill="#303944" text-anchor="middle">no</text>
+<rect x="34.0" y="394.0" width="154.0" height="66.0" rx="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.5"/>
+<text x="111.0" y="414.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">read selection</text>
+<text x="111.0" y="432.0" font-size="14" fill="#303944" text-anchor="middle">find the current</text>
+<text x="111.0" y="450.0" font-size="14" fill="#303944" text-anchor="middle">row</text>
+<polyline points="248.0,427.0 188.0,427.0" fill="none" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#a1a7f37)"/>
+<text x="218.0" y="418.0" font-size="14" fill="#074623" text-anchor="middle">yes</text>
+</svg>

@@ -1,206 +1,471 @@
 # Memory and the allocator
 
-Memory errors are the classic way for a long-running program to fail
-badly: not at the faulty line, but much later and somewhere else, after
-the error has quietly corrupted something another part of the program
-relies on. GUI.Forms attacks them from two sides. Its own code gives every
-datum an owner and a lifetime and checks the rules mechanically. And
-STXlib, underneath, has its own allocator, built so that a memory error in
-the program cannot corrupt the allocator, and so that the allocator's own
-mistakes, if it had any, would stop the process instead of spreading.
+A document window can give up thousands of controls in a single call.
+One editor may have to survive because the application is moving it to
+another window. A pending command may still refer to a row that has
+moved. A renderer may be the last thread to release a buffer allocated
+on the UI thread.
+
+GUI.Forms makes three decisions independently. **Ownership** determines
+when an object dies. **Borrowing** determines how long a piece of that
+object can be used. **Allocation** determines when its storage can be
+handed out again. A change of row order can end a borrow without killing
+a single object. A remote release can end an object's life before its
+storage becomes available to the allocating thread.
+
+Compare [how desktop toolkits own controls](design-comparison.md#controls-and-events)
+and [how languages handle references](design-comparison.md#ownership-in-other-languages).
 
 ## The allocator
 
-### The usual approach, and how it fails
+STXlib's native allocator, `stx_minmallocpp`, takes its architecture
+from mimalloc v3. A thread allocates from pages of equal-sized blocks.
+The thread that owns the page can satisfy a small request without taking
+a lock. Other threads return blocks to that page. The implementation
+was written independently for STXlib.
 
-A Windows Forms application's managed objects live on the .NET
-garbage-collected heap, which the program can corrupt only through `unsafe`
-code or P/Invoke. Its native parts, and every C++ toolkit, allocate from a
-general-purpose allocator. These are tuned first for speed and memory use,
-and most of them keep part of their bookkeeping inside the memory they
-manage.
+The design problem is how to validate every release, including a release
+from another thread, without making the common allocation path more
+expensive as the heap grows. A single representation does both jobs.
+Two bitmaps describe the blocks on a page. The allocator can find space,
+decide whether a release is admissible and reconcile concurrent releases
+without reading a byte of the application payload.
 
-- **glibc's malloc** keeps a size header beside every block, and threads
-  its free lists through the freed blocks themselves. Its per-thread cache
-  detects a second free by a key written into the freed block, which it
-  then confirms by a scan; the check is a heuristic, and a key copied into
-  application data can match by chance
-  ([the glibc patch that hardened it](https://sourceware.org/pipermail/libc-alpha/2021-July/128617.html)).
-  Its behavior can be changed from outside the program through tunables
-  ([glibc manual](https://sourceware.org/glibc/manual/latest/html_node/Memory-Allocation-Tunables.html)).
-- **mimalloc** threads its free lists through free blocks too. Its secure
-  modes encode those pointers, validate freed addresses, add guard pages
-  and pad blocks to catch overflows and double frees; in its minimal
-  secure mode the free-list entries are not encoded, and its README notes
-  they can be corrupted by a buffer overflow
-  ([mimalloc](https://github.com/microsoft/mimalloc)). Options are read
-  from `MIMALLOC_*` environment variables.
-- **jemalloc** catches double frees with run-time assertions in debug
-  builds; its scan of the thread cache for a repeated pointer has no
-  effect unless the library was built with `--enable-debug`. It is
-  configured at run time through `MALLOC_CONF` and `/etc/malloc.conf`
-  ([jemalloc manual](https://jemalloc.net/jemalloc.3.html)).
+### Two bits per block
 
-How this fails in practice: when the program writes past the end of a
-block, or writes to a block it has freed, it overwrites the allocator's
-own data. Nothing happens at the faulty line. Many allocations later the
-allocator follows a corrupted link, hands out the same memory twice, or
-crashes inside `malloc` in an unrelated thread. A double free that the
-check misses turns into two owners for one block. The report, if there is
-one, points at the allocator, not at the bug. And because behavior can
-be changed through the environment, the same binary does not necessarily
-run the same way on two machines.
+![Block 3 passes from held to remote to free. The original free block 6 stays available throughout.](diagrams/gf-borrow.svg)
 
-### What STXlib does instead: stx_minmallocpp
+The **free** map belongs to the page owner. A summary bit identifies
+each word with free space. Selecting a set bit in the summary and then
+one in the selected word locates a block. The owner clears its bit and
+updates the summary if it took the last available block in that word.
 
-stx_minmallocpp is STXlib's own allocator (STXlib
-`src/state/stx_minmallocpp/`), the default in every STXlib build except
-sanitizer builds, and required by GUI.Forms' high-integrity configuration.
-It is inspired by and derived from mimalloc v3, from which it takes its
-architecture: thread heaps that allocate without a lock, pages that hold
-blocks of one size, the separation of what a page's owner frees from what
-other threads free, the rule that a page is owned only while its owner
-will use it again, address space reserved in large regions and cut into
-slices, and an address map consulted without touching the address. Around
-that architecture it was rebuilt for a different priority, integrity
-first, and gained the features below. No mimalloc source text is used.
+The **remote** map is the return path. Another thread publishes a
+release with an atomic fetch-or. Two threads returning different blocks
+in the same word preserve each other's updates. The owner collects the
+bits, merges them into the free map and accounts for the number it
+collected. A release published after collection remains for the next
+pass. Only the owner writes the summary, free words and live count.
 
-**1. The allocator never reads or writes a block's memory, live or
-free.** Every block's state is two bits held outside the pages: *free*
-(the owner may hand it out) and *remote* (another thread released it and
-the owner has not yet merged it). Both clear means live. All metadata sits
-at the start of each region, behind slices that are never committed. A
-use-after-free or an overflow in your code can damage your own data, but
-it cannot rewrite a free list, because there is none in the blocks to
-rewrite.
+| Free | Remote | State at a protocol boundary |
+|---:|---:|---|
+| 0 | 0 | Held by the caller |
+| 0 | 1 | Returned remotely, still charged to the page |
+| 1 | 0 | Available to the owner |
+| 1 | 1 | Conflicting releases. Collection reports an integrity failure. |
 
-**2. Every release is checked, in every build.** A release looks up the
-address in the directory and the page's slice table, computes the block
-index with one multiplication, and checks that the address is exactly the
-first byte of a block and that its bit says live. An address that is not
-the start of a live block (a double release, a pointer into the middle of
-a block, a foreign pointer, an address inside the metadata) is refused
-with a result. The refusal reads and writes nothing at or near the address
-itself; that is deduced from the source, relative to the premise that the
-metadata tables are not the block or its neighbors. Aligned allocation
-needs no second mechanism (there is a proof that the class of the size
-rounded up to the alignment is always aligned), so there are no interior
-pointers to confuse the check.
+For 64 blocks the maps occupy 16 bytes. That is 1.56% of a full page
+of 16-byte blocks and 0.098% at 256 bytes, before summary words, page
+records, unused capacity and region tables. The metadata sits at the
+start of the region, separated from payload by uncommitted guard slices.
+A stray write confined to a released block cannot forge a link to the
+next block. It can still damage data subsequently placed there.
 
-**3. Contradictions stop the process with a reason.** Some double releases
-can only be seen when two threads' releases meet. When the allocator finds
-its own bits contradicting each other, it records which contradiction it
-found, for a debugger or a core file, and ends the process
-(`Integrity` in `page.hpp`): `released_twice` (a free bit and a remote bit
-name the same block), `released_into_freed_page` and `live_count` (more
-blocks merged than were live). These three are checked in every build. A
-fourth, `check`, covers entry and exit conditions in builds with
-`STXLIB_STX_MINMALLOCPP_CHECKS`, which the direct tests always use.
+### What a release can establish
 
-**4. Ownership rules that make the protocol provable.** Only a page's
-owner writes its free words, its summary and its live count; any other
-thread writes only a remote word, with one atomic OR. A full page is given
-up at once. A release into an abandoned page claims it only if the
-releasing thread is allocating that size class and holds less than 4 MiB
-of it, so a thread that only frees owns nothing and takes no lock. Heap
-identities are issued once and never reused; heap records are never
-unmapped. Each step that touches memory another thread may touch is
-marked in the source (`STX_MINMALLOCPP_STEP`), so tools can cut the code
-at exactly those points.
+The allocator looks up the address in a directory and a slice table
+before using it as a block address. It derives the index from the page
+geometry and verifies the exact start of the block. Even an aligned
+allocation starts at a block boundary. The size class chosen after
+rounding for alignment preserves that property.
 
-**5. Every slow path has a stated bound.** Free runs of slices are filed
-in a two-level segregated index (TLSF, implemented from Masmano, Ripoll,
-Crespo and Real, ECRTS 2004), so finding a run, splitting it and
-coalescing it on release take a fixed number of steps, whatever the
-program's history. Memory is decommitted by count, when a unit goes idle
-past a limit, not by a timer. The bounds are listed in the source; where a
-cost is not constant (the host's own calls, waiting for a lock, a retry
-caused by another thread's step on the same page) the source says so.
+A foreign address, metadata address or interior pointer can therefore be
+refused without dereferencing it. A second release visible in the same
+map can be recognized immediately. Some conflicts appear only when
+the owner merges the maps. An overlap, a return into a freed page or
+a count smaller than the batch being collected stops the process with
+a specific integrity reason. These tests run in the native allocator
+even in optimized builds. Once a block has been issued again, its
+address alone cannot identify which allocation a caller had in mind.
 
-**6. Nothing outside the program changes it.** No environment variable,
-no option, no clock, no entropy, no output, no statistics. Failure to get
-memory is a null result at the call and changes nothing else: no `errno`,
-no handler, no waiting. Nothing in it can throw or call back, and it calls
-no host function that is a cancellation point, so it cannot be unwound or
-canceled halfway through a change. Threads may call it during their own
-exit and after their exit hook has run. On Windows, once process exit has
-begun (when other threads may have been stopped while holding a lock), it
-takes no lock at all.
+### What the proof establishes
 
-### Why it holds
+The page protocol has a machine-checked inductive proof. For any number
+of threads, pages and blocks, take any interleaving of the declared
+steps. For every valid block position exactly one of three sets contains
+it at a step boundary. It is held, free or remotely returned. Each
+nonempty free word is represented in the summary and the counts agree.
+Consequently a valid release of a held block succeeds and these steps
+cannot reach an integrity stop.
 
-The decisive property, that concurrent releases never corrupt a page, is
-proved as well as tested. STXlib's deducer (`tools/ic_deduce.py`) discharges
-this statement: for any number of threads, pages and blocks and any
-interleaving, the page protocol never reaches an integrity stop, never
-refuses the release of a held block, and keeps its invariant. The
-invariant is that the held, free and remote bits partition each word's
-blocks, the summary covers every non-zero free word, and the counts
-agree. Each step is decided bit by bit and the counters as finite sums.
-The proof holds relative to its premises:
+Consider the merge in the figure. The remote bit for block 3 must be
+disjoint from the free set. Transferring it adds one available block and
+subtracts one from the count still charged to the page. Block 6 cannot
+be counted again. The deduction treats membership one bit at a time
+and counts as finite sums. Induction extends the result to a sequence
+of arbitrary length.
 
-- the C++ memory model's coherence;
-- each stretch of code between step marks is atomic;
-- sequentially consistent operations are linearizable;
-- the queue and abandoned-list contracts;
-- a caller releases only a block it holds, and only once;
-- only a page's owner writes its free words, summary and live count, and
-  other threads write only a remote word, by `fetch_or`;
-- the take step works on a non-zero word, and takes its lowest bit.
+The proof assumes a caller returns a held block once, coherent atomic
+storage, linearizable sequentially consistent operations, atomic steps
+between the marked boundaries and the contracts of the queues and
+abandoned lists. A take selects the lowest bit of a nonzero word.
+The deducer checks the source writes against the ownership rules for
+the declared steps. It records hashes of the sources and declarations
+so a change requires a fresh deduction.
 
-The ownership premise is checked rather than assumed: the deducer matches
-every write it finds in the source against the steps the proof covers.
-Each deduction records the hashes of its declaration and sources and lapses
-when they change.
+Address classification and the free-run index have separate tests.
+In the compiled protocol, the scheduler explored 56,114 orderings of
+five two-thread scenarios on one page with up to three forced switches.
+All four deliberately broken variants were detected. The scope and
+premises are recorded in STXlib's `proofs/REPORT.md` and the step
+definitions in `src/state/stx_minmallocpp/page.hpp`.
 
-The proof is backed by tests of the compiled code. A checker turns each
-step mark into a scheduler yield and runs every ordering of five
-two-thread scenarios on one page, with up to three forced switches, each
-ordering in a fresh process: 56,114 orderings, with no failed check, no
-wrongly refused release, no deadlock and no page left behind. To show the
-checker can see, four deliberately broken protocols were run through it,
-and each was caught at one forced switch.
+### Bounds on the work
 
-### What it costs
+| Operation | What determines the work |
+|---|---|
+| Allocate from a ready page | Summary and word selection, bit and count updates. Independent of the number of live objects. |
+| Return to another owner | Locate the page and publish a bit. The releasing thread need not take ownership to return a block. |
+| Find a contiguous run | A two-level segregated index selects a nonempty size class. Rounding makes every run in that class large enough. No list search. |
+| Split or join runs | Boundary tags locate both neighbours. Only adjoining free runs need to be combined. |
+| Commit slices | At most one more unit than the whole 16-slice units in the request, plus host work for contiguous uncommitted ranges. A unit holds 1 MiB. |
+| Collect idle storage | Work grows with the pages examined. Decommit follows counts of idle units. |
 
-Measured on one machine only (Apple M4, macOS arm64), with
-`tests/memory_bench.cpp` through `stxlib::memory`, best of seven, three
-runs: between 0.13 and 0.95 of the host `malloc`'s time on every workload,
-and nearly flat, about 3.7 to 3.8 ns per allocate or release from 16 bytes
-to 64 KiB. Against mimalloc v3.6.1 on the same machine: slower by under a nanosecond per call on blocks up
-to 256 bytes (3.7 to 3.8 ns against 3.0 to 3.4) than mimalloc without
-release checking, level at 1 KiB, and faster from 8 KiB up, in batches of
-4 KiB blocks, at 1 MiB and across threads. Against mimalloc with its own
-checking on, it was level on the smallest blocks and faster on everything
-else. A churn of 100,000 live blocks remains slower than unchecked
-mimalloc (16 to 17 ns against about 14). Measured on macOS only; not on Linux or
-Windows (STXlib `proofs/REPORT.md`).
+A full page loses its owner. A thread returning a block to an abandoned
+page can claim it only if it allocates that size class and holds less
+than 4 MiB in the class. A thread devoted to releases can stay out of
+page ownership entirely. Heap identities are never reused.
 
-### Limits
+The bounds describe allocator work. Waiting for a lock, retrying after
+another thread changes the page and asking the OS for memory can add
+elapsed time. Allocation failure returns null at the backend. No
+environment variable, timer or application callback changes the policy.
+The native implementation uses addresses below 2^48 and excludes
+`fork` in a multithreaded process.
 
-- **What it serves.** stx_minmallocpp serves the memory STXlib allocates
-  (its containers, text, glyph stores and thread records) and GUI.Forms'
-  own types. Whether the `std::` containers and strings get it depends on
-  the route ([Reliability by design](reliability.md#what-the-shield-does-not-cover)).
-- **Sanitizer builds** use the host allocator, which the sanitizers
-  intercept.
-- **What is not proved.** The address-identity rule (every address that is
-  not a live block's start is refused) is covered by tests, not deduced.
-  The free-run index is argued and tested. The proof is of the page
-  protocol, relative to the premises above, not of the whole allocator.
-- **A stray write still hits something.** The guard slices stop an
-  underflow from a region's first page reaching its tables, but a write
-  past the end of a region can reach whatever the host mapped next.
-- **Unsupported:** `fork` in a multithreaded process (STXlib starts
-  children with `posix_spawn`), and addresses above 2^48.
+In STXlib's M4 measurements through `stxlib::memory`, a request or
+release cost about 3.7 to 3.8 ns from 16 bytes to 64 KiB in the
+size sweep. Unchecked mimalloc 3.6.1 took 3.0 to 3.4 ns for the
+smallest blocks, drew level at 1 KiB and fell behind at 8 KiB and
+above. Churning 100,000 live blocks cost 16 to 17 ns against about
+14 ns for unchecked mimalloc. These are best-of-seven measurements
+from `tests/memory_bench.cpp` on macOS arm64. See the
+[native allocator comparison](design-comparison.md#native-allocators).
+
+## Allocation routes
+
+| Storage | Who provides it |
+|---|---|
+| A `LibraryAllocated` object, including a control | GUI.Forms routes allocation and release through STXlib. |
+| An object created by `make_library_shared` | `LibraryAllocator` allocates the object and its shared control block together. |
+| A fixed `stx::Array<T, N>` | The elements live inside the array. Heap placement uses one allocation. A shaped array keeps the last axis contiguous. |
+| An `stx::Buffer<T>` or `stx::Vector<T>` | STXlib allocates the elements directly. A buffer has a fixed length. A vector can reserve capacity and reuse it after clearing. |
+| An order-statistic tree | Nodes use `LibraryAllocated`. Entries, child links, summaries and temporary arrays use `LibraryAllocator`. |
+| A standard container in a statically linked program | The program supplies its allocator unless you select a library allocator or opt in with `gui_forms_use_library_allocator`. |
+| Storage inside the C ABI module | The module can use a local replacement for `operator new`. Release handles through the ABI that created them. |
+| A sanitizer build | The default STXlib backend uses the host allocator so sanitizers can intercept it. |
+
+A traversal with a known depth can reserve its entire stack before it
+starts. The docking tree keeps its `stx::Bounded` stack inline. The XML
+writer reserves its stack once at the caller’s depth limit. For a walk
+of unknown length, `stx::Chunked` keeps the first eight entries inline
+and adds blocks through STXlib as needed.
+
+For the exact routes, see {src}`include/gui_forms/allocation/library_memory/library_memory.hpp`.
+For a fixed allocation budget, see [bounded memory](../dev/strict_forms.md).
 
 ## Ownership and lifetimes in GUI.Forms
 
-GUI.Forms' own code follows the house style's first rule: every datum has
-one owner and a lifetime tied to it, ownership moves explicitly and leaves
-the former owner empty, and observing links do not own. A borrow refuses
-temporaries, a loop never changes the list it walks, recursion over
-runtime-shaped data checks its depth first, and a borrowed view is checked
-against its owner's generation in the sanitizer tree. Each of these rules,
-with the check that enforces it, is in
-[STXC rules](reliability-stxc.md#memory-and-lifetime).
+A parent owns each attached child through a strong reference. The child
+observes its parent through a weak reference. Keep a strong reference
+when moving a subtree between parents. Use a weak reference when the
+work should disappear with the control. Lock it at the point of use and
+keep the resulting owner for the duration of the operation.
+
+A successful lock establishes that the object still exists. A disposed
+control can still exist, and a live editor can have changed documents.
+Code returning from an event should acquire the current selection
+again. Code posting work for a particular attachment can use
+[Control::begin_invoke](threading.md). Disposing or detaching the
+control cancels that post.
+
+### Following the parent link
+
+Calling `parent()` locks the weak parent reference and gives the caller
+a strong one. Code walking a long chain of ancestors would otherwise
+have to acquire and release an owner at every level. Internal walks
+that cannot call application code use a second representation,
+`parent_link_`. This is an observing pointer set and cleared with the
+parent relationship. The parent owns the child throughout the walk.
+
+A callback changes the choice of pointer. It could detach the child
+or release the parent before the walk resumes. Keeping a strong
+reference preserves the object across that call. Afterward the walk
+still has to establish whether the relationship holds.
+
+## Borrowing and dereferencing
+
+A borrow allows code to work directly on storage owned elsewhere.
+For example, a handler can inspect a list of children without copying
+the list or extending the lives of all the children. If the handler
+needs to keep one child, it can copy that child's owning reference
+while the view is valid.
+
+![After swapping B and C, the old checked borrow stops on the generation change. A plain span can now read C at B’s former index.](diagrams/gf-loan.svg)
+
+In the ordinary build `BorrowedSpan<T>` is `std::span<const T>`.
+The mutable variant is a writable span. Text and pointer borrows are
+a string view and a pointer. The sanitizer build enables
+`GUI_FORMS_CHECKED_BORROWS` throughout the program. The types differ
+between modes, so the library and its clients must agree.
+
+1. **Lend.** The lender supplies a shared record of its generation and
+   whether it is alive. A stamp retains that record, the generation at
+   lending, the lending site and the thread. The payload remains with
+   its owner. An ordinary lender creates the record on first use.
+2. **Access.** Checked indexing and iteration validate the stamp.
+   Indexing also checks the extent. A borrowed pointer must be nonnull
+   to be dereferenced. A stale use stops with the lending site, the
+   owner's last change and a stack trace.
+3. **Change.** A structural edit advances the generation even when the
+   allocation stays put. Editing an element's fields preserves its
+   identity. Code reordering elements through mutable iterators must
+   call `detail::note_reordered` to report the change shown above.
+4. **End.** Destruction marks the shared record dead. A handler's
+   call-scoped payload can use a `BorrowScope` that expires on return.
+   A saved stamp can still report the error after the payload is gone.
+
+Ordinary views belong to the lending thread. An explicitly cross-thread
+lender, such as a live-surface lease, uses an atomic generation and
+omits the thread test. The lease still controls when its buffer can be
+read or written. Checking a generation cannot synchronize a reader
+with a concurrent writer.
+
+### What a read-only view protects
+
+Consider an inspector listing the children of a panel while the user
+edits their names. `Control::ChildView` is a borrow of the sequence
+of owning pointers. It gives read-only access to the *slots*.
+The controls those pointers name remain editable. Renaming a child
+preserves the list. Removing a child changes the meaning of the slots
+that follow it.
+
+C++ permits a second reference to the panel to make that removal.
+In a checked build a later access through the old view reports the
+change. An ordinary build gives the caller responsibility for ending
+the walk before that happens. Choose the walk by what can run inside it.
+
+| Work | What to retain | What to do after a callback |
+|---|---|---|
+| Inspect an unchanged list | `children()` | Finish using the view before calling code that can edit the list. |
+| Act on one child | A copy from `child_at(i)` | Consult `children_revision()` before relying on the old position. |
+| Visit the children present at the start of a layout pass | A snapshot of owning references | Check that each child is still alive, has the same parent and belongs to the same surface. |
+
+The last option copies one pointer per child and temporarily keeps
+removed controls alive. It also gives the pass precise semantics.
+A newly inserted child cannot slip into the middle of the pass.
+See `snapshot_layout_children` and `is_current_layout_child` in
+{src}`src/core/control/control/control.cpp`.
+
+The [STXC iteration rule](reliability-stxc.md#memory-and-lifetime)
+already rejects a loop that changes the member list it traverses,
+including changes through calls it follows in the same class. Its
+analysis stops at calls through another object. A view held outside
+the loop can also cross an edit. Neither a read-only slot nor a
+generation stamp gives the compiler exclusive knowledge of every
+reference to its owner.
+
+### Sequence views
+
+A view covers the live elements of an array or vector. Taking a prefix
+advances the cursor only if the whole prefix fits. A block traversal
+visits the full blocks and then the remaining elements once. Fill and
+equality use portable C++ with NEON kernels on AArch64 and SSE2 kernels
+on x86 for supported numeric types. Every load stays inside the view.
+Floating-point comparison treats the two signed zeros as equal.
+
+For a position that must survive a return to the caller, `stx::Vector`
+pairs the index with a generation token. The first position in a
+generation allocates the token through `LibraryAllocator`. Keeping it
+retains no elements. A structural edit or move makes lookup through an
+old position fail, even if the storage stayed in place. After reordering
+elements through a mutable view, call `note_reordered()` before looking
+up positions again.
+
+### Where a span loses the lifetime
+
+```cpp
+void inspect(BorrowedSpan<Row> rows) {
+    const BorrowedSpan<Row> checked = rows;
+    const std::span<const Row> plain = rows;
+    // Both point at the same rows. Only checked retains the stamp.
+}
+```
+
+The implicit conversion validates the borrow **once**, at conversion.
+A parameter declared as a plain span can make this conversion invisible
+at the call site. A later read through that parameter cannot diagnose a
+reorder, a return from the lending call or destruction. Borrowed text
+can lose its stamp through a string view in the same way.
+
+Keep the borrowed type through the call chain. For a synchronous routine
+that cannot retain the view or change its owner, `detail::unchecked_view`
+makes the decision visible. Internal sequence views expose the same
+choice through `unchecked_span()`. Copy data needed beyond the loan.
+See {src}`include/gui_forms/borrow/borrowed_view/borrowed_view.hpp` and
+[STXC lifetime rules](reliability-stxc.md#memory-and-lifetime).
+
+## What closing a window releases
+
+![The root and toolbar disappear. An application holding the editor retains its text child. A strong callback capture can hold the editor in a cycle.](diagrams/gf-close.svg)
+
+A request to close can be cancelled. When the application destroys the
+window, teardown runs synchronously. The window shuts down presentation
+and releases its surface tree while the services needed by that tree
+are still available. The surface root stops wake-ups, motion and frame
+requests, clears overlays and detaches the subtree before completing
+dispatcher shutdown. Detachment must visit even the controls another
+owner intends to keep.
+
+**Disposal** ends a component's active life. Control disposal propagates
+to children and releases subscriptions. **Destruction** follows the
+last owner. A retained object can survive disposal. Releasing a window
+and calling dispose on every object it ever contained would have
+different effects on an editor that another document will reuse.
+
+The control destructor unlinks children and walks the uniquely owned
+branches depth first. It uses an explicit stack of 64 traversal frames.
+For a child with another owner it releases the parent link and leaves
+the child's own children in place. A wide tree can therefore release
+thousands of controls without thousands of nested destructor calls.
+The separate disposal walk is recursive within the tree depth limit.
+
+### Which cycles are possible?
+
+A control cannot become its own ancestor. The attachment operation
+checks the proposed ancestry before it changes the tree, and an
+ordinary parent link contributes nothing to the parent's strong
+count. These two rules prevent cycles in the ownership of children.
+
+An editor can still store a callback that captures a strong reference
+to the editor itself. The callback keeps the editor alive, so the
+editor's destructor never runs to release the callback. A weak capture or an explicit disconnect
+breaks that edge. An event published by a long-lived service can also
+retain a subscriber without forming a cycle. Tie the connection to an
+owner whose disposal is independent of the subscription.
+
+See {src}`src/core/window/lifecycle/window_lifecycle.cpp`,
+{src}`src/core/surface_root/lifecycle/surface_root_lifecycle.cpp` and
+{src}`src/core/control/control/control.cpp`. The
+[comparison grids](design-comparison.md#ownership-in-other-languages)
+cover Rust, Swift, C#, Oilpan and MiraclePtr.
+
+## When to reclaim storage
+
+The last use of a value is often known more precisely than the last
+use of a whole object. GUI.Forms already takes advantage of that
+difference in several places.
+
+| Resource | When new users stop seeing it | When the old storage can go |
+|---|---|---|
+| Application font | Unload removes the family from lookup. | As soon as the last engine face releases its bytes. |
+| Live surface wake list | A writer publishes a replacement snapshot. | Once both reader groups have each been observed empty since retirement. |
+| C ABI object | The registry retires the last handle identity. | The owning thread can drop a deferred reference. Other owners may remain. |
+| Loop transport clip | The mixer finishes reading the clip. | A command or poll on the control thread reclaims the retired slot. |
+
+A live surface can publish many times between changes to its list of
+listeners. Copying that list on every publication would put the cost
+on the most frequent operation. Instead, connecting or disconnecting
+a listener publishes a new immutable list. Readers register in one
+of two groups and verify that the group did not change as they entered.
+The writer can publish immediately. A slow reader delays the freeing of
+an old list until a later collection opportunity. The two groups need
+never be empty at the same instant.
+
+The C ABI has a different constraint. A C# finalizer can release a
+`SafeHandle` on a thread that cannot destroy the control. The registry
+can invalidate the handle and leave an owning reference for the
+correct thread. Conversely, a native subscription can keep a managed
+delegate reachable through a `GCHandle`. A delegate capturing its own
+wrapper can keep the wrapper, the handle and the subscription alive
+together. Disconnecting the subscription releases the managed root.
+Waiting for the managed collector cannot remove that root.
+
+See {src}`src/core/live_surface/state/live_surface_wake_list.hpp`,
+{src}`src/abi/stable/registry/abi_registry.cpp`,
+{src}`bindings/csharp/GuiForms.Interop/Callbacks.cs`,
+[application fonts](app-fonts.md) and [audio](audio.md#changing-loops-on-a-musical-boundary).
+
+## Measured costs
+
+These measurements use one M4, macOS arm64, Clang 23.1.7, optimization
+level 2, ASan, UBSan and checked borrows. This configuration uses the
+host allocator. The figures measure the instrumented code a developer
+runs when looking for lifetime errors.
+
+| Object | Plain | Checked | Increase |
+|---|---:|---:|---:|
+| Span of 32-bit elements | 16 B | 56 B | 40 B per view |
+| Vector of the same elements | 24 B | 48 B | 24 B per lender |
+
+The stamp accounts for the 40 bytes. The first loan from an ordinary
+lender also creates a shared 24-byte owner record, plus ownership and
+allocation bookkeeping. Copies of the stamp share that record. The
+sizes exclude element storage. In this build a base Control occupied
+3,120 bytes and a Window 32,648 bytes before separate allocations.
+
+### Cost of an indexed read
+
+A plain span took **0.841 ns** per indexed read and a stamped view
+**4.633 ns**. Both traversed the same 4,096 integers 256 times with
+a stride of 131 and a changing start. The test alternated order and
+verified each sum. The difference of 3.79 ns per read includes the
+optimizer's treatment of each loop under instrumentation. Lending
+was outside the timed region. With checked borrows disabled the two
+span types are identical.
+
+### Time spent releasing a window
+
+| Controls | Last owner, median | Last owner, longest | Root retained, median | Later root release, median |
+|---:|---:|---:|---:|---:|
+| 66 | 0.063 ms | 0.076 ms | 0.050 ms | 0.012 ms |
+| 1,041 | 0.776 ms | 1.380 ms | 0.566 ms | 0.181 ms |
+| 4,161 | 4.211 ms | 4.713 ms | 2.601 ms | 1.009 ms |
+
+Each window held a root and 1, 16 or 64 groups of 64 leaf controls.
+The timer surrounded destruction of a real Window with its tree
+attached, without a native host. It excludes window-manager latency,
+close handlers, layout and painting. A weak observer verified when
+the root died. Each column summarizes 21 samples after two warm-ups.
+The last two columns time separate operations in the retained case.
+
+Keeping the largest tree alive still left 2.60 ms of work on the
+window's thread. Delaying just the last release cannot remove the
+cost of detaching 4,161 controls. It also keeps at least 12.38 MiB
+of control objects alive, before child lists, strings and resources.
+
+Download the {download}`C++ measurement program <../_static/memory-study/study.cpp>`
+and {download}`individual samples <../_static/memory-study/results.csv>`.
+Build the program against the same configured GUI.Forms library as
+the application. In the CSV, negative run numbers are warm-ups.
+Read rows give plain and checked nanoseconds per element. Close rows
+give the control count, retention flag and two durations in milliseconds.
+
+## Open work
+
+* **Diagnose use after a structural edit at build time.** Track which
+  collection supplied each local view and where that view is used
+  last. Flag a use reached through a known invalidation, including a
+  second name for the same owner. Allow an edit after the last use.
+  Updating a child's caption need not invalidate a view of its siblings.
+
+* **Preserve the stamp across APIs.** Require an explicit escape to
+  plain spans and string views. Test both conversion operators and
+  construction from a contiguous range. A compile test should reject
+  passing a tracked view to a plain parameter by accident. Raw pointers
+  obtained earlier still require a lifetime rule.
+* **Locate retaining edges.** Test closing a tree with a subscription,
+  a posted task and a service observer separately. Keep weak probes
+  to the root and descendants. Verify that the intended survivors alone
+  remain, then release them and verify expiry. A weak parent by itself
+  cannot eliminate callback cycles.
+* **Limit work in one turn.** Finish thread-affine detachment and
+  cancellation before returning control to the application. A proposed
+  reclamation queue could release disconnected branches within a time
+  budget per turn. Giving the queue one entire root would move the
+  pause to a later turn. To bound a batch, the traversal has to be able
+  to stop *within* a branch. A single expensive destructor can still
+  overrun a time budget. Only resources with thread-independent destructors
+  could move to a worker. Measure peak retained bytes and time to final
+  release as well as the longest UI pause. A queue would trade memory
+  and a longer shutdown interval for shorter pauses.

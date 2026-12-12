@@ -1,18 +1,15 @@
 # STXC rules
 
-STXC (Standard Technical eXtended C++) is the rule set GUI.Forms and STXlib are checked against:
-the C++ house style ([Style guide](../dev/style.md)) unchanged, plus rules taken one by one from
-published standards ([STXC and published standards](reliability-stxc-standards)). A Windows Forms
-application gets memory safety from the CLR's bounds checks, type-checked casts and garbage
-collector; GUI.Forms is C++ and gets the corresponding properties from these rules. A rule a tool
-can decide is a check that fails the change; a rule that needs one human look per site has a
-detector, and each site it finds carries a recorded verdict. What no tool decides is an
-auxiliary principle.
+STXC (Standard Technical eXtended C++) defines the rules checked in GUI.Forms
+and STXlib. Use these tables to identify the rule behind a diagnostic and the tool
+that enforces it. STXC combines the [C++ house style](../dev/style.md)
+with [selected rules from published standards](reliability-stxc-standards).
 
 ## Kinds of proof
 
-The background of the **Enforced by** cell shows how a rule is held. Proved and tested have the
-meanings of [GUI.Forms evidence](reliability-evidence).
+Read the **Enforced by** column before deciding how to resolve a finding.
+A compiler error requires a code change. A review finding may need a
+recorded explanation of why the site is valid.
 
 | Kind | Meaning |
 |---|---|
@@ -74,6 +71,7 @@ section of the house style that states the same rule.
 | | Nothing escapes a `noexcept` function, a destructor, a move operation, `swap` or `main`. | The same, found unit by unit. | <span class="proof-gate">`check_cert_tidy.py`, `bugprone-exception-escape`</span> | 11 |
 | E4 | `catch (...)` appears only in a declared edge. | A defect swallowed inside the library. | <span class="proof-gate">`check_exception_edges.py catch-all`</span> | 2 |
 | G-EXC-2 | Every handler in a declared edge ends in a failure result, a refusal or `fail_fast`. | An edge that logs and reports success. | <span class="proof-gate">`check_exception_edges.py handlers`</span> | 2 |
+| | The macOS exception graph follows C++ calls inside Objective-C++ methods and statically resolved messages. It checks nine AppKit callbacks and the Skia adapter. | A C++ exception escaping a native callback. | <span class="proof-gate">`tools/host_audit/run.sh`</span> | 2 |
 | | Every entry from the operating system calls `call_failing_fast` or is `noexcept`. | An exception unwinding into a window procedure, a COM method, an AppKit selector or a GLib callback. | <span class="proof-gate">`check_native_boundaries.py`</span> | 2 |
 | | Every thrown type derives from `std::exception`. | An exception that no boundary delivers to a typed channel. | <span class="proof-gate">STXC pass `thrown-type`</span> | |
 | | No `std::abort`, `std::terminate`, `_Exit` or `quick_exit`; every stop goes through `fail_fast`. | A stop that reports neither what failed nor where. | <span class="proof-gate">`check_std_rules.py`, `bare-termination`</span> | |
@@ -98,6 +96,7 @@ section of the house style that states the same rule.
 | | Application code runs only through the call-out primitive, which holds the caller's lifetime token and returns whether the caller survived; an overridable handler is never called directly. | Code that goes on in a control or a window the application destroyed during the call. | <span class="proof-gate">`check_call_outs.py`</span> | 5 |
 | | A component completes its state change before it notifies, and carries nothing taken from its state across the call. | A handler acting on half-changed state ([State and lifecycle](reliability-state)). | <span class="proof-tested">`hostile_handlers_tests`</span> | 5 |
 | | No data race on the paths the C ABI's thread tests and the event stack run. | Races between threads. | <span class="proof-tested">ThreadSanitizer (`abi_tsan.py`)</span> | |
+| F1 | The frame poll may access its request snapshot and set of invalidated controls only after `require_root_thread` succeeds for that surface root. | Checking one window’s thread and reading another window’s pending work. | <span class="proof-compiler">Clang thread-safety analysis</span> and `WrongThreadError` at run time | 5 |
 | F1 | In STXlib, guarded data is touched only with its lock held. | Unlocked access to shared data. | <span class="proof-compiler">Clang thread-safety analysis as errors (STXlib)</span> | |
 
 ## State and structure
@@ -116,28 +115,12 @@ section of the house style that states the same rule.
 | | A call-free innermost loop keeps its values in registers, no constant is reloaded across an aliasing store, and a `noexcept` function carries no unwind code. | Spills, reloads and dead unwind paths in the library's hot code. | <span class="proof-verdict">`opt_lint.py`</span> | 8, 11 |
 | | Each macOS binary lists each function once in its unwind table. | Exceptions aborting through duplicate unwind entries. | <span class="proof-gate">`check_unwind_unique.py`</span> | |
 
-## Where the checks run
-
-The source-text checks run in the `house-style` job on every change, with their fixture tests;
-the native build jobs need it. clang-tidy, the analyzer and the STXC compiler passes run in
-`source-gates (linux-x64)`: a pull request checks the units its change can reach, a push to
-`main` every unit. The exception graph and the state-machine gate read a Linux tree without the
-native hosts or the Skia renderer; Objective-C++ is not analyzed. The optimization lint and the
-unwind-table check read the macOS arm64 objects; the boundary scripts, `check_native_boundaries.py`
-and the ABI audit run in gui_forms_tests. The sanitizer and ThreadSanitizer trees are built on
-request; Windows builds none. GUI.Forms' UI-thread rule is held at run time by
-`WrongThreadError`, not by annotations. `check_state_agreement.py` and `std_surface_census.py`
-print reports and never fail; `check_exact_reserve.py` and `check_allocator_startup.py` run in no
-CI job.
-
 ## Mandatory properties
 
-Every module proves two properties. Memory: no read of uninitialized memory, no use of an object
-after its lifetime ends, every index inside the storage it addresses. Concurrency: everything
-that touches threading is proved safe, ownership across threads first. A proof is analyzer clean,
-by construction (a generator that checks every access before it writes an FFT kernel),
-exhaustive checked execution, or model checked within a stated bound. Sanitizer runs are
-evidence, not proof.
+Initialize storage before reading it, keep borrows within their owners’
+lifetimes and restrict indexing to live elements. For cross-thread
+operations, document which thread owns mutable state and how the caller
+transfers work. Check the relevant rule above for its enforcement method.
 
 ## Auxiliary principles
 
@@ -191,5 +174,7 @@ P7 to P13 once per site.
 ## See also
 
 - [STXC and published standards](reliability-stxc-standards): coverage and deviations.
-- [GUI.Forms evidence](reliability-evidence): proved, tested and argued.
+- [Checking a build](reliability-evidence).
 - [Repository tools](../dev/tools.md): how to run each checker.
+
+See [Desktop toolkit comparison](design-comparison.md) for the design tradeoffs.

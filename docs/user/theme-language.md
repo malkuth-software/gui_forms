@@ -1,6 +1,10 @@
 (theme-language)=
 # GUI.Forms theme language
 
+For visual decisions about materials, attention and motion, see the
+[design language study](design-language.md). For a working package, start
+with [Themes](themes.md).
+
 A GUI.Forms theme is written in a subset of CSS. The same language styles a whole
 program (a theme package) and one control (an inline style). A selector names one part
 of one control, a value is folded when the sheet is compiled unless it reads a per-frame
@@ -230,3 +234,19 @@ the first error), and the previous theme stays in use.
 - [GUI.Forms themes](themes.md): the task guide.
 - [Theme compilation](theme-compilation.md)
 - [Theme properties](theme-properties.md)
+
+```{toctree}
+:caption: Language reference
+:maxdepth: 1
+
+theme-compilation
+theme-values
+theme-color-schemes
+theme-properties
+theme-fills
+theme-filters-and-masks
+theme-light-maps
+theme-control-parts
+theme-surfaces
+theme-depth-checks
+```

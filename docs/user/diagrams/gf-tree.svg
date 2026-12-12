@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 315" font-family="Arial, sans-serif">
+<text x="20" y="32" font-size="22" font-weight="700" fill="#193549" text-anchor="start">A button has one parent and a separate observer</text>
+<text x="780" y="30" font-size="13" font-weight="700" fill="#006b66" text-anchor="end">OWNERSHIP</text>
+<rect x="20" y="48" width="760" height="1" rx="0" fill="#d4e0e2"/>
+<rect x="20" y="83" width="174" height="70" rx="5" fill="#f2f6f6"/>
+<rect x="20" y="83" width="4" height="70" rx="2" fill="#d4e0e2"/>
+<text x="34" y="110" font-size="17" font-weight="700" fill="#193549" text-anchor="start">Window</text>
+<text x="34" y="134" font-size="15" font-weight="500" fill="#526979" text-anchor="start">greeter.window</text>
+<path d="M202 118H244m-6 -5l6 5 -6 5" stroke="#526979" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="252" y="83" width="176" height="70" rx="5" fill="#f2f6f6"/>
+<rect x="252" y="83" width="4" height="70" rx="2" fill="#d4e0e2"/>
+<text x="266" y="110" font-size="17" font-weight="700" fill="#193549" text-anchor="start">Root panel</text>
+<text x="266" y="134" font-size="15" font-weight="500" fill="#526979" text-anchor="start">greeter.root</text>
+<path d="M435 118H478m-6 -5l6 5 -6 5" stroke="#526979" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="486" y="83" width="180" height="70" rx="5" fill="#d9efea"/>
+<rect x="486" y="83" width="4" height="70" rx="2" fill="#006b66"/>
+<text x="500" y="110" font-size="17" font-weight="700" fill="#006b66" text-anchor="start">Button</text>
+<text x="500" y="134" font-size="15" font-weight="500" fill="#526979" text-anchor="start">greeter.run</text>
+<text x="207" y="100" font-size="13" font-weight="500" fill="#193549" text-anchor="start">owns</text>
+<text x="439" y="100" font-size="13" font-weight="500" fill="#193549" text-anchor="start">owns</text>
+<rect x="20" y="192" width="240" height="70" rx="5" fill="#f2f6f6"/>
+<rect x="20" y="192" width="4" height="70" rx="2" fill="#d4e0e2"/>
+<text x="34" y="219" font-size="17" font-weight="700" fill="#193549" text-anchor="start">Greeter component</text>
+<text x="34" y="243" font-size="15" font-weight="500" fill="#526979" text-anchor="start">Owns the subscription</text>
+<path d="M576 154V227H268m6 -5l-6 5 6 5" stroke="#006b66" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/>
+<text x="299" y="214" font-size="15" font-weight="600" fill="#006b66" text-anchor="start">Command invocation</text>
+<text x="20" y="295" font-size="16" font-weight="500" fill="#526979" text-anchor="start">Dispose the observer to disconnect the handler. The button remains in the tree.</text>
+</svg>

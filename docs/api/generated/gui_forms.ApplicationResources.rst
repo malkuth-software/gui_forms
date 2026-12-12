@@ -119,6 +119,11 @@ gui_forms::ApplicationResources
          A number that changes with every change of :cpp:func:`locale <gui_forms::ApplicationResources::locale>`, 0 while the
          portable default has never changed; controls key their caches by it.
 
+      **host_locale** : ``HostLocale``, read-only
+         The user's locale and preferences as the host last reported them (HostCapabilities::locale at the first window's attach, then each change the host reports), whatever locale() the program set: the preferred languages a program picks its messages' language from (choose_language), the region and the text direction. The portable default before any host reported one. Application::host_locale reads the host directly, before any window exists.
+
+      **follows_host_locale** : ``bool``, read-only
+
       **window_count** : ``std::size_t``, read-only
          The windows currently sharing these resources.
 
@@ -127,16 +132,17 @@ gui_forms::ApplicationResources
       **system_colour_hints_changed** : ``Event<const SystemColourHints&>``
          Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent color, Windows' "Accent color"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
 
+      **host_locale_changed** : ``Event<const HostLocale&>``
+         Raised on the UI thread once per change the host reports after the first (the user changed their region, formats or languages in the platform's settings while the program runs), after host_locale() holds the new record, with it; and, when following, after locale() took it and the windows were laid out again. A program that shows its messages in the user's language reloads them here (lay out on the change, never per event).
+
    .. rubric:: Methods
-
-   .. cpp:function:: void relayout_for_arrived_content()
-
-      Content arrived after the windows were shown (a page file such as a fallback face fetched on demand): every window sharing these resources is measured, arranged and painted again at its next settle.
 
    .. list-table::
       :class: autosummary longtable
       :widths: 35 65
 
+      * - :cpp:func:`relayout_for_arrived_content <gui_forms::ApplicationResources::relayout_for_arrived_content>`
+        - Content arrived after the windows were shown (a page file such as a fallback face fetched on demand, page_files.hpp): every window sharing these resources is measured, arranged and painted again at its next settle, so text that drew a missing face is shaped again.
       * - :cpp:func:`theme_variant_missing_reported <gui_forms::ApplicationResources::theme_variant_missing_reported>`
         - Whether the warning W403 ``theme_variant_missing`` has been written for ``theme_id`` in ``scheme`` by these resources' windows.
       * - :cpp:func:`compile_user_theme <gui_forms::ApplicationResources::compile_user_theme>`
@@ -157,6 +163,8 @@ gui_forms::ApplicationResources
         - The program's own image for the icon ``identifier``, whatever user theme is selected; nullopt for an identifier not registered.
       * - :cpp:func:`lend_light_planes <gui_forms::ApplicationResources::lend_light_planes>`
         - The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend).
+      * - :cpp:func:`follow_host_locale <gui_forms::ApplicationResources::follow_host_locale>`
+        - Whether locale() takes each change of the host's locale as it is reported (the translation design: tracking the system's locale is opted into only by an explicit call).
       * - :cpp:func:`load_png <gui_forms::ApplicationResources::load_png>`
         - Decodes a PNG file into the registry and returns its :cpp:class:`ImageId <gui_forms::ImageId>`, held to the registry's limits.
       * - :cpp:func:`load_bgra32_premultiplied <gui_forms::ApplicationResources::load_bgra32_premultiplied>`
@@ -321,6 +329,12 @@ gui_forms::ApplicationResources
       A number that changes with every change of :cpp:func:`locale <gui_forms::ApplicationResources::locale>`, 0 while the
       portable default has never changed; controls key their caches by it.
 
+   .. cpp:function:: const HostLocale& host_locale() const noexcept
+
+      The user's locale and preferences as the host last reported them (HostCapabilities::locale at the first window's attach, then each change the host reports), whatever locale() the program set: the preferred languages a program picks its messages' language from (choose_language), the region and the text direction. The portable default before any host reported one. Application::host_locale reads the host directly, before any window exists.
+
+   .. cpp:function:: bool follows_host_locale() const noexcept
+
    .. cpp:function:: std::size_t window_count() const noexcept
 
       The windows currently sharing these resources.
@@ -332,8 +346,16 @@ gui_forms::ApplicationResources
 
       Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent color, Windows' "Accent color"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
 
+   .. cpp:function:: Event<const HostLocale&>& host_locale_changed() noexcept
+
+      Raised on the UI thread once per change the host reports after the first (the user changed their region, formats or languages in the platform's settings while the program runs), after host_locale() holds the new record, with it; and, when following, after locale() took it and the windows were laid out again. A program that shows its messages in the user's language reloads them here (lay out on the change, never per event).
+
 
    .. rubric:: Methods
+
+   .. cpp:function:: void relayout_for_arrived_content()
+
+      Content arrived after the windows were shown (a page file such as a fallback face fetched on demand, page_files.hpp): every window sharing these resources is measured, arranged and painted again at its next settle, so text that drew a missing face is shaped again. GUI.Forms calls it when the host announces an arrival.
 
    .. cpp:function:: bool theme_variant_missing_reported(std::string_view theme_id, ColourScheme scheme) const noexcept
 
@@ -378,6 +400,10 @@ gui_forms::ApplicationResources
    .. cpp:function:: std::shared_ptr<const engine_light::LightPlanes> lend_light_planes(std::string_view name)
 
       The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage cannot be had. On the UI thread (std::logic_error elsewhere).
+
+   .. cpp:function:: void follow_host_locale(bool follow)
+
+      Whether locale() takes each change of the host's locale as it is reported (the translation design: tracking the system's locale is opted into only by an explicit call). Off by default: the host's locale seeds locale() once, at the first window's attach, and later changes are only reported (host_locale_changed). Turning it on takes the host's current locale now; set_locale turns it off. On the UI thread (std::logic_error elsewhere).
 
    .. cpp:function:: ImageLoadResult load_png(std::span<const std::byte> encoded)
 

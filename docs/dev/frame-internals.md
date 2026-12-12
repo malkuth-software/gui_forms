@@ -94,6 +94,12 @@ no state of their own. Several threads may run them on one target when
 their clips are disjoint device rectangles. Kept products use the header's
 prepared objects (shaders, blurs).
 
+Each frame worker reuses its own `FrameKernelScratch`. For a rounded
+rectangle the worker reserves coverage for the drawing area when the
+existing buffer is too small. The blitter reads that coverage directly.
+Consecutive items with the same shaped clip, mapping and area can reuse
+the clip mask.
+
 ## The window plan and hidden items
 
 Beside the kept draw order the window keeps its plan (`detail::FramePlan`,

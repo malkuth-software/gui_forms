@@ -1,13 +1,15 @@
 # GUI.Forms retained tree
 
-GUI.Forms is retained. You construct controls once, arrange them in
-a tree under a `Window`, and then change them by writing their properties. GUI.Forms
-keeps the tree, its state and its last painted output between frames; nothing
-is rebuilt per frame and there is no immediate-mode API. Windows Forms keeps a
-tree too, but each control in it is a native window that paints itself on
-request; a GUI.Forms control is not a window, and the window paints from what
-the control described. This page describes the objects that make up that tree
-and who owns what.
+Create controls once, attach them to a `Window` and update their
+properties as application state changes. GUI.Forms keeps the control
+tree between frames. A control describes what to draw. Its window
+presents the result through the native host.
+
+Use the tree to decide who owns each object and when a subscription,
+reference or ID stops being useful.
+
+![The window owns the root and the root owns the button. A separate component owns the command subscription.](diagrams/gf-tree.svg)
+
 
 ## Controls, components and windows
 

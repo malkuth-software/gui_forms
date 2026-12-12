@@ -1040,7 +1040,7 @@ Types
 
    .. cpp:member:: const char* arguments_json
 
-      The arguments: one JSON object, UTF-8, not NUL-terminated.
+      The arguments: one JSON object, UTF-8, not NUL-terminated. A program reads them with stx_json, which the SDK installs (find_package(stx_json), target stx_json::stx_json): stx_json::read(std::string_view( arguments_json, arguments_bytes)) gives a document to walk by name, and stx_json::Writer writes a structured reply's JSON.
 
    .. cpp:member:: std::size_t arguments_bytes
 

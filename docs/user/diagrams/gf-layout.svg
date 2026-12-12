@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 210" font-family="Arial, sans-serif">
+<text x="20" y="32" font-size="22" font-weight="700" fill="#193549" text-anchor="start">Changing the text of an auto-sized label</text>
+<text x="780" y="30" font-size="13" font-weight="700" fill="#006b66" text-anchor="end">LAYOUT</text>
+<rect x="20" y="48" width="760" height="1" rx="0" fill="#d4e0e2"/>
+<rect x="20" y="79" width="160" height="70" rx="5" fill="#f2f6f6"/>
+<rect x="20" y="79" width="4" height="70" rx="2" fill="#d4e0e2"/>
+<text x="34" y="106" font-size="17" font-weight="700" fill="#193549" text-anchor="start">Write text</text>
+<text x="34" y="130" font-size="15" font-weight="500" fill="#526979" text-anchor="start">Store the value</text>
+<path d="M187 114H211m-6 -5l6 5 -6 5" stroke="#526979" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="220" y="79" width="160" height="70" rx="5" fill="#f2f6f6"/>
+<rect x="220" y="79" width="4" height="70" rx="2" fill="#d4e0e2"/>
+<text x="234" y="106" font-size="17" font-weight="700" fill="#193549" text-anchor="start">Mark dirty</text>
+<text x="234" y="130" font-size="15" font-weight="500" fill="#526979" text-anchor="start">Request layout</text>
+<path d="M387 114H411m-6 -5l6 5 -6 5" stroke="#526979" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="420" y="79" width="160" height="70" rx="5" fill="#d9efea"/>
+<rect x="420" y="79" width="4" height="70" rx="2" fill="#006b66"/>
+<text x="434" y="106" font-size="17" font-weight="700" fill="#006b66" text-anchor="start">Measure</text>
+<text x="434" y="130" font-size="15" font-weight="500" fill="#526979" text-anchor="start">Find a new size</text>
+<path d="M587 114H611m-6 -5l6 5 -6 5" stroke="#526979" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="620" y="79" width="160" height="70" rx="5" fill="#f2f6f6"/>
+<rect x="620" y="79" width="4" height="70" rx="2" fill="#d4e0e2"/>
+<text x="634" y="106" font-size="17" font-weight="700" fill="#193549" text-anchor="start">Arrange</text>
+<text x="634" y="130" font-size="15" font-weight="500" fill="#526979" text-anchor="start">Place the label</text>
+<text x="20" y="188" font-size="16" font-weight="500" fill="#526979" text-anchor="start">The host paints the resulting change on a frame. Several writes can share this layout work.</text>
+</svg>

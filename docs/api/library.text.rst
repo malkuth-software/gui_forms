@@ -13,6 +13,10 @@ The text store, shaping and typography records, and the development prepared-tex
 
    * - :cpp:class:`MarkdownDocument <gui_forms::MarkdownDocument>`
      - Markdown source parsed for presentation and editing.
+   * - :cpp:class:`MessagePackReadResult <gui_forms::MessagePackReadResult>`
+     - The result of loading a message pack, including the selected language and any rejected terms.
+   * - :cpp:class:`MessageRejection <gui_forms::MessageRejection>`
+     - The name of a rejected translation and the reason the message catalog refused it.
    * - :cpp:class:`PreparedTextSession <gui_forms::PreparedTextSession>`
      - A worker thread that shapes and lays out one paragraph of text at a time, away from the UI thread, under a revocable authority.
    * - :cpp:class:`RtfConversionResult <gui_forms::RtfConversionResult>`
@@ -24,6 +28,8 @@ The text store, shaping and typography records, and the development prepared-tex
    :hidden:
 
    generated/gui_forms.MarkdownDocument
+   generated/gui_forms.MessagePackReadResult
+   generated/gui_forms.MessageRejection
    generated/gui_forms.PreparedTextSession
    generated/gui_forms.RtfConversionResult
    generated/gui_forms.TextMaskSession
@@ -47,6 +53,8 @@ Related types
      - Counters (AGENTS.md: structured instrumentation), for the process.
    * - :cpp:class:`AppFontValidation <gui_forms::AppFontValidation>`
      - The checks' answer for one face: the status, and for table_missing or table_invalid the table's tag (big-endian, 'cmap' is 0x636D6170).
+   * - :cpp:class:`AvailableLanguage <gui_forms::AvailableLanguage>`
+     - A language a program can show: the built-in one, or a pack.
    * - :cpp:class:`DisplayByteOffset <gui_forms::DisplayByteOffset>`
      - A byte offset into a :cpp:class:`DocumentPage <gui_forms::DocumentPage>`'s ``display_utf8``, local to that page (32 bits).
    * - :cpp:class:`DisplayMappingResult <gui_forms::DisplayMappingResult>`
@@ -143,6 +151,14 @@ Related types
      - A piece of a block's text in one style.
    * - :cpp:class:`MarkdownSpanStyle <gui_forms::MarkdownSpanStyle>`
      - How a span is set.
+   * - :cpp:class:`Message <gui_forms::Message>`
+     - One message a program shows: its name and its built-in text, written once where the program declares it (``gf::Message{"open-file", "Open…"}``).
+   * - :cpp:class:`MessageArgument <gui_forms::MessageArgument>`
+     - One ``{name}`` substitution (format_message): the placeholder's name, without braces, and the text put in its place, which is never read for placeholders itself.
+   * - :cpp:class:`MessageCatalog <gui_forms::MessageCatalog>`
+     - A program's messages in one language: the built-in text and, over it, the terms of at most one pack.
+   * - :cpp:class:`MessageName <gui_forms::MessageName>`
+     - A message's name.
    * - :cpp:class:`OpenTypeTag <gui_forms::OpenTypeTag>`
      - OpenTypeTag stores one big-endian four-byte script or feature tag.
    * - :cpp:class:`ParagraphBuffers <gui_forms::ParagraphBuffers>`
@@ -374,6 +390,30 @@ Related types
       Default: ``{AppFontStatus::loaded}``.
 
    .. cpp:member:: std::uint32_t table
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: AvailableLanguage final
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   A language a program can show: the built-in one, or a pack.
+
+   .. cpp:member:: std::string tag
+
+      normalize_language_tag's spelling ("fr-fr").
+
+   .. cpp:member:: std::string name
+
+      The language's own name ("Français").
+
+   .. cpp:member:: HostTextDirection direction
+
+      Default: ``{HostTextDirection::left_to_right}``.
+
+   .. cpp:member:: FilePath file
+
+      The pack, or empty for the built-in language. On the web a listed pack may not have arrived yet (discover_message_packs).
 
 .. cpp:namespace:: gui_forms
 
@@ -1494,6 +1534,120 @@ Related types
    .. cpp:member:: stxlib::Optional<MarkdownRgb> background
 
    .. cpp:member:: std::int8_t size_step
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: Message final
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   One message a program shows: its name and its built-in text, written once where the program declares it (``gf::Message{"open-file", "Open…"}``). Both borrow: from literals in practice.
+
+   .. cpp:member:: MessageName name
+
+   .. cpp:member:: std::string_view text
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: MessageArgument final
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   One ``{name}`` substitution (format_message): the placeholder's name, without braces, and the text put in its place, which is never read for placeholders itself. Both borrow the caller's strings.
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: std::string_view value
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: MessageCatalog final
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   A program's messages in one language: the built-in text and, over it, the terms of at most one pack. The program owns it (one per program, or one per language it shows). Lookups are const and may come from any thread once no declare or load runs; declare and load need the only reference. A refused load leaves the built-in language (the earlier pack is gone either way, so a failed switch never leaves a half-loaded pack).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit MessageCatalog(AvailableLanguage built_in = {"en", "English", HostTextDirection::left_to_right, {}})
+
+      :cpp:func:`built_in <gui_forms::MessageCatalog::built_in>` is the language the program's source is written in; its tag must normalize (std::invalid_argument otherwise) and is stored normalized, its file left empty.
+
+   .. cpp:function:: MessageCatalog(MessageCatalog&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const AvailableLanguage& language() const& noexcept
+
+      The pack's language, or the built-in one while none is loaded.
+
+   .. cpp:function:: const AvailableLanguage& built_in() const& noexcept
+
+   .. cpp:function:: bool translated() const noexcept
+
+      Whether a pack is loaded.
+
+   .. cpp:function:: std::size_t size() const noexcept
+
+      The terms in force.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void declare(std::span<const Message> messages)
+
+      The messages whose text reaches the program as a value (a table of names, a form file's label, an exception's text), so text_for finds them by their built-in text, and whose terms load checks. Replaces the earlier declarations. The messages' strings must outlive the catalog (literals). Throws nothing but std::bad_alloc.
+
+   .. cpp:function:: MessagePackReadResult load(std::string_view utf8, std::string_view expected_language = {})
+
+      Replaces the pack with ``utf8``'s terms. ``expected_language``, when not empty, must be the pack's ``xml:lang`` (both normalized). Expected faults never throw; allocation failure propagates as std::bad_alloc.
+
+   .. cpp:function:: MessagePackReadResult load_file(const FilePath& file, std::string_view expected_language = {})
+
+      As load, with the bytes of the regular file ``file`` (not a link, at most maximum_message_pack_bytes). The result's language names ``file``.
+
+   .. cpp:function:: void clear() noexcept
+
+      Drops the pack: the built-in language shows.
+
+   .. cpp:function:: std::string_view text(const Message& message) const& noexcept
+
+      The message's translation, or its built-in text when the pack has none or its translation is refused. Borrows this catalog or ``message``'s text; a temporary catalog is refused.
+
+   .. cpp:function:: std::string_view text_for(std::string_view built_in_text) const& noexcept
+
+      The translation of the declared message whose built-in text is ``built_in_text``, or ``built_in_text`` itself when no declared message, or more than one, has that text (an ambiguous text is never guessed at). Borrows this catalog or ``built_in_text``.
+
+   .. cpp:function:: std::string format(const Message& message, std::span<const MessageArgument> arguments) const
+
+      format_message of text(message).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: MessageName final
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   A message's name. A literal is checked when the program is compiled and borrows its static storage; from_text checks a name at run time and borrows the caller's text, which must outlive every use.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: template <std::size_t Size> consteval MessageName(const char (&literal)[Size])
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr std::string_view value() const& noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static MessageName from_text(std::string_view name)
+
+      Throws std::invalid_argument when ``name`` is not a message name.
 
 .. cpp:namespace:: gui_forms
 
@@ -3596,6 +3750,56 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: MessagePackError
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: unreadable
+
+   .. cpp:enumerator:: too_large
+
+   .. cpp:enumerator:: xml
+
+   .. cpp:enumerator:: wrong_root
+
+   .. cpp:enumerator:: missing_identity
+
+   .. cpp:enumerator:: invalid_language
+
+   .. cpp:enumerator:: invalid_name
+
+   .. cpp:enumerator:: invalid_direction
+
+   .. cpp:enumerator:: too_many_entries
+
+   .. cpp:enumerator:: duplicate_term
+
+   .. cpp:enumerator:: language_mismatch
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: MessageRefusal
+
+   ``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+   .. cpp:enumerator:: invalid_name
+
+   .. cpp:enumerator:: empty_text
+
+   .. cpp:enumerator:: unsupported_form
+
+   .. cpp:enumerator:: placeholder_mismatch
+
+   .. cpp:enumerator:: control_character
+
+   .. cpp:enumerator:: unbalanced_bidi
+
+   .. cpp:enumerator:: too_long
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ParagraphFit
 
    ``#include <gui_forms/text/paragraph_layout/paragraph_layout.hpp>`` (:src:`source <include/gui_forms/text/paragraph_layout/paragraph_layout.hpp>`)
@@ -4094,6 +4298,72 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t markdown_loss_kind_count
 
    Value: ``25U``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/text/messages/messages.hpp>`` (:src:`source <include/gui_forms/text/messages/messages.hpp>`)
+
+.. cpp:function:: constexpr bool valid_message_name(std::string_view name) noexcept
+
+.. cpp:function:: std::vector<std::string> message_placeholders(std::string_view text)
+
+   The placeholders of ``text`` in the order they occur, repeats kept: each ``{name}`` whose name is one or more ASCII letters, digits or '_'. Other braces are text.
+
+.. cpp:function:: bool same_message_placeholders(std::string_view message, std::string_view translation)
+
+   Whether ``translation`` has the same placeholders as ``message``, each the same number of times (in any order).
+
+.. cpp:function:: std::string format_message(std::string_view text, std::span<const MessageArgument> arguments)
+
+   ``text`` with each placeholder an argument names replaced by its value, in one pass: a value is never searched for placeholders, and a placeholder no argument names stays as written.
+
+.. cpp:function:: std::string_view message_pack_error_name(MessagePackError error) noexcept
+
+.. cpp:function:: std::string_view message_refusal_name(MessageRefusal refusal) noexcept
+
+.. cpp:function:: std::string message_pack_file_name(std::string_view tag)
+
+   A message pack's file name for a language tag: "locales-<tag>.xml".
+
+.. cpp:function:: XmlWriteResult write_message_pack(const AvailableLanguage& language, std::span<const Message> messages)
+
+   Writes ``messages`` as a message pack MessageCatalog reads: a ``<locale>`` for ``language`` (xml:lang, name, and direction when right to left) with one ``<term>`` per message in the given order. The program's own messages with their built-in text are its source pack, the template a translator starts from. The result's error is the XML writer's.
+
+.. cpp:function:: std::string match_language(std::span<const std::string> preferences, std::span<const AvailableLanguage> available, std::string_view built_in_language)
+
+   The language a program shows, chosen from ``available`` for the user's preferences, most preferred first (host_preferred_languages, or one language the user chose). For each preference in order: a language with the same tag; the built-in language when the preference is its language (any region); a language with the same language and script (language_tag_script: "zh-hant-hk" finds "zh-tw", "pa-arab-pk" finds "pa-pk"); a language with the same language whose script is not known to differ. Nothing found for any preference gives the built-in language. Returns the chosen tag. ``available`` need not list the built-in language.
+
+.. cpp:function:: std::string choose_language(std::string_view user_choice, const HostLocale& host, std::span<const AvailableLanguage> available, std::string_view built_in_language)
+
+   The user's choice over the host's: ``user_choice`` is a language tag the user picked in the program, or empty or "system" to follow the host (host_preferred_languages of ``host``). match_language of that.
+
+.. cpp:function:: std::vector<AvailableLanguage> discover_message_packs(const FilePath& folder, const AvailableLanguage& built_in)
+
+   The languages a program can show: ``built_in`` first, then the packs in ``folder`` sorted by tag, at most 128 in all. A folder holding ``languages.index`` (one language a line: tag, name and "ltr" or "rtl" separated by tabs; its pack ``locales-<tag>.xml`` beside it, which on the web may arrive later) is read from the index alone; otherwise every ``locales-<tag>.xml`` that loads (MessageCatalog::load_file with its tag as the expected language) is listed, links skipped and at most 1024 entries looked at. The built-in language's own file (its source pack) is not listed again. A missing folder lists the built-in language only.
+
+.. cpp:var:: constexpr std::size_t maximum_message_name_bytes
+
+   Whether ``name`` is a message name: one or more words of ASCII lower-case letters and digits joined by single '-' ("open-file", "zoom-200"), at most maximum_message_name_bytes. Value: ``128U``.
+
+.. cpp:var:: constexpr std::size_t maximum_message_pack_bytes
+
+   Value: ``1024U * 1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_message_pack_entries
+
+   Value: ``8192U``.
+
+.. cpp:var:: constexpr std::size_t maximum_message_bytes
+
+   Value: ``64U * 1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_language_name_bytes
+
+   Value: ``160U``.
+
+.. cpp:var:: constexpr std::size_t maximum_logged_message_rejections
+
+   The most refusals one load writes to the standard error stream; the rest are counted in one line. Value: ``16U``.
 
 .. cpp:namespace:: gui_forms
 

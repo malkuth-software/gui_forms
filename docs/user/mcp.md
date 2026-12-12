@@ -1,14 +1,24 @@
 (mcp)=
 # GUI.Forms MCP server
 
-Every GUI.Forms program carries a Model Context Protocol (MCP) server, off until the
-program is launched with `--mcp-shared` or `--mcp-fcfs`. A client (an assistant, a test
-tool, a shell script) reads the program's control tree, acts on it through the program's
-own input path, captures windows drawn afresh, and calls the program's own tools. The
-program knows a model is there: it shows the model's presence, asks the user before the
-model takes control, holds the user's input while the model acts, and gives the model the
-questions it raises. A Windows Forms application has no counterpart; its automation is
-UI Automation, which a client drives without the application's knowledge.
+Use the Model Context Protocol (MCP) to inspect a desktop application
+and operate controls by stable ID. Start with `snapshot` to see the
+semantic tree, then use `find` to locate a control. Reading state
+doesn’t require taking control of the application.
+
+Choose a launch mode before sending input.
+
+| Scenario | Launch option | First action |
+|---|---|---|
+| Work alongside a user | `--mcp-shared` | A countdown gives the user time to decline control. |
+| Drive a dedicated instance | `--mcp-fcfs` | The first client to act takes control immediately. |
+| Replay a test | `--mcp-script <file.jsonl>` | The program runs the recorded calls as a batch. |
+
+See [Launch](talk-to-a-program.md#launch) for environment variables and
+the rules when options overlap.
+
+![An MCP client reads the tree, finds Run, presses it with permission and checks the resulting status.](diagrams/gf-inspect.svg)
+
 
 ## What a client gets
 
@@ -30,19 +40,6 @@ UI Automation, which a client drives without the application's knowledge.
 
 The full list is [GUI.Forms MCP tools](mcp-tools.md).
 
-## When to use it
-
-- An assistant works in a program the user has open, with the user watching: launch with
-  `--mcp-shared`, and the user allows each take of control.
-- An assistant or agent drives a program it started itself: launch with `--mcp-fcfs`,
-  in the background if it has only a shell (the command folder needs no client).
-- A test drives a program end to end: `--mcp-fcfs` over standard input and output, or
-  `--mcp-script <file.jsonl>`, which runs the steps inside the program with `expect`
-  guards and exits. gui_forms_tests and the devkit's package smoke drive programs this
-  way.
-- A tool reads a program's state for a bug report: `snapshot`, `inspect` and `capture`
-  are reads and never take control.
-
 ## Compared with platform automation
 
 GUI.Forms also publishes its tree through each platform's accessibility API
@@ -58,7 +55,7 @@ what it adds.
 | Act | Control patterns (`InvokePattern`, `ValuePattern` ...) | `AXPress` and attribute writes | WebDriver commands, synthesized input | Semantic actions, input through the program's own path, the program's commands and tools |
 | Know the result | Events and re-reads | Notifications and re-reads | Re-reads | The act's reply: nodes changed, focus, windows opened and closed, frames presented, idle |
 | Pixels | None; a separate screen capture | None; a separate screen capture | A screenshot of the screen | The window drawn afresh, with popups, password fields painted out |
-| The application knows | No | No | No | Yes: it shows the model, asks before control, holds the user's input |
+| The application knows | No | No | No | Yes. Control follows the selected launch mode. |
 | Dialogs and questions | Driven like any window | Driven like any window | Driven like any window | The model's own questions are answered in the reply; a dialog it opens is closed as Cancel |
 
 ## Where it runs

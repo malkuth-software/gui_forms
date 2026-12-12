@@ -1,4 +1,4 @@
-"""Print the factory bundle's sizes and character coverage, for docs/user/factory-bundle.md.
+"""Print the factory bundle's sizes and character coverage, for the font collection and packing guides.
 
 Reads only files in the tree:
 
@@ -22,6 +22,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FONTS = ROOT / "assets/fonts"
+
+# These three groups contain the 30 principal faces. A group loaded on
+# demand can contain either principal faces or fallback faces.
+PRINCIPAL_GROUPS = ("interface", "monospace", "families")
 
 # Unicode blocks worth reporting for the text faces: (name, first, last).
 BLOCKS = [
@@ -182,9 +186,10 @@ def main():
         total += group_bytes
         print(f"  {group['name']:<10} {len(group['faces'])} faces{'':<26} {group_bytes:>10,}  ({group['load']})")
     print(f"  all        {len(faces)} faces{'':<26} {total:>10,}")
-    fallback = sum(sum((FONTS / f).stat().st_size for f in g["faces"])
-                   for g in groups if g["name"] in ("scripts", "emoji", "cjk"))
-    print(f"  without the fallback groups (scripts, emoji, cjk): {total - fallback:,}")
+    principal = sum((FONTS / face).stat().st_size
+                    for group in groups if group["name"] in PRINCIPAL_GROUPS
+                    for face in group["faces"])
+    print(f"  principal groups ({', '.join(PRINCIPAL_GROUPS)}): {principal:,}")
 
     licence_bytes = 0
     licence_files = sorted({p for pattern in LICENCE_PATTERNS for p in FONTS.glob(pattern)})
@@ -214,10 +219,10 @@ def main():
             print(f"  {name:<10} {fonts:>2} fonts {font_bytes:>12,} -> {body:>12,} ({100.0 * body / font_bytes:.2f}%)")
         bodies = sum(group[3] for group in packed)
         print(f"  bodies {bodies:,}; header and padding {size - bodies:,}")
-        fallback_names = ("scripts", "emoji", "cjk")
-        kept_fonts = sum(group[2] for group in packed if group[0] not in fallback_names)
-        kept_bodies = sum(group[3] for group in packed if group[0] not in fallback_names)
-        print(f"  without the fallback groups: bodies {kept_bodies:,} of {kept_fonts:,} ({100.0 * kept_bodies / kept_fonts:.2f}%)")
+        kept_fonts = sum(group[2] for group in packed if group[0] in PRINCIPAL_GROUPS)
+        kept_bodies = sum(group[3] for group in packed if group[0] in PRINCIPAL_GROUPS)
+        if kept_fonts:
+            print(f"  principal groups: bodies {kept_bodies:,} of {kept_fonts:,} ({100.0 * kept_bodies / kept_fonts:.2f}%)")
 
 
 if __name__ == "__main__":

@@ -14,6 +14,9 @@ handlers that only record themselves):
 - Behavior belongs to program code. Event handlers attach to the generated
   members, and a window's [rules](rules) live on the window.
 
+![The build generates a class from settings.form. Creating the window connects its controls to the model.](diagrams/gf-form.svg)
+
+
 ## A document
 
 ```xml

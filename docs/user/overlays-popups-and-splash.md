@@ -119,6 +119,9 @@ is measured and recorded by its owner's tooltip presenter on the owner's
 thread, where the theme and the text engine live, and painted ahead into a
 raster on the run's Splash baker, one warm worker thread; the Splash window
 shows that raster, and paints live only when a bake has not finished.
+The baker keeps four waiting jobs and eight completed rasters in fixed
+slots. When either set fills, the next arrival displaces its oldest
+entry. Taking a result out of order moves only the slot indices.
 
 ### Tooltips
 
