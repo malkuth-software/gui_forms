@@ -18,9 +18,17 @@
 // takes the file's fallback.
 //
 // Reading is bounded (stx_svg's limits; `icon` reads take the far smaller
-// icon limits) and refuses by name; content the reader does not draw (unsupported text,
-// images, patterns, markers, filters, and masks it cannot hold) is skipped
-// and counted (skipped_summary). No stx_svg type is public.
+// icon limits) and refuses by name; content the reader does not draw (text
+// a read does not outline, images, patterns, markers, filters, and masks it
+// cannot hold) is skipped and counted (skipped_summary). Text is outlined
+// from a font input the read names (VectorText), so the same bytes and
+// options give the same drawing in any process state. No stx_svg type is
+// public.
+//
+// VectorDocument keeps an SVG file's source so that any one item of it can
+// be read alone (an id or an element path): the item's drawing carries the
+// transforms, styles, clips and masks of the elements holding it, and
+// depends on nothing else in the file. SvgItem shows one.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
@@ -84,19 +92,46 @@ struct GUI_FORMS_API VectorRoleCoverage final {
     std::vector<std::uint8_t> coverage{};
 };
 
+// Where a read's text outlines come from. `skipped`: text is counted and
+// not drawn (has_text, skipped_summary), as icons are read. `bundled`:
+// GUI.Forms' bundled faces, chosen by font-family, weight and style; the
+// same bytes whether or not a host has opened its fonts. `supplied`: the
+// one face VectorReadOptions::font holds, for every run.
+enum class VectorText : std::uint8_t {
+    skipped = 0,
+    bundled = 1,
+    supplied = 2,
+};
+
+// How a read reads. `font` is borrowed for the call (VectorDocument copies
+// it); a `supplied` read with no font, or one whose face does not open,
+// skips its text. `icon` takes stx_svg's icon limits.
+struct GUI_FORMS_API VectorReadOptions final {
+    VectorText text{VectorText::bundled};
+    std::span<const std::byte> font{};
+    bool icon{};
+};
+
 // The largest raster side a drawing bakes to.
 inline constexpr std::uint32_t maximum_vector_raster_side = 8192U;
 
 class GUI_FORMS_API VectorDrawing final {
 public:
-    // Reads an SVG file. Never throws for the file's content: a refusal is
-    // the result's error.
+    // Reads an SVG file, or one item of it. `element` is empty for the
+    // whole file, an id without the leading '#', or an element path from
+    // the root starting with '/': XPath's child steps, a name and its
+    // 1-based position among the siblings of that name ("/svg/g[2]/path",
+    // the position 1 when left out). An item keeps the file's viewport and
+    // the transforms, styles, clips and masks of the elements holding it;
+    // nothing else in the file changes its drawing. Never throws for the
+    // file's content: a refusal is the result's error ("missing_element"
+    // for an element the file lacks).
+    [[nodiscard]] static VectorReadResult read(std::span<const std::byte> svg, std::string_view element,
+                                               const VectorReadOptions& options);
+    // The whole file: text outlined from the bundled faces, or skipped for
+    // an icon (VectorText).
     [[nodiscard]] static VectorReadResult read(std::span<const std::byte> svg, bool icon = false);
-
-    // Select an id without the leading #, or leave it empty for all.
-    // A supplied single font overrides family selection for this read
-    // only. Otherwise use the active host's bundled faces, or the
-    // embedded pack when no host has opened its fonts.
+    // One item: text from `font` when one is given, otherwise as read().
     [[nodiscard]] static VectorReadResult read_item(std::span<const std::byte> svg, std::string_view element,
                                                     std::span<const std::byte> font = {}, bool icon = false);
 
@@ -127,6 +162,19 @@ public:
     [[nodiscard]] bool has_images() const noexcept;
     [[nodiscard]] bool has_filters() const noexcept;
     [[nodiscard]] std::size_t draw_count() const noexcept;
+
+    // The box of what the drawing paints, in the logical units of its
+    // intrinsic size (the viewport placed at the origin, as paint and
+    // rasterize place it at that size): every fill's curves and every
+    // stroke's outline (joins, caps and dashes), cut by the clips over
+    // them, widened to whole units so a raster cut there keeps its pixel
+    // phase. Masks are not measured. Empty when nothing is painted. For an
+    // item read alone, the item's own geometry in its file. Computed on
+    // each call, from the paths.
+    [[nodiscard]] Rect content_bounds() const;
+    // Whether `other` is the same picture: the same drawing, byte for byte
+    // (two reads of the same bytes with the same options are).
+    [[nodiscard]] bool same_picture(const VectorDrawing& other) const noexcept;
 
     // Emitter 3: the drawing fitted to `width` x `height` pixels by its
     // viewBox and preserveAspectRatio, into `pixels` (premultiplied BGRA,
@@ -164,6 +212,46 @@ private:
     explicit VectorDrawing(std::shared_ptr<const detail::VectorDrawingState> state) noexcept;
 
     std::shared_ptr<const detail::VectorDrawingState> state_{};
+};
+
+class VectorDocument;
+
+// What VectorDocument::open gave: the document, or null and the refusal's
+// name (as VectorReadResult's).
+struct GUI_FORMS_API VectorDocumentResult final {
+    std::shared_ptr<const VectorDocument> document{};
+    std::string error{};
+};
+
+// An SVG file kept as its source, its whole drawing read once, from which
+// any one item is read on request with the document's text input. The
+// source and a supplied face are copied in; a document never changes, so a
+// changed file is a new document. Shared as std::shared_ptr<const
+// VectorDocument>.
+class GUI_FORMS_API VectorDocument final {
+public:
+    // Copies `svg` (and `options.font`) and reads the whole file; a file
+    // that does not read is the result's error.
+    [[nodiscard]] static VectorDocumentResult open(std::span<const std::byte> svg,
+                                                   const VectorReadOptions& options = {});
+
+    VectorDocument(const VectorDocument&) = delete;
+    VectorDocument& operator=(const VectorDocument&) = delete;
+    VectorDocument(VectorDocument&&) = delete;
+    VectorDocument& operator=(VectorDocument&&) = delete;
+    ~VectorDocument() = default;
+
+    // The whole file's drawing.
+    [[nodiscard]] const std::shared_ptr<const VectorDrawing>& drawing() const noexcept;
+    // One item, as VectorDrawing::read reads `element` with this
+    // document's options; empty for the whole file.
+    [[nodiscard]] VectorReadResult item(std::string_view element) const;
+
+private:
+    struct State;
+    explicit VectorDocument(std::shared_ptr<const State> state) noexcept;
+
+    std::shared_ptr<const State> state_{};
 };
 
 // A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and

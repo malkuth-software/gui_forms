@@ -603,6 +603,7 @@
     _ZGVZN9gui_forms14ToolTipRequest*;
     _ZGVZN9gui_forms14TreeListColumn*;
     _ZGVZN9gui_forms14UserThemeFiles*;
+    _ZGVZN9gui_forms14VectorDocument*;
     _ZGVZN9gui_forms14XmlWriteResult*;
     _ZGVZN9gui_forms15AllocationScope*;
     _ZGVZN9gui_forms15AnatomyStateSet*;
@@ -992,6 +993,7 @@
     _ZGVZN9gui_forms17TreeListRowSource*;
     _ZGVZN9gui_forms17TreeListRowSplice*;
     _ZGVZN9gui_forms17VectorPaintReport*;
+    _ZGVZN9gui_forms17VectorReadOptions*;
     _ZGVZN9gui_forms17ViewportPlacement*;
     _ZGVZN9gui_forms17VirtualRowMeasure*;
     _ZGVZN9gui_forms17VirtualRowsColumn*;
@@ -1316,6 +1318,7 @@
     _ZGVZN9gui_forms20TextMaskCancellation*;
     _ZGVZN9gui_forms20ThemeStructureTokens*;
     _ZGVZN9gui_forms20Utf8ValidationResult*;
+    _ZGVZN9gui_forms20VectorDocumentResult*;
     _ZGVZN9gui_forms20VirtualRowsCallbacks*;
     _ZGVZN9gui_forms20WindowBandAppearance*;
     _ZGVZN9gui_forms20WindowCapsuleGesture*;
@@ -2497,6 +2500,7 @@
     _ZGVZNK9gui_forms14ToolTipRequest*;
     _ZGVZNK9gui_forms14TreeListColumn*;
     _ZGVZNK9gui_forms14UserThemeFiles*;
+    _ZGVZNK9gui_forms14VectorDocument*;
     _ZGVZNK9gui_forms14XmlWriteResult*;
     _ZGVZNK9gui_forms15AllocationScope*;
     _ZGVZNK9gui_forms15AnatomyStateSet*;
@@ -2886,6 +2890,7 @@
     _ZGVZNK9gui_forms17TreeListRowSource*;
     _ZGVZNK9gui_forms17TreeListRowSplice*;
     _ZGVZNK9gui_forms17VectorPaintReport*;
+    _ZGVZNK9gui_forms17VectorReadOptions*;
     _ZGVZNK9gui_forms17ViewportPlacement*;
     _ZGVZNK9gui_forms17VirtualRowMeasure*;
     _ZGVZNK9gui_forms17VirtualRowsColumn*;
@@ -3210,6 +3215,7 @@
     _ZGVZNK9gui_forms20TextMaskCancellation*;
     _ZGVZNK9gui_forms20ThemeStructureTokens*;
     _ZGVZNK9gui_forms20Utf8ValidationResult*;
+    _ZGVZNK9gui_forms20VectorDocumentResult*;
     _ZGVZNK9gui_forms20VirtualRowsCallbacks*;
     _ZGVZNK9gui_forms20WindowBandAppearance*;
     _ZGVZNK9gui_forms20WindowCapsuleGesture*;
@@ -4651,6 +4657,7 @@
     _ZN9gui_forms14ToolTipRequest*;
     _ZN9gui_forms14TreeListColumn*;
     _ZN9gui_forms14UserThemeFiles*;
+    _ZN9gui_forms14VectorDocument*;
     _ZN9gui_forms14XmlWriteResult*;
     _ZN9gui_forms14compose_framesB*;
     _ZN9gui_forms14compose_framesE*;
@@ -5252,6 +5259,7 @@
     _ZN9gui_forms17TreeListRowSource*;
     _ZN9gui_forms17TreeListRowSplice*;
     _ZN9gui_forms17VectorPaintReport*;
+    _ZN9gui_forms17VectorReadOptions*;
     _ZN9gui_forms17ViewportPlacement*;
     _ZN9gui_forms17VirtualRowMeasure*;
     _ZN9gui_forms17VirtualRowsColumn*;
@@ -5956,6 +5964,7 @@
     _ZN9gui_forms20TextMaskCancellation*;
     _ZN9gui_forms20ThemeStructureTokens*;
     _ZN9gui_forms20Utf8ValidationResult*;
+    _ZN9gui_forms20VectorDocumentResult*;
     _ZN9gui_forms20VirtualRowsCallbacks*;
     _ZN9gui_forms20WindowBandAppearance*;
     _ZN9gui_forms20WindowCapsuleGesture*;
@@ -8391,6 +8400,7 @@
     _ZNK[RO]9gui_forms14ToolTipRequest*;
     _ZNK[RO]9gui_forms14TreeListColumn*;
     _ZNK[RO]9gui_forms14UserThemeFiles*;
+    _ZNK[RO]9gui_forms14VectorDocument*;
     _ZNK[RO]9gui_forms14XmlWriteResult*;
     _ZNK[RO]9gui_forms15AllocationScope*;
     _ZNK[RO]9gui_forms15AnatomyStateSet*;
@@ -8780,6 +8790,7 @@
     _ZNK[RO]9gui_forms17TreeListRowSource*;
     _ZNK[RO]9gui_forms17TreeListRowSplice*;
     _ZNK[RO]9gui_forms17VectorPaintReport*;
+    _ZNK[RO]9gui_forms17VectorReadOptions*;
     _ZNK[RO]9gui_forms17ViewportPlacement*;
     _ZNK[RO]9gui_forms17VirtualRowMeasure*;
     _ZNK[RO]9gui_forms17VirtualRowsColumn*;
@@ -9104,6 +9115,7 @@
     _ZNK[RO]9gui_forms20TextMaskCancellation*;
     _ZNK[RO]9gui_forms20ThemeStructureTokens*;
     _ZNK[RO]9gui_forms20Utf8ValidationResult*;
+    _ZNK[RO]9gui_forms20VectorDocumentResult*;
     _ZNK[RO]9gui_forms20VirtualRowsCallbacks*;
     _ZNK[RO]9gui_forms20WindowBandAppearance*;
     _ZNK[RO]9gui_forms20WindowCapsuleGesture*;
@@ -10285,6 +10297,7 @@
     _ZN[KRO]9gui_forms14ToolTipRequest*;
     _ZN[KRO]9gui_forms14TreeListColumn*;
     _ZN[KRO]9gui_forms14UserThemeFiles*;
+    _ZN[KRO]9gui_forms14VectorDocument*;
     _ZN[KRO]9gui_forms14XmlWriteResult*;
     _ZN[KRO]9gui_forms15AllocationScope*;
     _ZN[KRO]9gui_forms15AnatomyStateSet*;
@@ -10674,6 +10687,7 @@
     _ZN[KRO]9gui_forms17TreeListRowSource*;
     _ZN[KRO]9gui_forms17TreeListRowSplice*;
     _ZN[KRO]9gui_forms17VectorPaintReport*;
+    _ZN[KRO]9gui_forms17VectorReadOptions*;
     _ZN[KRO]9gui_forms17ViewportPlacement*;
     _ZN[KRO]9gui_forms17VirtualRowMeasure*;
     _ZN[KRO]9gui_forms17VirtualRowsColumn*;
@@ -10998,6 +11012,7 @@
     _ZN[KRO]9gui_forms20TextMaskCancellation*;
     _ZN[KRO]9gui_forms20ThemeStructureTokens*;
     _ZN[KRO]9gui_forms20Utf8ValidationResult*;
+    _ZN[KRO]9gui_forms20VectorDocumentResult*;
     _ZN[KRO]9gui_forms20VirtualRowsCallbacks*;
     _ZN[KRO]9gui_forms20WindowBandAppearance*;
     _ZN[KRO]9gui_forms20WindowCapsuleGesture*;
@@ -12179,6 +12194,7 @@
     _ZT[VIST]N9gui_forms14ToolTipRequest*E;
     _ZT[VIST]N9gui_forms14TreeListColumn*E;
     _ZT[VIST]N9gui_forms14UserThemeFiles*E;
+    _ZT[VIST]N9gui_forms14VectorDocument*E;
     _ZT[VIST]N9gui_forms14XmlWriteResult*E;
     _ZT[VIST]N9gui_forms15AllocationScope*E;
     _ZT[VIST]N9gui_forms15AnatomyStateSet*E;
@@ -12568,6 +12584,7 @@
     _ZT[VIST]N9gui_forms17TreeListRowSource*E;
     _ZT[VIST]N9gui_forms17TreeListRowSplice*E;
     _ZT[VIST]N9gui_forms17VectorPaintReport*E;
+    _ZT[VIST]N9gui_forms17VectorReadOptions*E;
     _ZT[VIST]N9gui_forms17ViewportPlacement*E;
     _ZT[VIST]N9gui_forms17VirtualRowMeasure*E;
     _ZT[VIST]N9gui_forms17VirtualRowsColumn*E;
@@ -12892,6 +12909,7 @@
     _ZT[VIST]N9gui_forms20TextMaskCancellation*E;
     _ZT[VIST]N9gui_forms20ThemeStructureTokens*E;
     _ZT[VIST]N9gui_forms20Utf8ValidationResult*E;
+    _ZT[VIST]N9gui_forms20VectorDocumentResult*E;
     _ZT[VIST]N9gui_forms20VirtualRowsCallbacks*E;
     _ZT[VIST]N9gui_forms20WindowBandAppearance*E;
     _ZT[VIST]N9gui_forms20WindowCapsuleGesture*E;
@@ -14073,6 +14091,7 @@
     _ZT[hvc]*9gui_forms14ToolTipRequest*;
     _ZT[hvc]*9gui_forms14TreeListColumn*;
     _ZT[hvc]*9gui_forms14UserThemeFiles*;
+    _ZT[hvc]*9gui_forms14VectorDocument*;
     _ZT[hvc]*9gui_forms14XmlWriteResult*;
     _ZT[hvc]*9gui_forms15AllocationScope*;
     _ZT[hvc]*9gui_forms15AnatomyStateSet*;
@@ -14462,6 +14481,7 @@
     _ZT[hvc]*9gui_forms17TreeListRowSource*;
     _ZT[hvc]*9gui_forms17TreeListRowSplice*;
     _ZT[hvc]*9gui_forms17VectorPaintReport*;
+    _ZT[hvc]*9gui_forms17VectorReadOptions*;
     _ZT[hvc]*9gui_forms17ViewportPlacement*;
     _ZT[hvc]*9gui_forms17VirtualRowMeasure*;
     _ZT[hvc]*9gui_forms17VirtualRowsColumn*;
@@ -14786,6 +14806,7 @@
     _ZT[hvc]*9gui_forms20TextMaskCancellation*;
     _ZT[hvc]*9gui_forms20ThemeStructureTokens*;
     _ZT[hvc]*9gui_forms20Utf8ValidationResult*;
+    _ZT[hvc]*9gui_forms20VectorDocumentResult*;
     _ZT[hvc]*9gui_forms20VirtualRowsCallbacks*;
     _ZT[hvc]*9gui_forms20WindowBandAppearance*;
     _ZT[hvc]*9gui_forms20WindowCapsuleGesture*;
@@ -15967,6 +15988,7 @@
     _ZZN9gui_forms14ToolTipRequest*;
     _ZZN9gui_forms14TreeListColumn*;
     _ZZN9gui_forms14UserThemeFiles*;
+    _ZZN9gui_forms14VectorDocument*;
     _ZZN9gui_forms14XmlWriteResult*;
     _ZZN9gui_forms15AllocationScope*;
     _ZZN9gui_forms15AnatomyStateSet*;
@@ -16356,6 +16378,7 @@
     _ZZN9gui_forms17TreeListRowSource*;
     _ZZN9gui_forms17TreeListRowSplice*;
     _ZZN9gui_forms17VectorPaintReport*;
+    _ZZN9gui_forms17VectorReadOptions*;
     _ZZN9gui_forms17ViewportPlacement*;
     _ZZN9gui_forms17VirtualRowMeasure*;
     _ZZN9gui_forms17VirtualRowsColumn*;
@@ -16680,6 +16703,7 @@
     _ZZN9gui_forms20TextMaskCancellation*;
     _ZZN9gui_forms20ThemeStructureTokens*;
     _ZZN9gui_forms20Utf8ValidationResult*;
+    _ZZN9gui_forms20VectorDocumentResult*;
     _ZZN9gui_forms20VirtualRowsCallbacks*;
     _ZZN9gui_forms20WindowBandAppearance*;
     _ZZN9gui_forms20WindowCapsuleGesture*;
@@ -17861,6 +17885,7 @@
     _ZZNK9gui_forms14ToolTipRequest*;
     _ZZNK9gui_forms14TreeListColumn*;
     _ZZNK9gui_forms14UserThemeFiles*;
+    _ZZNK9gui_forms14VectorDocument*;
     _ZZNK9gui_forms14XmlWriteResult*;
     _ZZNK9gui_forms15AllocationScope*;
     _ZZNK9gui_forms15AnatomyStateSet*;
@@ -18250,6 +18275,7 @@
     _ZZNK9gui_forms17TreeListRowSource*;
     _ZZNK9gui_forms17TreeListRowSplice*;
     _ZZNK9gui_forms17VectorPaintReport*;
+    _ZZNK9gui_forms17VectorReadOptions*;
     _ZZNK9gui_forms17ViewportPlacement*;
     _ZZNK9gui_forms17VirtualRowMeasure*;
     _ZZNK9gui_forms17VirtualRowsColumn*;
@@ -18574,6 +18600,7 @@
     _ZZNK9gui_forms20TextMaskCancellation*;
     _ZZNK9gui_forms20ThemeStructureTokens*;
     _ZZNK9gui_forms20Utf8ValidationResult*;
+    _ZZNK9gui_forms20VectorDocumentResult*;
     _ZZNK9gui_forms20VirtualRowsCallbacks*;
     _ZZNK9gui_forms20WindowBandAppearance*;
     _ZZNK9gui_forms20WindowCapsuleGesture*;

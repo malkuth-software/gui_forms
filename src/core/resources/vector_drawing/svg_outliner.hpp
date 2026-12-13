@@ -5,6 +5,7 @@
 #include "stx_fontpack/loader.hpp"
 #include "../fonts/bundled_font_set.hpp"
 #include "../fonts/program_typefaces.hpp"
+#include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "stx_svg/reader.hpp"
@@ -20,12 +21,26 @@ namespace gui_forms::detail {
 // A reader's workspace. The temporary vectors are STX-owned, reused across
 // spans and both walks. The drawing retains only ordinary path geometry.
 // Font bytes outlive the face, which outlives every borrowed fitted glyph.
+//
+// The font input is the read's (VectorText), and its outcome does not
+// depend on process state: `supplied` opens the one face it is given;
+// `bundled` takes a face from the active host's sealed set when it holds
+// that face and from the embedded pack otherwise. Both are the compiled
+// manifest's faces (the sealed set checks each face's SHA-256 against the
+// manifest, the pack its size and CRC-32C), so a read gives the same
+// outlines before and after a host opens its fonts.
 class SvgOutliner final : public stx_svg::TextSource {
 public:
-    explicit SvgOutliner(std::span<const std::byte> supplied, bool embedded) noexcept
-        : supplied_(supplied), embedded_(embedded) {}
+    // `supplied` is borrowed for the outliner's life; read for
+    // VectorText::supplied only.
+    SvgOutliner(VectorText text, std::span<const std::byte> supplied) noexcept
+        : text_(text), supplied_(supplied) {}
     [[nodiscard]] bool seen() const noexcept { return seen_; }
 
+    // stx_svg calls this noexcept: the declared exception edge
+    // (tools/exception_edges.toml, svg_text_source) where a font's
+    // allocation refusal ends as this run's failure, the run then counted
+    // as skipped text.
     bool outline(std::string_view utf8, const stx_svg::TextStyle& style,
                  stx_svg::TextOutline& result) noexcept override {
         seen_ = true;
@@ -62,14 +77,19 @@ public:
         if ((target_length > 0 || curved) && !glyphs_.empty()) {
             double natural = 0;
             std::uint32_t clusters = 0;
-            for (std::size_t i = 0; i < glyphs_.count(); ++i) {
-                const stxlib::glyphs::ShapedGlyph& glyph = glyphs_[i];
+            // A cluster starts at the first glyph and wherever the cluster
+            // differs from the glyph before.
+            bool first = true;
+            std::uint32_t before = 0;
+            for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
                 natural += glyph.x_advance / 64.0;
-                if (i == 0 || glyph.cluster != glyphs_[i - 1].cluster) {
+                if (first || glyph.cluster != before) {
                     if (glyph.cluster >= characters_.count()) { return false; }
                     if (characters_[glyph.cluster] == 32) { natural += word_spacing; }
                     ++clusters;
                 }
+                first = false;
+                before = glyph.cluster;
             }
             natural += (clusters - 1U) * spacing;
             if (target_length > 0 && style.stretch && natural > 0) {
@@ -84,24 +104,24 @@ public:
         double cosine = 1;
         double sine = 0;
         if (style.rotation != 0.0F) {
-            stxlib::math::sincos(static_cast<double>(style.rotation) * (3.141592653589793 / 180.0), sine, cosine);
+            stxlib::math::sincosd(static_cast<double>(style.rotation), sine, cosine);
         }
         double advance = 0;
         double baseline = 0;
         std::uint32_t prior = 0;
-        for (std::size_t i = 0; i < glyphs_.count(); ++i) {
-            const stxlib::glyphs::ShapedGlyph& glyph = glyphs_[i];
+        bool leading = true;
+        for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
             if (glyph.glyph == 0 || glyph.cluster >= characters_.count()) { return false; }
-            if (i != 0 && glyph.cluster != prior) { advance += spacing + extra; }
-            if (glyph.cluster < style.positions.size() && (i == 0 || glyph.cluster != prior)) {
+            const bool starts_cluster = leading || glyph.cluster != prior;
+            if (!leading && starts_cluster) { advance += spacing + extra; }
+            if (glyph.cluster < style.positions.size() && starts_cluster) {
                 const stx_svg::TextPosition& place = style.positions[glyph.cluster];
                 const double place_x = static_cast<double>(place.x);
                 const double place_y = static_cast<double>(place.y);
                 advance = place.absolute_x ? place_x : advance + place_x;
                 baseline = place.absolute_y ? place_y : baseline + place_y;
                 if (place.rotated) {
-                    stxlib::math::sincos(static_cast<double>(place.rotation) * (3.141592653589793 / 180.0), sine,
-                                         cosine);
+                    stxlib::math::sincosd(static_cast<double>(place.rotation), sine, cosine);
                 }
             }
             stxlib::glyphs::FittedGlyph fitted{};
@@ -122,10 +142,11 @@ public:
                 return false;
             }
             advance += glyph.x_advance / 64.0;
-            if (characters_[glyph.cluster] == 32 && (i == 0 || glyph.cluster != prior)) {
+            if (characters_[glyph.cluster] == 32 && starts_cluster) {
                 advance += word_spacing;
             }
             prior = glyph.cluster;
+            leading = false;
         }
         result.verbs = {verbs_.view().data(), verbs_.count()};
         result.points = {points_.view().data(), points_.count()};
@@ -190,9 +211,9 @@ private:
         return file;
     }
 
-    // Before host startup there is no sealed font set. The immutable
-    // embedded pack can still supply a face to an explicit item import.
-    // Keep decoded bytes on the import, never in a global font registry.
+    // Where the host's sealed set lacks a face, or no host has opened
+    // one, the immutable embedded pack supplies it. Keep decoded bytes on
+    // the import, never in a global font registry.
     struct ImportFonts final {
         stx_fontpack::LoadedSet set{};
         ImportFonts() = default;
@@ -204,7 +225,6 @@ private:
     };
 
     bool embedded_face(std::string_view file, stxlib::glyphs::Face& next, stxlib::PageBlock& pages) {
-        if (!embedded_) { return false; }
         if (!import_) {
             std::unique_ptr<ImportFonts> fonts = std::make_unique<ImportFonts>();
             if (!stx_fontpack::set_open(bundled_font_pack(), stx_fontpack::standard_allocator(),
@@ -232,26 +252,34 @@ private:
         return !next.open(bytes, 0).failed();
     }
 
+    // A face from the active host's sealed set, when it holds `file`.
+    bool sealed_face(std::string_view file, stxlib::glyphs::Face& next) {
+        if (!fonts_checked_) {
+            fonts_ = active_svg_fonts();
+            fonts_checked_ = true;
+        }
+        if (!fonts_) { return false; }
+        const FontFaceLoad loaded = (*fonts_).face(file);
+        const std::shared_ptr<const SealedFontFace>* const kept = loaded.face();
+        if (kept == nullptr || !*kept) { return false; }
+        const ProgramTypeface* const program = (**kept).typeface();
+        return program != nullptr && !next.open((*program).typeface()).failed();
+    }
+
     bool select(const stx_svg::TextStyle& style) {
-        const std::string_view file = supplied_.empty() ? file_for(style) : "supplied";
+        const bool supplied = text_ == VectorText::supplied;
+        if (!supplied && text_ != VectorText::bundled) { return false; }
+        const std::string_view file = supplied ? "supplied" : file_for(style);
         if (file == selected_ && !file.empty()) { return true; }
         stxlib::PageBlock pages{};
         stxlib::glyphs::Face next{};
-        if (!supplied_.empty()) {
+        if (supplied) {
+            if (supplied_.empty()) { return false; }
             const stxlib::View<std::uint8_t> bytes(stxlib::byte_view<const std::uint8_t>(supplied_.data()),
                                                    supplied_.size());
             if (next.open(bytes, 0).failed()) { return false; }
-        } else {
-            if (!fonts_) { fonts_ = active_svg_fonts(); }
-            if (!fonts_) {
-                if (!embedded_face(file, next, pages)) { return false; }
-            } else {
-                const FontFaceLoad loaded = (*fonts_).face(file);
-                const std::shared_ptr<const SealedFontFace>* kept = loaded.face();
-                if (kept == nullptr || !*kept) { return false; }
-                const ProgramTypeface* program = (**kept).typeface();
-                if (program == nullptr || next.open((*program).typeface()).failed()) { return false; }
-            }
+        } else if (!sealed_face(file, next) && !embedded_face(file, next, pages)) {
+            return false;
         }
         stxlib::glyphs::Shaper shaping{};
         if (shaping.open(next.typeface()).failed()) { return false; }
@@ -269,11 +297,13 @@ private:
         if (outline.segments.count() == 0) { return true; }
         if (outline.segments.count() > (4000000U - verbs_.count()) / 2U ||
             outline.points.count() > 12000000U - points_.count()) { return false; }
-        for (std::size_t i = 0; i < outline.segments.count(); ++i) {
-            const stxlib::glyphs::Segment segment = outline.segments[i];
-            if (i != 0 && segment == stxlib::glyphs::Segment::move &&
+        bool opening = true;
+        for (std::size_t segment_index = 0; segment_index < outline.segments.count(); ++segment_index) {
+            const stxlib::glyphs::Segment segment = outline.segments[segment_index];
+            if (!opening && segment == stxlib::glyphs::Segment::move &&
                 verbs_.push(stx_svg::Verb::close).failed()) { return false; }
             if (verbs_.push(static_cast<stx_svg::Verb>(segment)).failed()) { return false; }
+            opening = false;
         }
         if (verbs_.push(stx_svg::Verb::close).failed()) { return false; }
         const std::size_t start = points_.count();
@@ -284,17 +314,19 @@ private:
         const double xy = sine / 64.0;
         const double yx = scale * sine / 64.0;
         const double yy = -cosine / 64.0;
-        for (std::size_t i = 0; i < outline.points.count(); ++i) {
-            output[i] = {static_cast<float>(x + xx * input[i].x + xy * input[i].y),
-                         static_cast<float>(y + yx * input[i].x + yy * input[i].y)};
+        for (std::size_t point_index = 0; point_index < outline.points.count(); ++point_index) {
+            const stxlib::glyphs::Point& source = input[point_index];
+            output[point_index] = {static_cast<float>(x + xx * source.x + xy * source.y),
+                                   static_cast<float>(y + yx * source.x + yy * source.y)};
         }
         return true;
     }
 
+    VectorText text_{VectorText::bundled};
     std::span<const std::byte> supplied_;
-    bool embedded_{};
     std::unique_ptr<ImportFonts> import_{};
     std::shared_ptr<BundledFontSet> fonts_{};
+    bool fonts_checked_{};
     stxlib::PageBlock pages_{};
     stxlib::glyphs::Face face_{};
     stxlib::glyphs::Shaper shaper_{};
