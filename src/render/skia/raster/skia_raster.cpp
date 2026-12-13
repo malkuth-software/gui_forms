@@ -2195,10 +2195,9 @@ bool SkiaRaster::register_bundled_fonts(std::shared_ptr<gui_forms::detail::Bundl
 struct SkiaFramebuffer final : public PaintFramebuffer {
 public:
     SkiaRaster raster;
-    // The parent constructs this framebuffer, then transfers it to the
-    // sub-surface thread. Pixel views remain bounded by this framebuffer's
-    // lifetime and may be read on the thread that now owns it.
-    gui_forms::detail::BorrowLender lender{gui_forms::detail::BorrowThreading::any_thread};
+    // Stamps pixels(): the raster's buffer keeps its place for the
+    // framebuffer's life, so only the framebuffer's death ends the views.
+    gui_forms::detail::BorrowLender lender;
 #if GUI_FORMS_CHECKED_BORROWS
     // Allocate the check record during construction, where allocation
     // failure can reach the factory's caller. The buffer is never resized
