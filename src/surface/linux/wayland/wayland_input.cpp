@@ -993,13 +993,12 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   settings.gestures_requested = (*entry.model).gesture_input_requested();
   const Modifier modifiers = runtime.seat ? seat_modifiers(*runtime.seat) : Modifier::none;
   // A first contact's touch-action, settled once by the window as it goes
-  // down. claude/touch-action (6cbf6b3c8) adds touch_contact_settles,
-  // TouchContactSample::touch_action and SurfaceRoot::settle_touch_action;
-  // at that merge these two lines take the place of this comment, as the
-  // X11 host's touch_event has them:
-  //   if (!modal && touch_detail::touch_contact_settles(touch_tracker, action, sample))
-  //     sample.touch_action = (*entry.model).settle_touch_action(sample.position);
-  // Until then the sample keeps the automatic touch-action.
+  // down (SurfaceRoot::settle_touch_action); the rules read it for the rest
+  // of the contact. A window a modal disables settles nothing: its
+  // contact's events are dropped anyway.
+  if (!modal && touch_detail::touch_contact_settles(touch_tracker, action, sample)) {
+    sample.touch_action = (*entry.model).settle_touch_action(sample.position);
+  }
   // The rules follow every contact even while a modal window disables this
   // one; only their events are dropped, as pointer input's are.
   const touch_detail::TouchReport report = touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers);
