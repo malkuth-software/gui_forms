@@ -1,3 +1,4 @@
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/components/file_dialog_types/file_dialog_types.hpp"
 
 #include "file_dialog_support.hpp"
@@ -17,7 +18,7 @@ bool is_pattern_space(char character) noexcept {
     return result;
 }
 
-std::string_view trimmed(std::string_view text) noexcept {
+std::string_view trimmed(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t first = 0;
     while (first < text.size() && is_pattern_space(text[first])) {
         ++first;

@@ -46,6 +46,8 @@
 #include "../../../runtime/automation/attach_endpoint.hpp"
 #include "../../../core/collections/array.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -316,7 +318,7 @@ std::string attach_socket_path(std::int64_t process, std::string& error) {
 namespace {
 
 // The text as a TextView; empty when it is not UTF-8.
-stxlib::TextView text_view(const std::string& text) noexcept {
+stxlib::TextView text_view(const std::string& text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
     if (checked.failed()) {
         return stxlib::TextView{};

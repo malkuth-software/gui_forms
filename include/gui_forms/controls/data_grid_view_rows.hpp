@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/collection_cell/collection_cell.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
@@ -71,7 +72,7 @@ protected:
         const std::uint64_t revision = capability.rows.revision();
         return revision;
     }
-    [[nodiscard]] static std::span<DataGridViewRow> row_elements(DataGridViewRowsCapability& capability) noexcept {
+    [[nodiscard]] static std::span<DataGridViewRow> row_elements(DataGridViewRowsCapability& capability GUI_FORMS_LIFETIMEBOUND) noexcept {
         const std::span<DataGridViewRow> elements = capability.rows.owner_elements();
         return elements;
     }

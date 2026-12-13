@@ -7,6 +7,7 @@
 #include "../../../core/failure/proven_calls.hpp"
 #include "../tables/abi_records.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
@@ -691,7 +692,7 @@ bool accepts_any(const gf_value& value) {
     return true;
 }
 
-std::string_view enumeration_name(EventFields& fields, std::span<const EnumerationChoice> choices, bool flags,
+std::string_view enumeration_name(EventFields& fields GUI_FORMS_LIFETIMEBOUND, std::span<const EnumerationChoice> choices GUI_FORMS_LIFETIMEBOUND, bool flags,
                                   std::int64_t value) {
     for (const EnumerationChoice& choice : choices) {
         if (choice.value == value) {

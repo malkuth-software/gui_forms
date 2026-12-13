@@ -85,6 +85,7 @@
 // change after it is made).
 
 #include "gui_forms/binding/value/binding_value.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/controls/user_control.hpp"
 #include "gui_forms/drag/drag_tracker/drag_tracker.hpp"
@@ -174,7 +175,7 @@ struct GUI_FORMS_API CompositeLoadResult final {
     std::string_view file, std::string_view document, std::span<const CompositeChildType> child_types);
 
 // The type's registered (snake case) name.
-[[nodiscard]] GUI_FORMS_API std::string_view composite_type_name(const CompositeDefinition& definition) noexcept;
+[[nodiscard]] GUI_FORMS_API std::string_view composite_type_name(const CompositeDefinition& definition GUI_FORMS_LIFETIMEBOUND) noexcept;
 
 // An event a composite raised (a declared <event>): its name as written,
 // borrowed from the definition, and its payload (null for none).

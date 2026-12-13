@@ -37,6 +37,7 @@
 // subscription (a callback that raises the event again) finds it claimed
 // and builds in its own EventFields.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/c/gf_abi.h"
 
 #include "../registry/abi_registry.hpp"
@@ -119,14 +120,14 @@ public:
     gf_value& append(std::string_view name, gf_value_kind kind, gf_event_field_flags flags,
                      EventFieldAccepts accepts);
     // Keeps a copy of text for the frame and returns a view of the copy.
-    [[nodiscard]] std::string_view keep_text(std::string_view text);
+    [[nodiscard]] std::string_view keep_text(std::string_view text) GUI_FORMS_LIFETIMEBOUND;
     // The text a text field lends the callback, valid only during the
     // callback (the invoke). The plain build lends `text` itself (the
     // payload's storage, which outlives the invoke's callbacks: zero copy);
     // the checked build copies it through keep_text into the lent scratch,
     // so it is scribbled and poisoned when the invoke returns and a caller
     // that kept it reads poisoned memory.
-    [[nodiscard]] std::string_view lend_text(std::string_view text);
+    [[nodiscard]] std::string_view lend_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) GUI_FORMS_LIFETIMEBOUND;
     // Records a collection's elements for the field just appended.
     void set_collection(const void* items, std::size_t count, EventElementReader reader) noexcept;
     // Makes the field just appended (a COLLECTION) a fixed-size array of
@@ -307,7 +308,7 @@ bool accepts_enumeration(const gf_value& value) {
 
 // The name of an enumeration value: its choice, the choices of a
 // combination of flags joined by ", ", or empty for an unknown value.
-std::string_view enumeration_name(EventFields& fields, std::span<const EnumerationChoice> choices, bool flags,
+std::string_view enumeration_name(EventFields& fields GUI_FORMS_LIFETIMEBOUND, std::span<const EnumerationChoice> choices GUI_FORMS_LIFETIMEBOUND, bool flags,
                                   std::int64_t value);
 
 // ---------------------------------------------------------------------------

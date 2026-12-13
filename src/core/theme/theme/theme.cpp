@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -1080,8 +1081,8 @@ Color mixed_colour(Color ground, Color figure, double weight) noexcept {
 // layer mixed in sRGB (GradientInterpolation::srgb) draws the stops
 // expand_srgb_stops adds, within the stops a gradient holds; any other its
 // own.
-std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill,
-                                            std::array<GradientStop, maximum_gradient_stops>& room) noexcept {
+std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill GUI_FORMS_LIFETIMEBOUND,
+                                            std::array<GradientStop, maximum_gradient_stops>& room GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::span<const GradientStop> own(fill.stops.data(), fill.stops.size());
     if (fill.interpolation != GradientInterpolation::srgb) {
         return own;

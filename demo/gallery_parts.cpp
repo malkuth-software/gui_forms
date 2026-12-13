@@ -1,4 +1,5 @@
 #include "gallery_parts.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/label.hpp"
 
 #include <algorithm>
@@ -64,7 +65,7 @@ std::string shortened(std::string_view text, std::size_t limit) {
 }
 
 // The last part of a path, after its last '/' or '\\'.
-std::string_view file_name(std::string_view path) {
+std::string_view file_name(std::string_view path GUI_FORMS_LIFETIMEBOUND) {
     const std::size_t slash = path.find_last_of("/\\");
     const std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1U);
     return name.empty() ? path : name;

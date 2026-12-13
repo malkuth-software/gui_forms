@@ -7,6 +7,8 @@
 #include "../diagnostics/shadow_frames/shadow_frame_records.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/casts.hpp>
 #include <stxlib/fail_fast.hpp>
 #include <stxlib/images.hpp>
@@ -88,7 +90,7 @@ void keep_fail_fast_message(const std::string_view text) noexcept {
 
 // The message of the record being reported: the classifier's whole copy
 // when pending, else the record's. Borrows the thread's copy or record.
-std::string_view take_fail_fast_message(const stxlib::ErrorRecord& record) noexcept {
+std::string_view take_fail_fast_message(const stxlib::ErrorRecord& record GUI_FORMS_LIFETIMEBOUND) noexcept {
     FailFastMessage& message = fail_fast_message;
     if (message.pending) {
         message.pending = false;

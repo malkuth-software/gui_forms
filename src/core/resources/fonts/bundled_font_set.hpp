@@ -103,6 +103,7 @@ struct BundledFaceCoverage final {
 // The coverage of the manifest face `file_name`, when a table exists and was generated from the
 // bytes the manifest names (its digest matches); otherwise none, and the face must be loaded to
 // learn what it covers.
+// lifetimebound: none, the coverage is generated static data
 [[nodiscard]] std::optional<std::span<const CodepointRange>> bundled_face_coverage(
     std::string_view file_name) noexcept;
 

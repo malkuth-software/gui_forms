@@ -89,6 +89,7 @@ struct PlacedCommand final {
 // them (part rasters byte for byte), or empty when they are the same:
 // published checking names it when a localized mark changed a command in
 // place outside its rectangles.
+// lifetimebound: none, the names are static
 [[nodiscard]] std::string_view display_command_difference(const DisplayCommand& first,
                                                           const DisplayCommand& second) noexcept;
 

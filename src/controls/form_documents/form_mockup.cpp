@@ -15,6 +15,7 @@
 // 4. the host's old tree is removed and the new one added, inside one
 //    layout suspension; then the old generation is released.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/forms/form_mockup/form_mockup.hpp"
 
 #include "form_documents_detail.hpp"
@@ -185,7 +186,7 @@ using theme_language::ThemeDiagnostic;
 using theme_language::ThemeDiagnosticList;
 using theme_language::ThemeSource;
 
-[[nodiscard]] std::string_view text_of(stxlib::View<char> view) noexcept {
+[[nodiscard]] std::string_view text_of(stxlib::View<char> view GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (view.data() == nullptr) {
         return std::string_view();
     }
@@ -193,7 +194,7 @@ using theme_language::ThemeSource;
     return text;
 }
 
-[[nodiscard]] stxlib::View<char> view_of(const std::string& text) noexcept {
+[[nodiscard]] stxlib::View<char> view_of(const std::string& text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::View<char> view(text.data(), static_cast<stxlib::usize>(text.size()));
     return view;
 }

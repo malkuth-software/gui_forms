@@ -4482,6 +4482,7 @@ bool skipped_token(TokenKind kind) noexcept {
 }
 
 // The family registered as `written` (kebab case), or empty.
+// lifetimebound: none, the family names are static
 std::string_view family_named(std::string_view written) {
     const std::string registered = registered_name_from_kebab(written);
     std::string_view family{};

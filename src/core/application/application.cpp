@@ -1,5 +1,6 @@
 #include "../collections/vector.hpp"
 #include "application_state.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "splashscreen_surface.hpp"
 #include "../surface_root/access/surface_lifetime_access.hpp"
@@ -457,8 +458,8 @@ std::atomic<Application*> current_application{nullptr};
 
 // The anatomies the application's theme compiles against: the stock ones,
 // then the application's own. Fills `storage` only when there are both.
-std::span<const ControlAnatomy> theme_anatomies(std::span<const ControlAnatomy> own,
-                                                std::vector<ControlAnatomy>& storage) {
+std::span<const ControlAnatomy> theme_anatomies(std::span<const ControlAnatomy> own GUI_FORMS_LIFETIMEBOUND,
+                                                std::vector<ControlAnatomy>& storage GUI_FORMS_LIFETIMEBOUND) {
     const std::span<const ControlAnatomy> stock = stock_control_anatomies();
     if (own.empty()) {
         return stock;

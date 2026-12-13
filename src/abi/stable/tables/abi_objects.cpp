@@ -9,6 +9,7 @@
 #include "../windows/abi_window_handle.hpp"
 #include "../ic/abi_objects_ic_checks.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
@@ -210,7 +211,7 @@ gf_status GF_CALL objects_dispose(gf_object object) noexcept {
 
 // A control's stable id; a component's own id when its type has one, else
 // empty.
-std::string_view stable_id_of(const Component& component) noexcept {
+std::string_view stable_id_of(const Component& component GUI_FORMS_LIFETIMEBOUND) noexcept {
     const Control* control = dynamic_cast<const Control*>(&component);
     if (control != nullptr) {
         return (*control).stable_id().value();

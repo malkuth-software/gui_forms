@@ -34,6 +34,7 @@
 #include "../../text/glyph_run/glyph_run_raster.hpp"
 #include "../../text/shaping/text_shape_engine.hpp"
 #include "stxlib/math.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
@@ -1399,8 +1400,8 @@ public:
     void draw_text(const DrawingCommand& command, const gui_forms::detail::TextCompositeTarget& target);
     // A laid-out line trimmed to `width` by `trimming`: a view of `line`, or
     // of trimmed_text when an ellipsis is added (valid until the next call).
-    [[nodiscard]] std::string_view trimmed_line(std::string_view line, const ResolvedFont& font,
-                                                StringTrimming trimming, double width);
+    [[nodiscard]] std::string_view trimmed_line(std::string_view line GUI_FORMS_LIFETIMEBOUND, const ResolvedFont& font,
+                                                StringTrimming trimming, double width) GUI_FORMS_LIFETIMEBOUND;
     [[nodiscard]] std::size_t fitted_prefix(std::string_view line, const ResolvedFont& font, double width);
 
     // trimmed_line's storage for a cut line and its ellipsis, reused.

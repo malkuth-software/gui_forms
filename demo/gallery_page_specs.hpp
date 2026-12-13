@@ -223,6 +223,7 @@ inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
 // The navigation group a page belongs to: "Labs" for lab pages, otherwise the
 // catalog category naming the page most often (ties resolve in catalog order),
 // otherwise the page's declared fallback category.
+// lifetimebound: none, the group names are static
 [[nodiscard]] constexpr std::string_view gallery_page_group(const GalleryPageSpec& page) noexcept
 {
     if (page.lab) {

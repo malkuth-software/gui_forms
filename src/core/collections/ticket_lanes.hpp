@@ -1,6 +1,7 @@
 #pragma once
 
 #include "array.hpp"
+#include "slot_poison.hpp"
 #include <bit>
 #include <cstdint>
 #include <optional>
@@ -18,6 +19,8 @@ namespace stx {
 // method. Moves, comparisons and destruction must not reenter. Claim
 // and publish are one no-fail transition under the same lock, so there
 // is no pending ticket to abandon and no second atomic synchronization.
+// In an AddressSanitizer build a free lane is poisoned (slot_poison.hpp),
+// so a reference kept into a record past pop or take traps.
 template <typename T, std::size_t Count>
 class TicketLanes final {
     static_assert(Count > 0 && Count <= 16);
@@ -54,6 +57,7 @@ class TicketLanes final {
         Slot& slot = *(slots_.data() + index);
         T result(std::move(*slot));
         slot.reset();
+        detail::poison_slots(&slot, 1U);
         const std::uint64_t low = (std::uint64_t{1} << (4U * position)) - 1U;
         order_ = (order_ & low) | ((order_ >> 4U) & ~low);
         free_ |= 1U << index;
@@ -61,12 +65,14 @@ class TicketLanes final {
     }
 
 public:
-    TicketLanes() = default;
+    TicketLanes() noexcept { detail::poison_slots(slots_.data(), Count); }
     TicketLanes(const TicketLanes&) = delete;
     TicketLanes& operator=(const TicketLanes&) = delete;
     TicketLanes(TicketLanes&&) = delete;
     TicketLanes& operator=(TicketLanes&&) = delete;
-    ~TicketLanes() = default;
+    // The lanes are opened before their records are destroyed (the empty
+    // optionals' destructors read the free ones).
+    ~TicketLanes() { detail::unpoison_slots(slots_.data(), Count); }
     [[nodiscard]] bool empty() const noexcept { return free_ == all; }
     [[nodiscard]] bool full() const noexcept { return free_ == 0; }
     [[nodiscard]] bool contains(const Ticket& ticket) const noexcept { return find(ticket) < size(); }
@@ -83,6 +89,7 @@ public:
         }
         const std::uint32_t index = static_cast<std::uint32_t>(std::countr_zero(free_));
         Slot& slot = *(slots_.data() + index);
+        detail::unpoison_slots(&slot, 1U);
         slot.emplace(std::move(value));
         order_ |= static_cast<std::uint64_t>(index) << (size() * 4U);
         free_ ^= 1U << index;

@@ -1,5 +1,6 @@
 #include "data_grid_view_cells_control.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -50,7 +51,7 @@ constexpr ControlAnatomy cells_anatomy{.control_id = "data_grid_view",
     return true;
 }
 
-[[nodiscard]] std::string_view text_of(const DataGridViewCellsSnapshot& snapshot,
+[[nodiscard]] std::string_view text_of(const DataGridViewCellsSnapshot& snapshot GUI_FORMS_LIFETIMEBOUND,
                                        DataGridViewCellsTextRange range) noexcept {
     const std::string_view all(snapshot.text);
     const std::string_view text = text_slice(all, range.begin_byte, range.end_byte - range.begin_byte);

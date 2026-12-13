@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <span>
 
 #include <cstddef>
@@ -13,7 +15,7 @@ namespace stx {
 // stamp in checked builds. No operation materialises transformed elements.
 // An owner must outlive its walks and remain structurally unchanged.
 template <typename T, typename Run = std::span<T>>
-class View final {
+class GUI_FORMS_VIEW View final {
     Run run_;
 
 public:

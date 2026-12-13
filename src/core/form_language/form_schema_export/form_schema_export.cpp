@@ -64,6 +64,7 @@ std::string_view value_kind_name(const BindingValueKind kind) {
     }
 }
 
+// lifetimebound: none, the words are static
 std::string_view type_kind(const FormSchemaType& type) {
     if (type.name == form_root_type_name) {
         return "form";
@@ -77,6 +78,7 @@ std::string_view type_kind(const FormSchemaType& type) {
     return "component";
 }
 
+// lifetimebound: none, the words are static
 std::string_view children_word(const FormSchemaType& type) {
     if (!type.holds_children || type.name == form_root_type_name) {
         return "none";

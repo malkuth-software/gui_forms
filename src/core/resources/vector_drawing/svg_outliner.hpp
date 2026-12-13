@@ -157,6 +157,7 @@ private:
         return true;
     }
 
+    // lifetimebound: none, the file names are the static font records
     static std::string_view file_for(const stx_svg::TextStyle& style) noexcept {
         std::string_view names = style.family;
         const FontFamilyRecord* record = nullptr;

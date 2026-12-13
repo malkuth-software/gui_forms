@@ -1,4 +1,5 @@
 #pragma once
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
@@ -209,9 +210,9 @@ struct GUI_FORMS_API PartLightPlanes final {
 // any paint scope (a test or a bake painting a part directly) the text is
 // not tracked. The ordinary build returns `text` unchanged.
 #if GUI_FORMS_CHECKED_BORROWS
-[[nodiscard]] GUI_FORMS_API BorrowedText lend_paint_text(std::string_view text);
+[[nodiscard]] GUI_FORMS_API BorrowedText lend_paint_text(std::string_view text GUI_FORMS_LIFETIMEBOUND);
 #else
-[[nodiscard]] inline BorrowedText lend_paint_text(std::string_view text) noexcept {
+[[nodiscard]] inline BorrowedText lend_paint_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     return text;
 }
 #endif
@@ -229,7 +230,7 @@ public:
     PaintScope(const PaintScope&) = delete;
     PaintScope& operator=(const PaintScope&) = delete;
 
-    [[nodiscard]] BorrowedText lend_text(std::string_view text) const;
+    [[nodiscard]] BorrowedText lend_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) const;
 
 private:
     BorrowScope scope_;

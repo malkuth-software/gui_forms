@@ -21,6 +21,7 @@
 // an atomic each text engine reads per shaped run without the lock; `given` publishes new entries
 // with a release store, and readers look only below it.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 
 #include "gui_forms/typography/font_families/font_families.hpp"
@@ -132,7 +133,7 @@ constinit AppFontCounters app_font_counters_storage{};
     return holds;
 }
 
-[[nodiscard]] std::string_view entry_name(const AppFontEntry& entry) noexcept {
+[[nodiscard]] std::string_view entry_name(const AppFontEntry& entry GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::string_view name(entry.name.data(), entry.name_length);
     return name;
 }

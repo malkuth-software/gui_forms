@@ -1,6 +1,7 @@
 #include "../core/collections/array.hpp"
 #include "../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/binding/binding/binding.hpp"
@@ -678,7 +679,7 @@ bool check_gallery_control(Window& window, std::string_view stable_id) {
     return true;
 }
 
-std::string_view selected_gallery_page(const Window& window) {
+std::string_view selected_gallery_page(const Window& window GUI_FORMS_LIFETIMEBOUND) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
     if (!context || (*context).selected_page >= (*context).page_ids.size()) {
         return {};

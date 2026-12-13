@@ -42,6 +42,7 @@
 // read_control_model's callers, the form editor). An ordinary build has no
 // storage and no lease: every read owns its document, on any thread.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 
 #include <stxlib/text_view.hpp>
@@ -280,6 +281,7 @@ private:
 // The name a diagnostic gives a failed read: stxlib::xml's error name (the
 // same words as xml_error_name for every XmlError), or "xml_storage_busy".
 // Static storage.
+// lifetimebound: none, the names are static
 [[nodiscard]] std::string_view xml_document_error_name(const XmlDocumentRead& read) noexcept;
 
 // The public XmlError for a failed read or write, for results that carry
@@ -333,21 +335,21 @@ private:
 //
 // Each view borrows from the document: valid while it lives and is current.
 
-[[nodiscard]] inline std::string_view xml_view(const stxlib::TextView text) noexcept {
+[[nodiscard]] inline std::string_view xml_view(const stxlib::TextView text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::string_view result(text.data(), text.count());
     return result;
 }
 
 // Borrows `text` for the length of a call into stxlib::xml.
-[[nodiscard]] inline stxlib::View<char> xml_bytes(const std::string_view text) noexcept {
+[[nodiscard]] inline stxlib::View<char> xml_bytes(const std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::View<char> result(text.data(), text.size());
     return result;
 }
 
-[[nodiscard]] std::string_view xml_name(const stxlib::xml::Document& document, stxlib::xml::NodeRef element) noexcept;
-[[nodiscard]] std::string_view xml_attribute_name(const stxlib::xml::Document& document,
+[[nodiscard]] std::string_view xml_name(const stxlib::xml::Document& document GUI_FORMS_LIFETIMEBOUND, stxlib::xml::NodeRef element) noexcept;
+[[nodiscard]] std::string_view xml_attribute_name(const stxlib::xml::Document& document GUI_FORMS_LIFETIMEBOUND,
                                                   stxlib::xml::NodeRef element, std::size_t index) noexcept;
-[[nodiscard]] std::string_view xml_attribute_value(const stxlib::xml::Document& document,
+[[nodiscard]] std::string_view xml_attribute_value(const stxlib::xml::Document& document GUI_FORMS_LIFETIMEBOUND,
                                                    stxlib::xml::NodeRef element, std::size_t index) noexcept;
 // The value of the attribute named `name`, or none.
 [[nodiscard]] std::optional<std::string_view> xml_find_attribute(const stxlib::xml::Document& document,
@@ -355,7 +357,7 @@ private:
                                                                  std::string_view name) noexcept;
 // An element's character data (strict mode: the one text node of an element
 // without child elements), or empty.
-[[nodiscard]] std::string_view xml_element_text(const stxlib::xml::Document& document,
+[[nodiscard]] std::string_view xml_element_text(const stxlib::xml::Document& document GUI_FORMS_LIFETIMEBOUND,
                                                 stxlib::xml::NodeRef element) noexcept;
 // An element's first child element, and the next element after `node`
 // among its parent's children: text nodes are passed over.

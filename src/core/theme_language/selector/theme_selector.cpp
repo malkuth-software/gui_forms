@@ -14,6 +14,7 @@
 #include "../../collections/array.hpp"
 #include "theme_selector.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -160,7 +161,7 @@ template <std::size_t Count>
 // The custom states a selector of `anatomy` reads (R2-13): those of the
 // item system declaring `part` when the part is an item part, else the
 // control type's own. A part of the control's own shares its states.
-[[nodiscard]] std::span<const CustomStateDeclaration> custom_state_scope(const ControlAnatomy& anatomy,
+[[nodiscard]] std::span<const CustomStateDeclaration> custom_state_scope(const ControlAnatomy& anatomy GUI_FORMS_LIFETIMEBOUND,
                                                                          std::string_view part) noexcept {
     if (part.empty() || find_declared_part(anatomy.parts, part).present()) {
         return anatomy.custom_states;

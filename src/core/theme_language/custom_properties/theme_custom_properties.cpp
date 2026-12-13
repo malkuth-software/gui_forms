@@ -2,6 +2,7 @@
 #include "theme_custom_properties.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -61,7 +62,7 @@ struct DefinitionBeforeIndex final {
     return kind == TokenKind::whitespace || kind == TokenKind::comment || kind == TokenKind::byte_order_mark;
 }
 
-[[nodiscard]] std::string_view token_text(const ThemeSource& source, const Token& token) noexcept {
+[[nodiscard]] std::string_view token_text(const ThemeSource& source GUI_FORMS_LIFETIMEBOUND, const Token& token) noexcept {
     const std::string_view text = text_slice(source.text, token.offset.value, token.length.value);
     return text;
 }

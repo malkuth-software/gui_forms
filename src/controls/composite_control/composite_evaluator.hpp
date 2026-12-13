@@ -23,6 +23,7 @@
 
 #include "../../core/control_language/composite_definition/composite_definition.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 
 #include <cstddef>
@@ -85,7 +86,7 @@ private:
     [[nodiscard]] CompositeValue evaluate_word(std::string_view word) const;
     // The raw text of a call's argument `index` (a word, `@name` or
     // `self.name`), unevaluated: the name a function takes.
-    [[nodiscard]] std::string_view argument_name(const control_language::CompositeExpression& expression,
+    [[nodiscard]] std::string_view argument_name(const control_language::CompositeExpression& expression GUI_FORMS_LIFETIMEBOUND,
                                                  const control_language::ExpressionNode& node,
                                                  std::uint32_t index) const;
     [[nodiscard]] CompositeValue argument(const control_language::CompositeExpression& expression,

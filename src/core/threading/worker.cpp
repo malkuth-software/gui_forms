@@ -12,6 +12,7 @@
 // "Thread records"), outside the loader lock a Windows thread's exit runs
 // under, as gui_forms_atomic_pool_thread_ending did here before.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/threading.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
@@ -112,7 +113,7 @@ namespace {
 
 // A batch checked and laid into `tasks` (State::tasks), as STXlib takes it;
 // throws as run documents.
-stxlib::View<stxlib::PoolTask> lay_batch(std::vector<stxlib::PoolTask>& table, const bool running,
+stxlib::View<stxlib::PoolTask> lay_batch(std::vector<stxlib::PoolTask>& table GUI_FORMS_LIFETIMEBOUND, const bool running,
                                          const bool on_worker, const std::span<const AtomicTask> tasks) {
     if (tasks.size() > std::numeric_limits<std::uint32_t>::max()) {
         throw std::length_error("atomic pool batch exceeds uint32_t");

@@ -52,6 +52,7 @@
 // route().
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/node_graph.hpp"
 
@@ -140,8 +141,8 @@ public:
     // The routes in link slot order; borrowed until the next route().
     [[nodiscard]] BorrowedSpan<RoutedLink> routes() const& noexcept { return detail::lend_view(routes_); }
     BorrowedSpan<RoutedLink> routes() const&& = delete;
-    [[nodiscard]] std::span<const WorldPoint> points(const RoutedLink& route) const noexcept;
-    [[nodiscard]] std::span<const WorldPoint> drawn(const RoutedLink& route) const noexcept;
+    [[nodiscard]] std::span<const WorldPoint> points(const RoutedLink& route) const noexcept GUI_FORMS_LIFETIMEBOUND;
+    [[nodiscard]] std::span<const WorldPoint> drawn(const RoutedLink& route) const noexcept GUI_FORMS_LIFETIMEBOUND;
     // The route of a link, or null.
     [[nodiscard]] const RoutedLink* find(LinkId link) const noexcept;
     // The revision of the graph the routes were made from (zero before any).

@@ -1,5 +1,6 @@
 #include "../../../../core/binding/property_table/local_entries.hpp"
 #include "../../../../core/collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/command_overflow_panel.hpp"
 
 #include "gui_forms/controls/responsive_track_panel.hpp"
@@ -67,7 +68,7 @@ constexpr double maximum_extent = 1'000'000.0;
 }
 
 // One whitespace-separated word of `text` from `position`; empty at the end.
-std::string_view next_word(std::string_view text, std::size_t& position) noexcept {
+std::string_view next_word(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t& position) noexcept {
     while (position < text.size() && text[position] == ' ') {
         ++position;
     }

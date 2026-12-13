@@ -19,6 +19,23 @@
 #   - on Linux, -z relro -z now: the relocations read only after load.
 # macOS images are position-independent and NX by default.
 #
+# GUI_FORMS_LIBCXX_HARDENING (roadmap item 12; the sanitizer audit of
+# 2026-12-10, finding 5's class) sets libc++'s hardening mode, the net under
+# every plain std container and view: with EXTENSIVE an out-of-range
+# subscript, front() or back() of an empty one, and the other checks of the
+# mode trap where the access is, which AddressSanitizer cannot see inside an
+# allocation and which a plain std::span or std::string_view never checked.
+# AUTO (the default) is EXTENSIVE in Debug and in sanitized or
+# checked-borrow trees and NONE otherwise; NONE, FAST, EXTENSIVE and DEBUG
+# choose a mode for every configuration. The mode does not change libc++'s
+# ABI, so units built in different modes link; in a sanitized or
+# checked-borrow tree it is public on gui_forms_core (CMakeLists.txt), so
+# the tests and every consumer compiled against that tree trap the same way.
+# STXlib sets the same mode for its own build (STXLIB_LIBCXX_HARDENING).
+# Any mode but NONE also defines _GLIBCXX_ASSERTIONS, libstdc++'s checked
+# subscripts and front()/back() (no ABI change), so a GCC or libstdc++
+# sanitized tree traps the same class.
+#
 # GUI_FORMS_WARNINGS (default ON) compiles first-party code with -Wall
 # -Wextra. Nothing fails on a warning: tools/warning_baseline.py counts the
 # warning sites a build log reports per directory and fails when a
@@ -27,6 +44,27 @@
 
 option(GUI_FORMS_HARDENING "Compile and link first-party code with the hardening flags (cmake/Hardening.cmake)" ON)
 option(GUI_FORMS_WARNINGS "Compile first-party code with -Wall -Wextra (cmake/Hardening.cmake)" ON)
+set(GUI_FORMS_LIBCXX_HARDENING AUTO CACHE STRING
+    "libc++ hardening: AUTO (extensive in Debug, sanitized and checked-borrow builds), NONE, FAST, EXTENSIVE or DEBUG")
+set_property(CACHE GUI_FORMS_LIBCXX_HARDENING PROPERTY STRINGS AUTO NONE FAST EXTENSIVE DEBUG)
+if(NOT GUI_FORMS_LIBCXX_HARDENING MATCHES "^(AUTO|NONE|FAST|EXTENSIVE|DEBUG)$")
+    message(FATAL_ERROR "GUI_FORMS_LIBCXX_HARDENING must be AUTO, NONE, FAST, EXTENSIVE or DEBUG")
+endif()
+# The definition for every configuration ("" for none), and whether it is
+# the sanitized tree's (public on gui_forms_core).
+set(GUI_FORMS_LIBCXX_HARDENING_DEFINITION "")
+set(GUI_FORMS_LIBCXX_HARDENING_PUBLIC OFF)
+if(GUI_FORMS_LIBCXX_HARDENING STREQUAL "AUTO")
+    if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=" OR GUI_FORMS_CHECKED_BORROWS)
+        set(GUI_FORMS_LIBCXX_HARDENING_DEFINITION _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE)
+        set(GUI_FORMS_LIBCXX_HARDENING_PUBLIC ON)
+    endif()
+else()
+    set(GUI_FORMS_LIBCXX_HARDENING_DEFINITION _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_${GUI_FORMS_LIBCXX_HARDENING})
+endif()
+if(GUI_FORMS_LIBCXX_HARDENING_DEFINITION AND NOT GUI_FORMS_LIBCXX_HARDENING STREQUAL "NONE")
+    list(APPEND GUI_FORMS_LIBCXX_HARDENING_DEFINITION _GLIBCXX_ASSERTIONS)
+endif()
 
 set(GUI_FORMS_HARDENING_COMPILE_OPTIONS "")
 set(GUI_FORMS_HARDENING_LINK_OPTIONS "")
@@ -85,6 +123,18 @@ function(gui_forms_harden_target target type)
     if(options)
         target_compile_options(${target} PRIVATE
             "$<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:${options}>>")
+    endif()
+    # libc++ hardening: here for Debug (AUTO) or a chosen mode; the
+    # sanitized tree's mode is public on gui_forms_core instead
+    # (CMakeLists.txt), and needs nothing per target.
+    if(GUI_FORMS_LIBCXX_HARDENING STREQUAL "AUTO" AND NOT GUI_FORMS_LIBCXX_HARDENING_PUBLIC)
+        target_compile_definitions(${target} PRIVATE
+            "$<BUILD_INTERFACE:$<$<CONFIG:Debug>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE>>"
+            "$<BUILD_INTERFACE:$<$<CONFIG:Debug>:_GLIBCXX_ASSERTIONS>>")
+    elseif(GUI_FORMS_LIBCXX_HARDENING_DEFINITION AND NOT GUI_FORMS_LIBCXX_HARDENING_PUBLIC)
+        foreach(definition IN LISTS GUI_FORMS_LIBCXX_HARDENING_DEFINITION)
+            target_compile_definitions(${target} PRIVATE "$<BUILD_INTERFACE:${definition}>")
+        endforeach()
     endif()
     if(type MATCHES "^(SHARED_LIBRARY|MODULE_LIBRARY|EXECUTABLE)$")
         target_link_options(${target} PRIVATE ${GUI_FORMS_HARDENING_LINK_OPTIONS})

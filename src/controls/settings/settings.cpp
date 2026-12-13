@@ -1,5 +1,6 @@
 #include "../../core/collections/array.hpp"
 #include "../../core/failure/proven_calls.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/settings.hpp"
 
 #include "gui_forms/component.hpp"
@@ -213,7 +214,7 @@ stxlib::TextView checked_view(const std::string&& text) = delete;
     return result;
 }
 
-[[nodiscard]] stxlib::TextView slice_view(const std::string_view text) noexcept {
+[[nodiscard]] stxlib::TextView slice_view(const std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(text);
     const stxlib::TextView result = checked.succeeded() ? *checked.value() : stxlib::TextView();
     return result;

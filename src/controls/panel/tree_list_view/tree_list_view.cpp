@@ -1,6 +1,7 @@
 #include "../../../core/collections/vector.hpp"
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/tree_list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -128,7 +129,7 @@ bool valid_node_text(const TreeListNode& node) {
 
 // The text a node shows in one column: its text in the tree column, then
 // its cells; empty past the last cell.
-std::string_view column_text(const TreeListNode& node, std::size_t column) noexcept {
+std::string_view column_text(const TreeListNode& node GUI_FORMS_LIFETIMEBOUND, std::size_t column) noexcept {
     if (column == 0U) {
         return node.text;
     }

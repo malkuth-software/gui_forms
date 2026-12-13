@@ -27,6 +27,8 @@
 // standard_optional): a present value is copied, an absent one stays
 // absent.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/path.hpp>
@@ -51,7 +53,7 @@ namespace gui_forms::platform {
 // -- text ----------------------------------------------------------------------
 
 // STXlib text as a standard view of the same bytes.
-[[nodiscard]] inline std::string_view standard_text(const stxlib::TextView text) noexcept {
+[[nodiscard]] inline std::string_view standard_text(const stxlib::TextView text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::string_view result(text.data(), static_cast<std::size_t>(text.count()));
     return result;
 }
@@ -69,7 +71,7 @@ namespace gui_forms::platform {
 
 // A standard span as STXlib's view of the same elements.
 template <typename Element>
-[[nodiscard]] stxlib::View<Element> stxlib_view(const std::span<const Element> elements) noexcept {
+[[nodiscard]] stxlib::View<Element> stxlib_view(const std::span<const Element> elements GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::View<Element> result(elements.data(), static_cast<stxlib::usize>(elements.size()));
     return result;
 }
@@ -94,7 +96,7 @@ stxlib::MutableView<Element> stxlib_mutable_view(std::array<Element, Count>&& st
 // Standard bytes (a font's) as STXlib's view of the same bytes as unsigned
 // octets. std::byte and unsigned char may alias each other, so the view
 // reads exactly the source's storage.
-[[nodiscard]] inline stxlib::View<stxlib::u8> stxlib_bytes(const std::span<const std::byte> bytes) noexcept {
+[[nodiscard]] inline stxlib::View<stxlib::u8> stxlib_bytes(const std::span<const std::byte> bytes GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::u8* const octets = stxlib::byte_view<const stxlib::u8>(bytes.data());
     const stxlib::View<stxlib::u8> result(octets, static_cast<stxlib::usize>(bytes.size()));
     return result;
@@ -102,13 +104,13 @@ stxlib::MutableView<Element> stxlib_mutable_view(std::array<Element, Count>&& st
 
 // STXlib's views as standard spans of the same elements.
 template <typename Element>
-[[nodiscard]] std::span<const Element> standard_span(const stxlib::View<Element> elements) noexcept {
+[[nodiscard]] std::span<const Element> standard_span(const stxlib::View<Element> elements GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::span<const Element> result(elements.data(), static_cast<std::size_t>(elements.count()));
     return result;
 }
 
 template <typename Element>
-[[nodiscard]] std::span<Element> standard_span(const stxlib::MutableView<Element> elements) noexcept {
+[[nodiscard]] std::span<Element> standard_span(const stxlib::MutableView<Element> elements GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::span<Element> result(elements.data(), static_cast<std::size_t>(elements.count()));
     return result;
 }

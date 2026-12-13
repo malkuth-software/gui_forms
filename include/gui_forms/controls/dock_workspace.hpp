@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/application/application.hpp"
@@ -553,7 +554,7 @@ private:
         void show_document_frames(bool frames) override;
         [[nodiscard]] std::size_t document_count() const override;
         [[nodiscard]] DockPanelId document_at(std::size_t index) const override;
-        [[nodiscard]] BorrowedText document_title(const DockPanelId& document) const override;
+        [[nodiscard]] BorrowedText document_title(const DockPanelId& document) const GUI_FORMS_LIFETIMEBOUND override;
         [[nodiscard]] stxlib::Optional<DockPanelId> active_document() const override;
         bool activate_document(const DockPanelId& document) override;
         bool arrange_documents(MdiLayout layout) override;

@@ -118,6 +118,14 @@ option(GUI_FORMS_INSTALL_GALLERY_MODEL "Install the Gallery model as the Gallery
 # types, so the whole program, consumers included, is built one way: the
 # definition is public on gui_forms_core and every target here sees it.
 option(GUI_FORMS_CHECKED_BORROWS "Check borrowed views against their owners (the sanitizer tree)" OFF)
+# The span hole (roadmap item 12): ON makes a checked view's conversion to
+# the plain std::span or std::string_view explicit, so it happens only at a
+# boundary the code names (detail::unchecked_view). It changes nothing
+# without GUI_FORMS_CHECKED_BORROWS. OFF until the checked tree's implicit
+# conversions are all spelled (the coordinator's queue entry for
+# claude/memory-gaps).
+option(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS
+    "With checked borrows, convert a checked view to a plain one only explicitly" OFF)
 # The reference arithmetic (owner, 2026-11-16): ON compiles every first-party
 # target with -ffp-contract=off and defines GUI_FORMS_REFERENCE_ARITHMETIC, so
 # the raster, engine, material, theme-kernel and effect paths fuse no
@@ -132,6 +140,9 @@ option(GUI_FORMS_REFERENCE_ARITHMETIC
     "Reference arithmetic: no floating-point contraction in first-party code (reference and conformance builds)" OFF)
 if(GUI_FORMS_CHECKED_BORROWS)
     add_compile_definitions(GUI_FORMS_CHECKED_BORROWS=1)
+    if(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS)
+        add_compile_definitions(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS=1)
+    endif()
 endif()
 
 option(GUI_FORMS_BUILD_AUDIO "Build portable PCM audio service" OFF)
@@ -1061,6 +1072,9 @@ endif()
 # Application, was retired with the shared library (one module, 2026-11-15).
 if(GUI_FORMS_CHECKED_BORROWS)
     target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_CHECKED_BORROWS=1)
+    if(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS)
+        target_compile_definitions(gui_forms_core PUBLIC GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS=1)
+    endif()
 endif()
 # The high-integrity configuration changes the declarations of the public
 # headers (entries are compiled out), so a consumer compiles them the same way
@@ -3269,6 +3283,12 @@ target_link_libraries(gui_forms_core PRIVATE stx_skia::blit)
 # own libraries, before the options below read their links
 # (cmake/TestRuntime.cmake).
 include(cmake/Hardening.cmake)
+# The sanitized and checked-borrow trees' libc++ hardening is public on
+# gui_forms_core, so the tests and consumers built against the tree trap
+# the same way (cmake/Hardening.cmake, GUI_FORMS_LIBCXX_HARDENING).
+if(GUI_FORMS_LIBCXX_HARDENING_PUBLIC)
+    target_compile_definitions(gui_forms_core PUBLIC ${GUI_FORMS_LIBCXX_HARDENING_DEFINITION})
+endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     get_property(gui_forms_first_party_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
     foreach(gui_forms_first_party_target IN LISTS gui_forms_first_party_targets)
@@ -3309,10 +3329,15 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
             # forwarder whose parameter shadowed its cell
             # (`set_visible(bool visible) { visible = visible; }`) stored
             # nothing and the Gallery hid nothing. -Wself-assign is off by
-            # default; here it fails the build.
+            # default; here it fails the build. The whole -Wdangling group
+            # fails it too (roadmap item 12, the lifetimebound gate): a
+            # temporary passed to a GUI_FORMS_LIFETIMEBOUND parameter whose
+            # result outlives the statement, a returned address of a local,
+            # a view member bound to a temporary (tools/check_lifetimebound.py
+            # holds every view-returning function to its annotation).
             if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
-                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling-assignment-gsl -Werror=dangling-gsl
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=dangling
                         -Werror=self-assign -Werror=self-assign-field>>)
                 # Code no path reaches is a defect, not a style (STXC D1, CERT
                 # MSC12-C): a `return false;` after a try whose every path

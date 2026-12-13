@@ -1,5 +1,7 @@
 #pragma once
 
+#include "slot_poison.hpp"
+
 #include <stxlib/detail/vocabulary_allocation.hpp>
 #include <stxlib/vector.hpp>
 
@@ -60,6 +62,7 @@ class Chunked final {
                 return false;
             }
             link = std::construct_at(static_cast<Block*>(raw), tail_);
+            detail::poison_slots((*link).values, lanes);
         }
         tail_ = link;
         used_ = 0;
@@ -69,16 +72,21 @@ class Chunked final {
 public:
     static constexpr std::size_t block_bytes = sizeof(Block);
     static constexpr std::size_t block_capacity = lanes;
-    Chunked() noexcept {}
+    // In an AddressSanitizer build every slot that holds no live element is
+    // poisoned (slot_poison.hpp): a reference kept past take_last or clear
+    // traps.
+    Chunked() noexcept { detail::poison_slots(local_, Inline); }
     Chunked(const Chunked&) = delete;
     Chunked& operator=(const Chunked&) = delete;
     Chunked(Chunked&&) = delete;
     Chunked& operator=(Chunked&&) = delete;
     ~Chunked() {
         clear();
+        detail::unpoison_slots(local_, Inline);
         while (first_) {
             Block* const current = first_;
             first_ = (*current).next;
+            detail::unpoison_slots((*current).values, lanes);
             std::destroy_at(current);
             stxlib::detail::vocabulary_release(current);
         }
@@ -91,6 +99,7 @@ public:
             return false;
         }
         Slot& slot = *(start() + used_);
+        detail::unpoison_slots(&slot, 1U);
         if constexpr (flat) {
             slot = std::move(item);
         } else {
@@ -115,10 +124,13 @@ public:
             used_ = tail_ ? lanes : Inline;
         }
         if constexpr (flat) {
-            return std::move(slot);
+            T result(std::move(slot));
+            detail::poison_slots(&slot, 1U);
+            return result;
         } else {
             T result(std::move(slot.value));
             std::destroy_at(std::addressof(slot.value));
+            detail::poison_slots(&slot, 1U);
             return result;
         }
     }
@@ -142,6 +154,10 @@ public:
         tail_ = nullptr;
         count_ = 0;
         used_ = 0;
+        detail::poison_slots(local_, Inline);
+        for (Block* block = first_; block != nullptr; block = (*block).next) {
+            detail::poison_slots((*block).values, lanes);
+        }
     }
 
     // Allocate once when the consumer actually needs a contiguous run.

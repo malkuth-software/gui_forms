@@ -3,6 +3,7 @@
 // recursion, allocation, globals, clocks or host maths. The plugin's effect
 // pass verifies them through the entries in signal_entries below.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/plots/signal_program/signal_program.hpp"
 #include "../../core/collections/array.hpp"
 
@@ -273,7 +274,7 @@ SignalFrame SignalClock::advance(FrameTime now, std::uint32_t samples_per_tick) 
 
 namespace {
 
-std::string_view trim(std::string_view text) noexcept {
+std::string_view trim(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) {
         first = first + 1U;

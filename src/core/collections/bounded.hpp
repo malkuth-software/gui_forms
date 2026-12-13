@@ -1,6 +1,7 @@
 #pragma once
 
 #include "array.hpp"
+#include "slot_poison.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include <stxlib/vector.hpp>
 
@@ -10,7 +11,9 @@ namespace stx {
 
 // Scratch for value records. Inline when the extent is static, otherwise
 // acquire one STXlib allocation before the walk. A pop ends membership,
-// so resource-owning elements require a different lifetime policy.
+// so resource-owning elements require a different lifetime policy. In an
+// AddressSanitizer build the slots past the published prefix are poisoned
+// (slot_poison.hpp): a pointer kept past take_last or clear traps.
 template <typename T, std::size_t Limit = std::dynamic_extent>
 class Bounded final {
     static_assert(std::is_trivially_copyable_v<T> && std::is_nothrow_default_constructible_v<T>);
@@ -23,6 +26,8 @@ class Bounded final {
     bool writing_{};
 
     [[nodiscard]] T* start() noexcept { return slots_.begin() == slots_.end() ? nullptr : &*slots_.begin(); }
+    // Poisons the slots past the published prefix.
+    void seal() noexcept { detail::poison_slots(start() + used_, limit() - used_); }
     void idle() const {
         if (writing_) {
             throw std::logic_error("bounded writer already active");
@@ -31,7 +36,7 @@ class Bounded final {
 
 public:
     using Read = View<const T, gui_forms::BorrowedSpan<T>>;
-    Bounded() requires (!dynamic) = default;
+    Bounded() requires (!dynamic) { seal(); }
     explicit Bounded(std::size_t count) requires dynamic {
         if (count > SIZE_MAX / sizeof(T)) {
             throw std::bad_array_new_length();
@@ -39,12 +44,14 @@ public:
         if (slots_.resize(count).failed()) {
             throw std::bad_alloc();
         }
+        seal();
     }
     Bounded(const Bounded&) = delete;
     Bounded& operator=(const Bounded&) = delete;
     Bounded(Bounded&&) = delete;
     Bounded& operator=(Bounded&&) = delete;
-    ~Bounded() = default;
+    // The storage goes back (the frame, or the allocator) addressable.
+    ~Bounded() { detail::unpoison_slots(start(), limit()); }
 
     [[nodiscard]] std::size_t limit() const noexcept {
         if constexpr (dynamic) {
@@ -69,6 +76,7 @@ public:
             return false;
         }
         lender_.invalidate();
+        detail::unpoison_slots(start() + used_, 1U);
         *(start() + used_) = value;
         ++used_;
         return true;
@@ -97,12 +105,14 @@ public:
         const T result = last();
         lender_.invalidate();
         --used_;
+        detail::poison_slots(start() + used_, 1U);
         return result;
     }
     void clear() {
         idle();
         lender_.invalidate();
         used_ = 0;
+        seal();
     }
 
     // Exclusive bulk writer. The producer gets one input and returns one
@@ -118,16 +128,22 @@ public:
             return true;
         }
         writing_ = true;
+        // Ends the write: the writer is idle again and the slots past the
+        // prefix (all it opened when the producer threw) are poisoned.
         struct Reset final {
-            bool& active;
-            explicit Reset(bool& flag) noexcept : active(flag) {}
+            Bounded& owner;
+            explicit Reset(Bounded& bounded) noexcept : owner(bounded) {}
             Reset(const Reset&) = delete;
             Reset& operator=(const Reset&) = delete;
             Reset(Reset&&) = delete;
             Reset& operator=(Reset&&) = delete;
-            ~Reset() { active = false; }
+            ~Reset() {
+                owner.writing_ = false;
+                owner.seal();
+            }
         };
-        const Reset reset{writing_};
+        const Reset reset{*this};
+        detail::unpoison_slots(start() + used_, source.size());
         T* output = start() + used_;
         for (const Input& item : source) {
             *output = map(item);

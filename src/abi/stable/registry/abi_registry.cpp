@@ -2,6 +2,7 @@
 
 #include "../../../core/collections/vector.hpp"
 #include "abi_registry.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/failure_snapshot.hpp"
@@ -1256,7 +1257,7 @@ bool classify_slot_exception(void* const context, stxlib::ExceptionClass& decide
 // The message of the failure being filed: the classifier's whole copy when
 // it is pending, else fallback. Clears the pending mark. The view borrows
 // the thread's slot message or fallback's storage.
-std::string_view take_slot_message(const std::string_view fallback) noexcept {
+std::string_view take_slot_message(const std::string_view fallback GUI_FORMS_LIFETIMEBOUND) noexcept {
     SlotMessage& message = slot_message;
     if (!message.pending) {
         return fallback;

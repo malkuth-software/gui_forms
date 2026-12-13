@@ -9,6 +9,8 @@
 
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../failure/fail_fast.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/thread_safety.hpp>
 
 #include <atomic>
@@ -305,6 +307,7 @@ XmlDocumentRead read_xml_document(const XmlReader reader, const std::string_view
     return result;
 }
 
+// lifetimebound: none, the names are static
 std::string_view xml_document_error_name(const XmlDocumentRead& read) noexcept {
     if (read.busy) {
         return busy_name;
@@ -510,17 +513,17 @@ std::string_view XmlHeldWriter::output() const& noexcept {
 
 // ---- queries ----------------------------------------------------------------
 
-std::string_view xml_name(const Document& document, const NodeRef element) noexcept {
+std::string_view xml_name(const Document& document GUI_FORMS_LIFETIMEBOUND, const NodeRef element) noexcept {
     const std::string_view name = xml_view(document.name(element));
     return name;
 }
 
-std::string_view xml_attribute_name(const Document& document, const NodeRef element, const std::size_t index) noexcept {
+std::string_view xml_attribute_name(const Document& document GUI_FORMS_LIFETIMEBOUND, const NodeRef element, const std::size_t index) noexcept {
     const std::string_view name = xml_view(document.attribute_name(element, index));
     return name;
 }
 
-std::string_view xml_attribute_value(const Document& document, const NodeRef element,
+std::string_view xml_attribute_value(const Document& document GUI_FORMS_LIFETIMEBOUND, const NodeRef element,
                                      const std::size_t index) noexcept {
     const std::string_view value = xml_view(document.attribute_value(element, index));
     return value;
@@ -541,7 +544,7 @@ std::optional<std::string_view> xml_find_attribute(const Document& document, con
     return std::nullopt;
 }
 
-std::string_view xml_element_text(const Document& document, const NodeRef element) noexcept {
+std::string_view xml_element_text(const Document& document GUI_FORMS_LIFETIMEBOUND, const NodeRef element) noexcept {
     const stxlib::Optional<NodeRef> first = document.first_child(element);
     if (!first.present()) {
         return std::string_view{};

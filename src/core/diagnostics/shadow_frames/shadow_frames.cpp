@@ -1,5 +1,6 @@
 // Each thread's shadow stack, kept by STXlib. See shadow_frames.hpp.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 
 #include "shadow_frame_records.hpp"
@@ -22,7 +23,7 @@
 namespace gui_forms {
 namespace detail {
 
-stxlib::TextView well_formed_text(const std::string_view text) noexcept {
+stxlib::TextView well_formed_text(const std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (text.empty()) {
         const stxlib::TextView none{};
         return none;

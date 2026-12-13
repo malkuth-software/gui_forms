@@ -1,4 +1,5 @@
 #include "../../collections/chunked.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/help/help_contents/help_contents.hpp"
 
 #include "gui_forms/control/control/control.hpp"
@@ -22,7 +23,7 @@ namespace {
 constinit HelpTopic* declared_first = nullptr;
 constinit HelpTopic* declared_last = nullptr;
 
-[[nodiscard]] std::string_view last_segment(std::string_view stable_id) noexcept {
+[[nodiscard]] std::string_view last_segment(std::string_view stable_id GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::size_t dot = stable_id.rfind('.');
     if (dot == std::string_view::npos) {
         return stable_id;

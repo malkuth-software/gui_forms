@@ -1,5 +1,7 @@
 #include "interpolation.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/conv.hpp>
 
 #include <algorithm>
@@ -118,13 +120,13 @@ struct TargetLines final {
 };
 
 // The span one line of `source` occupies.
-std::span<const double> source_line(const SourceLines& source, std::size_t line, std::size_t lanes) noexcept {
+std::span<const double> source_line(const SourceLines& source GUI_FORMS_LIFETIMEBOUND, std::size_t line, std::size_t lanes) noexcept {
     const std::size_t first = line * source.line_stride;
     const std::size_t extent = (source.nodes - 1) * source.node_stride + lanes;
     return source.samples.subspan(first, extent);
 }
 
-std::span<double> target_line(const TargetLines& target, std::size_t line, std::size_t lanes) noexcept {
+std::span<double> target_line(const TargetLines& target GUI_FORMS_LIFETIMEBOUND, std::size_t line, std::size_t lanes) noexcept {
     const std::size_t first = line * target.line_stride;
     const std::size_t extent = (target.nodes - 1) * target.node_stride + lanes;
     return target.samples.subspan(first, extent);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/components/file_dialog_types/file_dialog_types.hpp"
@@ -79,7 +80,7 @@ private:
     struct Presence final {};
 
     [[nodiscard]] HostSaveFileDialogRequest request() const;
-    [[nodiscard]] std::string_view added_extension(const stxlib::Optional<std::size_t>& chosen_filter) const noexcept;
+    [[nodiscard]] std::string_view added_extension(const stxlib::Optional<std::size_t>& chosen_filter) const noexcept GUI_FORMS_LIFETIMEBOUND;
 
     detail::LendingVector<HostFileDialogFilter> filters_{};
     detail::LendingVector<std::string> file_names_{};
