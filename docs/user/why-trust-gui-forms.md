@@ -10,11 +10,10 @@ promises to their users. A maintainer of the first may have to show
 who can take control of a session. A maintainer of the second may
 have to show that the means of taking control is absent altogether.
 
-**Assurance is the confidence a reader can place in a particular
-promise about a particular program.** GUI.Forms makes several kinds
-of evidence available to that reader. Some travel with the source,
-some belong to the binary, and some depend on how the program is
-installed and used.
+Each promise therefore needs its own evidence, and a reviewer needs to
+know which evidence supports which promise. GUI.Forms provides three
+kinds. Some travels with the source, some belongs to the binary, and
+some depends on how the program is installed and used.
 
 ## How far does the evidence reach?
 

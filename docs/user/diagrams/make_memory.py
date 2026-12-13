@@ -8,7 +8,7 @@ def box(x,y,w,t,c=ACC,h=40,sub=()):
     s.node(x,y,w,t,sub,c,h,subcol=INK)
 
 s=FlowSvg(365)
-s.header('Release from a second thread','Eight positions in one word. Block 3 returns to the owner in two steps.')
+s.header('STXlib allocator: release from a second thread','Eight positions in one word. Block 3 returns to the owner in two steps.')
 for x,t,w,c in ((20,'Release address',156,PUR),(243,'Region and page',176,INK),(486,'Block index 3',174,ACC)):
     box(x,74,w,t,c)
 for x in [176,419]: s.writes([(x,94),(x+67,94)],INK)
@@ -30,7 +30,7 @@ for x,t,c in [(270,'',INK),(426,'Other thread',PUR),(582,'Page owner',GRN)]:
     if t: center(x,309,t,c,True)
 center(426,332,'Atomic OR',PUR)
 center(582,332,'Merge',GRN)
-s.out('gf-borrow.svg','Block 3 moves from held to remote to free. Block 6 stays free throughout.')
+s.out('gf-remote-release.svg','Block 3 moves from held to remote to free. Block 6 stays free throughout.')
 
 s=FlowSvg(405)
 s.header('A new row at the same address','Swapping B and C changes which row the old view finds at index 1.')

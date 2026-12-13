@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 544" width="680" height="544" font-family="Portsmouth, sans-serif" role="img" aria-label="What each kind of reference still means as a list is reordered and released"><defs></defs><rect width="680" height="544" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">What each reference still means</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">A list of rows in a window, one owner of it, and three other ways to reach it. A</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">handler reorders the list, then the window closes. Nothing is freed until step 3, yet</text>
+<text x="20.0" y="94.0" font-size="14" fill="#57606a">the borrowed view stops being valid at step 2.</text>
+<text x="226.5" y="130.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">1  Lend a</text>
+<text x="226.5" y="148.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">view</text>
+<text x="351.5" y="130.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">2  A handler</text>
+<text x="351.5" y="148.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">reorders the</text>
+<text x="351.5" y="166.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">list</text>
+<text x="476.5" y="130.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">3  The last</text>
+<text x="476.5" y="148.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">owner is</text>
+<text x="476.5" y="166.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">released</text>
+<text x="601.5" y="130.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">4  The</text>
+<text x="601.5" y="148.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">storage is</text>
+<text x="601.5" y="166.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">collected</text>
+<text x="20.0" y="221.0" font-size="14" fill="#1f2328" font-weight="700">The list</text>
+<text x="20.0" y="239.0" font-size="14" fill="#57606a">its owner</text>
+<rect x="168.0" y="182.0" width="117.0" height="84.0" rx="6" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="226.5" y="220.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Alive</text>
+<text x="226.5" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">generation 7</text>
+<rect x="293.0" y="182.0" width="117.0" height="84.0" rx="6" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="351.5" y="202.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Alive</text>
+<text x="351.5" y="220.0" font-size="14" fill="#57606a" text-anchor="middle">generation 8</text>
+<text x="351.5" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">order</text>
+<text x="351.5" y="256.0" font-size="14" fill="#57606a" text-anchor="middle">changed</text>
+<rect x="418.0" y="182.0" width="117.0" height="84.0" rx="6" fill="#eef1f4" stroke="#8c959f" stroke-width="1.6"/>
+<text x="476.5" y="211.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Destroyed</text>
+<text x="476.5" y="229.0" font-size="14" fill="#57606a" text-anchor="middle">last owner</text>
+<text x="476.5" y="247.0" font-size="14" fill="#57606a" text-anchor="middle">gone</text>
+<rect x="543.0" y="182.0" width="117.0" height="84.0" rx="6" fill="#eef1f4" stroke="#8c959f" stroke-width="1.6"/>
+<text x="601.5" y="229.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Gone</text>
+<text x="20.0" y="322.0" font-size="14" fill="#1f2328" font-weight="700">A borrowed view</text>
+<text x="20.0" y="340.0" font-size="14" fill="#57606a">checked build</text>
+<rect x="168.0" y="274.0" width="117.0" height="102.0" rx="6" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="226.5" y="321.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Valid</text>
+<text x="226.5" y="339.0" font-size="14" fill="#57606a" text-anchor="middle">stamped 7</text>
+<rect x="293.0" y="274.0" width="117.0" height="102.0" rx="6" fill="#ffeeee" stroke="#cf222e" stroke-width="1.6"/>
+<text x="351.5" y="294.0" font-size="14" fill="#cf222e" text-anchor="middle" font-weight="700">Stale</text>
+<text x="351.5" y="312.0" font-size="14" fill="#57606a" text-anchor="middle">a read</text>
+<text x="351.5" y="330.0" font-size="14" fill="#57606a" text-anchor="middle">refuses</text>
+<text x="351.5" y="348.0" font-size="14" fill="#57606a" text-anchor="middle">bytes still</text>
+<text x="351.5" y="366.0" font-size="14" fill="#57606a" text-anchor="middle">there</text>
+<rect x="418.0" y="274.0" width="117.0" height="102.0" rx="6" fill="#eef1f4" stroke="#8c959f" stroke-width="1.6"/>
+<text x="476.5" y="330.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Ended</text>
+<rect x="543.0" y="274.0" width="117.0" height="102.0" rx="6" fill="#eef1f4" stroke="#8c959f" stroke-width="1.6"/>
+<text x="601.5" y="330.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Ended</text>
+<text x="20.0" y="422.0" font-size="14" fill="#1f2328" font-weight="700">A weak reference</text>
+<rect x="168.0" y="384.0" width="117.0" height="66.0" rx="6" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="226.5" y="413.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Acquires</text>
+<text x="226.5" y="431.0" font-size="14" fill="#57606a" text-anchor="middle">the list</text>
+<rect x="293.0" y="384.0" width="117.0" height="66.0" rx="6" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="351.5" y="413.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Acquires</text>
+<text x="351.5" y="431.0" font-size="14" fill="#57606a" text-anchor="middle">the same list</text>
+<rect x="418.0" y="384.0" width="117.0" height="66.0" rx="6" fill="#ffeeee" stroke="#cf222e" stroke-width="1.6"/>
+<text x="476.5" y="404.0" font-size="14" fill="#cf222e" text-anchor="middle" font-weight="700">Fails</text>
+<text x="476.5" y="422.0" font-size="14" fill="#57606a" text-anchor="middle">nothing to</text>
+<text x="476.5" y="440.0" font-size="14" fill="#57606a" text-anchor="middle">acquire</text>
+<rect x="543.0" y="384.0" width="117.0" height="66.0" rx="6" fill="#ffeeee" stroke="#cf222e" stroke-width="1.6"/>
+<text x="601.5" y="422.0" font-size="14" fill="#cf222e" text-anchor="middle" font-weight="700">Fails</text>
+<text x="20.0" y="488.0" font-size="14" fill="#1f2328" font-weight="700">The storage</text>
+<text x="20.0" y="506.0" font-size="14" fill="#57606a">allocator</text>
+<rect x="168.0" y="458.0" width="117.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="226.5" y="496.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Allocated</text>
+<rect x="293.0" y="458.0" width="117.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="351.5" y="487.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Allocated</text>
+<text x="351.5" y="505.0" font-size="14" fill="#57606a" text-anchor="middle">nothing freed</text>
+<rect x="418.0" y="458.0" width="117.0" height="66.0" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.6"/>
+<text x="476.5" y="487.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">Released</text>
+<text x="476.5" y="505.0" font-size="14" fill="#57606a" text-anchor="middle">to its page</text>
+<rect x="543.0" y="458.0" width="117.0" height="66.0" rx="6" fill="#eaf6ec" stroke="#1a7f37" stroke-width="1.6"/>
+<text x="601.5" y="478.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">Free</text>
+<text x="601.5" y="496.0" font-size="14" fill="#57606a" text-anchor="middle">for the next</text>
+<text x="601.5" y="514.0" font-size="14" fill="#57606a" text-anchor="middle">allocation</text>
+<polyline points="289.0,116.0 289.0,524.0" fill="none" stroke="#8c959f" stroke-width="1" stroke-dasharray="3 4"/>
+<polyline points="414.0,116.0 414.0,524.0" fill="none" stroke="#8c959f" stroke-width="1" stroke-dasharray="3 4"/>
+<polyline points="539.0,116.0 539.0,524.0" fill="none" stroke="#8c959f" stroke-width="1" stroke-dasharray="3 4"/>
+</svg>

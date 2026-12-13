@@ -2334,6 +2334,288 @@ def hybrid_io():
     s.out('hybrid-io.svg','STXlib socket I/O and one gathered write')
 
 
+# ---------------------------------------------------------------- measured: releasing a window
+@figure
+def release_time():
+    """reliability-memory.md "Time spent releasing a window": medians and longest of 21 runs."""
+    s = Svg()
+    y = s.header('Closing a large window stays inside one frame',
+                 'Time to release a window and every control in it, against the number of '
+                 'controls. M4, instrumented build (ASan, UBSan, checked borrows); median of 21 '
+                 'runs, with the bar reaching the longest.')
+    x0, x1 = 92, R - 8
+    top, bot = y + 34, y + 334
+    lx0, lx1 = math.log10(30), math.log10(10000)
+    ly0, ly1 = math.log10(0.01), math.log10(40)
+    X = lambda n: x0 + (math.log10(n) - lx0) / (lx1 - lx0) * (x1 - x0)
+    Y = lambda ms: bot - (math.log10(ms) - ly0) / (ly1 - ly0) * (bot - top)
+    # grid and axes
+    for ms, lab in ((0.01, '0.01 ms'), (0.1, '0.1 ms'), (1, '1 ms'), (10, '10 ms')):
+        s.poly([(x0, Y(ms)), (x1, Y(ms))], BAND, 1, arrow=False, check=False)
+        s.text(x0 - 8, Y(ms) + 5, lab, fill=MUTED, anchor='end')
+    for n, lab in ((100, '100'), (1000, '1,000'), (10000, '10,000')):
+        s.poly([(X(n), top), (X(n), bot)], BAND, 1, arrow=False, check=False)
+        s.text(X(n), bot + 22, lab, fill=MUTED, anchor='middle')
+    s.poly([(x0, top), (x0, bot), (x1, bot)], LINE, 1.2, arrow=False, check=False)
+    s.text((x0 + x1) / 2, bot + 46, 'controls in the window', fill=INK, anchor='middle')
+    # frame budgets
+    for ms, lab, col in ((16.7, 'one frame at 60 Hz: 16.7 ms', RED), (8.3, 'one frame at 120 Hz: 8.3 ms', AMB)):
+        s.poly([(x0, Y(ms)), (x1, Y(ms))], col, 1.4, dash='6 4', arrow=False, check=False)
+        s.text(x1 - 4, Y(ms) - 6, lab, fill=col, anchor='end')
+    # one microsecond per control
+    s.poly([(X(40), Y(0.040)), (X(9000), Y(9.0))], LINE, 1.2, dash='2 4', arrow=False, check=False)
+    s.text(X(110), Y(0.110) - 12, '1 µs per control', fill=MUTED, anchor='end')
+    # measurements: median, and the longest of 21
+    pts = [(66, 0.063, 0.076, '0.063 ms'), (1041, 0.776, 1.380, '0.78 ms'), (4161, 4.211, 4.713, '4.2 ms')]
+    s.poly([(X(n), Y(m)) for n, m, _, _ in pts], ACC, 2.2, arrow=False, check=False)
+    for n, m, hi, lab in pts:
+        s.poly([(X(n), Y(m)), (X(n), Y(hi))], ACC, 1.6, arrow=False, check=False)
+        s.poly([(X(n) - 5, Y(hi)), (X(n) + 5, Y(hi))], ACC, 1.6, arrow=False, check=False)
+        s.circle(X(n), Y(m), 4.5, ACC)
+        right = n > 2000
+        s.text(X(n) + (-12 if right else 10), Y(m) + (6 if right else 20), f'{n:,} controls: {lab}',
+               fill=ACC, bold=True, anchor='end' if right else 'start')
+    s.h = bot + 64
+    s.out('release-time.svg', 'Time to release a window against its number of controls')
+
+
+# ---------------------------------------------------------------- measured: allocator against mimalloc
+@figure
+def allocator_costs():
+    """reliability-memory.md "Bounds on the work": STXlib proofs/REPORT.md, allocator performance row."""
+    s = Svg()
+    y = s.header('STXlib allocator: the cost of checking every release',
+                 'Nanoseconds per allocate or release through stxlib::memory, against mimalloc 3.6.1 '
+                 'without release checking. M4, macOS arm64, best of 7 in three runs; a bar spans '
+                 'the reported range.')
+    rows = [('pairs, 16 to 256 B', (3.7, 3.8), (3.0, 3.4)),
+            ('pairs, 1 KiB', (3.7, 3.8), (3.8, 3.9)),
+            ('256-byte batch', (3.75, 3.75), (4.15, 4.15)),
+            ('4,096-block churn', (4.3, 4.3), (5.2, 5.5)),
+            ('100,000-block churn', (16.0, 17.0), (13.9, 14.3))]
+    fmt = lambda r: f'{r[0]:.2f}'.rstrip('0') if r[0] == r[1] else f'{r[0]:.1f} to {r[1]:.1f}'
+    # legend
+    lg = y + 22
+    for x, col, lab in ((L, ACC, 'STXlib, checked'), (L + 190, LINE, 'mimalloc, unchecked')):
+        s.poly([(x, lg - 5), (x + 26, lg - 5)], col, 7, arrow=False, check=False)
+        s.text(x + 34, lg, lab, fill=INK)
+    x0, x1 = 188, 520
+    top = lg + 30
+    rh = 52
+    bot = top + rh * len(rows)
+    vmax = 18.0
+    X = lambda v: x0 + v / vmax * (x1 - x0)
+    for v in (0, 5, 10, 15):
+        s.poly([(X(v), top), (X(v), bot)], BAND, 1, arrow=False, check=False)
+        s.text(X(v), bot + 22, f'{v} ns', fill=MUTED, anchor='middle')
+    s.poly([(x0, top), (x0, bot)], LINE, 1.2, arrow=False, check=False)
+    s.poly([(x0, bot), (x1, bot)], LINE, 1.2, arrow=False, check=False)
+    for i, (name, ours, theirs) in enumerate(rows):
+        cy = top + rh * i + rh / 2
+        s.text(x0 - 12, cy + 5, name, fill=INK, anchor='end')
+        for dy, r, col in ((-8, ours, ACC), (8, theirs, LINE)):
+            a, b = X(r[0]), X(r[1])
+            if b - a < 4:
+                a, b = (a + b) / 2 - 2, (a + b) / 2 + 2
+            s.poly([(a, cy + dy), (b, cy + dy)], col, 7, arrow=False, check=False)
+            s.text(x1 + 14, cy + dy + 5, fmt(r), fill=ACC if col == ACC else MUTED, bold=col == ACC)
+    s.text(x1 + 14, top - 10, 'ns', fill=MUTED)
+    s.h = bot + 40
+    s.out('allocator-costs.svg', 'STXlib allocator against unchecked mimalloc, nanoseconds per operation')
+
+
+# ---------------------------------------------------------------- measured: checked against plain reads
+@figure
+def read_cost():
+    """reliability-memory.md "Cost of an indexed read": the read rows of _static/memory-study/results.csv."""
+    rows = []
+    for line in (OUT.parents[1] / '_static' / 'memory-study' / 'results.csv').read_text().splitlines():
+        f = line.split(',')
+        if f[0] == 'read' and int(f[1]) >= 0:          # negative runs are warm-ups
+            rows.append((float(f[2]), float(f[3])))
+    plain = sorted(r[0] for r in rows)
+    checked = sorted(r[1] for r in rows)
+    med = lambda v: v[len(v) // 2]
+    s = Svg()
+    y = s.header('GUI.Forms checked borrows: the cost of an indexed read',
+                 f'Nanoseconds per read over 4,096 integers, {len(rows)} runs each. M4, instrumented '
+                 'build (ASan, UBSan, checked borrows). Each dot is one run.')
+    x0, x1 = 150, R - 10
+    top = y + 30
+    rh = 56
+    bot = top + 2 * rh
+    vmax = 5.0
+    X = lambda v: x0 + v / vmax * (x1 - x0)
+    for v in range(6):
+        s.poly([(X(v), top), (X(v), bot)], BAND, 1, arrow=False, check=False)
+        s.text(X(v), bot + 22, f'{v} ns', fill=MUTED, anchor='middle')
+    s.poly([(x0, top), (x0, bot), (x1, bot)], LINE, 1.2, arrow=False, check=False)
+    for i, (name, vals, col) in enumerate((('plain span', plain, LINE), ('checked borrow', checked, ACC))):
+        cy = top + rh * i + rh / 2
+        s.text(x0 - 12, cy + 5, name, fill=INK, anchor='end')
+        for k, v in enumerate(vals):
+            s.circle(X(v), cy - 6 + (k % 3) * 6, 2.6, col)
+        m = med(vals)
+        s.poly([(X(m), cy - 14), (X(m), cy + 14)], INK, 1.6, arrow=False, check=False)
+        lab = f'median {m:.3f} ns'
+        if i == 0:
+            s.text(X(m) + 12, cy + 5, lab, fill=INK, bold=True)
+        else:
+            s.text(X(m) - 12, cy + 5, lab, fill=ACC, bold=True, anchor='end')
+    d = med(checked) - med(plain)
+    s.text((X(med(plain)) + X(med(checked))) / 2, bot + 48, f'difference: {d:.2f} ns per read', fill=INK,
+           anchor='middle', bold=True)
+    s.h = bot + 64
+    s.out('read-cost.svg', 'Nanoseconds per indexed read, plain span against checked borrow')
+
+
+# ---------------------------------------------------------------- ownership: four references through one close
+@figure
+def reference_lifetimes():
+    """ownership.md "What a reference preserves": what each reference still means at four moments."""
+    s = Svg()
+    y = s.header('What each reference still means',
+                 'A list of rows in a window, one owner of it, and three other ways to reach it. '
+                 'A handler reorders the list, then the window closes. Nothing is freed until step 3, '
+                 'yet the borrowed view stops being valid at step 2.')
+    OK, STALE, GONE = '#eaf6ec', '#ffeeee', '#eef1f4'
+    lx, cx0, gap = L, L + 148, 8
+    cw = (R - cx0 - 3 * gap) / 4
+    cols = ['1  Lend a view', '2  A handler reorders the list', '3  The last owner is released',
+            '4  The storage is collected']
+    y += 22
+    hy = y
+    for i, c in enumerate(cols):
+        x = cx0 + i * (cw + gap)
+        s.para(x + cw / 2, y, c, cw - 6, SZ, INK, True, anchor='middle')
+    y += 52
+    rows = [
+        ('The list', 'its owner', [
+            (OK, GRN, 'Alive', ['generation 7']),
+            (OK, GRN, 'Alive', ['generation 8', 'order changed']),
+            (GONE, LINE, 'Destroyed', ['last owner gone']),
+            (GONE, LINE, 'Gone', [])]),
+        ('A borrowed view', 'checked build', [
+            (OK, GRN, 'Valid', ['stamped 7']),
+            (STALE, RED, 'Stale', ['a read refuses', 'bytes still there']),
+            (GONE, LINE, 'Ended', []),
+            (GONE, LINE, 'Ended', [])]),
+        ('A weak reference', '', [
+            (OK, GRN, 'Acquires', ['the list']),
+            (OK, GRN, 'Acquires', ['the same list']),
+            (STALE, RED, 'Fails', ['nothing to acquire']),
+            (STALE, RED, 'Fails', [])]),
+        ('The storage', 'allocator', [
+            (WHITE, LINE, 'Allocated', []),
+            (WHITE, LINE, 'Allocated', ['nothing freed']),
+            (WHITE, LINE, 'Released', ['to its page']),
+            (OK, GRN, 'Free', ['for the next allocation'])]),
+    ]
+    for name, sub, cells in rows:
+        hs = []
+        for fill, col, title, lines in cells:
+            hs.append(len(lines) * LH + round(SZ * 1.3) + 12 + sum(len(wrap(t, cw - 18)) - 1 for t in lines) * LH)
+        h = max(max(hs), 46)
+        s.text(lx, y + h / 2 - (3 if sub else -5), name, SZ, INK, bold=True)
+        if sub:
+            s.text(lx, y + h / 2 + 15, sub, SZ, MUTED)
+        for i, (fill, col, title, lines) in enumerate(cells):
+            s.node(cx0 + i * (cw + gap), y, cw, title, lines, col, h, fill, tcol=col if col != LINE else INK)
+        y += h + gap
+    for i in range(1, 4):
+        x = cx0 + i * (cw + gap) - gap / 2
+        s.poly([(x, hy - 14), (x, y - gap)], LINE, 1, dash='3 4', arrow=False, check=False)
+    s.h = y + 12
+    s.out('reference-lifetimes.svg', 'What each kind of reference still means as a list is reordered and released')
+
+
+# ---------------------------------------------------------------- memory: what closing a window does
+@figure
+def window_teardown():
+    """reliability-memory.md "Time spent releasing a window": where the work goes."""
+    s = Svg()
+    y = s.header('What closing a window does',
+                 'The order of the work on the window\'s thread, then the storage. '
+                 'The tree is taken apart by a loop with one frame per level, not by recursion, so a deep tree cannot exhaust the stack.')
+    y += 18
+    steps = [('Close requested', ['the closing handler', 'can cancel']),
+             ('Closed', ['the window leaves', 'its run']),
+             ('Release the tree', ['a loop, one level', 'per frame']),
+             ('Each child', ['goes before its own', 'children; weak links', 'expire']),
+             ('Destroyed', ['when its last owner', 'goes; one held', 'elsewhere survives'])]
+    n = len(steps)
+    gap = 14
+    bw = (R - L - gap * (n - 1)) / n
+    boxes = []
+    for i, (t, sub) in enumerate(steps):
+        boxes.append(s.node(L + i * (bw + gap), y, bw, t, sub, ACC if i >= 2 else INK, 142))
+        if i:
+            x = L + i * (bw + gap)
+            s.poly([(x - gap + 1, y + 71), (x - 1, y + 71)], LINE, 1.4)
+    bh = max(b.h for b in boxes)
+    x3 = L + 2 * (bw + gap)
+    s.poly([(x3, y + bh + 10), (R, y + bh + 10)], ACC, 1.4, arrow=False, check=False)
+    s.text((x3 + R) / 2, y + bh + 32, 'about 1 µs per control, measured', SZ, ACC, 'middle', bold=True)
+    y += bh + 70
+    s.text(L, y, 'Where each block of storage goes', SZ, INK, bold=True)
+    y += 16
+    half = (R - L - 16) / 2
+    a = s.node(L, y, half, 'Freed on its own thread', ['set in the page owner\'s free map', 'reusable at once, no lock'], GRN, 84)
+    b = s.node(L + half + 16, y, half, 'Freed from another thread', ['set in the page\'s remote map', 'collected later by the page owner'], PUR, 84)
+    y += 84 + 18
+    y = s.para(L, y, 'A renderer or worker that held the last reference to a buffer releases it on its own thread; '
+                 'the block returns to the thread that allocated it without either thread waiting for the other.',
+           R - L, SZ, MUTED)
+    s.h = y + 8
+    s.out('window-teardown.svg', 'The order of work when a window closes, and where its storage goes')
+
+
+# ---------------------------------------------------------------- measured: one label on three hosts
+@figure
+def label_widths():
+    """about-gui-forms.md "The same pixels on every host": work/docs-voice/text-widths.json, 13 px."""
+    s = Svg()
+    y = s.header('One label, measured by each host',
+                 'Width in pixels of "Restore 14 files to Taxes 2025" at 13 px. Above: each host '
+                 'with its own interface font. Below: the same Portsmouth file through each host\'s '
+                 'engine, with each host\'s default hinting. GUI.Forms measures 209.9 px on every host.')
+    x0, x1 = L + 262, R - 70
+    lo, hi = 160, 225
+    X = lambda w: x0 + (w - lo) / (hi - lo) * (x1 - x0)
+    groups = [
+        ('Each host\'s own interface font', [
+            ('macOS, Core Text', 'SF', 181.829),
+            ('Windows, DirectWrite', 'Segoe UI', 167.853),
+            ('Windows, GDI', 'Segoe UI', 182.0),
+            ('Linux, FreeType', 'DejaVu Sans', 198.0)]),
+        ('The same Portsmouth file', [
+            ('macOS, Core Text', '', 209.924),
+            ('Windows, DirectWrite', '', 209.943),
+            ('Windows, GDI', '', 218.0),
+            ('Linux, FreeType', '', 209.0)]),
+    ]
+    y += 20
+    top = y
+    for gname, rows in groups:
+        s.text(L, y + 4, gname, SZ, INK, bold=True)
+        y += 26
+        for name, font, w in rows:
+            s.text(L + 10, y + 5, name + (f' · {font}' if font else ''), SZ, MUTED)
+            s.poly([(x0, y), (X(w), y)], BAND, 6, arrow=False, check=False)
+            s.circle(X(w), y, 5, ACC)
+            s.text(X(w) + 10, y + 5, f'{w:.1f}', SZ, ACC, bold=True)
+            y += 28
+        y += 10
+    bot = y - 10
+    gx = X(209.924)
+    s.poly([(gx, top - 8), (gx, bot)], GRN, 1.8, dash='5 4', arrow=False, check=False)
+    s.text(gx, bot + 20, 'GUI.Forms, every host: 209.9', SZ, GRN, 'middle', bold=True)
+    for w in (160, 180, 200, 220):
+        s.text(X(w), bot + 44, f'{w} px', SZ, MUTED, 'middle')
+    s.h = bot + 58
+    s.out('label-widths.svg', 'Width of one label as measured by each host, against GUI.Forms')
+
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():
