@@ -42,6 +42,7 @@
 // and touches nothing of the root when the window is gone; the target is
 // observed and read again after every dispatch.
 
+#include "gui_forms/animation/animation_timer/animation_timer.hpp"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
