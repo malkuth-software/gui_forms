@@ -147,6 +147,14 @@ void add_node_graphs(const std::shared_ptr<Surface>& page, const std::shared_ptr
 // composite-controls
 void add_composite_controls(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 
+// avionics-panel, naval-panel, radio-panel and engine-room-panel: the four
+// bridge panels, each in the OpenBridge and ARINC 661 styles under the
+// Lodestar theme (bridge_panels.hpp holds their shared pieces).
+void add_avionics_panel(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_naval_panel(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_radio_panel(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_engine_room_panel(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+
 // controls-inspection
 void add_controls_inspection(const std::shared_ptr<Surface>& page,
                              const std::shared_ptr<PageContext>& context);
@@ -177,7 +185,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr stx::Array<PageBuilderEntry, 48> page_builders{{
+inline constexpr stx::Array<PageBuilderEntry, 52> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
@@ -217,6 +225,10 @@ inline constexpr stx::Array<PageBuilderEntry, 48> page_builders{{
     {"industrial-surfaces", &add_industrial_surfaces},
     {"node-graphs", &add_node_graphs},
     {"composite-controls", &add_composite_controls},
+    {"avionics-panel", &add_avionics_panel},
+    {"naval-panel", &add_naval_panel},
+    {"radio-panel", &add_radio_panel},
+    {"engine-room-panel", &add_engine_room_panel},
     {"controls-inspection", &add_controls_inspection},
     {"lookups-and-pickers", &add_lookups_and_pickers},
     {"media-and-motion", &add_media_and_motion},

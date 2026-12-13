@@ -219,7 +219,10 @@ runs it.
   properties like any control's. The element's children go into the
   composite's slot, in document order. A composite without a slot refuses
   children (E809). The composite's own children stay private: a form
-  cannot name or reach them.
+  cannot name or reach them. A composite whose children make one visible
+  top-level child docked fill measures as that child does, plus its
+  padding and the child's margin, and answers that child's baselines, so
+  in a CSS container it takes a natural size without `bounds`.
 
 A designer reads the same types from the form schema. `gui_forms_add_form_schema(my_app
 OUTPUT form_schema.json COMPOSITES ...)` runs the form compiler's `--schema` mode at build

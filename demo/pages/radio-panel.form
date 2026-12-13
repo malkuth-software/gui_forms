@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Gallery's radio-panel page: a radio management panel: three
+   channels with active and standby frequencies, receive keys, signal
+   strength and an alert.
+   gui_forms_add_form() compiles this document into radio-panel_form.hpp
+   at build time, with the bridge composites (demo/bridge/controls) listed
+   in COMPOSITES.
+
+   One panel holds both styles side by side: the OpenBridge-style
+   composites and the ARINC 661-style widgets (stock controls until the
+   ARINC 661 importer supplies them). The panel is a CSS flex row that
+   wraps its two halves, and each half wraps its items, so a larger text
+   scale reflows the panel and, past its height, scrolls it; nothing in
+   it has a fixed position. The page sets the Lodestar theme
+   (demo/themes/lodestar) on the panel and keeps the behaviour: the
+   readouts' formatted texts and the answers to the keys and levers.
+
+   gallery.radio.document is a declared boundary only: the page
+   moves its children into the shell's page body (a 1000 x 800
+   design surface). -->
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.radio.document"
+    design-size="1000 800">
+
+  <label id="gallery.radio.heading"
+      text="RADIO PANEL"
+      classes="heading page-title"
+      bounds="24 18 620 34"/>
+  <label id="gallery.radio.lead"
+      text="A radio management page in both styles: OpenBridge-style composites and ARINC 661-style widgets, in the Lodestar palette."
+      classes="muted body"
+      bounds="26 52 920 24"/>
+
+  <panel id="gallery.radio.panel"
+      accessible-name="Radio panel"
+      classes="bridge-ground"
+      border-style="line"
+      bounds="24 84 952 692">
+    <flex-panel id="gallery.radio.layout"
+        dock="fill"
+        margin="0"
+        padding="12"
+        auto-scroll="true"
+        style="flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 16px; row-gap: 16px">
+      <flex-panel id="gallery.radio.ob"
+          accessible-name="OpenBridge style"
+          margin="0"
+          item-style="flex: 1 1 440px"
+          style="flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 10px; row-gap: 10px">
+        <label id="gallery.radio.ob.title"
+            text="OpenBridge style"
+            classes="bridge-section-title"
+            margin="0"
+            item-style="flex: 1 1 100%"/>
+        <bridge-top-bar id="gallery.radio.ob.top-bar"
+            title="RADIO"
+            context="VHF · HF · Intercom"
+            time-text="09:41"
+            alert-count="0"
+            accessible-name="Radio top bar"
+            item-style="flex: 1 1 100%"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-frequency id="gallery.radio.ob.vhf1"
+            caption="VHF 1"
+            active-text="118.100"
+            standby-text="121.500"
+            accessible-name="VHF 1"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-frequency id="gallery.radio.ob.vhf2"
+            caption="VHF 2"
+            active-text="131.725"
+            standby-text="123.450"
+            accessible-name="VHF 2"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-frequency id="gallery.radio.ob.hf"
+            caption="HF"
+            active-text="8.891"
+            standby-text="11.279"
+            accessible-name="HF"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-bar-gauge id="gallery.radio.ob.signal"
+            caption="VHF 1 SIGNAL"
+            value="72"
+            value-text="72"
+            unit="%"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-readout id="gallery.radio.ob.squawk"
+            caption="TRANSPONDER"
+            value-text="4721"
+            unit="ALT"
+            classes="bridge-card"
+            margin="0"/>
+        <flex-panel id="gallery.radio.ob.receive"
+            accessible-name="Receive keys"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 6px; row-gap: 6px">
+          <bridge-mode-key id="gallery.radio.ob.receive.vhf1" text="RX VHF1" lamp-state="on" margin="0"/>
+          <bridge-mode-key id="gallery.radio.ob.receive.vhf2" text="RX VHF2" lamp-state="off" margin="0"/>
+          <bridge-mode-key id="gallery.radio.ob.receive.hf" text="RX HF" lamp-state="off" margin="0"/>
+          <bridge-alert-button id="gallery.radio.ob.receive.calls" text="CALLS" count="2" margin="0"/>
+        </flex-panel>
+        <bridge-alert-row id="gallery.radio.ob.alert"
+            lamp-state="on"
+            title="HF SQUELCH OPEN"
+            detail="Noise above the set level"
+            time-text="09:38"
+            item-style="flex: 1 1 100%"
+            classes="bridge-card"
+            margin="0"/>
+      </flex-panel>
+      <flex-panel id="gallery.radio.a661"
+          accessible-name="ARINC 661 style"
+          margin="0"
+          item-style="flex: 1 1 360px"
+          style="flex-direction: column; align-items: stretch; row-gap: 10px">
+        <label id="gallery.radio.a661.title"
+            text="ARINC 661 style"
+            classes="a661-title"
+            margin="0"/>
+        <flex-panel id="gallery.radio.a661.com1"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <label id="gallery.radio.a661.com1.caption"
+              text="COM1"
+              classes="a661-label"
+              margin="0"/>
+          <seven-segment-display id="gallery.radio.a661.com1.active"
+              accessible-name="COM1 active"
+              bounds="0 0 112 30"
+              digit-count="7"
+              text="118.100"
+              ghost-segments="true"
+              margin="0"/>
+          <button id="gallery.radio.a661.com1.transfer"
+              text="XFER"
+              classes="a661-key"
+              margin="0"/>
+          <seven-segment-display id="gallery.radio.a661.com1.standby"
+              accessible-name="COM1 standby"
+              bounds="0 0 112 30"
+              digit-count="7"
+              text="121.500"
+              ghost-segments="true"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.radio.a661.com2"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <label id="gallery.radio.a661.com2.caption"
+              text="COM2"
+              classes="a661-label"
+              margin="0"/>
+          <label id="gallery.radio.a661.com2.active"
+              text="131.725"
+              classes="a661-active"
+              margin="0"/>
+          <label id="gallery.radio.a661.com2.standby"
+              text="123.450"
+              classes="a661-select"
+              margin="0"/>
+          <numeric-up-down id="gallery.radio.a661.com2.tune"
+              accessible-name="COM2 standby tuning"
+              maximum="136.975"
+              minimum="118"
+              value="123.45"
+              increment="0.025"
+              decimal-places="3"
+              classes="a661-select"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.radio.a661.audio"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <check-box id="gallery.radio.a661.audio.com1"
+              text="COM1 RX"
+              checked="true"
+              classes="a661-select"
+              margin="0"/>
+          <check-box id="gallery.radio.a661.audio.com2"
+              text="COM2 RX"
+              classes="a661-select"
+              margin="0"/>
+          <toggle-switch id="gallery.radio.a661.audio.squelch"
+              text="SQL"
+              checked="true"
+              on-text="ON"
+              off-text="OFF"
+              classes="a661-label"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.radio.a661.levels"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <linear-gauge id="gallery.radio.a661.volume"
+              accessible-name="Volume"
+              bounds="0 0 168 30"
+              maximum="100"
+              minimum="0"
+              value="64"
+              units="VOL"
+              tick-frequency="10"
+              show-value="true"
+              margin="0"/>
+          <indicator-lamp id="gallery.radio.a661.transmit"
+              text="TX"
+              state="off"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.radio.a661.messages"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <label id="gallery.radio.a661.message.squelch"
+              text="HF SQL OPEN"
+              classes="a661-caution"
+              margin="0"/>
+        </flex-panel>
+      </flex-panel>
+    </flex-panel>
+  </panel>
+</scaled-panel>

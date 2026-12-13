@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-mode-key.control: a mode key with its engaged lamp (autopilot
+     heading, track, standby; an automation function), the OpenBridge
+     automation button, composed of a Button and an IndicatorLamp. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-mode-key" version="1.0"
+         base="user-control" family="button">
+
+  <property name="text" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="lamp-state" kind="enumeration" default="off" bindable="one-way" category="Appearance" affects="paint semantics">
+    <choice name="off"/>
+    <choice name="on"/>
+    <choice name="error"/>
+    <choice name="fault"/>
+  </property>
+
+  <event name="invoked"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="4 6" margin="0"
+                style="flex-direction: row; align-items: center; column-gap: 6px">
+      <indicator-lamp id="@lamp" margin="0" text="" lamp-style="pinpoint">
+        <bind property="state" to="self.lamp-state" mode="one-way"/>
+      </indicator-lamp>
+      <button id="@key" margin="0">
+        <bind property="text" to="self.text" mode="one-way"/>
+      </button>
+    </flex-panel>
+  </children>
+
+  <on trigger="activated(@key)"><raise event="invoked"/></on>
+
+  <focus target="child(@key)"/>
+
+  <semantics from="child(@key)"/>
+</control>

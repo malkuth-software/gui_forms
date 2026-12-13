@@ -1,0 +1,9 @@
+control bridge-command-lever 1.0
+property caption text
+property order number
+property response number
+property order-text text
+property response-text text
+event order-changed number
+part face face
+part edge edge

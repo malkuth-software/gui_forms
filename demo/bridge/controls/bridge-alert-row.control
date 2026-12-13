@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-alert-row.control: one alert: its lamp, title, detail and time, and
+     the acknowledge key, the OpenBridge alert list item and alert banner.
+     error is an alarm, fault a warning, on a caution. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-alert-row" version="1.0"
+         base="user-control" family="card">
+
+  <property name="lamp-state" kind="enumeration" default="off" bindable="one-way" category="Appearance" affects="paint semantics">
+    <choice name="off"/>
+    <choice name="on"/>
+    <choice name="error"/>
+    <choice name="fault"/>
+  </property>
+  <property name="title" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="detail" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="time-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <event name="acknowledged"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <flex-panel id="@line" margin="0" style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+        <indicator-lamp id="@lamp" margin="0">
+          <bind property="state" to="self.lamp-state" mode="one-way"/>
+          <bind property="text" to="self.title" mode="one-way"/>
+        </indicator-lamp>
+        <label id="@time" classes="bridge-note" margin="0">
+          <bind property="text" to="self.time-text" mode="one-way"/>
+        </label>
+        <button id="@acknowledge" margin="0" text="ACK" accessible-name="Acknowledge"/>
+      </flex-panel>
+      <label id="@detail" classes="bridge-note" margin="0">
+        <bind property="text" to="self.detail" mode="one-way"/>
+      </label>
+    </flex-panel>
+  </children>
+
+  <on trigger="activated(@acknowledge)"><raise event="acknowledged"/></on>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or property(title)" children="exposed"/>
+</control>

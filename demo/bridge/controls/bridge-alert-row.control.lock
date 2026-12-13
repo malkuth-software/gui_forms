@@ -1,0 +1,8 @@
+control bridge-alert-row 1.0
+property lamp-state enumeration
+property title text
+property detail text
+property time-text text
+event acknowledged none
+part face face
+part edge edge

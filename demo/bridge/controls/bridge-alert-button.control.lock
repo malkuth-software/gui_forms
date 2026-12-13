@@ -1,0 +1,6 @@
+control bridge-alert-button 1.0
+property text text
+property count unsigned-integer
+event invoked none
+part face face
+part edge edge

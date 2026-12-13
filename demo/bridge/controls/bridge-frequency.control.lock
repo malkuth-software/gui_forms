@@ -1,0 +1,9 @@
+control bridge-frequency 1.0
+property caption text
+property active-text text
+property standby-text text
+event swapped none
+event tuned-up none
+event tuned-down none
+part face face
+part edge edge

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-top-bar.control: a panel's top bar: the menu key, the title and
+     context, the time and the alert key with its count, the OpenBridge top
+     bar. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-top-bar" version="1.0"
+         base="user-control" family="card">
+
+  <property name="title" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="context" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="time-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="alert-count" kind="unsigned-integer" default="0" bindable="one-way" category="Behavior" affects="paint semantics"/>
+
+  <event name="menu-invoked"/>
+  <event name="alerts-invoked"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="4 8" margin="0"
+                style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 4px">
+      <button id="@menu" margin="0" text="MENU" accessible-name="Menu"/>
+      <label id="@title" classes="bridge-section-title" margin="0">
+        <bind property="text" to="self.title" mode="one-way"/>
+      </label>
+      <label id="@context" classes="bridge-note" margin="0" item-style="flex: 1 1 auto">
+        <bind property="text" to="self.context" mode="one-way"/>
+      </label>
+      <label id="@time" classes="bridge-value" margin="0">
+        <bind property="text" to="self.time-text" mode="one-way"/>
+      </label>
+      <button id="@alerts" margin="0" text="ALERTS" accessible-name="Alerts"/>
+      <badge id="@count" margin="0" bounds="0 0 28 18">
+        <bind property="count" to="self.alert-count" mode="one-way"/>
+      </badge>
+    </flex-panel>
+  </children>
+
+  <on trigger="activated(@menu)"><raise event="menu-invoked"/></on>
+  <on trigger="activated(@alerts)"><raise event="alerts-invoked"/></on>
+
+  <focus target="none"/>
+
+  <semantics role="toolbar" name="property(accessible-name) or property(title)" children="exposed"/>
+</control>

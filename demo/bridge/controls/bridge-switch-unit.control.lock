@@ -1,0 +1,8 @@
+control bridge-switch-unit 1.0
+property caption text
+property command-on boolean
+property feedback enumeration
+property feedback-text text
+event command-changed boolean
+part face face
+part edge edge
