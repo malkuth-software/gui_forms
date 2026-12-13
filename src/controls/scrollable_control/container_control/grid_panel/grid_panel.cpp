@@ -262,6 +262,17 @@ bool stretched_width(const GridItemLayout& layout, LayoutAlignment justify_items
     return used == LayoutAlignment::normal || used == LayoutAlignment::stretch;
 }
 
+// An item's self alignment on one axis: its own, except that a control
+// that fills its slot (Control::fills_layout_slot) stretches where its
+// record leaves the alignment automatic, whatever the panel's
+// justify-items and align-items.
+LayoutAlignment used_self_alignment(const Control& child, LayoutAlignment self) noexcept {
+    if (self == LayoutAlignment::automatic && child.fills_layout_slot()) {
+        return LayoutAlignment::stretch;
+    }
+    return self;
+}
+
 // The item's own size bounds on one axis, as lengths: its min and max
 // properties where they are plain lengths, and its control's limits.
 struct ContentBounds final {
@@ -1168,8 +1179,8 @@ void GridPanel::resolve_item_inputs() {
         GridItemInput& input = inputs_[index];
         input = GridItemInput{};
         input.placement = &placements_[index];
-        input.justify_self = layout.justify_self;
-        input.align_self = layout.align_self;
+        input.justify_self = used_self_alignment(child, layout.justify_self);
+        input.align_self = used_self_alignment(child, layout.align_self);
         const Insets margin = child.margin.read();
         input.margin.top = GridMargin{layout.auto_margin.top ? 0.0 : margin.top, layout.auto_margin.top};
         input.margin.right = GridMargin{layout.auto_margin.right ? 0.0 : margin.right, layout.auto_margin.right};
@@ -1202,7 +1213,8 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
         const bool definite_width = plain_length(layout.width);
         // Fixed columns ignore contributions, and a stretched item takes
         // its area whatever its content: nothing to measure.
-        if (fixed && !definite_width && stretched_width(layout, justify_items.read())) {
+        const LayoutAlignment items_justify = child.fills_layout_slot() ? LayoutAlignment::stretch : justify_items.read();
+        if (fixed && !definite_width && stretched_width(layout, items_justify)) {
             continue;
         }
 
@@ -1368,6 +1380,94 @@ GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutW
     result.used = Size{width, height};
     return result;
 }
+
+// The panel's baselines at the border-box `width` (CSS Grid 10.7), from
+// one solve at that width into the measure workspace; the children answer
+// from their measure caches. Kept while the measure generation and the
+// width hold.
+// recursion-bound: maximum_control_tree_depth; stack 176 bytes per level
+void GridPanel::solve_baselines(double width) {
+    const std::uint64_t generation = measure_generation();
+    if (baseline_entry_.valid && baseline_entry_.width == width && baseline_entry_.generation == generation) {
+        return;
+    }
+    baseline_entry_ = BaselineEntry{};
+    const Insets inset = padding.read();
+    SolveRequest request{};
+    request.width = GridAvailableExtent{std::max(0.0, width - inset.left - inset.right), GridSizingKind::definite};
+    request.height = GridAvailableExtent{0.0, GridSizingKind::max_content};
+    const SolveResult solved = solve(request, workspace_);
+    if (!is_alive()) {
+        return;
+    }
+    const BorrowedSpan<GridItemResult> results = workspace_.items();
+    const std::size_t count = children_.size();
+    if (solved.outcome != GridSolveOutcome::solved || count == 0U || results.size() != count ||
+        row_contributions_.size() != count) {
+        baseline_entry_ = BaselineEntry{width, generation, {}, {}, true};
+        return;
+    }
+    // The first and last rows holding an item, and in each the first and
+    // the last item in grid order (row-major by area).
+    std::uint32_t first_row = results[0].area.row_start;
+    std::uint32_t last_row = results[0].area.row_start;
+    for (std::size_t index = 1U; index < count; ++index) {
+        first_row = std::min(first_row, results[index].area.row_start);
+        last_row = std::max(last_row, results[index].area.row_start);
+    }
+    std::size_t first_item = count;
+    std::size_t last_item = count;
+    std::size_t aligned_item = count;
+    for (std::size_t index = 0U; index < count; ++index) {
+        const GridItemArea& area = results[index].area;
+        if (area.row_start == first_row) {
+            if (first_item == count || area.column_start < results[first_item].area.column_start) {
+                first_item = index;
+            }
+            const LayoutAlignment self = used_self_alignment(*children_[index], record_for(*children_[index]).align_self);
+            const LayoutAlignment used = self == LayoutAlignment::automatic ? align_items.read() : self;
+            const bool aligned = used == LayoutAlignment::baseline && !std::isnan(row_contributions_[index].baseline);
+            if (aligned && (aligned_item == count || area.column_start < results[aligned_item].area.column_start)) {
+                aligned_item = index;
+            }
+        }
+        if (area.row_start == last_row &&
+            (last_item == count || area.column_start >= results[last_item].area.column_start)) {
+            last_item = index;
+        }
+    }
+    // The first row's baseline set: its items that align by baseline share
+    // one; otherwise the first item's own, or its border box bottom.
+    const std::size_t chosen = aligned_item != count ? aligned_item : first_item;
+    const Rect first_bounds = results[chosen].bounds;
+    const double chosen_baseline = row_contributions_[chosen].baseline;
+    const double first_offset = std::isnan(chosen_baseline) ? first_bounds.height : chosen_baseline;
+    const stxlib::Optional<double> first = stxlib::Optional<double>::of(inset.top + first_bounds.y + first_offset);
+    const Rect last_bounds = results[last_item].bounds;
+    const stxlib::Optional<double> own_last = (*children_[last_item]).last_baseline(last_bounds.width);
+    if (!is_alive()) {
+        return;
+    }
+    const double last_offset = own_last.present() ? *own_last.value() : last_bounds.height;
+    const stxlib::Optional<double> last = stxlib::Optional<double>::of(inset.top + last_bounds.y + last_offset);
+    baseline_entry_ = BaselineEntry{width, generation, first, last, true};
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> GridPanel::first_baseline(double width) {
+    solve_baselines(width);
+    const stxlib::Optional<double> first = baseline_entry_.first;
+    return first;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> GridPanel::last_baseline(double width) {
+    solve_baselines(width);
+    const stxlib::Optional<double> last = baseline_entry_.last;
+    return last;
+}
+
+DisplayKind GridPanel::inline_display() const noexcept { return DisplayKind::inline_grid; }
 
 Size GridPanel::measure_intrinsic(const LayoutConstraint& constraint) {
     const Insets inset = padding.read();

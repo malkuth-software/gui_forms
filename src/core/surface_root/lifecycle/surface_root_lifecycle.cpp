@@ -275,6 +275,13 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
 // that axis. Those controls, and only those, are marked for measure. The
 // reached set contains each reached control's ancestors, so their subtree
 // flags already cover it.
+//
+// A parent that measures its children in its arrange (the CSS panels:
+// type_constants().measures_children_in_arrange) asks each child by a
+// constraint, and the child's measure cache is keyed by that constraint
+// (measure_for_layout), so the marking stops at such a parent: a child
+// asked a question it answered before answers from its cache, and only a
+// child whose constraint changed measures again (layout study, stage A).
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
@@ -283,6 +290,9 @@ void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, boo
     // cached measure answers (measure_for_layout) are not answered again.
     detail::ControlTreeAccess::add_dirty(control, Dirty::measure);
     detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::measure;
+    if (detail::ControlTreeAccess::type_constants(control).measures_children_in_arrange) {
+        return;
+    }
     const bool child_width_reaches = width_reaches && detail::ControlTreeAccess::requested_bounds_(control).width <= 0.0;
     const bool child_height_reaches = height_reaches && detail::ControlTreeAccess::requested_bounds_(control).height <= 0.0;
     if (!child_width_reaches && !child_height_reaches) {

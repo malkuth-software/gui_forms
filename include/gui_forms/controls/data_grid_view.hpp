@@ -1315,6 +1315,10 @@ public:
     [[nodiscard]] std::vector<Column> realized_columns() const;
 
 protected:
+    // Its natural size (collection_view_natural_size, layout study stage
+    // A), where its container does not stretch it; min-content equals
+    // max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void on_dispose() noexcept override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;

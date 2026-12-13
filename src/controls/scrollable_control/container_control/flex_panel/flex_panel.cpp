@@ -181,6 +181,18 @@ bool admitted_item_layout(const FlexItemLayout& layout) noexcept {
 
 const FlexItemLayout default_item_layout{};
 
+// The record of a child that fills its slot (Control::fills_layout_slot)
+// and has none of its own: it grows on the main axis and stretches on the
+// cross axis, whatever the panel's align-items.
+FlexItemLayout make_filling_item_layout() noexcept {
+    FlexItemLayout layout{};
+    layout.flex.grow = FlexFactor{1.0};
+    layout.align_self = LayoutAlignment::stretch;
+    return layout;
+}
+
+const FlexItemLayout filling_item_layout = make_filling_item_layout();
+
 constexpr ControlAnatomy flex_panel_anatomy{
     .control_id = "flex_panel",
     .parts = scrollable_detail::parts,
@@ -240,12 +252,12 @@ void write_item_style(Component& container, const Control& child, const BindingV
 
 void reset_item_style(Component& container, const Control& child) {
     FlexPanel& flex = static_cast<FlexPanel&>(container);
-    flex.set_item_layout(child, FlexItemLayout{});
+    flex.set_item_layout(child, flex.default_item_layout_for(child));
 }
 
 bool item_style_serialized(const Component& container, const Control& child) {
     const FlexPanel& flex = static_cast<const FlexPanel&>(container);
-    const bool serialized = !(flex.item_layout(child) == FlexItemLayout{});
+    const bool serialized = !(flex.item_layout(child) == flex.default_item_layout_for(child));
     return serialized;
 }
 
@@ -348,7 +360,7 @@ void FlexPanel::set_item_layout(const Control& child, const FlexItemLayout& layo
     if (found != items_.end() && (*found).second.layout == layout) {
         return;
     }
-    if (found == items_.end() && layout == default_item_layout) {
+    if (found == items_.end() && layout == default_item_layout_for(child)) {
         return;
     }
     const bool was_positioned = record_for(child).positioning.position != PositionKind::static_position;
@@ -370,9 +382,17 @@ FlexItemLayout FlexPanel::item_layout(const Control& child) const {
     return layout;
 }
 
+FlexItemLayout FlexPanel::default_item_layout_for(const Control& child) const noexcept {
+    const FlexItemLayout layout = child.fills_layout_slot() ? filling_item_layout : default_item_layout;
+    return layout;
+}
+
 const FlexItemLayout& FlexPanel::record_for(const Control& child) const noexcept {
     const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
     if (found == items_.end()) {
+        if (child.fills_layout_slot()) {
+            return filling_item_layout;
+        }
         return default_item_layout;
     }
     return (*found).second.layout;
@@ -822,6 +842,99 @@ Size FlexPanel::measure(Size available) {
                        std::clamp(height, 0.0, practical_unbounded_extent)};
     return detail::call_out_last_to(&FlexPanel::measure_intrinsic, *this, layout_constraint_at_most(bounded));
 }
+
+// The panel's baselines at the border-box `width` (CSS Flexbox 8.5), from
+// one solve at that width into the measure workspace; the children answer
+// from their measure caches. Kept while the measure generation and the
+// width hold, so a parent asking the first and then the last solves once.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
+void FlexPanel::solve_baselines(double width) {
+    const std::uint64_t generation = measure_generation();
+    if (baseline_entry_.valid && baseline_entry_.width == width && baseline_entry_.generation == generation) {
+        return;
+    }
+    baseline_entry_ = BaselineEntry{};
+    const Insets inset = padding.read();
+    SolveRequest request{};
+    request.width = FlexAvailableExtent{std::max(0.0, width - inset.left - inset.right), true};
+    request.height = FlexAvailableExtent{};
+    static_cast<void>(solve(request, workspace_));
+    if (!is_alive()) {
+        return;
+    }
+    const BorrowedSpan<FlexLine> lines = workspace_.lines();
+    const BorrowedSpan<std::uint32_t> order = workspace_.order();
+    const BorrowedSpan<FlexItemResult> results = workspace_.items();
+    if (lines.empty() || results.size() != children_.size() || crosses_.size() != children_.size()) {
+        baseline_entry_ = BaselineEntry{width, generation, {}, {}, true};
+        return;
+    }
+    const bool horizontal = horizontal_main(flex_direction.read());
+    // The first line's baseline set: in a row, the shared baseline of its
+    // items that align by baseline; otherwise its startmost item's own
+    // baseline, or one synthesized from that item's border box bottom.
+    const FlexLine& first_line = lines[0];
+    stxlib::Optional<double> first{};
+    if (horizontal) {
+        for (std::uint32_t position = first_line.first; position < first_line.first + first_line.count; ++position) {
+            const std::uint32_t index = order[position];
+            const FlexItemLayout& layout = record_for(*children_[index]);
+            const LayoutAlignment self = layout.align_self == LayoutAlignment::automatic ? align_items.read() : layout.align_self;
+            if (self == LayoutAlignment::baseline && !std::isnan(crosses_[index].baseline)) {
+                first.set(inset.top + results[index].bounds.y + crosses_[index].baseline);
+                break;
+            }
+        }
+    }
+    if (first.absent() && first_line.count > 0U) {
+        const std::uint32_t index = order[first_line.first];
+        const Rect bounds = results[index].bounds;
+        stxlib::Optional<double> own{};
+        if (horizontal) {
+            if (!std::isnan(crosses_[index].baseline)) {
+                own.set(crosses_[index].baseline);
+            }
+        } else {
+            own = (*children_[index]).first_baseline(bounds.width);
+            if (!is_alive()) {
+                return;
+            }
+        }
+        const double item_baseline = own.present() ? *own.value() : bounds.height;
+        first.set(inset.top + bounds.y + item_baseline);
+    }
+    // The last line's: its endmost item's last baseline, or its border box
+    // bottom.
+    const FlexLine& last_line = lines[lines.size() - 1U];
+    stxlib::Optional<double> last{};
+    if (last_line.count > 0U) {
+        const std::uint32_t index = order[last_line.first + last_line.count - 1U];
+        const Rect bounds = results[index].bounds;
+        const stxlib::Optional<double> own = (*children_[index]).last_baseline(bounds.width);
+        if (!is_alive()) {
+            return;
+        }
+        const double item_baseline = own.present() ? *own.value() : bounds.height;
+        last.set(inset.top + bounds.y + item_baseline);
+    }
+    baseline_entry_ = BaselineEntry{width, generation, first, last, true};
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> FlexPanel::first_baseline(double width) {
+    solve_baselines(width);
+    const stxlib::Optional<double> first = baseline_entry_.first;
+    return first;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> FlexPanel::last_baseline(double width) {
+    solve_baselines(width);
+    const stxlib::Optional<double> last = baseline_entry_.last;
+    return last;
+}
+
+DisplayKind FlexPanel::inline_display() const noexcept { return DisplayKind::inline_flex; }
 
 void FlexPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);

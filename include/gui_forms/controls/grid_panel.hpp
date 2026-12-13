@@ -203,6 +203,18 @@ public:
 
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
+    // CSS Grid 10.7: the first row's baseline set (the shared baseline of
+    // its baseline-aligned items, else its first item's in grid order,
+    // synthesized from that item's border box when it has none) and the
+    // last row's last item's, offset by the item's place and the padding;
+    // none with no item. Answered from one solve at `width`. A control that
+    // fills its slot (Control::fills_layout_slot) stretches on both axes
+    // where its item style leaves the self alignment automatic.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
+    // inline_grid: as an inline item of a BlockPanel it sits by its first
+    // baseline.
+    [[nodiscard]] DisplayKind inline_display() const noexcept override;
     // The arrange asks each item its content widths and its height at its
     // column width; the window's at-most measure would go unread.
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
@@ -299,6 +311,18 @@ private:
     // depends on with the window, and reports each child's resolution.
     void place_absolute_children(Size client);
     [[nodiscard]] GridContainerInput container_input(const SolveRequest& request) const;
+    // The baselines first_baseline and last_baseline answer, for `width`,
+    // while the measure generation is `generation`.
+    struct BaselineEntry final {
+        double width{};
+        std::uint64_t generation{};
+        stxlib::Optional<double> first{};
+        stxlib::Optional<double> last{};
+        bool valid{};
+    };
+    // Fills baseline_entry_ for `width` unless it already holds it.
+    void solve_baselines(double width);
+    BaselineEntry baseline_entry_{};
     bool theme_row_gap_{};
     bool theme_column_gap_{};
     [[nodiscard]] const GridItemLayout& record_for(const Control& child) const noexcept;

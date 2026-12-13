@@ -19,6 +19,7 @@
 #include "tree_list_view_ic_checks.hpp"
 #include "../../../platform/optional_text_bridge.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -34,6 +35,13 @@
 #include <utility>
 
 namespace gui_forms {
+
+Size TreeListView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size natural = collection_view_natural_size(*this, text_font(font.read()));
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
 namespace ic = detail::ic::tree_list_view;
 namespace {
 

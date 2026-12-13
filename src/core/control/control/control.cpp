@@ -5925,6 +5925,20 @@ stxlib::Optional<double> Control::last_baseline(double width) {
     return stxlib::Optional<double>::none();
 }
 
+DisplayKind Control::inline_display() const noexcept { return DisplayKind::inline_block; }
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> Control::inline_baseline(double width) {
+    if (inline_display() == DisplayKind::inline_block) {
+        const stxlib::Optional<double> last = last_baseline(width);
+        return last;
+    }
+    const stxlib::Optional<double> first = first_baseline(width);
+    return first;
+}
+
+bool Control::fills_layout_slot() const noexcept { return false; }
+
 // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);

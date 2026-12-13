@@ -8,6 +8,7 @@
 
 #include "../input_control_utilities.hpp"
 #include "../text_items_property.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
@@ -24,7 +25,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace gui_forms {
@@ -550,6 +553,28 @@ void ListBox::on_paint(Painter& painter, Rect) {
 
 double ListBox::row_text_left() const noexcept {
     return row_text_inset;
+}
+
+Size ListBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    const FontSpec label_font = text_font(font.read());
+    const std::span<const std::string> shown = items.read();
+    double text_width = widest_text_width(*this, shown, label_font);
+    if (text_width <= 0.0) {
+        text_width = 20.0 * field_text_metrics(*this, label_font).character_advance;
+    }
+    const double row_height = item_height.read() * effective_text_scale();
+    const Size natural{well_insets + row_text_left() + text_width + row_text_inset,
+                       well_insets + static_cast<double>(natural_rows) * row_height};
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
+stxlib::Optional<double> ListBox::first_baseline(const double width) {
+    static_cast<void>(width);
+    const FontSpec label_font = text_font(font.read());
+    const double row_height = item_height.read() * effective_text_scale();
+    const double baseline = well_inset + std::max(label_font.size, row_height * 0.5 + baseline_below_middle);
+    return stxlib::Optional<double>::of(baseline);
 }
 
 void ListBox::paint_row_adornment(Painter&, std::size_t, Rect, bool,

@@ -12,6 +12,7 @@
 #include "gui_forms/detail/weak_member_callback.hpp"
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
@@ -25,6 +26,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string>
 #include <stdexcept>
 #include <utility>
 
@@ -656,7 +659,8 @@ void ComboBox::written(const decltype(placeholder_text)&) {
     if (editor_) {
         (*editor_).placeholder_text = placeholder_text.read();
     }
-    invalidate(Dirty::paint | Dirty::semantics);
+    // The natural width counts the placeholder.
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void ComboBox::prepare_write(const decltype(maximum_drop_down_items)&, std::size_t& incoming) {
@@ -1072,6 +1076,43 @@ void ComboBox::on_paint(Painter& painter, Rect) {
         ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
+}
+
+namespace {
+
+// The natural field's parts: the drop-down button, the text's insets (it
+// starts 7 in and stops 3 short of the button), the line's vertical insets,
+// and the characters an empty box is wide.
+constexpr double natural_button_width = 24.0;
+constexpr double natural_text_insets = 10.0;
+constexpr double natural_vertical_insets = 8.0;
+constexpr double empty_field_columns = 20.0;
+
+} // namespace
+
+Size ComboBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    const FontSpec field_font = text_font(font.read());
+    const FieldTextMetrics metrics = field_text_metrics(*this, field_font);
+    const std::span<const std::string> shown = items.read();
+    double text_width = widest_text_width(*this, shown, field_font);
+    text_width = std::max(text_width, measure_text_extent_utf8(placeholder_text.read(), field_font).logical_size.width);
+    if (text_width <= 0.0) {
+        text_width = empty_field_columns * metrics.character_advance;
+    }
+    const Size natural{text_width + natural_text_insets + natural_button_width,
+                       metrics.line_height + natural_vertical_insets};
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
+stxlib::Optional<double> ComboBox::first_baseline(const double width) {
+    const double height = measure_for_layout(width_given_query(width)).height;
+    return stxlib::Optional<double>::of(field_text_baseline(height, text_font(font.read())));
+}
+
+stxlib::Optional<double> ComboBox::last_baseline(const double width) {
+    const stxlib::Optional<double> single = first_baseline(width);
+    return single;
 }
 
 void ComboBox::arrange(Rect final_bounds) {

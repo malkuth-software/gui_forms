@@ -86,7 +86,11 @@ template <typename Value> struct BoxSides final {
     }
 };
 
-enum class DisplayKind : std::uint8_t { block, inline_level, inline_block, flex, grid, none };
+// `display`. inline_flex and inline_grid (layout study, stage A) are admitted
+// only in a BlockPanel item style, on a FlexPanel and a GridPanel child
+// (Control::inline_display); they come last so the earlier values keep
+// their numbers.
+enum class DisplayKind : std::uint8_t { block, inline_level, inline_block, flex, grid, none, inline_flex, inline_grid };
 
 enum class PositionKind : std::uint8_t { static_position, relative, absolute };
 

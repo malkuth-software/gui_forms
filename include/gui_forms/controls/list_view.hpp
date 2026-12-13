@@ -523,6 +523,10 @@ public:
     [[nodiscard]] std::vector<Group> realized_groups() const;
 
 protected:
+    // Its natural size (collection_view_natural_size, layout study stage
+    // A), where its container does not stretch it; min-content equals
+    // max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_key_down(KeyEventArgs& arguments) override;
 
     void on_mouse_down(MouseEventArgs& arguments) override;

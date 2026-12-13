@@ -18,6 +18,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -35,6 +36,13 @@
 #include <utility>
 
 namespace gui_forms {
+
+Size ListView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size natural = collection_view_natural_size(*this, text_font(font.read()));
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
 namespace {
 
 // View geometry in logical units at text scale 1. The scroll bar extent is

@@ -25,6 +25,13 @@
 #include <unordered_set>
 
 namespace gui_forms {
+
+Size ObjectView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size natural = collection_view_natural_size(*this, text_font(font.read()));
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
 namespace ic = detail::ic::object_view;
 
 namespace {

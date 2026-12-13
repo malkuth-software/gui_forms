@@ -54,6 +54,8 @@ public:
 
     void on_paint(Painter& painter, Rect local_damage) override;
     void arrange(Rect final_bounds) override;
+    // The first row's label baseline, as paint places it.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
@@ -100,6 +102,14 @@ public:
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
+    // The list's natural size (layout study, stage A), like an HTML
+    // `<select size>`: natural_rows rows of item_height tall and the widest
+    // item (twenty ch of the font without items) wide, with the well and
+    // the row text's insets; min-content equals max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+    // The rows a list is tall by nature, as `<select>` with no size shows
+    // as a list box.
+    static constexpr std::size_t natural_rows = 4U;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;

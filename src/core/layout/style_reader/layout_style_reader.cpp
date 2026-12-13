@@ -251,18 +251,18 @@ template <typename Value> struct KeywordEntry final {
     Value value{};
 };
 
-constexpr stx::Array<KeywordEntry<DisplayKind>, 6U> display_keywords{{
+constexpr stx::Array<KeywordEntry<DisplayKind>, 8U> display_keywords{{
     {"block", DisplayKind::block},
     {"inline", DisplayKind::inline_level},
     {"inline-block", DisplayKind::inline_block},
     {"flex", DisplayKind::flex},
     {"grid", DisplayKind::grid},
     {"none", DisplayKind::none},
+    {"inline-flex", DisplayKind::inline_flex},
+    {"inline-grid", DisplayKind::inline_grid},
 }};
 
-constexpr stx::Array<std::string_view, 19U> display_left_out{{
-    "inline-flex",
-    "inline-grid",
+constexpr stx::Array<std::string_view, 17U> display_left_out{{
     "contents",
     "flow",
     "flow-root",

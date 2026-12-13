@@ -31,6 +31,10 @@ public:
     void set_range(DateTimeValue earliest, DateTimeValue latest);
 
     [[nodiscard]] std::string formatted_value() const;
+    // The field's baseline as paint places it (centred, field_text_baseline)
+    // at the height the picker measures at `width`.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
 
     // The provider the picker shows its value with: its window's locale's
     // (Control::effective_locale, DateTimeFormatProvider::from_locale)
@@ -94,6 +98,12 @@ public:
     [[nodiscard]] bool agrees_with_itself() const noexcept;
 
 protected:
+    // The picker's natural size (layout study, stage A): the widest of a
+    // few wide dates in its format and provider (September and December,
+    // a Wednesday, two-digit day and hour), with the check box's room when
+    // shown, the field insets and the button; one field line tall. A new
+    // value never resizes it. Min-content equals max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_key_down(KeyEventArgs& arguments) override;

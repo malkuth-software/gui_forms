@@ -14,8 +14,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <stdexcept>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace {
@@ -240,7 +243,8 @@ void DomainUpDown::prepare_edit(const decltype(items)&, const CollectionEdit&, s
 void DomainUpDown::written(const decltype(items)&, const CollectionEdit&) {
     sort_items();
     match_text();
-    invalidate(Dirty::semantics);
+    // The natural width is the widest item's.
+    invalidate(Dirty::measure | Dirty::semantics);
 }
 
 stxlib::Optional<std::size_t> DomainUpDown::read_view(const decltype(selected_index)&) const {
@@ -342,6 +346,19 @@ void DomainUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     const SpinPartNames names{"up_arrow", "down_arrow", "up_glyph", "down_glyph"};
     paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_), names);
 }
+
+std::vector<std::string> DomainUpDown::natural_samples() const {
+    const std::span<const std::string> shown = items.read();
+    const std::size_t count = std::min<std::size_t>(shown.size(), 1024U);
+    std::vector<std::string> samples{};
+    samples.reserve(count);
+    for (std::size_t index = 0U; index < count; ++index) {
+        samples.push_back(shown[index]);
+    }
+    return samples;
+}
+
+double DomainUpDown::spin_column_width() const noexcept { return button_width.read(); }
 
 void DomainUpDown::arrange(Rect final_bounds) {
     arrange_self(final_bounds);

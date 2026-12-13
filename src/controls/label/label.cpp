@@ -344,6 +344,38 @@ std::string Label::display_text() const {
 Label::TextLayout Label::layout_label_text(const std::string_view shown,
                                            Painter* painter) const {
     const Rect arranged = committed_arranged_bounds();
+    TextLayout layout = layout_label_text_in(shown, painter, Size{arranged.width, arranged.height});
+    return layout;
+}
+
+stxlib::Optional<double> Label::first_baseline(const double width) {
+    const std::string shown = display_text();
+    if (shown.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const TextLayout layout = layout_label_text_in(shown, nullptr, Size{width, height});
+    if (layout.origins.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    return stxlib::Optional<double>::of(layout.origins.front().y);
+}
+
+stxlib::Optional<double> Label::last_baseline(const double width) {
+    const std::string shown = display_text();
+    if (shown.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const TextLayout layout = layout_label_text_in(shown, nullptr, Size{width, height});
+    if (layout.origins.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    return stxlib::Optional<double>::of(layout.origins.back().y);
+}
+
+Label::TextLayout Label::layout_label_text_in(const std::string_view shown, Painter* painter,
+                                              const Size arranged) const {
     const FontSpec face = text_font(resolved_font());
     const TextWidthResolver resolve = painter != nullptr
         ? TextWidthResolver{PainterLabelWidth{*painter, face}}

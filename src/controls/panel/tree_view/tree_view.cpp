@@ -10,6 +10,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tree_view_ic_checks.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 
 #include <vector>
 #include <string>
@@ -24,6 +25,13 @@
 #include <unordered_set>
 
 namespace gui_forms {
+
+Size TreeView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size natural = collection_view_natural_size(*this, text_font(font.read()));
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
 namespace ic = detail::ic::tree_view;
 
 namespace {

@@ -25,6 +25,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/semantics.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -1213,14 +1214,41 @@ public:
     [[nodiscard]] Size measure_for_layout(const LayoutConstraint& constraint);
     // The baselines a layout container aligns this control by (stage L,
     // PLAN.md section 12.3): its first and last line boxes' baselines, as
-    // offsets from the top of its border box when laid out at `width`. None
-    // means it has no line box; the container then synthesizes one from the
-    // border box, as CSS does. The defaults answer none. Text that lays out
-    // in lines (TextBlock) and the CSS containers override them. Flex and
-    // grid alignment use the first baseline; an inline item in BlockPanel
-    // uses the last, as an inline-block does.
+    // offsets from the top of its border box when laid out at `width` (and
+    // at the height it measures at that width). None means it has no line
+    // box; the container then synthesizes one from the border box, as CSS
+    // does. The defaults answer none. Every stock control that shows text
+    // answers from the text it paints (Label, TextBlock, the buttons, check
+    // boxes and radio buttons, LinkLabel, the text fields, the up-down
+    // controls, DateTimePicker, ComboBox and ListBox), and FlexPanel,
+    // GridPanel and BlockPanel answer their first baseline-bearing item's,
+    // offset by its place, as CSS defines for flex, grid and block
+    // containers (layout study, stage A). Flex and grid alignment use the
+    // first baseline; an inline item in BlockPanel uses inline_baseline.
     [[nodiscard]] virtual stxlib::Optional<double> first_baseline(double width);
     [[nodiscard]] virtual stxlib::Optional<double> last_baseline(double width);
+    // The display a BlockPanel item style may give this control as an
+    // atomic inline box, and so the baseline it sits on a line by: by
+    // default DisplayKind::inline_block, which sits by its last baseline;
+    // FlexPanel answers inline_flex and GridPanel inline_grid, which sit by
+    // their first, as CSS's inline-flex and inline-grid do. In GUI.Forms the
+    // element chooses the container, so `display: inline-flex` is a
+    // FlexPanel laid out inline.
+    [[nodiscard]] virtual DisplayKind inline_display() const noexcept;
+    // The baseline inline_display gives: last_baseline for inline_block,
+    // first_baseline otherwise.
+    [[nodiscard]] stxlib::Optional<double> inline_baseline(double width);
+    // Whether a CSS container fills the space it assigns this control while
+    // the control has no item record of its own (layout study, stage A, as
+    // the owner amended it on 2026-12-13): FlexPanel grows it on the main
+    // axis and stretches it on the cross axis, GridPanel stretches it in
+    // both directions in its area, and BlockPanel gives it the panel's
+    // definite height. Its measure then answers only a floor and the
+    // contribution it makes where the container has no definite size. The
+    // default is false; a multi-line TextBox answers true, as a form wants
+    // a text area filled. An item record set for the child replaces the
+    // filling default whole.
+    [[nodiscard]] virtual bool fills_layout_slot() const noexcept;
     // Advances whenever this control becomes measure-dirty; a cache entry
     // stored under an earlier generation is never answered. Settles first
     // (see dirty()): a descendant's touch advances it at the settle.

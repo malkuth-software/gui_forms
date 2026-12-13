@@ -5,12 +5,15 @@
 
 #include "../input_control_utilities.hpp"
 #include "../panel_anatomy.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <stxlib/optional.hpp>
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <memory>
 #include <stdexcept>
 #include <utility>
 
@@ -398,6 +401,8 @@ void MaskedTextBox::write_view(const decltype(mask)&, std::string incoming) {
     }
     MaskedTextProvider next = configured_provider(std::move(incoming), provider_.culture());
     replace_provider(std::move(next));
+    // The natural width counts the mask's positions.
+    invalidate(Dirty::measure);
     on_mask_changed();
 }
 
@@ -625,6 +630,41 @@ void MaskedTextBox::arrange(Rect final_bounds) {
         }
     }
     set_child_layout(editor_, {0.0, 0.0, final_bounds.width, final_bounds.height});
+}
+
+Size MaskedTextBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    if (!editor_) {
+        const Size measured = Control::measure_intrinsic(constraint);
+        return measured;
+    }
+    const std::shared_ptr<TextBox> editor = editor_;
+    const LayoutConstraint natural_query{max_content_extent(), max_content_extent()};
+    Size natural = (*editor).measure_for_layout(natural_query);
+    if (provider_.length() > 0U) {
+        // The editor's insets around the mask's positions, as its columns
+        // would count them, and the caret's room.
+        const FieldTextMetrics metrics = field_text_metrics(*editor, (*editor).text_font((*editor).font.read()));
+        const double columns_width = static_cast<double>((*editor).columns.read()) * metrics.character_advance;
+        const double insets = std::max(0.0, natural.width - columns_width);
+        natural.width = static_cast<double>(provider_.length()) * metrics.character_advance + insets + 1.0;
+    }
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
+stxlib::Optional<double> MaskedTextBox::first_baseline(double width) {
+    if (!editor_) {
+        return stxlib::Optional<double>::none();
+    }
+    const std::shared_ptr<TextBox> editor = editor_;
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const FontSpec face = (*editor).text_font((*editor).font.read());
+    return stxlib::Optional<double>::of(field_text_baseline(height, face));
+}
+
+stxlib::Optional<double> MaskedTextBox::last_baseline(double width) {
+    const stxlib::Optional<double> single = first_baseline(width);
+    return single;
 }
 
 void MaskedTextBox::on_key_preview(KeyEvent& event) {

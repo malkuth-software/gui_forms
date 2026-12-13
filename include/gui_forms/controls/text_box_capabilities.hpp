@@ -291,6 +291,77 @@ struct TextBoxTextAlignmentCapability {
     }
 };
 
+// How a text field's natural size is found (CSS's `field-sizing`, layout
+// study stage A): `fixed` sizes it from its columns and rows hints whatever
+// it holds, as an HTML `<input>` or `<textarea>` is; `content` sizes it to
+// what it shows (the text, or the placeholder while empty), so typing grows
+// it.
+enum class FieldSizing : std::uint8_t {
+    fixed,
+    content,
+};
+
+// FieldSizing as a property value; defined beside TextBox's table.
+template <>
+struct PropertyValueTraits<FieldSizing> {
+    static PropertyType type();
+    static BindingValue to_binding(FieldSizing value);
+    static FieldSizing from_binding(const BindingValue& value);
+};
+
+// The natural width of the field in characters, counted in the font's
+// `ch` (the advance of "0"), as HTML's `size` and `cols` count. A single-line
+// box is that wide wherever its container does not stretch it; a multi-line
+// box fills what its container assigns and uses it only where the container
+// has no definite width. 1 to 1000; 20 by default.
+template <typename Declaring>
+struct TextBoxColumnsCapability {
+    PropertyCell<std::uint32_t, TextBoxColumnsCapability<Declaring>> columns{20U};
+
+    static void assign(TextBoxColumnsCapability& capability, std::uint32_t incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.columns), incoming);
+        if (!capability.columns.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.columns));
+    }
+};
+
+// The natural height of a multi-line box in lines, as HTML's `rows` counts,
+// used only where its container has no definite height (a multi-line box
+// otherwise fills what it is assigned). A single-line box ignores it. 1 to
+// 1000; 2 by default.
+template <typename Declaring>
+struct TextBoxRowsCapability {
+    PropertyCell<std::uint32_t, TextBoxRowsCapability<Declaring>> rows{2U};
+
+    static void assign(TextBoxRowsCapability& capability, std::uint32_t incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.rows), incoming);
+        if (!capability.rows.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.rows));
+    }
+};
+
+// Whether the natural size follows the columns and rows hints (fixed, the
+// default) or what the box shows (content).
+template <typename Declaring>
+struct TextBoxFieldSizingCapability {
+    PropertyCell<FieldSizing, TextBoxFieldSizingCapability<Declaring>> field_sizing{FieldSizing::fixed};
+
+    static void assign(TextBoxFieldSizingCapability& capability, FieldSizing incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.field_sizing), incoming);
+        if (!capability.field_sizing.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.field_sizing));
+    }
+};
+
 // Every TextBox capability, in the order the declaring class takes them.
 template <typename Declaring>
 struct TextBoxCapabilities : public TextBoxTextCapability<Declaring>,
@@ -310,7 +381,10 @@ struct TextBoxCapabilities : public TextBoxTextCapability<Declaring>,
                              public TextBoxAutoCompleteSourceCapability<Declaring>,
                              public TextBoxAutoCompleteCustomSourceCapability<Declaring>,
                              public TextBoxAutoCompleteCaseSensitiveCapability<Declaring>,
-                             public TextBoxTextAlignmentCapability<Declaring> {
+                             public TextBoxTextAlignmentCapability<Declaring>,
+                             public TextBoxColumnsCapability<Declaring>,
+                             public TextBoxRowsCapability<Declaring>,
+                             public TextBoxFieldSizingCapability<Declaring> {
     TextBoxCapabilities() : FontCapability<Declaring>(FontSpec{FontRole::content, 12.0, 400, false}) {}
 };
 

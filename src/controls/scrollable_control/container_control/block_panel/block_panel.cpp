@@ -136,6 +136,18 @@ bool leaf_control(const Control& child) noexcept {
 
 const BlockFlowItemLayout default_item_layout{};
 
+// The record of a child that fills its slot (Control::fills_layout_slot)
+// and has none of its own: a block that takes the panel's width, as every
+// auto-width block does, and its definite height (a percentage height
+// reads as auto where the panel's height is not definite).
+BlockFlowItemLayout make_filling_item_layout() noexcept {
+    BlockFlowItemLayout layout{};
+    layout.height = SizeValue{SizeKind::length_percentage, LengthPercentage{LogicalLength{}, 100.0}};
+    return layout;
+}
+
+const BlockFlowItemLayout filling_item_layout = make_filling_item_layout();
+
 constexpr ControlAnatomy block_panel_anatomy{
     .control_id = "block_panel",
     .parts = scrollable_detail::parts,
@@ -145,8 +157,10 @@ constexpr ControlAnatomy block_panel_anatomy{
 };
 
 // The item_style child property: a child's block flow settings as one CSS
-// inline style. `display` is block (the default) or inline-block; margin
-// lengths stay the child's own margin, so only `auto` margins are admitted.
+// inline style. `display` is block (the default) or inline-block, and on a
+// FlexPanel or GridPanel child inline-flex or inline-grid, the inline box
+// that container lays out as (Control::inline_display); margin lengths stay
+// the child's own margin, so only `auto` margins are admitted.
 constexpr std::string_view item_style_name = "BlockPanel.item_style";
 
 LayoutStyle item_base() {
@@ -158,19 +172,22 @@ LayoutStyle item_base() {
 const PropertyDescriptor& describe_item_style() {
     static const PropertyDescriptor descriptor = property_table_descriptor(
         PropertyDescriptor{"item_style", BindingValueKind::text, "Layout",
-                           "The child's block flow settings as a CSS inline style: display (block or "
-                           "inline-block), vertical-align, width, height, their minimums and maximums, auto "
-                           "margins, position and insets.",
+                           "The child's block flow settings as a CSS inline style: display (block, "
+                           "inline-block, or inline-flex on a flex panel and inline-grid on a grid panel), "
+                           "vertical-align, width, height, their minimums and maximums, auto margins, position "
+                           "and insets.",
                            BindingValue{std::string{}}, invalidation::bounds},
         PropertyOperations{true, true, true, false});
     return descriptor;
 }
 
-std::string item_style_text(const BlockFlowItemLayout& layout) {
+// An inline child is described by the inline box its type lays out as:
+// inline-block, or inline-flex and inline-grid for the flex and grid panels.
+std::string item_style_text(const BlockFlowItemLayout& layout, DisplayKind inline_display) {
     const LayoutStyle base = item_base();
     LayoutStyle style = base;
     if (layout.level == BlockFlowLevel::inline_level) {
-        style.display = DisplayKind::inline_block;
+        style.display = inline_display;
     }
     style.vertical_align = layout.vertical_align;
     layout_style_property::describe_item_box(layout, style);
@@ -180,7 +197,7 @@ std::string item_style_text(const BlockFlowItemLayout& layout) {
 
 BindingValue read_item_style(const Component& container, const Control& child) {
     const BlockPanel& block = static_cast<const BlockPanel&>(container);
-    std::string text = item_style_text(block.item_layout(child));
+    std::string text = item_style_text(block.item_layout(child), child.inline_display());
     return BindingValue{std::move(text)};
 }
 
@@ -190,27 +207,33 @@ void write_item_style(Component& container, const Control& child, const BindingV
     const LayoutStyle read = layout_style_property::read(std::get<std::string>(value), base, item_style_name);
     LayoutStyle kept = base;
     BlockFlowItemLayout layout{};
-    if (read.display == DisplayKind::inline_block) {
+    // inline-block on any child; inline-flex only on a FlexPanel and
+    // inline-grid only on a GridPanel, which are the same inline box with
+    // that container's first baseline. Any other display is refused below.
+    const bool inline_box = read.display == DisplayKind::inline_block ||
+                            (read.display != DisplayKind::block && read.display == child.inline_display());
+    if (inline_box) {
         layout.level = BlockFlowLevel::inline_level;
-        kept.display = DisplayKind::inline_block;
+        kept.display = read.display;
     }
     layout.vertical_align = read.vertical_align;
     kept.vertical_align = read.vertical_align;
     layout_style_property::keep_item_box(read, kept, layout);
     layout_style_property::require_admitted(read, kept, item_style_name,
-                                            "display is block or inline-block, and the child's margin lengths "
-                                            "are its own margin");
+                                            "display is block or inline-block (inline-flex on a flex panel, "
+                                            "inline-grid on a grid panel), and the child's margin lengths are its "
+                                            "own margin");
     block.set_item_layout(child, layout);
 }
 
 void reset_item_style(Component& container, const Control& child) {
     BlockPanel& block = static_cast<BlockPanel&>(container);
-    block.set_item_layout(child, BlockFlowItemLayout{});
+    block.set_item_layout(child, block.default_item_layout_for(child));
 }
 
 bool item_style_serialized(const Component& container, const Control& child) {
     const BlockPanel& block = static_cast<const BlockPanel&>(container);
-    const bool serialized = !(block.item_layout(child) == BlockFlowItemLayout{});
+    const bool serialized = !(block.item_layout(child) == block.default_item_layout_for(child));
     return serialized;
 }
 
@@ -297,7 +320,7 @@ void BlockPanel::set_item_layout(const Control& child, const BlockFlowItemLayout
     if (found != items_.end() && (*found).second.layout == layout) {
         return;
     }
-    if (found == items_.end() && layout == default_item_layout) {
+    if (found == items_.end() && layout == default_item_layout_for(child)) {
         return;
     }
     const bool was_positioned = record_for(child).positioning.position != PositionKind::static_position;
@@ -330,9 +353,17 @@ BlockFlowItemLayout BlockPanel::item_layout(const Control& child) const {
     return layout;
 }
 
+BlockFlowItemLayout BlockPanel::default_item_layout_for(const Control& child) const noexcept {
+    const BlockFlowItemLayout layout = child.fills_layout_slot() ? filling_item_layout : default_item_layout;
+    return layout;
+}
+
 const BlockFlowItemLayout& BlockPanel::record_for(const Control& child) const noexcept {
     const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
     if (found == items_.end()) {
+        if (child.fills_layout_slot()) {
+            return filling_item_layout;
+        }
         return default_item_layout;
     }
     return (*found).second.layout;
@@ -463,8 +494,9 @@ void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
         input.height = height;
         if (!block) {
             // An inline item sits on the line by its last line box's
-            // baseline, as an inline-block does.
-            const stxlib::Optional<double> baseline = child.last_baseline(width);
+            // baseline, as an inline-block does; a flex or grid panel by its
+            // first, as inline-flex and inline-grid do.
+            const stxlib::Optional<double> baseline = child.inline_baseline(width);
             if (!is_alive()) {
                 return;
             }
@@ -622,6 +654,77 @@ BlockFlowSharedMargins BlockPanel::shared_margins(double width) {
     }
     shared_entry_ = SharedMarginsEntry{width, measure_generation(), margins, true};
     return margins;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 176 bytes per level
+void BlockPanel::solve_baselines(double width) {
+    const std::uint64_t generation = measure_generation();
+    if (baseline_entry_.valid && baseline_entry_.width == width && baseline_entry_.generation == generation) {
+        return;
+    }
+    baseline_entry_ = BaselineEntry{};
+    const Insets inset = padding.read();
+    SolveRequest request{};
+    request.width = std::max(0.0, width - inset.left - inset.right);
+    const SolveResult solved = solve(request, workspace_);
+    if (!is_alive()) {
+        return;
+    }
+    const BorrowedSpan<BlockFlowItemResult> results = workspace_.items();
+    const BorrowedSpan<BlockFlowLine> lines = workspace_.lines();
+    const std::size_t count = children_.size();
+    if (solved.outcome != BlockFlowSolveOutcome::solved || results.size() != count) {
+        baseline_entry_ = BaselineEntry{width, generation, {}, {}, true};
+        return;
+    }
+    stxlib::Optional<double> first{};
+    for (std::size_t index = 0U; index < count && first.absent(); ++index) {
+        const BlockFlowItemResult& result = results[index];
+        if (result.line != no_block_flow_line && result.line < lines.size()) {
+            const BlockFlowLine& line = lines[result.line];
+            first.set(inset.top + line.top + line.baseline);
+            break;
+        }
+        const stxlib::Optional<double> own = (*children_[index]).first_baseline(result.bounds.width);
+        if (!is_alive()) {
+            return;
+        }
+        if (own.present()) {
+            first.set(inset.top + result.bounds.y + *own.value());
+        }
+    }
+    stxlib::Optional<double> last{};
+    for (std::size_t remaining = count; remaining > 0U && last.absent(); --remaining) {
+        const std::size_t index = remaining - 1U;
+        const BlockFlowItemResult& result = results[index];
+        if (result.line != no_block_flow_line && result.line < lines.size()) {
+            const BlockFlowLine& line = lines[result.line];
+            last.set(inset.top + line.top + line.baseline);
+            break;
+        }
+        const stxlib::Optional<double> own = (*children_[index]).last_baseline(result.bounds.width);
+        if (!is_alive()) {
+            return;
+        }
+        if (own.present()) {
+            last.set(inset.top + result.bounds.y + *own.value());
+        }
+    }
+    baseline_entry_ = BaselineEntry{width, generation, first, last, true};
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> BlockPanel::first_baseline(double width) {
+    solve_baselines(width);
+    const stxlib::Optional<double> first = baseline_entry_.first;
+    return first;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> BlockPanel::last_baseline(double width) {
+    solve_baselines(width);
+    const stxlib::Optional<double> last = baseline_entry_.last;
+    return last;
 }
 
 Size BlockPanel::measure_intrinsic(const LayoutConstraint& constraint) {

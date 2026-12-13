@@ -6,6 +6,8 @@
 #include "gui_forms/event/subscription_token/subscription_token.hpp"
 
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace gui_forms {
 
@@ -38,8 +40,29 @@ public:
     virtual void up_button() = 0;
     virtual void down_button() = 0;
 
+    // The field's baseline: the edit field's (centred, field_text_baseline)
+    // inside the control's border, at the height the control measures at
+    // `width`.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
+
 protected:
     explicit UpDownBase(StableId stable_id);
+
+    // The control's natural size (layout study, stage A): the widest of
+    // natural_samples in the field's font with the field's insets, beside
+    // the spin column, inside the border; one field line tall. Without
+    // samples (or an editor) the field is twenty ch wide. Min-content
+    // equals max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+    // The texts the field may show at its widest: NumericUpDown's minimum,
+    // maximum and value formatted, DomainUpDown's items.
+    [[nodiscard]] virtual std::vector<std::string> natural_samples() const = 0;
+    // The spin column's width (the derived class's button_width).
+    [[nodiscard]] virtual double spin_column_width() const noexcept = 0;
+    // The field's inset from the control's edges: 1 inside a border, 0
+    // without one.
+    [[nodiscard]] double field_inset() const noexcept;
 
     // The parts, set once by the derived class's initialize_control_tree
     // and added there as children; the child list owns them too, so these

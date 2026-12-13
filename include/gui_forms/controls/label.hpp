@@ -35,6 +35,11 @@ public:
     }
 
     [[nodiscard]] Size measure(Size available) override;
+    // The first and the last line's baselines, as paint places them, when
+    // the label is laid out at `width` and the height it measures there
+    // (layout study, stage A); none without text.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
@@ -77,6 +82,8 @@ protected:
     // text metrics, which the host's raster painter provides.
     [[nodiscard]] TextLayout layout_label_text(std::string_view shown,
                                                Painter* painter) const;
+    // The same, in bounds of size `arranged` rather than the arranged ones.
+    [[nodiscard]] TextLayout layout_label_text_in(std::string_view shown, Painter* painter, Size arranged) const;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
 
 private:

@@ -36,6 +36,10 @@ public:
     [[nodiscard]] Parts parts() const;
     [[nodiscard]] States states() const;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
+    // The one line's baseline as paint places it (text_baseline), at the
+    // height the label measures at `width`; none without text.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
 
 protected:
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;

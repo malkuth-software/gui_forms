@@ -95,6 +95,9 @@ public:
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
+    // The items (the first maximum_measured_items).
+    [[nodiscard]] std::vector<std::string> natural_samples() const override;
+    [[nodiscard]] double spin_column_width() const noexcept override;
 
 private:
     // The `items` property (text_items_property.hpp).

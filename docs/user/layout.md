@@ -69,6 +69,47 @@ because most controls cannot rewrap. `Label` overrides it:
 - its min-content width is its widest word;
 - its max-content width is its widest unwrapped paragraph.
 
+### Natural sizes of the stock controls
+
+A stock control placed in a CSS container with no `bounds` takes a natural
+size measured with the window's text engine, as the equivalent HTML
+element does. A requested extent wins on its axis.
+
+| Control | Natural width | Natural height |
+|---|---|---|
+| `TextBox`, single line | `columns` (default 20) × the font's `ch` advance, plus insets | one line plus insets |
+| `TextBox`, multi-line | fills the space its container assigns; where the container has no definite size, `columns` × `rows` (default 20 × 2) | as for width |
+| `MaskedTextBox` | the mask's positions in `ch`, or the editor's columns | one line |
+| `RichTextBox` | fills, like a multi-line `TextBox`; otherwise 20 `ch` | otherwise two lines below the bar |
+| `ComboBox` | the widest item or placeholder, or 20 `ch`, plus the button | one line |
+| `NumericUpDown`, `DomainUpDown` | the widest of the range's ends as shown, or of the items, plus the spin column | one line |
+| `DateTimePicker` | the widest of a few wide dates in its format, plus the check box and button | one line |
+| `ListBox`, `CheckedListBox` | the widest item, or 20 `ch` | four rows of `item_height` |
+| `TreeView`, `ListView`, `TreeListView`, `DataGridView`, `ObjectView` | 20 `ch` and a scroll bar | eight lines |
+| `Button`, `CheckBox`, `RadioButton`, `LinkLabel` | the measured text and image, plus padding | the measured lines |
+
+`TextBox.field_sizing` selects the rule. `fixed`, the default, sizes the box
+from `columns` and `rows`, so typing never resizes it. `content` sizes it to
+the text it shows, or to the placeholder while it is empty (CSS
+`field-sizing: content`).
+
+A multi-line `TextBox` and a `RichTextBox` fill their slot when the child
+has no item record of its own (`Control::fills_layout_slot()`):
+- `FlexPanel` gives the child `flex-grow: 1` and `align-self: stretch`;
+- `GridPanel` stretches it on both axes where its self alignment is `auto`;
+- `BlockPanel` gives it `height: 100%`, which takes a definite panel height
+  and reads as `auto` otherwise.
+
+An item style set for the child replaces this default. The min-content size
+is a floor of one line and one `ch` plus the insets, so the box never
+collapses to nothing.
+
+A window resize marks for measure the controls whose available extent
+changes: each control reached on a changed axis through ancestors that
+request no extent on that axis. The marking stops at a CSS container, which
+asks its children by constraint, so below it only a child whose constraint
+changed misses its cache and measures again.
+
 Two predicates bound how far a change travels. Both are `true` by default,
 so by default a measure change reaches every ancestor:
 - `size_depends_on_content()`;
@@ -97,6 +138,10 @@ and a percentage is exact.
     maximums, and `auto` margins.
   - An item's automatic minimum size is its content's minimum.
   - Items align on their first baseline with `align-items: baseline`.
+    Every stock control that shows text answers a baseline from the text
+    it paints, and a nested `FlexPanel`, `GridPanel` or `BlockPanel`
+    answers its first baseline-bearing item's, as CSS defines for each
+    container.
 
 `GridPanel`
 : CSS Grid.
@@ -123,6 +168,11 @@ and a percentage is exact.
     an atomic inline item. Runs of inline items break into line boxes and
     align by `text_align`, with `vertical_align` of `baseline`, `middle`,
     `top` or `bottom` against the container's `line_strut`.
+  - An inline item sits on its line by its last baseline. In an item style,
+    `display: inline-flex` on a `FlexPanel` child and `display: inline-grid`
+    on a `GridPanel` child make it an inline item that sits by its first
+    baseline, as in CSS. The element chooses the container, so each display
+    is admitted only on its own panel.
   - `auto` horizontal margins share the free space.
 
 ```cpp
@@ -562,13 +612,10 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
 
 ## Not provided
 
-- **Baselines of nested containers.** A `FlexPanel`, `GridPanel` or
-  `BlockPanel` inside another container does not answer its first item's
-  baseline; it is aligned by the bottom of its border box, as a box with
-  no text is.
 - **CSS properties outside the subset.** These are not provided:
   - floats;
-  - `display: contents`, inline flex and inline grid;
+  - `display: contents`, and `inline-flex` or `inline-grid` outside a
+    `BlockPanel` item style;
   - `subgrid` and masonry;
   - named grid lines;
   - `position: fixed` and `sticky`;
@@ -583,8 +630,6 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
   count alone ([Working with controls](controls.md#large-row-sets)).
 - **Per-monitor DPI policy inside the core.** The scale is a host fact the
   window is told.
-- **Window resizes and the measure cache.** Resizing the window
-  measures the whole tree again, even when the root is a CSS container.
 - **Flow layout and Dock and Anchor.** `FlowLayoutPanelCompat` uses its own
   packing policy rather than the base Dock and Anchor rules. Table cells do
   support Dock and Anchor.
