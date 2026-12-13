@@ -71,15 +71,21 @@ attach it again. On return the same field, editor, parent and window can
 be present, so even comparing all four addresses misses the intervening
 detach.
 
-GUI.Forms' C ABI focus call, `gf_controls_table.focus`, therefore judges the state
-on return rather than continuity through the callback. It holds both
-controls, and watches the window through a window reference that
-observes closure without keeping the window open.
+Addresses cannot see that detach, but the attachment can. Each attached
+control has a slot in its surface's tracker, and the slot's generation
+advances when the control detaches. GUI.Forms' C ABI focus call,
+`gf_controls_table.focus`, records the surface and the slot and
+generation of both the field and its target before it requests focus,
+and compares them on return. The editor that was removed and put back
+holds a new generation, so the call reports the detach even though every
+address matches. The call holds both controls, and watches the window
+through a window reference that observes closure without keeping the
+window open.
 
 | Point in the call | What determines the result |
 |---|---|
 | Before requesting focus | The field and its effective target are eligible for input and focusable. |
-| After the callback | The window is still open and the field is still attached to a surface. Otherwise the call returns `GF_STATUS_INVALID_STATE`. |
+| After the callback | The window is still open and not closing, and both controls hold the same surface, slot and generation as before. Otherwise the call returns `GF_STATUS_INVALID_STATE`. |
 | Before returning success | The original target actually holds focus. A validation handler may have kept focus elsewhere. On a refusal the output is left unchanged. |
 
 A refusal means the request did not take effect, and the caller can
@@ -107,7 +113,10 @@ producer meets a refusal instead of unbounded memory.
 An overlay has a different transfer point. Opening an anchored overlay
 can run measurement and focus callbacks before the caller receives a
 result, so the opening operation keeps responsibility for rollback until
-the session is published. If opening fails, nothing stays open and the
+the session is published. After each of those callbacks it checks that
+the window and the overlay are still open, so a handler that closes
+either one makes the open fail rather than publish an overlay with no
+window behind it. If opening fails, nothing stays open and the
 caller keeps its callback. After publication the session owns release.
 Closing removes that session, and an invocation already running finishes
 before the last reference goes.
@@ -117,24 +126,32 @@ before the last reference goes.
 A sub-surface has a set of registered objects and two kinds of
 outstanding work. A final release on another thread can leave an object
 for its owner to destroy. A queued invocation can own a callback and a
-reference. Either cleanup can run application code, so GUI.Forms' registry
-releases one item at a time, outside its lock, in this order:
+reference. Either cleanup can run application code, and that code can
+try to create an object or post more work on the sub-surface being
+ended. If it could, the walk would never be sure of finishing. GUI.Forms'
+registry therefore closes the door first, then releases one item at a
+time, outside its lock:
 
-1. Walk the finite set of slots. Take each remaining payload of the
+1. Close admission, under the same lock that admits a post. From here
+   creating an object or posting work on this sub-surface returns
+   `GF_STATUS_INVALID_STATE`, "the sub-surface is stopping".
+2. Walk the finite set of slots. Take each remaining payload of the
    domain out of its slot and mark the slot orphaned, so a later lookup
    of that handle reports `GF_STATUS_STALE_HANDLE`. A foreign final
    release can move an unswept payload to the deferred list once.
-2. Drain deferred releases.
-3. Remove pending posts one at a time. Release each binding without
+3. Drain deferred releases.
+4. Remove pending posts one at a time. Release each binding without
    invoking it and return its target reference.
 
-The owner can reuse the domain slot once all three are empty. A client
+Because nothing new can be admitted behind the cursor, each step
+only shrinks what is left, and the walk ends. The owner can reuse the
+domain slot once the slots, the deferred list and the queue are empty. A client
 may still return a stale handle; that remains legal. The order assumes
 teardown runs on the owning thread and callbacks return. It covers work
 owned by the domain only: it places no time limit on a destructor and
-cannot release an owner elsewhere in the application. Admission stays
-open during the walk, so a destructor that creates an object or posts
-work on the same sub-surface while it ends is not refused.
+cannot release an owner elsewhere in the application. Releasing a
+handle stays legal throughout, so a client that lets go of an object
+during the walk is never refused.
 
 ## Testing for unintended survivors
 
@@ -156,19 +173,3 @@ See [window release costs](reliability-memory.md#time-spent-releasing-a-window),
 [ownership across languages](design-comparison.md#ownership-in-other-languages)
 and the [validation records](../dev/roadmap.md#validation-records) for the
 tested schedules, failure cases and implementation scope.
-
-```{admonition} Planned
-:class: note
-
-The following are not in this release. A focus attachment check records
-the surface and the tracker slot and generation of both controls, so a
-detach and reattach inside the focus callback refuses the original
-request. A sub-surface closes creation and posting before its walk,
-under the lock that admits work, which makes the shutdown order a
-progress argument: nothing can install a payload behind the cursor.
-Opening an anchored overlay checks for revocation after each callback.
-GUI.Forms' internal vectors pair a position with a generation token, so
-an index kept between calls can be checked against the vector's current
-generation; a contiguous append checks capacity for the whole range
-before it writes, and a refused allocation preserves existing positions.
-```
