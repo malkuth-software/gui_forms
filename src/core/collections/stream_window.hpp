@@ -46,7 +46,7 @@ class StreamWindow final {
             compact();
             return true;
         }
-        if (!head_) {
+        if (head_ == 0U) {
             return storage_.reserve(wanted).succeeded();
         }
         const std::size_t request = wanted > capacity ? wanted : capacity + 1U;
@@ -72,6 +72,9 @@ public:
     StreamWindow() = default;
     StreamWindow(const StreamWindow&) = delete;
     StreamWindow& operator=(const StreamWindow&) = delete;
+    StreamWindow(StreamWindow&&) = delete;
+    StreamWindow& operator=(StreamWindow&&) = delete;
+    ~StreamWindow() = default;
     [[nodiscard]] std::size_t size() const noexcept { return storage_.count() - head_; }
     [[nodiscard]] bool empty() const noexcept { return storage_.empty(); }
 

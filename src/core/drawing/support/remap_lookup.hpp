@@ -30,7 +30,7 @@ public:
 
     [[nodiscard]] const Color* find(Color input) const& noexcept {
         const std::uint32_t argb = input.argb();
-        if (mask_) {
+        if (mask_ != 0U) {
             const std::uint16_t* const heads = links_.view().data();
             for (std::size_t link = heads[bucket(argb)]; link != 0; link = heads[mask_ + link]) {
                 const Entry& entry = entries_[link - 1U];
@@ -47,7 +47,7 @@ public:
 
     [[nodiscard]] Color apply(Color input) const noexcept {
         const Color* const replacement = find(input);
-        return replacement ? *replacement : input;
+        return replacement != nullptr ? *replacement : input;
     }
 
 private:

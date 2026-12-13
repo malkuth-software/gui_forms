@@ -272,8 +272,9 @@ ScatterAlpha decode_scatter_alpha() noexcept {
         // reaches exactly the end. Alpha is its fourth byte.
         std::vector<float>::iterator alpha_position = decoded.alpha.begin();
         const std::vector<float>::iterator alpha_end = decoded.alpha.end();
-        for (; alpha_position != alpha_end; ++alpha_position, pixel_position += 4) {
+        for (; alpha_position != alpha_end; ++alpha_position) {
             *alpha_position = static_cast<float>(std::to_integer<std::uint32_t>(*(pixel_position + 3))) / 255.0F;
+            pixel_position += 4;
         }
         decoded.width = width;
         decoded.height = height;
@@ -509,7 +510,8 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
         const double wash = glass.wash * clamp_unit(1.0 - (static_cast<double>(y) + 0.5) / h);
         for (std::uint32_t x = 0U; x < width; ++x) {
             const std::size_t at = static_cast<std::size_t>(y) * width + x;
-            light[at] += static_cast<float>(glass.window * soft[at] * *factor + wash);
+            const double lit = glass.window * static_cast<double>(soft[at]) * static_cast<double>(*factor);
+            light[at] += static_cast<float>(lit + wash);
             ++factor;
         }
     }
@@ -1306,7 +1308,7 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
         const float* const from = mask.data() + (y + box_.top) * width + box_.left;
         std::uint8_t* const to = coverage_.data() + y * box_.width;
         for (std::size_t x = 0U; x < box_.width; ++x) {
-            to[x] = engine_primitives::to_byte(from[x]);
+            to[x] = engine_primitives::to_byte(static_cast<double>(from[x]));
         }
     }
 }

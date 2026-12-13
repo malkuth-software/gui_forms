@@ -26,16 +26,16 @@ class TicketLanes final {
     using Ticket = decltype(T::ticket);
     static_assert(std::is_nothrow_copy_constructible_v<Ticket>);
     static_assert(noexcept(std::declval<const Ticket&>() == std::declval<const Ticket&>()));
-    static constexpr unsigned all = (1U << Count) - 1U;
+    static constexpr std::uint32_t all = (1U << Count) - 1U;
     Array<Slot, Count> slots_{};
     std::uint64_t order_{};
-    unsigned free_{all};
+    std::uint32_t free_{all};
 
     [[nodiscard]] std::size_t size() const noexcept {
         return Count - static_cast<std::size_t>(std::popcount(free_));
     }
-    [[nodiscard]] unsigned lane(std::size_t position) const noexcept {
-        return static_cast<unsigned>((order_ >> (position * 4U)) & 15U);
+    [[nodiscard]] std::uint32_t lane(std::size_t position) const noexcept {
+        return static_cast<std::uint32_t>((order_ >> (position * 4U)) & 15U);
     }
     [[nodiscard]] std::size_t find(const Ticket& ticket) const noexcept {
         const std::size_t count = size();
@@ -50,7 +50,7 @@ class TicketLanes final {
     // position < size <= 16. Shift by four before shifting by the
     // position, so erasing the last lane never shifts by 64.
     [[nodiscard]] T remove(std::size_t position) noexcept {
-        const unsigned index = lane(position);
+        const std::uint32_t index = lane(position);
         Slot& slot = *(slots_.data() + index);
         T result(std::move(*slot));
         slot.reset();
@@ -64,6 +64,9 @@ public:
     TicketLanes() = default;
     TicketLanes(const TicketLanes&) = delete;
     TicketLanes& operator=(const TicketLanes&) = delete;
+    TicketLanes(TicketLanes&&) = delete;
+    TicketLanes& operator=(TicketLanes&&) = delete;
+    ~TicketLanes() = default;
     [[nodiscard]] bool empty() const noexcept { return free_ == all; }
     [[nodiscard]] bool full() const noexcept { return free_ == 0; }
     [[nodiscard]] bool contains(const Ticket& ticket) const noexcept { return find(ticket) < size(); }
@@ -78,7 +81,7 @@ public:
         if (full()) {
             return false;
         }
-        const unsigned index = static_cast<unsigned>(std::countr_zero(free_));
+        const std::uint32_t index = static_cast<std::uint32_t>(std::countr_zero(free_));
         Slot& slot = *(slots_.data() + index);
         slot.emplace(std::move(value));
         order_ |= static_cast<std::uint64_t>(index) << (size() * 4U);

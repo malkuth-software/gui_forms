@@ -42,6 +42,9 @@ public:
     }
     Bounded(const Bounded&) = delete;
     Bounded& operator=(const Bounded&) = delete;
+    Bounded(Bounded&&) = delete;
+    Bounded& operator=(Bounded&&) = delete;
+    ~Bounded() = default;
 
     [[nodiscard]] std::size_t limit() const noexcept {
         if constexpr (dynamic) {
@@ -117,6 +120,11 @@ public:
         writing_ = true;
         struct Reset final {
             bool& active;
+            explicit Reset(bool& flag) noexcept : active(flag) {}
+            Reset(const Reset&) = delete;
+            Reset& operator=(const Reset&) = delete;
+            Reset(Reset&&) = delete;
+            Reset& operator=(Reset&&) = delete;
             ~Reset() { active = false; }
         };
         const Reset reset{writing_};

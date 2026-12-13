@@ -731,6 +731,8 @@ public:
     explicit CrewEnd(CoreDecodeCrew& crew) noexcept : crew_(&crew) {}
     CrewEnd(const CrewEnd&) = delete;
     CrewEnd& operator=(const CrewEnd&) = delete;
+    CrewEnd(CrewEnd&&) = delete;
+    CrewEnd& operator=(CrewEnd&&) = delete;
     ~CrewEnd() {
         (*crew_).generation.store(CoreDecodeCrew::crew_ended, stxlib::MemoryOrder::release);
         (*crew_).generation.notify_all();

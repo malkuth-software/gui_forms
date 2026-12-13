@@ -83,9 +83,9 @@ struct GUI_FORMS_API Insets {
         return left.left == right.left && left.top == right.top &&
                left.right == right.right && left.bottom == right.bottom;
     }
-    friend constexpr bool same_representation(const Insets& left, const Insets& right) noexcept {
-        return same_representation(left.left, right.left) && same_representation(left.top, right.top) &&
-               same_representation(left.right, right.right) && same_representation(left.bottom, right.bottom);
+    friend constexpr bool same_representation(const Insets& first, const Insets& second) noexcept {
+        return same_representation(first.left, second.left) && same_representation(first.top, second.top) &&
+               same_representation(first.right, second.right) && same_representation(first.bottom, second.bottom);
     }
 };
 

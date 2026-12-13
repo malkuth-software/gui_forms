@@ -154,7 +154,7 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
             alpha, unpremultiply(red, alpha), unpremultiply(green, alpha),
             unpremultiply(blue, alpha));
         const Color* const found = lookup.find(source);
-        if (!found) {
+        if (found == nullptr) {
             continue;
         }
         const Color replacement = *found;

@@ -133,6 +133,10 @@ void edge_coverage(const std::int64_t left, const std::int64_t top, const std::i
     const std::int64_t left_part = dot8_fraction(left);
     const std::int64_t right_part = dot8_fraction(right);
     const std::int64_t right_column = floor_div(right, 256);
+    // The scratch rows read once, so the loops keep their starts in registers.
+    std::uint16_t* const column_cover = scratch.column_cover.data();
+    std::uint16_t* const column_fraction = scratch.column_fraction.data();
+    std::uint16_t* const row_alpha = scratch.row_alpha.data();
     for (std::size_t index = 0U; index < width; ++index) {
         const std::int64_t x = columns.first + static_cast<std::int64_t>(index);
         std::int64_t cover = 255;
@@ -147,8 +151,8 @@ void edge_coverage(const std::int64_t left, const std::int64_t top, const std::i
             cover = right_part;
             fraction = cover;
         }
-        scratch.column_cover[index] = static_cast<std::uint16_t>(std::clamp<std::int64_t>(cover, 0, 255));
-        scratch.column_fraction[index] = static_cast<std::uint16_t>(std::clamp<std::int64_t>(fraction, 0, 256));
+        column_cover[index] = static_cast<std::uint16_t>(std::clamp<std::int64_t>(cover, 0, 255));
+        column_fraction[index] = static_cast<std::uint16_t>(std::clamp<std::int64_t>(fraction, 0, 256));
     }
     const std::int64_t first_row = floor_div(top, 256);
     const bool one_row = first_row == floor_div(bottom - 1, 256);
@@ -165,7 +169,7 @@ void edge_coverage(const std::int64_t left, const std::int64_t top, const std::i
         } else if (y == bottom_row && bottom_part != 0) {
             alpha = bottom_part;
         }
-        scratch.row_alpha[index] = static_cast<std::uint16_t>(std::clamp<std::int64_t>(alpha, 0, 256));
+        row_alpha[index] = static_cast<std::uint16_t>(std::clamp<std::int64_t>(alpha, 0, 256));
     }
 }
 

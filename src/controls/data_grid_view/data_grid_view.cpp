@@ -199,11 +199,13 @@ void merge_sort_indices(std::vector<std::size_t>& order, std::vector<std::size_t
                 }
                 ++out;
             }
-            for (; left < middle; ++left, ++out) {
+            for (; left < middle; ++left) {
                 scratch[out] = order[left];
+                ++out;
             }
-            for (; right < end; ++right, ++out) {
+            for (; right < end; ++right) {
                 scratch[out] = order[right];
+                ++out;
             }
         }
         order.swap(scratch);

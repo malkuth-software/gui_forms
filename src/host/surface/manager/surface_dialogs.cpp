@@ -310,6 +310,12 @@ struct FolderModal final {
     HostWindowId id;
     NativeWindow& native;
 
+    FolderModal(Runtime& held_runtime, const HostWindowId window, NativeWindow& held_native) noexcept
+        : runtime(held_runtime), id(window), native(held_native) {}
+    FolderModal(const FolderModal&) = delete;
+    FolderModal& operator=(const FolderModal&) = delete;
+    FolderModal(FolderModal&&) = delete;
+    FolderModal& operator=(FolderModal&&) = delete;
     void close() const {
         runtime.desk.end_modal(id);
         native.close(HostCloseReason::application, true);

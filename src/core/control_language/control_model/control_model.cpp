@@ -1124,12 +1124,13 @@ void ModelBuilder::read_style_property(const std::uint32_t index, ControlModel& 
             break;
         }
         const std::string digits(initial.substr(1U));
-        const unsigned long packed = std::strtoul(digits.c_str(), nullptr, 16);
-        const unsigned long rgba = initial.size() == 7U ? (packed << 8U) | 0xFFUL : packed;
-        property.initial_colour = Color::rgba(static_cast<std::uint8_t>((rgba >> 24U) & 0xFFUL),
-                                              static_cast<std::uint8_t>((rgba >> 16U) & 0xFFUL),
-                                              static_cast<std::uint8_t>((rgba >> 8U) & 0xFFUL),
-                                              static_cast<std::uint8_t>(rgba & 0xFFUL));
+        // At most eight hex digits (checked above), so the value fits 32 bits.
+        const std::uint32_t packed = static_cast<std::uint32_t>(std::strtoul(digits.c_str(), nullptr, 16));
+        const std::uint32_t rgba = initial.size() == 7U ? (packed << 8U) | 0xFFU : packed;
+        property.initial_colour = Color::rgba(static_cast<std::uint8_t>((rgba >> 24U) & 0xFFU),
+                                              static_cast<std::uint8_t>((rgba >> 16U) & 0xFFU),
+                                              static_cast<std::uint8_t>((rgba >> 8U) & 0xFFU),
+                                              static_cast<std::uint8_t>(rgba & 0xFFU));
         break;
     }
     case StylePropertyKind::choice: {

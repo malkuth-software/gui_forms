@@ -29,10 +29,17 @@ public:
         for (std::size_t i = 0; i < commands_.count(); ++i) {
             verbs_[i] = static_cast<PaintPathVerb>(commands_[i]);
         }
+        // The map's single-precision terms, widened once.
         const stx_svg::Map& m = style.baseline_map;
+        const double a = static_cast<double>(m.a);
+        const double b = static_cast<double>(m.b);
+        const double c = static_cast<double>(m.c);
+        const double d = static_cast<double>(m.d);
+        const double e = static_cast<double>(m.e);
+        const double f = static_cast<double>(m.f);
         for (std::size_t i = 0; i < points_.count(); ++i) {
             const stxlib::path_data::Point p = input_[i];
-            points_[i] = {m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f};
+            points_[i] = {a * p.x + c * p.y + e, b * p.x + d * p.y + f};
         }
         const PaintPathView view{{verbs_.view().data(), verbs_.count()}, {points_.view().data(), points_.count()}};
         constexpr std::size_t limit = 262144;

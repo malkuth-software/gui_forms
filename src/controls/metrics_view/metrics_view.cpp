@@ -55,7 +55,7 @@ std::string MetricsView::metrics_text() const {
          << metrics.display_chunks_reused << " chunks reused · "
          << metrics.input_events << " inputs · "
          << metrics.focus_scope_depth << " focus scopes · damage "
-         << gui_forms::detail::saturating_cast<unsigned long long>(std::round(metrics.painted_damage_area))
+         << gui_forms::detail::saturating_cast<std::uint64_t>(std::round(metrics.painted_damage_area))
          << " px";
     return text.str();
 }

@@ -35,7 +35,14 @@ public:
         } catch (const std::exception&) {
             return false;
         }
-        const std::int64_t size = std::max<std::int64_t>(1, std::llround(style.size * 64.0));
+        // The style's single-precision values, widened once.
+        const double font_size = static_cast<double>(style.size);
+        const double spacing = static_cast<double>(style.spacing);
+        const double word_spacing = static_cast<double>(style.word_spacing);
+        const double target_length = static_cast<double>(style.target_length);
+        const double start_offset = static_cast<double>(style.start_offset);
+        const double text_anchor = static_cast<double>(style.anchor);
+        const std::int64_t size = std::max<std::int64_t>(1, std::llround(font_size * 64.0));
         stxlib::glyphs::TextRun run{};
         run.characters = characters_.view();
         run.size = size;
@@ -52,31 +59,32 @@ public:
         const bool curved = !style.baseline.empty();
         double path_start = 0;
         if (curved && !baseline_.prepare(style)) { return false; }
-        if ((style.target_length > 0 || curved) && !glyphs_.empty()) {
+        if ((target_length > 0 || curved) && !glyphs_.empty()) {
             double natural = 0;
-            unsigned clusters = 0;
+            std::uint32_t clusters = 0;
             for (std::size_t i = 0; i < glyphs_.count(); ++i) {
                 const stxlib::glyphs::ShapedGlyph& glyph = glyphs_[i];
                 natural += glyph.x_advance / 64.0;
                 if (i == 0 || glyph.cluster != glyphs_[i - 1].cluster) {
                     if (glyph.cluster >= characters_.count()) { return false; }
-                    if (characters_[glyph.cluster] == 32) { natural += style.word_spacing; }
+                    if (characters_[glyph.cluster] == 32) { natural += word_spacing; }
                     ++clusters;
                 }
             }
-            natural += (clusters - 1U) * static_cast<double>(style.spacing);
-            if (style.target_length > 0 && style.stretch && natural > 0) {
-                scale = style.target_length / natural;
-            } else if (style.target_length > 0 && clusters > 1) {
-                extra = (style.target_length - natural) / (clusters - 1U);
+            natural += (clusters - 1U) * spacing;
+            if (target_length > 0 && style.stretch && natural > 0) {
+                scale = target_length / natural;
+            } else if (target_length > 0 && clusters > 1) {
+                extra = (target_length - natural) / (clusters - 1U);
             }
-            const double anchor = style.rtl ? 1.0 - style.anchor : style.anchor;
-            path_start = style.start_offset * (style.offset_fraction ? baseline_.length() : 1.0) -
+            const double anchor = style.rtl ? 1.0 - text_anchor : text_anchor;
+            path_start = start_offset * (style.offset_fraction ? baseline_.length() : 1.0) -
                          anchor * (natural + extra * (clusters - 1U)) * scale;
         }
-        double cosine = 1, sine = 0;
+        double cosine = 1;
+        double sine = 0;
         if (style.rotation != 0.0F) {
-            stxlib::math::sincos(style.rotation * (3.141592653589793 / 180.0), sine, cosine);
+            stxlib::math::sincos(static_cast<double>(style.rotation) * (3.141592653589793 / 180.0), sine, cosine);
         }
         double advance = 0;
         double baseline = 0;
@@ -84,13 +92,16 @@ public:
         for (std::size_t i = 0; i < glyphs_.count(); ++i) {
             const stxlib::glyphs::ShapedGlyph& glyph = glyphs_[i];
             if (glyph.glyph == 0 || glyph.cluster >= characters_.count()) { return false; }
-            if (i != 0 && glyph.cluster != prior) { advance += style.spacing + extra; }
+            if (i != 0 && glyph.cluster != prior) { advance += spacing + extra; }
             if (glyph.cluster < style.positions.size() && (i == 0 || glyph.cluster != prior)) {
                 const stx_svg::TextPosition& place = style.positions[glyph.cluster];
-                advance = place.absolute_x ? place.x : advance + place.x;
-                baseline = place.absolute_y ? place.y : baseline + place.y;
+                const double place_x = static_cast<double>(place.x);
+                const double place_y = static_cast<double>(place.y);
+                advance = place.absolute_x ? place_x : advance + place_x;
+                baseline = place.absolute_y ? place_y : baseline + place_y;
                 if (place.rotated) {
-                    stxlib::math::sincos(place.rotation * (3.141592653589793 / 180.0), sine, cosine);
+                    stxlib::math::sincos(static_cast<double>(place.rotation) * (3.141592653589793 / 180.0), sine,
+                                         cosine);
                 }
             }
             stxlib::glyphs::FittedGlyph fitted{};
@@ -98,7 +109,8 @@ public:
             const double dx = scale * glyph.x_offset / 64.0;
             const double dy = baseline - glyph.y_offset / 64.0;
             if (curved) {
-                Point middle{}, tangent{};
+                Point middle{};
+                Point tangent{};
                 const double half = scale * glyph.x_advance / 128.0;
                 if (baseline_.sample(path_start + scale * advance + half, middle, tangent)) {
                     const double x = middle.x + tangent.x * (dx - half) - tangent.y * dy;
@@ -111,7 +123,7 @@ public:
             }
             advance += glyph.x_advance / 64.0;
             if (characters_[glyph.cluster] == 32 && (i == 0 || glyph.cluster != prior)) {
-                advance += style.word_spacing;
+                advance += word_spacing;
             }
             prior = glyph.cluster;
         }
@@ -148,7 +160,7 @@ private:
     static std::string_view file_for(const stx_svg::TextStyle& style) noexcept {
         std::string_view names = style.family;
         const FontFamilyRecord* record = nullptr;
-        while (!names.empty() && !record) {
+        while (!names.empty() && record == nullptr) {
             const std::size_t comma = names.find(',');
             std::string_view name = text_slice(names, 0U, comma);
             names = comma == std::string_view::npos ? std::string_view{} : text_slice(names, comma + 1U);
@@ -157,18 +169,19 @@ private:
             name = text_slice(name, first, name.find_last_not_of(" \t\r\n") - first + 1U);
             if (name.size() >= 2 && (name.front() == '\'' || name.front() == '"') && name.back() == name.front()) {
                 name = text_slice(name, 1U, name.size() - 2U);
-            } else if (const GenericFontFamily* generic = generic_font_family(name)) {
+            } else if (const GenericFontFamily* generic = generic_font_family(name); generic != nullptr) {
                 record = font_family_record((*generic).family);
                 continue;
             }
             record = font_family_named(name);
         }
-        if (!record) { record = font_family_record(carlito_font_family); }
-        int best = 3000;
+        if (record == nullptr) { record = font_family_record(carlito_font_family); }
+        std::int32_t best = 3000;
         std::string_view file{};
         for (const FontFamilyFace& face : (*record).faces) {
-            const int distance = std::abs(static_cast<int>(face.weight) - style.weight) +
-                                 (style.italic == face.italic ? 0 : 1000);
+            const std::int32_t distance =
+                std::abs(static_cast<std::int32_t>(face.weight) - static_cast<std::int32_t>(style.weight)) +
+                (style.italic == face.italic ? 0 : 1000);
             if (distance < best) {
                 best = distance;
                 file = face.file_name;
@@ -185,6 +198,8 @@ private:
         ImportFonts() = default;
         ImportFonts(const ImportFonts&) = delete;
         ImportFonts& operator=(const ImportFonts&) = delete;
+        ImportFonts(ImportFonts&&) = delete;
+        ImportFonts& operator=(ImportFonts&&) = delete;
         ~ImportFonts() { stx_fontpack::set_release(set); }
     };
 
@@ -197,7 +212,7 @@ private:
             import_ = std::move(fonts);
         }
         const stx_fontpack::LoadedFont* const found = stx_fontpack::set_find_font((*import_).set, file);
-        if (!found) { return false; }
+        if (found == nullptr) { return false; }
         // The pack verified CRC-32C. Match the same manifest and sealing
         // requirements as BundledFontSet::seal_copy before parsing a face.
         bool verified = false;
@@ -207,7 +222,7 @@ private:
                 break;
             }
         }
-        if (!verified || !(*found).size || (*found).size > maximum_bundled_face_bytes) { return false; }
+        if (!verified || (*found).size == 0U || (*found).size > maximum_bundled_face_bytes) { return false; }
         stxlib::OperationResult<stxlib::PageBlock> made = stxlib::PageBlock::map((*found).size);
         if (made.failed()) { return false; }
         pages = std::move(made).take_value();
@@ -233,9 +248,9 @@ private:
             } else {
                 const FontFaceLoad loaded = (*fonts_).face(file);
                 const std::shared_ptr<const SealedFontFace>* kept = loaded.face();
-                if (!kept || !*kept) { return false; }
+                if (kept == nullptr || !*kept) { return false; }
                 const ProgramTypeface* program = (**kept).typeface();
-                if (!program || next.open((*program).typeface()).failed()) { return false; }
+                if (program == nullptr || next.open((*program).typeface()).failed()) { return false; }
             }
         }
         stxlib::glyphs::Shaper shaping{};
@@ -265,8 +280,10 @@ private:
         if (points_.resize(start + outline.points.count()).failed()) { return false; }
         stx_svg::Point* const output = points_.mutable_view().data() + start;
         const stxlib::glyphs::Point* const input = outline.points.data();
-        const double xx = scale * cosine / 64.0, xy = sine / 64.0;
-        const double yx = scale * sine / 64.0, yy = -cosine / 64.0;
+        const double xx = scale * cosine / 64.0;
+        const double xy = sine / 64.0;
+        const double yx = scale * sine / 64.0;
+        const double yy = -cosine / 64.0;
         for (std::size_t i = 0; i < outline.points.count(); ++i) {
             output[i] = {static_cast<float>(x + xx * input[i].x + xy * input[i].y),
                          static_cast<float>(y + yx * input[i].x + yy * input[i].y)};

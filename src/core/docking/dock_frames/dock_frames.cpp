@@ -70,7 +70,8 @@ void collect_frames(const DockLayout& layout, std::vector<PlannedFrame>& out) {
     }
     const double fitting = std::floor(area.width / metrics.icon_width);
     const std::size_t count = fitting < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::size_t>(fitting);
-    return count;
+    // Never 0: callers divide by it.
+    return std::max<std::size_t>(count, 1U);
 }
 
 // The part of the area tiles and cascades use: the area less the rows of
@@ -104,7 +105,9 @@ void plan_cascade(DockTransaction& transaction, const std::vector<PlannedFrame>&
     const double height = std::max(region.height * 2.0 / 3.0, std::min(region.height, step * 3.0));
     const double room = std::min(region.width - width, region.height - height);
     const double fitting = room > 0.0 ? std::floor(room / step) + 1.0 : 1.0;
-    const std::size_t wrap = gui_forms::detail::saturating_cast<std::size_t>(std::max(fitting, 1.0));
+    // Never 0: the cascade steps modulo it.
+    const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(std::max(fitting, 1.0));
+    const std::size_t wrap = std::max<std::size_t>(steps, 1U);
     // Back to front: the frame at the back takes the corner, the front one
     // the farthest step, so every caption shows.
     const std::size_t count = front_first.size();

@@ -22,9 +22,10 @@ SkRRect shadow_rrect(const Rect rect, const PaintCornerRadii& radii, const doubl
     stx::View<const double>::Iterator written_position = written_view.begin();
     stx::View<SkVector>::Iterator held_position = held_view.begin();
     const stx::View<const double>::Iterator written_end = written_view.end();
-    for (; written_position != written_end; ++written_position, ++held_position) {
+    for (; written_position != written_end; ++written_position) {
         const float radius = static_cast<float>(std::clamp(*written_position + grow, 0.0, limit));
         *held_position = SkVector::Make(radius, radius);
+        ++held_position;
     }
     SkRRect result;
     result.setRectRadii(SkRect::MakeXYWH(static_cast<float>(rect.x), static_cast<float>(rect.y),

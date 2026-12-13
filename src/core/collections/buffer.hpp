@@ -37,6 +37,7 @@ public:
     Buffer& operator=(const Buffer&) = delete;
     Buffer(Buffer&&) noexcept = default;
     Buffer& operator=(Buffer&&) noexcept = default;
+    ~Buffer() = default;
 
     [[nodiscard]] static Buffer rectangle(std::size_t rows, std::size_t columns) {
         if (columns != 0 && rows > SIZE_MAX / columns) {

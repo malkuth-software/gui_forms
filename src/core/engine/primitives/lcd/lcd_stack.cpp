@@ -276,7 +276,7 @@ void prepare_face(const engine_lcd::LcdFilmSettings& film, const engine_lcd::Lcd
         if (ink.lattice.size() >= pixels) {
             planes.lattice.resize(pixels);
             for (std::size_t at = 0U; at < pixels; ++at) {
-                planes.lattice[at] = to_byte(ink.lattice[at]);
+                planes.lattice[at] = to_byte(static_cast<double>(ink.lattice[at]));
             }
         }
         const engine_lcd::LcdPixelBox box = ink_box_of(ink, extent);
@@ -300,7 +300,7 @@ void prepare_face(const engine_lcd::LcdFilmSettings& film, const engine_lcd::Lcd
         engine_lcd::bake_lcd_glass((*stack).glass(), extent, scale, seed, glass);
         planes.light.resize(pixels);
         for (std::size_t at = 0U; at < pixels; ++at) {
-            planes.light[at] = to_byte(glass.light[at]);
+            planes.light[at] = to_byte(static_cast<double>(glass.light[at]));
         }
         fill_bezel((*stack).glass(), scale, planes.bezel);
     }
@@ -390,7 +390,7 @@ void prepare_sprite(const engine_lcd::LcdNeedleSettings& needle, const engine_lc
         const float* const from = glass.light.data() + (y + top) * face_width + left;
         std::uint8_t* const to = planes.light.data() + y * width;
         for (std::size_t x = 0U; x < columns; ++x) {
-            to[x] = to_byte(from[x]);
+            to[x] = to_byte(static_cast<double>(from[x]));
         }
     }
     fill_bezel((*placement).glass(), scale, planes.bezel);

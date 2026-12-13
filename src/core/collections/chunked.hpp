@@ -23,6 +23,10 @@ class Chunked final {
     union Cell {
         T value;
         Cell() noexcept {}
+        Cell(const Cell&) = delete;
+        Cell& operator=(const Cell&) = delete;
+        Cell(Cell&&) = delete;
+        Cell& operator=(Cell&&) = delete;
         ~Cell() {}
     };
     using Slot = std::conditional_t<flat, T, Cell>;
@@ -33,12 +37,12 @@ class Chunked final {
     struct Block final {
         Block* previous;
         Block* next{};
-        Slot values[lanes];
+        Slot values[lanes]{};
         explicit Block(Block* prior) noexcept : previous(prior) {}
     };
     static_assert(sizeof(Block) <= Bytes);
 
-    Slot local_[Inline];
+    Slot local_[Inline]{};
     Block* first_{};
     Block* tail_{};
     std::size_t count_{};
@@ -50,9 +54,9 @@ class Chunked final {
     // still belongs to the caller. Only the links consume header space.
     [[nodiscard]] bool advance() noexcept {
         Block*& link = tail_ ? (*tail_).next : first_;
-        if (!link) {
+        if (link == nullptr) {
             void* const raw = stxlib::detail::vocabulary_allocate(sizeof(Block), alignof(Block));
-            if (!raw) {
+            if (raw == nullptr) {
                 return false;
             }
             link = std::construct_at(static_cast<Block*>(raw), tail_);
@@ -68,6 +72,8 @@ public:
     Chunked() noexcept {}
     Chunked(const Chunked&) = delete;
     Chunked& operator=(const Chunked&) = delete;
+    Chunked(Chunked&&) = delete;
+    Chunked& operator=(Chunked&&) = delete;
     ~Chunked() {
         clear();
         while (first_) {
@@ -104,7 +110,7 @@ public:
         --used_;
         --count_;
         Slot& slot = *(start() + used_);
-        if (!used_ && tail_) {
+        if (used_ == 0U && tail_ != nullptr) {
             tail_ = (*tail_).previous;
             used_ = tail_ ? lanes : Inline;
         }
@@ -126,7 +132,7 @@ public:
                     --used_;
                     std::destroy_at(std::addressof((*(first + used_)).value));
                 }
-                if (!tail_) {
+                if (tail_ == nullptr) {
                     break;
                 }
                 tail_ = (*tail_).previous;

@@ -37,6 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -580,12 +581,18 @@ void Rasterizer::composite(const stx_svg::Draw& draw, const PixelBox& box, std::
     if (!coverage_only) {
         prepare_paint(draw);
     }
+    // The coverage, the mask and the width read once, so the per-pixel loop
+    // keeps them in registers.
+    const double* const coverage = coverage_.data();
+    const std::span<const double> mask_cells =
+        mask != nullptr ? std::span<const double>(*mask) : std::span<const double>();
+    const std::size_t width = width_;
     for (std::size_t y = box.top; y < box.bottom; ++y) {
         for (std::size_t x = box.left; x < box.right; ++x) {
-            const std::size_t cell = y * width_ + x;
-            double covered = coverage_[cell];
+            const std::size_t cell = y * width + x;
+            double covered = coverage[cell];
             if (mask != nullptr) {
-                covered *= (*mask).size() > cell ? (*mask)[cell] : 0.0;
+                covered *= mask_cells.size() > cell ? mask_cells[cell] : 0.0;
             }
             if (covered <= 0.0) {
                 continue;
@@ -701,11 +708,14 @@ void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::span<doub
                 below = target_layer.unchecked_span();
             }
             const std::vector<double>* const mask = clip_mask(group.clip);
+            // The mask's cells read once, so the per-cell loop keeps them in registers.
+            const std::span<const double> mask_cells =
+                mask != nullptr ? std::span<const double>(*mask) : std::span<const double>();
             const double opacity = role != stx_svg::no_index ? 1.0 : static_cast<double>(group.opacity);
             for (std::size_t cell = 0U; cell < area; ++cell) {
                 double weight = opacity;
                 if (mask != nullptr) {
-                    weight *= (*mask).size() > cell ? (*mask)[cell] : 0.0;
+                    weight *= mask_cells.size() > cell ? mask_cells[cell] : 0.0;
                 }
                 const double* const source = top.data() + cell * 4U;
                 double* const target = below.data() + cell * 4U;

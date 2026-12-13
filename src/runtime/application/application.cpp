@@ -77,20 +77,27 @@ std::shared_ptr<detail::BundledFontSet> application_font_set() {
 // Installs application_font_set before main, so Application::create finds
 // it: this unit is linked wherever the program calls Application::run.
 // Const, written once at static initialisation.
-[[maybe_unused]] const bool core_font_source_installed = (detail::install_core_font_source(&application_font_set), true);
+[[nodiscard]] bool install_application_font_source() noexcept {
+    detail::install_core_font_source(&application_font_set);
+    return true;
+}
+[[maybe_unused]] const bool core_font_source_installed = install_application_font_source();
 #endif
 // Installs the host's start before main, so Application::create connects
 // to the host (host_start.hpp): this unit is linked wherever the program
 // calls Application::run. Const, written once at static initialisation.
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || defined(GUI_FORMS_APPLICATION_LINUX)
+[[nodiscard]] bool install_application_host_start() noexcept {
 #if defined(GUI_FORMS_APPLICATION_MACOS)
-[[maybe_unused]] const bool host_start_installed =
-    (detail::install_host_start(detail::HostStart{&host::connect_macos_host, &host::release_macos_host}), true);
+    detail::install_host_start(detail::HostStart{&host::connect_macos_host, &host::release_macos_host});
 #elif defined(GUI_FORMS_APPLICATION_WINDOWS)
-[[maybe_unused]] const bool host_start_installed =
-    (detail::install_host_start(detail::HostStart{&host::connect_windows_host, &host::release_windows_host}), true);
-#elif defined(GUI_FORMS_APPLICATION_LINUX)
-[[maybe_unused]] const bool host_start_installed =
-    (detail::install_host_start(detail::HostStart{&host::connect_linux_host, &host::release_linux_host}), true);
+    detail::install_host_start(detail::HostStart{&host::connect_windows_host, &host::release_windows_host});
+#else
+    detail::install_host_start(detail::HostStart{&host::connect_linux_host, &host::release_linux_host});
+#endif
+    return true;
+}
+[[maybe_unused]] const bool host_start_installed = install_application_host_start();
 #endif
 std::atomic_flag running = ATOMIC_FLAG_INIT;
 // Set once by Application::shutdown. Read and written only while `running`
@@ -626,6 +633,8 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         } catch (const std::invalid_argument&) {
             automation_scope.answer_help_before_host({});
         }
+        // The windows went to the headless host: nothing is left to run.
+        return result;
     }
 #endif
     // The core fonts' decode, published at create, ends here, before the

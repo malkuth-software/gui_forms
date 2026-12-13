@@ -100,6 +100,8 @@ public:
     ProcessStatic& operator=(const ProcessStatic&) = delete;
     ProcessStatic(ProcessStatic&&) = delete;
     ProcessStatic& operator=(ProcessStatic&&) = delete;
+    // Trivial for a trivially destructible T: the static runs no code at exit.
+    ~ProcessStatic() = default;
     [[nodiscard]] T& get() const noexcept { return object_; }
 
 private:

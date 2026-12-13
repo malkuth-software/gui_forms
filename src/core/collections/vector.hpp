@@ -136,6 +136,7 @@ public:
         }
         return *this;
     }
+    ~Vector() = default;
 
     [[nodiscard]] std::size_t size() const noexcept { return storage_.count(); }
     [[nodiscard]] std::size_t capacity() const noexcept { return storage_.capacity(); }
@@ -246,8 +247,10 @@ public:
 // Its original extent remains a type property. Construction follows the
 // GUI.Forms throwing allocation boundary, while Vector reports refusal.
 template <typename T, std::size_t Count>
-class Array<T, Count, Placement::heap> final {
+struct Array<T, Count, Placement::heap> final {
     static_assert(Count <= SIZE_MAX / sizeof(T));
+
+private:
     Vector<T> storage_{};
 
 public:

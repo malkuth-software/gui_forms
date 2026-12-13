@@ -38,6 +38,7 @@
 #include <array>
 #include <atomic>
 #include <climits>
+#include <cinttypes>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -5306,18 +5307,19 @@ void SurfaceRoot::trace_invalidation(const InvalidationCause cause, const std::s
         return;
     }
     stx::Array<char, 320> line{};
-    const int written = std::snprintf(
-        line.data(), line.size(), "gui-forms-invalidation frame=%llu kind=%.*s control=%.*s rect=%.1f,%.1f,%.1f,%.1f site=%.*s",
-        static_cast<unsigned long long>(display_generation_),
-        static_cast<int>(invalidation_cause_name(cause).size()), invalidation_cause_name(cause).data(),
-        static_cast<int>(std::min<std::size_t>(source.size(), 96U)), source.data(), bounds.x, bounds.y, bounds.width,
-        bounds.height, static_cast<int>(std::min<std::size_t>(site.size(), 64U)), site.data());
+    const std::int32_t written = std::snprintf(
+        line.data(), line.size(),
+        "gui-forms-invalidation frame=%" PRIu64 " kind=%.*s control=%.*s rect=%.1f,%.1f,%.1f,%.1f site=%.*s",
+        static_cast<std::uint64_t>(display_generation_),
+        static_cast<std::int32_t>(invalidation_cause_name(cause).size()), invalidation_cause_name(cause).data(),
+        static_cast<std::int32_t>(std::min<std::size_t>(source.size(), 96U)), source.data(), bounds.x, bounds.y,
+        bounds.width, bounds.height, static_cast<std::int32_t>(std::min<std::size_t>(site.size(), 64U)), site.data());
     if (written <= 0) {
         return;
     }
     const std::size_t length = std::min(static_cast<std::size_t>(written), line.size() - 1U);
     // Nowhere to report a failed write to standard error.
-    static_cast<void>(std::fprintf(stderr, "%.*s\n", static_cast<int>(length), line.data()));
+    static_cast<void>(std::fprintf(stderr, "%.*s\n", static_cast<std::int32_t>(length), line.data()));
     if (invalidation_trace_.size() >= maximum_invalidation_trace_lines) {
         invalidation_trace_.erase(invalidation_trace_.begin());
     }

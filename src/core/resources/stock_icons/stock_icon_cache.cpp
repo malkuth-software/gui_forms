@@ -105,7 +105,7 @@ public:
                                              std::uint32_t side, DeviceScale scale, Color colour) {
         const stxlib::ScopedLock lock(mutex_);
         const std::size_t bucket = icon_bucket(vectors.get(), side, colour);
-        for (std::uint16_t link = rasters_.first(bucket); link; link = rasters_.next(link)) {
+        for (std::uint16_t link = rasters_.first(bucket); link != 0U; link = rasters_.next(link)) {
             const RasterEntry& entry = rasters_.at(link);
             if (entry.vectors == vectors && entry.side == side && entry.scale == scale.value &&
                 entry.colour == colour) {
@@ -170,7 +170,7 @@ private:
             return nullptr;
         }
         const std::size_t bucket = icon_bucket(vectors.get(), side);
-        for (std::uint16_t link = coverage_.first(bucket); link; link = coverage_.next(link)) {
+        for (std::uint16_t link = coverage_.first(bucket); link != 0U; link = coverage_.next(link)) {
             const CoverageEntry& entry = coverage_.at(link);
             if (entry.vectors == vectors && entry.side == side) {
                 return &entry;

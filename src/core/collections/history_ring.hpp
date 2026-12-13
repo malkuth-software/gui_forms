@@ -36,6 +36,9 @@ public:
     HistoryRing() = default;
     HistoryRing(const HistoryRing&) = delete;
     HistoryRing& operator=(const HistoryRing&) = delete;
+    HistoryRing(HistoryRing&&) = delete;
+    HistoryRing& operator=(HistoryRing&&) = delete;
+    ~HistoryRing() = default;
 
     // Stage a potentially throwing copy at the caller. No failure can
     // follow eviction. Neither a surviving record nor its payload moves.
@@ -67,7 +70,7 @@ public:
     [[nodiscard]] Array<Read, 2> runs() const& {
         const std::size_t first = std::min(used_, Limit - head_);
         const T* const base = storage_.begin();
-        const T* const start = head_ ? base + head_ : base;
+        const T* const start = head_ != 0U ? base + head_ : base;
         const Read older(gui_forms::detail::lend_view(start, first, lender_));
         const Read newer(gui_forms::detail::lend_view(base, used_ - first, lender_));
         return {older, newer};

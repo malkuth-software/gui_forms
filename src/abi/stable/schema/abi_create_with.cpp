@@ -297,6 +297,9 @@ gf_status create_from_request(const CreateRequest& request, StableId stable_id, 
             return owned;
         }
         const WindowMaker make = window_maker_of(catalog_type_id(request.type));
+        if (make == nullptr) {
+            return GF_STATUS_INVALID_ARGUMENT;
+        }
         made = (*make)(*window);
         return GF_STATUS_OK;
     }

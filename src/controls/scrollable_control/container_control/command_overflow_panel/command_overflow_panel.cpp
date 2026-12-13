@@ -61,7 +61,7 @@ constexpr double maximum_extent = 1'000'000.0;
         value += track.preferred;
     }
     if (tracks.size() > 1U) {
-        value += gap * (tracks.size() - 1U);
+        value += gap * static_cast<double>(tracks.size() - 1U);
     }
     return value;
 }

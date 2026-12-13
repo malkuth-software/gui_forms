@@ -1193,11 +1193,11 @@ std::string write_control_declarations(const ControlDeclarationsSource& source) 
 bool ControlDeclarationsReader::finish(ControlDeclarationsRead& result) {
     // The anatomies, each made over text no longer changed, and checked.
     ControlDeclarations& made = output;
-    for (const std::unique_ptr<detail::DeclaredControl>& control : made.storage_) {
-        const ControlAnatomy anatomy = (*control).finish();
+    for (const std::unique_ptr<detail::DeclaredControl>& made_control : made.storage_) {
+        const ControlAnatomy anatomy = (*made_control).finish();
         const AnatomyValidation validation = validate_control_anatomy(anatomy);
         if (validation.defect != AnatomyDefect::none) {
-            result.line = (*control).line;
+            result.line = (*made_control).line;
             result.error = std::string(anatomy_defect_name(validation.defect));
             return false;
         }
@@ -1206,11 +1206,11 @@ bool ControlDeclarationsReader::finish(ControlDeclarationsRead& result) {
     // The built-in primitives, then the declared stand-ins, each checked as
     // the registry checks a program's.
     made.registry_ = builtin_primitive_registry();
-    for (const std::unique_ptr<detail::DeclaredPrimitive>& primitive : made.declared_primitives_) {
-        (*primitive).finish();
-        const RegistrationOutcome outcome = made.registry_.register_primitive(*primitive);
+    for (const std::unique_ptr<detail::DeclaredPrimitive>& made_primitive : made.declared_primitives_) {
+        (*made_primitive).finish();
+        const RegistrationOutcome outcome = made.registry_.register_primitive(*made_primitive);
         if (outcome != RegistrationOutcome::registered) {
-            result.line = (*primitive).line;
+            result.line = (*made_primitive).line;
             result.error = std::string(registration_outcome_name(outcome));
             return false;
         }

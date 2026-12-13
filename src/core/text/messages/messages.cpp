@@ -7,6 +7,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <optional>
@@ -112,14 +113,17 @@ void log_rejections(const AvailableLanguage& language, const std::vector<Message
     for (std::size_t index = 0U; index < shown; ++index) {
         const MessageRejection& rejection = rejections[index];
         const std::string_view reason = message_refusal_name(rejection.reason);
-        std::fprintf(stderr, "gui-forms-messages: %s: %.*s %.*s; built-in text shown\n", language.tag.c_str(),
-                     static_cast<int>(std::min<std::size_t>(rejection.name.size(), maximum_message_name_bytes)),
-                     rejection.name.data(),
-                     static_cast<int>(std::min<std::size_t>(reason.size(), maximum_message_name_bytes)), reason.data());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(
+            stderr, "gui-forms-messages: %s: %.*s %.*s; built-in text shown\n", language.tag.c_str(),
+            static_cast<std::int32_t>(std::min<std::size_t>(rejection.name.size(), maximum_message_name_bytes)),
+            rejection.name.data(),
+            static_cast<std::int32_t>(std::min<std::size_t>(reason.size(), maximum_message_name_bytes)),
+            reason.data()));
     }
     if (rejections.size() > shown) {
-        std::fprintf(stderr, "gui-forms-messages: %s: %zu more terms refused; built-in text shown\n",
-                     language.tag.c_str(), rejections.size() - shown);
+        static_cast<void>(std::fprintf(stderr, "gui-forms-messages: %s: %zu more terms refused; built-in text shown\n",
+                                       language.tag.c_str(), rejections.size() - shown));
     }
 }
 
@@ -597,8 +601,11 @@ std::string_view MessageCatalog::text(const Message& message) const& noexcept {
     const std::size_t index = static_cast<std::size_t>(entry - entries_.data());
     if (!logged_[index].exchange(true)) {
         const std::string_view name = message.name.value();
-        std::fprintf(stderr, "gui-forms-messages: %s: %.*s placeholder_mismatch; built-in text shown\n",
-                     pack_.tag.c_str(), static_cast<int>(name.size()), name.data());
+        const std::size_t shown_name = std::min<std::size_t>(name.size(), maximum_message_name_bytes);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr,
+                                       "gui-forms-messages: %s: %.*s placeholder_mismatch; built-in text shown\n",
+                                       pack_.tag.c_str(), static_cast<std::int32_t>(shown_name), name.data()));
     }
     return message.text;
 }

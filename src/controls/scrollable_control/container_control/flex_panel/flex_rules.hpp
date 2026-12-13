@@ -3,6 +3,7 @@
 #include "gui_forms/layout/flex_solver/flex_solver.hpp"
 #include <stxlib/vector.hpp>
 #include <algorithm>
+#include <cstdint>
 #include <new>
 
 namespace gui_forms::flex_rules {
@@ -46,14 +47,15 @@ inline double auto_share(const Axes& axis, const FlexLine& line, std::span<const
     if (remaining <= 0.0) {
         return 0.0;
     }
-    unsigned count = 0U;
+    std::uint32_t count = 0U;
     const std::size_t end = line.first + line.count;
     for (std::size_t i = line.first; i < end; ++i) {
         const BoxSides<FlexMargin>& margin = inputs[order[i]].margin;
-        count += axis.row ? margin.left.automatic + margin.right.automatic :
-                            margin.top.automatic + margin.bottom.automatic;
+        const bool before = axis.row ? margin.left.automatic : margin.top.automatic;
+        const bool after = axis.row ? margin.right.automatic : margin.bottom.automatic;
+        count += (before ? 1U : 0U) + (after ? 1U : 0U);
     }
-    const double share = count ? remaining / count : 0.0;
+    const double share = count != 0U ? remaining / static_cast<double>(count) : 0.0;
     return share;
 }
 

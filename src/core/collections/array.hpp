@@ -8,14 +8,13 @@ namespace stx {
 enum class Placement { local, heap };
 
 template <typename T, std::size_t Count, Placement Where = Placement::local>
-class Array;
+struct Array;
 
 // Fixed inline storage keeps table initializers constant expressions. The
 // sole aggregate member is the entire live range. No metadata or allocation.
 // A walk ends with this object. The heap specialization lives in vector.hpp.
 template <typename T, std::size_t Count>
-class Array<T, Count, Placement::local> final {
-public:
+struct Array<T, Count, Placement::local> final {
     static_assert(Count > 0);
     using value_type = T;
     using iterator = typename std::span<T>::iterator;

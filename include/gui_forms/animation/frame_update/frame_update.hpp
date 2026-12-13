@@ -38,6 +38,7 @@ public:
     FrameUpdate& operator=(const FrameUpdate&) = delete;
     FrameUpdate(FrameUpdate&&) = delete;
     FrameUpdate& operator=(FrameUpdate&&) = delete;
+    ~FrameUpdate() = default;
 
     // False means this profile supplies no display ticks (for example,
     // motion disabled). The caller still has its value for direct use.

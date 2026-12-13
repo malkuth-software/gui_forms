@@ -92,8 +92,9 @@ public:
         Iterator current = previous;
         ++current;
         const Iterator finish = end();
-        for (; current != finish; ++previous, ++current) {
+        for (; current != finish; ++current) {
             visit(*previous, *current);
+            ++previous;
         }
     }
 
