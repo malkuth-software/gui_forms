@@ -206,8 +206,8 @@ struct WaylandSurfaceScale final {
 // (wp_fractional_scale_v1, 120ths) where it sent one and wp_viewporter is
 // bound, and it is not a whole number; otherwise the largest integer scale
 // of the outputs the surface is on (at least 1; a whole fractional
-// preference is that integer). The fractional scale is held from 1/120 to
-// 8.
+// preference is that integer). The fractional scale is held from 0.5 to 8
+// (minimum_device_scale, maximum_device_scale).
 [[nodiscard]] WaylandSurfaceScale wayland_surface_scale(std::int32_t output_scale, std::uint32_t preferred_120ths,
                                                         bool viewporter) noexcept;
 

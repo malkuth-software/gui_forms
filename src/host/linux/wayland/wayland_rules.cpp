@@ -282,7 +282,9 @@ WaylandSurfaceScale wayland_surface_scale(std::int32_t output_scale, std::uint32
       integer = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::min<std::uint32_t>(preferred_120ths / 120U, 8U)),
                                          1, 8);
     } else {
-      const double fractional = static_cast<double>(std::min<std::uint32_t>(preferred_120ths, 960U)) / 120.0;
+      // Held to the core's device scales (minimum_device_scale 0.5 to
+      // maximum_device_scale 8).
+      const double fractional = static_cast<double>(std::clamp<std::uint32_t>(preferred_120ths, 60U, 960U)) / 120.0;
       result.scale = fractional;
       result.buffer_scale = 1;
       result.viewport = true;
