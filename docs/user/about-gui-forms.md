@@ -22,7 +22,14 @@ one CI runner and fails on the next.
 GUI.Forms draws on the CPU with its own rasterizer, its own text engine
 and the faces it bundles. Given the same scale, space, theme and rendering
 settings, a window lays out the same way and draws the same glyphs on
-macOS, Windows and Linux. When two
+macOS, Windows and Linux.
+
+Measured, the same 13 px label is 168 to 198 px wide in each host's own
+interface font, and even one font file comes out between 209 and 218 px
+depending on the host's engine and hinting. GUI.Forms measures it at
+209.9 px everywhere:
+
+![The label "Restore 14 files to Taxes 2025" at 13 px. In each host's interface font it measures 181.8 px with Core Text, 167.9 px with DirectWrite, 182.0 px with GDI and 198.0 px with FreeType. The same Portsmouth file measures 209.9, 209.9, 218.0 and 209.0 px through those engines. GUI.Forms measures 209.9 px on every host.](diagrams/label-widths.svg) When two
 screenshots differ, the difference is in those three inputs, not in the
 host, which turns a cross-platform rendering bug into a short search.
 

@@ -2570,6 +2570,52 @@ def window_teardown():
     s.out('window-teardown.svg', 'The order of work when a window closes, and where its storage goes')
 
 
+# ---------------------------------------------------------------- measured: one label on three hosts
+@figure
+def label_widths():
+    """about-gui-forms.md "The same pixels on every host": work/docs-voice/text-widths.json, 13 px."""
+    s = Svg()
+    y = s.header('One label, measured by each host',
+                 'Width in pixels of "Restore 14 files to Taxes 2025" at 13 px. Above: each host '
+                 'with its own interface font. Below: the same Portsmouth file through each host\'s '
+                 'engine, with each host\'s default hinting. GUI.Forms measures 209.9 px on every host.')
+    x0, x1 = L + 262, R - 70
+    lo, hi = 160, 225
+    X = lambda w: x0 + (w - lo) / (hi - lo) * (x1 - x0)
+    groups = [
+        ('Each host\'s own interface font', [
+            ('macOS, Core Text', 'SF', 181.829),
+            ('Windows, DirectWrite', 'Segoe UI', 167.853),
+            ('Windows, GDI', 'Segoe UI', 182.0),
+            ('Linux, FreeType', 'DejaVu Sans', 198.0)]),
+        ('The same Portsmouth file', [
+            ('macOS, Core Text', '', 209.924),
+            ('Windows, DirectWrite', '', 209.943),
+            ('Windows, GDI', '', 218.0),
+            ('Linux, FreeType', '', 209.0)]),
+    ]
+    y += 20
+    top = y
+    for gname, rows in groups:
+        s.text(L, y + 4, gname, SZ, INK, bold=True)
+        y += 26
+        for name, font, w in rows:
+            s.text(L + 10, y + 5, name + (f' · {font}' if font else ''), SZ, MUTED)
+            s.poly([(x0, y), (X(w), y)], BAND, 6, arrow=False, check=False)
+            s.circle(X(w), y, 5, ACC)
+            s.text(X(w) + 10, y + 5, f'{w:.1f}', SZ, ACC, bold=True)
+            y += 28
+        y += 10
+    bot = y - 10
+    gx = X(209.924)
+    s.poly([(gx, top - 8), (gx, bot)], GRN, 1.8, dash='5 4', arrow=False, check=False)
+    s.text(gx, bot + 20, 'GUI.Forms, every host: 209.9', SZ, GRN, 'middle', bold=True)
+    for w in (160, 180, 200, 220):
+        s.text(X(w), bot + 44, f'{w} px', SZ, MUTED, 'middle')
+    s.h = bot + 58
+    s.out('label-widths.svg', 'Width of one label as measured by each host, against GUI.Forms')
+
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 472" width="680" height="472" font-family="Portsmouth, sans-serif" role="img" aria-label="Width of one label as measured by each host, against GUI.Forms"><defs></defs><rect width="680" height="472" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">One label, measured by each host</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Width in pixels of &quot;Restore 14 files to Taxes 2025&quot; at 13 px. Above: each host with</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">its own interface font. Below: the same Portsmouth file through each host&#x27;s engine,</text>
+<text x="20.0" y="94.0" font-size="14" fill="#57606a">with each host&#x27;s default hinting. GUI.Forms measures 209.9 px on every host.</text>
+<text x="20.0" y="132.0" font-size="14" fill="#1f2328" font-weight="700">Each host&#x27;s own interface font</text>
+<text x="30.0" y="159.0" font-size="14" fill="#57606a">macOS, Core Text · SF</text>
+<polyline points="282.0,154.0 385.4,154.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="385.4" cy="154.0" r="5" fill="#0b57d0"/>
+<text x="395.4" y="159.0" font-size="14" fill="#0b57d0" font-weight="700">181.8</text>
+<text x="30.0" y="187.0" font-size="14" fill="#57606a">Windows, DirectWrite · Segoe UI</text>
+<polyline points="282.0,182.0 319.2,182.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="319.2" cy="182.0" r="5" fill="#0b57d0"/>
+<text x="329.2" y="187.0" font-size="14" fill="#0b57d0" font-weight="700">167.9</text>
+<text x="30.0" y="215.0" font-size="14" fill="#57606a">Windows, GDI · Segoe UI</text>
+<polyline points="282.0,210.0 386.2,210.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="386.2" cy="210.0" r="5" fill="#0b57d0"/>
+<text x="396.2" y="215.0" font-size="14" fill="#0b57d0" font-weight="700">182.0</text>
+<text x="30.0" y="243.0" font-size="14" fill="#57606a">Linux, FreeType · DejaVu Sans</text>
+<polyline points="282.0,238.0 462.1,238.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="462.1" cy="238.0" r="5" fill="#0b57d0"/>
+<text x="472.1" y="243.0" font-size="14" fill="#0b57d0" font-weight="700">198.0</text>
+<text x="20.0" y="280.0" font-size="14" fill="#1f2328" font-weight="700">The same Portsmouth file</text>
+<text x="30.0" y="307.0" font-size="14" fill="#57606a">macOS, Core Text</text>
+<polyline points="282.0,302.0 518.6,302.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="518.6" cy="302.0" r="5" fill="#0b57d0"/>
+<text x="528.6" y="307.0" font-size="14" fill="#0b57d0" font-weight="700">209.9</text>
+<text x="30.0" y="335.0" font-size="14" fill="#57606a">Windows, DirectWrite</text>
+<polyline points="282.0,330.0 518.7,330.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="518.7" cy="330.0" r="5" fill="#0b57d0"/>
+<text x="528.7" y="335.0" font-size="14" fill="#0b57d0" font-weight="700">209.9</text>
+<text x="30.0" y="363.0" font-size="14" fill="#57606a">Windows, GDI</text>
+<polyline points="282.0,358.0 556.8,358.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="556.8" cy="358.0" r="5" fill="#0b57d0"/>
+<text x="566.8" y="363.0" font-size="14" fill="#0b57d0" font-weight="700">218.0</text>
+<text x="30.0" y="391.0" font-size="14" fill="#57606a">Linux, FreeType</text>
+<polyline points="282.0,386.0 514.2,386.0" fill="none" stroke="#f6f8fa" stroke-width="6"/>
+<circle cx="514.2" cy="386.0" r="5" fill="#0b57d0"/>
+<text x="524.2" y="391.0" font-size="14" fill="#0b57d0" font-weight="700">209.0</text>
+<polyline points="518.6,120.0 518.6,414.0" fill="none" stroke="#1a7f37" stroke-width="1.8" stroke-dasharray="5 4"/>
+<text x="518.6" y="434.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">GUI.Forms, every host: 209.9</text>
+<text x="282.0" y="458.0" font-size="14" fill="#57606a" text-anchor="middle">160 px</text>
+<text x="376.8" y="458.0" font-size="14" fill="#57606a" text-anchor="middle">180 px</text>
+<text x="471.5" y="458.0" font-size="14" fill="#57606a" text-anchor="middle">200 px</text>
+<text x="566.3" y="458.0" font-size="14" fill="#57606a" text-anchor="middle">220 px</text>
+</svg>
