@@ -122,6 +122,10 @@ def clean_signature(signature: str) -> str:
     # The effect pass's cost mark (gui_forms/engine/effect/effect.hpp) is an
     # attribute for the plugin, not part of the signature.
     signature = re.sub(r"\bGUI_FORMS_EFFECT_VOCABULARY\s*\([^()]*\)\s*", "", signature)
+    # Clang's thread-safety annotations (STXLIB_ASSERT_CAPABILITY,
+    # STXLIB_REQUIRES and the rest of stxlib/thread_safety.hpp) are for the
+    # analysis, not part of the signature.
+    signature = re.sub(r"\s*\bSTXLIB_[A-Z_]+\s*\([^()]*\)", "", signature)
     signature = re.sub(r"\s+", " ", signature).strip()
     signature = re.sub(r"\(\s+", "(", re.sub(r"\s+\)", ")", signature))
     return signature.rstrip(";").strip()

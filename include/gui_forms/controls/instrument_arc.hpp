@@ -16,7 +16,10 @@ namespace gui_forms {
 class GUI_FORMS_API InstrumentArc final {
 public:
     // The start bearing and signed sweep of a filled interval in degrees.
-    struct GUI_FORMS_API Band final { double start; double sweep; };
+    struct GUI_FORMS_API Band final {
+        double start;
+        double sweep;
+    };
 
     [[nodiscard]] static std::optional<InstrumentArc> make(plots::Scale scale, double start,
                                                            double sweep, double reference) noexcept {

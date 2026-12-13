@@ -2437,7 +2437,7 @@ gui_forms::SurfaceRoot
 
       The owner's teardown of the tree, on the root's thread: stops paint and host wakes, tells the controls everything (popups, accelerators, focus scopes, the motion clock and frame requests go; the tree is detached) while the dispatcher still accepts their posts, then shuts the dispatcher down, cancelling what they posted.
 
-   .. cpp:function:: void require_root_thread(std::string_view operation) STXLIB_ASSERT_CAPABILITY(this)
+   .. cpp:function:: void require_root_thread(std::string_view operation)
 
       *Protected.*
 

@@ -2608,7 +2608,9 @@ Related types
 
    The start bearing and signed sweep of a filled interval in degrees.
 
-   .. cpp:member:: double start; double sweep
+   .. cpp:member:: double start
+
+   .. cpp:member:: double sweep
 
 .. cpp:namespace:: gui_forms
 
