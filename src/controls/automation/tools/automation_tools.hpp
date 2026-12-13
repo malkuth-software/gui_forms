@@ -288,6 +288,10 @@ public:
     [[nodiscard]] std::uint64_t generation() const;
 
 private:
+    // add and add_inspect_section without recording a refusal.
+    [[nodiscard]] ToolRegistration add_unrecorded(ToolSpec spec, ToolHandler handler, void* context);
+    [[nodiscard]] ToolRegistration add_section_unrecorded(std::string name, std::string description,
+                                                          InspectSectionHandler handler, void* context);
     // Whether no call of `serial` is running on a thread other than
     // `thread`; under the lock.
     [[nodiscard]] bool others_ended(std::uint64_t serial, stxlib::ThreadIdentity thread) const noexcept;

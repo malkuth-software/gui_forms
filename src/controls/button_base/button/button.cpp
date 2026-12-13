@@ -316,6 +316,13 @@ void Button::on_paint(Painter& painter, Rect) {
 SemanticDescriptor Button::semantic_descriptor() const {
     SemanticDescriptor descriptor = ButtonBase::semantic_descriptor();
     if (selected.read()) descriptor.states |= SemanticState::selected;
+    // Its part in its dialog (M9): Enter presses a default button, Escape
+    // one whose result is cancel.
+    if (default_button.read()) {
+        descriptor.dialog_button = SemanticDialogButton::accept;
+    } else if (dialog_result.read() == DialogResult::cancel) {
+        descriptor.dialog_button = SemanticDialogButton::cancel;
+    }
     return descriptor;
 }
 

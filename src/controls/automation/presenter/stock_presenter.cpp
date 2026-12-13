@@ -54,6 +54,7 @@ const char* dialog_id(PresenterDialog dialog) noexcept {
     case PresenterDialog::take: return "automation.take";
     case PresenterDialog::take_back: return "automation.take-back";
     case PresenterDialog::consent: return "automation.question";
+    case PresenterDialog::model_dialog: return "automation.model-dialog";
     }
     return "automation.question";
 }
@@ -63,6 +64,7 @@ const char* dialog_title(PresenterDialog dialog) noexcept {
     case PresenterDialog::take: return "Allow a model to take control?";
     case PresenterDialog::take_back: return "Take back control?";
     case PresenterDialog::consent: return "Allow destructive acts?";
+    case PresenterDialog::model_dialog: return "A model is answering a dialog";
     }
     return "Allow destructive acts?";
 }
@@ -97,7 +99,7 @@ public:
             (*warning_label_).text_wrapping = TextWrapping::word;
             add_child(warning_label_);
         }
-        const bool take_back = dialog_ == PresenterDialog::take_back;
+        const bool take_back = dialog_ == PresenterDialog::take_back || dialog_ == PresenterDialog::model_dialog;
         decline_ = make_control<Button>(StableId(base + ".decline"), take_back ? "Keep Waiting" : "Don't Allow");
         on((*decline_).clicked(), *this, &PresenterPanel::decline_clicked);
         add_child(decline_);
@@ -214,6 +216,7 @@ StockPresenter::~StockPresenter() {
     close_dialog_now(PresenterDialog::take);
     close_dialog_now(PresenterDialog::take_back);
     close_dialog_now(PresenterDialog::consent);
+    close_dialog_now(PresenterDialog::model_dialog);
     disconnected();
     console_.hide();
 }
@@ -736,6 +739,8 @@ void StockPresenter::dialog_chosen(PresenterDialog dialog, bool accepted) {
         (*control_).answer_take(accepted);
         return;
     case PresenterDialog::take_back:
+    case PresenterDialog::model_dialog:
+        // Taking back ends the model's questions, cancelling its dialog.
         if (accepted) (*control_).user_took_back();
         return;
     case PresenterDialog::consent:

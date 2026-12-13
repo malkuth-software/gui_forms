@@ -433,6 +433,19 @@ void append_semantic_nodes(const Control::Ptr& control,
     node.text_selection = descriptor.text_selection;
     node.multiline = descriptor.multiline;
     node.announces_on_appearance = descriptor.announces_on_appearance;
+    node.unit = descriptor.unit;
+    node.labelled_by = descriptor.labelled_by;
+    node.validation_message = descriptor.validation_message;
+    node.dialog_button = descriptor.dialog_button;
+    // The window's accept and cancel buttons are its dialog's, whatever
+    // their control publishes (M9: the core no longer walks the controls).
+    if (owner != nullptr && node.dialog_button == SemanticDialogButton::none) {
+        if (control == (*owner).accept_button()) {
+            node.dialog_button = SemanticDialogButton::accept;
+        } else if (control == (*owner).cancel_button()) {
+            node.dialog_button = SemanticDialogButton::cancel;
+        }
+    }
     node.tool_tip = (*control).tool_tip_text.read();
     const ScaleFrame seen = (*control).window_frame();
     node.bounds = frame_to_outer(seen, (*control).client_rectangle());

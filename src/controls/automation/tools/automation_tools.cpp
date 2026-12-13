@@ -6,6 +6,7 @@
 #include "../../../core/json/json_reader/json_reader.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -162,9 +163,11 @@ std::string_view view_of(const char* text) noexcept {
 // Names the automation serves itself: the built-in tools and the
 // program's commands (command.<id>).
 bool reserved_tool_name(std::string_view name) noexcept {
-    constexpr std::string_view built_in[] = {"windows", "snapshot", "act",     "pointer", "keyboard", "text",
-                                             "wait",    "capture",  "inspect", "batch",   "release_control",
-                                             "find",    "reset"};
+    // Every built-in tool (the core's built_in_name; a test holds the two
+    // lists together).
+    constexpr std::string_view built_in[] = {"windows", "snapshot", "act",     "pointer", "keyboard",        "text",
+                                             "wait",    "capture",  "inspect", "batch",   "release_control", "find",
+                                             "reset",   "disconnect", "close", "dialogs", "dialog_answer"};
     for (const std::string_view reserved : built_in) {
         if (name == reserved) return true;
     }
@@ -183,7 +186,57 @@ bool valid_schema(std::string_view schema) {
 
 } // namespace
 
+namespace {
+
+// The refused registrations (model_tool_refusal): fixed storage, so
+// recording one never fails.
+struct RefusalTable final {
+    stxlib::Mutex mutex{};
+    std::array<ModelToolRefusal, maximum_model_tool_refusals> entries{};
+    std::size_t count{};
+};
+
+RefusalTable& refusals() noexcept {
+    // Never destroyed: a registration refused as the process exits finds it.
+    static gui_forms::detail::ProcessStatic<RefusalTable> table{};
+    return table.get();
+}
+
+void record_refusal(std::string_view name, ModelToolRegistration reason) noexcept {
+    RefusalTable& table = refusals();
+    const stxlib::ScopedLock lock(table.mutex);
+    if (table.count >= table.entries.size()) return;
+    ModelToolRefusal& entry = table.entries[table.count];
+    std::size_t length = 0U;
+    while (length < name.size() && length < sizeof(entry.name) - 1U && name[length] != '\0') {
+        entry.name[length] = name[length];
+        ++length;
+    }
+    entry.name[length] = '\0';
+    entry.reason = reason;
+    ++table.count;
+}
+
+} // namespace
+
 ToolRegistration ToolRegistry::add(ToolSpec spec, ToolHandler handler, void* context) {
+    // A refusal by the process's registry is recorded (model_tool_refusal):
+    // the library's own registrations and a program's alike.
+    const std::string name = spec.name;
+    const ToolRegistration added = add_unrecorded(std::move(spec), handler, context);
+    if (added != ToolRegistration::added && this == &model_tool_registry()) record_refusal(name, added);
+    return added;
+}
+
+ToolRegistration ToolRegistry::add_inspect_section(std::string name, std::string description,
+                                                   InspectSectionHandler handler, void* context) {
+    const std::string kept = name;
+    const ToolRegistration added = add_section_unrecorded(std::move(name), std::move(description), handler, context);
+    if (added != ToolRegistration::added && this == &model_tool_registry()) record_refusal(kept, added);
+    return added;
+}
+
+ToolRegistration ToolRegistry::add_unrecorded(ToolSpec spec, ToolHandler handler, void* context) {
     if (!valid_tool_name(spec.name)) return ToolRegistration::invalid_name;
     if (handler == nullptr || spec.description.size() > maximum_tool_description_bytes ||
         !valid_utf8(spec.title) || !valid_utf8(spec.description) || !valid_schema(spec.input_schema)) {
@@ -288,8 +341,8 @@ void ToolRegistry::fill_specs(std::vector<ToolSpec>& specs) const {
     for (const ToolEntry& entry : tools_) specs.push_back(entry.spec);
 }
 
-ToolRegistration ToolRegistry::add_inspect_section(std::string name, std::string description,
-                                                   InspectSectionHandler handler, void* context) {
+ToolRegistration ToolRegistry::add_section_unrecorded(std::string name, std::string description,
+                                                      InspectSectionHandler handler, void* context) {
     if (!valid_section_name(name)) return ToolRegistration::invalid_name;
     if (handler == nullptr || description.size() > maximum_tool_description_bytes || !valid_utf8(description)) {
         return ToolRegistration::invalid_spec;
@@ -575,6 +628,7 @@ std::string call_inspect_section(const InspectSectionEntry& entry, const Inspect
 
 // ---- the public calls --------------------------------------------------------------
 
+
 ModelToolRegistration register_model_tool(const ModelToolSpec& spec, ModelToolHandler handler, void* context) {
     ToolSpec copied{};
     copied.name.assign(view_of(spec.name));
@@ -587,6 +641,21 @@ ModelToolRegistration register_model_tool(const ModelToolSpec& spec, ModelToolHa
     copied.settles = spec.settles;
     const ModelToolRegistration added = model_tool_registry().add(std::move(copied), handler, context);
     return added;
+}
+
+std::size_t model_tool_refusal_count() noexcept {
+    RefusalTable& table = refusals();
+    const stxlib::ScopedLock lock(table.mutex);
+    const std::size_t count = table.count;
+    return count;
+}
+
+bool model_tool_refusal(std::size_t index, ModelToolRefusal& refusal) noexcept {
+    RefusalTable& table = refusals();
+    const stxlib::ScopedLock lock(table.mutex);
+    if (index >= table.count) return false;
+    refusal = table.entries[index];
+    return true;
 }
 
 bool unregister_model_tool(const char* name) {

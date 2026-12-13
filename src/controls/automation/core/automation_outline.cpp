@@ -58,8 +58,17 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
     flat.has_popup = node.has_popup;
     if (const std::size_t* const position = node.position_in_set.value()) flat.position_in_set = *position;
     if (const std::size_t* const size = node.set_size.value()) flat.set_size = *size;
-    flat.opens_dialog = (!node.stable_id.empty() && opens_dialog_mark(node.stable_id, flat.dialog_tool)) ||
+    flat.opens_dialog = (!node.stable_id.empty() && opens_dialog_mark(node.stable_id)) ||
                         (!node.has_popup && names_an_opener(node.name));
+    flat.default_button = node.dialog_button == SemanticDialogButton::accept;
+    flat.cancel_button = node.dialog_button == SemanticDialogButton::cancel;
+    flat.unit = node.unit;
+    flat.labelled_by = node.labelled_by;
+    flat.validation_message = node.validation_message;
+    if (const double* const step = node.small_step.value()) {
+        flat.has_step = true;
+        flat.small_step = *step;
+    }
     flat.depth = depth;
     flat.parent = parent;
     return flat;
@@ -166,9 +175,6 @@ void append_states(const FlatNode& node, std::string& text) {
     if (node.cancel_button) text += " cancel";
     if (node.hovered) text += " hovered";
     if (node.pressed) text += " pressed";
-    // An opener needs the user (MCP round 1): the dialog it opens is the
-    // user's to answer.
-    if (node.opens_dialog) text += " needs_user";
 }
 
 // The node's actions beyond focus (focusable says that), and what its
@@ -184,8 +190,8 @@ void append_actions(const FlatNode& node, std::string& text) {
     const bool presses = std::find(node.actions.begin(), node.actions.end(), SemanticAction::press) !=
                          node.actions.end();
     if (node.opens_dialog) {
+        // The dialog it opens is answered with dialog_answer.
         text += presses ? " press=opens_dialog" : " opens=dialog";
-        if (!node.dialog_tool.empty()) text += " instead=" + node.dialog_tool;
     } else if (node.has_popup) {
         text += presses ? " press=opens_popup" : " opens=popup";
     }

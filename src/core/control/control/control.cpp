@@ -5906,12 +5906,22 @@ void Control::apply_provider_semantics(SemanticDescriptor& descriptor) const {
         const std::string& error = provider_error.second;
         append_semantic_description(descriptor, "Error: ", error);
         descriptor.states |= SemanticState::invalid;
+        // The first error is why it is invalid (M9: one source for screen
+        // readers and models).
+        if (descriptor.validation_message.empty()) descriptor.validation_message = error;
     }
+    if (semantic_dialog_button_ != SemanticDialogButton::none) descriptor.dialog_button = semantic_dialog_button_;
     for (const std::pair<const std::uint64_t, std::string>& provider_help :
          provider_help_) {
         const std::string& description = provider_help.second;
         append_semantic_description(descriptor, {}, description);
     }
+}
+
+void Control::set_semantic_dialog_button(SemanticDialogButton button) noexcept {
+    if (semantic_dialog_button_ == button) return;
+    semantic_dialog_button_ = button;
+    invalidate_if_alive(Dirty::semantics);
 }
 
 std::vector<SemanticNode> Control::tool_tip_items() const {

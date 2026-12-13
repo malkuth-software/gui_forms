@@ -4,6 +4,7 @@
 #include "../capabilities/headless_capabilities.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -24,6 +25,17 @@ public:
 
     void queue_dialog_result(HostDialogResult result);
     void set_dialog_handler(DialogHandler handler);
+    // A model's virtual dialog's nested turns (run_nested_turns_impl),
+    // which a test drives: each turn calls `turn`, as a native loop
+    // dispatches its next events, until the dialog settles or the turn
+    // returns false (the run quits); at most maximum_nested_turns turns.
+    // Without a turn the host runs none, and the dialog is cancelled. A
+    // turn may replace the turn; the running loop keeps the one it took.
+    using NestedTurn = std::function<bool()>;
+    static constexpr std::size_t maximum_nested_turns = 1024U;
+    void set_nested_turn(NestedTurn turn) { nested_turn_ = std::move(turn); }
+    // The nested loops run so far, for tests.
+    [[nodiscard]] std::size_t nested_loops() const noexcept { return nested_loops_; }
     [[nodiscard]] const std::string& dialog_trace() const& noexcept {
         return dialog_trace_;
     }
@@ -145,6 +157,7 @@ protected:
 #endif
     [[nodiscard]] HostDialogResult show_dialog_impl(
         const HostDialogRequest& request) override;
+    [[nodiscard]] bool run_nested_turns_impl(NestedTurnCondition settled, const void* context) override;
     [[nodiscard]] HostServiceStatus play_sound_cue_impl(
         const HostSoundCueRequest& request) override;
     void shutdown_impl() noexcept override;
@@ -185,6 +198,8 @@ private:
     bool clipboard_has_text_{};
     std::deque<HostDialogResult> dialog_results_;
     DialogHandler dialog_handler_;
+    NestedTurn nested_turn_;
+    std::size_t nested_loops_{};
     std::string dialog_trace_;
     std::string sound_trace_;
     std::vector<TrayIcon> tray_icons_;

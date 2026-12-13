@@ -912,6 +912,22 @@ HostServiceStatus HostServices::write_clipboard_image_impl(HostImageView) {
 }
 #endif
 
+namespace {
+
+// show_dialog's nested turns for a virtual dialog end once it is answered or
+// its scope ended (`context` is the dialog's number).
+bool virtual_dialog_settled(const void* context) noexcept {
+    const std::uint64_t dialog = *static_cast<const std::uint64_t*>(context);
+    const bool settled = detail::virtual_dialog_state(dialog) != detail::VirtualDialogState::open;
+    return settled;
+}
+
+} // namespace
+
+bool HostServices::run_nested_turns_impl(NestedTurnCondition, const void*) {
+    return false;
+}
+
 HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     HostDialogResult result;
     result.request_id = request.request_id;
@@ -933,18 +949,23 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     }
 
     ++snapshot_.dialog_requests;
-    // While a model's call runs, the program's question is the model's: it
-    // is answered from the call's argument and never shown (owner, round 3).
+    // While a model's call runs, the program's question is the model's
+    // (owner, round 3; the MCP dialogs design, M3): a pre-answer answers it
+    // and nothing is shown, or it becomes a virtual dialog the model answers
+    // while the host runs nested turns, or it is cancelled.
+    std::uint64_t virtual_dialog = 0U;
+    detail::ModelQuestionTurn turn = detail::ModelQuestionTurn::not_model;
     try {
-        if (detail::answer_model_question(request, result)) {
-            ++snapshot_.dialog_completions;
-            snapshot_.dialog_cancellations +=
-                dialog_outcome(result.payload) == HostDialogOutcome::cancelled ? 1U : 0U;
-            return result;
-        }
+        turn = detail::take_model_question(request, result, virtual_dialog);
     } catch (...) {
         result = {{HostServiceError::backend_failure}, request.request_id, HostMessageDialogResult{}};
         ++snapshot_.rejected_requests;
+        return result;
+    }
+    if (turn == detail::ModelQuestionTurn::answered) {
+        ++snapshot_.dialog_completions;
+        snapshot_.dialog_cancellations +=
+            dialog_outcome(result.payload) == HostDialogOutcome::cancelled ? 1U : 0U;
         return result;
     }
     revoke_cursor_interaction(CursorError::denied);
@@ -958,10 +979,25 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
         // The host's services outlive its windows and their handlers: held.
         detail::call_out_held_delivering(modal_changed_, HostModalTransition{request.request_id,
                                                            snapshot_.modal_depth, true});
-        if (!snapshot_.shutdown) {
+        if (snapshot_.shutdown) {
+            // Nothing is shown; the result is after_shutdown below.
+            if (turn == detail::ModelQuestionTurn::virtual_dialog) {
+                detail::finish_virtual_dialog(virtual_dialog, request, result);
+            }
+        } else if (turn == detail::ModelQuestionTurn::virtual_dialog) {
+            // The model answers it (dialog_answer, posted to this thread):
+            // the host's nested turns run that work. A host that cannot
+            // run them leaves it open, and it is cancelled below.
+            static_cast<void>(run_nested_turns_impl(&virtual_dialog_settled, &virtual_dialog));
+            detail::finish_virtual_dialog(virtual_dialog, request, result);
+        } else {
             result = show_dialog_impl(request);
         }
     } catch (...) {
+        if (turn == detail::ModelQuestionTurn::virtual_dialog) {
+            HostDialogResult dropped{};
+            detail::finish_virtual_dialog(virtual_dialog, request, dropped);
+        }
         result = {{HostServiceError::backend_failure}, request.request_id,
                   HostMessageDialogResult{}};
     }

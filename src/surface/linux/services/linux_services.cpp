@@ -754,6 +754,11 @@ HostServiceStatus Services::start_drag_impl(std::uint64_t session_id, const Host
 HostDialogResult Services::show_dialog_impl(const HostDialogRequest &request) {
   return window_.dialog(request);
 }
+bool Services::run_nested_turns_impl(NestedTurnCondition settled, const void *context) {
+  while (!settled(context) && !window_.closed)
+    window_.runtime.step();
+  return true;
+}
 HostServiceStatus
 Services::play_sound_cue_impl(const HostSoundCueRequest &request) {
   XBell(window_.runtime.display, static_cast<int>(request.gain * 100.0) - 100);

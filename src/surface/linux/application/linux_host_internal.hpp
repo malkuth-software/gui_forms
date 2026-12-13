@@ -321,6 +321,10 @@ protected:
   void withdraw_desktop_notification_impl(HostDesktopNotificationId notification_id) noexcept override;
 #endif
   HostDialogResult show_dialog_impl(const HostDialogRequest &request) override;
+  // A model's virtual dialog: the run's loop turns nested, as the retained
+  // dialogs' loops do (linux_dialogs.cpp), until it settles or the window
+  // closes.
+  bool run_nested_turns_impl(NestedTurnCondition settled, const void *context) override;
   HostServiceStatus play_sound_cue_impl(const HostSoundCueRequest &) override;
   HostServiceStatus add_tray_icon_impl(HostTrayIconId icon_id,
                                        const HostTrayIconRequest &request) override;

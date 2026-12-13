@@ -1137,6 +1137,36 @@ protected:
     }
 #endif
 
+    // A model's virtual dialog: the main thread's loop turns nested, in the
+    // modal panel mode a modal session runs, so posted work (the model's
+    // answer), timers and display go on; the user's input to the program's
+    // windows is held as over an alert (a press offers the take-back
+    // dialog), and a panel that works when modal (the presenter's) gets its
+    // input. Each wait is at most 50 ms, so a settle that posted nothing is
+    // seen within one.
+    bool run_nested_turns_impl(NestedTurnCondition settled, const void* context) override {
+        while (!settled(context)) {
+            @autoreleasepool {
+                NSDate* const until = [NSDate dateWithTimeIntervalSinceNow:0.05];
+                NSEvent* const event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:until
+                                                             inMode:NSModalPanelRunLoopMode dequeue:YES];
+                if (event == nil) continue;
+                const bool input = user_event(event);
+                const bool outside = input && reaches_outside_modality(event, nil);
+                if (input && !outside && gui_forms::detail::native_input_held(press_event(event))) {
+                    // Held: the press offered the take-back dialog.
+                } else if (input && !outside) {
+                    // The program's windows wait on the dialog, as under an
+                    // alert.
+                    if (press_event(event)) NSBeep();
+                } else {
+                    [NSApp sendEvent:event];
+                }
+            }
+        }
+        return true;
+    }
+
     HostDialogResult show_dialog_impl(const HostDialogRequest& request) override {
         if (const HostMessageDialogRequest* payload_pointer =
                 std::get_if<HostMessageDialogRequest>(&request.payload)) {

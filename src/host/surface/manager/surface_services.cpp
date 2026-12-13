@@ -96,6 +96,12 @@ HostDialogResult Services::show_dialog_impl(const HostDialogRequest& request) {
     return result;
 }
 
+bool Services::run_nested_turns_impl(NestedTurnCondition settled, const void* context) {
+    Runtime& runtime = window_.runtime;
+    while (!settled(context) && !window_.closed && !runtime.quitting) runtime.step();
+    return true;
+}
+
 HostServiceStatus Services::play_sound_cue_impl(const HostSoundCueRequest& request) {
     static_cast<void>(request);
     return {HostServiceError::unsupported};

@@ -320,6 +320,17 @@ protected:
 #endif
     [[nodiscard]] virtual HostDialogResult show_dialog_impl(
         const HostDialogRequest& request) = 0;
+    // A model's virtual dialog (show_dialog during a model's call: the
+    // request is the model's to answer and no native panel is shown) waits
+    // here: the adapter runs its event loop nested, as its modal dialogs'
+    // loops do, so posted work (the answer), timers and painting go on,
+    // until `settled(context)` is true or the run is quitting. The user's
+    // input meanwhile goes through the native input gate
+    // (session_directory.hpp's native_input_held), as it does over a native
+    // dialog. True when it ran its turns; the default runs none and answers
+    // false, and the dialog is cancelled, which the model's reply says.
+    using NestedTurnCondition = bool (*)(const void* context) noexcept;
+    [[nodiscard]] virtual bool run_nested_turns_impl(NestedTurnCondition settled, const void* context);
     [[nodiscard]] virtual HostServiceStatus play_sound_cue_impl(
         const HostSoundCueRequest& request) = 0;
     virtual void shutdown_impl() noexcept {}

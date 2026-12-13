@@ -621,6 +621,7 @@ add_library(gui_forms_core STATIC
     src/core/application/application.cpp
     src/core/application/host_start.cpp
     src/core/host/session/session_directory.cpp
+    src/core/host/session/model_dialogs.cpp
     src/core/build_profile/build_profile.cpp
     src/core/application/native_popup.cpp
     src/core/application/transient_window.cpp
@@ -2470,6 +2471,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_input.cpp
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp
+        src/controls/automation/core/automation_dialogs.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
         src/controls/automation/model_extensions/diagnostic_sections.cpp

@@ -114,7 +114,8 @@ step needs the user and the clipboard is unreadable.
 | `set_action_destructive(id, action, true)` | That action on that node is destructive; a command uses `Command::set_destructive` |
 | `set_command_hidden_from_model(id, true)` | The command is no tool, and `invoke_command` answers `not_found` |
 | `require_user_step(id, what)`, `complete_user_step(id)` | Acts on the node answer `needs_user` with `what`, and the window shows the step, until the program completes it; `wait` with `until user_step` waits for it |
-| `set_opens_dialog(id, true, tool)` | The node's press opens a dialog the user answers (`needs_user`), and `tool` does the same with arguments and no dialog (`instead=`); a name ending in `...` counts without the mark |
+| `set_opens_dialog(id, true, nullptr)` | The node's press opens a dialog (`press=opens_dialog`), which a model answers with `dialogs` and `dialog_answer`; a name ending in `...` counts without the mark. The third argument is retired: a program keeps no tools of its own for its dialogs |
+| `add_model_file_root(folder)` | A folder a model's paths in the program's file dialogs may lie in, besides each dialog's own folder; absolute, at most 64 |
 | `set_clipboard_readable_by_model(true)` | `inspect`'s `clipboard` section reads the clipboard's text |
 | `set_mcp_identity(identity)` | The MCP identity in place of `app.<vendor>.<product>`: 3 to 128 bytes of lowercase letters, digits, `.`, `-` and `_`, with at least one `.` |
 | `set_model_app_note(note)` | A paragraph a model reads first, in the server's instructions and as `gui://app/note`; set before the first window opens; at most 4096 bytes |

@@ -36,7 +36,9 @@ the rules when options overlap.
 - **The program's tools.** Each command is a tool (`command_<id>`), and the program may
   register tools of its own ([Add a program's own MCP tools](mcp-program-tools.md)).
 - **Safety rules.** Password fields are never read or captured, a dialog a model opens is
-  closed as Cancel and never submitted, and destructive acts ask the user once.
+  the model's to answer with `dialog_answer` while one the program opened is the user's,
+  paths stay inside the dialog's folder and the declared ones, and destructive acts (a
+  file replaced included) ask the user once.
 
 The full list is [GUI.Forms MCP tools](mcp-tools.md).
 

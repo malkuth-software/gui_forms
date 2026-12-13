@@ -430,7 +430,8 @@ const gchar* name(AtkObject* object) {
     return gui_forms::detail::call_failing_fast("linux.atk.name", &answer_name, object);
 }
 const gchar* answer_description(AtkObject* object) {
-    const gchar* const result = data(object).node.description.c_str();
+    // The validation message of an invalid field, else the description (M9).
+    const gchar* const result = gui_forms::semantic_help_text(data(object).node).c_str();
     return result;
 }
 const gchar* description(AtkObject* object) {

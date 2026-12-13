@@ -1392,6 +1392,12 @@ public:
     // and help metadata from depending on every subclass remembering to call a
     // particular base implementation.
     void apply_provider_semantics(SemanticDescriptor& descriptor) const;
+    // The control's part in the dialog that holds it, published as its
+    // node's dialog_button (the MCP dialogs design, M9): a dialog whose
+    // buttons are not Button::default_button or a cancel dialog result (a
+    // task dialog's) names them here. none leaves the control's own.
+    void set_semantic_dialog_button(SemanticDialogButton button) noexcept;
+    [[nodiscard]] SemanticDialogButton semantic_dialog_button() const noexcept { return semantic_dialog_button_; }
     [[nodiscard]] virtual std::vector<SemanticNode> semantic_virtual_children() const;
     // Enters the control's keyboard drag mode (the window's drag engine,
     // roadmap 2.1) on its subject: the begin_keyboard_drag rule action and
@@ -2543,6 +2549,7 @@ private:
     // deterministic when multiple nonvisual providers extend one control.
     ProviderTextMap provider_errors_;
     ProviderTextMap provider_help_;
+    SemanticDialogButton semantic_dialog_button_{SemanticDialogButton::none};
     Event<Dirty, bool> initialization_completed_;
     Event<const std::string&> name_changed_;
     Event<const std::string&> tool_tip_text_changed_;

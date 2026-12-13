@@ -209,6 +209,10 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
         launch.script_path = *next;
         return true;
     }
+    if (argument == "--mcp-files" && next != nullptr) {
+        launch.file_roots.push_back(*next);
+        return true;
+    }
     return false;
 }
 
@@ -257,8 +261,12 @@ const char* automation_launch_refusal(const AutomationLaunch& launch, bool test_
 // What every program tells a model first; the program's own note follows.
 constexpr std::string_view base_instructions =
     "A GUI.Forms program. Read it with windows and snapshot; act with act, pointer and keyboard; each act replies "
-    "with what changed. Destructive acts ask the user once per launch. Dialogs a model opens are closed as Cancel, "
-    "never submitted; one the program opened is the user's to answer.";
+    "with what changed. Destructive acts ask the user once per launch. A dialog your act opens is yours: dialogs "
+    "reads it as a form and dialog_answer fills it and presses its button in one call; a file, folder, colour or "
+    "message dialog the program raises under your act is never shown and waits for dialog_answer, or is answered "
+    "ahead with on_dialog. Paths stay inside the dialog's folder, the program's document folders and the "
+    "launch's --mcp-files folders; replacing a file is destructive. A dialog the program opened by itself is "
+    "the user's to answer.";
 
 std::string automation_identity() {
     const std::string_view own(mcp_identity_override());
@@ -323,6 +331,14 @@ AutomationRun::AutomationRun(AutomationLaunch launch)
       core_(control_, core_settings(launch_)) {
     presenter_.bind_control(&control_);
     presenter_.set_unsigned(launch_.appearance_review);
+    // M4 (a): a shared launch (the default, and any --mcp-shared) shows the
+    // model's host dialogs; first come and scripts do not.
+    presenter_.set_shared(!launch_.fcfs && (launch_.shared || launch_.script_path.empty()));
+    for (const std::string& root : launch_.file_roots) {
+        // A folder refused (relative, not UTF-8, past 64) adds no scope:
+        // paths in it are declined with the scope's reason, as any outside.
+        static_cast<void>(add_model_file_root(root.c_str()));
+    }
     presenter_.set_console_log(&console_log_);
     // A launch that asked for MCP joins its windows as they become ready;
     // one that did not waits for its first attach connection.
@@ -1264,6 +1280,10 @@ void require_library_allocator_if_asked() {
                                    "                  door that fails is reported and the others carry on, and\n"
                                    "                  the end of standard input ends only that session: the\n"
                                    "                  program stays up\n"
+                                   "  --mcp-files <folder>\n"
+                                   "                  a folder a model's paths in the program's file dialogs may\n"
+                                   "                  lie in, besides each dialog's own folder; absolute, and may\n"
+                                   "                  repeat (a path elsewhere is declined)\n"
                                    "  --mcp           print the MCP help (modes, doors, commands) and exit\n"
                                    "  --mcp-socket    print the socket and the command folder of each running\n"
                                    "                  instance and exit\n"
