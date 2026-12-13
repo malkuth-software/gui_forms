@@ -18,7 +18,6 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -453,25 +452,10 @@ struct OpenDialog final {
     std::uint64_t cause{};
 };
 
-// A virtual dialog's ID, and the number an ID names (0 for none).
+// A virtual dialog's ID.
 std::string virtual_dialog_id(std::uint64_t dialog) {
     std::string id = "host:" + std::to_string(dialog);
     return id;
-}
-
-std::uint64_t virtual_dialog_named(std::string_view id) noexcept {
-    constexpr std::string_view prefix = "host:";
-    if (id.size() <= prefix.size() || id.compare(0U, prefix.size(), prefix) != 0) {
-        return 0U;
-    }
-    std::uint64_t dialog = 0U;
-    const char* const first = id.data() + prefix.size();
-    const char* const last = id.data() + id.size();
-    const std::from_chars_result read = std::from_chars(first, last, dialog);
-    if (read.ec != std::errc{} || read.ptr != last) {
-        return 0U;
-    }
-    return dialog;
 }
 
 // Whether a dialog holds the program: a GUI.Forms window the others are
