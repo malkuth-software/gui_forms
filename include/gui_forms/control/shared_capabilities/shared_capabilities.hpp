@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
+#include "gui_forms/controls/scroll_snap_values.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/types.hpp"
 
@@ -49,6 +50,24 @@ struct FontCapability {
             return;
         }
         control.written(std::as_const(capability.font));
+    }
+};
+
+// Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+template <typename Declaring>
+struct ScrollSnapCapability {
+    ScrollSnapCapability() = default;
+    explicit ScrollSnapCapability(ScrollSnap initial) : scroll_snap(std::move(initial)) {}
+
+    PropertyCell<ScrollSnap, ScrollSnapCapability<Declaring>> scroll_snap{};
+
+    static void assign(ScrollSnapCapability& capability, ScrollSnap incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.scroll_snap), incoming);
+        if (!capability.scroll_snap.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.scroll_snap));
     }
 };
 

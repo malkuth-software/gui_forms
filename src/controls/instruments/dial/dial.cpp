@@ -99,6 +99,9 @@ Dial::Dial(StableId stable_id) : RangeControl(std::move(stable_id)) {
     paint_declared_parts(typeid(Dial));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    // A finger turns the dial in any direction, so no drag over it pans
+    // (TouchAction); two fingers still pinch the view around it.
+    set_touch_action(TouchAction::pinch_zoom);
 }
 
 double Dial::ratio() const noexcept {

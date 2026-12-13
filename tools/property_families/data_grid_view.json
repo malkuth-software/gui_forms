@@ -7,7 +7,8 @@
   "capabilities_header": "include/gui_forms/controls/data_grid_view_capabilities.hpp",
   "base": "Control",
   "shared": [
-    "FontCapability"
+    "FontCapability",
+    "ScrollSnapCapability"
   ],
   "includes": [
     "gui_forms/controls/data_grid_view_row_order.hpp",
@@ -15,7 +16,8 @@
     "gui_forms/controls/panel.hpp",
     "gui_forms/theme/owner_draw/owner_draw.hpp",
     "gui_forms/types.hpp",
-    "<memory>"
+    "<memory>",
+    "gui_forms/controls/shared_property_enums.hpp"
   ],
   "test": {
     "type": "DataGridView",
@@ -952,6 +954,40 @@
       "hand": [
         "a view: write_view keeps set_data_source whole (it rebinds and resets even for the same source)"
       ]
+    },
+    {
+      "name": "scroll_snap",
+      "capability": "ScrollSnap",
+      "value": "ScrollSnap",
+      "initial": "ScrollSnap::none",
+      "comment": "Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).",
+      "getter": null,
+      "setter": null,
+      "clear": null,
+      "field": null,
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "enumeration",
+        "category": "Behavior",
+        "description": "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or always (mandatory), as CSS scroll-snap-type.",
+        "default": "PropertyDefault::enumerator(\"scroll_snap\", \"none\", 0)",
+        "effects": "Dirty::none",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "scroll_snap_detail::scroll_snap_enum()",
+        "reset": null,
+        "registry": false
+      },
+      "effects": null,
+      "hooks": "hand",
+      "hand": [
+        "shared ScrollSnapCapability<DataGridView>; prepare checks the value; written has nothing to touch: the window reads it at a precise scroll's rest through touch_declaration (snap_travel). Written by hand like TextBox columns and rows (layout stage A)"
+      ],
+      "sample": "ScrollSnap::mandatory"
     }
   ]
 }

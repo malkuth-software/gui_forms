@@ -6576,6 +6576,12 @@ void Control::set_gesture_input(bool requested) noexcept {
     }
 }
 
+TouchDeclaration Control::touch_declaration(Point) const {
+    TouchDeclaration declaration{};
+    declaration.allows = touch_action_;
+    return declaration;
+}
+
 void Control::on_gesture(GestureEventArgs& arguments) {
     if (mouse_events_) {
         gui_forms::detail::call_out_last((*mouse_events_).gesture, arguments);

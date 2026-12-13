@@ -30,6 +30,17 @@ ScrollBar::ScrollBar(StableId stable_id, Orientation initial_orientation)
     paint_declared_parts(typeid(ScrollBar));
 }
 
+TouchDeclaration ScrollBar::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = RangeControl::touch_declaration(window_position);
+    if (declaration.allows != TouchAction::automatic) {
+        return declaration;
+    }
+    const TouchAction across =
+        orientation.read() == Orientation::horizontal ? TouchAction::pan_y : TouchAction::pan_x;
+    declaration.allows = across | TouchAction::pinch_zoom;
+    return declaration;
+}
+
 void ScrollBar::prepare_write(const decltype(initial_repeat_delay)&, FrameInterval& incoming) {
     require_mutable();
     if (incoming < std::chrono::milliseconds(100) || incoming > std::chrono::seconds(2)) {

@@ -2005,6 +2005,29 @@ public:
     // until one handles it. Returns whether one did. Nothing else is
     // derived from an unhandled gesture. During a paint, as dispatch_pointer.
     bool dispatch_gesture(GestureEvent event);
+    // The touch-action settle (TouchAction, input_events.hpp), called by
+    // the host when a touch or pen contact goes down with no other contact
+    // on the window (touch_detail::touch_contact_settles), before it hands
+    // the contact to the touch rules. Walks from the control under
+    // `position` to the root once: intersects every declaration
+    // (Control::touch_declaration's allows) and records, for each axis the
+    // intersection allows, the nearest control that pans it (its pans),
+    // which the contact's pan wheel then goes to (scroll latching). Returns
+    // what the contact may become, for TouchContactSample::touch_action:
+    // automatic when nothing on the path declares or pans anything (the
+    // rules then behave as before touch-action), else the allowed pans
+    // that have a control to pan, with pinch_zoom when allowed, or none.
+    // A new contact also ends a running fling, raising nothing: the settle
+    // runs no handler.
+    TouchAction settle_touch_action(Point position);
+    // A touch fling is running: the momentum of a touch pan, on the
+    // window's display-paced frames (settle_touch_action's notes).
+    [[nodiscard]] bool touch_fling_running() const noexcept;
+    // A scroll snap is waiting for its scroll to rest or gliding to its
+    // snap point (ScrollSnap; touch_pan/window_touch_pan.cpp): the glide of
+    // a precise scroll that came to rest off a snap point of a control whose
+    // scroll_snap asks for one.
+    [[nodiscard]] bool scroll_snap_running() const noexcept;
     // Whether the window wants touchpad gestures: set here (an explicit
     // opt-in), or by a control in its tree that asked with
     // Control::set_gesture_input. A host whose gesture source changes other
@@ -2662,6 +2685,46 @@ private:
     // releasing the latch at the gesture's end (wheel_latch_); null to route
     // by hit test.
     [[nodiscard]] Control::Ptr wheel_latch_target(const PointerEvent& event);
+    // Touch pans and flings (touch_pan/window_touch_pan.cpp). The target of
+    // a touch pan's began wheel: the control settle_touch_action recorded
+    // for the pan's dominant axis, else the other axis's, else null (route
+    // by hit test).
+    [[nodiscard]] Control::Ptr touch_pan_target(const PointerEvent& event) const;
+    // A touch-sourced precise wheel was routed: keeps the pan's recent
+    // samples and, at its ended, starts the fling from their velocity.
+    void note_touch_wheel(const PointerEvent& event);
+    // Input that is not the fling's own (a press, a wheel, a touchpad's
+    // fingers resting) ends a running fling at once, raising nothing.
+    void interrupt_touch_fling(const PointerEvent& event) noexcept;
+    // Ends the fling: disconnects its frames, then, when `announce`,
+    // dispatches its momentum_ended to the latched control.
+    void stop_touch_fling(bool announce);
+    // One display-paced frame of the fling (TouchFlingFrame).
+    void touch_fling_frame(FrameTime now);
+    // The fling's frame target: the window's frame request belongs to the
+    // root's schedule, so it never outlives the root it calls.
+    struct TouchFlingFrame final {
+        SurfaceRoot* root{};
+        void operator()(FrameTime now) const;
+    };
+    // Scroll snap (ScrollSnap). A precise wheel was routed to `target`: at
+    // its rest (a momentum_ended, or an ended that no fling follows) asks
+    // the controls from `target` to the root for their snap_travel and
+    // starts a glide for the first that has one. A touchpad's ended waits
+    // scroll_snap_momentum_wait first, since its momentum may follow.
+    void note_scroll_rest(const PointerEvent& event, const Control::Ptr& target);
+    // Input that is not the glide's own (a press, a wheel) ends a waiting or
+    // gliding snap at once, raising nothing.
+    void interrupt_scroll_snap(const PointerEvent& event) noexcept;
+    // Ends the snap: disconnects its frames, then, when `announce` and the
+    // glide moved, dispatches its momentum_ended.
+    void stop_scroll_snap(bool announce);
+    // One display-paced frame of the snap (ScrollSnapFrame).
+    void scroll_snap_frame(FrameTime now);
+    struct ScrollSnapFrame final {
+        SurfaceRoot* root{};
+        void operator()(FrameTime now) const;
+    };
     // The target of a gesture event: the captured control, else the latch
     // (a smart_magnify and a began event replace it), else the hit test.
     [[nodiscard]] Control::Ptr gesture_target(const GestureEvent& event);
@@ -4322,6 +4385,61 @@ private:
     // The control the current touchpad gesture began over (dispatch_gesture),
     // as wheel_latch_ for scrolling. Observed; empty between gestures.
     Control::WeakPtr gesture_latch_;
+    // The touch pan and its fling (settle_touch_action, note_touch_wheel):
+    // the controls the last settle found to pan each axis (observed), the
+    // pan's recent wheel samples (a ring of touch_pan_sample_capacity, the
+    // newest at next_sample - 1), and the fling in progress.
+    static constexpr std::size_t touch_pan_sample_capacity = 16U;
+    struct TouchPanSample final {
+        std::uint64_t timestamp_nanoseconds{};
+        Point delta{};
+    };
+    struct TouchPanRecord final {
+        Control::WeakPtr pans_x{};
+        Control::WeakPtr pans_y{};
+        std::array<TouchPanSample, touch_pan_sample_capacity> samples{};
+        std::size_t sample_count{};
+        std::size_t next_sample{};
+        // The fling: its target (the latched control), the pointer and
+        // position its wheels carry, its velocity (logical units per second,
+        // as wheel deltas: content follows the finger), the target's pan
+        // position before the last step, and the time of the last frame.
+        bool flinging{};
+        Control::WeakPtr fling_target{};
+        std::uint32_t fling_pointer_id{};
+        Point fling_position{};
+        Point velocity{};
+        bool ticked{};
+        FrameTime last_frame{};
+        FrameRequestToken frames{};
+        // Set while the fling dispatches its own wheel, so that wheel does
+        // not interrupt it.
+        bool dispatching{};
+        std::uint64_t flings{};
+        std::uint64_t fling_frames{};
+    };
+    TouchPanRecord touch_pan_{};
+    // The scroll snap in progress (note_scroll_rest): the control that
+    // snaps (observed), the pointer and position its wheels carry, the
+    // travel still to go (wheel-signed), the earliest frame it may start
+    // (a touchpad's momentum may follow its ended), and its frames.
+    struct ScrollSnapRecord final {
+        bool waiting{};
+        bool gliding{};
+        Control::WeakPtr target{};
+        std::uint32_t pointer_id{};
+        Point position{};
+        Point remaining{};
+        FrameTime not_before{};
+        bool ticked{};
+        FrameTime last_frame{};
+        FrameRequestToken frames{};
+        // Set while the snap dispatches its own wheel, so that wheel does
+        // not interrupt it or start another snap.
+        bool dispatching{};
+        std::uint64_t snaps{};
+    };
+    ScrollSnapRecord scroll_snap_{};
     // The window's own gesture opt-in, and how many attached controls asked
     // (gesture_input_requested).
     bool gesture_input_{};

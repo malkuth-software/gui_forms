@@ -6,7 +6,8 @@
   "source": "src/controls/panel/tree_list_view/tree_list_view.cpp",
   "capabilities_header": "include/gui_forms/controls/tree_list_view_capabilities.hpp",
   "shared": [
-    "FontCapability"
+    "FontCapability",
+    "ScrollSnapCapability"
   ],
   "properties": [
     {
@@ -157,6 +158,40 @@
       "effects": null,
       "hooks": "generated",
       "hand": []
+    },
+    {
+      "name": "scroll_snap",
+      "capability": "ScrollSnap",
+      "value": "ScrollSnap",
+      "initial": "ScrollSnap::none",
+      "comment": "Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).",
+      "getter": null,
+      "setter": null,
+      "clear": null,
+      "field": null,
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "enumeration",
+        "category": "Behavior",
+        "description": "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or always (mandatory), as CSS scroll-snap-type.",
+        "default": "PropertyDefault::enumerator(\"scroll_snap\", \"none\", 0)",
+        "effects": "Dirty::none",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "scroll_snap_detail::scroll_snap_enum()",
+        "reset": null,
+        "registry": false
+      },
+      "effects": null,
+      "hooks": "hand",
+      "hand": [
+        "shared ScrollSnapCapability<TreeListView>; prepare checks the value; written has nothing to touch: the window reads it at a precise scroll's rest through touch_declaration (snap_travel). Written by hand like TextBox columns and rows (layout stage A)"
+      ],
+      "sample": "ScrollSnap::mandatory"
     }
   ],
   "not_properties": [
@@ -198,6 +233,7 @@
     "include": "gui_forms/controls/tree_list_view.hpp"
   },
   "includes": [
-    "gui_forms/image_list.hpp"
+    "gui_forms/image_list.hpp",
+    "gui_forms/controls/shared_property_enums.hpp"
   ]
 }

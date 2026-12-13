@@ -2420,6 +2420,14 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         event.timestamp_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(stamped.time_since_epoch()).count());
     }
+    // A press or a wheel that is not the fling's own ends a running touch
+    // fling before it is routed (window_touch_pan.cpp).
+    if (touch_pan_.flinging && !touch_pan_.dispatching) {
+        interrupt_touch_fling(event);
+    }
+    if ((scroll_snap_.waiting || scroll_snap_.gliding) && !scroll_snap_.dispatching) {
+        interrupt_scroll_snap(event);
+    }
     // A confined or locked relative pointer takes buttons and the wheel as
     // its samples (no routing, no derived clicks); free mode routes on.
     if (relative_pointer_.active && relative_pointer_takes_pointer(event)) {
@@ -2531,6 +2539,15 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     if (window_destroyed(*lifetime, presenting)) {
         return true;
     }
+    // A touch pan's wheel feeds its fling (window_touch_pan.cpp).
+    if (event.action == PointerAction::wheel && pointer_source(event.pointer_id) == PointerSource::touch) {
+        note_touch_wheel(event);
+    }
+    // A precise scroll at rest may snap (ScrollSnap, window_touch_pan.cpp);
+    // the note reads declarations and schedules frames, running no handler.
+    if (event.action == PointerAction::wheel && !scroll_snap_.dispatching) {
+        note_scroll_rest(event, target);
+    }
     if (detail::route_observed()) {
         report_route(true, static_cast<std::uint8_t>(event.action),
                                                static_cast<std::uint32_t>(event.button), event.position,
@@ -2567,6 +2584,11 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
     Control::Ptr target = captured_.lock();
     if (!target && event.action == PointerAction::wheel) {
         target = wheel_latch_target(event);
+    }
+    // A touch pan's first wheel goes to the control its settle found to
+    // pan that axis (settle_touch_action), which the latch then keeps.
+    if (!target && event.action == PointerAction::wheel && event.wheel_phase == WheelPhase::began) {
+        target = touch_pan_target(event);
     }
     if (!target) {
         target = reuse_pointer_hit(hit, event.position);

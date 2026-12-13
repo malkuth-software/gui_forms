@@ -32,6 +32,9 @@ namespace {
 
 RasterCanvas::RasterCanvas(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
+    // A finger paints, as the mouse does: no finger pans or pinches over
+    // it (TouchAction).
+    set_touch_action(TouchAction::none);
     tab_stop = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::crosshair);
     // Media: contained with no floor (stage VA, section 8).

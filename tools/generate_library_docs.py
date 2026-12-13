@@ -222,6 +222,9 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     "include/gui_forms/controls/help_print.hpp": "Information display",
     # ScaledPanel's and ScaledGroupBox's aspect setting sits with them.
     "include/gui_forms/controls/scaled_layout_values.hpp": "Layout",
+    # ScrollSnap, the scroll_snap of ScrollableControl and the list
+    # families, sits with the scrolling controls.
+    "include/gui_forms/controls/scroll_snap_values.hpp": "Scrolling",
     # The input box is a TaskDialog page and sits with the dialogs.
     "include/gui_forms/controls/input_box.hpp": "Dialogs and overlays",
     # The stock specimens (one per anatomy, for captures and the theme

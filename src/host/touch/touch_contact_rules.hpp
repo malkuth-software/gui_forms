@@ -14,9 +14,19 @@
 //   - a tap is the primary button: a press and release at the contact's
 //     first position, its click count two when it follows a tap within the
 //     double-tap interval and distance;
-//   - a contact that moves past the slop presses the primary button at its
-//     first position and drags from there (its click count two when it
-//     follows a tap: tap, then press and drag, selects and drags);
+//   - a finger that moves past the slop on an axis its touch-action
+//     allows (TouchContactSample::touch_action, settled by the window when
+//     the first contact went down: SurfaceRoot::settle_touch_action) pans:
+//     a precise wheel on that contact's own pointer (pixels, began /
+//     changed / ended, the content following the finger), which the
+//     window sends to the control its settle found to pan that axis. The
+//     press is never sent, so a pan that starts on a button never clicks
+//     it; a pan the platform cancels ends cancelled. Lifted moving, the
+//     window carries the pan on as a fling (momentum wheels);
+//   - any other contact that moves past the slop presses the primary
+//     button at its first position and drags from there (its click count
+//     two when it follows a tap: tap, then press and drag, selects and
+//     drags);
 //   - a contact held still for the hold time is a context request at its
 //     position (press-and-hold, the touch right click); the contact then
 //     sends nothing more until it lifts;
@@ -28,12 +38,19 @@
 //     pan, pixels, began / changed / ended), and a change of their spread
 //     is a pinch: a magnify gesture for a window that asks for gestures
 //     (SurfaceRoot::gesture_input_requested), otherwise Ctrl+wheel lines,
-//     which is what Windows synthesized for such a window before. A
-//     manipulation ends when either finger lifts; the other then sends
-//     nothing until it lifts too.
+//     which is what Windows synthesized for such a window before. The
+//     magnify carries the fingers' turn (rotation_degrees) and their
+//     midpoint's travel (translation) with the scale, so a touch screen
+//     gives the transform a trackpad does; for a window with gestures a
+//     turn past touch_rotation_start_degrees starts the pinch as a spread
+//     does. A manipulation ends when either finger lifts; the other then
+//     sends nothing until it lifts too. The settled touch-action gates it:
+//     none (or a set with neither pan nor pinch_zoom) ignores the second
+//     finger, so the first stays its own pointer; a set without pinch_zoom
+//     keeps the manipulation a pan.
 // The press is deferred until the contact moves, lifts or is held, so a
-// hold never leaves a pressed button behind and a tap never becomes a
-// drag. Mouse, touchpad and trackpad input are not these rules' (each host
+// hold never leaves a pressed button behind, a tap never becomes a drag,
+// and a pan never becomes a click. Mouse, touchpad and trackpad input are not these rules' (each host
 // keeps its own paths for them).
 //
 // Each contact is its own pointer (touch_pointer_identity), never the
@@ -88,6 +105,13 @@ struct TouchContactSample final {
   Point position{};
   // FrameClock nanoseconds when the host took the message.
   std::uint64_t timestamp_nanoseconds{};
+  // What the contact may become (TouchAction): the window's settle for a
+  // first contact (touch_contact_settles says when the host asks for it,
+  // SurfaceRoot::settle_touch_action answers). Read only at a first
+  // contact's down; a second finger shares the first's. automatic, for a
+  // host that does not settle, keeps the rules as they were before
+  // touch-action: no one-finger pan, two fingers pan and pinch.
+  TouchAction touch_action{TouchAction::automatic};
 };
 
 // The system's settings the rules measure with, in the rules' units.
@@ -109,6 +133,10 @@ struct TouchSettings final {
 // The fraction by which the fingers' spread must change, against the
 // spread when the second finger landed, before a manipulation is a pinch.
 inline constexpr double touch_pinch_start_fraction = 0.08;
+// The turn (degrees, either way) of the line between the fingers, against
+// its angle when the second finger landed, that starts the pinch for a
+// window that asks for gestures.
+inline constexpr double touch_rotation_start_degrees = 10.0;
 // The spread ratio one Ctrl+wheel line stands for, for a window that does
 // not ask for gestures: a pinch that doubles the spread is about seven
 // lines.
@@ -133,6 +161,13 @@ struct TouchContact final {
   // The deferred press went out (the contact moved past the slop, or a
   // pen's barrel pressed at once): moves and the release follow it.
   bool pressed{};
+  // The touch-action settled for it (TouchContactSample::touch_action).
+  TouchAction touch_action{TouchAction::automatic};
+  // It moved past the slop on an axis its touch-action allows and pans:
+  // its moves are wheel changes on pan_axes (the allowed pans; the other
+  // axis's travel is dropped) until it lifts.
+  bool panning{};
+  TouchAction pan_axes{TouchAction::automatic};
   PointerButton button{PointerButton::primary};
   // The contact is spent (held into a context request, or the survivor of
   // a manipulation): it sends nothing more until it lifts.
@@ -144,12 +179,21 @@ struct TouchTracker final {
   std::array<TouchContact, 2> contacts{};
   // Two fingers make a manipulation (both contacts active, neither pressed).
   bool manipulating{};
+  // The first contact's settled touch-action, which the manipulation
+  // follows, and the pointer its pan wheels ride (the first contact's).
+  TouchAction settled{TouchAction::automatic};
+  std::uint32_t manipulation_pointer_id{};
   // The fingers' midpoint and spread when the manipulation began and at
   // the last report.
   Point start_centroid{};
   double start_spread{};
   Point centroid{};
   double spread{};
+  // The angle (degrees, counter-clockwise on screen) of the line from the
+  // first contact to the second, when the manipulation began and at the
+  // last report.
+  double start_angle{};
+  double angle{};
   // The manipulation's spread changed past touch_pinch_start_fraction: it
   // is a pinch to its end.
   bool pinching{};
@@ -191,6 +235,14 @@ struct TouchReport final {
   std::uint64_t hold_deadline_nanoseconds{};
   bool cancel_hold{};
 };
+
+// Whether `sample`, reported as `action`, is a first contact going down:
+// the host then asks its window for the contact's touch-action
+// (SurfaceRoot::settle_touch_action) and sets
+// TouchContactSample::touch_action before touch_sample. False for any other
+// report, so a second finger never re-settles the first's pan.
+[[nodiscard]] bool touch_contact_settles(const TouchTracker &tracker, TouchSampleAction action,
+                                         const TouchContactSample &sample) noexcept;
 
 // A platform report of a contact. `modifiers` are the keyboard's at the
 // report. A sample of a pointer the rules do not track (a third finger,

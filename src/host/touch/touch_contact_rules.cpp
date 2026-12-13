@@ -49,6 +49,60 @@ Point midpoint(Point first, Point second) noexcept {
 
 double spread(Point first, Point second) noexcept { return std::hypot(second.x - first.x, second.y - first.y); }
 
+// The angle of the line from `first` to `second`, in degrees,
+// counter-clockwise on screen (window y grows downward, so the y
+// difference is negated).
+double angle_degrees(Point first, Point second) noexcept {
+  constexpr double degrees_per_radian = 57.29577951308232;
+  const double radians = std::atan2(-(second.y - first.y), second.x - first.x);
+  const double degrees = radians * degrees_per_radian;
+  return degrees;
+}
+
+// The turn from `from` to `to` (degrees), the shorter way: within
+// [-180, 180).
+double turn_degrees(double from, double to) noexcept {
+  double turn = std::fmod(to - from + 180.0, 360.0);
+  if (turn < 0.0) {
+        turn += 360.0;
+    }
+    const double shortest = turn - 180.0;
+  return shortest;
+}
+
+// `travel` on the axes of `axes` only (the others' travel dropped).
+Point along(Point travel, TouchAction axes) noexcept {
+  const double x = has_touch_action(axes, TouchAction::pan_x) ? travel.x : 0.0;
+  const double y = has_touch_action(axes, TouchAction::pan_y) ? travel.y : 0.0;
+  const Point kept{x, y};
+  return kept;
+}
+
+// Whether a settled touch-action lets a second finger make a
+// manipulation: automatic (a host that does not settle) always does; a
+// declaration does when it allows a pan or the pinch.
+bool manipulation_allowed(TouchAction settled) noexcept {
+  if (settled == TouchAction::automatic) {
+        return true;
+    }
+    const bool allowed = (settled & touch_action_all) != TouchAction::automatic;
+  return allowed;
+}
+
+// The axes a two-finger pan moves on: both for a host that does not
+// settle (automatic), else the settled set's pans.
+TouchAction manipulation_pan_axes(TouchAction settled) noexcept {
+  const TouchAction axes = settled == TouchAction::automatic ? TouchAction::pan_x | TouchAction::pan_y
+                                                             : touch_pan_axes(settled);
+  return axes;
+}
+
+// Whether the manipulation may become a pinch (magnify or Ctrl+wheel).
+bool pinch_allowed(TouchAction settled) noexcept {
+  const bool allowed = settled == TouchAction::automatic || has_touch_action(settled, TouchAction::pinch_zoom);
+  return allowed;
+}
+
 void push_pointer(TouchReport &report, PointerAction action, PointerButton button, Point position,
                   std::uint32_t contact_id, TouchContactKind kind, std::uint32_t click_count, Modifier modifiers,
                   std::uint64_t timestamp_nanoseconds) noexcept {
@@ -67,10 +121,14 @@ void push_pointer(TouchReport &report, PointerAction action, PointerButton butto
   ++report.pointer_count;
 }
 
-// A wheel event of a manipulation: the wheel is the window's one scroll
-// stream, so it rides the mouse's pointer 1 as the touchpad's does.
+// A wheel event of a pan or a manipulation, on `pointer_id`: a pan's ride
+// the panning contact's own pointer (a manipulation's, its first
+// contact's), so the window can tell a touch pan from a touchpad's scroll
+// (pointer_source) and carry it on as a fling; the Ctrl+wheel lines a pinch
+// sends a window without gestures ride the mouse's pointer 1, as Windows'
+// synthesized ones did.
 void push_wheel(TouchReport &report, Point position, Point delta, WheelDeltaUnit unit, WheelPhase phase,
-                Modifier modifiers, std::uint64_t timestamp_nanoseconds) noexcept {
+                Modifier modifiers, std::uint32_t pointer_id, std::uint64_t timestamp_nanoseconds) noexcept {
   if (report.pointer_count >= report.pointers.size()) {
         return;
     }
@@ -82,19 +140,20 @@ void push_wheel(TouchReport &report, Point position, Point delta, WheelDeltaUnit
   event.wheel_unit = unit;
   event.wheel_phase = phase;
   event.modifiers = modifiers;
-  event.pointer_id = 1;
+  event.pointer_id = pointer_id;
   event.timestamp_nanoseconds = timestamp_nanoseconds;
   ++report.pointer_count;
 }
 
-void set_gesture(TouchReport &report, GesturePhase phase, Point position, double scale, Point translation,
-                 Modifier modifiers, std::uint64_t timestamp_nanoseconds) noexcept {
+void set_gesture(TouchReport &report, GesturePhase phase, Point position, double scale, double rotation_degrees,
+                 Point translation, Modifier modifiers, std::uint64_t timestamp_nanoseconds) noexcept {
   report.has_gesture = true;
   report.gesture = GestureEvent{};
   report.gesture.kind = GestureKind::magnify;
   report.gesture.gesture_phase = phase;
   report.gesture.position = position;
   report.gesture.scale = scale;
+  report.gesture.rotation_degrees = rotation_degrees;
   report.gesture.translation = translation;
   report.gesture.modifiers = modifiers;
   report.gesture.timestamp_nanoseconds = timestamp_nanoseconds;
@@ -129,11 +188,11 @@ void cancel_hold(TouchTracker &tracker, TouchReport &report, std::uint32_t point
 void close_manipulation(TouchTracker &tracker, TouchReport &report, Modifier modifiers,
                         std::uint64_t timestamp_nanoseconds) noexcept {
   if (tracker.magnified) {
-        set_gesture(report, GesturePhase::ended, tracker.centroid, 1.0, Point{}, modifiers, timestamp_nanoseconds);
+        set_gesture(report, GesturePhase::ended, tracker.centroid, 1.0, 0.0, Point{}, modifiers, timestamp_nanoseconds);
     }
     if (tracker.panned) {
         push_wheel(report, tracker.centroid, Point{}, WheelDeltaUnit::pixels, WheelPhase::ended, modifiers,
-               timestamp_nanoseconds);
+               tracker.manipulation_pointer_id, timestamp_nanoseconds);
     }
     for (TouchContact &contact : tracker.contacts) {
     if (contact.active) {
@@ -153,36 +212,45 @@ void manipulate(TouchTracker &tracker, const TouchSettings &settings, TouchRepor
                 std::uint64_t timestamp_nanoseconds) noexcept {
   const Point centroid = midpoint(tracker.contacts[0].position, tracker.contacts[1].position);
   const double current_spread = spread(tracker.contacts[0].position, tracker.contacts[1].position);
+  const double current_angle = angle_degrees(tracker.contacts[0].position, tracker.contacts[1].position);
   const Point previous_centroid = tracker.centroid;
   const double previous_spread = tracker.spread;
+  const double previous_angle = tracker.angle;
   tracker.centroid = centroid;
   tracker.spread = current_spread;
+  tracker.angle = current_angle;
   const bool measurable = tracker.start_spread >= minimum_spread && current_spread >= minimum_spread;
   const double ratio_from_start = measurable ? current_spread / tracker.start_spread : 1.0;
-  if (!tracker.pinching && measurable && std::fabs(ratio_from_start - 1.0) > touch_pinch_start_fraction) {
+  // A turn is measured only between fingers far enough apart to have a
+  // direction.
+  const double turn_from_start = measurable ? turn_degrees(tracker.start_angle, current_angle) : 0.0;
+  const bool spread_changed = measurable && std::fabs(ratio_from_start - 1.0) > touch_pinch_start_fraction;
+  const bool turned = settings.gestures_requested && std::fabs(turn_from_start) > touch_rotation_start_degrees;
+  if (!tracker.pinching && pinch_allowed(tracker.settled) && (spread_changed || turned)) {
     tracker.pinching = true;
     if (tracker.panned) {
       push_wheel(report, centroid, Point{}, WheelDeltaUnit::pixels, WheelPhase::ended, modifiers,
-                 timestamp_nanoseconds);
+                 tracker.manipulation_pointer_id, timestamp_nanoseconds);
       tracker.panned = false;
     }
     if (settings.gestures_requested) {
       // The first magnify carries the whole change since the fingers
-      // landed, so the threshold's part is not lost.
+      // landed (spread, turn and travel), so the threshold's part is not
+      // lost.
       tracker.magnified = true;
       const Point travel{centroid.x - tracker.start_centroid.x, centroid.y - tracker.start_centroid.y};
-      set_gesture(report, GesturePhase::began, centroid, ratio_from_start, travel, modifiers,
+      set_gesture(report, GesturePhase::began, centroid, ratio_from_start, turn_from_start, travel, modifiers,
                   timestamp_nanoseconds);
       return;
     }
   }
   if (tracker.pinching) {
     if (settings.gestures_requested) {
-      const double change = previous_spread >= minimum_spread && current_spread >= minimum_spread
-                                ? current_spread / previous_spread
-                                : 1.0;
+      const bool both_measurable = previous_spread >= minimum_spread && current_spread >= minimum_spread;
+      const double change = both_measurable ? current_spread / previous_spread : 1.0;
+      const double turn = both_measurable ? turn_degrees(previous_angle, current_angle) : 0.0;
       const Point travel{centroid.x - previous_centroid.x, centroid.y - previous_centroid.y};
-      set_gesture(report, GesturePhase::changed, centroid, change, travel, modifiers, timestamp_nanoseconds);
+      set_gesture(report, GesturePhase::changed, centroid, change, turn, travel, modifiers, timestamp_nanoseconds);
       return;
     }
     // Ctrl+wheel lines, as Windows synthesized for a window without
@@ -192,28 +260,35 @@ void manipulate(TouchTracker &tracker, const TouchSettings &settings, TouchRepor
     const double owed = lines - tracker.pinch_lines_sent;
     if (owed != 0.0) {
       push_wheel(report, centroid, Point{0.0, owed}, WheelDeltaUnit::lines, WheelPhase::none,
-                 modifiers | Modifier::control, timestamp_nanoseconds);
+                 modifiers | Modifier::control, 1U, timestamp_nanoseconds);
       tracker.pinch_lines_sent = lines;
     }
     return;
   }
+  // The pan moves only on the axes the settled touch-action allows (both
+  // for a host that does not settle).
+  const TouchAction axes = manipulation_pan_axes(tracker.settled);
   if (!tracker.panned) {
     if (!beyond(centroid, tracker.start_centroid, settings.slop)) {
             return;
         }
         // The pan begins with all the travel since the fingers landed.
-    tracker.panned = true;
-    const Point travel{centroid.x - tracker.start_centroid.x, centroid.y - tracker.start_centroid.y};
+    const Point travel =
+        along(Point{centroid.x - tracker.start_centroid.x, centroid.y - tracker.start_centroid.y}, axes);
+    if (travel.x == 0.0 && travel.y == 0.0) {
+            return;
+        }
+        tracker.panned = true;
     push_wheel(report, centroid, travel, WheelDeltaUnit::pixels, WheelPhase::began, modifiers,
-               timestamp_nanoseconds);
+               tracker.manipulation_pointer_id, timestamp_nanoseconds);
     return;
   }
-  const Point travel{centroid.x - previous_centroid.x, centroid.y - previous_centroid.y};
+  const Point travel = along(Point{centroid.x - previous_centroid.x, centroid.y - previous_centroid.y}, axes);
   if (travel.x == 0.0 && travel.y == 0.0) {
         return;
     }
     push_wheel(report, centroid, travel, WheelDeltaUnit::pixels, WheelPhase::changed, modifiers,
-             timestamp_nanoseconds);
+             tracker.manipulation_pointer_id, timestamp_nanoseconds);
 }
 
 void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchReport &report,
@@ -233,6 +308,10 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
   contact.down_nanoseconds = sample.timestamp_nanoseconds;
   TouchContact *const first = other_active_contact(tracker, contact);
   if (first == nullptr) {
+    // The first contact: its settled touch-action is the one this
+    // contact, and any manipulation it joins, follows.
+    contact.touch_action = sample.touch_action;
+    tracker.settled = sample.touch_action;
     if (sample.kind == TouchContactKind::pen && sample.barrel) {
       contact.pressed = true;
       contact.button = PointerButton::secondary;
@@ -248,18 +327,26 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
     return;
   }
   const bool two_fingers = sample.kind == TouchContactKind::touch && (*first).kind == TouchContactKind::touch;
-  const bool first_free = !(*first).pressed && !(*first).spent;
-  if (!two_fingers || !first_free) {
-    // The first contact keeps its press or drag; this one is ignored.
+  const bool first_free = !(*first).pressed && !(*first).spent && !(*first).panning;
+  if (!two_fingers || !first_free || !manipulation_allowed(tracker.settled)) {
+    // The first contact keeps its press, drag or pan (or, under a
+    // touch-action of none, stays its own pointer); this one is ignored.
     contact.spent = true;
+    contact.touch_action = tracker.settled;
     return;
   }
+  contact.touch_action = tracker.settled;
   cancel_hold(tracker, report, (*first).pointer_id);
   tracker.manipulating = true;
   tracker.start_centroid = midpoint((*first).position, contact.position);
   tracker.start_spread = spread((*first).position, contact.position);
   tracker.centroid = tracker.start_centroid;
   tracker.spread = tracker.start_spread;
+  // Measured in slot order, as manipulate measures it: both slots now
+  // hold the two fingers.
+  tracker.start_angle = angle_degrees(tracker.contacts[0].position, tracker.contacts[1].position);
+  tracker.angle = tracker.start_angle;
+  tracker.manipulation_pointer_id = touch_pointer_identity((*first).pointer_id, (*first).kind);
   tracker.pinching = false;
   tracker.panned = false;
   tracker.magnified = false;
@@ -268,12 +355,23 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
 
 void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchReport &report, TouchContact &contact,
                   const TouchContactSample &sample, Modifier modifiers) noexcept {
+  const Point previous = contact.position;
   contact.position = sample.position;
   if (contact.spent) {
         return;
     }
     if (tracker.manipulating) {
     manipulate(tracker, settings, report, modifiers, sample.timestamp_nanoseconds);
+    return;
+  }
+  const std::uint32_t pointer = touch_pointer_identity(contact.pointer_id, contact.kind);
+  if (contact.panning) {
+    const Point travel = along(Point{sample.position.x - previous.x, sample.position.y - previous.y}, contact.pan_axes);
+    if (travel.x == 0.0 && travel.y == 0.0) {
+            return;
+        }
+        push_wheel(report, sample.position, travel, WheelDeltaUnit::pixels, WheelPhase::changed, modifiers, pointer,
+               sample.timestamp_nanoseconds);
     return;
   }
   if (contact.pressed) {
@@ -284,8 +382,26 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
   if (!beyond(sample.position, contact.down_position, settings.slop)) {
         return;
     }
-    // Past the slop: the deferred press, at the first position, then the
-  // move that crossed.
+    // Past the slop on an axis the finger's touch-action allows (the
+  // larger travel decides the axis): a pan, which begins with all the
+  // travel since the finger landed on the allowed axes. The press is never
+  // sent. A pen never pans: it draws, as a mouse does.
+  const Point travel{sample.position.x - contact.down_position.x, sample.position.y - contact.down_position.y};
+  const TouchAction pans =
+      contact.kind == TouchContactKind::touch ? touch_pan_axes(contact.touch_action) : TouchAction::automatic;
+  const TouchAction dominant = std::fabs(travel.x) > std::fabs(travel.y) ? TouchAction::pan_x : TouchAction::pan_y;
+  if (has_touch_action(pans, dominant)) {
+    cancel_hold(tracker, report, contact.pointer_id);
+    contact.panning = true;
+    contact.pan_axes = pans;
+    // A pan is no tap: the next tap counts from one.
+    tracker.has_last_tap = false;
+    push_wheel(report, sample.position, along(travel, pans), WheelDeltaUnit::pixels, WheelPhase::began, modifiers,
+               pointer, sample.timestamp_nanoseconds);
+    return;
+  }
+  // Past the slop otherwise: the deferred press, at the first position,
+  // then the move that crossed.
   cancel_hold(tracker, report, contact.pointer_id);
   const std::uint32_t clicks =
       press_click_count(tracker, settings, contact.down_position, contact.down_nanoseconds);
@@ -309,7 +425,15 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
   if (ended.spent) {
         return;
     }
-    if (ended.pressed) {
+    if (ended.panning) {
+    // The pan ends where the finger lifted (the window may fling it on)
+    // or, cancelled by the platform or a lost capture, ends cancelled.
+    push_wheel(report, sample.position, Point{}, WheelDeltaUnit::pixels,
+               cancelled ? WheelPhase::cancelled : WheelPhase::ended, modifiers,
+               touch_pointer_identity(ended.pointer_id, ended.kind), sample.timestamp_nanoseconds);
+    return;
+  }
+  if (ended.pressed) {
     // A pressed button is always released, cancelled or not, so nothing
     // stays pressed or captured.
     push_pointer(report, PointerAction::up, ended.button, sample.position, ended.pointer_id, ended.kind, 1U,
@@ -331,6 +455,19 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
 }
 
 } // namespace
+
+bool touch_contact_settles(const TouchTracker &tracker, TouchSampleAction action,
+                           const TouchContactSample &sample) noexcept {
+  if (action != TouchSampleAction::down || !sample.in_contact) {
+        return false;
+    }
+    for (const TouchContact &contact : tracker.contacts) {
+    if (contact.active) {
+            return false;
+        }
+    }
+  return true;
+}
 
 TouchReport touch_sample(TouchTracker &tracker, const TouchSettings &settings, TouchSampleAction action,
                          const TouchContactSample &sample, Modifier modifiers) noexcept {
@@ -384,7 +521,8 @@ TouchReport touch_hold_elapsed(TouchTracker &tracker, std::uint64_t now_nanoseco
         return report;
     }
     TouchContact *const contact = find_contact(tracker, tracker.hold_pointer_id);
-  const bool waiting = contact != nullptr && !(*contact).pressed && !(*contact).spent && !tracker.manipulating;
+  const bool waiting = contact != nullptr && !(*contact).pressed && !(*contact).spent && !(*contact).panning &&
+                       !tracker.manipulating;
   if (!waiting) {
     tracker.hold_pending = false;
     report.cancel_hold = true;

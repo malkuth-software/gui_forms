@@ -827,7 +827,8 @@ void DataGridView::apply_row_auto_sizes() {
     }
     const double viewport = data_height - heights.top(frozen);
     const std::size_t first = scroll_first_row();
-    const double first_top = heights.top(first);
+    // The first row may stand partly scrolled away (top_row_scroll).
+    const double first_top = heights.top(first) + top_row_scroll(layout);
     for (std::size_t position = first; position < count && heights.top(position) - first_top < viewport; ++position) {
         const stxlib::Optional<double> height = automatic_height(position, each);
         if (structure_revision_ != revision) {
@@ -1198,7 +1199,10 @@ double DataGridView::row_offset(std::size_t position, const GridLayout& layout) 
         return heights.top(position) * layout.scale;
     }
     const std::size_t first = scroll_first_row();
-    const double result = (heights.top(frozen) + heights.top(position) - heights.top(first)) * layout.scale;
+    // The scrolling rows stand top_row_scroll higher than a whole-row
+    // scroll.
+    const double result =
+        (heights.top(frozen) + heights.top(position) - heights.top(first) - top_row_scroll(layout)) * layout.scale;
     return result;
 }
 
@@ -1230,7 +1234,7 @@ std::size_t DataGridView::visible_row_end(const GridLayout& layout) const {
         return first;
     }
     // Rows whose top lies inside the viewport, the last one perhaps cut off.
-    const double bottom = heights.top(first) + room;
+    const double bottom = heights.top(first) + top_row_scroll(layout) + room;
     const std::size_t last = heights.position_at(bottom);
     if (last >= count) {
         return count;
@@ -1253,7 +1257,7 @@ std::size_t DataGridView::fully_visible_rows(const GridLayout& layout) const {
         return 0U;
     }
     // The row holding the viewport's bottom is cut off, or starts there.
-    const double bottom = heights.top(first) + room;
+    const double bottom = heights.top(first) + top_row_scroll(layout) + room;
     const std::size_t last = heights.position_at(bottom);
     const std::size_t result = last > first ? last - first : 0U;
     return result;
@@ -1903,7 +1907,9 @@ DataGridView::HitResult DataGridView::hit_test(Point local) const {
     if (down < frozen_height) {
         row = DataGridViewRowPosition{heights.position_at(down)};
     } else {
-        const double offset = heights.top(first_row) + down - frozen_height;
+        // Measured from the first row's own top, top_row_scroll above the
+        // scrolling pane.
+        const double offset = heights.top(first_row) + top_row_scroll(layout) + down - frozen_height;
         row = DataGridViewRowPosition{std::max(first_row, heights.position_at(offset))};
     }
     if (!layout.row_header_band.empty() && layout.row_header_band.contains(local)) {

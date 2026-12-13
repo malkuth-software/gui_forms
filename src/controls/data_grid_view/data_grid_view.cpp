@@ -26,6 +26,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/string/string.hpp"
 #include "../basic/basic_control_rendering.hpp"
+#include "../scrollable_control/row_scroll.hpp"
+#include "../scrollable_control/scroll_snap_property.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -2728,8 +2730,12 @@ void DataGridView::set_first_displayed_row(DataGridViewRowPosition row) {
     }
     const GridLayout layout = grid_layout();
     const std::size_t former_first = scroll_first_row();
+    const double former_scroll = top_row_scroll(layout);
     first_row_ = next;
-    scroll_moved(layout, former_first, horizontal_offset_);
+    // Any move of the first row lands on a row boundary; a precise wheel
+    // sets its offset after it (row_scroll.hpp).
+    row_scroll_ = 0.0;
+    scroll_moved(layout, former_first, horizontal_offset_, former_scroll);
 }
 
 void DataGridView::set_horizontal_scroll_offset(double offset) {
@@ -2743,7 +2749,7 @@ void DataGridView::set_horizontal_scroll_offset(double offset) {
     const GridLayout layout = grid_layout();
     const double former_offset = horizontal_offset_;
     horizontal_offset_ = offset;
-    scroll_moved(layout, scroll_first_row(), former_offset);
+    scroll_moved(layout, scroll_first_row(), former_offset, top_row_scroll(layout));
 }
 
 double DataGridView::scrolling_left(std::size_t display) const noexcept {
@@ -2788,8 +2794,11 @@ void DataGridView::on_vertical_scroll(double value) {
     const double rounded = std::max(0.0, std::round(value));
     const GridLayout layout = grid_layout();
     const std::size_t former_first = scroll_first_row();
+    const double former_scroll = top_row_scroll(layout);
     first_row_ = gui_forms::detail::saturating_cast<std::size_t>(rounded);
-    scroll_moved(layout, former_first, horizontal_offset_);
+    // The bar moves by whole rows.
+    row_scroll_ = 0.0;
+    scroll_moved(layout, former_first, horizontal_offset_, former_scroll);
 }
 
 void DataGridView::on_horizontal_scroll(double value) {
@@ -2799,7 +2808,7 @@ void DataGridView::on_horizontal_scroll(double value) {
     const GridLayout layout = grid_layout();
     const double former_offset = horizontal_offset_;
     horizontal_offset_ = std::max(0.0, value);
-    scroll_moved(layout, scroll_first_row(), former_offset);
+    scroll_moved(layout, scroll_first_row(), former_offset, top_row_scroll(layout));
 }
 
 bool DataGridView::scroll_copy_allowed() const {
@@ -2899,7 +2908,8 @@ void DataGridView::invalidate_column(std::size_t column) {
     }
 }
 
-void DataGridView::scroll_moved(const GridLayout& layout, std::size_t former_first, double former_offset) {
+void DataGridView::scroll_moved(const GridLayout& layout, std::size_t former_first, double former_offset,
+                                double former_row_scroll) {
     if (!scroll_copy_allowed() || layout.data.empty()) {
         ++scroll_statistics_.scroll_repaints;
         // The whole grid moves: a redraw-all, folding the cell region.
@@ -2912,7 +2922,15 @@ void DataGridView::scroll_moved(const GridLayout& layout, std::size_t former_fir
     const std::size_t first = std::clamp(first_row_, std::min(frozen_rows(), highest), highest);
     const double offset = std::clamp(horizontal_offset_, 0.0, maximum_horizontal_offset(layout));
     const DataGridViewRowHeights& heights = row_heights();
-    const double moved_y = (heights.top(former_first) - heights.top(std::max(first, frozen_rows()))) * layout.scale;
+    // A precise wheel's offset into the first row moves the rows too
+    // (row_scroll.hpp); it holds only while its row is first and is not the
+    // last first row.
+    const std::size_t shown_first = std::max(first, frozen_rows());
+    const double row_scroll = row_scroll_top_ == shown_first && shown_first < highest
+        ? std::clamp(row_scroll_, 0.0, heights.height(shown_first))
+        : 0.0;
+    const double moved_y =
+        (heights.top(former_first) + former_row_scroll - heights.top(shown_first) - row_scroll) * layout.scale;
     const double scrolled_x = (former_offset - offset) * layout.scale;
     const double moved_x = layout.mirrored ? -scrolled_x : scrolled_x;
     // Rows the program draws are repainted where they now are, never
@@ -2967,8 +2985,13 @@ void DataGridView::scroll_into_view(DataGridViewCellAddress cell) {
         // A frozen row: no vertical scrolling.
     } else if (cell.row.value < first) {
         first_row_ = cell.row.value;
+        row_scroll_ = 0.0;
     } else if (cell.row.value < row_count()) {
-        first_row_ = std::max(first, first_row_ending_at(cell.row.value, layout));
+        const std::size_t ending = std::max(first, first_row_ending_at(cell.row.value, layout));
+        if (ending != first_row_) {
+            row_scroll_ = 0.0;
+        }
+        first_row_ = ending;
     }
     // Columns in logical units at text scale 1, in display order, from the
     // frozen columns' end.
@@ -5254,6 +5277,41 @@ void DataGridView::handle_pointer(PointerEvent& event) {
         return;
     }
     if (event.action == PointerAction::wheel) {
+        // A precise device's travel (a trackpad, a touch pan and its fling)
+        // moves both axes at once by its pixels: the columns, and the rows
+        // to a first row and an offset into it (row_scroll.hpp).
+        const bool precise =
+            event.wheel_unit == WheelDeltaUnit::pixels && !has_modifier(event.modifiers, Modifier::shift);
+        if (precise && (event.wheel_delta.x != 0.0 || event.wheel_delta.y != 0.0)) {
+            if (event.wheel_delta.x != 0.0) {
+                const double next =
+                    std::clamp(horizontal_offset_ - event.wheel_delta.x, 0.0, maximum_horizontal_offset(layout));
+                if (next != horizontal_offset_) {
+                    set_horizontal_scroll_offset(next);
+                }
+            }
+            if (event.wheel_delta.y != 0.0 && is_alive()) {
+                const GridLayout scrolled = grid_layout();
+                const std::size_t first = scroll_first_row();
+                const std::size_t highest = maximum_first_row(scrolled);
+                const std::size_t lowest = std::min(frozen_rows(), highest);
+                const double former_scroll = top_row_scroll(scrolled);
+                const gui_forms::detail::RowScroll from{first, former_scroll};
+                // Row heights are at text scale 1; the wheel's units are the
+                // window's.
+                const double scale = scrolled.scale > 0.0 ? scrolled.scale : 1.0;
+                const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
+                    from, event.wheel_delta.y / scale, RowExtent{&row_heights()}, lowest, highest);
+                if (to.top != from.top || to.offset != from.offset) {
+                    first_row_ = to.top;
+                    row_scroll_ = to.offset;
+                    row_scroll_top_ = to.top;
+                    scroll_moved(scrolled, first, horizontal_offset_, former_scroll);
+                }
+            }
+            event.handled = true;
+            return;
+        }
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;
         if (delta == 0.0) {
@@ -5277,8 +5335,13 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             const double lowest = static_cast<double>(std::min(frozen_rows(), highest));
             const std::size_t next =
                 gui_forms::detail::saturating_cast<std::size_t>(std::clamp(moved, std::min(lowest, last), last));
+            const double former_scroll = top_row_scroll(layout);
             if (next != first) {
                 set_first_displayed_row(DataGridViewRowPosition{next});
+            } else if (former_scroll > 0.0) {
+                // A notch lands on a row boundary even where the rows end.
+                row_scroll_ = 0.0;
+                scroll_moved(layout, first, horizontal_offset_, former_scroll);
             }
         }
         event.handled = true;
@@ -5751,6 +5814,48 @@ void DataGridView::on_mouse_move(MouseEventArgs& arguments) {
         return;
     }
     Control::on_mouse_move(arguments);
+}
+
+TouchDeclaration DataGridView::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Control::touch_declaration(window_position);
+    const GridLayout layout = grid_layout();
+    const std::size_t first = scroll_first_row();
+    const std::size_t highest = maximum_first_row(layout);
+    const std::size_t lowest = std::min(frozen_rows(), highest);
+    TouchAction pans = TouchAction::automatic;
+    if (maximum_horizontal_offset(layout) > 0.0) {
+        pans = pans | TouchAction::pan_x;
+    }
+    if (highest > lowest) {
+        pans = pans | TouchAction::pan_y;
+    }
+    declaration.pans = pans;
+    // Row heights are at text scale 1; the declaration's units are the
+    // window's, as the wheel's.
+    const DataGridViewRowHeights& heights = row_heights();
+    const double scroll = top_row_scroll(layout);
+    declaration.pan_position = Point{horizontal_offset_, (heights.top(first) + scroll) * layout.scale};
+    const double snap = gui_forms::detail::row_snap_travel(gui_forms::detail::RowScroll{first, scroll},
+                                                           heights.height(first), highest, scroll_snap.read());
+    declaration.snap_travel = Point{0.0, snap * layout.scale};
+    return declaration;
+}
+
+double DataGridView::top_row_scroll(const GridLayout& layout) const {
+    // The offset a precise wheel left holds while its row is the first one
+    // and the grid can still move on from it; anything else that moved the
+    // first row leaves it on a boundary.
+    const std::size_t first = scroll_first_row();
+    if (row_scroll_top_ != first || first >= maximum_first_row(layout) || first >= row_count()) {
+        return 0.0;
+    }
+    const double scroll = std::clamp(row_scroll_, 0.0, row_heights().height(first));
+    return scroll;
+}
+
+double DataGridView::RowExtent::operator()(std::size_t row) const noexcept {
+    const double extent = (*heights).height(row);
+    return extent;
 }
 
 void DataGridView::on_mouse_wheel(MouseEventArgs& arguments) {
@@ -6686,8 +6791,25 @@ DataGridViewSelectionMode PropertyValueTraits<DataGridViewSelectionMode>::from_b
     return typed;
 }
 
+namespace {
+
+constexpr PropertySpec data_grid_view_scroll_snap_spec{
+    .name = "scroll_snap",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or "
+                   "always (mandatory), as CSS scroll-snap-type.",
+    .default_value = PropertyDefault::enumerator("scroll_snap", "none", 0),
+    .effects = Dirty::none,
+    .enumeration = scroll_snap_detail::scroll_snap_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+} // namespace
+
 const std::array<PropertyEntry, DataGridView::data_grid_view_property_count>& DataGridView::data_grid_view_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"read_only", &describe_property<data_grid_view_read_only_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::read_only), &DataGridView::read_only>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::read_only), &DataGridView::read_only>,
@@ -6706,6 +6828,11 @@ const std::array<PropertyEntry, DataGridView::data_grid_view_property_count>& Da
         {"allow_user_to_add_rows", &describe_property<data_grid_view_allow_user_to_add_rows_spec>,
          &read_cell_entry<DataGridView, decltype(&DataGridView::allow_user_to_add_rows), &DataGridView::allow_user_to_add_rows>,
          &write_cell_entry<DataGridView, decltype(&DataGridView::allow_user_to_add_rows), &DataGridView::allow_user_to_add_rows>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"scroll_snap", &describe_property<data_grid_view_scroll_snap_spec>,
+         &read_cell_entry<DataGridView, decltype(&DataGridView::scroll_snap), &DataGridView::scroll_snap>,
+         &write_cell_entry<DataGridView, decltype(&DataGridView::scroll_snap), &DataGridView::scroll_snap>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};
@@ -6892,6 +7019,18 @@ void DataGridView::prepare_write(const decltype(standard_tab)&, bool&) {
 }
 
 void DataGridView::written(const decltype(standard_tab)&) {}
+
+// scroll_snap is read where a precise scroll comes to rest (the window's
+// snap, through touch_declaration's snap_travel); a write has nothing to
+// touch.
+void DataGridView::prepare_write(const decltype(scroll_snap)&, ScrollSnap& incoming) {
+    require_mutable();
+    if (incoming != ScrollSnap::none && incoming != ScrollSnap::proximity && incoming != ScrollSnap::mandatory) {
+        throw std::invalid_argument("DataGridView scroll snap is unknown");
+    }
+}
+
+void DataGridView::written(const decltype(scroll_snap)&) {}
 
 // property_codemod end DataGridView
 

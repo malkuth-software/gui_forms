@@ -5483,6 +5483,12 @@ private:
             SetFocus(hwnd_);
         }
         touch_input_taken_ = true;
+        // A first contact's touch-action, settled once by the window as it
+        // goes down (SurfaceRoot::settle_touch_action); the rules read it
+        // for the rest of the contact.
+        if (touch_detail::touch_contact_settles(touch_tracker_, action, sample)) {
+            sample.touch_action = (*model_).settle_touch_action(sample.position);
+        }
         const touch_detail::TouchReport report =
             touch_detail::touch_sample(touch_tracker_, touch_settings(), action, sample, modifiers());
         dispatch_touch(report);

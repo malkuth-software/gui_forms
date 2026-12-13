@@ -996,6 +996,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/interaction/interaction_state.cpp
     src/core/surface_root/interaction/window_interaction.cpp
     src/core/surface_root/relative_pointer/window_relative_pointer.cpp
+    src/core/surface_root/touch_pan/window_touch_pan.cpp
     src/core/surface_root/accelerator/accelerator_token.cpp
     src/core/control/dispatcher/control_dispatcher.cpp
     src/core/component/call_out/call_out.cpp

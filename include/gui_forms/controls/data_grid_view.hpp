@@ -1164,6 +1164,12 @@ public:
     void on_focus_changed(bool focused) override;
     void on_attachment_committed() noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // A finger pans the rows and the scrolling columns when they overflow
+    // (TouchAction); its pan position is the horizontal offset and the
+    // first displayed row in logical units plus the offset a
+    // precise wheel left in the top row; its snap travel is the way to the
+    // row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
@@ -1647,6 +1653,14 @@ private:
     // row's from the first row's, a scrolling row's from the first
     // scrolling row's, below the frozen rows.
     [[nodiscard]] double row_offset(std::size_t position, const GridLayout& layout) const;
+    // The part of the first scrolling row a precise wheel left scrolled
+    // away, in logical units (row_scroll_).
+    [[nodiscard]] double top_row_scroll(const GridLayout& layout) const;
+    // The row extents row_scroll.hpp's precise_row_scroll walks.
+    struct RowExtent final {
+        const DataGridViewRowHeights* heights{};
+        [[nodiscard]] double operator()(std::size_t row) const noexcept;
+    };
     // The first row that would show `last` whole at the viewport's bottom
     // (`last` itself when it is taller than the viewport).
     [[nodiscard]] std::size_t first_row_ending_at(std::size_t last, const GridLayout& layout) const;
@@ -1800,7 +1814,8 @@ private:
     // (Control::scroll_content) when scroll_copy_allowed, and the grid is
     // marked for arrange, hit testing and semantics; otherwise the whole
     // grid is redrawn, folding the cell region.
-    void scroll_moved(const GridLayout& layout, std::size_t former_first, double former_offset);
+    void scroll_moved(const GridLayout& layout, std::size_t former_first, double former_offset,
+                      double former_row_scroll);
     // Whether a scroll leaves every painted pixel of the scrolling pane in
     // place relative to its rows and columns: no cell region (its pixels
     // are on another surface), no row auto sizing and no displayed-cells
@@ -2005,6 +2020,12 @@ private:
     // The position of the first displayed row.
     std::size_t first_row_{};
     double horizontal_offset_{};
+    // Where a precise wheel left the rows within the first scrolling row
+    // (row_scroll.hpp), in logical units: they stand row_scroll_ higher
+    // while the first row is row_scroll_top_ (top_row_scroll), else on a
+    // boundary.
+    double row_scroll_{};
+    std::size_t row_scroll_top_{};
 
     // The current cell, the anchor of an extended selection and a button or
     // image cell held by the pointer, by row ID. Each names a row in the
@@ -2250,7 +2271,7 @@ private:
     // property_codemod begin DataGridView (tools/property_families/data_grid_view.json; generated, do not edit)
 public:
     // DataGridView's property table: Control's entries, then its own.
-    static constexpr std::size_t data_grid_view_property_count = Control::control_property_count + 4U;
+    static constexpr std::size_t data_grid_view_property_count = Control::control_property_count + 5U;
     [[nodiscard]] static const std::array<PropertyEntry, data_grid_view_property_count>& data_grid_view_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -2328,6 +2349,7 @@ private:
     friend struct DataGridViewAutoGenerateColumnsCapability<DataGridView>;
     friend struct DataGridViewStandardTabCapability<DataGridView>;
     friend struct DataGridViewDataSourceCapability<DataGridView>;
+    friend struct ScrollSnapCapability<DataGridView>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(auto_size_columns_mode)& cell, DataGridViewAutoSizeColumnsMode& incoming);
     void written(const decltype(auto_size_columns_mode)& cell);
@@ -2417,6 +2439,8 @@ private:
     void written(const decltype(standard_tab)& cell);
     void write_view(const decltype(data_source)& cell, std::shared_ptr<BindingSource> incoming);
     [[nodiscard]] std::shared_ptr<BindingSource> read_view(const decltype(data_source)& cell) const;
+    void prepare_write(const decltype(scroll_snap)& cell, ScrollSnap& incoming);
+    void written(const decltype(scroll_snap)& cell);
     // property_codemod end DataGridView
 };
 
