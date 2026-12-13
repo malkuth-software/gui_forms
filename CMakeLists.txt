@@ -784,6 +784,7 @@ add_library(gui_forms_core STATIC
     src/core/text/unicode/unicode_grapheme.cpp
     src/core/typography/resolution/typography_resolution.cpp
     src/core/layout/types/layout_types.cpp
+    src/core/layout/style/layout_style.cpp
     src/core/layout/style_reader/layout_style_reader.cpp
     src/core/layout/flex_solver/flex_solver.cpp
     src/core/layout/grid_solver/grid_solver.cpp

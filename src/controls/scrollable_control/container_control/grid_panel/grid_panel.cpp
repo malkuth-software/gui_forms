@@ -16,7 +16,6 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
-#include "../../../../core/layout/style_reader/panel_gaps.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
 
@@ -45,20 +44,21 @@ AvailableExtent query_extent(double extent) noexcept {
     return definite_extent(LogicalLength{bounded});
 }
 
-double resolve_gap(const LengthPercentage& gap, const GridAvailableExtent& basis) noexcept {
-    const double percentage = basis.kind == GridSizingKind::definite ? basis.extent * gap.percent / 100.0 : 0.0;
-    return gap.length.value() + percentage;
+double resolve_gap(const LengthPercentage& gap, const GridAvailableExtent& basis,
+                   const FontRelativeBasis& font) noexcept {
+    const double extent = basis.kind == GridSizingKind::definite ? basis.extent : 0.0;
+    return std::max(0.0, resolve_length(gap, extent, font));
 }
 
 // A size property as a length with no percentage: what a contribution can
 // use before the item's grid area is known (a percentage of the area is
 // `auto` until then).
 bool plain_length(const SizeValue& value) noexcept {
-    return value.kind == SizeKind::length_percentage && value.value.percent == 0.0;
+    return value.kind == SizeKind::length_percentage && !depends_on_percent(value.value);
 }
 
-double plain_length_value(const SizeValue& value) noexcept {
-    return std::max(0.0, value.value.length.value());
+double plain_length_value(const SizeValue& value, const FontRelativeBasis& font) noexcept {
+    return std::max(0.0, resolve_length(value.value, 0.0, font));
 }
 
 // A control's own maximum: zero means none.
@@ -67,8 +67,7 @@ double maximum_or_unbounded(double maximum) noexcept {
 }
 
 bool admitted_length(const LengthPercentage& value) noexcept {
-    const double length = value.length.value();
-    return std::isfinite(length) && std::isfinite(value.percent) && length >= 0.0 && value.percent >= 0.0;
+    return finite_length(value) && nonnegative_length(value);
 }
 
 bool admitted_content_alignment(LayoutAlignment alignment) noexcept {
@@ -145,6 +144,18 @@ bool admitted_track_list(const GridTrackList& list) noexcept {
     if (!admitted_track_sizes(list.tracks) || !admitted_track_sizes(list.auto_repeat_tracks)) {
         return false;
     }
+    // Named lines: at most maximum_grid_line_names, each on a line of the
+    // list, in line order (placement counts them so).
+    if (list.line_names.size() > maximum_grid_line_names) {
+        return false;
+    }
+    std::uint32_t previous = 0U;
+    for (const GridLineName& name : list.line_names) {
+        if (name.name.empty() || name.line > list.tracks.size() || name.line < previous) {
+            return false;
+        }
+        previous = name.line;
+    }
     if (list.auto_repeat == AutoRepeatKind::none) {
         return list.auto_repeat_tracks.empty() && list.auto_repeat_index == 0U;
     }
@@ -199,6 +210,8 @@ bool admitted_line(const GridLine& line) noexcept {
         return number >= 1 && number <= limit;
     case GridLineKind::area:
         return !line.area.empty();
+    case GridLineKind::named:
+        return !line.area.empty() && line.number != 0;
     }
     return false;
 }
@@ -227,10 +240,31 @@ bool admitted_item_layout(const GridItemLayout& layout) noexcept {
     if (!admitted_self_alignment(layout.justify_self) || !admitted_self_alignment(layout.align_self)) {
         return false;
     }
+    if (!std::isfinite(layout.aspect_ratio) || layout.aspect_ratio < 0.0) {
+        return false;
+    }
     return admitted_size(layout.width, false) && admitted_size(layout.height, false) &&
            admitted_size(layout.min_width, false) && admitted_size(layout.min_height, false) &&
            admitted_size(layout.max_width, true) && admitted_size(layout.max_height, true) &&
            out_of_flow::admitted_positioning(layout.positioning);
+}
+
+// The font units a track size uses.
+void add_track_size_units(FontUnitUse& use, const GridTrackSize& size) noexcept {
+    add_font_units(use, size.fit_content_limit);
+    add_font_units(use, size.minimum.length);
+    add_font_units(use, size.maximum.length);
+}
+
+void add_track_sizes_units(FontUnitUse& use, std::span<const GridTrackSize> sizes) noexcept {
+    for (const GridTrackSize& size : sizes) {
+        add_track_size_units(use, size);
+    }
+}
+
+void add_track_list_units(FontUnitUse& use, const GridTrackList& list) noexcept {
+    add_track_sizes_units(use, list.tracks);
+    add_track_sizes_units(use, list.auto_repeat_tracks);
 }
 
 // Whether every track of `range` has a fixed size at both ends against the
@@ -242,7 +276,7 @@ bool fixed_tracks(std::span<const GridTrack> tracks, std::uint32_t first, std::u
             size.maximum.kind != TrackBreadthKind::length_percentage) {
             return false;
         }
-        if (!definite && (size.minimum.length.percent != 0.0 || size.maximum.length.percent != 0.0)) {
+        if (!definite && (depends_on_percent(size.minimum.length) || depends_on_percent(size.maximum.length))) {
             return false;
         }
     }
@@ -281,10 +315,10 @@ struct ContentBounds final {
 };
 
 ContentBounds content_bounds(const SizeValue& minimum, const SizeValue& maximum, double control_minimum,
-                             double control_maximum) noexcept {
+                             double control_maximum, const FontRelativeBasis& font) noexcept {
     ContentBounds bounds{};
-    bounds.minimum = std::max(plain_length(minimum) ? plain_length_value(minimum) : 0.0, control_minimum);
-    bounds.maximum = std::min(plain_length(maximum) ? plain_length_value(maximum) : unbounded,
+    bounds.minimum = std::max(plain_length(minimum) ? plain_length_value(minimum, font) : 0.0, control_minimum);
+    bounds.maximum = std::min(plain_length(maximum) ? plain_length_value(maximum, font) : unbounded,
                               maximum_or_unbounded(control_maximum));
     return bounds;
 }
@@ -296,19 +330,20 @@ double clamp_content(double size, const ContentBounds& bounds) noexcept {
 
 // The used min and max as the solver reads them: the item's own, with its
 // control's limits applied where its own is a plain length or `none`.
-SizeValue used_minimum(const SizeValue& minimum, double control_minimum) noexcept {
-    if (!plain_length(minimum) || control_minimum <= plain_length_value(minimum)) {
+SizeValue used_minimum(const SizeValue& minimum, double control_minimum, const FontRelativeBasis& font) {
+    if (!plain_length(minimum) || control_minimum <= plain_length_value(minimum, font)) {
         return minimum;
     }
     const SizeValue raised{SizeKind::length_percentage, LengthPercentage{LogicalLength{control_minimum}, 0.0}};
     return raised;
 }
 
-SizeValue used_maximum(const SizeValue& maximum, double control_maximum) noexcept {
+SizeValue used_maximum(const SizeValue& maximum, double control_maximum, const FontRelativeBasis& font) {
     if (control_maximum <= 0.0) {
         return maximum;
     }
-    if (maximum.kind == SizeKind::none || (plain_length(maximum) && control_maximum < plain_length_value(maximum))) {
+    if (maximum.kind == SizeKind::none ||
+        (plain_length(maximum) && control_maximum < plain_length_value(maximum, font))) {
         const SizeValue lowered{SizeKind::length_percentage, LengthPercentage{LogicalLength{control_maximum}, 0.0}};
         return lowered;
     }
@@ -479,7 +514,8 @@ const PropertyDescriptor& describe_item_style() {
     static const PropertyDescriptor descriptor = property_table_descriptor(
         PropertyDescriptor{"item_style", BindingValueKind::text, "Layout",
                            "The child's grid item settings as a CSS inline style: justify-self, align-self, "
-                           "width, height, their minimums and maximums, auto margins, position and insets.",
+                           "width, height, their minimums and maximums, aspect-ratio, auto margins, position "
+                           "and insets, and display: contents.",
                            BindingValue{std::string{}}, invalidation::bounds},
         PropertyOperations{true, true, true, false});
     return descriptor;
@@ -494,6 +530,10 @@ GridItemLayout item_layout_from(const LayoutStyle& read, const GridItemLayout& c
     layout.align_self = read.alignment.align_self;
     kept.alignment.justify_self = read.alignment.justify_self;
     kept.alignment.align_self = read.alignment.align_self;
+    if (read.display == DisplayKind::contents) {
+        layout.contents = true;
+        kept.display = read.display;
+    }
     layout_style_property::keep_item_box(read, kept, layout);
     layout_style_property::require_admitted(read, kept, item_style_name, item_style_guidance);
     return layout;
@@ -504,6 +544,7 @@ std::string item_style_text(const GridItemLayout& layout) {
     LayoutStyle style = base;
     style.alignment.justify_self = layout.justify_self;
     style.alignment.align_self = layout.align_self;
+    style.display = layout.contents ? DisplayKind::contents : base.display;
     layout_style_property::describe_item_box(layout, style);
     std::string text = layout_style_property::describe(style, base);
     return text;
@@ -541,7 +582,6 @@ constexpr ControlAnatomy grid_panel_anatomy{
     .states = scrollable_detail::states,
     .custom_states = {},
     .item_systems = {},
-    .style_properties = panel_gap_properties,
 };
 
 } // namespace
@@ -565,8 +605,6 @@ BindingValue GridPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
-    style.theme_row_gap = theme_row_gap_;
-    style.theme_column_gap = theme_column_gap_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -590,8 +628,6 @@ void GridPanel::set_style_property(const BindingValue& value) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
-    kept.theme_row_gap = read.theme_row_gap;
-    kept.theme_column_gap = read.theme_column_gap;
     layout_style_property::require_admitted(
         read, kept, name, "define spans with span blocks and place children with their area and cell properties");
     const GridContainerStyle& grid = read.grid;
@@ -617,17 +653,8 @@ void GridPanel::set_style_property(const BindingValue& value) {
     align_content = read.alignment.align_content;
     justify_items = read.alignment.justify_items;
     align_items = read.alignment.align_items;
-    if (!theme_row_gap_ || !read.theme_row_gap) {
-        row_gap = read.row_gap;
-    }
-    if (!theme_column_gap_ || !read.theme_column_gap) {
-        column_gap = read.column_gap;
-    }
-    if (theme_row_gap_ != read.theme_row_gap || theme_column_gap_ != read.theme_column_gap) {
-        theme_row_gap_ = read.theme_row_gap;
-        theme_column_gap_ = read.theme_column_gap;
-        invalidate(invalidation::bounds);
-    }
+    row_gap = read.row_gap;
+    column_gap = read.column_gap;
 }
 
 const std::array<ChildPropertyEntry, GridPanel::grid_child_property_count>&
@@ -824,9 +851,38 @@ void GridPanel::prepare_write(const ChildPropertyView<std::string, GridAreaCapab
     static_cast<void>(property);
     require_mutable();
     require_direct_child(child);
-    if (!incoming.empty() && find_span(incoming) == nullptr) {
-        throw std::invalid_argument("GridPanel area names no span: " + incoming);
+    if (incoming.empty() || find_span(incoming) != nullptr) {
+        return;
     }
+    // An area the template's line names bound (`[main-start] ... [main-end]`;
+    // layout study, stage B).
+    if (list_names_area_lines(style_.template_columns, incoming) ||
+        list_names_area_lines(style_.template_rows, incoming)) {
+        return;
+    }
+    // In a grid laid out as contents, the area is the outer grid's.
+    const GridPanel* const outer = dynamic_cast<const GridPanel*>(parent().get());
+    if (outer != nullptr && (*outer).record_for(*this).contents) {
+        return;
+    }
+    throw std::invalid_argument("GridPanel area names no span or template lines: " + incoming);
+}
+
+bool GridPanel::list_names_area_lines(const GridTrackList& list, std::string_view name) noexcept {
+    for (const GridLineName& line : list.line_names) {
+        const std::string_view written = line.name;
+        if (written == name) {
+            return true;
+        }
+        const bool start = written.size() == name.size() + 6U && written.substr(0U, name.size()) == name &&
+                           written.substr(name.size()) == "-start";
+        const bool end = written.size() == name.size() + 4U && written.substr(0U, name.size()) == name &&
+                         written.substr(name.size()) == "-end";
+        if (start || end) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void GridPanel::prepare_write(const ChildPropertyView<GridCell, GridCellCapability<GridPanel>>& property,
@@ -918,12 +974,24 @@ GridCell GridPanel::stored_cell(const Control& child) const {
 void GridPanel::effective_lines(const ItemRecord& record, GridItemStyle& lines) const {
     const GridPlacement& placed = record.placement;
     switch (placed.form) {
-    case GridPlacement::Form::area:
-        set_area_line(lines.column_start, placed.area);
-        set_area_line(lines.column_end, placed.area);
-        set_area_line(lines.row_start, placed.area);
-        set_area_line(lines.row_end, placed.area);
+    case GridPlacement::Form::area: {
+        // A span names both axes. An area the template's line names bound
+        // takes the axes whose lines name it, and is placed automatically
+        // on an axis whose lines do not.
+        const bool columns_named = list_names_area_lines(style_.template_columns, placed.area);
+        const bool rows_named = list_names_area_lines(style_.template_rows, placed.area);
+        const bool both = find_span(placed.area) != nullptr || (!columns_named && !rows_named);
+        lines = GridItemStyle{};
+        if (both || columns_named) {
+            set_area_line(lines.column_start, placed.area);
+            set_area_line(lines.column_end, placed.area);
+        }
+        if (both || rows_named) {
+            set_area_line(lines.row_start, placed.area);
+            set_area_line(lines.row_end, placed.area);
+        }
         return;
+    }
     case GridPlacement::Form::cell: {
         // At a span's anchor the child takes the whole region; elsewhere one
         // cell. Grid lines are one-based.
@@ -1064,6 +1132,9 @@ void GridPanel::set_item_layout(const Control& child, const GridItemLayout& layo
     if (!admitted_item_layout(layout)) {
         throw std::invalid_argument("GridPanel item layout holds a value grid items do not admit");
     }
+    if (layout.contents && !out_of_flow::contents_capable(child)) {
+        throw std::invalid_argument("GridPanel display: contents is for a FlexPanel, GridPanel or BlockPanel child");
+    }
     const std::uint64_t id = child.runtime_id().value;
     const ItemMap::iterator found = items_.find(id);
     if (found != items_.end() && (*found).second.layout == layout) {
@@ -1096,12 +1167,50 @@ GridItemLayout GridPanel::item_layout(const Control& child) const {
     return layout;
 }
 
+const GridPanel::ItemRecord* GridPanel::item_record(const Control& item) const noexcept {
+    const Control* const parent = item.parent().get();
+    const GridPanel* owner = this;
+    if (parent != this) {
+        // An item reached through contents: its own parent's record.
+        owner = parent != nullptr && (*parent).laid_out_as_contents() ? dynamic_cast<const GridPanel*>(parent)
+                                                                       : nullptr;
+        if (owner == nullptr) {
+            return nullptr;
+        }
+    }
+    const ItemMap::const_iterator found = (*owner).items_.find(item.runtime_id().value);
+    if (found == (*owner).items_.end()) {
+        return nullptr;
+    }
+    return &(*found).second;
+}
+
 const GridItemLayout& GridPanel::record_for(const Control& child) const noexcept {
-    const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
-    if (found == items_.end()) {
+    const ItemRecord* const record = item_record(child);
+    if (record == nullptr) {
         return default_item_layout();
     }
-    return (*found).second.layout;
+    return (*record).layout;
+}
+
+bool GridPanel::current_item(const Control::Ptr& item) const noexcept {
+    if (!item || !(*item).is_alive()) {
+        return false;
+    }
+    const Control::Ptr parent = (*item).parent();
+    if (parent.get() == this) {
+        return is_current_layout_child(item);
+    }
+    return parent && (*parent).is_alive() && (*parent).laid_out_as_contents();
+}
+
+void GridPanel::publish_item_slot(const Control::Ptr& item, Rect slot) {
+    if ((*item).parent().get() == this) {
+        set_child_layout(item, slot);
+        return;
+    }
+    const Rect within{slot.x - contents_origin_.x, slot.y - contents_origin_.y, slot.width, slot.height};
+    set_contents_item_layout(item, within);
 }
 
 void GridPanel::forget_departed_children() {
@@ -1125,21 +1234,66 @@ void GridPanel::forget_departed_children() {
     }
 }
 
+// The items: the visible children, with each child laid out as contents
+// replaced by its own visible children (display: contents, layout study,
+// stage B), walked on an explicit stack, last pushed first, so the items
+// keep the tree's order. The walk also counts the font units the records
+// and the template use, for the font bases and the root font marks.
 void GridPanel::gather_children() {
     const Control::ChildView all = children();
     children_.clear();
     children_.reserve(all.size());
     absolute_children_.clear();
-    for (const Control::Ptr& child : all) {
-        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
-            continue;
-        }
-        if (record_for(*child).positioning.position == PositionKind::absolute) {
-            absolute_children_.push_back(child);
-            continue;
-        }
-        children_.push_back(child);
+    contents_children_.clear();
+    effective_.clear();
+    item_fonts_.clear();
+    FontUnitUse container_use = font_units(row_gap.read());
+    add_font_units(container_use, column_gap.read());
+    add_track_list_units(container_use, style_.template_columns);
+    add_track_list_units(container_use, style_.template_rows);
+    add_track_sizes_units(container_use, style_.auto_columns);
+    add_track_sizes_units(container_use, style_.auto_rows);
+    bool rem = container_use.rem;
+    std::vector<Control::Ptr> pending{};
+    for (std::size_t index = all.size(); index > 0U; --index) {
+        pending.push_back(all[index - 1U]);
     }
+    while (!pending.empty()) {
+        const Control::Ptr item = std::move(pending.back());
+        pending.pop_back();
+        if (!current_item(item)) {
+            continue;
+        }
+        const GridItemLayout& record = record_for(*item);
+        const bool contents = record.contents && out_of_flow::contents_capable(*item);
+        if ((*item).laid_out_as_contents() != contents) {
+            mark_laid_out_as_contents(item, contents);
+        }
+        if (!(*item).visible.read()) {
+            continue;
+        }
+        if (contents) {
+            contents_children_.push_back(item);
+            const Control::ChildView inner = (*item).children();
+            for (std::size_t index = inner.size(); index > 0U; --index) {
+                if (inner[index - 1U]) {
+                    pending.push_back(inner[index - 1U]);
+                }
+            }
+            continue;
+        }
+        const FontUnitUse use = layout_style_property::item_box_units(record);
+        rem = rem || use.rem;
+        if (record.positioning.position == PositionKind::absolute) {
+            absolute_children_.push_back(item);
+            continue;
+        }
+        children_.push_back(item);
+        effective_.push_back(record);
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use));
+    }
+    uses_rem_ = rem;
+    container_font_ = layout_style_property::font_relative_basis(*this, container_use);
 }
 
 GridContainerInput GridPanel::container_input(const SolveRequest& request) const {
@@ -1148,10 +1302,9 @@ GridContainerInput GridPanel::container_input(const SolveRequest& request) const
     container.align_content = align_content.read();
     container.justify_items = justify_items.read();
     container.align_items = align_items.read();
-    container.column_gap = theme_column_gap_ ? product::part_value(*this, "", "--column-gap").number :
-                                          resolve_gap(column_gap.read(), request.width);
-    container.row_gap = theme_row_gap_ ? product::part_value(*this, "", "--row-gap").number :
-                                          resolve_gap(row_gap.read(), request.height);
+    container.column_gap = resolve_gap(column_gap.read(), request.width, container_font_);
+    container.row_gap = resolve_gap(row_gap.read(), request.height, container_font_);
+    container.font = container_font_;
     container.width = request.width;
     container.height = request.height;
     const LayoutDirection direction = effective_layout_direction();
@@ -1160,7 +1313,7 @@ GridContainerInput GridPanel::container_input(const SolveRequest& request) const
     return container;
 }
 
-void GridPanel::resolve_item_inputs() {
+void GridPanel::resolve_item_inputs(const SolveRequest& request) {
     const std::size_t count = children_.size();
     // Sized first, so the pointers below are taken from settled storage;
     // copy-assignment reuses each record's string capacity.
@@ -1168,11 +1321,18 @@ void GridPanel::resolve_item_inputs() {
     inputs_.resize(count);
     for (std::size_t index = 0U; index < count; ++index) {
         Control& child = *children_[index];
-        const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
-        const bool recorded = found != items_.end();
-        const GridItemLayout& layout = recorded ? (*found).second.layout : default_item_layout();
+        const ItemRecord* const found = item_record(child);
+        const bool recorded = found != nullptr;
+        // The record with its aspect ratio transferred. A percentage is of
+        // the grid area, unknown here: only lengths transfer.
+        const FontRelativeBasis& font = item_fonts_[index];
+        effective_[index] = recorded ? (*found).layout : default_item_layout();
+        GridItemLayout& transferred = effective_[index];
+        layout_style_property::transfer_aspect_ratio(transferred.aspect_ratio, transferred.width, transferred.height,
+                                                     request.width.extent, false, request.height.extent, false, font);
+        const GridItemLayout& layout = transferred;
         if (recorded) {
-            effective_lines((*found).second, placements_[index]);
+            effective_lines(*found, placements_[index]);
         } else {
             placements_[index] = default_item_layout().placement;
         }
@@ -1190,10 +1350,11 @@ void GridPanel::resolve_item_inputs() {
         const Size control_maximum = child.maximum_size.read();
         input.width = layout.width;
         input.height = layout.height;
-        input.min_width = used_minimum(layout.min_width, control_minimum.width);
-        input.min_height = used_minimum(layout.min_height, control_minimum.height);
-        input.max_width = used_maximum(layout.max_width, control_maximum.width);
-        input.max_height = used_maximum(layout.max_height, control_maximum.height);
+        input.min_width = used_minimum(layout.min_width, control_minimum.width, font);
+        input.min_height = used_minimum(layout.min_height, control_minimum.height, font);
+        input.max_width = used_maximum(layout.max_width, control_maximum.width, font);
+        input.max_height = used_maximum(layout.max_height, control_maximum.height, font);
+        input.font = font;
     }
 }
 
@@ -1205,7 +1366,8 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
     const bool definite = request.width.kind == GridSizingKind::definite;
     for (std::size_t index = 0U; index < count; ++index) {
         Control& child = *children_[index];
-        const GridItemLayout& layout = record_for(child);
+        const GridItemLayout& layout = effective_[index];
+        const FontRelativeBasis& font = item_fonts_[index];
         GridItemContribution& contribution = column_contributions_[index];
         contribution = GridItemContribution{};
         const GridItemArea& area = results[index].area;
@@ -1222,11 +1384,11 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
         const double margins = (layout.auto_margin.left ? 0.0 : margin.left) +
                                (layout.auto_margin.right ? 0.0 : margin.right);
         const ContentBounds bounds = content_bounds(layout.min_width, layout.max_width, child.minimum_size.read().width,
-                                                    child.maximum_size.read().width);
+                                                    child.maximum_size.read().width, font);
         double smallest = 0.0;
         double largest = 0.0;
         if (definite_width) {
-            smallest = plain_length_value(layout.width);
+            smallest = plain_length_value(layout.width, font);
             largest = smallest;
         } else {
             const LayoutConstraint minimum_constraint{min_content_extent(), max_content_extent()};
@@ -1263,20 +1425,22 @@ void GridPanel::measure_row_contributions(const GridContainerInput& container,
     row_contributions_.resize(count);
     for (std::size_t index = 0U; index < count; ++index) {
         Control& child = *children_[index];
-        const GridItemLayout& layout = record_for(child);
+        const GridItemLayout& layout = effective_[index];
+        const FontRelativeBasis& font = item_fonts_[index];
         GridItemContribution& contribution = row_contributions_[index];
         contribution = GridItemContribution{};
         const Insets margin = child.margin.read();
         const double margins = (layout.auto_margin.top ? 0.0 : margin.top) +
                                (layout.auto_margin.bottom ? 0.0 : margin.bottom);
-        const ContentBounds bounds = content_bounds(layout.min_height, layout.max_height,
-                                                    child.minimum_size.read().height, child.maximum_size.read().height);
+        const ContentBounds bounds =
+            content_bounds(layout.min_height, layout.max_height, child.minimum_size.read().height,
+                           child.maximum_size.read().height, font);
         double height = 0.0;
         const bool definite_height = plain_length(layout.height);
         const double width =
             grid_item_column_size(container, inputs_[index], column_contributions_[index], workspace, index);
         if (definite_height) {
-            height = plain_length_value(layout.height);
+            height = plain_length_value(layout.height, font);
         } else {
             const LayoutConstraint constraint{query_extent(width), max_content_extent()};
             height = child.measure_for_layout(constraint).height;
@@ -1312,19 +1476,34 @@ void GridPanel::publish_slots(const GridLayoutWorkspace& workspace, Size content
     const BorrowedSpan<GridItemResult> results = workspace.items();
     const Insets inset = padding.read();
     const Point offset = scroll_position();
+    // A child laid out as contents spans the content box, from its origin;
+    // the items inside it are placed relative to that origin.
+    contents_origin_ = Point{inset.left - offset.x, inset.top - offset.y};
+    for (const Control::Ptr& contents : contents_children_) {
+        if (!current_item(contents)) {
+            continue;
+        }
+        if ((*contents).parent().get() == this) {
+            set_child_layout(contents, Rect{contents_origin_.x, contents_origin_.y, content_box.width,
+                                            content_box.height});
+        } else {
+            set_contents_item_layout(contents, Rect{0.0, 0.0, content_box.width, content_box.height});
+        }
+    }
     arranged_ids_.clear();
     arranged_ids_.reserve(children_.size());
     for (std::size_t index = 0U; index < children_.size(); ++index) {
         const Control::Ptr& child = children_[index];
         arranged_ids_.push_back((*child).runtime_id());
-        if (index >= results.size() || !is_current_layout_child(child)) {
+        if (index >= results.size() || !current_item(child)) {
             continue;
         }
         const Rect bounds = results[index].bounds;
-        const Point shift = relative_position_offset(record_for(*child).positioning, content_box, direction);
+        const Point shift =
+            relative_position_offset(record_for(*child).positioning, content_box, direction, item_fonts_[index]);
         const Rect slot{inset.left + bounds.x - offset.x + shift.x, inset.top + bounds.y - offset.y + shift.y,
                         bounds.width, bounds.height};
-        set_child_layout(child, slot);
+        publish_item_slot(child, slot);
     }
 }
 
@@ -1340,7 +1519,7 @@ GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutW
         children_.clear();
         return result;
     }
-    resolve_item_inputs();
+    resolve_item_inputs(request);
     result.outcome = place_grid_items(style_, container, inputs_, workspace);
     if (result.outcome != GridSolveOutcome::solved) {
         children_.clear();
@@ -1470,6 +1649,11 @@ stxlib::Optional<double> GridPanel::last_baseline(double width) {
 DisplayKind GridPanel::inline_display() const noexcept { return DisplayKind::inline_grid; }
 
 Size GridPanel::measure_intrinsic(const LayoutConstraint& constraint) {
+    // Laid out as contents, the grid has no box: its children are its
+    // parent's items.
+    if (laid_out_as_contents()) {
+        return {};
+    }
     const Insets inset = padding.read();
     const double horizontal_padding = inset.left + inset.right;
     const double vertical_padding = inset.top + inset.bottom;
@@ -1549,6 +1733,10 @@ Size GridPanel::measure(Size available) {
 
 void GridPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
+    // Laid out as contents, its parent places its children.
+    if (laid_out_as_contents()) {
+        return;
+    }
     forget_departed_children();
     const Insets inset = padding.read();
     const Size client{final_bounds.width, final_bounds.height};
@@ -1617,7 +1805,7 @@ void GridPanel::place_absolute_children(Size client) {
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
     for (const Control::Ptr& child : absolute_children_) {
-        if (!is_current_layout_child(child)) {
+        if (!current_item(child)) {
             continue;
         }
         // The block holds its ancestor, so a measure callback that changes
@@ -1629,10 +1817,10 @@ void GridPanel::place_absolute_children(Size client) {
         if (!is_alive()) {
             return;
         }
-        if (!is_current_layout_child(child)) {
+        if (!current_item(child)) {
             continue;
         }
-        set_child_layout(child, slot);
+        publish_item_slot(child, slot);
     }
 }
 
@@ -1746,10 +1934,6 @@ void GridPanel::prepare_write(const decltype(row_gap)&, LengthPercentage& incomi
     if (!admitted_length(incoming)) {
         throw std::invalid_argument("GridPanel row gap must be finite and nonnegative");
     }
-    if (theme_row_gap_) {
-        theme_row_gap_ = false;
-        invalidate(invalidation::bounds);
-    }
 }
 
 void GridPanel::written(const decltype(row_gap)&) {
@@ -1760,10 +1944,6 @@ void GridPanel::prepare_write(const decltype(column_gap)&, LengthPercentage& inc
     require_mutable();
     if (!admitted_length(incoming)) {
         throw std::invalid_argument("GridPanel column gap must be finite and nonnegative");
-    }
-    if (theme_column_gap_) {
-        theme_column_gap_ = false;
-        invalidate(invalidation::bounds);
     }
 }
 

@@ -9,31 +9,37 @@ namespace gui_forms {
 
 namespace {
 
-double resolve_inset(const AutoLengthPercentage& inset, double basis) noexcept {
-    return inset.value.length.value() + basis * inset.value.percent / 100.0;
+double resolve_inset(const AutoLengthPercentage& inset, double basis, const FontRelativeBasis& font) noexcept {
+    const double resolved = resolve_length(inset.value, basis, font);
+    return resolved;
 }
 
 } // namespace
 
-Point relative_position_offset(const ItemPositioning& positioning, Size containing_block,
-                               LayoutDirection direction) noexcept {
+BoxSides<AutoLengthPercentage> used_insets(const ItemPositioning& positioning, LayoutDirection direction) {
+    BoxSides<AutoLengthPercentage> used = physical_sides(positioning.inset, positioning.inset_inline, direction);
+    return used;
+}
+
+Point relative_position_offset(const ItemPositioning& positioning, Size containing_block, LayoutDirection direction,
+                               const FontRelativeBasis& font) {
     Point offset{};
     if (positioning.position != PositionKind::relative) {
         return offset;
     }
-    const BoxSides<AutoLengthPercentage>& inset = positioning.inset;
+    const BoxSides<AutoLengthPercentage> inset = used_insets(positioning, direction);
     const bool left = !inset.left.automatic;
     const bool right = !inset.right.automatic;
     const bool right_wins = right && (!left || direction == LayoutDirection::right_to_left);
     if (right_wins) {
-        offset.x = -resolve_inset(inset.right, containing_block.width);
+        offset.x = -resolve_inset(inset.right, containing_block.width, font);
     } else if (left) {
-        offset.x = resolve_inset(inset.left, containing_block.width);
+        offset.x = resolve_inset(inset.left, containing_block.width, font);
     }
     if (!inset.top.automatic) {
-        offset.y = resolve_inset(inset.top, containing_block.height);
+        offset.y = resolve_inset(inset.top, containing_block.height, font);
     } else if (!inset.bottom.automatic) {
-        offset.y = -resolve_inset(inset.bottom, containing_block.height);
+        offset.y = -resolve_inset(inset.bottom, containing_block.height, font);
     }
     return offset;
 }
@@ -46,8 +52,8 @@ AbsoluteAxisResult resolve_absolute_axis(const AbsoluteAxisInput& input) noexcep
     const double extent = input.containing_extent;
     const bool start_set = !input.start_inset.automatic;
     const bool end_set = !input.end_inset.automatic;
-    const double start = start_set ? resolve_inset(input.start_inset, extent) : 0.0;
-    const double end = end_set ? resolve_inset(input.end_inset, extent) : 0.0;
+    const double start = start_set ? resolve_inset(input.start_inset, extent, input.font) : 0.0;
+    const double end = end_set ? resolve_inset(input.end_inset, extent, input.font) : 0.0;
     const double margin_start = input.auto_margin_start ? 0.0 : input.margin_start;
     const double margin_end = input.auto_margin_end ? 0.0 : input.margin_end;
 

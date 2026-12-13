@@ -28,11 +28,14 @@ namespace gui_forms::layout_style {
 // - more than maximum_declarations_per_rule declarations (E503), and
 //   values nested past maximum_nesting_depth (E504);
 // - the value defects: E401 value_syntax, E402 value_wrong_kind, E403
-//   value_out_of_range, E404 unit_not_admitted (every unit but `px`, and
-//   `fr` in grid tracks), E405 value_form_not_admitted (a CSS form L leaves
-//   out: `min()`, `max()`, `clamp()`, `var()` outside the two typed gap references, named grid lines,
-//   `!important`, the global keywords and the keywords each property lists),
-//   E406 keyword_unknown;
+//   value_out_of_range (a bounded length of more than
+//   maximum_length_expression_nodes nodes among them), E404
+//   unit_not_admitted (every unit but `px`, `em`, `rem` and `ch`, and `fr`
+//   in grid tracks), E405 value_form_not_admitted (a CSS form L leaves out:
+//   `var()`, `env()` and `attr()` (a theme-bound gap names its form-side
+//   replacement), `span <name>`, line names inside an automatic repeat,
+//   `!important`, the global keywords and the keywords each property
+//   lists), E406 keyword_unknown;
 // - warnings that drop one declaration: W101 unknown_property (a name L
 //   does not know, custom properties and vendor prefixes included) and W107
 //   property_not_admitted (a CSS layout property L leaves out, such as

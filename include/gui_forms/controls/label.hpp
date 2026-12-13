@@ -27,6 +27,9 @@ public:
     // The font the label measures and paints with: its own `font` when set,
     // otherwise the theme typography of `text_style_role`.
     [[nodiscard]] FontSpec resolved_font() const noexcept;
+    // The font its em and ch lengths are measured in: the resolved font,
+    // scaled as text_font, before the label has measured any text.
+    [[nodiscard]] FontSpec layout_font() const noexcept override;
     // The color the text paints in: Control's `fore_color` when set,
     // otherwise the theme's text color for a label.
     [[nodiscard]] Color foreground() const;

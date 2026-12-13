@@ -91,6 +91,11 @@ Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(s
     text = std::move(initial_text);
 }
 
+FontSpec Label::layout_font() const noexcept {
+    const FontSpec font_used = text_font(resolved_font());
+    return font_used;
+}
+
 FontSpec Label::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) {

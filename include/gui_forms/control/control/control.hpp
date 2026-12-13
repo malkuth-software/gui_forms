@@ -1279,6 +1279,27 @@ public:
     // only when it can state the answer for every configuration.
     [[nodiscard]] virtual bool size_depends_on_content() const noexcept;
     [[nodiscard]] virtual bool sizes_children_from_content() const noexcept;
+    // Whether this control's parent lays it out as `display: contents`
+    // (mark_laid_out_as_contents): it has no box of its own. It paints
+    // nothing, takes no hits (its children do), measures as nothing, and
+    // passes a child's measure mark on to its parent as if the child were
+    // the parent's own; it stays in the semantic tree with its children.
+    // Cleared when the control is given a parent.
+    [[nodiscard]] bool laid_out_as_contents() const noexcept { return laid_out_as_contents_; }
+    // The font this control's font-relative lengths are measured in
+    // (layout study, stage B): `em` is its size and `ch` the advance of
+    // "0" in it, and the root control's size is every descendant's `rem`.
+    // By default the primary text font the control last asked for
+    // (text_font), or, for a control that shows no text, the theme's
+    // control typography through text_font, so a theme's root font size
+    // reaches every container. A control whose primary font is not its
+    // last asked overrides it.
+    [[nodiscard]] virtual FontSpec layout_font() const noexcept;
+    // Whether this control's layout reads the root's font through `rem`
+    // lengths: then a root font change lays it out again. The CSS
+    // containers answer from their last layout's styles and item records;
+    // the default is false.
+    [[nodiscard]] virtual bool uses_root_font_units() const noexcept;
     // The container's invalidation policy (property-capabilities study,
     // decision 9): the kinds of a descendant's touch that escalate to this
     // control's subtree mark instead of staying with the descendant (for
@@ -1918,6 +1939,16 @@ protected:
     // through requested bounds or a public layout control.
     void set_child_layout(const Ptr& child, Rect bounds);
     void set_child_layout_collapsed(const Ptr& child, bool collapsed);
+    // `display: contents` (layout study, stage B). A CSS container whose
+    // item style lays a child out as contents marks it so (each layout,
+    // before publishing slots) and lays out the child's children as its
+    // own items, publishing their slots through it. `item` is a direct
+    // child, or a descendant whose every ancestor below this control is
+    // laid out as contents; both throw std::invalid_argument for any other
+    // control. set_contents_item_layout sets the slot in `item`'s parent's
+    // coordinates, as that parent's set_child_layout would.
+    void mark_laid_out_as_contents(const Ptr& item, bool contents);
+    void set_contents_item_layout(const Ptr& item, Rect bounds);
     // Containing blocks of absolutely positioned children (stage L, phase
     // L5; PLAN sections 2.5 and 3.3). A container reports each such child's
     // resolution (the window records containing_block_not_parent once per
@@ -2584,6 +2615,8 @@ private:
     };
     mutable LastTextFont last_text_font_{};
     bool font_from_code_{};
+    // Laid out as `display: contents` by its parent (laid_out_as_contents).
+    bool laid_out_as_contents_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};

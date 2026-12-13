@@ -3266,6 +3266,9 @@ private:
     // owe a layout (Control::settle_style_layout); a layout owed is added
     // to `owed` and marked as mark_dirty marks one.
     void settle_style_layout(Control& control, detail::tracker::PendingTouch& owed);
+    // Marks for layout every control below `root` whose lengths use `rem`
+    // (Control::uses_root_font_units), after the root's font moved.
+    void mark_root_font_users(Control& root);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout

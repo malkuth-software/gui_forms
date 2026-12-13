@@ -424,7 +424,8 @@ struct GUI_FORMS_API ControlAnatomy final {
     // view adds its column headers as a second.
     std::span<const ItemSystemDeclaration> item_systems;
     // The typed custom properties the type registers, at most
-    // maximum_style_properties. The flex and grid panels register gaps.
+    // maximum_style_properties. No stock control registers a length: a
+    // theme sets no lengths.
     std::span<const StylePropertyDeclaration> style_properties{};
 };
 

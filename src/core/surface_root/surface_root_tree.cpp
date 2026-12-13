@@ -4631,7 +4631,16 @@ void SurfaceRoot::settle_style_layout(Control& control, detail::tracker::Pending
     // from the control's final state and always taken, so the record ends
     // here; a layout owed is marked as a write marks it (mark_dirty).
     const Dirty decided = detail::ControlTreeAccess::settle_style_layout(control);
-    if (decided == Dirty::none || (owed.requested & Dirty::layout) == Dirty::layout) {
+    if (decided == Dirty::none) {
+        return;
+    }
+    // The root's font is every descendant's `rem` (layout study, stage B):
+    // when it moves, the containers whose lengths use rem lay out again,
+    // and only they. The walk runs on a root font change alone.
+    if (!control.parent()) {
+        mark_root_font_users(control);
+    }
+    if ((owed.requested & Dirty::layout) == Dirty::layout) {
         return;
     }
     detail::ControlTreeAccess::add_dirty(control, Dirty::layout);
@@ -4643,6 +4652,30 @@ void SurfaceRoot::settle_style_layout(Control& control, detail::tracker::Pending
     }
     owed.requested |= Dirty::layout;
     owed.marks_layout_ancestors = true;
+}
+
+void SurfaceRoot::mark_root_font_users(Control& root) {
+    detail::SubtreeWalk walk(root);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        if (current == &root || !(*current).uses_root_font_units()) {
+            continue;
+        }
+        // Marked as a write marks a layout (mark_dirty): the control, the
+        // subtree flags up to the root, and the ancestors its size reaches.
+        detail::ControlTreeAccess::add_dirty(*current, Dirty::layout);
+        detail::ControlTreeAccess::root_subtree_dirty(*current) |= Dirty::layout;
+        for (Control* ancestor = detail::ControlTreeAccess::parent_link_(*current); ancestor != nullptr;
+             ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+            detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= Dirty::layout;
+        }
+        mark_layout_ancestors(*current);
+        note_suspended_layout_request(*current);
+        ++mutation_sequence_;
+        layout_dirty_ = true;
+        if (laying_out()) {
+            second_layout_pass_requested_ = true;
+        }
+    }
 }
 
 void SurfaceRoot::note_content_gather(Control& control) {
@@ -6905,7 +6938,11 @@ void SurfaceRoot::mark_layout_ancestors(Control& control) noexcept {
     Control::Ptr ancestor = control.parent();
     while (ancestor) {
         Control::Ptr placing_parent = (*ancestor).parent();
+        // A control laid out as contents has no box: its children are its
+        // parent's items, so their measure marks pass on to the parent
+        // (layout study, stage B).
         const bool size_can_change =
+            (*ancestor).laid_out_as_contents() ||
             detail::ControlTreeAccess::type_constants(*ancestor).size_depends_on_content ||
             (placing_parent && detail::ControlTreeAccess::type_constants(*placing_parent).sizes_children_from_content);
         if (!size_can_change) {

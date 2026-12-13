@@ -1,7 +1,6 @@
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
 #include "../../collections/array.hpp"
-#include "../../layout/style_reader/panel_gaps.hpp"
 
 namespace gui_forms {
 

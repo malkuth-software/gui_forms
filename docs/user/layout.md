@@ -129,6 +129,38 @@ when the child leaves. A child's own `margin` is its CSS margin, and its
 Percentages are of the container's content box, and `calc()` of a length
 and a percentage is exact.
 
+Units and functions:
+
+- `px`, logical pixels.
+- `em`, the element's own font size: a child's for its item record, the
+  panel's for its gaps and tracks.
+- `rem`, the font size of the window's root control. Density follows the
+  root font size: a form written in `rem` scales with it, and a change of
+  the root font size lays out again only the panels whose records use
+  `rem`.
+- `ch`, the advance of `0` in the element's font.
+- `calc()` sums and scales these and percentages; `min()`, `max()` and
+  `clamp(lo, value, hi)` bound them. `clamp()` is `max(lo, min(value,
+  hi))`, so `lo` wins over `hi`. A bounded length holds at most 16 terms.
+- `aspect-ratio: <w> / <h>` gives an `auto` width or height the other,
+  definite size through the ratio.
+- The logical sizes, insets, margins and paddings (`inline-size`,
+  `inset-inline-start`, `margin-block`, ...) map to the physical ones in
+  horizontal writing; the inline sides follow the panel's layout
+  direction, so `inset-inline-start` is the right inset right to left.
+
+`display: contents` on a child's `item-style` (a `FlexPanel`,
+`GridPanel` or `BlockPanel` child of a flex or grid panel) removes the
+child's box: its visible children are the outer panel's items in its
+place. It keeps its place in the semantic tree and paints nothing of its
+own; hit testing passes through it to its children.
+
+Grid track lists name their lines: `grid-template-columns: [side] 10rem
+[main-start] 1fr [main-end]`. An item is placed by `grid-column: main`,
+`main-start / main-end`, or `side 1 / 2` for the first line named
+`side`; `area="main"` on a child takes the lines `main-start` and
+`main-end` where the template names them.
+
 `FlexPanel`
 : CSS Flexbox, as in Flexbox section 9.
   - Container properties: `flex_direction`, `flex_wrap`, `justify_content`,
@@ -207,7 +239,7 @@ uses a flex row that can wrap and puts a rule between neighbouring items.
 
 ```xml
 <flex-panel id="actions" classes="divided"
-    style="flex-wrap: balance; row-gap: 6px; column-gap: var(--column-gap); place-content: start center; column-rule: 1px solid currentColor">
+    style="flex-wrap: balance; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center; column-rule: 1px solid currentColor">
   <button id="actions.back" text="Back" bounds="0 0 90 28" margin="0"/>
   <button id="actions.next" text="Next" bounds="0 0 90 28" margin="0"/>
 </flex-panel>
@@ -215,27 +247,14 @@ uses a flex row that can wrap and puts a rule between neighbouring items.
 
 ```css
 flex-panel.divided {
-  --column-gap: 8px;
   color: role(muted-ink-on-paper);
 }
 ```
 
-`FlexPanel` and `GridPanel` can each read two typed theme lengths.
-Write `row-gap: var(--row-gap)` or `column-gap: var(--column-gap)` on
-the form and define the matching name on a type selector in the sheet.
-Use a type plus a class to vary the spacing between groups of panels.
-A value of `0`, a pixel length or an `em` length is resolved by the
-existing theme engine. Its initial value is zero. The control reads the
-result in logical pixels when it solves layout. An arrangement property
-in a state selector is dropped with W107, so a hover cannot move its own
-hit target.
-
-A literal gap in the form or a direct assignment to the corresponding
-property cell, even zero, replaces that binding. Setting the complete
-`style` again can restore it. A bound cell holds the numeric default,
-and reading back `style` preserves the reference. These two exact
-longhands are the only theme references in layout declarations. Arbitrary
-variable names, fallback expressions and references in `gap` are refused.
+Spacing is the form's. A gap is written in `px`, `em` or `rem`; a theme
+sets no lengths, so density follows the theme's root font size through
+`rem`. A theme rule that defines `--row-gap` or `--column-gap` is dropped
+with W107, and a `var()` in a gap is refused with E405.
 
 Use `flex-wrap: balance` for a wrapping toolbar. It keeps the ordinary
 number of lines and chooses breaks that minimize the sum of squared
@@ -614,13 +633,15 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
 
 - **CSS properties outside the subset.** These are not provided:
   - floats;
-  - `display: contents`, and `inline-flex` or `inline-grid` outside a
-    `BlockPanel` item style;
+  - `inline-flex` or `inline-grid` outside a `BlockPanel` item style;
   - `subgrid` and masonry;
-  - named grid lines;
+  - `span <name>` in grid placement, and named lines inside an automatic
+    `repeat()`;
+  - vertical writing modes;
   - `position: fixed` and `sticky`;
-  - `min()`, `max()` and `clamp()`;
-  - units other than `px` and `fr` (an imported `em` is resolved to px).
+  - `var()`, `env()` and `attr()`: a theme sets no lengths, so a gap or
+    a size is written in the form;
+  - units other than `px`, `em`, `rem`, `ch`, `%` and `fr`.
 
   Reading a style refuses each of these by name, with a diagnostic.
 - **Virtualizing containers.** A container lays out every child. Large data
