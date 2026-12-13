@@ -16,6 +16,7 @@
 #include "tree_list_view_ic_checks.hpp"
 #include "../../../platform/optional_text_bridge.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../scrollable_control/wheel_rows.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -999,6 +1000,18 @@ void TreeListView::set_top_row(std::size_t row) {
     sync_scroll_bars(layout());
 }
 
+TouchDeclaration TreeListView::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Control::touch_declaration(window_position);
+    const Layout& placed = layout();
+    TouchAction pans = TouchAction::automatic;
+    if (!placed.horizontal_bar.empty()) pans = pans | TouchAction::pan_x;
+    if (maximum_top_row(placed) > 0U) pans = pans | TouchAction::pan_y;
+    declaration.pans = pans;
+    declaration.pan_position = Point{placed.horizontal_offset,
+                                     static_cast<double>(placed.top_row) * placed.row_height + wheel_row_remainder_};
+    return declaration;
+}
+
 void TreeListView::scroll_rows(std::ptrdiff_t rows) {
     const Layout placed = layout();
     const std::ptrdiff_t current = static_cast<std::ptrdiff_t>(placed.top_row);
@@ -1966,6 +1979,27 @@ void TreeListView::handle_pointer(PointerEvent& event) {
     }
     if (event.action == PointerAction::wheel) {
         if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
+        // A precise device's travel (a trackpad, a touch pan and its fling)
+        // moves both axes at once: the columns by its pixels, the rows by
+        // the whole rows its pixels make (wheel_rows.hpp).
+        const bool precise =
+            event.wheel_unit == WheelDeltaUnit::pixels && !has_modifier(event.modifiers, Modifier::shift);
+        if (precise) {
+            if (event.wheel_delta.x != 0.0) {
+                set_horizontal_offset(std::max(0.0, horizontal_offset_ - event.wheel_delta.x));
+            }
+            if (event.wheel_delta.y != 0.0) {
+                const Layout& placed = layout();
+                const std::size_t top = placed.top_row;
+                const std::size_t maximum = maximum_top_row(placed);
+                const std::ptrdiff_t rows = gui_forms::detail::wheel_row_steps(
+                    wheel_row_remainder_, event.wheel_delta.y, event.wheel_unit, event.wheel_phase, placed.row_height,
+                    wheel_rows, top > 0U, top < maximum);
+                if (rows != 0) scroll_rows(rows);
+            }
+            event.handled = true;
+            return;
+        }
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         if (sideways) {
             const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;

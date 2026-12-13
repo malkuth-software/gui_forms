@@ -120,6 +120,9 @@ ValueBar::ValueBar(StableId stable_id) : RangeControl(std::move(stable_id)) {
     paint_declared_parts(typeid(ValueBar));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::resize_horizontal);
+    // A finger scrubs the value sideways; a vertical drag pans whatever
+    // scrolls it (TouchAction).
+    set_touch_action(TouchAction::pan_y | TouchAction::pinch_zoom);
     scrub_ = std::make_unique<ValueBarScrub>(*this);
 }
 

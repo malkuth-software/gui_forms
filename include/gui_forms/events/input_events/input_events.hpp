@@ -124,6 +124,67 @@ inline constexpr std::uint32_t contact_identity_mask = 0x3FFF'FFFFU;
     return (pointer_id & pen_pointer_bit) != 0U ? PointerSource::pen : PointerSource::touch;
 }
 
+// What a touch-screen finger may become over a control (CSS touch-action,
+// in GUI.Forms' retained form; Control::set_touch_action). A flag set:
+//   automatic: the control declares nothing of its own and inherits what
+//     its ancestors allow (the default);
+//   none: a declaration that allows nothing: a finger drags as a mouse
+//     does, and a second finger is ignored, so the control receives each
+//     contact as its own pointer (a drawing surface, a text box's
+//     selection);
+//   pan_x, pan_y: a one-finger drag on that axis scrolls the nearest
+//     ancestor that pans it (Control::touch_declaration) rather than
+//     pressing and dragging;
+//   pinch_zoom: two fingers pinch and turn (a magnify gesture) and pan
+//     together.
+// The window settles the set once, when the first contact goes down
+// (SurfaceRoot::settle_touch_action): it intersects every declaration from
+// the control under the contact to the root, as a browser does, and the
+// touch rules read the result for the rest of that contact. Nothing is
+// negotiated per event and no handler is asked.
+enum class TouchAction : std::uint8_t {
+    automatic = 0,
+    none = 1U << 0U,
+    pan_x = 1U << 1U,
+    pan_y = 1U << 2U,
+    pinch_zoom = 1U << 3U,
+};
+[[nodiscard]] constexpr TouchAction operator|(TouchAction left, TouchAction right) noexcept {
+    return static_cast<TouchAction>(static_cast<std::uint8_t>(left) | static_cast<std::uint8_t>(right));
+}
+[[nodiscard]] constexpr TouchAction operator&(TouchAction left, TouchAction right) noexcept {
+    return static_cast<TouchAction>(static_cast<std::uint8_t>(left) & static_cast<std::uint8_t>(right));
+}
+// Whether `actions` holds every flag of `requested` (automatic holds
+// nothing).
+[[nodiscard]] constexpr bool has_touch_action(TouchAction actions, TouchAction requested) noexcept {
+    const bool held = requested != TouchAction::automatic && (actions & requested) == requested;
+    return held;
+}
+// The flags a declaration can allow: both pans and the pinch.
+inline constexpr TouchAction touch_action_all = TouchAction::pan_x | TouchAction::pan_y | TouchAction::pinch_zoom;
+// The pan flags of `actions`.
+[[nodiscard]] constexpr TouchAction touch_pan_axes(TouchAction actions) noexcept {
+    const TouchAction pans = actions & (TouchAction::pan_x | TouchAction::pan_y);
+    return pans;
+}
+
+// What one control says of a touch contact landing on it at a window
+// position (Control::touch_declaration), read once at the settle:
+//   allows: its declared TouchAction (automatic to inherit), which the
+//     window intersects with every other on the path to the root;
+//   pans: the axes the control itself scrolls when a finger pans it (a
+//     scrolling control's axes that can move now; automatic for a control
+//     that scrolls nothing). The nearest such control on the path is the
+//     pan's target;
+//   pan_position: where its scrolling stands on those axes (its scroll
+//     offset), which a fling reads to stop at the content's edge.
+struct GUI_FORMS_API TouchDeclaration final {
+    TouchAction allows{TouchAction::automatic};
+    TouchAction pans{TouchAction::automatic};
+    Point pan_position{};
+};
+
 // One pointer event as a host hands it to a window (SurfaceRoot::
 // dispatch_pointer): a mouse, touch or pen action at a place in the window.
 // Controls see it as MouseEventArgs, relative to themselves.

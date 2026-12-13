@@ -1122,6 +1122,21 @@ public:
     // gesture handler never does).
     void set_gesture_input(bool requested) noexcept;
     [[nodiscard]] bool gesture_input() const noexcept { return gesture_input_; }
+    // What a touch-screen finger landing on this control may become
+    // (TouchAction, input_events.hpp): automatic (the default) inherits
+    // what the ancestors allow; any other value is this control's
+    // declaration, which the window intersects with the rest of the path
+    // when the first contact goes down. A change applies from the next
+    // contact; one already down keeps what was settled for it.
+    void set_touch_action(TouchAction action) noexcept { touch_action_ = action; }
+    [[nodiscard]] TouchAction touch_action() const noexcept { return touch_action_; }
+    // This control's part of the settle for a contact at `window_position`
+    // (TouchDeclaration): by default touch_action() and no pan of its own.
+    // A scrolling control adds the axes it scrolls and its position on
+    // them; a control whose default depends on its state (a track bar's
+    // orientation) answers it here while touch_action() is automatic. Read
+    // once per contact, at its settle, and by a fling at each step.
+    [[nodiscard]] virtual TouchDeclaration touch_declaration(Point window_position) const;
     [[nodiscard]] ControlBindingsCollection& data_bindings();
     [[nodiscard]] const ControlBindingsCollection& data_bindings() const;
     // Keeps `link`, a form binding's link of one of this control's
@@ -2454,6 +2469,8 @@ private:
     bool gesture_input_{};
     // decline_enablement_following was called.
     bool enablement_declined_{};
+    // Control::set_touch_action: packs beside the two bools above.
+    TouchAction touch_action_{TouchAction::automatic};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;

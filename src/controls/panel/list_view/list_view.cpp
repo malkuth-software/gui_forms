@@ -16,6 +16,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../scrollable_control/wheel_rows.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -826,6 +827,19 @@ void ListView::set_top_line(std::size_t line) {
     const Layout scrolled = layout();
     place_label_editor(scrolled);
     sync_scroll_bars(scrolled);
+}
+
+TouchDeclaration ListView::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Control::touch_declaration(window_position);
+    const Layout& placed = layout();
+    const double line_extent = placed.cell.height > 0.0 ? placed.cell.height : placed.row_height;
+    TouchAction pans = TouchAction::automatic;
+    if (view.read() == ListViewView::details && !placed.horizontal_bar.empty()) pans = pans | TouchAction::pan_x;
+    if (maximum_top_line(placed) > 0U) pans = pans | TouchAction::pan_y;
+    declaration.pans = pans;
+    declaration.pan_position = Point{placed.horizontal_offset,
+                                     static_cast<double>(placed.top_line) * line_extent + wheel_row_remainder_};
+    return declaration;
 }
 
 void ListView::scroll_lines(std::ptrdiff_t lines) {
@@ -2510,6 +2524,28 @@ void ListView::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::wheel) {
         if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
         cancel_label_click();
+        // A precise device's travel (a trackpad, a touch pan and its fling)
+        // moves both axes at once: the details columns by its pixels, the
+        // lines by the whole lines its pixels make (wheel_rows.hpp).
+        const bool precise =
+            event.wheel_unit == WheelDeltaUnit::pixels && !has_modifier(event.modifiers, Modifier::shift);
+        if (precise) {
+            if (event.wheel_delta.x != 0.0 && view.read() == ListViewView::details) {
+                set_horizontal_offset(std::max(0.0, horizontal_offset_ - event.wheel_delta.x));
+            }
+            if (event.wheel_delta.y != 0.0) {
+                const Layout& placed = layout();
+                const std::size_t top = placed.top_line;
+                const std::size_t maximum = maximum_top_line(placed);
+                const double line_extent = placed.cell.height > 0.0 ? placed.cell.height : placed.row_height;
+                const std::ptrdiff_t lines = gui_forms::detail::wheel_row_steps(
+                    wheel_row_remainder_, event.wheel_delta.y, event.wheel_unit, event.wheel_phase, line_extent,
+                    wheel_lines, top > 0U, top < maximum);
+                if (lines != 0) scroll_lines(lines);
+            }
+            event.handled = true;
+            return;
+        }
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         if (sideways && view.read() == ListViewView::details) {
             const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;

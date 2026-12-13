@@ -294,6 +294,12 @@ void InputAndRulesPage::subscribe_target() {
     // Subscribing to gestures makes the window ask its host for them
     // (Control::set_gesture_input): a touch pinch then arrives as magnify.
     on(target.gesture(), *this, &InputAndRulesPage::on_gesture);
+    // The target's touch-action (TouchAction): a finger on it presses and
+    // drags as the mouse does, so every contact shows in the log, and two
+    // fingers pinch and turn it. The log beside it declares nothing: a
+    // finger pans its rows and, lifted moving, flings them (the wheel's
+    // momentum phases), and a tap still selects.
+    target.set_touch_action(TouchAction::pinch_zoom);
     on(target.click(), *this, &InputAndRulesPage::on_click);
     on(target.mouse_click(), *this, &InputAndRulesPage::on_mouse_click);
     on(target.double_click(), *this, &InputAndRulesPage::on_double_click);
@@ -440,10 +446,12 @@ void InputAndRulesPage::on_mouse_move(const MouseEventArgs& args) {
 }
 
 // A wheel with a phase (a precise device's or two fingers' pan) logs its
-// began and ended always; the rest only while moves are logged.
+// began, ended and momentum's end (a fling's included) always; the rest
+// only while moves are logged.
 void InputAndRulesPage::on_mouse_wheel(const MouseEventArgs& args) {
     count(CountedKind::wheel, args.pointer_id);
-    const bool edge = args.wheel_phase == WheelPhase::began || args.wheel_phase == WheelPhase::ended;
+    const bool edge = args.wheel_phase == WheelPhase::began || args.wheel_phase == WheelPhase::ended ||
+                      args.wheel_phase == WheelPhase::cancelled || args.wheel_phase == WheelPhase::momentum_ended;
     if (!log_moves_.get() && !edge) return;
     std::string line = mouse_line("MouseWheel", args);
     line += " · delta " + position_text(args.wheel_delta);

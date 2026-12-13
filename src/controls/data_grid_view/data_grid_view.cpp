@@ -22,6 +22,7 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../scrollable_control/wheel_rows.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -4268,6 +4269,35 @@ void DataGridView::handle_pointer(PointerEvent& event) {
         return;
     }
     if (event.action == PointerAction::wheel) {
+        // A precise device's travel (a trackpad, a touch pan and its fling)
+        // moves both axes at once: the columns by its pixels, the rows by
+        // the whole rows its pixels make (wheel_rows.hpp), so a slow pan is
+        // not lost to rounding.
+        const bool precise =
+            event.wheel_unit == WheelDeltaUnit::pixels && !has_modifier(event.modifiers, Modifier::shift);
+        if (precise && (event.wheel_delta.x != 0.0 || event.wheel_delta.y != 0.0)) {
+            if (event.wheel_delta.x != 0.0) {
+                const double next =
+                    std::clamp(horizontal_offset_ - event.wheel_delta.x, 0.0, maximum_horizontal_offset(layout));
+                if (next != horizontal_offset_) set_horizontal_scroll_offset(next);
+            }
+            if (event.wheel_delta.y != 0.0) {
+                const std::size_t first = scroll_first_row();
+                const std::size_t highest = maximum_first_row(layout);
+                const std::size_t lowest = std::min(frozen_rows(), highest);
+                const std::ptrdiff_t rows = gui_forms::detail::wheel_row_steps(
+                    wheel_row_remainder_, event.wheel_delta.y, event.wheel_unit, event.wheel_phase, layout.row_height,
+                    3, first > lowest, first < highest);
+                if (rows != 0) {
+                    const std::ptrdiff_t moved = static_cast<std::ptrdiff_t>(first) + rows;
+                    const std::size_t next = static_cast<std::size_t>(std::clamp<std::ptrdiff_t>(
+                        moved, static_cast<std::ptrdiff_t>(lowest), static_cast<std::ptrdiff_t>(highest)));
+                    if (next != first) set_first_displayed_row(DataGridViewRowPosition{next});
+                }
+            }
+            event.handled = true;
+            return;
+        }
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;
         if (delta == 0.0) return;
@@ -4674,6 +4704,21 @@ void DataGridView::on_mouse_move(MouseEventArgs& arguments) {
     arguments.handled = event.handled;
     if (!is_alive()) return;
     Control::on_mouse_move(arguments);
+}
+
+TouchDeclaration DataGridView::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Control::touch_declaration(window_position);
+    const GridLayout layout = grid_layout();
+    const std::size_t first = scroll_first_row();
+    const std::size_t highest = maximum_first_row(layout);
+    const std::size_t lowest = std::min(frozen_rows(), highest);
+    TouchAction pans = TouchAction::automatic;
+    if (maximum_horizontal_offset(layout) > 0.0) pans = pans | TouchAction::pan_x;
+    if (highest > lowest) pans = pans | TouchAction::pan_y;
+    declaration.pans = pans;
+    declaration.pan_position =
+        Point{horizontal_offset_, static_cast<double>(first) * layout.row_height + wheel_row_remainder_};
+    return declaration;
 }
 
 void DataGridView::on_mouse_wheel(MouseEventArgs& arguments) {

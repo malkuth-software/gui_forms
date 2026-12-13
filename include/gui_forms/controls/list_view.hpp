@@ -391,6 +391,10 @@ public:
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // A finger pans the rows when they overflow (TouchAction); its pan
+    // position is the top row in logical units plus the part of a row a
+    // precise wheel has travelled (scrollable_control/wheel_rows.hpp).
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
@@ -807,6 +811,8 @@ private:
     mutable std::uint64_t display_revision_{};
     mutable bool display_valid_{};
     double horizontal_offset_{};
+    // The part of a line a precise wheel has travelled (wheel_rows.hpp).
+    double wheel_row_remainder_{};
     stxlib::Optional<std::size_t> sort_column_{};
     ListViewSortOrder sort_order_{ListViewSortOrder::none};
     // Moves with every change to the items, their order, the columns or the

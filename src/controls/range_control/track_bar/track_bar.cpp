@@ -40,6 +40,15 @@ TrackBar::TrackBar(StableId stable_id)
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
 }
 
+TouchDeclaration TrackBar::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = RangeControl::touch_declaration(window_position);
+    if (declaration.allows != TouchAction::automatic) return declaration;
+    const TouchAction across =
+        orientation.read() == Orientation::horizontal ? TouchAction::pan_y : TouchAction::pan_x;
+    declaration.allows = across | TouchAction::pinch_zoom;
+    return declaration;
+}
+
 Size TrackBar::measure(Size available) {
     const Rect requested = requested_bounds();
     const Size preferred = orientation.read() == Orientation::horizontal

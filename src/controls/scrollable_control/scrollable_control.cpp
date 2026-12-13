@@ -1111,6 +1111,18 @@ bool ScrollableControl::reveal_focused_descendant(const Control& descendant) {
     return true;
 }
 
+TouchDeclaration ScrollableControl::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Control::touch_declaration(window_position);
+    if (!wheel_scrolls.read()) return declaration;
+    if (part_at(point_from_window(window_position)) != ScrollPart::none) return declaration;
+    TouchAction pans = TouchAction::automatic;
+    if (horizontal_scroll_.visible_ && horizontal_scroll_.enabled_) pans = pans | TouchAction::pan_x;
+    if (vertical_scroll_.visible_ && vertical_scroll_.enabled_) pans = pans | TouchAction::pan_y;
+    declaration.pans = pans;
+    declaration.pan_position = scroll_position_;
+    return declaration;
+}
+
 bool ScrollableControl::handle_wheel(PointerEvent& event) {
     if (event.action != PointerAction::wheel || event.handled) return false;
     // With wheel_scrolls off the consumer owns wheel scrolling (a

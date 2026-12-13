@@ -58,6 +58,12 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
+    // A finger on the bar drags its thumb along the bar's own axis; a drag
+    // across it pans whatever scrolls it (TouchAction). While
+    // touch_action() is automatic the declaration follows the orientation:
+    // pan_y and pinch_zoom for a horizontal bar, pan_x and pinch_zoom for
+    // a vertical one.
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
 
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;

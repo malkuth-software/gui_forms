@@ -1865,6 +1865,12 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   settings.double_tap_distance = runtime.double_click_distance() / scale() * linux_touch_distance_factor;
   settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
   settings.gestures_requested = (*entry.model).gesture_input_requested();
+  // A first contact's touch-action, settled once by the window as it goes
+  // down (SurfaceRoot::settle_touch_action); the rules read it for the rest
+  // of the contact. A window a modal disables settles nothing: its
+  // contact's events are dropped anyway.
+  if (!modal && touch_detail::touch_contact_settles(touch_tracker, action, sample))
+    sample.touch_action = (*entry.model).settle_touch_action(sample.position);
   // The rules follow every contact even while a modal window disables
   // this one; only their events are dropped, as pointer input's are.
   const touch_detail::TouchReport report =

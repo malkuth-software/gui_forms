@@ -9,7 +9,11 @@
 namespace gui_forms {
 
 DrawingSurface::DrawingSurface(StableId stable_id)
-    : Control(std::move(stable_id)) {}
+    : Control(std::move(stable_id)) {
+    // Its handlers draw with every contact as its own pointer: no finger
+    // pans or pinches over it (TouchAction).
+    set_touch_action(TouchAction::none);
+}
 
 void DrawingSurface::set_paint_callback(PaintCallback callback) {
     require_mutable();

@@ -100,6 +100,11 @@ public:
 
     void arrange(Rect final_bounds) override;
     void on_pointer_bubble(PointerEvent& event) override;
+    // A finger pans the axes this control can scroll now (a bar shown and
+    // enabled, and wheel_scrolls on), at its scroll position (TouchAction,
+    // TouchDeclaration). Over its own scroll bars it pans nothing, so a
+    // finger there drags the thumb or presses the arrows as the mouse does.
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id,
                                   SemanticAction action,

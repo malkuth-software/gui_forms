@@ -5989,6 +5989,12 @@ void Control::set_gesture_input(bool requested) noexcept {
     if (owning_root != nullptr) detail::SurfaceTreeAccess::note_gesture_input_change(*owning_root, *this);
 }
 
+TouchDeclaration Control::touch_declaration(Point) const {
+    TouchDeclaration declaration{};
+    declaration.allows = touch_action_;
+    return declaration;
+}
+
 void Control::on_gesture(GestureEventArgs& arguments) {
     if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).gesture, arguments);
 }

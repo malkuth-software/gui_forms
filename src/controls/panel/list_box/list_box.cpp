@@ -14,6 +14,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "list_box_ic_checks.hpp"
+#include "../../scrollable_control/wheel_rows.hpp"
 
 #include <algorithm>
 #include <array>
@@ -303,6 +304,17 @@ void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
     }
 }
 
+TouchDeclaration ListBox::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = ListControl::touch_declaration(window_position);
+    const std::size_t count = items.read().size();
+    const std::size_t visible = std::max<std::size_t>(1U, visible_row_count());
+    const double row_extent = item_height.read() * effective_text_scale();
+    if (count > visible) declaration.pans = declaration.pans | TouchAction::pan_y;
+    declaration.pan_position =
+        Point{declaration.pan_position.x, static_cast<double>(top_index_) * row_extent + wheel_row_remainder_};
+    return declaration;
+}
+
 std::size_t ListBox::visible_row_count() const noexcept {
     double height = local_bounds().height;
     if (height <= well_insets) {
@@ -530,14 +542,19 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
     }
     if (arguments.action == PointerAction::wheel) {
         if (!items.read().empty() && arguments.wheel_delta.y != 0.0) {
-            const std::int32_t direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
             // The wheel stops where the last item reaches the bottom: the
             // list never scrolls past its end, leaving empty rows below.
             const std::size_t count = items.read().size();
             const std::size_t visible = std::max<std::size_t>(1U, visible_row_count());
             const std::size_t last_top = count > visible ? count - visible : 0U;
+            // A notch is three rows; a precise device's pixels move whole
+            // rows of their travel (wheel_rows.hpp).
+            const double row_extent = item_height.read() * effective_text_scale();
+            const std::ptrdiff_t rows = gui_forms::detail::wheel_row_steps(
+                wheel_row_remainder_, arguments.wheel_delta.y, arguments.wheel_unit, arguments.wheel_phase, row_extent,
+                3, top_index_ > 0U, top_index_ < last_top);
             const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
-                static_cast<std::ptrdiff_t>(top_index_) + direction * 3,
+                static_cast<std::ptrdiff_t>(top_index_) + rows,
                 0, static_cast<std::ptrdiff_t>(std::max(last_top, std::min(top_index_, count - 1U))));
             const stxlib::Optional<std::size_t> previous_hot = hovered_index_;
             top_index = static_cast<std::size_t>(next);

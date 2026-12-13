@@ -1164,6 +1164,11 @@ public:
     void on_focus_changed(bool focused) override;
     void on_attachment_committed() noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // A finger pans the rows and the scrolling columns when they overflow
+    // (TouchAction); its pan position is the horizontal offset and the
+    // first displayed row in logical units plus the part of a row a
+    // precise wheel has travelled (scrollable_control/wheel_rows.hpp).
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
@@ -2001,6 +2006,8 @@ private:
     // The position of the first displayed row.
     std::size_t first_row_{};
     double horizontal_offset_{};
+    // The part of a row a precise wheel has travelled (wheel_rows.hpp).
+    double wheel_row_remainder_{};
 
     // The current cell, the anchor of an extended selection and a button or
     // image cell held by the pointer, by row ID. Each names a row in the

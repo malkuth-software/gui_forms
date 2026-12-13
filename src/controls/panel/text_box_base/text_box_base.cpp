@@ -8,7 +8,11 @@
 namespace gui_forms {
 
 TextBoxBase::TextBoxBase(StableId stable_id, UndoHistory history)
-    : Panel(std::move(stable_id)), undo_history_(history) {}
+    : Panel(std::move(stable_id)), undo_history_(history) {
+    // A finger drag selects text, as the mouse's does, rather than
+    // scrolling the box or an ancestor (TouchAction).
+    set_touch_action(TouchAction::none);
+}
 
 TextBoxBase::~TextBoxBase() = default;
 

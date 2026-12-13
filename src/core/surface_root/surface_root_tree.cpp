@@ -2141,6 +2141,9 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         event.timestamp_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(stamped.time_since_epoch()).count());
     }
+    // A press or a wheel that is not the fling's own ends a running touch
+    // fling before it is routed (window_touch_pan.cpp).
+    if (touch_pan_.flinging && !touch_pan_.dispatching) interrupt_touch_fling(event);
     // A confined or locked relative pointer takes buttons and the wheel as
     // its samples (no routing, no derived clicks); free mode routes on.
     if (relative_pointer_.active && relative_pointer_takes_pointer(event)) return true;
@@ -2236,6 +2239,10 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     bool click_suppressed = false;
     const bool handled = route_pointer(event, pressed_for_release, target, hit, click_suppressed);
     if (window_destroyed(*lifetime, presenting)) return true;
+    // A touch pan's wheel feeds its fling (window_touch_pan.cpp).
+    if (event.action == PointerAction::wheel && pointer_source(event.pointer_id) == PointerSource::touch) {
+        note_touch_wheel(event);
+    }
     if (detail::route_observed()) report_route(true, static_cast<std::uint8_t>(event.action),
                                                static_cast<std::uint32_t>(event.button), event.position,
                                                target.get(), handled);
@@ -2267,6 +2274,11 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
                                 PointerHit& hit, bool& click_suppressed) {
     Control::Ptr target = captured_.lock();
     if (!target && event.action == PointerAction::wheel) target = wheel_latch_target(event);
+    // A touch pan's first wheel goes to the control its settle found to
+    // pan that axis (settle_touch_action), which the latch then keeps.
+    if (!target && event.action == PointerAction::wheel && event.wheel_phase == WheelPhase::began) {
+        target = touch_pan_target(event);
+    }
     if (!target) {
         target = reuse_pointer_hit(hit, event.position);
     }

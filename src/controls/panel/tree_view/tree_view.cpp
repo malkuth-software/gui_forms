@@ -9,6 +9,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tree_view_ic_checks.hpp"
+#include "../../scrollable_control/wheel_rows.hpp"
 
 #include <vector>
 #include <string>
@@ -311,6 +312,15 @@ void TreeView::rebuild_visible() {
     pressed_expander_ = false;
 }
 
+TouchDeclaration TreeView::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Panel::touch_declaration(window_position);
+    const double row_extent = item_height.read() * effective_text_scale();
+    if (visible_.size() > visible_row_count()) declaration.pans = declaration.pans | TouchAction::pan_y;
+    declaration.pan_position =
+        Point{declaration.pan_position.x, static_cast<double>(top_row_) * row_extent + wheel_row_remainder_};
+    return declaration;
+}
+
 double TreeView::text_left(const TreeViewItem& item, double row_height) const {
     const double indent = 7.0 + static_cast<double>(item.depth) * indentation.read() * effective_text_scale();
     double left = indent + 14.0;
@@ -558,10 +568,16 @@ void TreeView::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down) conceal_cut_off_text();
     if (event.action == PointerAction::wheel && !visible_.empty() &&
         event.wheel_delta.y != 0.0) {
+        // A notch is three rows; a precise device's pixels move whole rows
+        // of their travel (wheel_rows.hpp).
+        const std::size_t last_top = visible_.size() - 1U;
+        const double row_extent = item_height.read() * effective_text_scale();
+        const std::ptrdiff_t rows = gui_forms::detail::wheel_row_steps(
+            wheel_row_remainder_, event.wheel_delta.y, event.wheel_unit, event.wheel_phase, row_extent, 3,
+            top_row_ > 0U, top_row_ < last_top);
         const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
-            static_cast<std::ptrdiff_t>(top_row_) +
-                (event.wheel_delta.y > 0.0 ? -3 : 3),
-            0, static_cast<std::ptrdiff_t>(visible_.size() - 1U));
+            static_cast<std::ptrdiff_t>(top_row_) + rows,
+            0, static_cast<std::ptrdiff_t>(last_top));
         const stxlib::Optional<std::size_t> previous_hot = hovered_row_;
         set_top_row(static_cast<std::size_t>(next));
         // The pointer is where the wheel turned: the row now under it is
