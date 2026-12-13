@@ -41,7 +41,9 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
     if (!command.marks) {
         // A clip without its path clips everything away, as a refused path
         // does, so it never shows what it was to hide.
-        if (command.operation == DisplayOperation::clip_path) painter.clip_rect(Rect{});
+        if (command.operation == DisplayOperation::clip_path) {
+            painter.clip_rect(Rect{});
+        }
         return;
     }
     const DisplayMarks& marks = *command.marks;
@@ -52,8 +54,12 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
         if (command.operation == DisplayOperation::fill_path) {
             painter.fill_shared_path(shared, command.color, marks.fill_rule);
         }
-        if (command.operation == DisplayOperation::stroke_path) painter.stroke_shared_path(shared, marks.stroke);
-        if (command.operation == DisplayOperation::clip_path) painter.clip_shared_path(shared, marks.fill_rule);
+        if (command.operation == DisplayOperation::stroke_path) {
+            painter.stroke_shared_path(shared, marks.stroke);
+        }
+        if (command.operation == DisplayOperation::clip_path) {
+            painter.clip_shared_path(shared, marks.fill_rule);
+        }
         return;
     }
     switch (command.operation) {
@@ -83,7 +89,9 @@ bool replay_prepared_gradient(const DisplayCommand& command, Painter& painter) {
     // the plain focal call has no radius.
     const bool focal_circle =
         command.operation == DisplayOperation::fill_focal_radial_gradient && command.tertiary_scalar != 0.0;
-    if (command.ramp_owner == nullptr && !focal_circle) return false;
+    if (command.ramp_owner == nullptr && !focal_circle) {
+        return false;
+    }
     PreparedGradientFill fill{};
     fill.rect = command.rect;
     fill.start = command.first;
@@ -115,7 +123,9 @@ bool replay_prepared_gradient(const DisplayCommand& command, Painter& painter) {
 // ordinals.
 void replay_command(const DisplayCommand& command, Painter& painter, const bool cached) {
     const bool retained = cached && command.retained_cache != nullptr;
-    if (replay_prepared_gradient(command, painter)) return;
+    if (replay_prepared_gradient(command, painter)) {
+        return;
+    }
     switch (command.operation) {
     case DisplayOperation::draw_prepared_text: {
         if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
@@ -371,9 +381,13 @@ bool replay_prepared_text_drawn(const DisplayCommand& command, Painter& painter)
 } // namespace
 
 bool display_chunk_prepared_text_stale(const DisplayChunk& chunk) {
-    if (!chunk.draws_prepared_text()) return false;
+    if (!chunk.draws_prepared_text()) {
+        return false;
+    }
     for (const DisplayCommand& command : chunk.commands()) {
-        if (command.operation != DisplayOperation::draw_prepared_text) continue;
+        if (command.operation != DisplayOperation::draw_prepared_text) {
+            continue;
+        }
         if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
             return true;
         }
@@ -383,10 +397,14 @@ bool display_chunk_prepared_text_stale(const DisplayChunk& chunk) {
 
 std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& painter, bool& stale) {
     stale = false;
-    if (!chunk.draws_prepared_text()) return replay_display_chunk(chunk, painter);
+    if (!chunk.draws_prepared_text()) {
+        return replay_display_chunk(chunk, painter);
+    }
     for (const DisplayCommand& command : chunk.commands()) {
         if (command.operation == DisplayOperation::draw_prepared_text) {
-            if (!replay_prepared_text_drawn(command, painter)) stale = true;
+            if (!replay_prepared_text_drawn(command, painter)) {
+                stale = true;
+            }
             continue;
         }
         replay_command(command, painter, true);
@@ -395,22 +413,32 @@ std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& pai
 }
 
 std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) {
-    for (const DisplayCommand& command : chunk.commands()) replay_command(command, painter, true);
+    for (const DisplayCommand& command : chunk.commands()) {
+        replay_command(command, painter, true);
+    }
     return chunk.commands().size();
 }
 
 std::uint64_t replay_source_call(const DisplayChunk& chunk, const PaintSourceCall& call, Painter& painter,
                                  bool& stale) {
     const DisplayCommandList& commands = chunk.commands();
-    if (call.command >= commands.size()) return 0U;
+    if (call.command >= commands.size()) {
+        return 0U;
+    }
     const DisplayCommand& command = commands[call.command];
     // The call's resolved state, inside a save of its own.
     painter.save();
-    if (call.offset.x != 0.0 || call.offset.y != 0.0) painter.translate(call.offset);
-    if (call.clipped) painter.clip_rect(call.clip);
+    if (call.offset.x != 0.0 || call.offset.y != 0.0) {
+        painter.translate(call.offset);
+    }
+    if (call.clipped) {
+        painter.clip_rect(call.clip);
+    }
     const bool tolerant = chunk.draws_prepared_text() && command.operation == DisplayOperation::draw_prepared_text;
     if (tolerant) {
-        if (!replay_prepared_text_drawn(command, painter)) stale = true;
+        if (!replay_prepared_text_drawn(command, painter)) {
+            stale = true;
+        }
     } else {
         replay_command(command, painter, true);
     }

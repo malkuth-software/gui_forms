@@ -57,7 +57,9 @@ struct DeviceCorner final {
     // !(|v| <= limit) refuses NaN as well.
     const bool within = std::abs(device_x) <= maximum_shaded_triangle_coordinate &&
                         std::abs(device_y) <= maximum_shaded_triangle_coordinate;
-    if (!within) return std::nullopt;
+    if (!within) {
+        return std::nullopt;
+    }
     // Scaling by 16 is exact; halves round up.
     const double scaled_x = device_x * static_cast<double>(units_per_pixel);
     const double scaled_y = device_y * static_cast<double>(units_per_pixel);
@@ -115,8 +117,12 @@ struct DeviceCorner final {
 // `edge` (as a non-anti-aliased clip rounds), within [0, limit].
 [[nodiscard]] std::int64_t clip_pixel_edge(double edge, std::int64_t limit) noexcept {
     // !(edge > 0) takes NaN to 0 as well.
-    if (!(edge > 0.0)) return 0;
-    if (edge >= static_cast<double>(limit)) return limit;
+    if (!(edge > 0.0)) {
+        return 0;
+    }
+    if (edge >= static_cast<double>(limit)) {
+        return limit;
+    }
     const double rounded = std::floor(edge + 0.5);
     const std::int64_t pixel = static_cast<std::int64_t>(rounded);
     return std::min(pixel, limit);
@@ -152,11 +158,15 @@ void assign_corner_colour(ShadedTriangle& triangle, std::size_t corner, Color co
     std::array<std::size_t, 3> sources{first, first + 1U, first + 2U};
     for (std::size_t corner = 0U; corner < 3U; ++corner) {
         const std::optional<DeviceCorner> mapped = device_corner(command.state.transform, command.points[first + corner]);
-        if (!mapped.has_value()) return std::nullopt;
+        if (!mapped.has_value()) {
+            return std::nullopt;
+        }
         corners[corner] = *mapped;
     }
     std::int64_t area = edge_value(corners[0].x, corners[0].y, corners[1].x, corners[1].y, corners[2].x, corners[2].y);
-    if (area == 0) return std::nullopt;
+    if (area == 0) {
+        return std::nullopt;
+    }
     if (area < 0) {
         // The other orientation: corners 1 and 2 (and their colours) trade
         // places, which makes the area positive.
@@ -172,7 +182,9 @@ void assign_corner_colour(ShadedTriangle& triangle, std::size_t corner, Color co
     for (std::size_t corner = 1U; corner < 3U; ++corner) {
         const bool higher = corners[corner].y < corners[lead].y;
         const bool level_and_left = corners[corner].y == corners[lead].y && corners[corner].x < corners[lead].x;
-        if (higher || level_and_left) lead = corner;
+        if (higher || level_and_left) {
+            lead = corner;
+        }
     }
     std::rotate(corners.begin(), corners.begin() + static_cast<std::ptrdiff_t>(lead), corners.end());
     std::rotate(sources.begin(), sources.begin() + static_cast<std::ptrdiff_t>(lead), sources.end());
@@ -243,7 +255,9 @@ void cover_triangle(const ShadedTriangle& triangle, std::uint32_t number, const 
     const std::int64_t last_row = std::min(band.rows - 1, floor_divide(triangle.bottom - band.first_y, grid.spacing));
     const std::int64_t first_column = std::max<std::int64_t>(0, ceil_divide(triangle.left - first_x, grid.spacing));
     const std::int64_t last_column = std::min(grid.columns - 1, floor_divide(triangle.right - first_x, grid.spacing));
-    if (first_row > last_row || first_column > last_column) return;
+    if (first_row > last_row || first_column > last_column) {
+        return;
+    }
     // Each edge function falls by its rise per unit across: one sample
     // column steps it by -rise * spacing, exactly.
     std::array<std::int64_t, 3> steps{};
@@ -300,7 +314,9 @@ void add_group(const ShadedTriangle& triangle, const OwnerGroup& group, PixelSum
     const std::uint64_t weight1 = gui_forms::linear_light_weight(fraction1);
     std::uint64_t weight2 = gui_forms::linear_light_weight(fraction2);
     // Rounding may take the two past one; corner 0 then weighs nothing.
-    if (weight1 + weight2 > weight_one) weight2 = weight_one - weight1;
+    if (weight1 + weight2 > weight_one) {
+        weight2 = weight_one - weight1;
+    }
     const std::uint64_t weight0 = weight_one - weight1 - weight2;
     const std::uint64_t alpha =
         triangle.alpha[0] * weight0 + triangle.alpha[1] * weight1 + triangle.alpha[2] * weight2;
@@ -348,7 +364,9 @@ void composite_pixel(const PixelSums& sums, std::uint64_t samples, CompositingMo
         }
         return;
     }
-    if (sums.alpha == 0U) return;
+    if (sums.alpha == 0U) {
+        return;
+    }
     // Source over: the alpha is the coverage-weighted mean alpha.
     const std::uint64_t scale = samples * weight_one;
     const std::uint8_t alpha = static_cast<std::uint8_t>((sums.alpha + scale / 2U) / scale);
@@ -380,9 +398,13 @@ void resolve_band(const std::vector<ShadedTriangle>& triangles, const SampleGrid
                     const std::int64_t column_index = first_column + sample_column;
                     const std::size_t at = static_cast<std::size_t>(row_index * grid.columns + column_index);
                     const std::uint32_t number = owners[at];
-                    if (number == 0U) continue;
+                    if (number == 0U) {
+                        continue;
+                    }
                     std::size_t group = 0U;
-                    while (group < group_count && groups[group].number != number) ++group;
+                    while (group < group_count && groups[group].number != number) {
+                        ++group;
+                    }
                     if (group == group_count) {
                         groups[group] = OwnerGroup{number, 0U, 0, 0};
                         ++group_count;
@@ -394,7 +416,9 @@ void resolve_band(const std::vector<ShadedTriangle>& triangles, const SampleGrid
                     groups[group].edge2_sum += triangle_edge(triangle, 2U, sample_x, sample_y);
                 }
             }
-            if (group_count == 0U) continue;
+            if (group_count == 0U) {
+                continue;
+            }
             PixelSums sums{};
             for (std::size_t group = 0U; group < group_count; ++group) {
                 add_group(triangles[groups[group].number - 1U], groups[group], sums);
@@ -411,10 +435,14 @@ RasterError shaded_triangles_refusal(const DrawingCommand& command) noexcept {
     const std::size_t count = command.points.size();
     const bool whole = count != 0U && count % 3U == 0U && count == command.colors.size() &&
                        count <= GraphicsRecorder::maximum_batch_elements;
-    if (!whole) return RasterError::invalid_argument;
+    if (!whole) {
+        return RasterError::invalid_argument;
+    }
     for (const PointF point : command.points) {
         const std::optional<DeviceCorner> corner = device_corner(command.state.transform, point);
-        if (!corner.has_value()) return RasterError::dimension_limit_exceeded;
+        if (!corner.has_value()) {
+            return RasterError::dimension_limit_exceeded;
+        }
     }
     return RasterError::none;
 }
@@ -422,9 +450,13 @@ RasterError shaded_triangles_refusal(const DrawingCommand& command) noexcept {
 RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleTarget target,
                                   ShadedTriangleScratch& scratch) {
     const RasterError refused = shaded_triangles_refusal(command);
-    if (refused != RasterError::none) return refused;
+    if (refused != RasterError::none) {
+        return refused;
+    }
     const double widest = static_cast<double>(std::max(target.width, target.height));
-    if (widest > maximum_shaded_triangle_coordinate) return RasterError::dimension_limit_exceeded;
+    if (widest > maximum_shaded_triangle_coordinate) {
+        return RasterError::dimension_limit_exceeded;
+    }
 
     // The clipped pixel rectangle.
     SampleGrid grid{};
@@ -442,7 +474,9 @@ RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleT
         grid.right = clip_pixel_edge(clip.x + clip.width, target.width);
         grid.bottom = clip_pixel_edge(clip.y + clip.height, target.height);
     }
-    if (grid.right <= grid.left || grid.bottom <= grid.top) return RasterError::none;
+    if (grid.right <= grid.left || grid.bottom <= grid.top) {
+        return RasterError::none;
+    }
     grid.columns = (grid.right - grid.left) * grid.per_axis;
 
     // The triangles in device units and the band storage, made before any
@@ -453,9 +487,13 @@ RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleT
     scratch.triangles.reserve(triangle_count);
     for (std::size_t triangle = 0U; triangle < triangle_count; ++triangle) {
         const std::optional<ShadedTriangle> made = device_triangle(command, triangle * 3U);
-        if (made.has_value()) scratch.triangles.push_back(*made);
+        if (made.has_value()) {
+            scratch.triangles.push_back(*made);
+        }
     }
-    if (scratch.triangles.empty()) return RasterError::none;
+    if (scratch.triangles.empty()) {
+        return RasterError::none;
+    }
     scratch.order.resize(scratch.triangles.size());
     for (std::size_t index = 0U; index < scratch.order.size(); ++index) {
         scratch.order[index] = static_cast<std::uint32_t>(index);
@@ -482,7 +520,9 @@ RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleT
         }
         const EndsAbove ends_above{&scratch.triangles, band.first_y};
         std::erase_if(scratch.active, ends_above);
-        if (scratch.active.empty()) continue;
+        if (scratch.active.empty()) {
+            continue;
+        }
         const std::size_t used = static_cast<std::size_t>(grid.columns * band.rows);
         const std::span<std::uint32_t> owners(scratch.owners.data(), used);
         std::fill(owners.begin(), owners.end(), 0U);

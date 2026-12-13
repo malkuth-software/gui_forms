@@ -33,7 +33,9 @@ struct MenuStripUseMnemonicCapability {
     static void assign(MenuStripUseMnemonicCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.use_mnemonic), incoming);
-        if (!capability.use_mnemonic.replace(std::move(incoming))) return;
+        if (!capability.use_mnemonic.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.use_mnemonic));
     }
 };
@@ -46,7 +48,9 @@ struct MenuStripItemPaddingCapability {
     static void assign(MenuStripItemPaddingCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_padding), incoming);
-        if (!capability.item_padding.replace(std::move(incoming))) return;
+        if (!capability.item_padding.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_padding));
     }
 };
@@ -59,7 +63,9 @@ struct MenuStripAllowMergeCapability {
     static void assign(MenuStripAllowMergeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_merge), incoming);
-        if (!capability.allow_merge.replace(std::move(incoming))) return;
+        if (!capability.allow_merge.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_merge));
     }
 };

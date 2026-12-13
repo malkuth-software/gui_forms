@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "text_shape_engine.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "bounded_shape_workspace.hpp"
@@ -67,7 +68,9 @@ std::size_t decode_scalars_to(std::string_view utf8, Utf8Range range,
         for (std::size_t index = 1U; index < count; ++index) {
             value = (value << 6U) | (static_cast<unsigned char>(utf8[offset + index]) & 0x3fU);
         }
-        if (written == output.size()) throw std::length_error("Scalar scratch capacity exceeded");
+        if (written == output.size()) {
+            throw std::length_error("Scalar scratch capacity exceeded");
+        }
         output[written] = value;
         ++written;
         offset += count;
@@ -85,7 +88,9 @@ std::vector<DirectionRun> visual_direction_runs(std::string_view utf8) {
     std::vector<DirectionRun> runs{};
     const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(utf8.data(), utf8.size());
     const stxlib::TextView* const text = validated.value();
-    if (text == nullptr) throw std::runtime_error("Bidi analysis of invalid UTF-8");
+    if (text == nullptr) {
+        throw std::runtime_error("Bidi analysis of invalid UTF-8");
+    }
     TextAnalysis analysis{};
     std::size_t offset = 0;
     while (offset < utf8.size()) {
@@ -116,9 +121,13 @@ std::vector<DirectionRun> visual_direction_runs(std::string_view utf8) {
 // one of its limits). Shaping's callers treat a runtime_error as the face's
 // failure (an application family is quarantined) and bad_alloc as the call's.
 void require_stxlib(const stxlib::OperationStatus& status, const char* const what) {
-    if (status.succeeded()) return;
+    if (status.succeeded()) {
+        return;
+    }
     const stxlib::ErrorRecord* const record = status.error();
-    if (record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+    if (record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory) {
+        throw std::bad_alloc();
+    }
     throw std::runtime_error(what);
 }
 
@@ -137,7 +146,9 @@ void require_stxlib(const stxlib::OperationStatus& status, const char* const wha
     const bool negative = (dividend < 0) != (divisor < 0);
     const std::uint64_t magnitude = dividend < 0 ? static_cast<std::uint64_t>(-dividend) : static_cast<std::uint64_t>(dividend);
     const std::uint64_t by = divisor < 0 ? static_cast<std::uint64_t>(-divisor) : static_cast<std::uint64_t>(divisor);
-    if (by == 0U) return 0x7FFFFFFF;
+    if (by == 0U) {
+        return 0x7FFFFFFF;
+    }
     const std::uint64_t quotient = ((magnitude << 16U) + (by >> 1U)) / by;
     const std::int64_t signed_quotient = static_cast<std::int64_t>(quotient);
     const std::int64_t result = negative ? -signed_quotient : signed_quotient;
@@ -254,8 +265,12 @@ struct TableGlyphMap final {
 template <typename GlyphMap>
 [[nodiscard]] bool nominally_covered(const GlyphMap& mapped, std::span<const char32_t> scalars) {
     for (const char32_t scalar : scalars) {
-        if (ignorable_for_coverage(scalar)) continue;
-        if (!mapped(scalar)) return false;
+        if (ignorable_for_coverage(scalar)) {
+            continue;
+        }
+        if (!mapped(scalar)) {
+            return false;
+        }
     }
     return true;
 }
@@ -282,14 +297,20 @@ public:
 
     // The kept entry for `glyph` at `size`, or null.
     [[nodiscard]] const Entry* find(const std::uint32_t glyph, const std::int64_t size) const noexcept {
-        if (entries_.empty() || glyph == std::numeric_limits<std::uint32_t>::max()) return nullptr;
+        if (entries_.empty() || glyph == std::numeric_limits<std::uint32_t>::max()) {
+            return nullptr;
+        }
         const std::uint32_t wanted = static_cast<std::uint32_t>(glyph) + 1U;
         const std::size_t mask = entries_.size() - 1U;
         std::size_t slot = slot_of(wanted, size, mask);
         for (std::size_t probes = 0U; probes < entries_.size(); ++probes) {
             const Entry& entry = entries_[slot];
-            if (entry.glyph_plus_one == 0U) return nullptr;
-            if (entry.glyph_plus_one == wanted && entry.size == size) return &entry;
+            if (entry.glyph_plus_one == 0U) {
+                return nullptr;
+            }
+            if (entry.glyph_plus_one == wanted && entry.size == size) {
+                return &entry;
+            }
             slot = (slot + 1U) & mask;
         }
         return nullptr;
@@ -298,12 +319,18 @@ public:
     // Keeps `glyph`'s box (or its refusal) at `size`; not already kept.
     void keep(const std::uint32_t glyph, const std::int64_t size, const bool available,
               const stxlib::glyphs::InkBox box) noexcept {
-        if (glyph == std::numeric_limits<std::uint32_t>::max()) return;
+        if (glyph == std::numeric_limits<std::uint32_t>::max()) {
+            return;
+        }
         if ((count_ + 1U) * 2U > entries_.size()) {
             if (entries_.size() < maximum_entries) {
-                if (!grow()) return;
+                if (!grow()) {
+                    return;
+                }
             } else {
-                for (Entry& entry : entries_) entry = Entry{};
+                for (Entry& entry : entries_) {
+                    entry = Entry{};
+                }
                 count_ = 0U;
             }
         }
@@ -336,7 +363,9 @@ private:
     static void place(Entries& table, const Entry& entry) noexcept {
         const std::size_t mask = table.size() - 1U;
         std::size_t slot = slot_of(entry.glyph_plus_one, entry.size, mask);
-        while (table[slot].glyph_plus_one != 0U) slot = (slot + 1U) & mask;
+        while (table[slot].glyph_plus_one != 0U) {
+            slot = (slot + 1U) & mask;
+        }
         table[slot] = entry;
     }
 
@@ -352,7 +381,9 @@ private:
             return false;
         }
         for (const Entry& entry : entries_) {
-            if (entry.glyph_plus_one != 0U) place(grown, entry);
+            if (entry.glyph_plus_one != 0U) {
+                place(grown, entry);
+            }
         }
         entries_.swap(grown);
         return true;
@@ -444,8 +475,12 @@ public:
     // The family a face belongs to: its registered family, its role's family, or zero for a
     // fallback face.
     [[nodiscard]] static FontFamilyId family_of(const Face& face) noexcept {
-        if (face.named_family.value != 0U) return face.named_family;
-        if (face.role) return role_font_family(*face.role);
+        if (face.named_family.value != 0U) {
+            return face.named_family;
+        }
+        if (face.role) {
+            return role_font_family(*face.role);
+        }
         return FontFamilyId{};
     }
 
@@ -464,12 +499,22 @@ public:
         // other fallback faces.
         [[nodiscard]] std::int32_t tier(const Face& face) const noexcept {
             const stxlib::Optional<std::size_t> position = font_family_position(order, family_of(face));
-            if (position.present()) return static_cast<std::int32_t>((*position.value())) - static_cast<std::int32_t>(order.families.size());
-            if (face.named_family.value != 0U) return 4;
-            if (face.role && *face.role == font.role) return 0;
-            if (face.role && *face.role == FontRole::content) return 1;
+            if (position.present()) {
+                return static_cast<std::int32_t>((*position.value())) - static_cast<std::int32_t>(order.families.size());
+            }
+            if (face.named_family.value != 0U) {
+                return 4;
+            }
+            if (face.role && *face.role == font.role) {
+                return 0;
+            }
+            if (face.role && *face.role == FontRole::content) {
+                return 1;
+            }
             const bool language_face = font.language.tag != 0U && face.language == font.language;
-            if (language_face) return 2;
+            if (language_face) {
+                return 2;
+            }
             return 3;
         }
 
@@ -494,7 +539,7 @@ public:
     std::size_t bounded_face_limit{};
     // The application families (app_fonts.hpp) open_app_families has met, opened or not: each
     // is registered once per engine.
-    std::vector<FontFamilyId> app_families{};
+    stx::Vector<FontFamilyId> app_families{};
     // This engine's GlyphSource::engine.
     std::uint64_t identity{next_engine_identity()};
 
@@ -508,13 +553,23 @@ public:
     // role's family. Fallback faces (CJK, emoji) always take part, in the last tier.
     [[nodiscard]] bool admits(Face& face, const FontSpec& font, const FontFamilyOrder& order) {
         if (face.named_family.value != 0U) {
-            if (font_family_position(order, face.named_family).absent()) return false;
-            if (!face.open() && (!face.loader || !open_lazy(face))) return false;
+            if (font_family_position(order, face.named_family).absent()) {
+                return false;
+            }
+            if (!face.open() && (!face.loader || !open_lazy(face))) {
+                return false;
+            }
             return true;
         }
-        if (!face.role) return true;
-        if (*face.role == font.role) return true;
-        if (font.role != FontRole::content && *face.role == FontRole::content) return true;
+        if (!face.role) {
+            return true;
+        }
+        if (*face.role == font.role) {
+            return true;
+        }
+        if (font.role != FontRole::content && *face.role == FontRole::content) {
+            return true;
+        }
         const bool listed = font_family_position(order, role_font_family(*face.role)).present();
         return listed;
     }
@@ -526,25 +581,35 @@ public:
     // registered for it stay out of every order from then on. Bounded engines never register
     // application families (prepared text draws bundled families only).
     void open_app_families(const FontSpec& font) {
-        if (bounded_face_limit != 0U) return;
+        if (bounded_face_limit != 0U) {
+            return;
+        }
         const FontFamilyOrder order = font_family_order(font);
         for (std::size_t position = 0U; position < order.count; ++position) {
             const FontFamilyId family = order.families[position];
-            if (!app_font_family_number(family)) continue;
-            if (std::find(app_families.begin(), app_families.end(), family) != app_families.end()) continue;
-            app_families.push_back(family);
+            if (!app_font_family_number(family)) {
+                continue;
+            }
+            if (app_families.contains(family)) {
+                continue;
+            }
+            app_families.append_or_throw(family);
             std::array<AppFontFaceSource, maximum_app_font_faces> sources{};
             const std::size_t count = app_font_family_faces(family, sources);
             bool opened = count != 0U;
             for (std::size_t index = 0U; index < count && opened; ++index) {
                 // A full engine is not the font's failure: the family is left unregistered.
-                if (faces.size() >= maximum_faces) return;
+                if (faces.size() >= maximum_faces) {
+                    return;
+                }
                 const AppFontFaceSource& source = sources[index];
                 const std::optional<FontFaceId> id =
                     register_family_face(family, source.weight, source.italic, source.bytes, source.owner, 0U);
                 opened = id.has_value();
             }
-            if (count != 0U && !opened) quarantine_app_font_family(family, AppFontQuarantine::open_failed);
+            if (count != 0U && !opened) {
+                quarantine_app_font_family(family, AppFontQuarantine::open_failed);
+            }
         }
     }
 
@@ -579,9 +644,13 @@ public:
     }
 
     [[nodiscard]] static bool same_order(const FontFamilyOrder& left, const FontFamilyOrder& right) noexcept {
-        if (left.count != right.count) return false;
+        if (left.count != right.count) {
+            return false;
+        }
         for (std::size_t index = 0U; index < left.count; ++index) {
-            if (left.families[index].value != right.families[index].value) return false;
+            if (left.families[index].value != right.families[index].value) {
+                return false;
+            }
         }
         return true;
     }
@@ -599,7 +668,9 @@ public:
         std::vector<Face*> result{};
         result.reserve(faces.size());
         for (Face& face : faces) {
-            if (admits(face, font, preference.order)) result.push_back(&face);
+            if (admits(face, font, preference.order)) {
+                result.push_back(&face);
+            }
         }
         std::stable_sort(result.begin(), result.end(), preference);
         // Admission may have opened a lazy face, which advanced face_revision: the answer is
@@ -626,8 +697,12 @@ public:
         std::size_t count = 0U;
         const FacePreference preference{font};
         for (Face& face : faces) {
-            if (!admits(face, font, preference.order)) continue;
-            if (count == output.size()) throw std::length_error("Face candidate capacity exceeded");
+            if (!admits(face, font, preference.order)) {
+                continue;
+            }
+            if (count == output.size()) {
+                throw std::length_error("Face candidate capacity exceeded");
+            }
             std::size_t position = count;
             while (position != 0U && preference(&face, output[position - 1U])) {
                 output[position] = output[position - 1U];
@@ -641,7 +716,9 @@ public:
 
     [[nodiscard]] bool has_primary(FontRole role) const noexcept {
         for (const Face& face : faces) {
-            if (face.role && *face.role == role) return true;
+            if (face.role && *face.role == role) {
+                return true;
+            }
         }
         return false;
     }
@@ -655,16 +732,26 @@ public:
     // one; a face that cannot be opened covers nothing.
     [[nodiscard]] bool covers(Face& face, std::span<const char32_t> scalars) {
         if (!face.open()) {
-            if (!face.loader) return false;
+            if (!face.loader) {
+                return false;
+            }
             const TableGlyphMap table{face.coverage};
             const bool tabled = nominally_covered(table, scalars) ||
                 (scalars.size() == 2U && table(scalars[0]));
-            if (!tabled) return false;
-            if (!open_lazy(face)) return false;
+            if (!tabled) {
+                return false;
+            }
+            if (!open_lazy(face)) {
+                return false;
+            }
         }
         const FontGlyphMap mapped{&face.font()};
-        if (nominally_covered(mapped, scalars)) return true;
-        if (scalars.size() != 2U) return false;
+        if (nominally_covered(mapped, scalars)) {
+            return true;
+        }
+        if (scalars.size() != 2U) {
+            return false;
+        }
         const bool composed = composes(face, scalars);
         return composed;
     }
@@ -683,14 +770,18 @@ public:
         const stxlib::OperationStatus shaped = face.shaper.shape(run, coverage_scratch.glyphs);
         require_stxlib(shaped, "STXlib refused a coverage shaping");
         for (const stxlib::glyphs::ShapedGlyph& glyph : coverage_scratch.glyphs) {
-            if (glyph.glyph == 0U) return false;
+            if (glyph.glyph == 0U) {
+                return false;
+            }
         }
         return true;
     }
 
     // Opens the face's shaper if it is not open. Throws as require_stxlib does.
     void open_shaper(Face& face) {
-        if (face.shaper_open) return;
+        if (face.shaper_open) {
+            return;
+        }
         const stxlib::OperationStatus opened = face.shaper.open((*face.typeface.typeface).typeface());
         require_stxlib(opened, "STXlib refused a face's shaper");
         face.shaper_open = true;
@@ -703,7 +794,9 @@ public:
     [[nodiscard]] static gui_forms::detail::TypefaceBorrow open_typeface(
         std::span<const std::byte> bytes, const std::shared_ptr<const void>& owner, std::uint32_t face_index) {
         gui_forms::detail::TypefaceBorrow borrow = gui_forms::detail::program_typeface(bytes, owner, face_index);
-        if (borrow.typeface == nullptr) return borrow;
+        if (borrow.typeface == nullptr) {
+            return borrow;
+        }
         const stxlib::glyphs::Font* const font = (*(*borrow.typeface).typeface()).font();
         if (font == nullptr || !shapeable_font(*font)) {
             gui_forms::detail::TypefaceBorrow refused{};
@@ -718,7 +811,9 @@ public:
     [[nodiscard]] static std::string registry_family_name(const Face& face) {
         const FontFamilyRecord* const record = font_family_record(family_of(face));
         std::string name{};
-        if (record != nullptr) name = std::string((*record).name);
+        if (record != nullptr) {
+            name = std::string((*record).name);
+        }
         return name;
     }
 
@@ -734,14 +829,18 @@ public:
         }
         if (typeface.typeface == nullptr) {
             // A face to ask for again leaves the faces as they were.
-            if (loaded.retry_later && loaded.bytes.empty()) return false;
+            if (loaded.retry_later && loaded.bytes.empty()) {
+                return false;
+            }
             ++face_revision;
             face.loader = nullptr;
             return false;
         }
         ++face_revision;
         std::string family{};
-        if (bounded_face_limit == 0) family = registry_family_name(face);
+        if (bounded_face_limit == 0) {
+            family = registry_family_name(face);
+        }
         // Nothing below throws.
         face.loader = nullptr;
         face.family = std::move(family);
@@ -756,13 +855,17 @@ public:
         std::optional<FontRole> role, std::uint16_t weight, bool italic,
         std::span<const std::byte> bytes, std::shared_ptr<const void> owned,
         std::uint32_t face_index) {
-        if (bounded_face_limit != 0 && faces.size() == bounded_face_limit) return std::nullopt;
+        if (bounded_face_limit != 0 && faces.size() == bounded_face_limit) {
+            return std::nullopt;
+        }
         if (!owned || bytes.empty() || bytes.size() > maximum_face_bytes ||
             faces.size() >= maximum_faces || face_index > 255U) {
             return std::nullopt;
         }
         gui_forms::detail::TypefaceBorrow typeface = open_typeface(bytes, owned, face_index);
-        if (typeface.typeface == nullptr) return std::nullopt;
+        if (typeface.typeface == nullptr) {
+            return std::nullopt;
+        }
         // Family-name allocation and vector growth can both throw; the borrow
         // is released with this frame until the face holds it.
         const FontFaceId id{next_face_id++};
@@ -773,15 +876,21 @@ public:
         face.bytes = bytes;
         face.face_index = face_index;
         face.typeface = std::move(typeface);
-        if (bounded_face_limit == 0) face.family = registry_family_name(face);
+        if (bounded_face_limit == 0) {
+            face.family = registry_family_name(face);
+        }
         return id;
     }
 
     [[nodiscard]] std::optional<FontFaceId> register_lazy_face(
         std::uint16_t weight, bool italic, std::span<const gui_forms::detail::CodepointRange> coverage,
         LazyFaceLoader load) {
-        if (bounded_face_limit != 0 && faces.size() == bounded_face_limit) return std::nullopt;
-        if (!load || coverage.empty() || faces.size() >= maximum_faces) return std::nullopt;
+        if (bounded_face_limit != 0 && faces.size() == bounded_face_limit) {
+            return std::nullopt;
+        }
+        if (!load || coverage.empty() || faces.size() >= maximum_faces) {
+            return std::nullopt;
+        }
         const FontFaceId id{next_face_id++};
         ++face_revision;
         Face& face = faces.emplace_back(id, std::nullopt, weight, italic, true, std::string{},
@@ -793,7 +902,9 @@ public:
 
     [[nodiscard]] std::optional<FontFaceId> register_lazy_family_face(
         FontFamilyId family, std::uint16_t weight, bool italic, LazyFaceLoader load) {
-        if (bounded_face_limit != 0) return std::nullopt;
+        if (bounded_face_limit != 0) {
+            return std::nullopt;
+        }
         if (family.value == 0U || !valid_font_family(family) || !load || faces.size() >= maximum_faces) {
             return std::nullopt;
         }
@@ -811,16 +922,24 @@ public:
     [[nodiscard]] std::optional<FontFaceId> register_family_face(
         FontFamilyId family, std::uint16_t weight, bool italic, std::span<const std::byte> bytes,
         std::shared_ptr<const void> owned, std::uint32_t face_index) {
-        if (family.value == 0U || !known_font_family(family)) return std::nullopt;
-        if (app_font_family_number(family) && bounded_face_limit != 0U) return std::nullopt;
+        if (family.value == 0U || !known_font_family(family)) {
+            return std::nullopt;
+        }
+        if (app_font_family_number(family) && bounded_face_limit != 0U) {
+            return std::nullopt;
+        }
         const std::optional<FontFaceId> id =
             register_face(std::nullopt, weight, italic, bytes, std::move(owned), face_index);
-        if (!id) return id;
+        if (!id) {
+            return id;
+        }
         // Nothing below throws: the face register_face appended becomes a family face.
         Face& face = faces.back();
         face.fallback = false;
         face.named_family = family;
-        if (bounded_face_limit == 0) face.family = registry_family_name(face);
+        if (bounded_face_limit == 0) {
+            face.family = registry_family_name(face);
+        }
         return id;
     }
 
@@ -844,9 +963,13 @@ public:
         stxlib::glyphs::Typeface& typeface = *(*face.typeface.typeface).typeface();
         const stxlib::OperationStatus measured = typeface.ink_box(glyph, size, box);
         const stxlib::ErrorRecord* const record = measured.error();
-        if (record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+        if (record != nullptr && (*record).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc();
+        }
         const bool available = measured.succeeded();
-        if (!available) box = stxlib::glyphs::InkBox{};
+        if (!available) {
+            box = stxlib::glyphs::InkBox{};
+        }
         face.ink_cache.keep(glyph, size, available, box);
         return available;
     }
@@ -871,13 +994,17 @@ public:
         {
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
             TextLayoutPhaseTimer open_timer(diagnostics, TextLayoutPhase::shaper_open);
-            if (take_failure(TextLayoutFailure::shaper_open)) throw std::bad_alloc();
+            if (take_failure(TextLayoutFailure::shaper_open)) {
+                throw std::bad_alloc();
+            }
 #endif
             open_shaper(face);
         }
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
         TextLayoutPhaseTimer buffer_timer(diagnostics, TextLayoutPhase::buffer_setup);
-        if (take_failure(TextLayoutFailure::glyph_storage)) throw std::bad_alloc();
+        if (take_failure(TextLayoutFailure::glyph_storage)) {
+            throw std::bad_alloc();
+        }
 #endif
         // The run's characters and, for each, its cluster: the byte offset of its first byte
         // in `utf8` (graphemes keep their offsets in either direction).
@@ -916,7 +1043,9 @@ public:
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
         buffer_timer.stop();
         TextLayoutPhaseTimer shape_timer(diagnostics, TextLayoutPhase::shape);
-        if (take_failure(TextLayoutFailure::shape_refused)) throw std::runtime_error("Diagnostic shaping refusal");
+        if (take_failure(TextLayoutFailure::shape_refused)) {
+            throw std::runtime_error("Diagnostic shaping refusal");
+        }
 #endif
         const stxlib::OperationStatus shaped = face.shaper.shape(run_text, scratch.glyphs);
         require_stxlib(shaped, "STXlib shaping failed");
@@ -1022,8 +1151,12 @@ public:
         for (Face& face : faces) {
             // Bounded (prepared) engines hold open faces only, family faces among them
             // (register_family_face), so admission opens nothing here.
-            if (!admits(face, font, preference.order)) continue;
-            if (count == candidates.size()) throw std::length_error("Face candidate capacity exceeded");
+            if (!admits(face, font, preference.order)) {
+                continue;
+            }
+            if (count == candidates.size()) {
+                throw std::length_error("Face candidate capacity exceeded");
+            }
             std::size_t position = count;
             while (position != 0U && preference(&face, candidates[position - 1U])) {
                 candidates[position] = candidates[position - 1U];
@@ -1053,9 +1186,9 @@ public:
         const std::span<WorkspaceDirectionRun> directions, const std::span<WorkspaceVisualSegment> visual,
         Output& output) {
         namespace overlap = gui_forms::detail;
-        const std::array<overlap::ByteRange, 4> written{overlap::byte_range(scalar_scratch),
+        const stx::Array<overlap::ByteRange, 4> written{overlap::byte_range(scalar_scratch),
             overlap::byte_range(segments), overlap::byte_range(directions), overlap::byte_range(visual)};
-        const std::array<overlap::ByteRange, 2> read{
+        const stx::Array<overlap::ByteRange, 2> read{
             overlap::ByteRange{utf8.data(), utf8.size()}, overlap::byte_range(edges)};
         overlap::require_disjoint_writes(written, read);
         fill_bounded_parts(utf8.data(), utf8.size(), font, call, analysis, candidates, edges.data(), edges.size(),
@@ -1096,7 +1229,9 @@ public:
             if (segment_count != 0 && segments[segment_count - 1U].face_index == selected_index) {
                 segments[segment_count - 1U].range.end = range.end;
             } else {
-                if (segment_count == scalar_capacity) throw std::length_error("Font segment capacity exceeded");
+                if (segment_count == scalar_capacity) {
+                    throw std::length_error("Font segment capacity exceeded");
+                }
                 segments[segment_count] = WorkspaceFontSegment{.face_index = selected_index, .range = range};
                 ++segment_count;
             }
@@ -1106,14 +1241,18 @@ public:
         // offsets are bytes of the whole text.
         const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(utf8.data(), utf8.size());
         const stxlib::TextView* const validated_text = validated.value();
-        if (validated_text == nullptr) throw std::runtime_error("Bounded bidi analysis of invalid UTF-8");
+        if (validated_text == nullptr) {
+            throw std::runtime_error("Bounded bidi analysis of invalid UTF-8");
+        }
         std::size_t offset = 0;
         std::size_t direction_count = 0;
         while (offset < utf8.size()) {
             const std::size_t length = analyse_paragraph_line(*validated_text, offset, analysis);
             const stxlib::View<stxlib::textlayout::BidiRun> runs = analysis.line.runs();
             const std::size_t count = runs.count();
-            if (count > scalar_capacity - direction_count) throw std::length_error("Direction capacity exceeded");
+            if (count > scalar_capacity - direction_count) {
+                throw std::length_error("Direction capacity exceeded");
+            }
             for (std::size_t index = 0; index < count; ++index) {
                 const stxlib::textlayout::BidiRun& run = runs[index];
                 directions[direction_count] = WorkspaceDirectionRun{
@@ -1131,15 +1270,21 @@ public:
                 const std::size_t start = std::max(segment.range.start.value(), direction.range.start.value());
                 const std::size_t end = std::min(segment.range.end.value(), direction.range.end.value());
                 if (start < end) {
-                    if (visual_count == visual_capacity) throw std::length_error("Visual run capacity exceeded");
+                    if (visual_count == visual_capacity) {
+                        throw std::length_error("Visual run capacity exceeded");
+                    }
                     visual[visual_count] = WorkspaceVisualSegment{.face_index = segment.face_index,
                         .range = {Utf8Offset(start), Utf8Offset(end)}, .rtl = direction.rtl};
                     ++visual_count;
                 }
             }
-            if (direction.rtl) std::reverse(visual.data() + begin, visual.data() + visual_count);
+            if (direction.rtl) {
+                std::reverse(visual.data() + begin, visual.data() + visual_count);
+            }
         }
-        if (visual_count > output.run_capacity) throw std::length_error("Prepared run capacity exceeded");
+        if (visual_count > output.run_capacity) {
+            throw std::length_error("Prepared run capacity exceeded");
+        }
         ShapedText metrics{};
         double origin = 0;
         for (std::size_t index = 0; index < visual_count; ++index) {
@@ -1162,7 +1307,9 @@ TextShapeEngine::~TextShapeEngine() = default;
 std::size_t TextShapeEngine::configure_bounded_registration(std::size_t face_limit, std::size_t byte_limit) {
     Impl& implementation = *impl_;
     if (!implementation.faces.empty() || implementation.bounded_face_limit != 0 ||
-        face_limit == 0 || face_limit > maximum_faces) throw std::invalid_argument("Bounded face initialization order");
+        face_limit == 0 || face_limit > maximum_faces) {
+        throw std::invalid_argument("Bounded face initialization order");
+    }
     std::size_t bytes = sizeof(TextShapeEngine) + sizeof(Impl);
     account_array(face_limit, sizeof(Impl::Face), byte_limit, bytes);
     implementation.faces.reserve(face_limit);
@@ -1176,7 +1323,9 @@ std::size_t TextShapeEngine::configure_bounded_registration(std::size_t face_lim
 std::optional<FontFaceId> TextShapeEngine::register_shared_typeface(
     std::optional<FontRole> role, std::uint16_t weight, bool italic,
     std::shared_ptr<const std::vector<std::byte>> encoded, std::uint32_t face_index) {
-    if (!encoded) return std::nullopt;
+    if (!encoded) {
+        return std::nullopt;
+    }
     const std::span<const std::byte> bytes(*encoded);
     const std::optional<FontFaceId> result =
         register_owned_typeface(role, weight, italic, bytes, std::move(encoded), face_index);
@@ -1217,8 +1366,12 @@ std::optional<FontFaceId> TextShapeEngine::register_owned_family_typeface(
 
 bool TextShapeEngine::set_face_language(const FontFaceId id, const TextLanguage language) noexcept {
     for (Impl::Face& face : (*impl_).faces) {
-        if (face.id != id) continue;
-        if (face.role || face.named_family.value != 0U) return false;
+        if (face.id != id) {
+            continue;
+        }
+        if (face.role || face.named_family.value != 0U) {
+            return false;
+        }
         face.language = language;
         ++(*impl_).face_revision;
         return true;
@@ -1229,7 +1382,9 @@ bool TextShapeEngine::set_face_language(const FontFaceId id, const TextLanguage 
 std::size_t TextShapeEngine::opened_face_count() const noexcept {
     std::size_t count = 0U;
     for (const Impl::Face& face : (*impl_).faces) {
-        if (face.open()) ++count;
+        if (face.open()) {
+            ++count;
+        }
     }
     return count;
 }
@@ -1238,7 +1393,9 @@ std::optional<FontFaceId> TextShapeEngine::register_typeface(
     FontRole role, std::uint16_t weight, bool italic,
     std::span<const std::byte> encoded, std::uint32_t face_index) {
     if (encoded.empty() || encoded.size() > maximum_face_bytes ||
-        (*impl_).faces.size() >= maximum_faces || face_index > 255U) return std::nullopt;
+        (*impl_).faces.size() >= maximum_faces || face_index > 255U) {
+        return std::nullopt;
+    }
     std::shared_ptr<const std::vector<std::byte>> owner =
         gui_forms::detail::make_library_shared<const std::vector<std::byte>>(encoded.begin(), encoded.end());
     const std::optional<FontFaceId> result =
@@ -1250,7 +1407,9 @@ std::optional<FontFaceId> TextShapeEngine::register_fallback_typeface(
     std::uint16_t weight, bool italic, std::span<const std::byte> encoded,
     std::uint32_t face_index) {
     if (encoded.empty() || encoded.size() > maximum_face_bytes ||
-        (*impl_).faces.size() >= maximum_faces || face_index > 255U) return std::nullopt;
+        (*impl_).faces.size() >= maximum_faces || face_index > 255U) {
+        return std::nullopt;
+    }
     std::shared_ptr<const std::vector<std::byte>> owner =
         gui_forms::detail::make_library_shared<const std::vector<std::byte>>(encoded.begin(), encoded.end());
     const std::optional<FontFaceId> result =
@@ -1338,8 +1497,8 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
 #endif
     struct VisualSegment final { Impl::Face* face{}; Utf8Range range{}; bool rtl{}; };
     std::vector<VisualSegment> visual{};
-    std::vector<VisualSegment> parts{};
-    parts.reserve(segments.size());
+    stx::Vector<VisualSegment> parts{};
+    parts.reserve_or_throw(segments.size());
     for (const DirectionRun& direction : directions) {
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
         counters.intersection_pairs += counters.segments;
@@ -1348,10 +1507,10 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
         for (const Segment& segment : segments) {
             const std::size_t start = std::max(segment.range.start.value(), direction.range.start.value());
             const std::size_t end = std::min(segment.range.end.value(), direction.range.end.value());
-            if (start < end) { parts.push_back({segment.face, {Utf8Offset(start), Utf8Offset(end)}, direction.rtl}); }
+            if (start < end) { parts.append_or_throw({segment.face, {Utf8Offset(start), Utf8Offset(end)}, direction.rtl}); }
         }
-        if (direction.rtl) { std::reverse(parts.begin(), parts.end()); }
-        visual.insert(visual.end(), parts.begin(), parts.end());
+        if (direction.rtl) { std::reverse(parts.mutable_view().begin(), parts.mutable_view().end()); }
+        visual.insert(visual.end(), parts.mutable_view().begin(), parts.mutable_view().end());
     }
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     intersection_timer.stop();
@@ -1374,7 +1533,9 @@ ShapedText TextShapeEngine::shape(std::string_view utf8, FontSpec font) {
         // quarantines one more family of the font's order, so retries end; a failure in a
         // bundled face is the engine's and propagates.
         const FontFamilyId failed = Impl::family_of(*visual[index].face);
-        if (!app_font_family_number(failed)) throw;
+        if (!app_font_family_number(failed)) {
+            throw;
+        }
         quarantine_app_font_family(failed, AppFontQuarantine::shaping_failed);
         ShapedText retried = shape(utf8, font);
         return retried;
@@ -1391,7 +1552,9 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
         utf8.size() > limits.input_bytes || utf8.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("Bounded shaping input capacity exceeded");
     }
-    if (!valid_font_spec(font)) throw std::invalid_argument("Invalid bounded shaping font");
+    if (!valid_font_spec(font)) {
+        throw std::invalid_argument("Invalid bounded shaping font");
+    }
     const gui_forms::detail::GraphemeStorageRequirement grapheme_requirement =
         gui_forms::detail::grapheme_storage_requirement(utf8);
     if (grapheme_requirement.status == gui_forms::detail::GraphemeStorageStatus::invalid_utf8) {
@@ -1445,7 +1608,9 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_bounded(
     const gui_forms::detail::GraphemeStorageStatus segmented =
         gui_forms::detail::bounded_grapheme_boundaries(utf8,
             limits.workspace_bytes - fixed_workspace, boundaries);
-    if (segmented == gui_forms::detail::GraphemeStorageStatus::resource_failure) throw std::bad_alloc();
+    if (segmented == gui_forms::detail::GraphemeStorageStatus::resource_failure) {
+        throw std::bad_alloc();
+    }
     if (segmented != gui_forms::detail::GraphemeStorageStatus::success) {
         throw std::length_error("Bounded grapheme preparation failed");
     }
@@ -1510,9 +1675,13 @@ std::unique_ptr<BoundedShapedText> TextShapeEngine::shape_with_workspace(
         limits.runs > workspace.staging_.run_capacity || limits.glyphs > workspace.staging_.glyph_capacity) {
         throw std::length_error("Reusable shaping input or prepared capacity exceeded");
     }
-    if (!valid_font_spec(font)) throw std::invalid_argument("Invalid reusable shaping font");
+    if (!valid_font_spec(font)) {
+        throw std::invalid_argument("Invalid reusable shaping font");
+    }
     const Utf8ValidationResult validation = validate_utf8(utf8);
-    if (!validation.valid()) throw std::invalid_argument("Invalid reusable shaping UTF-8");
+    if (!validation.valid()) {
+        throw std::invalid_argument("Invalid reusable shaping UTF-8");
+    }
     std::size_t peak = (*impl_).workspace_external_bytes(limits.workspace_bytes);
     const std::size_t retained = workspace.controlled_bytes();
     account_array(retained, 1U, limits.workspace_bytes, peak);
@@ -1602,7 +1771,9 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
         return refused_extent();
     }
     const Utf8ValidationResult validation = validate_utf8(utf8);
-    if (!validation.valid()) return refused_extent();
+    if (!validation.valid()) {
+        return refused_extent();
+    }
     std::array<Impl::Face*, maximum_faces> candidates{};
     const std::size_t candidate_count = (*impl_).fill_candidates(font, candidates);
     const std::uint64_t generation = (*impl_).shaping_revision();
@@ -1618,7 +1789,9 @@ TextExtent TextShapeEngine::shape_in_workspace(const std::string_view utf8, cons
         staged.height = font.size;
     } else {
         const detail::GraphemeStorageStatus segmented = workspace.graphemes_.fill(utf8);
-        if (segmented != detail::GraphemeStorageStatus::success) return refused_extent();
+        if (segmented != detail::GraphemeStorageStatus::success) {
+            return refused_extent();
+        }
         const std::span<const std::size_t> edges = workspace.graphemes_.boundaries();
         const std::size_t scalar_count = validation.scalar_count;
         const std::span<char32_t> scalars(workspace.scalars_.data(), scalar_count);
@@ -1666,8 +1839,12 @@ std::uint64_t TextShapeEngine::face_revision() const noexcept {
 
 std::optional<FontFaceSource> TextShapeEngine::face_source(const FontFaceId id) const {
     for (const Impl::Face& face : (*impl_).faces) {
-        if (face.id != id) continue;
-        if (!face.open()) return std::nullopt;
+        if (face.id != id) {
+            continue;
+        }
+        if (!face.open()) {
+            return std::nullopt;
+        }
         FontFaceSource source{};
         source.bytes = face.bytes;
         source.owner = face.encoded;
@@ -1716,28 +1893,40 @@ PrimaryLineMetrics sized_line_metrics(const stxlib::glyphs::Font& font, FontFace
 } // namespace
 
 std::optional<PrimaryLineMetrics> TextShapeEngine::primary_line_metrics(const FontSpec font) {
-    if (!valid_font_spec(font)) throw std::invalid_argument("Invalid primary line font");
+    if (!valid_font_spec(font)) {
+        throw std::invalid_argument("Invalid primary line font");
+    }
     // The first family of the font's order with an openable face: its face nearest the weight
     // and slant (stage F decision 7), opened if it has not been. Otherwise the role's exact face.
     const FontFamilyOrder order = font_family_order(font);
     for (std::size_t index = 0U; index < order.count; ++index) {
         Impl::Face* nearest = nullptr;
         for (Impl::Face& face : (*impl_).faces) {
-            if (!(Impl::family_of(face) == order.families[index])) continue;
-            if (!face.open() && (!face.loader || !(*impl_).open_lazy(face))) continue;
+            if (!(Impl::family_of(face) == order.families[index])) {
+                continue;
+            }
+            if (!face.open() && (!face.loader || !(*impl_).open_lazy(face))) {
+                continue;
+            }
             if (nearest == nullptr ||
                 font_face_nearer(face.weight, face.italic, (*nearest).weight, (*nearest).italic, font.weight,
                                  font.italic)) {
                 nearest = &face;
             }
         }
-        if (nearest == nullptr) continue;
+        if (nearest == nullptr) {
+            continue;
+        }
         const PrimaryLineMetrics result = sized_line_metrics((*nearest).font(), (*nearest).id, font);
         return result;
     }
     for (Impl::Face& face : (*impl_).faces) {
-        if (!face.role || *face.role != font.role || face.weight != font.weight || face.italic != font.italic) continue;
-        if (!face.open()) continue;
+        if (!face.role || *face.role != font.role || face.weight != font.weight || face.italic != font.italic) {
+            continue;
+        }
+        if (!face.open()) {
+            continue;
+        }
         const PrimaryLineMetrics result = sized_line_metrics(face.font(), face.id, font);
         return result;
     }
@@ -1755,7 +1944,9 @@ namespace {
 FontVerticalMetrics design_line_metrics(const stxlib::glyphs::Font& font, const FontSpec font_spec) {
     const double units_per_em = static_cast<double>(font.units_per_em);
     FontVerticalMetrics result{};
-    if (units_per_em <= 0.0) return result;
+    if (units_per_em <= 0.0) {
+        return result;
+    }
     const double scale = std::clamp(font_spec.size, 1.0, 4096.0) / units_per_em;
     const double ascent = static_cast<double>(font.ascender);
     const double descent = -static_cast<double>(font.descender);
@@ -1783,11 +1974,17 @@ FontVerticalMetrics design_line_metrics(const stxlib::glyphs::Font& font, const 
 
 TextResolutionStatus TextShapeEngine::fill_line_break_opportunities_utf8(
     std::string_view utf8, std::span<LineBreakOpportunity> opportunities) noexcept {
-    if (opportunities.size() != utf8.size()) return TextResolutionStatus::invalid_request;
+    if (opportunities.size() != utf8.size()) {
+        return TextResolutionStatus::invalid_request;
+    }
     const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(utf8.data(), utf8.size());
     const stxlib::TextView* const text = validated.value();
-    if (text == nullptr) return TextResolutionStatus::invalid_request;
-    if (utf8.empty()) return TextResolutionStatus::exact;
+    if (text == nullptr) {
+        return TextResolutionStatus::invalid_request;
+    }
+    if (utf8.empty()) {
+        return TextResolutionStatus::exact;
+    }
     // The caller's storage holds the library's decisions during the call
     // (no allocation): its bytes are reused as LineBreak objects, which
     // find_line_breaks writes, and each is then read and replaced by the
@@ -1812,11 +2009,15 @@ TextResolutionStatus TextShapeEngine::fill_line_break_opportunities_utf8(
     const bool written = !found.failed();
     for (std::size_t index = 0U; index < size; ++index) {
         Decision decision = Decision::prohibited;
-        if (written) decision = decisions[index];
+        if (written) {
+            decision = decisions[index];
+        }
         const LineBreakOpportunity opportunity = line_break_opportunity(decision);
         ::new (static_cast<void*>(opportunities.data() + index)) LineBreakOpportunity(opportunity);
     }
-    if (!written) return TextResolutionStatus::invalid_request;
+    if (!written) {
+        return TextResolutionStatus::invalid_request;
+    }
     return TextResolutionStatus::exact;
 }
 
@@ -1829,8 +2030,12 @@ TextResolutionStatus TextShapeEngine::fill_cluster_advances_utf8(
     // Without a primary face resolve() measures nothing, so every advance
     // stays zero, matching its zero width.
     const std::vector<Impl::Face*> candidates = (*impl_).candidates(font);
-    if (!(*impl_).has_primary(font.role) || candidates.empty()) return TextResolutionStatus::missing_primary_face;
-    if (utf8.empty()) return TextResolutionStatus::exact;
+    if (!(*impl_).has_primary(font.role) || candidates.empty()) {
+        return TextResolutionStatus::missing_primary_face;
+    }
+    if (utf8.empty()) {
+        return TextResolutionStatus::exact;
+    }
     const ShapedText shaped = shape(utf8, font);
     // A glyph's cluster is the byte offset in `utf8` of its cluster's first
     // byte (shape adds the whole text to each run's buffer), in either
@@ -1839,7 +2044,9 @@ TextResolutionStatus TextShapeEngine::fill_cluster_advances_utf8(
     for (const ShapedFontRun& run : shaped.runs) {
         for (const ShapedGlyph& glyph : run.glyphs) {
             const std::size_t cluster = glyph.cluster.value();
-            if (cluster >= size) continue;
+            if (cluster >= size) {
+                continue;
+            }
             advances[cluster] += static_cast<double>(glyph.advance_x);
         }
     }
@@ -1890,7 +2097,9 @@ ResolvedTextLayout TextShapeEngine::resolve(std::string_view utf8,
                 break;
             }
         }
-        if (resolved == nullptr) continue;
+        if (resolved == nullptr) {
+            continue;
+        }
         const bool family_face = font_family_position(order, Impl::family_of(*resolved)).present();
         result.runs.push_back({
             run.source_range.start.value(),

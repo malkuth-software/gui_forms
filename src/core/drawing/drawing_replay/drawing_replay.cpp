@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/drawing/drawing_replay/drawing_replay.hpp"
 #include "drawing_paint_path.hpp"
 
@@ -36,7 +37,9 @@ struct ReplayScratch final {
 enum class ReplayClass : std::uint8_t { state, drawable, unsupported };
 
 [[nodiscard]] Color color_of(gui_drawing::Color color) noexcept {
-    if (color.is_empty()) return Color::rgba(0U, 0U, 0U, 0U);
+    if (color.is_empty()) {
+        return Color::rgba(0U, 0U, 0U, 0U);
+    }
     const Color result = Color::rgba(color.red(), color.green(), color.blue(), color.alpha());
     return result;
 }
@@ -108,8 +111,12 @@ enum class ReplayClass : std::uint8_t { state, drawable, unsupported };
     case DashStyle::custom: {
         const std::size_t count = pen.dash_pattern.size();
         // The executor draws an odd or one-entry pattern solid.
-        if (count < 2U || count % 2U != 0U) return true;
-        if (count > maximum_dash_intervals) return false;
+        if (count < 2U || count % 2U != 0U) {
+            return true;
+        }
+        if (count > maximum_dash_intervals) {
+            return false;
+        }
         std::copy(pen.dash_pattern.begin(), pen.dash_pattern.end(), style.dashes.begin());
         style.dash_count = count;
         return true;
@@ -126,7 +133,7 @@ enum class ReplayClass : std::uint8_t { state, drawable, unsupported };
 // A brush's gradient stops, when its colours and positions make valid
 // stops (valid_gradient_stops); otherwise none, and the count is 0.
 struct BrushStops final {
-    std::array<GradientStop, maximum_gradient_stops> stops{};
+    stx::Array<GradientStop, maximum_gradient_stops> stops{};
     std::size_t count{};
 
     [[nodiscard]] std::span<const GradientStop> view() const& noexcept {
@@ -138,12 +145,21 @@ struct BrushStops final {
 void fill_brush_stops(const gui_drawing::BrushSnapshot& brush, BrushStops& written) noexcept {
     written.count = 0U;
     const std::size_t count = brush.colors.size();
-    if (count < 2U || count != brush.positions.size() || count > maximum_gradient_stops) return;
-    for (std::size_t index = 0U; index < count; ++index) {
-        written.stops[index] = GradientStop{brush.positions[index], color_of(brush.colors[index])};
+    if (count < 2U || count != brush.positions.size() || count > maximum_gradient_stops) {
+        return;
+    }
+    stx::View<GradientStop> output = written.stops.mutable_view();
+    stx::View<GradientStop>::Iterator next = output.begin();
+    std::size_t position = 0;
+    for (const gui_drawing::Color& colour : brush.colors) {
+        *next = GradientStop{brush.positions[position], color_of(colour)};
+        ++next;
+        ++position;
     }
     written.count = count;
-    if (!valid_gradient_stops(written.view())) written.count = 0U;
+    if (!valid_gradient_stops(written.view())) {
+        written.count = 0U;
+    }
 }
 
 // The raster executor's tile mode for a gradient brush's wrap mode, as a
@@ -208,14 +224,20 @@ enum class TextureAxisWrap : std::uint8_t { repeat, mirror, clamp };
     switch (wrap) {
     case TextureAxisWrap::repeat: {
         std::int64_t wrapped = index % size;
-        if (wrapped < 0) wrapped += size;
+        if (wrapped < 0) {
+            wrapped += size;
+        }
         return wrapped;
     }
     case TextureAxisWrap::mirror: {
         const std::int64_t period = size * 2;
         std::int64_t wrapped = index % period;
-        if (wrapped < 0) wrapped += period;
-        if (wrapped >= size) wrapped = period - 1 - wrapped;
+        if (wrapped < 0) {
+            wrapped += period;
+        }
+        if (wrapped >= size) {
+            wrapped = period - 1 - wrapped;
+        }
         return wrapped;
     }
     case TextureAxisWrap::clamp:
@@ -240,7 +262,9 @@ struct TextureInverse final {
 // then draws nothing).
 [[nodiscard]] bool invert_texture_transform(const gui_drawing::Matrix& transform, TextureInverse& inverse) noexcept {
     const double determinant = transform.m11() * transform.m22() - transform.m21() * transform.m12();
-    if (!std::isfinite(determinant) || determinant == 0.0) return false;
+    if (!std::isfinite(determinant) || determinant == 0.0) {
+        return false;
+    }
     TextureInverse written{};
     written.u_per_x = transform.m22() / determinant;
     written.u_per_y = -transform.m21() / determinant;
@@ -251,7 +275,9 @@ struct TextureInverse final {
     const bool finite = std::isfinite(written.u_per_x) && std::isfinite(written.u_per_y) &&
                         std::isfinite(written.v_per_x) && std::isfinite(written.v_per_y) &&
                         std::isfinite(written.u_origin) && std::isfinite(written.v_origin);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     inverse = written;
     return true;
 }
@@ -362,17 +388,29 @@ enum class TextureBake : std::uint8_t {
                                        gui_drawing::InterpolationMode interpolation, Rect area, double scale,
                                        BakedTexture& baked) {
     const gui_drawing::ImageSnapshot& image = brush.image;
-    if (!(area.width > 0.0) || !(area.height > 0.0) || !image.has_pixels()) return TextureBake::nothing;
-    if (image.width == 0U || image.height == 0U) return TextureBake::nothing;
-    if (image.pixel_format != gui_drawing::PixelFormat::bgra32_premultiplied) return TextureBake::nothing;
+    if (!(area.width > 0.0) || !(area.height > 0.0) || !image.has_pixels()) {
+        return TextureBake::nothing;
+    }
+    if (image.width == 0U || image.height == 0U) {
+        return TextureBake::nothing;
+    }
+    if (image.pixel_format != gui_drawing::PixelFormat::bgra32_premultiplied) {
+        return TextureBake::nothing;
+    }
     const std::span<const std::byte> pixels = image.pixels();
     const std::size_t row_bytes = image.row_bytes();
     const std::size_t tight = static_cast<std::size_t>(image.width) * part_raster_bytes_per_pixel;
-    if (row_bytes < tight) return TextureBake::nothing;
+    if (row_bytes < tight) {
+        return TextureBake::nothing;
+    }
     const std::size_t needed = row_bytes * (static_cast<std::size_t>(image.height) - 1U) + tight;
-    if (pixels.size() < needed) return TextureBake::nothing;
+    if (pixels.size() < needed) {
+        return TextureBake::nothing;
+    }
     TextureInverse inverse{};
-    if (!invert_texture_transform(brush.transform, inverse)) return TextureBake::nothing;
+    if (!invert_texture_transform(brush.transform, inverse)) {
+        return TextureBake::nothing;
+    }
 
     const double left_edge = std::floor(area.x * scale);
     const double top_edge = std::floor(area.y * scale);
@@ -383,13 +421,19 @@ enum class TextureBake : std::uint8_t {
     const bool bounded = std::isfinite(width) && std::isfinite(height) && width >= 1.0 && height >= 1.0 &&
                          width <= static_cast<double>(maximum_part_raster_side) &&
                          height <= static_cast<double>(maximum_part_raster_side);
-    if (!bounded) return TextureBake::too_large;
+    if (!bounded) {
+        return TextureBake::too_large;
+    }
     const std::uint32_t columns = static_cast<std::uint32_t>(width);
     const std::uint32_t rows = static_cast<std::uint32_t>(height);
     const std::uint64_t pixel_count = std::uint64_t{columns} * std::uint64_t{rows};
-    if (pixel_count > maximum_texture_replay_pixels) return TextureBake::too_large;
+    if (pixel_count > maximum_texture_replay_pixels) {
+        return TextureBake::too_large;
+    }
     std::shared_ptr<PartRaster> raster = PartRaster::create(DeviceExtent{columns, rows}, DeviceScale{scale});
-    if (raster == nullptr) return TextureBake::too_large;
+    if (raster == nullptr) {
+        return TextureBake::too_large;
+    }
 
     TextureSource source{};
     source.pixels = pixels;
@@ -485,8 +529,12 @@ struct BrushReplay final {
     case BrushKind::texture: {
         BakedTexture baked;
         const TextureBake bake = bake_texture(brush, replay.interpolation, area, replay.display_scale, baked);
-        if (bake == TextureBake::too_large) return false;
-        if (bake == TextureBake::nothing) return true;
+        if (bake == TextureBake::too_large) {
+            return false;
+        }
+        if (bake == TextureBake::nothing) {
+            return true;
+        }
         // The raster covers whole device pixels; the area's edges cut it,
         // in a save of its own so neighbouring rectangles of one command
         // are not clipped to each other.
@@ -506,7 +554,9 @@ struct BrushReplay final {
     }
     case BrushKind::hatch: {
         HatchPattern hatch{};
-        if (!hatch_style_of(brush.hatch_style, hatch.style)) return true;
+        if (!hatch_style_of(brush.hatch_style, hatch.style)) {
+            return true;
+        }
         hatch.fore = primary;
         hatch.back = color_of(brush.secondary);
         painter.fill_hatch(area, hatch);
@@ -592,7 +642,9 @@ struct BrushReplay final {
 // An ellipse with no area appends nothing, as the executor draws none.
 void append_drawing_ellipse(gui_drawing::RectF bounds, PaintPath& path) {
     const Size radii{bounds.width * 0.5, bounds.height * 0.5};
-    if (!(radii.width > 0.0) || !(radii.height > 0.0)) return;
+    if (!(radii.width > 0.0) || !(radii.height > 0.0)) {
+        return;
+    }
     const Point centre{bounds.x + radii.width, bounds.y + radii.height};
     path.move_to(Point{centre.x + radii.width, centre.y});
     path.arc_to(centre, radii, 0.0, 360.0);
@@ -616,7 +668,9 @@ bool write_drawing_paint_path(const gui_drawing::PathSnapshot& source, PaintPath
         case gui_drawing::PathVerb::line:
         case gui_drawing::PathVerb::quadratic:
         case gui_drawing::PathVerb::bezier:
-            if (!has_current || current != element.first) path.move_to(point_of(element.first));
+            if (!has_current || current != element.first) {
+                path.move_to(point_of(element.first));
+            }
             if (element.verb == gui_drawing::PathVerb::line) {
                 path.line_to(point_of(element.second));
                 current = element.second;
@@ -649,9 +703,13 @@ bool write_drawing_paint_path(const gui_drawing::PathSnapshot& source, PaintPath
         case gui_drawing::PathVerb::arc: {
             const Size radii{element.rect.width * 0.5, element.rect.height * 0.5};
             // An arc of an ellipse with no area draws nothing.
-            if (!(radii.width > 0.0) || !(radii.height > 0.0)) break;
+            if (!(radii.width > 0.0) || !(radii.height > 0.0)) {
+                break;
+            }
             const Point centre{element.rect.x + radii.width, element.rect.y + radii.height};
-            if (!has_current) path.move_to(ellipse_point(element.rect, element.start_angle));
+            if (!has_current) {
+                path.move_to(ellipse_point(element.rect, element.start_angle));
+            }
             path.arc_to(centre, radii, element.start_angle, element.sweep_angle);
             const Point end = ellipse_point(element.rect, element.start_angle + element.sweep_angle);
             current = gui_drawing::PointF{end.x, end.y};
@@ -660,7 +718,9 @@ bool write_drawing_paint_path(const gui_drawing::PathSnapshot& source, PaintPath
             break;
         }
         case gui_drawing::PathVerb::close_figure:
-            if (contour_open) path.close();
+            if (contour_open) {
+                path.close();
+            }
             has_current = false;
             contour_open = false;
             break;
@@ -732,7 +792,9 @@ namespace {
 
 void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point>& points) {
     points.clear();
-    for (const gui_drawing::PointF point : source) points.push_back(point_of(point));
+    for (const gui_drawing::PointF point : source) {
+        points.push_back(point_of(point));
+    }
 }
 
 // Draws one drawable command, already under its state. False when its pen
@@ -753,7 +815,9 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
         return fill_with_brush(painter, command.brush, rect_of(command.rect), replay);
     case CommandKind::fill_rectangles: {
         scratch.rects.clear();
-        for (const gui_drawing::RectF rect : command.rects) scratch.rects.push_back(rect_of(rect));
+        for (const gui_drawing::RectF rect : command.rects) {
+            scratch.rects.push_back(rect_of(rect));
+        }
         if (solid) {
             painter.fill_rects(scratch.rects, fill);
             return true;
@@ -762,7 +826,9 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
         // recording's origin, so neighbours still join.
         bool every = true;
         for (const Rect rect : scratch.rects) {
-            if (!fill_with_brush(painter, command.brush, rect, replay)) every = false;
+            if (!fill_with_brush(painter, command.brush, rect, replay)) {
+                every = false;
+            }
         }
         return every;
     }
@@ -773,12 +839,18 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
             painter.fill_polygon(scratch.points, fill, rule);
             return true;
         }
-        if (scratch.points.size() < 3U) return true;
+        if (scratch.points.size() < 3U) {
+            return true;
+        }
         scratch.path.clear();
         scratch.path.move_to(scratch.points.front());
-        for (std::size_t index = 1U; index < scratch.points.size(); ++index) scratch.path.line_to(scratch.points[index]);
+        for (std::size_t index = 1U; index < scratch.points.size(); ++index) {
+            scratch.path.line_to(scratch.points[index]);
+        }
         scratch.path.close();
-        if (!valid_paint_path(scratch.path.view())) return false;
+        if (!valid_paint_path(scratch.path.view())) {
+            return false;
+        }
         painter.clip_path(scratch.path.view(), rule);
         return fill_with_brush(painter, command.brush, paint_path_bounds(scratch.path.view()), replay);
     }
@@ -801,13 +873,19 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
             scratch.path.clear();
             append_drawing_ellipse(command.rect, scratch.path);
         } else {
-            if (!write_drawing_paint_path(command.path, scratch.path)) return false;
+            if (!write_drawing_paint_path(command.path, scratch.path)) {
+                return false;
+            }
             rule = rule_of(command.path.fill_mode);
         }
         // An empty path (an ellipse with no area) draws nothing, as the
         // executor's does.
-        if (scratch.path.view().verbs.empty()) return true;
-        if (!valid_paint_path(scratch.path.view())) return false;
+        if (scratch.path.view().verbs.empty()) {
+            return true;
+        }
+        if (!valid_paint_path(scratch.path.view())) {
+            return false;
+        }
         if (solid) {
             painter.fill_path(scratch.path.view(), fill, rule);
             return true;
@@ -817,20 +895,28 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
     }
     case CommandKind::draw_ellipse:
     case CommandKind::draw_path: {
-        if (!stroke_of(command.pen, stroke)) return false;
+        if (!stroke_of(command.pen, stroke)) {
+            return false;
+        }
         if (command.kind == CommandKind::draw_ellipse) {
             scratch.path.clear();
             append_drawing_ellipse(command.rect, scratch.path);
         } else if (!write_drawing_paint_path(command.path, scratch.path)) {
             return false;
         }
-        if (scratch.path.view().verbs.empty()) return true;
-        if (!valid_paint_path(scratch.path.view())) return false;
+        if (scratch.path.view().verbs.empty()) {
+            return true;
+        }
+        if (!valid_paint_path(scratch.path.view())) {
+            return false;
+        }
         painter.stroke_path(scratch.path.view(), stroke);
         return true;
     }
     case CommandKind::draw_rectangle: {
-        if (!stroke_of(command.pen, stroke)) return false;
+        if (!stroke_of(command.pen, stroke)) {
+            return false;
+        }
         const Rect rect = rect_of(command.rect);
         if (stroke.dash_count == 0U) {
             painter.stroke_rect(rect, stroke.color, stroke.width);
@@ -846,19 +932,25 @@ void write_points(std::span<const gui_drawing::PointF> source, std::vector<Point
         return true;
     }
     case CommandKind::draw_line:
-        if (!stroke_of(command.pen, stroke)) return false;
+        if (!stroke_of(command.pen, stroke)) {
+            return false;
+        }
         scratch.points.clear();
         scratch.points.push_back(point_of(command.first));
         scratch.points.push_back(point_of(command.second));
         painter.stroke_polyline(scratch.points, stroke);
         return true;
     case CommandKind::draw_lines:
-        if (!stroke_of(command.pen, stroke)) return false;
+        if (!stroke_of(command.pen, stroke)) {
+            return false;
+        }
         write_points(command.points, scratch.points);
         painter.stroke_polyline(scratch.points, stroke);
         return true;
     case CommandKind::draw_line_segments: {
-        if (!stroke_of(command.pen, stroke)) return false;
+        if (!stroke_of(command.pen, stroke)) {
+            return false;
+        }
         scratch.segments.clear();
         const std::size_t pairs = command.points.size() / 2U;
         for (std::size_t index = 0U; index < pairs; ++index) {
@@ -932,7 +1024,9 @@ DrawingReplayReport replay_drawing_commands(std::span<const gui_drawing::Drawing
         // The clip is in recording coordinates (the recorder applied the
         // transform when it was set), so it is made before the translation.
         painter.save();
-        if (state.clip.present()) painter.clip_rect(rect_of((*state.clip.value())));
+        if (state.clip.present()) {
+            painter.clip_rect(rect_of((*state.clip.value())));
+        }
         painter.translate(Point{state.transform.dx(), state.transform.dy()});
         const bool drawn = draw_command(command, painter, scratch, display_scale);
         painter.restore();

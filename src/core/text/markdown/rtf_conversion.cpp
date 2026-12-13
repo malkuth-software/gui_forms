@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/text/markdown/rtf_conversion.hpp"
 
 #include <stx_rtf2md/markdown.hpp>
@@ -17,20 +18,26 @@ namespace rtf2md = stx_rtf2md;
 
 std::uint32_t MarkdownLossReport::count(MarkdownLoss kind) const noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= counts_.size()) return 0U;
+    if (index >= counts_.size()) {
+        return 0U;
+    }
     return counts_[index];
 }
 
 bool MarkdownLossReport::empty() const noexcept {
     for (const std::uint32_t count : counts_) {
-        if (count != 0U) return false;
+        if (count != 0U) {
+            return false;
+        }
     }
     return true;
 }
 
 void MarkdownLossReport::add(MarkdownLoss kind, std::uint32_t count) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= counts_.size()) return;
+    if (index >= counts_.size()) {
+        return;
+    }
     const std::uint32_t room = std::numeric_limits<std::uint32_t>::max() - counts_[index];
     counts_[index] += count > room ? room : count;
 }
@@ -66,27 +73,37 @@ bool RtfConversionResult::succeeded() const noexcept {
 
 stxlib::Optional<MarkdownLossReport> RtfConversionResult::losses() const noexcept {
     const Imported* imported_state = std::get_if<Imported>(&state_);
-    if (imported_state != nullptr) return stxlib::Optional<MarkdownLossReport>::of((*imported_state).losses);
+    if (imported_state != nullptr) {
+        return stxlib::Optional<MarkdownLossReport>::of((*imported_state).losses);
+    }
     const Exported* exported_state = std::get_if<Exported>(&state_);
-    if (exported_state != nullptr) return stxlib::Optional<MarkdownLossReport>::of((*exported_state).losses);
+    if (exported_state != nullptr) {
+        return stxlib::Optional<MarkdownLossReport>::of((*exported_state).losses);
+    }
     return stxlib::Optional<MarkdownLossReport>::none();
 }
 
 stxlib::Optional<RtfBodySize> RtfConversionResult::body() const noexcept {
     const Imported* imported_state = std::get_if<Imported>(&state_);
-    if (imported_state == nullptr) return stxlib::Optional<RtfBodySize>::none();
+    if (imported_state == nullptr) {
+        return stxlib::Optional<RtfBodySize>::none();
+    }
     return stxlib::Optional<RtfBodySize>::of((*imported_state).body);
 }
 
 stxlib::Optional<RtfConversionError> RtfConversionResult::error() const noexcept {
     const Failed* failure = std::get_if<Failed>(&state_);
-    if (failure == nullptr) return stxlib::Optional<RtfConversionError>::none();
+    if (failure == nullptr) {
+        return stxlib::Optional<RtfConversionError>::none();
+    }
     return stxlib::Optional<RtfConversionError>::of((*failure).error);
 }
 
 std::uint64_t RtfConversionResult::offset() const noexcept {
     const Failed* failure = std::get_if<Failed>(&state_);
-    if (failure == nullptr) return 0U;
+    if (failure == nullptr) {
+        return 0U;
+    }
     return (*failure).offset;
 }
 
@@ -101,7 +118,7 @@ struct LossEntry final {
     const char* plural{};
 };
 
-constexpr std::array<LossEntry, markdown_loss_kind_count> loss_table{{
+constexpr stx::Array<LossEntry, markdown_loss_kind_count> loss_table{{
     {rtf2md::LossKind::destination_skipped, MarkdownLoss::destination_skipped,
      "header, footer, note or hidden part was skipped", "headers, footers, notes or hidden parts were skipped"},
     {rtf2md::LossKind::picture_skipped, MarkdownLoss::picture_skipped, "picture was skipped",
@@ -158,7 +175,9 @@ static_assert(markdown_loss_kind_count == rtf2md::loss_kind_count, "every stx_rt
 
 void read_losses(const rtf2md::LossReport& report, MarkdownLossReport& losses) noexcept {
     losses.clear();
-    for (const LossEntry& entry : loss_table) losses.add(entry.kind, report.entry(entry.source_kind).count);
+    for (const LossEntry& entry : loss_table.view()) {
+        losses.add(entry.kind, report.entry(entry.source_kind).count);
+    }
 }
 
 // The conversion's error for a library status (audit N114: never throws).
@@ -203,9 +222,13 @@ void read_losses(const rtf2md::LossReport& report, MarkdownLossReport& losses) n
 
 std::string describe_loss(MarkdownLoss kind, std::uint32_t count) {
     std::string sentence{};
-    if (count == 0U) return sentence;
-    for (const LossEntry& entry : loss_table) {
-        if (entry.kind != kind) continue;
+    if (count == 0U) {
+        return sentence;
+    }
+    for (const LossEntry& entry : loss_table.view()) {
+        if (entry.kind != kind) {
+            continue;
+        }
         sentence = std::to_string(count);
         sentence.push_back(' ');
         sentence.append(count == 1U ? entry.singular : entry.plural);
@@ -217,9 +240,13 @@ std::string describe_loss(MarkdownLoss kind, std::uint32_t count) {
 
 bool looks_like_rtf(std::span<const std::byte> bytes) noexcept {
     constexpr std::string_view signature = "{\\rtf";
-    if (bytes.size() < signature.size()) return false;
+    if (bytes.size() < signature.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < signature.size(); ++index) {
-        if (static_cast<char>(bytes[index]) != signature[index]) return false;
+        if (static_cast<char>(bytes[index]) != signature[index]) {
+            return false;
+        }
     }
     return true;
 }

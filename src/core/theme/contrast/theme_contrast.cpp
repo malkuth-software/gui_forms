@@ -1,5 +1,6 @@
 // The contrast report (stage T4 phase 1): see theme_contrast.hpp.
 
+#include "../../collections/array.hpp"
 #include "theme_contrast.hpp"
 
 #include "../../engine/primitives/kernel/pixel_kernel.hpp"
@@ -26,7 +27,9 @@ constexpr double non_text_minimum = 3.0;
 
 double linear_channel(std::uint8_t value) noexcept {
     const double encoded = static_cast<double>(value) / 255.0;
-    if (encoded <= 0.04045) return encoded / 12.92;
+    if (encoded <= 0.04045) {
+        return encoded / 12.92;
+    }
     const double linear = std::pow((encoded + 0.055) / 1.055, 2.4);
     return linear;
 }
@@ -109,15 +112,25 @@ double channel_between(std::uint8_t from, std::uint8_t to, double fraction) noex
 // stops outside them; channels and alpha interpolated straight. The stops
 // are in ascending order (Theme::create refuses others); none gives clear.
 Color gradient_colour_at(const std::vector<GradientStop>& stops, double position) noexcept {
-    if (stops.empty()) return Color::rgba(0, 0, 0, 0);
-    if (position <= stops.front().offset) return stops.front().color;
-    if (position >= stops.back().offset) return stops.back().color;
+    if (stops.empty()) {
+        return Color::rgba(0, 0, 0, 0);
+    }
+    if (position <= stops.front().offset) {
+        return stops.front().color;
+    }
+    if (position >= stops.back().offset) {
+        return stops.back().color;
+    }
     std::size_t upper = 1U;
-    while (upper < stops.size() && stops[upper].offset < position) ++upper;
+    while (upper < stops.size() && stops[upper].offset < position) {
+        ++upper;
+    }
     const GradientStop& before = stops[upper - 1U];
     const GradientStop& after = stops[upper];
     const double width = after.offset - before.offset;
-    if (width <= 0.0) return after.color;
+    if (width <= 0.0) {
+        return after.color;
+    }
     const double fraction = (position - before.offset) / width;
     const Color result{
         channel_byte(channel_between(before.color.red, after.color.red, fraction)),
@@ -147,7 +160,9 @@ std::optional<Color> base_colour_at(const MaterialFillLayer& fill, double positi
 
 std::optional<Color> layer_colour_at(const MaterialFillLayer& fill, double position) noexcept {
     const std::optional<Color> base = base_colour_at(fill, position);
-    if (!base) return std::nullopt;
+    if (!base) {
+        return std::nullopt;
+    }
     Color colour = *base;
     const double opacity = std::clamp(fill.opacity, 0.0, 1.0);
     colour.alpha = channel_byte(static_cast<double>(colour.alpha) * opacity);
@@ -163,7 +178,9 @@ bool sample_material(const SurfaceMaterial& material, const FaceSamples& ground,
         Color colour = ground[index];
         for (const MaterialFillLayer& fill : material.fills) {
             const std::optional<Color> layer = layer_colour_at(fill, position);
-            if (!layer) return false;
+            if (!layer) {
+                return false;
+            }
             colour = composite_over(*layer, colour, blend_of(fill.blend));
         }
         samples[index] = colour;
@@ -183,22 +200,28 @@ std::size_t edge_colours(const SurfaceMaterial& material, EdgeColours& colours) 
         colours[0] = (*material.border.value()).color;
         return 1U;
     }
-    const std::array<const stxlib::Optional<MaterialBorder>*, 4> edges{
+    const stx::Array<const stxlib::Optional<MaterialBorder>*, 4> edges{
         &material.border_edges.top, &material.border_edges.right,
         &material.border_edges.bottom, &material.border_edges.left,
     };
     std::size_t count = 0U;
-    for (const stxlib::Optional<MaterialBorder>* edge : edges) {
+    for (const stxlib::Optional<MaterialBorder>* edge : edges.view()) {
         const MaterialBorder* const border = (*edge).value();
         if (border != nullptr && (*border).width > 0.0) {
             colours[count] = (*border).color;
             ++count;
         }
     }
-    if (count == 0U) return count;
+    if (count == 0U) {
+        return count;
+    }
     for (const MaterialKeyline& keyline : material.keylines) {
-        if (count == colours.size()) break;
-        if (keyline.width <= 0.0) continue;
+        if (count == colours.size()) {
+            break;
+        }
+        if (keyline.width <= 0.0) {
+            continue;
+        }
         colours[count] = keyline.color;
         ++count;
     }
@@ -245,7 +268,9 @@ WorstPair worst_between(const FaceSamples& face, const FaceSamples& surround) no
 
 // Which pairs a family gates in a state (see measure_theme_contrast).
 bool gates_boundary(ControlVisualRole family, ControlSurfaceState state, bool selected) noexcept {
-    if (state == ControlSurfaceState::disabled) return false;
+    if (state == ControlSurfaceState::disabled) {
+        return false;
+    }
     const bool lit = state == ControlSurfaceState::hot || state == ControlSurfaceState::pressed;
     switch (family) {
     case ControlVisualRole::button:
@@ -274,7 +299,9 @@ bool gates_boundary(ControlVisualRole family, ControlSurfaceState state, bool se
 }
 
 bool gates_focus(ControlVisualRole family, ControlSurfaceState state) noexcept {
-    if (state == ControlSurfaceState::disabled) return false;
+    if (state == ControlSurfaceState::disabled) {
+        return false;
+    }
     switch (family) {
     case ControlVisualRole::button:
     case ControlVisualRole::accent_button:
@@ -300,8 +327,12 @@ bool gates_focus(ControlVisualRole family, ControlSurfaceState state) noexcept {
 double text_minimum_for(ControlSurfaceState state, bool high_contrast) noexcept {
     // A disabled control's text is exempt (ContrastVerdict::exempt), in
     // every presentation.
-    if (state == ControlSurfaceState::disabled) return 0.0;
-    if (high_contrast) return high_contrast_text_minimum;
+    if (state == ControlSurfaceState::disabled) {
+        return 0.0;
+    }
+    if (high_contrast) {
+        return high_contrast_text_minimum;
+    }
     return text_minimum;
 }
 
@@ -341,7 +372,9 @@ bool sample_surround(const Theme& theme, bool high_contrast, bool dark, FaceSamp
     resting.dark = dark;
     const ControlVisualRecipe& window = theme.resolve(ControlVisualRole::window, resting);
     FaceSamples backplane{};
-    if (!sample_material(window.material, paper, backplane)) return false;
+    if (!sample_material(window.material, paper, backplane)) {
+        return false;
+    }
     const ControlVisualRecipe& panel = theme.resolve(ControlVisualRole::panel, resting);
     const bool sampled = sample_material(panel.material, backplane, surround);
     return sampled;
@@ -365,7 +398,9 @@ void measure_recipe(const ControlVisualRecipe& recipe, const ContrastRow& key, b
         rows.push_back(unmeasured_row(key, ContrastPair::text, text_floor));
         rows.push_back(unmeasured_row(key, ContrastPair::muted_text, text_floor));
         rows.push_back(unmeasured_row(key, ContrastPair::glyph, non_text_minimum));
-        if (boundary) rows.push_back(unmeasured_row(key, ContrastPair::boundary, non_text_minimum));
+        if (boundary) {
+            rows.push_back(unmeasured_row(key, ContrastPair::boundary, non_text_minimum));
+        }
         if (focus) {
             rows.push_back(unmeasured_row(key, ContrastPair::focus_inner, non_text_minimum));
             rows.push_back(unmeasured_row(key, ContrastPair::focus_outer, non_text_minimum));
@@ -393,7 +428,9 @@ void measure_recipe(const ControlVisualRecipe& recipe, const ContrastRow& key, b
         }
         for (std::size_t index = 0U; index < edge_count; ++index) {
             const WorstPair pair = worst_over(edges[index], surround);
-            if (index == 0U || pair.ratio > worst.ratio) worst = pair;
+            if (index == 0U || pair.ratio > worst.ratio) {
+                worst = pair;
+            }
         }
         rows.push_back(measured_row(key, ContrastPair::boundary, worst, non_text_minimum));
     }
@@ -446,7 +483,9 @@ bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& 
     FaceSamples flat{};
     flat.fill(ground);
     FaceSamples samples{};
-    if (!sample_material(material, flat, samples)) return false;
+    if (!sample_material(material, flat, samples)) {
+        return false;
+    }
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
@@ -468,18 +507,20 @@ void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows) 
         bool high_contrast{};
         bool dark{};
     };
-    const std::array<Presentation, 3> presentations{
+    const stx::Array<Presentation, 3> presentations{
         Presentation{false, false}, Presentation{false, true}, Presentation{true, false}};
     const bool measures_dark = theme.definition().dark_variant != ThemeDarkVariant::none;
-    const std::array<bool, 2> selections{false, true};
-    for (const Presentation& presentation : presentations) {
-        if (presentation.dark && !measures_dark) continue;
+    const stx::Array<bool, 2> selections{false, true};
+    for (const Presentation& presentation : presentations.view()) {
+        if (presentation.dark && !measures_dark) {
+            continue;
+        }
         const bool high_contrast = presentation.high_contrast;
         FaceSamples surround{};
         const bool surround_known = sample_surround(theme, high_contrast, presentation.dark, surround);
         for (std::size_t family = 0U; family < control_visual_role_count; ++family) {
             for (std::size_t state = 0U; state < control_surface_state_count; ++state) {
-                for (const bool selected : selections) {
+                for (const bool selected : selections.view()) {
                     ContrastRow key{};
                     key.family = static_cast<ControlVisualRole>(family);
                     key.state = static_cast<ControlSurfaceState>(state);
@@ -513,12 +554,18 @@ FillTextContrast measure_fill_text_contrast(const Theme& theme, ControlVisualCon
     result.over_track = unmeasured_row(key, ContrastPair::text, floor);
     result.over_fill = unmeasured_row(key, ContrastPair::fill_text, floor);
     FaceSamples surround{};
-    if (!sample_surround(theme, presentation.high_contrast, presentation.dark, surround)) return result;
+    if (!sample_surround(theme, presentation.high_contrast, presentation.dark, surround)) {
+        return result;
+    }
     FaceSamples track_face{};
-    if (!sample_material(track, surround, track_face)) return result;
+    if (!sample_material(track, surround, track_face)) {
+        return result;
+    }
     result.over_track = measured_row(key, ContrastPair::text, worst_over(text, track_face), floor);
     FaceSamples fill_face{};
-    if (!sample_material(fill, track_face, fill_face)) return result;
+    if (!sample_material(fill, track_face, fill_face)) {
+        return result;
+    }
     result.over_fill = measured_row(key, ContrastPair::fill_text, worst_over(over_fill, fill_face), floor);
     return result;
 }

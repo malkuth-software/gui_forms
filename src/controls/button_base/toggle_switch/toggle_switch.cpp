@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/toggle_switch.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -27,7 +30,7 @@ constexpr double track_height = 20.0;
 constexpr double thumb_inset = 3.0;
 constexpr double gap = 8.0;
 
-constexpr std::array<PartField<ToggleSwitch::Parts>, 6> toggle_switch_part_fields{{
+constexpr stx::Array<PartField<ToggleSwitch::Parts>, 6> toggle_switch_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ToggleSwitch::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
@@ -42,11 +45,11 @@ constexpr std::array<PartField<ToggleSwitch::Parts>, 6> toggle_switch_part_field
      .member = &ToggleSwitch::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 6> toggle_switch_parts = part_declarations(toggle_switch_part_fields);
+constexpr stx::Array<PartDeclaration, 6> toggle_switch_parts = part_declarations(toggle_switch_part_fields);
 
 // open and closed are ButtonBase's disclosure states, reported while an
 // expanded state is set (button_anatomy_states).
-constexpr std::array<AnatomyState, 10> toggle_switch_states{
+constexpr stx::Array<AnatomyState, 10> toggle_switch_states{
     AnatomyState::normal,  AnatomyState::hot,      AnatomyState::pressed, AnatomyState::checked,
     AnatomyState::enabled, AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible,
     AnatomyState::open,    AnatomyState::closed,
@@ -61,7 +64,7 @@ constexpr ControlAnatomy toggle_switch_anatomy{
 };
 
 // The event ToggleSwitch adds to those of ButtonBase.
-constexpr std::array<InteractionDeclaration, 1> toggle_switch_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> toggle_switch_interactions{{
     {.name = "checked_changed", .payload = "bool", .mutable_payload = false},
 }};
 
@@ -105,7 +108,9 @@ void ToggleSwitch::written(const decltype(checked)&) {
 }
 
 const std::string& ToggleSwitch::state_text() const noexcept {
-    if (checked.read()) return on_text.read();
+    if (checked.read()) {
+        return on_text.read();
+    }
     return off_text.read();
 }
 
@@ -170,17 +175,25 @@ Size ToggleSwitch::measure(Size available) {
         height = std::max(height, std::ceil(measured.height));
     }
     double state_width = 0.0;
-    const std::array<const std::string*, 2> states{&on_text.read(), &off_text.read()};
-    for (const std::string* state : states) {
-        if ((*state).empty()) continue;
+    const stx::Array<const std::string*, 2> states{&on_text.read(), &off_text.read()};
+    for (const std::string* state : states.view()) {
+        if ((*state).empty()) {
+            continue;
+        }
         const Size measured = measure_text_extent_utf8(*state, spec).logical_size;
         state_width = std::max(state_width, std::ceil(measured.width));
         height = std::max(height, std::ceil(measured.height));
     }
-    if (state_width > 0.0) width += gap + state_width;
+    if (state_width > 0.0) {
+        width += gap + state_width;
+    }
     const Rect requested = requested_bounds();
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -240,7 +253,9 @@ Insets ToggleSwitch::visual_outsets() const noexcept {
 void ToggleSwitch::on_activate() {
     const Control::Ptr retained = weak_from_this().lock();
     checked = !checked.read();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     ButtonBase::on_activate();
 }
 
@@ -249,7 +264,9 @@ SemanticDescriptor ToggleSwitch::semantic_descriptor() const {
     descriptor.role = SemanticRole::toggle_switch;
     descriptor.states |= SemanticState::checkable;
     descriptor.value = checked.read() ? "checked" : "unchecked";
-    if (checked.read()) descriptor.states |= SemanticState::checked;
+    if (checked.read()) {
+        descriptor.states |= SemanticState::checked;
+    }
     return descriptor;
 }
 
@@ -259,7 +276,9 @@ const ControlAnatomy& ToggleSwitch::anatomy() const noexcept {
 
 AnatomyStateSet ToggleSwitch::anatomy_states() const {
     AnatomyStateSet states = button_anatomy_states();
-    if (checked.read()) states.insert(AnatomyState::checked);
+    if (checked.read()) {
+        states.insert(AnatomyState::checked);
+    }
     return states;
 }
 
@@ -335,7 +354,7 @@ constexpr PropertySpec toggle_switch_off_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, ToggleSwitch::toggle_switch_property_count>& ToggleSwitch::toggle_switch_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"checked", &describe_property<toggle_switch_checked_spec>,
          &read_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::checked), &ToggleSwitch::checked>,
          &write_cell_entry<ToggleSwitch, decltype(&ToggleSwitch::checked), &ToggleSwitch::checked>,

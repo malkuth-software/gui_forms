@@ -45,13 +45,19 @@ RectI RectI::intersection(RectI left, RectI right) noexcept {
     const std::int64_t y1 = std::max(left.top(), right.top());
     const std::int64_t x2 = std::min(left.right(), right.right());
     const std::int64_t y2 = std::min(left.bottom(), right.bottom());
-    if (x2 <= x1 || y2 <= y1) return {};
+    if (x2 <= x1 || y2 <= y1) {
+        return {};
+    }
     return {clamp_i32(x1), clamp_i32(y1), clamp_i32(x2 - x1), clamp_i32(y2 - y1)};
 }
 
 RectI RectI::united(RectI left, RectI right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const std::int64_t x1 = std::min(left.left(), right.left());
     const std::int64_t y1 = std::min(left.top(), right.top());
     const std::int64_t x2 = std::max(left.right(), right.right());

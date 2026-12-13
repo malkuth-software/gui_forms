@@ -47,7 +47,7 @@ def array_line(name: str, element: str, values: str, count: int) -> str:
     """One constexpr array definition, or an empty span's stand-in."""
     if count == 0:
         return ""
-    result: str = "constexpr std::array<" + element + ", " + str(count) + "> " + name + "{" + values + "};\n"
+    result: str = "constexpr stx::Array<" + element + ", " + str(count) + "> " + name + "{" + values + "};\n"
     return result
 
 
@@ -112,10 +112,11 @@ def control_lines(index: int, control: Mapping[str, object]) -> tuple[str, str]:
         )
     systems_name: str = prefix + "_items"
     lines.append(array_line(systems_name, "ItemSystemDeclaration", ", ".join(system_entries), len(system_entries)))
+    gap_properties = ", .style_properties = panel_gap_properties" if control["id"] in ("grid_panel", "flex_panel") else ""
     initializer: str = (
         "ControlAnatomy{.control_id = \"" + str(control["id"]) + "\", .parts = " + parts_span + ", .states = " +
         span_of(states_name, len(states)) + ", .custom_states = " + span_of(custom_name, len(custom)) +
-        ", .item_systems = " + span_of(systems_name, len(system_entries)) + "}"
+        ", .item_systems = " + span_of(systems_name, len(system_entries)) + gap_properties + "}"
     )
     return "".join(lines), initializer
 
@@ -130,7 +131,7 @@ def render(schema: Mapping[str, object]) -> str:
         definitions, initializer = control_lines(index, control)
         lines.append(definitions)
         initializers.append("    " + initializer)
-    lines.append("constexpr std::array<ControlAnatomy, " + str(len(initializers)) + "> stock_anatomy_table{{\n")
+    lines.append("constexpr stx::Array<ControlAnatomy, " + str(len(initializers)) + "> stock_anatomy_table{{\n")
     lines.append(",\n".join(initializers))
     lines.append("\n}};\n")
     result: str = "".join(lines)

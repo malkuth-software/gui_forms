@@ -25,6 +25,7 @@
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/window.hpp"
 #include "../../../core/failure/fail_fast.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -122,7 +123,9 @@ public:
 // The stock anatomy registered for `control_id`, or null.
 const ControlAnatomy* stock_anatomy_named(std::string_view control_id) noexcept {
     for (const ControlAnatomy& anatomy : stock_control_anatomies()) {
-        if (anatomy.control_id == control_id) return &anatomy;
+        if (anatomy.control_id == control_id) {
+            return &anatomy;
+        }
     }
     return nullptr;
 }
@@ -136,7 +139,9 @@ public:
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override {
         static const ControlAnatomy* const registered = stock_anatomy_named("gauge_base");
-        if (registered == nullptr) return GaugeBase::anatomy();
+        if (registered == nullptr) {
+            return GaugeBase::anatomy();
+        }
         return *registered;
     }
 };
@@ -150,7 +155,9 @@ public:
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override {
         static const ControlAnatomy* const registered = stock_anatomy_named("text_box_base");
-        if (registered == nullptr) return TextBoxBase::anatomy();
+        if (registered == nullptr) {
+            return TextBoxBase::anatomy();
+        }
         return *registered;
     }
 
@@ -166,7 +173,9 @@ public:
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override {
         static const ControlAnatomy* const registered = stock_anatomy_named("list_control");
-        if (registered == nullptr) return ListControl::anatomy();
+        if (registered == nullptr) {
+            return ListControl::anatomy();
+        }
         return *registered;
     }
 };
@@ -178,7 +187,9 @@ public:
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override {
         static const ControlAnatomy* const registered = stock_anatomy_named("up_down_base");
-        if (registered == nullptr) return UpDownBase::anatomy();
+        if (registered == nullptr) {
+            return UpDownBase::anatomy();
+        }
         return *registered;
     }
     // A sample has no steps.
@@ -192,12 +203,16 @@ public:
 // shows the specimen lacks content).
 void write_sample(Control& control, std::string_view name, BindingValue value) {
     const std::optional<PropertyDescriptor> descriptor = control.property_descriptor(name);
-    if (!descriptor.has_value() || !(*descriptor).writable) return;
+    if (!descriptor.has_value() || !(*descriptor).writable) {
+        return;
+    }
     control.set_property_value(name, std::move(value));
 }
 
 void write_text(Control& control, std::string_view name, std::string_view text) {
-    if (text.empty()) return;
+    if (text.empty()) {
+        return;
+    }
     write_sample(control, name, BindingValue(std::string(text)));
 }
 
@@ -218,7 +233,9 @@ std::vector<std::string> sample_items() {
 
 std::shared_ptr<Command> make_command(std::string_view id, std::string_view text, std::string_view shortcut) {
     const std::shared_ptr<Command> command = gui_forms::detail::make_library_shared<Command>(std::string(id), std::string(text));
-    if (!shortcut.empty()) (*command).set_shortcut(std::string(shortcut));
+    if (!shortcut.empty()) {
+        (*command).set_shortcut(std::string(shortcut));
+    }
     return command;
 }
 
@@ -313,7 +330,9 @@ StockSpecimenInstance make_filled_text(const StockSpecimen& specimen, StableId i
 void show_two_fifths(Control& control) {
     const std::optional<BindingValue> minimum = control.property_value("minimum");
     const std::optional<BindingValue> maximum = control.property_value("maximum");
-    if (!minimum.has_value() || !maximum.has_value()) return;
+    if (!minimum.has_value() || !maximum.has_value()) {
+        return;
+    }
     const std::int64_t* const low_integer = std::get_if<std::int64_t>(&*minimum);
     const std::int64_t* const high_integer = std::get_if<std::int64_t>(&*maximum);
     const double* const low_number = std::get_if<double>(&*minimum);
@@ -342,15 +361,18 @@ StockSpecimenInstance make_ranged(const StockSpecimen& specimen, StableId id) {
 StockSpecimenInstance make_command_bar(const StockSpecimen&, StableId id) {
     const std::shared_ptr<StockSpecimenHolder> holder = make_control<StockSpecimenHolder>(child_id(id, ".holder"));
     const std::shared_ptr<CommandBar> bar = make_control<CommandBar>(id);
-    const std::array<std::string_view, 4> labels{"New", "Open", "Save", "Share"};
+    const stx::Array<std::string_view, 4> labels{"New", "Open", "Save", "Share"};
     const std::array<std::string_view, 4> shortcuts{"Ctrl+N", "Ctrl+O", "Ctrl+S", ""};
     std::vector<CommandItem> items(labels.size());
-    for (std::size_t index = 0U; index < labels.size(); ++index) {
+    std::size_t next_labels_position = 0;
+    for (const std::string_view& labels_item : labels.view()) {
+        const std::size_t index = next_labels_position;
+        ++next_labels_position;
         const std::shared_ptr<Command> command =
-            make_command(child_name(id, "." + std::string(labels[index])), labels[index], shortcuts[index]);
+            make_command(child_name(id, "." + std::string(labels_item)), labels_item, shortcuts[index]);
         (*holder).commands.push_back(command);
         items[index].id = static_cast<std::int32_t>(index) + 1;
-        items[index].label = std::string(labels[index]);
+        items[index].label = std::string(labels_item);
         items[index].command = command.get();
     }
     (*bar).set_items(std::move(items));
@@ -432,14 +454,15 @@ StockSpecimenInstance make_sweep_scope(const StockSpecimen&, StableId id) {
 }
 
 // A fixed load trace: no clock, no random source, the same every run.
-constexpr std::array<double, 32> sparkline_values{
+constexpr stx::Array<double, 32> sparkline_values{{
     0.32, 0.36, 0.41, 0.38, 0.45, 0.52, 0.49, 0.57, 0.61, 0.58, 0.66, 0.72, 0.69, 0.75, 0.71, 0.64,
-    0.59, 0.62, 0.68, 0.74, 0.81, 0.77, 0.84, 0.88, 0.83, 0.79, 0.73, 0.70, 0.76, 0.82, 0.86, 0.90};
+    0.59, 0.62, 0.68, 0.74, 0.81, 0.77, 0.84, 0.88, 0.83, 0.79, 0.73, 0.70, 0.76, 0.82, 0.86, 0.90}};
 
 StockSpecimenInstance make_sparkline(const StockSpecimen&, StableId id) {
     const std::shared_ptr<Sparkline> control = make_control<Sparkline>(std::move(id));
     write_sample(*control, "fill", BindingValue(true));
-    const std::span<const double> values(sparkline_values);
+    const stx::View<const double> value_view = sparkline_values.view();
+    const std::span<const double> values = value_view.unchecked_span();
     (*control).push_values(values);
     StockSpecimenInstance instance = alone(control);
     return instance;
@@ -497,9 +520,9 @@ struct SamplePlot final {
     std::shared_ptr<PlotAnnotationItem> annotation{};
 };
 
-constexpr std::array<double, 12> plot_months{0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0};
-constexpr std::array<double, 12> plot_load{0.20, 0.35, 0.30, 0.55, 0.62, 0.58, 0.74, 0.70, 0.83, 0.79, 0.88, 0.92};
-constexpr std::array<double, 12> plot_cache{0.10, 0.18, 0.26, 0.22, 0.31, 0.40, 0.37, 0.45, 0.52, 0.49, 0.57, 0.63};
+constexpr stx::Array<double, 12> plot_months{0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0};
+constexpr stx::Array<double, 12> plot_load{0.20, 0.35, 0.30, 0.55, 0.62, 0.58, 0.74, 0.70, 0.83, 0.79, 0.88, 0.92};
+constexpr stx::Array<double, 12> plot_cache{0.10, 0.18, 0.26, 0.22, 0.31, 0.40, 0.37, 0.45, 0.52, 0.49, 0.57, 0.63};
 
 SamplePlot make_sample_plot(const StableId& id) {
     SamplePlot sample{};
@@ -550,21 +573,29 @@ StockSpecimenInstance make_plot_view(const StockSpecimen&, StableId id) {
 // axes.
 StockSpecimenInstance make_plot3d_view(const StockSpecimen&, StableId id) {
     constexpr std::size_t side = 9U;
-    std::array<double, side> along{};
-    for (std::size_t index = 0U; index < side; ++index) {
-        along[index] = -1.0 + 2.0 * static_cast<double>(index) / static_cast<double>(side - 1U);
+    stx::Array<double, side> along{};
+    std::size_t along_index = 0U;
+    for (double& coordinate : along.mutable_view()) {
+        coordinate = -1.0 + 2.0 * static_cast<double>(along_index) / static_cast<double>(side - 1U);
+        ++along_index;
     }
-    std::array<double, side * side> heights{};
+    stx::Array<double, side * side> heights{};
+    stx::Array<double, side * side>::iterator height = heights.begin();
     for (std::size_t row = 0U; row < side; ++row) {
         for (std::size_t column = 0U; column < side; ++column) {
-            heights[row * side + column] = 0.5 * (along[column] * along[column] - along[row] * along[row]);
+            const double x = -1.0 + 2.0 * static_cast<double>(column) / static_cast<double>(side - 1U);
+            const double y = -1.0 + 2.0 * static_cast<double>(row) / static_cast<double>(side - 1U);
+            *height = 0.5 * (x * x - y * y);
+            ++height;
         }
     }
     const std::shared_ptr<Plot3DView> control = make_control<Plot3DView>(std::move(id));
     plots::Plot3DSurfaceSpec surface{};
-    surface.x = along;
-    surface.y = along;
-    surface.z = heights;
+    const stx::View<const double> along_values = along.view();
+    const stx::View<const double> height_values = heights.view();
+    surface.x = along_values.unchecked_span();
+    surface.y = along_values.unchecked_span();
+    surface.z = height_values.unchecked_span();
     surface.rows = side;
     surface.columns = side;
     surface.label = "Saddle";
@@ -602,10 +633,10 @@ StockSpecimenInstance make_help_book(const StockSpecimen&, StableId id) {
     HelpPageModel page{};
     page.stable_id = child_name(id, ".palettes");
     page.title = "Palettes";
-    const std::array<std::string_view, 7> texts{
+    const stx::Array<std::string_view, 7> texts{{
         "Palettes", "A palette shows every stock control ", "in every state", " it declares.",
-        "One contact sheet per family", "An overview of every control at rest", "A manifest with rule provenance"};
-    for (const std::string_view text : texts) {
+        "One contact sheet per family", "An overview of every control at rest", "A manifest with rule provenance"}};
+    for (const std::string_view text : texts.view()) {
         HelpPageRun run{};
         run.text = std::string(text);
         page.runs.push_back(run);
@@ -696,15 +727,20 @@ StockSpecimenInstance make_combo_box(const StockSpecimen&, StableId id) {
 
 StockSpecimenInstance make_tree_view(const StockSpecimen&, StableId id) {
     const std::shared_ptr<TreeView> control = make_control<TreeView>(id);
-    const std::array<std::string_view, 6> names{"Harbour", "Quay", "Lighthouse", "Town", "Market", "Station"};
-    const std::array<std::size_t, 6> depths{0U, 1U, 1U, 0U, 1U, 1U};
+    const stx::Array<std::string_view, 6> names{{"Harbour", "Quay", "Lighthouse", "Town", "Market", "Station"}};
+    const stx::Array<std::size_t, 6> depths{{0U, 1U, 1U, 0U, 1U, 1U}};
     std::vector<TreeViewItem> items(names.size());
-    for (std::size_t index = 0U; index < names.size(); ++index) {
-        items[index].stable_id = child_name(id, "." + std::string(names[index]));
-        items[index].text = std::string(names[index]);
-        items[index].depth = depths[index];
-        items[index].expandable = depths[index] == 0U;
-        items[index].expanded = depths[index] == 0U;
+    std::size_t index = 0U;
+    stx::Array<std::size_t, 6>::const_iterator depth = depths.begin();
+    for (const std::string_view name : names.view()) {
+        const std::size_t item_depth = *depth;
+        ++depth;
+        items[index].stable_id = child_name(id, "." + std::string(name));
+        items[index].text = std::string(name);
+        items[index].depth = item_depth;
+        items[index].expandable = item_depth == 0U;
+        items[index].expanded = item_depth == 0U;
+        ++index;
     }
     (*control).set_items(std::move(items));
     StockSpecimenInstance instance = alone(control);
@@ -713,15 +749,19 @@ StockSpecimenInstance make_tree_view(const StockSpecimen&, StableId id) {
 
 StockSpecimenInstance make_object_view(const StockSpecimen&, StableId id) {
     const std::shared_ptr<ObjectView> control = make_control<ObjectView>(id);
-    const std::array<std::string_view, 6> names{"Themes", "Harbour.theme.css", "Quay.png", "Fonts.zip",
-                                                "Chime.wav", "palette.json"};
-    const std::array<ObjectGlyph, 6> glyphs{ObjectGlyph::folder, ObjectGlyph::document, ObjectGlyph::image,
-                                            ObjectGlyph::archive, ObjectGlyph::audio, ObjectGlyph::code};
+    const stx::Array<std::string_view, 6> names{{"Themes", "Harbour.theme.css", "Quay.png", "Fonts.zip",
+                                                "Chime.wav", "palette.json"}};
+    const stx::Array<ObjectGlyph, 6> glyphs{{ObjectGlyph::folder, ObjectGlyph::document, ObjectGlyph::image,
+                                            ObjectGlyph::archive, ObjectGlyph::audio, ObjectGlyph::code}};
     std::vector<ObjectViewItem> items(names.size());
-    for (std::size_t index = 0U; index < names.size(); ++index) {
+    std::size_t index = 0U;
+    stx::Array<ObjectGlyph, 6>::const_iterator glyph = glyphs.begin();
+    for (const std::string_view name : names.view()) {
         items[index].stable_id = child_name(id, ".item" + std::to_string(index));
-        items[index].name = std::string(names[index]);
-        items[index].glyph = glyphs[index];
+        items[index].name = std::string(name);
+        items[index].glyph = *glyph;
+        ++glyph;
+        ++index;
     }
     (*control).set_items(std::move(items));
     StockSpecimenInstance instance = alone(control);
@@ -743,17 +783,23 @@ StockSpecimenInstance make_list_view(const StockSpecimen&, StableId id) {
     columns[2].text = "Modified";
     columns[2].width = 100.0;
     (*control).set_columns(std::move(columns));
-    const std::array<std::string_view, 5> names{"Harbour.theme.css", "Quay.theme.css", "Lighthouse.png",
-                                                "Tide tables.pdf", "Notes.txt"};
-    const std::array<std::string_view, 5> sizes{"24 KB", "19 KB", "312 KB", "1.2 MB", "3 KB"};
-    const std::array<std::string_view, 5> dates{"14 Mar 2026", "12 Mar 2026", "2 Mar 2026", "27 Feb 2026",
-                                                "19 Feb 2026"};
+    const stx::Array<std::string_view, 5> names{{"Harbour.theme.css", "Quay.theme.css", "Lighthouse.png",
+                                                "Tide tables.pdf", "Notes.txt"}};
+    const stx::Array<std::string_view, 5> sizes{{"24 KB", "19 KB", "312 KB", "1.2 MB", "3 KB"}};
+    const stx::Array<std::string_view, 5> dates{{"14 Mar 2026", "12 Mar 2026", "2 Mar 2026", "27 Feb 2026",
+                                                "19 Feb 2026"}};
     std::vector<ListViewItem> items(names.size());
-    for (std::size_t index = 0U; index < names.size(); ++index) {
+    std::size_t index = 0U;
+    stx::Array<std::string_view, 5>::const_iterator size = sizes.begin();
+    stx::Array<std::string_view, 5>::const_iterator date = dates.begin();
+    for (const std::string_view name : names.view()) {
         items[index].stable_id = child_name(id, ".row" + std::to_string(index));
-        items[index].text = std::string(names[index]);
-        items[index].sub_items.push_back(std::string(sizes[index]));
-        items[index].sub_items.push_back(std::string(dates[index]));
+        items[index].text = std::string(name);
+        items[index].sub_items.push_back(std::string(*size));
+        items[index].sub_items.push_back(std::string(*date));
+        ++size;
+        ++date;
+        ++index;
     }
     (*control).set_items(std::move(items));
     (*control).set_selected(1U, true);
@@ -775,16 +821,19 @@ StockSpecimenInstance make_tree_list_view(const StockSpecimen&, StableId id) {
     columns[2].width = 70.0;
     columns[2].alignment = TreeListAlignment::right;
     (*control).set_columns(std::move(columns));
-    const std::array<std::string_view, 6> names{"Themes", "Harbour.theme.css", "Quay.theme.css",
+    const stx::Array<std::string_view, 6> names{"Themes", "Harbour.theme.css", "Quay.theme.css",
                                                 "Assets", "Lighthouse.png", "Chime.wav"};
     const std::array<std::string_view, 6> kinds{"Folder", "Theme sheet", "Theme sheet", "Folder", "PNG image",
                                                 "Sound"};
     const std::array<std::string_view, 6> sizes{"", "24 KB", "19 KB", "", "312 KB", "88 KB"};
     const std::array<std::size_t, 6> depths{0U, 1U, 1U, 0U, 1U, 1U};
     std::vector<TreeListNode> nodes(names.size());
-    for (std::size_t index = 0U; index < names.size(); ++index) {
+    std::size_t next_names_position = 0;
+    for (const std::string_view& names_item : names.view()) {
+        const std::size_t index = next_names_position;
+        ++next_names_position;
         nodes[index].stable_id = child_name(id, ".node" + std::to_string(index));
-        nodes[index].text = std::string(names[index]);
+        nodes[index].text = std::string(names_item);
         nodes[index].cells.push_back(std::string(kinds[index]));
         nodes[index].cells.push_back(std::string(sizes[index]));
         nodes[index].depth = depths[index];
@@ -853,7 +902,9 @@ void describe_specimen_message(VirtualRowDescription& request) {
     const SpecimenMessage& message = specimen_messages[request.row.value % specimen_messages.size()];
     request.name.append(message.sender);
     for (std::size_t line = 0U; line < message.line_count; ++line) {
-        if (line > 0U) request.value.push_back(' ');
+        if (line > 0U) {
+            request.value.push_back(' ');
+        }
         request.value.append(message.lines[line]);
     }
 }
@@ -894,14 +945,17 @@ StockSpecimenInstance make_data_grid_view(const StockSpecimen&, StableId id) {
     columns[3].value_kind = BindingValueKind::boolean;
     columns[3].width = 50.0;
     (*control).set_columns(std::move(columns));
-    const std::array<std::string_view, 4> items{"Mooring rope", "Fender", "Chart, harbour", "Lantern"};
+    const stx::Array<std::string_view, 4> items{"Mooring rope", "Fender", "Chart, harbour", "Lantern"};
     const std::array<std::string_view, 4> quantities{"12", "4", "1", "2"};
     const std::array<std::string_view, 4> statuses{"Shipped", "Open", "Held", "Open"};
     const std::array<bool, 4> paid{true, false, false, true};
     (*control).set_row_count(items.size());
-    for (std::size_t row = 0U; row < items.size(); ++row) {
+    std::size_t next_items_position = 0;
+    for (const std::string_view& items_item : items.view()) {
+        const std::size_t row = next_items_position;
+        ++next_items_position;
         const DataGridViewRowPosition position{row};
-        static_cast<void>((*control).set_cell_value(position, 0U, BindingValue(std::string(items[row]))));
+        static_cast<void>((*control).set_cell_value(position, 0U, BindingValue(std::string(items_item))));
         static_cast<void>((*control).set_cell_value(position, 1U, BindingValue(std::string(quantities[row]))));
         static_cast<void>((*control).set_cell_value(position, 2U, BindingValue(std::string(statuses[row]))));
         static_cast<void>((*control).set_cell_value(position, 3U, BindingValue(paid[row])));
@@ -946,12 +1000,15 @@ StockSpecimenInstance make_lookup_combo_box(const StockSpecimen&, StableId id) {
     columns[1].header = "Port";
     columns[1].width = 140.0;
     (*control).set_columns(std::move(columns));
-    const std::array<std::string_view, 3> keys{"pme", "sou", "plh"};
+    const stx::Array<std::string_view, 3> keys{"pme", "sou", "plh"};
     const std::array<std::string_view, 3> codes{"PME", "SOU", "PLH"};
     const std::array<std::string_view, 3> ports{"Portsmouth", "Southampton", "Plymouth"};
     std::vector<LookupRow> rows(keys.size());
-    for (std::size_t index = 0U; index < keys.size(); ++index) {
-        rows[index].key = std::string(keys[index]);
+    std::size_t next_keys_position = 0;
+    for (const std::string_view& keys_item : keys.view()) {
+        const std::size_t index = next_keys_position;
+        ++next_keys_position;
+        rows[index].key = std::string(keys_item);
         rows[index].cells.push_back(std::string(codes[index]));
         rows[index].cells.push_back(std::string(ports[index]));
     }
@@ -1005,10 +1062,13 @@ StockSpecimenInstance make_flags_value_editor(const StockSpecimen&, StableId id)
     PropertyEnumDescriptor descriptor{};
     descriptor.type_name = "Edges";
     descriptor.flags = true;
-    const std::array<std::string_view, 4> names{"Top", "Left", "Bottom", "Right"};
-    for (std::size_t index = 0U; index < names.size(); ++index) {
+    const stx::Array<std::string_view, 4> names{"Top", "Left", "Bottom", "Right"};
+    std::size_t next_names_position = 0;
+    for (const std::string_view& names_item : names.view()) {
+        const std::size_t index = next_names_position;
+        ++next_names_position;
         PropertyEnumChoice choice{};
-        choice.name = std::string(names[index]);
+        choice.name = std::string(names_item);
         choice.value = std::int64_t{1} << index;
         descriptor.choices.push_back(choice);
     }
@@ -1185,17 +1245,22 @@ StockSpecimenInstance make_tab_page(const StockSpecimen&, StableId id) {
 // Three pages in `pages`, each with a paragraph for content when asked.
 // Throws std::logic_error when the set refuses one.
 void insert_sample_pages(PageSet& pages, const StableId& id, bool with_content) {
-    const std::array<std::string_view, 3> titles{"Harbour.theme.css", "Quay.theme.css", "Notes"};
-    for (std::size_t index = 0U; index < titles.size(); ++index) {
+    const stx::Array<std::string_view, 3> titles{"Harbour.theme.css", "Quay.theme.css", "Notes"};
+    std::size_t next_titles_position = 0;
+    for (const std::string_view& titles_item : titles.view()) {
+        const std::size_t index = next_titles_position;
+        ++next_titles_position;
         PageRecord record{};
         record.id = PageId{child_name(id, ".page" + std::to_string(index))};
-        record.title = std::string(titles[index]);
+        record.title = std::string(titles_item);
         record.closable = true;
         record.modified = index == 1U;
         if (pages.insert(record, PagePlacement::end_of_group()) != PageEditStatus::applied) {
             throw std::logic_error("a stock specimen's page set refused a page");
         }
-        if (!with_content) continue;
+        if (!with_content) {
+            continue;
+        }
         const std::shared_ptr<TextBlock> body = make_sample_paragraph(child_id(id, ".content" + std::to_string(index)));
         std::unique_ptr<PageContent> content = std::make_unique<PageControlContent>(body);
         static_cast<void>(pages.set_content(record.id, content));
@@ -1215,15 +1280,20 @@ StockSpecimenInstance make_page_strip(const StockSpecimen&, StableId id) {
 
 StockSpecimenInstance make_page_view(const StockSpecimen&, StableId id) {
     const std::shared_ptr<PageView> control = make_control<PageView>(id);
-    const std::array<std::string_view, 3> titles{"Harbour.theme.css", "Quay.theme.css", "Notes"};
-    for (std::size_t index = 0U; index < titles.size(); ++index) {
+    const stx::Array<std::string_view, 3> titles{"Harbour.theme.css", "Quay.theme.css", "Notes"};
+    std::size_t next_titles_position = 0;
+    for (const std::string_view& titles_item : titles.view()) {
+        const std::size_t index = next_titles_position;
+        ++next_titles_position;
         PageRecord record{};
         record.id = PageId{child_name(id, ".page" + std::to_string(index))};
-        record.title = std::string(titles[index]);
+        record.title = std::string(titles_item);
         record.closable = true;
         const PageEditStatus added =
             (*control).add_page(record, make_sample_paragraph(child_id(id, ".content" + std::to_string(index))));
-        if (added != PageEditStatus::applied) throw std::logic_error("a stock specimen's page view refused a page");
+        if (added != PageEditStatus::applied) {
+            throw std::logic_error("a stock specimen's page view refused a page");
+        }
     }
     StockSpecimenInstance instance = alone(control);
     return instance;
@@ -1298,19 +1368,24 @@ StockSpecimenInstance make_dock_site(const StockSpecimen&, StableId id) {
     const std::shared_ptr<StockSpecimenHolder> holder = make_control<StockSpecimenHolder>(child_id(id, ".holder"));
     (*holder).workspace = gui_forms::detail::make_library_shared<DockWorkspace>(child_name(id, ".workspace"));
     DockWorkspace& workspace = *(*holder).workspace;
-    const std::array<std::string_view, 4> ids{"harbour", "quay", "explorer", "properties"};
+    const stx::Array<std::string_view, 4> ids{"harbour", "quay", "explorer", "properties"};
     const std::array<std::string_view, 4> titles{"Harbour.theme.css", "Quay.theme.css", "Explorer", "Properties"};
     const std::array<DockPanelKind, 4> kinds{DockPanelKind::document, DockPanelKind::document, DockPanelKind::tool,
                                              DockPanelKind::tool};
     const std::array<DockSide, 4> sides{DockSide::left, DockSide::left, DockSide::left, DockSide::right};
     DockTransaction transaction{};
-    for (std::size_t index = 0U; index < ids.size(); ++index) {
-        if (!workspace.register_panel(dock_panel(*holder, ids[index], titles[index], kinds[index], sides[index]))) {
+    std::size_t next_ids_position = 0;
+    for (const std::string_view& ids_item : ids.view()) {
+        const std::size_t index = next_ids_position;
+        ++next_ids_position;
+        if (!workspace.register_panel(dock_panel(*holder, ids_item, titles[index], kinds[index], sides[index]))) {
             throw std::logic_error("a stock specimen's dock workspace refused a panel");
         }
-        transaction.edits.push_back(DockEdit::show(DockPanelId(std::string(ids[index]))));
+        transaction.edits.push_back(DockEdit::show(DockPanelId(std::string(ids_item))));
     }
-    if (!workspace.apply(transaction).applied) throw std::logic_error("a stock specimen's dock layout was refused");
+    if (!workspace.apply(transaction).applied) {
+        throw std::logic_error("a stock specimen's dock layout was refused");
+    }
     const std::shared_ptr<DockSite> site = make_control<DockSite>(id, workspace);
     (*site).dock = DockStyle::fill;
     (*holder).add_child(site);
@@ -1405,8 +1480,8 @@ StockSpecimenInstance make_splitter(const StockSpecimen&, StableId id) {
 
 StockSpecimenInstance make_command_overflow_panel(const StockSpecimen&, StableId id) {
     const std::shared_ptr<CommandOverflowPanel> control = make_control<CommandOverflowPanel>(id);
-    const std::array<std::string_view, 4> labels{"Cut", "Copy", "Paste", "Format"};
-    for (const std::string_view label : labels) {
+    const stx::Array<std::string_view, 4> labels{"Cut", "Copy", "Paste", "Format"};
+    for (const std::string_view label : labels.view()) {
         const std::shared_ptr<Button> button =
             make_control<Button>(child_id(id, "." + std::string(label)), std::string(label));
         (*button).set_requested_bounds(Rect{0.0, 0.0, 72.0, 28.0});
@@ -1546,8 +1621,12 @@ StockSpecimenInstance make_ribbon_font_control(const StockSpecimen&, StableId id
     (*control).set_sizes(std::move(sizes));
     const std::shared_ptr<ComboBox> family = (*control).family_box();
     const std::shared_ptr<ComboBox> size = (*control).size_box();
-    if (family) write_sample(*family, "selected_index", BindingValue(std::int64_t{0}));
-    if (size) write_sample(*size, "selected_index", BindingValue(std::int64_t{2}));
+    if (family) {
+        write_sample(*family, "selected_index", BindingValue(std::int64_t{0}));
+    }
+    if (size) {
+        write_sample(*size, "selected_index", BindingValue(std::int64_t{2}));
+    }
     StockSpecimenInstance instance = alone(control);
     return instance;
 }
@@ -1608,11 +1687,14 @@ StockSpecimenInstance make_ribbon_gallery(const StockSpecimen&, StableId id) {
     std::vector<RibbonGalleryCategory> categories(1U);
     categories[0].stable_id = "styles";
     categories[0].caption = "Styles";
-    const std::array<std::string_view, 6> labels{"Normal", "Heading 1", "Heading 2", "Quote", "Code", "Caption"};
+    const stx::Array<std::string_view, 6> labels{"Normal", "Heading 1", "Heading 2", "Quote", "Code", "Caption"};
     std::vector<RibbonGalleryItem> items(labels.size());
-    for (std::size_t index = 0U; index < labels.size(); ++index) {
+    std::size_t next_labels_position = 0;
+    for (const std::string_view& labels_item : labels.view()) {
+        const std::size_t index = next_labels_position;
+        ++next_labels_position;
         items[index].stable_id = "style" + std::to_string(index);
-        items[index].label = std::string(labels[index]);
+        items[index].label = std::string(labels_item);
         items[index].category = "styles";
     }
     (*control).set_items(std::move(categories), std::move(items));
@@ -1767,7 +1849,9 @@ StockSpecimenInstance make_modal_layer(const StockSpecimen&, StableId id) {
 // std::runtime_error when the layer refuses.
 void present_modal_layer(const StockSpecimenInstance& instance, Window& window) {
     const std::shared_ptr<ModalLayer> layer = std::dynamic_pointer_cast<ModalLayer>(instance.subject);
-    if (!layer) throw std::logic_error("the modal layer specimen's subject is not a ModalLayer");
+    if (!layer) {
+        throw std::logic_error("the modal layer specimen's subject is not a ModalLayer");
+    }
     const std::string base((*instance.subject).stable_id().value());
     const std::shared_ptr<Panel> content = make_control<Panel>(StableId(base + ".content"));
     (*content).set_requested_bounds(Rect{0.0, 0.0, 200.0, 96.0});
@@ -1780,7 +1864,9 @@ void present_modal_layer(const StockSpecimenInstance& instance, Window& window) 
     const std::shared_ptr<Button> keep = make_control<Button>(StableId(base + ".keep"), "Keep");
     (*keep).set_requested_bounds(Rect{106.0, 56.0, 80.0, 28.0});
     (*content).add_child(keep);
-    if (!(*layer).show(instance.root, content)) throw std::runtime_error("the modal layer specimen was not shown");
+    if (!(*layer).show(instance.root, content)) {
+        throw std::runtime_error("the modal layer specimen was not shown");
+    }
     window.perform_layout();
 }
 
@@ -1805,6 +1891,24 @@ void paint_sample_drawing(Painter& painter, Rect bounds, Rect) {
     painter.stroke_rect(Rect{bounds.x + 56.0, bounds.y + 88.0, 64.0, 40.0}, Color::rgba(196, 60, 52), 2.0);
     painter.draw_line(Point{bounds.x + 20.0, bounds.y + 120.0}, Point{bounds.x + 200.0, bounds.y + 20.0},
                       Color::rgba(52, 150, 84), 2.0);
+}
+
+StockSpecimenInstance make_svg_item(const StockSpecimen&, StableId id) {
+    constexpr std::string_view source =
+        "<svg width='240' height='144' viewBox='0 0 240 144'>"
+        "<rect x='12' y='12' width='216' height='120' rx='14' fill='#e8f5ef'/>"
+        "<circle cx='78' cy='72' r='38' fill='#287d83'/>"
+        "<path d='M64 73L76 86L96 56' fill='none' stroke='white' stroke-width='6'/>"
+        "<path d='M132 56H202M132 75H190M132 94H176' stroke='#24545b' stroke-width='5'/>"
+        "</svg>";
+    const std::span<const char> text(source.data(), source.size());
+    const VectorReadResult read = VectorDrawing::read_item(std::as_bytes(text), {});
+    if (!read.drawing || (*read.drawing).skipped_content()) {
+        throw std::logic_error("the stock SVG specimen did not read completely");
+    }
+    const std::shared_ptr<SvgItem> control = make_control<SvgItem>(std::move(id), read.drawing);
+    StockSpecimenInstance instance = alone(control);
+    return instance;
 }
 
 StockSpecimenInstance make_drawing_surface(const StockSpecimen&, StableId id) {
@@ -1867,15 +1971,18 @@ StockSpecimenInstance make_node_canvas(const StockSpecimen&, StableId id) {
     const std::shared_ptr<StockSpecimenHolder> holder = make_control<StockSpecimenHolder>(child_id(id, ".holder"));
     (*holder).graph = std::make_unique<NodeGraph>();
     NodeGraph& graph = *(*holder).graph;
-    const std::array<std::string_view, 3> titles{"Noise", "Mix", "Output"};
+    const stx::Array<std::string_view, 3> titles{"Noise", "Mix", "Output"};
     const std::array<std::string_view, 3> keys{"noise", "mix", "output"};
     const std::array<double, 3> lefts{16.0, 136.0, 256.0};
     std::array<NodeId, 3> nodes{};
-    for (std::size_t index = 0U; index < titles.size(); ++index) {
+    std::size_t next_titles_position = 0;
+    for (const std::string_view& titles_item : titles.view()) {
+        const std::size_t index = next_titles_position;
+        ++next_titles_position;
         NodeSpec spec{};
         spec.key = std::string(keys[index]);
         spec.kind = std::string(keys[index]);
-        spec.title = std::string(titles[index]);
+        spec.title = std::string(titles_item);
         spec.bounds = WorldRect{lefts[index], 40.0, 96.0, 72.0};
         if (index > 0U) {
             PortRecord input{};
@@ -1909,14 +2016,18 @@ StockSpecimenInstance make_node_canvas(const StockSpecimen&, StableId id) {
 // Throws std::runtime_error when the window refuses the image.
 void present_picture_box(const StockSpecimenInstance& instance, Window& window) {
     const std::shared_ptr<PictureBox> picture = std::dynamic_pointer_cast<PictureBox>(instance.subject);
-    if (!picture) throw std::logic_error("the picture box specimen's subject is not a PictureBox");
+    if (!picture) {
+        throw std::logic_error("the picture box specimen's subject is not a PictureBox");
+    }
     const std::size_t row_bytes = static_cast<std::size_t>(sample_picture_width) * 4U;
     std::vector<std::byte> pixels(row_bytes * sample_picture_height);
     fill_sample_picture(pixels.data(), row_bytes);
     const std::span<const std::byte> bytes(pixels);
     const ImageLoadResult loaded = window.load_bgra32_premultiplied(sample_picture_width, sample_picture_height,
                                                                     static_cast<std::uint64_t>(row_bytes), bytes);
-    if (!loaded) throw std::runtime_error("the picture box specimen's image was not loaded");
+    if (!loaded) {
+        throw std::runtime_error("the picture box specimen's image was not loaded");
+    }
     (*picture).image = loaded.image;
     window.perform_layout();
 }
@@ -1944,20 +2055,28 @@ std::span<const StockSpecimen> stock_specimens() noexcept {
 
 const StockSpecimen* find_stock_specimen(std::string_view control_id) noexcept {
     for (const StockSpecimen& specimen : specimen_table) {
-        if (specimen.control_id == control_id) return &specimen;
+        if (specimen.control_id == control_id) {
+            return &specimen;
+        }
     }
     return nullptr;
 }
 
 StockSpecimenInstance make_stock_specimen(const StockSpecimen& specimen, StableId id) {
-    if (specimen.make == nullptr) throw std::invalid_argument("a stock specimen row needs its maker");
+    if (specimen.make == nullptr) {
+        throw std::invalid_argument("a stock specimen row needs its maker");
+    }
     StockSpecimenInstance instance = specimen.make(specimen, std::move(id));
-    if (!instance.frame) instance.frame = instance.subject;
+    if (!instance.frame) {
+        instance.frame = instance.subject;
+    }
     return instance;
 }
 
 void present_stock_specimen(const StockSpecimen& specimen, const StockSpecimenInstance& instance, Window& window) {
-    if (specimen.present == nullptr) return;
+    if (specimen.present == nullptr) {
+        return;
+    }
     specimen.present(instance, window);
 }
 
@@ -1965,12 +2084,18 @@ double stock_specimen_dominant_share(const WindowCapture& capture, std::uint32_t
     const std::size_t width = capture.pixel_width;
     const std::size_t height = capture.pixel_height;
     const std::size_t inset = inset_pixels;
-    if (width <= 2U * inset || height <= 2U * inset) return 1.0;
+    if (width <= 2U * inset || height <= 2U * inset) {
+        return 1.0;
+    }
     // The whole capture's bytes must fit a size; the inner region below is
     // no larger, so its element count fits too.
-    if (height > std::numeric_limits<std::size_t>::max() / 4U / width) return 1.0;
+    if (height > std::numeric_limits<std::size_t>::max() / 4U / width) {
+        return 1.0;
+    }
     const std::size_t needed = width * height * 4U;
-    if (capture.bgra.size() < needed) return 1.0;
+    if (capture.bgra.size() < needed) {
+        return 1.0;
+    }
     const std::size_t inner_width = width - 2U * inset;
     const std::size_t inner_height = height - 2U * inset;
     std::vector<std::uint32_t> region{};

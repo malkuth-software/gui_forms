@@ -314,9 +314,13 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
 }
 
 std::string clipped_theme_detail(std::string_view text) {
-    if (text.size() <= maximum_detail_bytes) return std::string(text);
+    if (text.size() <= maximum_detail_bytes) {
+        return std::string(text);
+    }
     std::size_t length = maximum_detail_bytes;
-    while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) --length;
+    while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) {
+        --length;
+    }
     std::string detail(text.substr(0U, length));
     return detail;
 }
@@ -336,7 +340,9 @@ void ThemeDiagnosticList::add(ThemeDiagnostic diagnostic) {
     if (severity == DiagnosticSeverity::error) {
         ++errors_;
     } else {
-        if (warnings_muted_) return;
+        if (warnings_muted_) {
+            return;
+        }
         ++warnings_;
     }
     if (records_.size() < maximum_diagnostic_records) {
@@ -344,11 +350,15 @@ void ThemeDiagnosticList::add(ThemeDiagnostic diagnostic) {
         return;
     }
     ++dropped_;
-    if (severity != DiagnosticSeverity::error) return;
+    if (severity != DiagnosticSeverity::error) {
+        return;
+    }
     // A full list gives its latest warning's place to an error, so the
     // error refusing a sheet is never the one lost behind its warnings.
     for (std::size_t index = records_.size(); index > 0U; --index) {
-        if (diagnostic_severity(records_[index - 1U].code) == DiagnosticSeverity::error) continue;
+        if (diagnostic_severity(records_[index - 1U].code) == DiagnosticSeverity::error) {
+            continue;
+        }
         records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
         records_.push_back(std::move(diagnostic));
         return;
@@ -358,8 +368,12 @@ void ThemeDiagnosticList::add(ThemeDiagnostic diagnostic) {
 void ThemeDiagnosticList::name_context(std::size_t first_record, std::string_view rule, std::string_view property) {
     for (std::size_t index = first_record; index < records_.size(); ++index) {
         ThemeDiagnostic& record = records_[index];
-        if (record.rule.empty()) record.rule = std::string(rule);
-        if (record.property.empty()) record.property = std::string(property);
+        if (record.rule.empty()) {
+            record.rule = std::string(rule);
+        }
+        if (record.property.empty()) {
+            record.property = std::string(property);
+        }
     }
 }
 

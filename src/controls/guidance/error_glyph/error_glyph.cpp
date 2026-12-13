@@ -22,13 +22,17 @@ ErrorGlyph::ErrorGlyph(StableId stable_id) : Control(std::move(stable_id)) {
 }
 
 void ErrorGlyph::set_error(std::string error) {
-    if (error_ == error) return;
+    if (error_ == error) {
+        return;
+    }
     error_ = std::move(error);
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void ErrorGlyph::set_icon(stxlib::Optional<ImageId> icon) {
-    if (icon_ == icon) return;
+    if (icon_ == icon) {
+        return;
+    }
     icon_ = icon;
     invalidate(Dirty::paint);
 }
@@ -64,7 +68,9 @@ bool ErrorGlyph::phase_visible() const noexcept {
 
 void ErrorGlyph::on_paint(Painter& painter, Rect) {
     blink_timer_.note_painted();
-    if (!phase_visible_) return;
+    if (!phase_visible_) {
+        return;
+    }
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
     // An icon part: the icon the program set, else the stock error icon
@@ -111,7 +117,9 @@ void ErrorGlyph::advance_blink() {
     }
     phase_visible_ = !phase_visible_;
     if (style_ == ErrorBlinkStyle::blink_if_different_error) {
-        if (transitions_remaining_ > 0U) --transitions_remaining_;
+        if (transitions_remaining_ > 0U) {
+            --transitions_remaining_;
+        }
         if (transitions_remaining_ == 0U) {
             phase_visible_ = true;
             blink_timer_.stop();
@@ -144,13 +152,17 @@ void ErrorGlyph::refresh_schedule() {
         return;
     }
     std::shared_ptr<gui_forms::ErrorGlyph> self = std::dynamic_pointer_cast<ErrorGlyph>(shared_from_this());
-    if (!self) return;
+    if (!self) {
+        return;
+    }
     blink_timer_.start(*this, rate_, BlinkTick{self});
 }
 
 AnimationTickResult ErrorGlyph::BlinkTick::operator()(FrameTime now) const {
     const std::shared_ptr<ErrorGlyph> live = glyph.lock();
-    if (!live) return AnimationTickResult::unchanged;
+    if (!live) {
+        return AnimationTickResult::unchanged;
+    }
     static_cast<void>(now);
     (*live).advance_blink();
     return AnimationTickResult::damaged;

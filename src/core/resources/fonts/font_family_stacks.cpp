@@ -35,12 +35,18 @@ struct FontFamilyStackTable final {
 // Whether `families` is a list a stack may hold: one to maximum_font_stack_families drawable
 // families (bundled, or live application families), none zero, none twice.
 [[nodiscard]] bool admissible_stack(std::span<const FontFamilyId> families) noexcept {
-    if (families.empty() || families.size() > maximum_font_stack_families) return false;
+    if (families.empty() || families.size() > maximum_font_stack_families) {
+        return false;
+    }
     for (std::size_t index = 0U; index < families.size(); ++index) {
         const FontFamilyId family = families[index];
-        if (family.value == 0U || !font_family_drawable(family)) return false;
+        if (family.value == 0U || !font_family_drawable(family)) {
+            return false;
+        }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (families[earlier] == family) return false;
+            if (families[earlier] == family) {
+                return false;
+            }
         }
     }
     return true;
@@ -50,19 +56,27 @@ struct FontFamilyStackTable final {
 
 FontFamilyStackId register_font_family_stack(std::span<const FontFamilyId> families) {
     FontFamilyStackId result{};
-    if (!admissible_stack(families)) return result;
+    if (!admissible_stack(families)) {
+        return result;
+    }
     FontFamilyStack candidate{};
-    for (std::size_t index = 0U; index < families.size(); ++index) candidate.families[index] = families[index];
+    for (std::size_t index = 0U; index < families.size(); ++index) {
+        candidate.families[index] = families[index];
+    }
     candidate.count = families.size();
     FontFamilyStackTable& table = stack_table();
     const stxlib::ScopedLock lock(table.registration);
     const std::size_t published = table.published.load(std::memory_order_relaxed);
     for (std::size_t index = 0U; index < published; ++index) {
-        if (!(table.stacks[index] == candidate)) continue;
+        if (!(table.stacks[index] == candidate)) {
+            continue;
+        }
         result.value = static_cast<std::uint16_t>(index + 1U);
         return result;
     }
-    if (published == maximum_font_family_stacks) return result;
+    if (published == maximum_font_family_stacks) {
+        return result;
+    }
     table.stacks[published] = candidate;
     table.published.store(published + 1U, std::memory_order_release);
     result.value = static_cast<std::uint16_t>(published + 1U);
@@ -71,17 +85,23 @@ FontFamilyStackId register_font_family_stack(std::span<const FontFamilyId> famil
 
 FontFamilyStack font_family_stack(FontFamilyStackId stack) noexcept {
     FontFamilyStack result{};
-    if (stack.value == 0U) return result;
+    if (stack.value == 0U) {
+        return result;
+    }
     const FontFamilyStackTable& table = stack_table();
     const std::size_t published = table.published.load(std::memory_order_acquire);
     const std::size_t index = static_cast<std::size_t>(stack.value) - 1U;
-    if (index >= published) return result;
+    if (index >= published) {
+        return result;
+    }
     result = table.stacks[index];
     return result;
 }
 
 bool valid_font_family_stack(FontFamilyStackId stack) noexcept {
-    if (stack.value == 0U) return true;
+    if (stack.value == 0U) {
+        return true;
+    }
     const std::size_t published = stack_table().published.load(std::memory_order_acquire);
     const bool valid = static_cast<std::size_t>(stack.value) <= published;
     return valid;
@@ -96,8 +116,12 @@ FontFamilyOrder font_family_order(const FontSpec& font) noexcept {
     const FontFamilyStack stack = font_family_stack(font.stack);
     for (std::size_t index = 0U; index < stack.count; ++index) {
         const FontFamilyId family = stack.families[index];
-        if (!font_family_drawable(family)) continue;
-        if (font_family_position(order, family).present()) continue;
+        if (!font_family_drawable(family)) {
+            continue;
+        }
+        if (font_family_position(order, family).present()) {
+            continue;
+        }
         order.families[order.count] = family;
         order.count = order.count + 1U;
     }

@@ -88,3 +88,4 @@ Declare a topic that opens the contents, then walk the declared topics:
        ++declared;
    }
    // declared counts welcome and every topic declared at namespace scope.
+   std::printf("%zu topics\n", declared);

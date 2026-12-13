@@ -5,7 +5,9 @@ namespace gui_drawing {
 
 void ImageAttributes::set_color_matrix(std::span<const double, 25> matrix) {
     require_alive();
-    for (const double entry : matrix) require_finite(entry, "color matrix entry");
+    for (const double entry : matrix) {
+        require_finite(entry, "color matrix entry");
+    }
     std::array<double, 25> stored{};
     std::copy(matrix.begin(), matrix.end(), stored.begin());
     value_.color_matrix.set(stored);

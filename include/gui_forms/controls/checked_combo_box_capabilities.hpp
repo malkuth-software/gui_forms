@@ -32,7 +32,9 @@ struct CheckedComboBoxSeparatorCapability {
     static void assign(CheckedComboBoxSeparatorCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.separator), incoming);
-        if (!capability.separator.replace(std::move(incoming))) return;
+        if (!capability.separator.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.separator));
     }
 };
@@ -45,7 +47,9 @@ struct CheckedComboBoxPlaceholderTextCapability {
     static void assign(CheckedComboBoxPlaceholderTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.placeholder_text), incoming);
-        if (!capability.placeholder_text.replace(std::move(incoming))) return;
+        if (!capability.placeholder_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.placeholder_text));
     }
 };
@@ -58,7 +62,9 @@ struct CheckedComboBoxMaxDropDownItemsCapability {
     static void assign(CheckedComboBoxMaxDropDownItemsCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.max_drop_down_items), incoming);
-        if (!capability.max_drop_down_items.replace(std::move(incoming))) return;
+        if (!capability.max_drop_down_items.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.max_drop_down_items));
     }
 };

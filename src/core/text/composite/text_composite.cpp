@@ -73,13 +73,17 @@ bool beyond_limit(const std::int64_t value) noexcept {
 }
 
 TextCompositeStatus status_of(const blit::BlitStatus status) noexcept {
-    if (status == blit::BlitStatus::success) return TextCompositeStatus::success;
+    if (status == blit::BlitStatus::success) {
+        return TextCompositeStatus::success;
+    }
     return TextCompositeStatus::invalid_geometry;
 }
 
 bool part_source_fits(const PartRasterSource& source) noexcept {
     const std::size_t row_pixel_bytes = static_cast<std::size_t>(source.width) * 4U;
-    if (source.row_bytes < row_pixel_bytes || source.pixels.size() < row_pixel_bytes) return false;
+    if (source.row_bytes < row_pixel_bytes || source.pixels.size() < row_pixel_bytes) {
+        return false;
+    }
     const std::size_t last_row = static_cast<std::size_t>(source.height) - 1U;
     const std::size_t room = source.pixels.size() - row_pixel_bytes;
     const bool fits = last_row <= room / source.row_bytes;
@@ -110,21 +114,29 @@ blit::Blend blit_blend(const PartCompositeBlend blend) noexcept {
 
 std::uint32_t text_clip_coverage(const TextCompositeClip clip, const std::int64_t x, const std::int64_t y) noexcept {
     const std::optional<blit::BlitClip> prepared = blit_clip(clip, true);
-    if (!prepared.has_value()) return 0U;
+    if (!prepared.has_value()) {
+        return 0U;
+    }
     return blit::clip_coverage(*prepared, x, y);
 }
 
 TextCompositeStatus composite_text_coverage(const TextCoverage coverage, const TextCompositeTarget target,
                                             const TextCompositeClip clip, const Color color,
                                             const TextCompositeMode mode) noexcept {
-    if (!valid_target(target)) return TextCompositeStatus::invalid_geometry;
+    if (!valid_target(target)) {
+        return TextCompositeStatus::invalid_geometry;
+    }
     const std::optional<blit::BlitClip> prepared = blit_clip(clip, false);
     if (!prepared.has_value() || beyond_limit(coverage.left) || beyond_limit(coverage.top)) {
         return TextCompositeStatus::invalid_geometry;
     }
     const bool source = mode == TextCompositeMode::source;
-    if (coverage.width == 0 || coverage.height == 0 || (color.alpha == 0 && !source)) return TextCompositeStatus::success;
-    if (coverage.height > coverage.pixels.size() / coverage.width) return TextCompositeStatus::invalid_geometry;
+    if (coverage.width == 0 || coverage.height == 0 || (color.alpha == 0 && !source)) {
+        return TextCompositeStatus::success;
+    }
+    if (coverage.height > coverage.pixels.size() / coverage.width) {
+        return TextCompositeStatus::invalid_geometry;
+    }
     blit::CoverageRow row{};
     row.coverage = blit::CoverageSource{coverage.pixels, coverage.width, coverage.height, coverage.width,
                                         coverage.left, coverage.top};
@@ -145,16 +157,24 @@ std::uint8_t part_composite_opacity(const double opacity) noexcept {
 
 TextCompositeStatus composite_part_raster(const PartRasterSource source, const TextCompositeTarget target,
                                           const TextCompositeClip clip, const std::uint8_t opacity) noexcept {
-    if (!valid_target(target)) return TextCompositeStatus::invalid_geometry;
+    if (!valid_target(target)) {
+        return TextCompositeStatus::invalid_geometry;
+    }
     const std::optional<blit::BlitClip> prepared = blit_clip(clip, false);
     if (!prepared.has_value() || beyond_limit(source.left) || beyond_limit(source.top) ||
         static_cast<double>(source.shown_width) > coordinate_limit ||
         static_cast<double>(source.shown_height) > coordinate_limit) {
         return TextCompositeStatus::invalid_geometry;
     }
-    if (source.width == 0 || source.height == 0) return TextCompositeStatus::success;
-    if (!part_source_fits(source)) return TextCompositeStatus::invalid_geometry;
-    if (opacity == 0U) return TextCompositeStatus::success;
+    if (source.width == 0 || source.height == 0) {
+        return TextCompositeStatus::success;
+    }
+    if (!part_source_fits(source)) {
+        return TextCompositeStatus::invalid_geometry;
+    }
+    if (opacity == 0U) {
+        return TextCompositeStatus::success;
+    }
     const blit::PixelSource pixels{source.pixels, source.width, source.height, source.row_bytes};
     const blit::Blend blend = blit_blend(source.blend);
     const bool scaled = (source.shown_width != 0U && source.shown_width != source.width) ||

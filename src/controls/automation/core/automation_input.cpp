@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "automation_internal.hpp"
 
 #include <array>
@@ -15,7 +16,7 @@ struct KeyName final {
 // Key names a model writes, matched in any case. Letters and digits are
 // handled apart; digits are the HID usage codes of the top row (1 at 0x1E
 // up to 9 at 0x26, then 0 at 0x27), which PhysicalKey follows.
-constexpr std::array<KeyName, 36> key_names{{
+constexpr stx::Array<KeyName, 36> key_names{{
     {"enter", PhysicalKey::enter},       {"return", PhysicalKey::enter},
     {"escape", PhysicalKey::escape},     {"esc", PhysicalKey::escape},
     {"backspace", PhysicalKey::backspace}, {"tab", PhysicalKey::tab},
@@ -37,14 +38,20 @@ constexpr std::array<KeyName, 36> key_names{{
 }};
 
 char lower(char character) noexcept {
-    if (character >= 'A' && character <= 'Z') return static_cast<char>(character - 'A' + 'a');
+    if (character >= 'A' && character <= 'Z') {
+        return static_cast<char>(character - 'A' + 'a');
+    }
     return character;
 }
 
 bool same_name(std::string_view text, std::string_view name) noexcept {
-    if (text.size() != name.size()) return false;
+    if (text.size() != name.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < text.size(); ++index) {
-        if (lower(text[index]) != name[index]) return false;
+        if (lower(text[index]) != name[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -65,8 +72,10 @@ bool parse_key(std::string_view text, std::uint32_t& key) noexcept {
             return true;
         }
     }
-    for (const KeyName& entry : key_names) {
-        if (!same_name(text, entry.name)) continue;
+    for (const KeyName& entry : key_names.view()) {
+        if (!same_name(text, entry.name)) {
+            continue;
+        }
         key = entry.key;
         return true;
     }
@@ -78,7 +87,7 @@ struct ActionName final {
     SemanticAction action{SemanticAction::press};
 };
 
-constexpr std::array<ActionName, 10> action_names{{
+constexpr stx::Array<ActionName, 10> action_names{{
     {"focus", SemanticAction::focus},
     {"press", SemanticAction::press},
     {"select", SemanticAction::select},
@@ -129,15 +138,19 @@ bool parse_key_chord(std::string_view text, KeyChord& chord) {
             return true;
         }
         Modifier modifier = Modifier::none;
-        if (!parse_modifier(part, modifier)) return false;
+        if (!parse_modifier(part, modifier)) {
+            return false;
+        }
         made.modifiers = made.modifiers | modifier;
         start = plus + 1U;
     }
 }
 
 std::optional<SemanticAction> parse_semantic_action(std::string_view name) {
-    for (const ActionName& entry : action_names) {
-        if (name == entry.name) return std::optional<SemanticAction>(entry.action);
+    for (const ActionName& entry : action_names.view()) {
+        if (name == entry.name) {
+            return std::optional<SemanticAction>(entry.action);
+        }
     }
     return std::nullopt;
 }

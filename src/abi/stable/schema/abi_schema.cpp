@@ -128,10 +128,18 @@ SchemaProperty schema_property_of(const PropertyDescriptor& descriptor) {
         }
     }
     gf_schema_property_flags flags = 0U;
-    if (descriptor.readable) flags |= GF_SCHEMA_PROPERTY_FLAGS_READABLE;
-    if (descriptor.writable) flags |= GF_SCHEMA_PROPERTY_FLAGS_WRITABLE;
-    if (descriptor.bindable) flags |= GF_SCHEMA_PROPERTY_FLAGS_BINDABLE;
-    if (descriptor.nullable) flags |= GF_SCHEMA_PROPERTY_FLAGS_NULLABLE;
+    if (descriptor.readable) {
+        flags |= GF_SCHEMA_PROPERTY_FLAGS_READABLE;
+    }
+    if (descriptor.writable) {
+        flags |= GF_SCHEMA_PROPERTY_FLAGS_WRITABLE;
+    }
+    if (descriptor.bindable) {
+        flags |= GF_SCHEMA_PROPERTY_FLAGS_BINDABLE;
+    }
+    if (descriptor.nullable) {
+        flags |= GF_SCHEMA_PROPERTY_FLAGS_NULLABLE;
+    }
     property.flags = flags;
     property.serialization = serialization_of(descriptor.serialization_visibility);
     return property;
@@ -279,8 +287,12 @@ bool names_window_type(std::string_view name) {
 
 std::size_t find_schema_type(std::string_view name) {
     const std::size_t found = find_catalog_type(name);
-    if (found != schema_catalog.size()) return found;
-    if (names_window_type(name)) return schema_catalog.size();
+    if (found != schema_catalog.size()) {
+        return found;
+    }
+    if (names_window_type(name)) {
+        return schema_catalog.size();
+    }
     const std::size_t none = schema_catalog.size() + 1U;
     return none;
 }

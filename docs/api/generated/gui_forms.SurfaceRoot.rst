@@ -2441,7 +2441,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The primitives the derived roots call (layer order, ruling C): Window and SubSurface are not the root's friends; what their own code needs of the root is named here. Their frame code reaches the root through detail::SurfaceFrameAccess instead. std::logic_error naming ``operation``, counted as a wrong-thread rejection, off the root's thread.
+      The primitives the derived roots call (layer order, ruling C): Window and SubSurface are not the root's friends; what their own code needs of the root is named here. Their frame code reaches the root through detail::SurfaceFrameAccess instead. std::logic_error naming ``operation``, counted as a wrong-thread rejection, off the root's thread. Returning from this identity check proves affinity to this root only. A check on another window cannot authorize these accesses.
 
    .. cpp:function:: void add_damage_all_planes(Rect damage)
 

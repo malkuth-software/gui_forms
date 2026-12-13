@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "../support/drawing_support.hpp"
 #include <cstddef>
 
@@ -83,9 +84,11 @@ void GraphicsPath::add_beziers(std::span<const PointF> points) {
     if (count > maximum_elements - elements_.size()) {
         throw std::length_error("GUI.Drawing path element limit exceeded");
     }
-    for (const PointF point : points) require_finite(point, "path bezier point");
-    std::vector<PathElement> appended;
-    appended.reserve(count);
+    for (const PointF point : points) {
+        require_finite(point, "path bezier point");
+    }
+    stx::Vector<PathElement> appended;
+    appended.reserve_or_throw(count);
     for (std::size_t index = 0U; index < count; ++index) {
         PathElement element;
         element.verb = PathVerb::bezier;
@@ -93,9 +96,10 @@ void GraphicsPath::add_beziers(std::span<const PointF> points) {
         element.second = points[index * 3U + 1U];
         element.third = points[index * 3U + 2U];
         element.fourth = points[index * 3U + 3U];
-        appended.push_back(element);
+        appended.append_or_throw(element);
     }
-    elements_.insert(elements_.end(), appended.begin(), appended.end());
+    const stx::Vector<PathElement>::Read appended_view = appended.view();
+    elements_.insert(elements_.end(), appended_view.begin(), appended_view.end());
 }
 
 void GraphicsPath::add_polygon(std::span<const PointF> points) {
@@ -107,24 +111,27 @@ void GraphicsPath::add_polygon(std::span<const PointF> points) {
     if (points.size() + 2U > maximum_elements - elements_.size()) {
         throw std::length_error("GUI.Drawing path element limit exceeded");
     }
-    for (const PointF point : points) require_finite(point, "path polygon point");
-    std::vector<PathElement> appended;
-    appended.reserve(points.size() + 2U);
-    appended.push_back({PathVerb::start_figure});
+    for (const PointF point : points) {
+        require_finite(point, "path polygon point");
+    }
+    stx::Vector<PathElement> appended;
+    appended.reserve_or_throw(points.size() + 2U);
+    appended.append_or_throw({PathVerb::start_figure});
     for (std::size_t index = 1U; index < points.size(); ++index) {
         PathElement line;
         line.verb = PathVerb::line;
         line.first = points[index - 1U];
         line.second = points[index];
-        appended.push_back(line);
+        appended.append_or_throw(line);
     }
     PathElement closing;
     closing.verb = PathVerb::line;
     closing.first = points.back();
     closing.second = points.front();
-    appended.push_back(closing);
-    appended.push_back({PathVerb::close_figure});
-    elements_.insert(elements_.end(), appended.begin(), appended.end());
+    appended.append_or_throw(closing);
+    appended.append_or_throw({PathVerb::close_figure});
+    const stx::Vector<PathElement>::Read appended_view = appended.view();
+    elements_.insert(elements_.end(), appended_view.begin(), appended_view.end());
 }
 
 void GraphicsPath::add_rectangle(RectF rectangle) {
@@ -148,12 +155,16 @@ void GraphicsPath::add_ellipse(RectF bounds) {
 void GraphicsPath::add_rounded_rectangle(RectF rectangle, CornerRadii radii) {
     require_alive();
     require_finite(rectangle, "path rounded rectangle");
-    const std::array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
-    for (const double radius : given) {
+    const stx::Array<double, 4> given{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+    for (const double radius : given.view()) {
         require_finite(radius, "path corner radius");
-        if (radius < 0.0) throw std::invalid_argument("path corner radii may not be negative");
+        if (radius < 0.0) {
+            throw std::invalid_argument("path corner radii may not be negative");
+        }
     }
-    if (rectangle.empty()) throw std::invalid_argument("path rounded rectangle must be nonempty");
+    if (rectangle.empty()) {
+        throw std::invalid_argument("path rounded rectangle must be nonempty");
+    }
     // start, four edges, four corners, close.
     constexpr std::size_t appended_count = 10U;
     if (appended_count > maximum_elements - elements_.size()) {
@@ -170,9 +181,9 @@ void GraphicsPath::add_rounded_rectangle(RectF rectangle, CornerRadii radii) {
     const double top = rectangle.y;
     const double right = rectangle.right();
     const double bottom = rectangle.bottom();
-    std::vector<PathElement> appended;
-    appended.reserve(appended_count);
-    appended.push_back({PathVerb::start_figure});
+    stx::Vector<PathElement> appended;
+    appended.reserve_or_throw(appended_count);
+    appended.append_or_throw({PathVerb::start_figure});
     PathElement edge;
     edge.verb = PathVerb::line;
     PathElement corner;
@@ -181,38 +192,39 @@ void GraphicsPath::add_rounded_rectangle(RectF rectangle, CornerRadii radii) {
     // stays one contour.
     edge.first = PointF{left + top_left, top};
     edge.second = PointF{right - top_right, top};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{right - top_right + top_right * kappa, top};
     corner.third = PointF{right, top + top_right - top_right * kappa};
     corner.fourth = PointF{right, top + top_right};
-    appended.push_back(corner);
+    appended.append_or_throw(corner);
     edge.first = corner.fourth;
     edge.second = PointF{right, bottom - bottom_right};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{right, bottom - bottom_right + bottom_right * kappa};
     corner.third = PointF{right - bottom_right + bottom_right * kappa, bottom};
     corner.fourth = PointF{right - bottom_right, bottom};
-    appended.push_back(corner);
+    appended.append_or_throw(corner);
     edge.first = corner.fourth;
     edge.second = PointF{left + bottom_left, bottom};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{left + bottom_left - bottom_left * kappa, bottom};
     corner.third = PointF{left, bottom - bottom_left + bottom_left * kappa};
     corner.fourth = PointF{left, bottom - bottom_left};
-    appended.push_back(corner);
+    appended.append_or_throw(corner);
     edge.first = corner.fourth;
     edge.second = PointF{left, top + top_left};
-    appended.push_back(edge);
+    appended.append_or_throw(edge);
     corner.first = edge.second;
     corner.second = PointF{left, top + top_left - top_left * kappa};
     corner.third = PointF{left + top_left - top_left * kappa, top};
     corner.fourth = PointF{left + top_left, top};
-    appended.push_back(corner);
-    appended.push_back({PathVerb::close_figure});
-    elements_.insert(elements_.end(), appended.begin(), appended.end());
+    appended.append_or_throw(corner);
+    appended.append_or_throw({PathVerb::close_figure});
+    const stx::Vector<PathElement>::Read appended_view = appended.view();
+    elements_.insert(elements_.end(), appended_view.begin(), appended_view.end());
 }
 
 void GraphicsPath::add_arc(RectF bounds, double start_angle,
@@ -273,7 +285,9 @@ void GraphicsPath::add_pie(RectF bounds, double start_angle,
 void GraphicsPath::add_path(const GraphicsPath& path, bool connect) {
     require_alive();
     const PathSnapshot source = path.snapshot();
-    if (source.elements.empty()) return;
+    if (source.elements.empty()) {
+        return;
+    }
     const std::vector<PointF> left = connect && !elements_.empty() ?
         path_points() : std::vector<PointF>{};
     const std::vector<PointF> right = connect && !elements_.empty() ?
@@ -426,11 +440,19 @@ void append_element_points(const PathElement& element, std::vector<PointF>& resu
         double finish = ellipse_parameter_angle(
             radius_x, radius_y, element.start_angle + sweep);
         if (sweep > 0.0) {
-            while (finish <= start) finish += two_pi;
-            if (sweep == 360.0) finish = start + two_pi;
+            while (finish <= start) {
+                finish += two_pi;
+            }
+            if (sweep == 360.0) {
+                finish = start + two_pi;
+            }
         } else {
-            while (finish >= start) finish -= two_pi;
-            if (sweep == -360.0) finish = start - two_pi;
+            while (finish >= start) {
+                finish -= two_pi;
+            }
+            if (sweep == -360.0) {
+                finish = start - two_pi;
+            }
         }
         result.push_back(ellipse_point(center_x, center_y, radius_x,
                                        radius_y, start));
@@ -533,7 +555,9 @@ public:
     // Whether `count` more points fit under maximum_flattened_points; when
     // not, the flattening is refused from here on.
     bool room_for(std::size_t count) noexcept {
-        if (exceeded_) return false;
+        if (exceeded_) {
+            return false;
+        }
         if (count > GraphicsPath::maximum_flattened_points - point_count_) {
             exceeded_ = true;
             return false;
@@ -548,7 +572,9 @@ public:
     // Ends any open figure (open) and starts one at `first`.
     void begin_figure(PointF first) noexcept {
         end_figure(false);
-        if (!room_for(1U)) return;
+        if (!room_for(1U)) {
+            return;
+        }
         has_current_ = true;
         put(first);
     }
@@ -559,10 +585,16 @@ public:
     // Ends the open figure, repeating its first point when `closed`; a
     // figure of fewer than two points is dropped.
     void end_figure(bool closed) noexcept {
-        if (!has_current_) return;
+        if (!has_current_) {
+            return;
+        }
         has_current_ = false;
-        if (closed && point_count_ - figure_start_ >= 2U && room_for(1U)) put(figure_first_);
-        if (exceeded_) return;
+        if (closed && point_count_ - figure_start_ >= 2U && room_for(1U)) {
+            put(figure_first_);
+        }
+        if (exceeded_) {
+            return;
+        }
         if (point_count_ - figure_start_ < 2U) {
             point_count_ = figure_start_;
             return;
@@ -577,8 +609,12 @@ public:
 
 private:
     void put(PointF point) noexcept {
-        if (point_count_ == figure_start_) figure_first_ = point;
-        if (writing_) points_[point_count_] = point;
+        if (point_count_ == figure_start_) {
+            figure_first_ = point;
+        }
+        if (writing_) {
+            points_[point_count_] = point;
+        }
         point_count_ = point_count_ + 1U;
         current_ = point;
     }
@@ -609,8 +645,12 @@ std::size_t bezier_chord_count(double degree, double second_difference, double t
                                std::size_t limit) noexcept {
     const double factor = degree * (degree - 1.0) / 8.0;
     const double wanted = std::ceil(std::sqrt(factor * second_difference / tolerance));
-    if (!(wanted >= 1.0)) return 1U;
-    if (!(wanted <= static_cast<double>(limit))) return 0U;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (!(wanted <= static_cast<double>(limit))) {
+        return 0U;
+    }
     return static_cast<std::size_t>(wanted);
 }
 
@@ -622,12 +662,20 @@ std::size_t bezier_chord_count(double degree, double second_difference, double t
 // `limit` chords would be needed.
 std::size_t arc_chord_count(double radius, double sweep, double tolerance, std::size_t limit) noexcept {
     const double magnitude = std::fabs(sweep);
-    if (!(magnitude > 0.0)) return 1U;
+    if (!(magnitude > 0.0)) {
+        return 1U;
+    }
     double step = flatten_quarter_turn;
-    if (tolerance < radius) step = std::min(step, 2.0 * std::acos(1.0 - tolerance / radius));
+    if (tolerance < radius) {
+        step = std::min(step, 2.0 * std::acos(1.0 - tolerance / radius));
+    }
     const double wanted = std::ceil(magnitude / step);
-    if (!(wanted >= 1.0)) return 1U;
-    if (!(wanted <= static_cast<double>(limit))) return 0U;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (!(wanted <= static_cast<double>(limit))) {
+        return 0U;
+    }
     return static_cast<std::size_t>(wanted);
 }
 
@@ -693,7 +741,9 @@ void flatten_ellipse_arc(RectF bounds, double start_degrees, double sweep_degree
         const double degrees = start_degrees + static_cast<double>(index) * step;
         sink.add(point_on_ellipse(bounds, degrees));
     }
-    if (!closes) sink.add(point_on_ellipse(bounds, start_degrees + sweep_degrees));
+    if (!closes) {
+        sink.add(point_on_ellipse(bounds, start_degrees + sweep_degrees));
+    }
 }
 
 // One element's part of the flattening (the figure rules of
@@ -704,17 +754,25 @@ void flatten_element(const PathElement& element, double tolerance, FlattenSink& 
         sink.end_figure(false);
         return;
     case PathVerb::line:
-        if (!sink.has_current() || sink.current() != element.first) sink.begin_figure(element.first);
-        if (sink.room_for(1U)) sink.add(element.second);
+        if (!sink.has_current() || sink.current() != element.first) {
+            sink.begin_figure(element.first);
+        }
+        if (sink.room_for(1U)) {
+            sink.add(element.second);
+        }
         return;
     case PathVerb::quadratic:
     case PathVerb::bezier:
-        if (!sink.has_current() || sink.current() != element.first) sink.begin_figure(element.first);
+        if (!sink.has_current() || sink.current() != element.first) {
+            sink.begin_figure(element.first);
+        }
         flatten_curve(element, tolerance, sink);
         return;
     case PathVerb::rectangle: {
         sink.begin_figure(PointF{element.rect.left(), element.rect.top()});
-        if (!sink.room_for(3U)) return;
+        if (!sink.room_for(3U)) {
+            return;
+        }
         sink.add(PointF{element.rect.right(), element.rect.top()});
         sink.add(PointF{element.rect.right(), element.rect.bottom()});
         sink.add(PointF{element.rect.left(), element.rect.bottom()});
@@ -760,7 +818,9 @@ void require_flattening_tolerance(double tolerance) {
 // One pass over `elements` into `sink`, and its counts.
 PathFlattening run_flattening(const std::vector<PathElement>& elements, double tolerance, FlattenSink& sink) {
     for (const PathElement& element : elements) {
-        if (sink.exceeded()) break;
+        if (sink.exceeded()) {
+            break;
+        }
         flatten_element(element, tolerance, sink);
     }
     sink.end_figure(false);
@@ -792,7 +852,9 @@ PathFlattening GraphicsPath::flatten(double tolerance, std::span<PointF> points,
     // of it is written.
     FlattenSink counter(std::span<PointF>{}, std::span<FlattenedFigure>{}, false);
     PathFlattening needed = run_flattening(elements_, tolerance, counter);
-    if (needed.status != PathFlatteningStatus::complete) return needed;
+    if (needed.status != PathFlatteningStatus::complete) {
+        return needed;
+    }
     if (needed.point_count > points.size() || needed.figure_count > figures.size()) {
         needed.status = PathFlatteningStatus::storage_too_small;
         return needed;

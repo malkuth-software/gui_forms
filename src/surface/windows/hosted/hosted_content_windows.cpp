@@ -70,6 +70,8 @@
 #define _WIN32_WINNT 0x0A00
 #endif
 
+#include "../../../core/collections/array.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -145,7 +147,9 @@ public:
     OwnedHandle& operator=(const OwnedHandle&) = delete;
     ~OwnedHandle() { reset(); }
     void reset(HANDLE handle = nullptr) noexcept {
-        if (handle_ != nullptr) static_cast<void>(CloseHandle(handle_));
+        if (handle_ != nullptr) {
+            static_cast<void>(CloseHandle(handle_));
+        }
         handle_ = handle;
     }
     // Gives the handle up to the caller, leaving this empty.
@@ -167,11 +171,15 @@ public:
     ReadMapping(const ReadMapping&) = delete;
     ReadMapping& operator=(const ReadMapping&) = delete;
     ~ReadMapping() {
-        if (address_ != nullptr) static_cast<void>(UnmapViewOfFile(address_));
+        if (address_ != nullptr) {
+            static_cast<void>(UnmapViewOfFile(address_));
+        }
     }
     [[nodiscard]] bool map(HANDLE section, std::size_t size) noexcept {
         void* const mapped = MapViewOfFile(section, FILE_MAP_READ, 0U, 0U, size);
-        if (mapped == nullptr) return false;
+        if (mapped == nullptr) {
+            return false;
+        }
         address_ = mapped;
         size_ = size;
         return true;
@@ -225,18 +233,26 @@ public:
 
     // Lets the suspended process run; throws when it cannot.
     void resume() {
-        if (ResumeThread(thread_.get()) == static_cast<DWORD>(-1)) fail_system("ResumeThread");
+        if (ResumeThread(thread_.get()) == static_cast<DWORD>(-1)) {
+            fail_system("ResumeThread");
+        }
         thread_.reset();
     }
 
     // The end, without waiting; `ended` false while it runs.
     [[nodiscard]] ProcessEnd poll() noexcept {
-        if (end_.ended || process_.get() == nullptr) return end_;
-        if (WaitForSingleObject(process_.get(), 0U) != WAIT_OBJECT_0) return end_;
+        if (end_.ended || process_.get() == nullptr) {
+            return end_;
+        }
+        if (WaitForSingleObject(process_.get(), 0U) != WAIT_OBJECT_0) {
+            return end_;
+        }
         DWORD code = 0U;
         // The creator's handle has every access right, so this does not
         // fail for an ended process; if it did, the end reads as status 1.
-        if (GetExitCodeProcess(process_.get(), &code) == FALSE) code = 1U;
+        if (GetExitCodeProcess(process_.get(), &code) == FALSE) {
+            code = 1U;
+        }
         end_.ended = true;
         end_.exit_code = code;
         return end_;
@@ -253,7 +269,9 @@ public:
 
     // Kills it if it still runs and waits up to the reap bound for it to end.
     void kill_and_wait() noexcept {
-        if (process_.get() == nullptr || poll().ended) return;
+        if (process_.get() == nullptr || poll().ended) {
+            return;
+        }
         static_cast<void>(TerminateProcess(process_.get(), hosted_killed_exit_code));
         static_cast<void>(WaitForSingleObject(process_.get(), hosted_reap_milliseconds));
         static_cast<void>(poll());
@@ -284,11 +302,17 @@ std::string ntstatus_text(DWORD status) {
 // for the conversion's int count.
 bool widen_utf8(std::string_view text, std::wstring& out) {
     out.clear();
-    if (text.empty()) return true;
-    if (text.size() > static_cast<std::size_t>(INT_MAX)) return false;
+    if (text.empty()) {
+        return true;
+    }
+    if (text.size() > static_cast<std::size_t>(INT_MAX)) {
+        return false;
+    }
     const int size = static_cast<int>(text.size());
     const int needed = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, nullptr, 0);
-    if (needed <= 0) return false;
+    if (needed <= 0) {
+        return false;
+    }
     out.resize(static_cast<std::size_t>(needed));
     const int written = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, out.data(), needed);
     const bool converted = written == needed;
@@ -299,7 +323,9 @@ bool widen_utf8(std::string_view text, std::wstring& out) {
 std::wstring ascii_wide(std::string_view text) {
     std::wstring wide{};
     wide.reserve(text.size());
-    for (const char character : text) wide.push_back(static_cast<wchar_t>(static_cast<unsigned char>(character)));
+    for (const char character : text) {
+        wide.push_back(static_cast<wchar_t>(static_cast<unsigned char>(character)));
+    }
     return wide;
 }
 
@@ -387,7 +413,9 @@ std::wstring_view environment_name(const std::wstring& entry) noexcept {
 // block. Names are at most 32,767 characters, so their sizes fit an int.
 int compare_environment_names(std::wstring_view left, std::wstring_view right) noexcept {
     // CompareStringOrdinal's failure value, for a name no environment block holds.
-    if (left.size() > static_cast<std::size_t>(INT_MAX) || right.size() > static_cast<std::size_t>(INT_MAX)) return 0;
+    if (left.size() > static_cast<std::size_t>(INT_MAX) || right.size() > static_cast<std::size_t>(INT_MAX)) {
+        return 0;
+    }
     const int order = CompareStringOrdinal(left.data(), static_cast<int>(left.size()), right.data(),
                                            static_cast<int>(right.size()), TRUE);
     return order;
@@ -405,7 +433,9 @@ struct EnvironmentNameBefore final {
 class EnvironmentStrings final {
 public:
     EnvironmentStrings() : block_(GetEnvironmentStringsW()) {
-        if (block_ == nullptr) fail_system("GetEnvironmentStringsW");
+        if (block_ == nullptr) {
+            fail_system("GetEnvironmentStringsW");
+        }
     }
     EnvironmentStrings(const EnvironmentStrings&) = delete;
     EnvironmentStrings& operator=(const EnvironmentStrings&) = delete;
@@ -423,13 +453,13 @@ private:
 std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HANDLE channel, HANDLE frames) {
     const std::uintptr_t channel_value = reinterpret_cast<std::uintptr_t>(channel);
     const std::uintptr_t frames_value = reinterpret_cast<std::uintptr_t>(frames);
-    const std::array<std::wstring, 4> ours{
+    const stx::Array<std::wstring, 4> ours{
         ascii_wide(hosted_environment_channel) + L"=" + std::to_wstring(channel_value),
         ascii_wide(hosted_environment_frames) + L"=" + std::to_wstring(frames_value),
         ascii_wide(hosted_environment_slot_bytes) + L"=" + std::to_wstring(slot_bytes),
         ascii_wide(hosted_environment_slot_count) + L"=" + std::to_wstring(hosted_slot_count),
     };
-    std::vector<std::wstring> entries{};
+    stx::Vector<std::wstring> entries{};
     {
         const EnvironmentStrings inherited;
         const wchar_t* entry = inherited.block();
@@ -437,17 +467,23 @@ std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HANDLE channel,
             std::wstring variable(entry);
             entry += variable.size() + 1U;
             bool replaced = false;
-            for (const std::wstring& setting : ours) {
+            for (const std::wstring& setting : ours.view()) {
                 const int order = compare_environment_names(environment_name(variable), environment_name(setting));
-                if (order == CSTR_EQUAL) replaced = true;
+                if (order == CSTR_EQUAL) {
+                    replaced = true;
+                }
             }
-            if (!replaced) entries.push_back(std::move(variable));
+            if (!replaced) {
+                entries.append_or_throw(std::move(variable));
+            }
         }
     }
-    for (const std::wstring& setting : ours) entries.push_back(setting);
-    std::stable_sort(entries.begin(), entries.end(), EnvironmentNameBefore{});
+    for (const std::wstring& setting : ours.view()) {
+        entries.append_or_throw(setting);
+    }
+    std::stable_sort(entries.mutable_view().begin(), entries.mutable_view().end(), EnvironmentNameBefore{});
     std::vector<wchar_t> block{};
-    for (const std::wstring& variable : entries) {
+    for (const std::wstring& variable : entries.view()) {
         block.insert(block.end(), variable.begin(), variable.end());
         block.push_back(L'\0');
     }
@@ -468,10 +504,13 @@ public:
     StandardHandles& operator=(const StandardHandles&) = delete;
 
     void prepare() {
-        const std::array<DWORD, 3> which{STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
+        const stx::Array<DWORD, 3> which{STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
         const HANDLE process = GetCurrentProcess();
-        for (std::size_t index = 0U; index < which.size(); ++index) {
-            const HANDLE own = GetStdHandle(which[index]);
+        std::size_t next_which_position = 0;
+        for (const DWORD& which_item : which.view()) {
+            const std::size_t index = next_which_position;
+            ++next_which_position;
+            const HANDLE own = GetStdHandle(which_item);
             const bool usable = own != nullptr && own != INVALID_HANDLE_VALUE && GetFileType(own) != FILE_TYPE_UNKNOWN;
             HANDLE copy = nullptr;
             if (usable && DuplicateHandle(process, own, process, &copy, 0U, TRUE, DUPLICATE_SAME_ACCESS) != FALSE) {
@@ -483,7 +522,9 @@ public:
             inheritable.bInheritHandle = TRUE;
             const HANDLE null_device = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                                                    &inheritable, OPEN_EXISTING, 0U, nullptr);
-            if (null_device == INVALID_HANDLE_VALUE) fail_system("opening the NUL device");
+            if (null_device == INVALID_HANDLE_VALUE) {
+                fail_system("opening the NUL device");
+            }
             handles_[index].reset(null_device);
         }
     }
@@ -506,14 +547,18 @@ public:
     InheritedHandles(const InheritedHandles&) = delete;
     InheritedHandles& operator=(const InheritedHandles&) = delete;
     ~InheritedHandles() {
-        if (list_ != nullptr) DeleteProcThreadAttributeList(list_);
+        if (list_ != nullptr) {
+            DeleteProcThreadAttributeList(list_);
+        }
     }
 
     void prepare() {
         SIZE_T size = 0U;
         // Answers ERROR_INSUFFICIENT_BUFFER with the size it needs.
         static_cast<void>(InitializeProcThreadAttributeList(nullptr, 1U, 0U, &size));
-        if (size == 0U) fail_system("sizing the attribute list");
+        if (size == 0U) {
+            fail_system("sizing the attribute list");
+        }
         storage_.resize(size);
         const LPPROC_THREAD_ATTRIBUTE_LIST list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage_.data());
         if (InitializeProcThreadAttributeList(list, 1U, 0U, &size) == FALSE) {
@@ -540,7 +585,9 @@ HANDLE create_frame_region(std::uint64_t size) {
     const DWORD high = static_cast<DWORD>(size >> 32U);
     const DWORD low = static_cast<DWORD>(size & 0xFFFFFFFFULL);
     const HANDLE section = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, high, low, nullptr);
-    if (section == nullptr) fail_system("CreateFileMappingW");
+    if (section == nullptr) {
+        fail_system("CreateFileMappingW");
+    }
     return section;
 }
 
@@ -570,7 +617,9 @@ void create_channel(OwnedHandle& parent_end, OwnedHandle& child_end) {
     const DWORD pipe_mode = PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS;
     const HANDLE server = CreateNamedPipeW(name.c_str(), open_mode, pipe_mode, 1U, hosted_pipe_buffer_bytes,
                                            hosted_pipe_buffer_bytes, 0U, nullptr);
-    if (server == INVALID_HANDLE_VALUE) fail_system("CreateNamedPipeW");
+    if (server == INVALID_HANDLE_VALUE) {
+        fail_system("CreateNamedPipeW");
+    }
     parent_end.reset(server);
     SECURITY_ATTRIBUTES inheritable{};
     inheritable.nLength = sizeof(inheritable);
@@ -579,7 +628,9 @@ void create_channel(OwnedHandle& parent_end, OwnedHandle& child_end) {
     const DWORD flags = FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION;
     const HANDLE client =
         CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0U, &inheritable, OPEN_EXISTING, flags, nullptr);
-    if (client == INVALID_HANDLE_VALUE) fail_system("opening the channel's child end");
+    if (client == INVALID_HANDLE_VALUE) {
+        fail_system("opening the channel's child end");
+    }
     child_end.reset(client);
 }
 
@@ -590,7 +641,9 @@ void create_channel(OwnedHandle& parent_end, OwnedHandle& child_end) {
 void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channel, HANDLE frames,
                  ChildProcess& child) {
     OwnedHandle job(CreateJobObjectW(nullptr, nullptr));
-    if (job.get() == nullptr) fail_system("CreateJobObjectW");
+    if (job.get() == nullptr) {
+        fail_system("CreateJobObjectW");
+    }
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
     limits.BasicLimitInformation.LimitFlags =
         JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
@@ -615,7 +668,9 @@ void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channe
     DWORD creation = CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT;
     // A console program shares the application's console when it has one;
     // an application without one (a GUI program) gets no console window.
-    if (GetConsoleWindow() == nullptr) creation |= CREATE_NO_WINDOW;
+    if (GetConsoleWindow() == nullptr) {
+        creation |= CREATE_NO_WINDOW;
+    }
     PROCESS_INFORMATION started{};
     if (CreateProcessW(plan.application.c_str(), command_line.data(), nullptr, nullptr, TRUE, creation,
                        environment.data(), nullptr, &startup.StartupInfo, &started) == FALSE) {
@@ -690,7 +745,9 @@ bool WindowsHostedProgram::queue_control(HostedMessageKind kind, std::span<const
 void WindowsHostedProgram::send_control(HostedMessageKind kind, std::span<const std::byte> payload) {
     // A program whose reader has stopped while it keeps sending frames
     // would grow the backlog without end (A-gf-host-02-F8).
-    if (queue_control(kind, payload)) fail_protocol("its input channel stopped reading");
+    if (queue_control(kind, payload)) {
+        fail_protocol("its input channel stopped reading");
+    }
 }
 
 void WindowsHostedProgram::send_configure(const ContentRequest& request) {
@@ -716,8 +773,12 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
     switch (message.kind) {
     case HostedMessageKind::hello: {
         std::uint32_t version = 0U;
-        if (started_) fail_protocol("a second hello");
-        if (!decode_hosted_hello(message.payload, version)) fail_protocol("an unsupported protocol version");
+        if (started_) {
+            fail_protocol("a second hello");
+        }
+        if (!decode_hosted_hello(message.payload, version)) {
+            fail_protocol("an unsupported protocol version");
+        }
         started_ = true;
         (*input_).connected.store(true, std::memory_order_release);
         send_configure(sink.request());
@@ -725,9 +786,13 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
     }
     case HostedMessageKind::frame: {
         HostedFrameRecord record{};
-        if (!decode_hosted_frame(message.payload, record)) fail_protocol("a malformed frame record");
+        if (!decode_hosted_frame(message.payload, record)) {
+            fail_protocol("a malformed frame record");
+        }
         const HostedFrameView view = view_hosted_frame(record, region, hosted_slot_count, options_.slot_bytes);
-        if (view.check == HostedFrameCheck::refused_slot) fail_protocol("a frame in a slot that does not exist");
+        if (view.check == HostedFrameCheck::refused_slot) {
+            fail_protocol("a frame in a slot that does not exist");
+        }
         // A refused frame is counted by the sink as in-process content's
         // is, and the last good frame stays; an accepted one is copied out
         // here, on the worker's thread.
@@ -741,7 +806,9 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
         return;
     case HostedMessageKind::semantics: {
         ContentSemantics semantics{};
-        if (!decode_hosted_semantics(message.payload, semantics)) fail_protocol("semantic text that is not valid");
+        if (!decode_hosted_semantics(message.payload, semantics)) {
+            fail_protocol("semantic text that is not valid");
+        }
         static_cast<void>(sink.publish_semantics(std::move(semantics)));
         return;
     }
@@ -777,10 +844,14 @@ void WindowsHostedProgram::stop_process(detail::HostedChannel& channel) {
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + options_.stop_grace;
     std::vector<std::byte> discard{};
     for (;;) {
-        if (child_.poll().ended) return;
+        if (child_.poll().ended) {
+            return;
+        }
         const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
         const std::chrono::milliseconds bound = std::chrono::duration_cast<std::chrono::milliseconds>(left);
-        if (bound.count() <= 0) break;
+        if (bound.count() <= 0) {
+            break;
+        }
         static_cast<void>(channel.wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         discard.clear();
@@ -795,7 +866,9 @@ void WindowsHostedProgram::end_after_disconnect() {
         child_.kill_and_wait();
         throw std::runtime_error("hosted program closed its channel and did not exit; it was killed");
     }
-    if (end.exit_code == 0U) return;
+    if (end.exit_code == 0U) {
+        return;
+    }
     if (end.exit_code >= hosted_crash_status_floor) {
         throw std::runtime_error("hosted program crashed: NTSTATUS " + ntstatus_text(end.exit_code));
     }
@@ -808,11 +881,15 @@ void WindowsHostedProgram::run(ContentContext& context) {
     // after the channel's stream closed.
     std::string loop_error{};
     const std::shared_ptr<stxlib::io::LoopThread> loop = detail::acquire_hosted_loop(loop_error);
-    if (!loop) throw std::runtime_error("hosted content: " + loop_error);
+    if (!loop) {
+        throw std::runtime_error("hosted content: " + loop_error);
+    }
     const std::uint64_t region_bytes = options_.slot_bytes * hosted_slot_count;
     const OwnedHandle frames(create_frame_region(region_bytes));
     ReadMapping mapping;
-    if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) fail_system("MapViewOfFile");
+    if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) {
+        fail_system("MapViewOfFile");
+    }
     OwnedHandle parent_end;
     OwnedHandle child_end;
     create_channel(parent_end, child_end);
@@ -829,7 +906,9 @@ void WindowsHostedProgram::run(ContentContext& context) {
     const std::int64_t handle_value = static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(parent_end.release()));
     const std::shared_ptr<detail::HostedChannel> channel = detail::HostedChannel::adopt(
         (*loop).loop(), handle_value, stxlib::io::HandleKind::pipe, channel_error);
-    if (!channel) throw std::runtime_error("hosted content: " + channel_error);
+    if (!channel) {
+        throw std::runtime_error("hosted content: " + channel_error);
+    }
     detail::hosted_connect_input(*input_, channel);
     // Disconnects the input and closes the stream, on every exit.
     struct InputGuard final {
@@ -885,25 +964,35 @@ void WindowsHostedProgram::run(ContentContext& context) {
         // owner's deadlines bound it: the start timeout until the hello,
         // and the drain after the exit.
         std::optional<std::chrono::steady_clock::time_point> deadline{};
-        if (!started_) deadline = start_deadline;
+        if (!started_) {
+            deadline = start_deadline;
+        }
         if (exited_at) {
             const std::chrono::steady_clock::time_point drained = *exited_at + options_.stop_grace + hosted_exit_drain;
-            if (!deadline || drained < *deadline) deadline = drained;
+            if (!deadline || drained < *deadline) {
+                deadline = drained;
+            }
         }
         const std::chrono::milliseconds bound =
             deadline ? detail::hosted_wait_bound(*deadline) : detail::hosted_no_bound;
         static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         // A look after a wake, not a tick: the job's message is a prompt.
-        if (!exited_at && child_.poll().ended) exited_at = std::chrono::steady_clock::now();
+        if (!exited_at && child_.poll().ended) {
+            exited_at = std::chrono::steady_clock::now();
+        }
         chunk.clear();
         static_cast<void>((*channel).take(chunk));
         if (!chunk.empty()) {
             messages.feed(chunk);
             for (;;) {
                 const HostedReadResult result = messages.next(message);
-                if (result == HostedReadResult::need_more) break;
-                if (result != HostedReadResult::message) fail_protocol(std::string(hosted_read_result_name(result)));
+                if (result == HostedReadResult::need_more) {
+                    break;
+                }
+                if (result != HostedReadResult::message) {
+                    fail_protocol(std::string(hosted_read_result_name(result)));
+                }
                 handle(message, sink, mapping.bytes());
             }
         }
@@ -926,12 +1015,16 @@ HostedContentSupport hosted_content_support() noexcept {
 HostedInput::HostedInput(std::shared_ptr<detail::HostedInputState> state) noexcept : state_(std::move(state)) {}
 
 bool HostedInput::forward(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable) {
-    if (!state_) return false;
+    if (!state_) {
+        return false;
+    }
     std::vector<std::byte> message{};
     append_hosted_message(message, kind, payload);
     const bool queued = (*state_).connected.load(std::memory_order_acquire) &&
                         detail::hosted_queue_message(*state_, message, droppable) == detail::HostedQueued::queued;
-    if (!queued) (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+    if (!queued) {
+        (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+    }
     return queued;
 }
 
@@ -952,7 +1045,9 @@ bool HostedInput::send_text(std::string_view text, bool composing) {
     // Text over the payload limit is dropped and counted, as the header
     // promises, rather than thrown (A-gf-host-02-F17).
     if (text.size() > hosted_maximum_payload_bytes - 4U) {
-        if (state_) (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+        if (state_) {
+            (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+        }
         return false;
     }
     std::vector<std::byte> payload{};
@@ -986,13 +1081,17 @@ bool HostedInput::send_focus(bool focused) {
 }
 
 std::uint64_t HostedInput::dropped() const noexcept {
-    if (!state_) return 0U;
+    if (!state_) {
+        return 0U;
+    }
     const std::uint64_t count = (*state_).dropped.load(std::memory_order_relaxed);
     return count;
 }
 
 bool HostedInput::connected() const noexcept {
-    if (!state_) return false;
+    if (!state_) {
+        return false;
+    }
     const bool result = (*state_).connected.load(std::memory_order_acquire);
     return result;
 }

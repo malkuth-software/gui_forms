@@ -32,7 +32,9 @@ struct WizardPageTitleCapability {
     static void assign(WizardPageTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -45,7 +47,9 @@ struct WizardPageDescriptionCapability {
     static void assign(WizardPageDescriptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.description), incoming);
-        if (!capability.description.replace(std::move(incoming))) return;
+        if (!capability.description.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.description));
     }
 };
@@ -58,7 +62,9 @@ struct WizardPageCanAdvanceCapability {
     static void assign(WizardPageCanAdvanceCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.can_advance), incoming);
-        if (!capability.can_advance.replace(std::move(incoming))) return;
+        if (!capability.can_advance.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.can_advance));
     }
 };

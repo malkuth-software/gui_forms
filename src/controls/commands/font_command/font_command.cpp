@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/commands/font_command/font_command.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -17,23 +18,35 @@ bool FontCommand::valid_value(const FontChoice& value) noexcept {
 }
 
 FontCommand::FontCommand(std::shared_ptr<Command> command) : command_(std::move(command)) {
-    if (!command_) throw std::invalid_argument("FontCommand requires a Command");
+    if (!command_) {
+        throw std::invalid_argument("FontCommand requires a Command");
+    }
 }
 
 void FontCommand::set_value(FontChoice value) {
-    if (!valid_value(value)) throw std::invalid_argument("FontCommand value is not a valid font choice");
-    if (value_ == value) return;
+    if (!valid_value(value)) {
+        throw std::invalid_argument("FontCommand value is not a valid font choice");
+    }
+    if (value_ == value) {
+        return;
+    }
     value_ = std::move(value);
     gui_forms::detail::call_out_last(value_changed_, value_);
 }
 
 bool FontCommand::commit(FontChoice value, std::string_view source_id) {
-    if (!is_alive() || !(*command_).state().enabled || !valid_value(value)) return false;
-    if (value.family.empty() && value.size == 0.0) return false;
+    if (!is_alive() || !(*command_).state().enabled || !valid_value(value)) {
+        return false;
+    }
+    if (value.family.empty() && value.size == 0.0) {
+        return false;
+    }
     if (!(value_ == value)) {
         value_ = std::move(value);
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         value_changed_, value_)) return false;
+                                         value_changed_, value_)) {
+            return false;
+        }
     }
     // The Command is shared and may outlive a handler's changes; hold it.
     const std::shared_ptr<Command> command = command_;
@@ -48,7 +61,7 @@ void FontCommand::on_dispose() noexcept {
 namespace {
 
 // The events FontCommand adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> font_command_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> font_command_interactions{{
     {.name = "value_changed", .payload = "FontChoice", .mutable_payload = false},
 }};
 

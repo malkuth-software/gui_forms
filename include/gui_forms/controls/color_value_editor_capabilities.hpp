@@ -49,7 +49,9 @@ struct ColorValueEditorSwatchWidthCapability {
     static void assign(ColorValueEditorSwatchWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.swatch_width), incoming);
-        if (!capability.swatch_width.replace(std::move(incoming))) return;
+        if (!capability.swatch_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.swatch_width));
     }
 };

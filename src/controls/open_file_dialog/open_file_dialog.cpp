@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/open_file_dialog/open_file_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -16,7 +17,9 @@ namespace gui_forms {
 namespace {
 
 void require_dialog_text(std::string_view text, const char* message) {
-    if (!file_dialog_text_valid(text)) throw std::invalid_argument(message);
+    if (!file_dialog_text_valid(text)) {
+        throw std::invalid_argument(message);
+    }
 }
 
 } // namespace
@@ -41,7 +44,9 @@ void OpenFileDialog::written(const decltype(filter)&) {
 // file_name is the first chosen path, which show_dialog moves; a write
 // makes the chosen paths this one name, even when unchanged.
 std::string OpenFileDialog::read_view(const decltype(file_name)&) const {
-    if (file_names_.empty()) return std::string{};
+    if (file_names_.empty()) {
+        return std::string{};
+    }
     std::string first = file_names_.front();
     return first;
 }
@@ -49,7 +54,9 @@ std::string OpenFileDialog::read_view(const decltype(file_name)&) const {
 void OpenFileDialog::write_view(const decltype(file_name)&, std::string incoming) {
     require_dialog_text(incoming, "OpenFileDialog file name must be valid UTF-8 without NUL");
     file_names_.clear();
-    if (!incoming.empty()) file_names_.push_back(std::move(incoming));
+    if (!incoming.empty()) {
+        file_names_.push_back(std::move(incoming));
+    }
 }
 
 std::string OpenFileDialog::safe_file_name() const {
@@ -92,9 +99,13 @@ HostOpenFileDialogRequest OpenFileDialog::request() const {
 }
 
 DialogResult OpenFileDialog::show_dialog(Window& owner) {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot show a disposed OpenFileDialog");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot show a disposed OpenFileDialog");
+    }
     owner.verify_access("OpenFileDialog::show_dialog");
-    if (showing_) throw std::logic_error("GUI.Forms cannot show an OpenFileDialog that is already showing");
+    if (showing_) {
+        throw std::logic_error("GUI.Forms cannot show an OpenFileDialog that is already showing");
+    }
     // The host's modal loop and the file_ok handlers may dispose or destroy
     // this dialog and its window; both are observed, and an absent one ends
     // the call without touching it.
@@ -103,7 +114,9 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
     const detail::ShowingScope showing(showing_, presence);
     std::string owner_id{};
     const Control::Ptr root = owner.root();
-    if (root) owner_id.assign((*root).stable_id().value());
+    if (root) {
+        owner_id.assign((*root).stable_id().value());
+    }
     const HostOpenFileDialogRequest payload = request();
     while (true) {
         HostServices* const services = owner.host_services();
@@ -116,14 +129,22 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
         host_request.owner_id = owner_id;
         host_request.payload = payload;
         const HostDialogResult answer = (*services).show_dialog(host_request);
-        if (presence.expired()) return DialogResult::cancel;
+        if (presence.expired()) {
+            return DialogResult::cancel;
+        }
         status_ = answer.status;
-        if (!answer.status.accepted()) return DialogResult::none;
+        if (!answer.status.accepted()) {
+            return DialogResult::none;
+        }
         // HostServices has checked that an accepted answer to an open request
         // carries paths, one unless several were allowed.
         const HostPathDialogResult* const paths = std::get_if<HostPathDialogResult>(&answer.payload);
-        if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) return DialogResult::cancel;
-        if (!is_alive() || !detail::window_alive(window_lifetime)) return DialogResult::cancel;
+        if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) {
+            return DialogResult::cancel;
+        }
+        if (!is_alive() || !detail::window_alive(window_lifetime)) {
+            return DialogResult::cancel;
+        }
         // The raise owns the payload's view of the answer's paths.
         const detail::BorrowScope raise;
         const std::span<const std::string> chosen((*paths).paths.data(), (*paths).paths.size());
@@ -134,18 +155,22 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
         if (!ok.cancel) {
             file_names_ = (*paths).paths;
             const std::size_t* const chosen_filter = (*paths).chosen_filter.value();
-            if (chosen_filter != nullptr) filter_index = *chosen_filter;
+            if (chosen_filter != nullptr) {
+                filter_index = *chosen_filter;
+            }
             return DialogResult::ok;
         }
         // A cancelled file_ok shows the dialog again, while its window lives.
-        if (!detail::window_alive(window_lifetime)) return DialogResult::cancel;
+        if (!detail::window_alive(window_lifetime)) {
+            return DialogResult::cancel;
+        }
     }
 }
 
 namespace {
 
 // The events OpenFileDialog adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> open_file_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> open_file_dialog_interactions{{
     {.name = "file_ok", .payload = "FileDialogOk", .mutable_payload = true},
 }};
 

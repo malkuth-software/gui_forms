@@ -36,12 +36,18 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
     description.stable_id = entry.stable_id;
     description.owner = owner_id;
     description.kind = kind;
-    if (popup.present()) description.transient = ((*popup.value())).kind;
+    if (popup.present()) {
+        description.transient = ((*popup.value())).kind;
+    }
     admission = admit(description);
-    if (!admission.status.accepted()) return admission;
+    if (!admission.status.accepted()) {
+        return admission;
+    }
     const HostWindowId id = admission.window;
     const bool initially_visible = entry.options.initially_visible;
-    if (floating) entry.options.initially_visible = false;
+    if (floating) {
+        entry.options.initially_visible = false;
+    }
     // Where the layer opens: the primary window fills the surface, a popup
     // is where the program put it, every other window is centred over its
     // owner (cascaded when that spot is taken).
@@ -80,14 +86,18 @@ HostWindowAdmission SurfaceWindowing::open(SurfaceApplicationWindow entry, bool 
         return admission;
     }
     const std::optional<Rect> placed = runtime_.desk.content(id);
-    if (placed.has_value()) content = *placed;
+    if (placed.has_value()) {
+        content = *placed;
+    }
     std::shared_ptr<NativeWindow> window;
     try {
         window = runtime_.add(std::move(entry), id, content, !runtime);
     } catch (...) {
         runtime_.desk.remove(id);
         retire(id);
-        if (!runtime) throw;
+        if (!runtime) {
+            throw;
+        }
         admission.status.error = HostServiceError::backend_failure;
         admission.window = {};
         return admission;
@@ -111,7 +121,9 @@ bool SurfaceWindowing::transient_windows_translucent() const noexcept { return t
 bool SurfaceWindowing::supports_modal_windows() const noexcept { return true; }
 
 void SurfaceWindowing::report_native_frame(NativeWindow& window) {
-    if (window.closed || !live(window.window_id)) return;
+    if (window.closed || !live(window.window_id)) {
+        return;
+    }
     report_frame(window.window_id, window.frame());
 }
 
@@ -128,11 +140,17 @@ HostWindowFrameResult SurfaceWindowing::frame_impl(HostWindowId window) {
 
 HostServiceStatus SurfaceWindowing::request_frame_impl(HostWindowId window, Rect content) {
     NativeWindow* found = runtime_.window(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     // The primary window is the surface: the host decides its size.
-    if (primary() == window) return {HostServiceError::unsupported};
+    if (primary() == window) {
+        return {HostServiceError::unsupported};
+    }
     const std::optional<Rect> placed = runtime_.desk.set_content(window, content);
-    if (!placed.has_value()) return {HostServiceError::backend_failure};
+    if (!placed.has_value()) {
+        return {HostServiceError::backend_failure};
+    }
     (*found).apply_content(*placed);
     (*found).refresh_chrome();
     return {};
@@ -148,12 +166,16 @@ HostWindowAtResult SurfaceWindowing::window_at_impl(DesktopLogicalPoint point) {
     HostWindowAtResult result;
     const SurfaceDeskHit hit = runtime_.desk.hit(Point{point.x, point.y});
     // A host dialog's layer is no window of the run's table.
-    if (hit.window.valid() && live(hit.window)) result.window = hit.window;
+    if (hit.window.valid() && live(hit.window)) {
+        result.window = hit.window;
+    }
     return result;
 }
 
 HostServiceStatus SurfaceWindowing::bring_to_front_impl(HostWindowId window) {
-    if (runtime_.window(window) == nullptr) return {HostServiceError::after_shutdown};
+    if (runtime_.window(window) == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     runtime_.desk.raise(window);
     runtime_.scene_changed();
     return {};
@@ -161,7 +183,9 @@ HostServiceStatus SurfaceWindowing::bring_to_front_impl(HostWindowId window) {
 
 HostServiceStatus SurfaceWindowing::destroy_window_impl(HostWindowId window) {
     NativeWindow* found = runtime_.window(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     (*found).close(HostCloseReason::application, true);
     return {};
 }
@@ -180,14 +204,18 @@ HostMonitorResult SurfaceWindowing::query_monitors_impl() {
 
 HostServiceStatus SurfaceWindowing::show_impl(HostWindowId window) {
     NativeWindow* found = runtime_.window(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     (*found).set_visible(true);
     return {};
 }
 
 HostServiceStatus SurfaceWindowing::hide_impl(HostWindowId window) {
     NativeWindow* found = runtime_.window(window);
-    if (found == nullptr) return {HostServiceError::after_shutdown};
+    if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     (*found).set_visible(false);
     return {};
 }
@@ -196,17 +224,22 @@ HostServiceStatus SurfaceWindowing::hide_impl(HostWindowId window) {
 // (the host keeps its own events coming). The desk fixes the blocked
 // windows when the loop begins: every window not owned by the modal one.
 HostServiceStatus SurfaceWindowing::run_modal_impl(HostWindowId window) {
-    if (runtime_.window(window) == nullptr) return {HostServiceError::after_shutdown};
+    if (runtime_.window(window) == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     const stxlib::Optional<HostWindowId> owner_held = owner(window);
     const HostWindowId* const owner_id = owner_held.value();
     runtime_.begin_modal_scope(window);
     runtime_.activate(window, true);
     const HostWindowId main_window = primary();
     while (runtime_.window(window) != nullptr && !runtime_.quitting &&
-           (!main_window.valid() || runtime_.window(main_window) != nullptr))
+           (!main_window.valid() || runtime_.window(main_window) != nullptr)) {
         runtime_.step();
+    }
     runtime_.desk.end_modal(window);
-    if (owner_id != nullptr && runtime_.window(*owner_id) != nullptr) runtime_.activate(*owner_id, true);
+    if (owner_id != nullptr && runtime_.window(*owner_id) != nullptr) {
+        runtime_.activate(*owner_id, true);
+    }
     runtime_.scene_changed();
     return {};
 }

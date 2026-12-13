@@ -16,15 +16,21 @@ namespace {
 HostServiceStatus show_quietly(const ApplicationWindowHandle& window) {
     const std::shared_ptr<detail::ApplicationWindowState> state =
         detail::ApplicationHandleAccess::state(window);
-    if (!state || (*state).closed) return {HostServiceError::after_shutdown};
+    if (!state || (*state).closed) {
+        return {HostServiceError::after_shutdown};
+    }
     const std::shared_ptr<detail::ApplicationRunState> run = (*state).run.lock();
-    if (!run || (*run).closed || (*run).windowing == nullptr) return {HostServiceError::after_shutdown};
+    if (!run || (*run).closed || (*run).windowing == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     const HostServiceStatus status = (*(*run).windowing).set_visible((*state).id, true);
     return status;
 }
 
 void keep_first_failure(HostServiceStatus& first, HostServiceStatus status) noexcept {
-    if (first.accepted() && !status.accepted()) first = status;
+    if (first.accepted() && !status.accepted()) {
+        first = status;
+    }
 }
 } // namespace
 
@@ -36,7 +42,9 @@ WorkspaceTransaction::WorkspaceTransaction(ApplicationWindows windows)
 }
 
 WorkspaceTransaction::~WorkspaceTransaction() {
-    if (!open_) return;
+    if (!open_) {
+        return;
+    }
     try {
         static_cast<void>(commit());
     } catch (...) {
@@ -46,7 +54,9 @@ WorkspaceTransaction::~WorkspaceTransaction() {
 }
 
 void WorkspaceTransaction::require_open(const char* operation) const {
-    if (open_) return;
+    if (open_) {
+        return;
+    }
     std::string message = "GUI.Forms workspace transaction: ";
     message += operation;
     message += " after commit";
@@ -56,7 +66,9 @@ void WorkspaceTransaction::require_open(const char* operation) const {
 void WorkspaceTransaction::include(Window& window) {
     require_open("include");
     for (std::size_t index = 0U; index < included_.size(); ++index) {
-        if (included_[index] == &window) return;
+        if (included_[index] == &window) {
+            return;
+        }
     }
     UpdateScope scope = window.begin_update();
     included_.push_back(&window);
@@ -70,7 +82,9 @@ ApplicationWindowOpenResult WorkspaceTransaction::open_window(ApplicationWindow&
     // Included before the host attaches it, so its first layout is the
     // commit's.
     const std::size_t included_before = included_.size();
-    if (model != nullptr && (*model).check_access()) include(*model);
+    if (model != nullptr && (*model).check_access()) {
+        include(*model);
+    }
     // Created hidden: nothing appears before the commit has laid it out.
     entry.options.initially_visible = false;
     ApplicationWindowOpenResult result = windows_.open_window(std::move(entry));
@@ -83,7 +97,9 @@ ApplicationWindowOpenResult WorkspaceTransaction::open_window(ApplicationWindow&
         // abandoned, never closed, so nothing touches the model again. The
         // result says which (STXC A8); the entry is not read to find out.
         const bool consumed = result.consumed;
-        if (!consumed) entry.options.initially_visible = visible;
+        if (!consumed) {
+            entry.options.initially_visible = visible;
+        }
         if (included_.size() > included_before) {
             if (consumed) {
                 scopes_.back().abandon();
@@ -96,33 +112,43 @@ ApplicationWindowOpenResult WorkspaceTransaction::open_window(ApplicationWindow&
         return result;
     }
     // The host owns the model now and keeps it until the window closes.
-    if (visible) to_show_.push_back(result.window);
+    if (visible) {
+        to_show_.push_back(result.window);
+    }
     return result;
 }
 
 HostServiceStatus WorkspaceTransaction::show_window(const ApplicationWindowHandle& window) {
     require_open("show_window");
-    if (!window.active()) return {HostServiceError::after_shutdown};
+    if (!window.active()) {
+        return {HostServiceError::after_shutdown};
+    }
     to_show_.push_back(window);
     return {};
 }
 
 HostServiceStatus WorkspaceTransaction::destroy_window(const ApplicationWindowHandle& window) {
     require_open("destroy_window");
-    if (!window.active()) return {HostServiceError::after_shutdown};
+    if (!window.active()) {
+        return {HostServiceError::after_shutdown};
+    }
     to_destroy_.push_back(window);
     return {};
 }
 
 void WorkspaceTransaction::defer_notification(std::function<void()> notification) {
     require_open("defer_notification");
-    if (!notification) throw std::invalid_argument("workspace transaction notification is empty");
+    if (!notification) {
+        throw std::invalid_argument("workspace transaction notification is empty");
+    }
     notifications_.push_back(std::move(notification));
 }
 
 WorkspaceTransactionResult WorkspaceTransaction::commit() {
     WorkspaceTransactionResult result;
-    if (!open_) return result;
+    if (!open_) {
+        return result;
+    }
     open_ = false;
     // 1. Each included window lays out once, as its scope closes.
     for (std::size_t index = 0U; index < scopes_.size(); ++index) {
@@ -135,14 +161,18 @@ WorkspaceTransactionResult WorkspaceTransaction::commit() {
     for (std::size_t index = 0U; index < to_show_.size(); ++index) {
         const HostServiceStatus status = show_quietly(to_show_[index]);
         keep_first_failure(result.status, status);
-        if (status.accepted()) ++result.windows_shown;
+        if (status.accepted()) {
+            ++result.windows_shown;
+        }
     }
     to_show_.clear();
     // 3. Emptied windows go.
     for (std::size_t index = 0U; index < to_destroy_.size(); ++index) {
         const HostServiceStatus status = windows_.destroy_window(to_destroy_[index]);
         keep_first_failure(result.status, status);
-        if (status.accepted()) ++result.windows_destroyed;
+        if (status.accepted()) {
+            ++result.windows_destroyed;
+        }
     }
     to_destroy_.clear();
     // 4. One batch of notifications. Taken first: a notification may start

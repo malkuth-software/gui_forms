@@ -4,6 +4,7 @@
 // the editor's field, and every reader of geometry goes through it;
 // on_key_preview and the mouse raisers select and remove tokens.
 
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/token_box.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -54,9 +55,13 @@ bool space(char byte) noexcept {
 // The text without its leading and trailing ASCII spaces.
 std::string_view trimmed(std::string_view text) noexcept {
     std::size_t first = 0U;
-    while (first < text.size() && space(text[first])) ++first;
+    while (first < text.size() && space(text[first])) {
+        ++first;
+    }
     std::size_t last = text.size();
-    while (last > first && space(text[last - 1U])) --last;
+    while (last > first && space(text[last - 1U])) {
+        --last;
+    }
     const std::string_view result = text_slice(text, first, last - first);
     return result;
 }
@@ -128,7 +133,9 @@ TokenId TokenBox::add_token(std::string text) {
 
 stxlib::Optional<std::size_t> TokenBox::token_index(TokenId id) const noexcept {
     for (std::size_t index = 0U; index < tokens_.size(); ++index) {
-        if (tokens_[index].id == id) return stxlib::Optional<std::size_t>::of(index);
+        if (tokens_[index].id == id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -136,7 +143,9 @@ stxlib::Optional<std::size_t> TokenBox::token_index(TokenId id) const noexcept {
 bool TokenBox::remove_token(TokenId id) {
     require_mutable();
     const stxlib::Optional<std::size_t> index = token_index(id);
-    if (index.absent()) return false;
+    if (index.absent()) {
+        return false;
+    }
     remove_at(*index.value());
     return true;
 }
@@ -144,19 +153,27 @@ bool TokenBox::remove_token(TokenId id) {
 void TokenBox::remove_at(std::size_t index) {
     const Token removed = tokens_[index];
     tokens_.erase(tokens_.begin() + static_cast<std::ptrdiff_t>(index));
-    if (holds_token(hot_, removed.id)) hot_.reset();
-    if (holds_token(pressed_close_, removed.id)) pressed_close_.reset();
+    if (holds_token(hot_, removed.id)) {
+        hot_.reset();
+    }
+    if (holds_token(pressed_close_, removed.id)) {
+        pressed_close_.reset();
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     if (holds_token(selected_, removed.id)) {
         set_selected(stxlib::Optional<TokenId>::none());
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     publish_change(token_removed_, removed);
 }
 
 void TokenBox::clear_tokens() {
     require_mutable();
-    while (!tokens_.empty() && is_alive()) remove_at(tokens_.size() - 1U);
+    while (!tokens_.empty() && is_alive()) {
+        remove_at(tokens_.size() - 1U);
+    }
 }
 
 void TokenBox::select_token(stxlib::Optional<TokenId> id) {
@@ -168,7 +185,9 @@ void TokenBox::select_token(stxlib::Optional<TokenId> id) {
 }
 
 void TokenBox::set_selected(stxlib::Optional<TokenId> id) {
-    if (selected_ == id) return;
+    if (selected_ == id) {
+        return;
+    }
     selected_ = id;
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(selected_token_changed_, selected_);
@@ -185,7 +204,9 @@ void TokenBox::prepare_write(const decltype(font)&, FontSpec& incoming) {
 }
 
 void TokenBox::written(const decltype(font)&) {
-    if (editor_) (*editor_).font = font.read();
+    if (editor_) {
+        (*editor_).font = font.read();
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     on_font_changed();
 }
@@ -226,7 +247,9 @@ std::shared_ptr<AutoCompleteStringCollection> TokenBox::read_view(const decltype
 
 void TokenBox::accept_entry(std::string_view entry) {
     const std::string_view kept = trimmed(entry);
-    if (kept.empty() || !validate_utf8(kept).valid()) return;
+    if (kept.empty() || !validate_utf8(kept).valid()) {
+        return;
+    }
     const std::string text(kept);
     synchronizing_ = true;
     (*editor_).text = std::string{};
@@ -241,7 +264,9 @@ void TokenBox::split_delimited(const std::string& text) {
     std::vector<std::string> pieces;
     std::size_t start = 0U;
     for (std::size_t index = 0U; index < text.size(); ++index) {
-        if (ends.find(text[index]) == std::string::npos) continue;
+        if (ends.find(text[index]) == std::string::npos) {
+            continue;
+        }
         pieces.emplace_back(text, start, index - start);
         start = index + 1U;
     }
@@ -251,9 +276,13 @@ void TokenBox::split_delimited(const std::string& text) {
     synchronizing_ = false;
     for (const std::string& piece : pieces) {
         const std::string_view kept = trimmed(piece);
-        if (kept.empty()) continue;
+        if (kept.empty()) {
+            continue;
+        }
         static_cast<void>(add_token(std::string(kept)));
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
 }
 
@@ -268,22 +297,32 @@ void TokenBox::editor_completion_accepted(const std::string& text) {
 void TokenBox::editor_text_changed(const std::string& text) {
     // An entry of only spaces would make no token: Enter passes on then too.
     const bool entry = !trimmed(text).empty();
-    if ((*editor_).accepts_enter.read() != entry) (*editor_).accepts_enter = entry;
-    if (synchronizing_) return;
+    if ((*editor_).accepts_enter.read() != entry) {
+        (*editor_).accepts_enter = entry;
+    }
+    if (synchronizing_) {
+        return;
+    }
     // Typing goes back to the editor from a selected token.
     if (selected_.present()) {
         set_selected(stxlib::Optional<TokenId>::none());
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     // Any delimiter in the text (none without delimiters) splits it.
     const bool delimited = text.find_first_of(delimiters.read()) != std::string::npos;
-    if (delimited) split_delimited(text);
+    if (delimited) {
+        split_delimited(text);
+    }
 }
 
 void TokenBox::editor_focus_changed(bool focused) {
     editor_focused_ = focused;
     // A selected token is a keyboard position in the editor's focus.
-    if (!focused && selected_.present()) set_selected(stxlib::Optional<TokenId>::none());
+    if (!focused && selected_.present()) {
+        set_selected(stxlib::Optional<TokenId>::none());
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -318,7 +357,9 @@ TokenBox::Layout TokenBox::layout_for(double width, double height) const {
         placement.close = Rect{x + label_padding + label_width + close_gap,
                                y + (face_height - glyph) * 0.5, glyph, glyph};
         // Only tokens whose line fits the box are laid out.
-        if (y + face_height <= height - padding + 0.5) placed.tokens.push_back(placement);
+        if (y + face_height <= height - padding + 0.5) {
+            placed.tokens.push_back(placement);
+        }
         x += face_width + token_gap;
     }
     if (inner_right - x < minimum_field_width && x > padding) {
@@ -345,7 +386,9 @@ Size TokenBox::measure(Size available) {
 
 void TokenBox::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     const Layout placed = layout_for(final_bounds.width, final_bounds.height);
     set_child_layout(editor_, placed.field);
 }
@@ -365,9 +408,13 @@ AnatomyStateSet TokenBox::token_states(std::size_t index) const {
     const TokenId id = tokens_[index].id;
     if (holds_token(selected_, id)) {
         states.insert(AnatomyState::selected);
-        if (focus_visible()) states.insert(AnatomyState::focus_visible);
+        if (focus_visible()) {
+            states.insert(AnatomyState::focus_visible);
+        }
     }
-    if (holds_token(hot_, id)) states.insert(AnatomyState::hot);
+    if (holds_token(hot_, id)) {
+        states.insert(AnatomyState::hot);
+    }
     return states;
 }
 
@@ -407,8 +454,12 @@ void TokenBox::on_paint(Painter& painter, Rect) {
         part.bounds = placement.close;
         part.mark = PartMark::close;
         AnatomyStateSet close_states;
-        if (holds_token(hot_, token.id) && hot_close_) close_states.insert(AnatomyState::hot);
-        if (holds_token(pressed_close_, token.id)) close_states.insert(AnatomyState::pressed);
+        if (holds_token(hot_, token.id) && hot_close_) {
+            close_states.insert(AnatomyState::hot);
+        }
+        if (holds_token(pressed_close_, token.id)) {
+            close_states.insert(AnatomyState::pressed);
+        }
         part.states = close_states;
         part.key.set(PartKey{"token_close", token_id, token_index});
         paint_part(painter, *this, part);
@@ -433,7 +484,9 @@ TokenBox::TokenHit TokenBox::hit_token(Point window_point) const {
     const Point local = frame_to_inner(local_frame, window_point);
     const Layout placed = layout();
     for (const TokenPlacement& placement : placed.tokens) {
-        if (!placement.face.contains(local)) continue;
+        if (!placement.face.contains(local)) {
+            continue;
+        }
         hit.index.set(placement.index);
         hit.close = placement.close.contains(local);
         return hit;
@@ -442,11 +495,15 @@ TokenBox::TokenHit TokenBox::hit_token(Point window_point) const {
 }
 
 void TokenBox::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const TokenHit hit = hit_token(event.position);
     if (event.action == PointerAction::move || event.action == PointerAction::leave) {
         stxlib::Optional<TokenId> hot{};
-        if (event.action == PointerAction::move && hit.index.present()) hot.set(tokens_[*hit.index.value()].id);
+        if (event.action == PointerAction::move && hit.index.present()) {
+            hot.set(tokens_[*hit.index.value()].id);
+        }
         const bool close = event.action == PointerAction::move && hit.close;
         if (hot != hot_ || close != hot_close_) {
             hot_ = hot;
@@ -455,7 +512,9 @@ void TokenBox::handle_pointer(PointerEvent& event) {
         }
         return;
     }
-    if (event.button != PointerButton::primary) return;
+    if (event.button != PointerButton::primary) {
+        return;
+    }
     if (event.action == PointerAction::down) {
         // The focus moves first: the losing control's focus handlers run
         // inside request_focus and may edit the tokens or drop the box, so
@@ -463,7 +522,9 @@ void TokenBox::handle_pointer(PointerEvent& event) {
         // against the tokens that remain (A-gf-controls-09-F8).
         const Control::Ptr retained = weak_from_this().lock();
         Window* const host = window();
-        if (host != nullptr) static_cast<void>((*host).request_focus(editor_));
+        if (host != nullptr) {
+            static_cast<void>((*host).request_focus(editor_));
+        }
         if (!is_alive() || !eligible_for_input()) {
             event.handled = true;
             return;
@@ -500,7 +561,9 @@ void TokenBox::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -508,7 +571,9 @@ void TokenBox::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -516,7 +581,9 @@ void TokenBox::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -524,7 +591,9 @@ void TokenBox::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -532,16 +601,24 @@ void TokenBox::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void TokenBox::on_key_preview(KeyEvent& event) {
-    if (!editor_ || !enabled.read() || event.action != KeyAction::down) return;
+    if (!editor_ || !enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
     // The editor's suggestion list has the keys while it is open.
-    if ((*editor_).auto_complete_open()) return;
+    if ((*editor_).auto_complete_open()) {
+        return;
+    }
     const std::uint32_t key = event.physical_key;
-    if (event.modifiers != Modifier::none) return;
+    if (event.modifiers != Modifier::none) {
+        return;
+    }
     if (selected_.present()) {
         const stxlib::Optional<std::size_t> found = token_index(*selected_.value());
         const std::size_t* const index = found.value();
@@ -620,8 +697,12 @@ std::vector<SemanticNode> TokenBox::semantic_virtual_children() const {
         node.set_size.set(tokens_.size());
         node.bounds = frame_to_outer(local_frame, placement.face);
         node.states = SemanticState::visible;
-        if (effectively_enabled()) node.states |= SemanticState::enabled;
-        if (holds_token(selected_, token.id)) node.states |= SemanticState::selected;
+        if (effectively_enabled()) {
+            node.states |= SemanticState::enabled;
+        }
+        if (holds_token(selected_, token.id)) {
+            node.states |= SemanticState::selected;
+        }
         node.actions = {SemanticAction::select};
         // The close glyph is a button of its own, so a token can be removed
         // without the keyboard.
@@ -632,7 +713,9 @@ std::vector<SemanticNode> TokenBox::semantic_virtual_children() const {
         remove.name = "Remove " + token.text;
         remove.bounds = frame_to_outer(local_frame, placement.close);
         remove.states = SemanticState::visible;
-        if (effectively_enabled()) remove.states |= SemanticState::enabled;
+        if (effectively_enabled()) {
+            remove.states |= SemanticState::enabled;
+        }
         remove.actions = {SemanticAction::press};
         node.children.push_back(std::move(remove));
         nodes.push_back(std::move(node));
@@ -682,9 +765,9 @@ bool TokenBox::on_semantic_child_action(std::string_view id, SemanticAction acti
 
 namespace {
 
-constexpr std::array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<TokenBox::Parts>, 4> token_box_part_fields{{
+constexpr stx::Array<PartField<TokenBox::Parts>, 4> token_box_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TokenBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -695,7 +778,7 @@ constexpr std::array<PartField<TokenBox::Parts>, 4> token_box_part_fields{{
      .member = &TokenBox::Parts::focus},
 }};
 
-constexpr std::array<PartField<TokenBox::ItemParts>, 4> token_item_part_fields{{
+constexpr stx::Array<PartField<TokenBox::ItemParts>, 4> token_item_part_fields{{
     {.declaration = {.name = "token_face", .role = PartRole::chip, .composed_from = {}, .states = {}},
      .member = &TokenBox::ItemParts::token_face},
     {.declaration = {.name = "token_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -707,13 +790,13 @@ constexpr std::array<PartField<TokenBox::ItemParts>, 4> token_item_part_fields{{
      .member = &TokenBox::ItemParts::token_focus},
 }};
 
-constexpr std::array<StateField<TokenBox::ItemStates>, 3> token_item_state_fields{{
+constexpr stx::Array<StateField<TokenBox::ItemStates>, 3> token_item_state_fields{{
     {.state = AnatomyState::selected, .member = &TokenBox::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &TokenBox::ItemStates::hot},
     {.state = AnatomyState::focus_visible, .member = &TokenBox::ItemStates::focus_visible},
 }};
 
-constexpr std::array<StateField<TokenBox::States>, 5> token_box_state_fields{{
+constexpr stx::Array<StateField<TokenBox::States>, 5> token_box_state_fields{{
     {.state = AnatomyState::normal, .member = &TokenBox::States::normal},
     {.state = AnatomyState::enabled, .member = &TokenBox::States::enabled},
     {.state = AnatomyState::disabled, .member = &TokenBox::States::disabled},
@@ -721,12 +804,12 @@ constexpr std::array<StateField<TokenBox::States>, 5> token_box_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &TokenBox::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 4> token_box_parts = part_declarations(token_box_part_fields);
-constexpr std::array<PartDeclaration, 4> token_item_parts = part_declarations(token_item_part_fields);
-constexpr std::array<AnatomyState, 3> token_item_states = state_declarations(token_item_state_fields);
-constexpr std::array<AnatomyState, 5> token_box_states = state_declarations(token_box_state_fields);
+constexpr stx::Array<PartDeclaration, 4> token_box_parts = part_declarations(token_box_part_fields);
+constexpr stx::Array<PartDeclaration, 4> token_item_parts = part_declarations(token_item_part_fields);
+constexpr stx::Array<AnatomyState, 3> token_item_states = state_declarations(token_item_state_fields);
+constexpr stx::Array<AnatomyState, 5> token_box_states = state_declarations(token_box_state_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> token_box_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> token_box_item_systems{{
     {.name = "token", .parts = token_item_parts, .states = token_item_states, .custom_states = {}},
 }};
 
@@ -749,7 +832,9 @@ AnatomyStateSet TokenBox::anatomy_states() const {
     // The editor's focus is the box's.
     if (editor_focused_) {
         states.insert(AnatomyState::focused);
-        if (focus_visible()) states.insert(AnatomyState::focus_visible);
+        if (focus_visible()) {
+            states.insert(AnatomyState::focus_visible);
+        }
     }
     return states;
 }
@@ -765,7 +850,9 @@ void TokenBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     // The well and the focus ring are drawn focus visible while the cue
     // shows.
     AnatomyStateSet box_states;
-    if (focus_visible()) box_states.insert(AnatomyState::focus_visible);
+    if (focus_visible()) {
+        box_states.insert(AnatomyState::focus_visible);
+    }
     record.well.drawn_states.set(box_states);
     record.focus.drawn_states.set(box_states);
     write_parts(anatomy(), token_box_part_fields, record, geometry);
@@ -820,8 +907,12 @@ void TokenBox::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     record.token_face = PartGeometry::from_bounds(placement.face);
     record.token_label = PartGeometry::from_bounds(placement.label);
     record.token_close = PartGeometry::from_bounds(placement.close);
-    if (holds_token(hot_, token.id) && hot_close_) record.token_close.states.insert(AnatomyState::hot);
-    if (holds_token(pressed_close_, token.id)) record.token_close.states.insert(AnatomyState::pressed);
+    if (holds_token(hot_, token.id) && hot_close_) {
+        record.token_close.states.insert(AnatomyState::hot);
+    }
+    if (holds_token(pressed_close_, token.id)) {
+        record.token_close.states.insert(AnatomyState::pressed);
+    }
     record.token_focus = PartGeometry::from_bounds(placement.face);
     // The face, label and focus ring are drawn in the token's states.
     const AnatomyStateSet drawn_states = token_states(placement.index);
@@ -853,7 +944,7 @@ std::vector<TokenBox::Item> TokenBox::realized_items() const {
 namespace {
 
 // The events TokenBox adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> token_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> token_box_interactions{{
     {.name = "token_added", .payload = "Token", .mutable_payload = false},
     {.name = "token_removed", .payload = "Token", .mutable_payload = false},
     {.name = "selected_token_changed", .payload = "stxlib::Optional<TokenId>", .mutable_payload = false},

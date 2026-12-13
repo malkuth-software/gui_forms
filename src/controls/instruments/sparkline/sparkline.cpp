@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/sparkline.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -35,7 +38,7 @@ constexpr AccentIndex line_accent{5U};
 constexpr std::uint8_t band_alpha = 72U;
 // The admitted capacities.
 
-constexpr std::array<PartField<Sparkline::Parts>, 4> sparkline_part_fields{{
+constexpr stx::Array<PartField<Sparkline::Parts>, 4> sparkline_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Sparkline::Parts::region},
     {.declaration = {.name = "plot", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -46,14 +49,14 @@ constexpr std::array<PartField<Sparkline::Parts>, 4> sparkline_part_fields{{
      .member = &Sparkline::Parts::marker},
 }};
 
-constexpr std::array<StateField<Sparkline::States>, 3> sparkline_state_fields{{
+constexpr stx::Array<StateField<Sparkline::States>, 3> sparkline_state_fields{{
     {.state = AnatomyState::normal, .member = &Sparkline::States::normal},
     {.state = AnatomyState::enabled, .member = &Sparkline::States::enabled},
     {.state = AnatomyState::disabled, .member = &Sparkline::States::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 4> sparkline_parts = part_declarations(sparkline_part_fields);
-constexpr std::array<AnatomyState, 3> sparkline_states = state_declarations(sparkline_state_fields);
+constexpr stx::Array<PartDeclaration, 4> sparkline_parts = part_declarations(sparkline_part_fields);
+constexpr stx::Array<AnatomyState, 3> sparkline_states = state_declarations(sparkline_state_fields);
 
 constexpr ControlAnatomy sparkline_anatomy{
     .control_id = "sparkline",
@@ -65,7 +68,9 @@ constexpr ControlAnatomy sparkline_anatomy{
 
 [[nodiscard]] bool has_infinity(std::span<const double> values) noexcept {
     for (std::size_t index = 0U; index < values.size(); ++index) {
-        if (std::isinf(values[index])) return true;
+        if (std::isinf(values[index])) {
+            return true;
+        }
     }
     return false;
 }
@@ -85,7 +90,9 @@ constexpr ControlAnatomy sparkline_anatomy{
     plots::PlotRange range{std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
     for (std::size_t index = 0U; index < values.size(); ++index) {
         const double value = values.at(plots::ElementIndex{index});
-        if (!std::isfinite(value)) continue;
+        if (!std::isfinite(value)) {
+            continue;
+        }
         range.minimum = std::min(range.minimum, value);
         range.maximum = std::max(range.maximum, value);
     }
@@ -96,7 +103,9 @@ constexpr ControlAnatomy sparkline_anatomy{
 [[nodiscard]] stxlib::Optional<double> newest_finite(plots::SeriesSpans<double> values) noexcept {
     for (std::size_t remaining = values.size(); remaining > 0U; --remaining) {
         const double value = values.at(plots::ElementIndex{remaining - 1U});
-        if (std::isfinite(value)) return stxlib::Optional<double>::of(value);
+        if (std::isfinite(value)) {
+            return stxlib::Optional<double>::of(value);
+        }
     }
     return stxlib::Optional<double>::none();
 }
@@ -117,7 +126,9 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
                      const SparklineStyle& style, SparklineWorkspace& workspace) {
     const plots::PlotRange range = finite_extent(values);
     const bool drawable_slots = slots >= 2U && slots >= values.size();
-    if (!drawable_slots || !(range.minimum <= range.maximum) || plot.width <= 0.0 || plot.height <= 0.0) return;
+    if (!drawable_slots || !(range.minimum <= range.maximum) || plot.width <= 0.0 || plot.height <= 0.0) {
+        return;
+    }
 
     // The axes: x over the slots, y over the values (a flat line sits in
     // the middle).
@@ -127,7 +138,9 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
     y_axis.side = plots::AxisSide::left;
     y_axis.range = range.minimum < range.maximum ? range : plots::PlotRange{range.minimum - 1.0, range.maximum + 1.0};
     const plots::PlotTransformResult made = plots::PlotTransform::make(x_axis, y_axis, plot, scale);
-    if (made.check != plots::PlotTransformCheck::valid) return;
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return;
+    }
     const std::size_t columns = made.transform.column_count() + 2U;
     if (columns > workspace.reserved_columns) {
         workspace.reserved_columns = columns;
@@ -152,7 +165,7 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
                                                  plots::LineDecimation::envelope, nullptr));
     const stxlib::Optional<double> newest = newest_finite(values);
     if (newest.present() && style.newest_marker_size > 0.0) {
-        const std::array<Point, 1> centre{made.transform.to_device(x_axis.range.maximum, *newest.value())};
+        const stx::Array<Point, 1> centre{made.transform.to_device(x_axis.range.maximum, *newest.value())};
         MarkerStyle marker{};
         marker.size = style.newest_marker_size;
         marker.fill = style.line;
@@ -174,14 +187,18 @@ Sparkline::Sparkline(StableId stable_id)
 // -- values ----------------------------------------------------------------------------
 
 void Sparkline::push(double value) {
-    const std::array<double, 1> one{value};
+    const stx::Array<double, 1> one{value};
     push_values(one);
 }
 
 void Sparkline::push_values(std::span<const double> values) {
     require_mutable();
-    if (has_infinity(values)) throw std::invalid_argument("Sparkline values must be finite or NaN");
-    if (values.empty()) return;
+    if (has_infinity(values)) {
+        throw std::invalid_argument("Sparkline values must be finite or NaN");
+    }
+    if (values.empty()) {
+        return;
+    }
     static_cast<void>(values_.push_overwrite(values));
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -273,7 +290,9 @@ SemanticDescriptor Sparkline::semantic_descriptor() const {
         number_text::append_number_text(described, range.maximum, std::chars_format::general, 6);
         descriptor.description = described;
     }
-    if (!accessible_description.read().empty()) descriptor.description = accessible_description.read();
+    if (!accessible_description.read().empty()) {
+        descriptor.description = accessible_description.read();
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -367,7 +386,7 @@ constexpr PropertySpec sparkline_fill_spec{
 } // namespace
 
 const std::array<PropertyEntry, Sparkline::sparkline_property_count>& Sparkline::sparkline_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"capacity", &describe_property<sparkline_capacity_spec>,
          &read_cell_entry<Sparkline, decltype(&Sparkline::capacity), &Sparkline::capacity>,
          &write_cell_entry<Sparkline, decltype(&Sparkline::capacity), &Sparkline::capacity>,

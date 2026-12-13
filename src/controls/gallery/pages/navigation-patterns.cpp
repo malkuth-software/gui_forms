@@ -77,10 +77,14 @@ struct RadialState final {
 // ring. Sector 0 is centred straight up, then clockwise.
 [[nodiscard]] std::int32_t radial_sector(Point offset) {
     const double distance = std::sqrt(offset.x * offset.x + offset.y * offset.y);
-    if (distance < radial_hub || distance > radial_outer + 24.0) return -1;
+    if (distance < radial_hub || distance > radial_outer + 24.0) {
+        return -1;
+    }
     const double sector_angle = 2.0 * pi / static_cast<double>(radial_items.size());
     double angle = stxlib::math::atan2(offset.x, -offset.y) + sector_angle * 0.5;
-    while (angle < 0.0) angle += 2.0 * pi;
+    while (angle < 0.0) {
+        angle += 2.0 * pi;
+    }
     // The items' count as an int, the array's own size.
     constexpr std::int32_t radial_count = 6;
     static_assert(radial_items.size() == static_cast<std::size_t>(radial_count));
@@ -238,7 +242,9 @@ private:
     }
 
     void on_section_toggled(std::int32_t index, bool expanded) {
-        if (index < 0 || static_cast<std::size_t>(index) >= accordion_entries.size()) return;
+        if (index < 0 || static_cast<std::size_t>(index) >= accordion_entries.size()) {
+            return;
+        }
         report(std::string(accordion_entries[static_cast<std::size_t>(index)].title) +
                (expanded ? " opened" : " closed"));
     }
@@ -307,9 +313,13 @@ private:
     }
 
     bool ensure_timer() {
-        if (timer_) return true;
+        if (timer_) {
+            return true;
+        }
         Window* const window = (*drawer_toggle_).attached_window();
-        if (window == nullptr) return false;
+        if (window == nullptr) {
+            return false;
+        }
         timer_ = std::make_unique<Timer>(*window, std::chrono::milliseconds(16));
         on((*timer_).tick(), *this, &NavigationPatternsPage::on_drawer_tick);
         return true;
@@ -317,10 +327,16 @@ private:
 
     void on_drawer_tick() {
         const std::int32_t target = drawer_open_ ? drawer_frames : 0;
-        if (drawer_frame_ < target) ++drawer_frame_;
-        if (drawer_frame_ > target) --drawer_frame_;
+        if (drawer_frame_ < target) {
+            ++drawer_frame_;
+        }
+        if (drawer_frame_ > target) {
+            --drawer_frame_;
+        }
         place_drawer();
-        if (drawer_frame_ == target) (*timer_).stop();
+        if (drawer_frame_ == target) {
+            (*timer_).stop();
+        }
     }
 
     // -- mini toolbar ---------------------------------------------------------
@@ -353,7 +369,9 @@ private:
         const bool selected = selection.anchor != selection.caret;
         if (selected && !mini_token_.connected()) {
             Window* const window = (*editor_).attached_window();
-            if (window == nullptr) return;
+            if (window == nullptr) {
+                return;
+            }
             const Size client = (*window).client_size();
             (*mini_layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
             mini_token_ = (*window).open_overlay(editor_, mini_layer_);
@@ -372,14 +390,24 @@ private:
         const std::size_t first = selection.start().value();
         const std::size_t last = std::max(selection.anchor.value(), selection.caret.value());
         const std::string text = (*editor_).text.read();
-        if (first >= last || last > text.size()) return;
+        if (first >= last || last > text.size()) {
+            return;
+        }
         std::string part = text.substr(first, last - first);
-        if (command.id == 0) part = "**" + part + "**";
-        if (command.id == 1) part = "_" + part + "_";
+        if (command.id == 0) {
+            part = "**" + part + "**";
+        }
+        if (command.id == 1) {
+            part = "_" + part + "_";
+        }
         if (command.id == 2 || command.id == 3) {
             for (char& letter : part) {
-                if (command.id == 2 && letter >= 'a' && letter <= 'z') letter = static_cast<char>(letter - 'a' + 'A');
-                if (command.id == 3 && letter >= 'A' && letter <= 'Z') letter = static_cast<char>(letter - 'A' + 'a');
+                if (command.id == 2 && letter >= 'a' && letter <= 'z') {
+                    letter = static_cast<char>(letter - 'a' + 'A');
+                }
+                if (command.id == 3 && letter >= 'A' && letter <= 'Z') {
+                    letter = static_cast<char>(letter - 'A' + 'a');
+                }
             }
         }
         (*editor_).text = text.substr(0, first) + part + text.substr(last);
@@ -412,11 +440,15 @@ private:
             }
         }
         (*command_list_).items = std::move(lines);
-        if (!shown_commands_.empty()) (*command_list_).select_index(0U);
+        if (!shown_commands_.empty()) {
+            (*command_list_).select_index(0U);
+        }
     }
 
     void on_command_activated(std::size_t row) {
-        if (row >= shown_commands_.size()) return;
+        if (row >= shown_commands_.size()) {
+            return;
+        }
         report("Ran \"" + std::string(named_commands[shown_commands_[row]].name) + "\"");
     }
 
@@ -433,7 +465,9 @@ private:
     }
 
     void on_radial_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         RadialState& state = *radial_state_;
         if (state.open) {
             // The second click of click-click use: a sector picks, the hub
@@ -455,15 +489,21 @@ private:
 
     void on_radial_move(const MouseEventArgs& arguments) {
         RadialState& state = *radial_state_;
-        if (!state.open) return;
+        if (!state.open) {
+            return;
+        }
         const std::int32_t sector = radial_sector({arguments.location.x - state.centre.x, arguments.location.y - state.centre.y});
-        if (sector == state.hot) return;
+        if (sector == state.hot) {
+            return;
+        }
         state.hot = sector;
         (*radial_).invalidate(Dirty::paint);
     }
 
     void on_radial_up(const MouseEventArgs& arguments) {
-        if (!radial_pressed_) return;
+        if (!radial_pressed_) {
+            return;
+        }
         radial_pressed_ = false;
         (*radial_).set_pointer_capture(false);
         const RadialState& state = *radial_state_;
@@ -503,15 +543,25 @@ private:
     }
 
     [[nodiscard]] Control::Ptr tour_target(std::size_t step) const {
-        if (step == 0U) return accordion_;
-        if (step == 1U) return drawer_toggle_;
-        if (step == 2U) return editor_;
-        if (step == 3U) return command_search_;
+        if (step == 0U) {
+            return accordion_;
+        }
+        if (step == 1U) {
+            return drawer_toggle_;
+        }
+        if (step == 2U) {
+            return editor_;
+        }
+        if (step == 3U) {
+            return command_search_;
+        }
         return radial_;
     }
 
     void on_tour_start() {
-        if ((*tour_).is_shown()) static_cast<void>((*tour_).close());
+        if ((*tour_).is_shown()) {
+            static_cast<void>((*tour_).close());
+        }
         tour_step_ = 0U;
         show_tour_step();
     }
@@ -523,7 +573,9 @@ private:
         (*tour_).text = std::string(step.text);
         (*tour_).action_text = tour_step_ + 1U < tour_steps.size() ? "Next" : "Done";
         tour_advancing_ = false;
-        if (!(*tour_).show(tour_target(tour_step_))) return;
+        if (!(*tour_).show(tour_target(tour_step_))) {
+            return;
+        }
         (*tour_progress_).text = "Step " + std::to_string(tour_step_ + 1U) + ": " + std::string(step.title);
     }
 

@@ -81,11 +81,7 @@ private:
         // design coordinates. The copy of the child list keeps the iteration
         // valid while the root shrinks.
         Control& root = *document_.gallery_value_editors_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         color_ = document_.gallery_value_editors_color;
         preview_ = document_.gallery_value_editors_preview;
         flags_ = document_.gallery_value_editors_flags;
@@ -204,7 +200,9 @@ private:
         static_cast<void>((*rack_).set_field_validation(module_id, "tint", {}));
         (*preview_).set_background(value);
         // A program's write raises value_changed only, never value_committed.
-        if ((*picker_).value.read() != value) (*picker_).value = value;
+        if ((*picker_).value.read() != value) {
+            (*picker_).value = value;
+        }
         (*editor_status_).text = "Tint committed " + text + " · projected to list, rack, preview and picker";
     }
 
@@ -240,7 +238,9 @@ private:
     }
 
     void property_reset(const PropertyResetRequest& request) {
-        if (request.row_id != name_row) return;
+        if (request.row_id != name_row) {
+            return;
+        }
         name_ = std::string(fixture_name);
         static_cast<void>((*properties_).set_value(name_row, name_));
         static_cast<void>((*properties_).set_reset_enabled(name_row, false));
@@ -327,7 +327,9 @@ private:
     }
 
     void release_source() {
-        if (binding_context_ && source_) static_cast<void>((*binding_context_).remove(*source_));
+        if (binding_context_ && source_) {
+            static_cast<void>((*binding_context_).remove(*source_));
+        }
         project_binding();
     }
 

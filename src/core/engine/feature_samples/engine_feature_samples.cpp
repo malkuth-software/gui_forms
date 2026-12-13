@@ -61,8 +61,12 @@ SurfaceMaterial lit_face() {
 // state, is `material`.
 void use_material(ThemeDefinition& definition, const SurfaceMaterial& material) {
     ControlRoleRecipes& button = definition.roles[button_role];
-    for (ControlVisualRecipe& recipe : button.ordinary) recipe.material = material;
-    for (ControlVisualRecipe& recipe : button.selected) recipe.material = material;
+    for (ControlVisualRecipe& recipe : button.ordinary) {
+        recipe.material = material;
+    }
+    for (ControlVisualRecipe& recipe : button.selected) {
+        recipe.material = material;
+    }
 }
 
 // A rule selecting the sample's part: the subject's part of `role`.
@@ -258,7 +262,9 @@ void draw_finish(ThemeDefinition& definition, FinishKind kind, std::int32_t seed
     FinishFill finish{};
     finish.kind = kind;
     finish.seed = seed;
-    if (kind == FinishKind::cloth_weave) finish.secondary = Color::rgba(0xc8, 0xb9, 0x8f);
+    if (kind == FinishKind::cloth_weave) {
+        finish.secondary = Color::rgba(0xc8, 0xb9, 0x8f);
+    }
     SurfaceMaterial material = bordered();
     material.fills.push_back(MaterialFillLayer::finish_fill(finish));
     draw_material(definition, material, label);
@@ -577,7 +583,9 @@ void glass_colour_filter(const FeatureSampleInputs&, ThemeDefinition& definition
     backplane.fills.clear();
     backplane.fills.push_back(MaterialFillLayer::linear(Point{0.0, 0.0}, Point{1.0, 1.0}, three_stops()));
     ControlRoleRecipes& window = definition.roles[window_role];
-    for (ControlVisualRecipe& recipe : window.ordinary) recipe.material = backplane;
+    for (ControlVisualRecipe& recipe : window.ordinary) {
+        recipe.material = backplane;
+    }
     ControlRoleRecipes& button = definition.roles[button_role];
     for (ControlVisualRecipe& recipe : button.ordinary) {
         recipe.material.colour_filter = MaterialColourMatrix::grayscale(1.0);
@@ -809,13 +817,21 @@ std::vector<std::byte> feature_sample_image_pixels() {
         for (std::uint32_t column = 0U; column < side; ++column) {
             // BGRA, premultiplied: red, green, blue and white quadrants.
             std::array<std::uint8_t, 4> bgra{255U, 255U, 255U, 255U};
-            if (row < half && column < half) bgra = {0U, 0U, 255U, 255U};
-            if (row < half && column >= half) bgra = {0U, 255U, 0U, 255U};
-            if (row >= half && column < half) bgra = {255U, 0U, 0U, 255U};
+            if (row < half && column < half) {
+                bgra = {0U, 0U, 255U, 255U};
+            }
+            if (row < half && column >= half) {
+                bgra = {0U, 255U, 0U, 255U};
+            }
+            if (row >= half && column < half) {
+                bgra = {255U, 0U, 0U, 255U};
+            }
             // The ring one pixel in: grey at half alpha.
             const bool on_ring_row = (row == 1U || row == side - 2U) && column >= 1U && column <= side - 2U;
             const bool on_ring_column = (column == 1U || column == side - 2U) && row >= 1U && row <= side - 2U;
-            if (on_ring_row || on_ring_column) bgra = {64U, 64U, 64U, 128U};
+            if (on_ring_row || on_ring_column) {
+                bgra = {64U, 64U, 64U, 128U};
+            }
             const std::size_t at = (static_cast<std::size_t>(row) * side + column) * 4U;
             for (std::size_t channel = 0U; channel < 4U; ++channel) {
                 pixels[at + channel] = static_cast<std::byte>(bgra[channel]);

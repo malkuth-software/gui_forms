@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/components/save_file_dialog/save_file_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -16,7 +17,9 @@ namespace gui_forms {
 namespace {
 
 void require_dialog_text(std::string_view text, const char* message) {
-    if (!file_dialog_text_valid(text)) throw std::invalid_argument(message);
+    if (!file_dialog_text_valid(text)) {
+        throw std::invalid_argument(message);
+    }
 }
 
 } // namespace
@@ -41,7 +44,9 @@ void SaveFileDialog::written(const decltype(filter)&) {
 // file_name is the first chosen path, which show_dialog moves; a write
 // makes the chosen paths this one name, even when unchanged.
 std::string SaveFileDialog::read_view(const decltype(file_name)&) const {
-    if (file_names_.empty()) return std::string{};
+    if (file_names_.empty()) {
+        return std::string{};
+    }
     std::string first = file_names_.front();
     return first;
 }
@@ -49,7 +54,9 @@ std::string SaveFileDialog::read_view(const decltype(file_name)&) const {
 void SaveFileDialog::write_view(const decltype(file_name)&, std::string incoming) {
     require_dialog_text(incoming, "SaveFileDialog file name must be valid UTF-8 without NUL");
     file_names_.clear();
-    if (!incoming.empty()) file_names_.push_back(std::move(incoming));
+    if (!incoming.empty()) {
+        file_names_.push_back(std::move(incoming));
+    }
 }
 
 void SaveFileDialog::reset() {
@@ -74,7 +81,9 @@ HostSaveFileDialogRequest SaveFileDialog::request() const {
     built.suggested_name = file_name.read();
     // The hosts add the default extension themselves, so it is sent only
     // when one is to be added.
-    if (add_extension.read()) built.default_extension = default_ext.read();
+    if (add_extension.read()) {
+        built.default_extension = default_ext.read();
+    }
     built.filters = filters_;
     built.confirm_overwrite = overwrite_prompt.read();
     built.check_file_exists = check_file_exists.read();
@@ -94,15 +103,21 @@ std::string_view SaveFileDialog::added_extension(const stxlib::Optional<std::siz
         const HostFileDialogFilter& offered = filters_[*chosen];
         const bool concrete = !offered.extensions.empty() && offered.extensions.front() != "*" &&
                               detail::file_dialog_extension_valid(offered.extensions.front());
-        if (concrete) return offered.extensions.front();
+        if (concrete) {
+            return offered.extensions.front();
+        }
     }
     return default_ext.read();
 }
 
 DialogResult SaveFileDialog::show_dialog(Window& owner) {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot show a disposed SaveFileDialog");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot show a disposed SaveFileDialog");
+    }
     owner.verify_access("SaveFileDialog::show_dialog");
-    if (showing_) throw std::logic_error("GUI.Forms cannot show a SaveFileDialog that is already showing");
+    if (showing_) {
+        throw std::logic_error("GUI.Forms cannot show a SaveFileDialog that is already showing");
+    }
     // The host's modal loop and the file_ok handlers may dispose or destroy
     // this dialog and its window; both are observed, and an absent one ends
     // the call without touching it.
@@ -111,7 +126,9 @@ DialogResult SaveFileDialog::show_dialog(Window& owner) {
     const detail::ShowingScope showing(showing_, presence);
     std::string owner_id{};
     const Control::Ptr root = owner.root();
-    if (root) owner_id.assign((*root).stable_id().value());
+    if (root) {
+        owner_id.assign((*root).stable_id().value());
+    }
     const HostSaveFileDialogRequest payload = request();
     while (true) {
         HostServices* const services = owner.host_services();
@@ -124,14 +141,22 @@ DialogResult SaveFileDialog::show_dialog(Window& owner) {
         host_request.owner_id = owner_id;
         host_request.payload = payload;
         const HostDialogResult answer = (*services).show_dialog(host_request);
-        if (presence.expired()) return DialogResult::cancel;
+        if (presence.expired()) {
+            return DialogResult::cancel;
+        }
         status_ = answer.status;
-        if (!answer.status.accepted()) return DialogResult::none;
+        if (!answer.status.accepted()) {
+            return DialogResult::none;
+        }
         // HostServices has checked that an accepted answer to a save request
         // carries exactly one path.
         const HostPathDialogResult* const paths = std::get_if<HostPathDialogResult>(&answer.payload);
-        if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) return DialogResult::cancel;
-        if (!is_alive() || !detail::window_alive(window_lifetime)) return DialogResult::cancel;
+        if (paths == nullptr || (*paths).outcome != HostDialogOutcome::accepted) {
+            return DialogResult::cancel;
+        }
+        if (!is_alive() || !detail::window_alive(window_lifetime)) {
+            return DialogResult::cancel;
+        }
         std::vector<std::string> chosen = (*paths).paths;
         std::string& path = chosen.front();
         // A host that has not added the extension (macOS adds it only as an
@@ -142,7 +167,9 @@ DialogResult SaveFileDialog::show_dialog(Window& owner) {
             std::string extended = path;
             extended.push_back('.');
             extended.append(extension);
-            if (file_dialog_text_valid(extended)) path = std::move(extended);
+            if (file_dialog_text_valid(extended)) {
+                path = std::move(extended);
+            }
         }
         // The raise owns the payload's view of the chosen path.
         const detail::BorrowScope raise;
@@ -153,18 +180,22 @@ DialogResult SaveFileDialog::show_dialog(Window& owner) {
         if (!ok.cancel) {
             file_names_ = std::move(chosen);
             const std::size_t* const chosen_filter = (*paths).chosen_filter.value();
-            if (chosen_filter != nullptr) filter_index = *chosen_filter;
+            if (chosen_filter != nullptr) {
+                filter_index = *chosen_filter;
+            }
             return DialogResult::ok;
         }
         // A cancelled file_ok shows the dialog again, while its window lives.
-        if (!detail::window_alive(window_lifetime)) return DialogResult::cancel;
+        if (!detail::window_alive(window_lifetime)) {
+            return DialogResult::cancel;
+        }
     }
 }
 
 namespace {
 
 // The events SaveFileDialog adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> save_file_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> save_file_dialog_interactions{{
     {.name = "file_ok", .payload = "FileDialogOk", .mutable_payload = true},
 }};
 
@@ -196,7 +227,9 @@ void SaveFileDialog::written(const decltype(filter_index)&) {}
 
 void SaveFileDialog::prepare_write(const decltype(default_ext)&, std::string& incoming) {
     require_dialog_text(incoming, "SaveFileDialog default extension must be valid UTF-8 without NUL");
-    if (!incoming.empty() && incoming.front() == '.') incoming.erase(0U, 1U);
+    if (!incoming.empty() && incoming.front() == '.') {
+        incoming.erase(0U, 1U);
+    }
     if (!incoming.empty() && !detail::file_dialog_extension_valid(incoming)) {
         throw std::invalid_argument("SaveFileDialog default extension may not hold wildcards or separators");
     }

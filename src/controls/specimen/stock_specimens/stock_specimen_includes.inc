@@ -21,6 +21,7 @@
 #include "gui_forms/controls/empty_state.hpp"
 #include "gui_forms/controls/toast.hpp"
 #include "gui_forms/controls/picture_box.hpp"
+#include "gui_forms/controls/svg_item.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "gui_forms/controls/progress_ring.hpp"
 #include "gui_forms/controls/spinner.hpp"

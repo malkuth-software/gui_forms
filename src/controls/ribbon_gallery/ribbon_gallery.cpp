@@ -52,7 +52,9 @@ struct RibbonGallery::DwellCallback final {
 
     void operator()(FrameTime) const {
         const std::shared_ptr<Control> control = target.lock();
-        if (!control || !(*control).is_alive()) return;
+        if (!control || !(*control).is_alive()) {
+            return;
+        }
         RibbonGallery& gallery = static_cast<RibbonGallery&>(*control);
         gallery.dwell_elapsed(item_id);
     }
@@ -141,24 +143,32 @@ void RibbonGallery::set_items(std::vector<RibbonGalleryCategory> categories, std
             throw std::invalid_argument(
                 "RibbonGallery items require unique IDs of '.'-separated lowercase dash segments and valid UTF-8");
         }
-        if (item.category.empty()) continue;
+        if (item.category.empty()) {
+            continue;
+        }
         const std::unordered_map<std::string, std::size_t>::const_iterator found = category_index.find(item.category);
         if (found == category_index.end()) {
             throw std::invalid_argument("RibbonGallery item names an unknown category");
         }
         item_category[index] = (*found).second;
     }
-    if (presentation_.is_shown()) close_overlay();
+    if (presentation_.is_shown()) {
+        close_overlay();
+    }
     cancel_preview();
     // Display order: uncategorized items first, then category by category.
     std::vector<std::size_t> order{};
     order.reserve(items.size());
     for (std::size_t index = 0; index < items.size(); ++index) {
-        if (item_category[index] == no_category) order.push_back(index);
+        if (item_category[index] == no_category) {
+            order.push_back(index);
+        }
     }
     for (std::size_t category = 0; category < categories.size(); ++category) {
         for (std::size_t index = 0; index < items.size(); ++index) {
-            if (item_category[index] == category) order.push_back(index);
+            if (item_category[index] == category) {
+                order.push_back(index);
+            }
         }
     }
     categories_ = std::move(categories);
@@ -168,9 +178,13 @@ void RibbonGallery::set_items(std::vector<RibbonGalleryCategory> categories, std
     pressed_.reset();
     focused_.reset();
     first_line_ = 0U;
-    if (own_selection_.present() && position_of((*own_selection_.value())).absent()) own_selection_.reset();
+    if (own_selection_.present() && position_of((*own_selection_.value())).absent()) {
+        own_selection_.reset();
+    }
     model_changed();
-    if (more_gallery_) (*more_gallery_).set_items(categories_, items_);
+    if (more_gallery_) {
+        (*more_gallery_).set_items(categories_, items_);
+    }
 }
 
 void RibbonGallery::model_changed() {
@@ -180,14 +194,20 @@ void RibbonGallery::model_changed() {
 
 stxlib::Optional<std::size_t> RibbonGallery::position_of(std::string_view item_id) const noexcept {
     for (std::size_t position = 0; position < order_.size(); ++position) {
-        if (items_[order_[position]].stable_id == item_id) return stxlib::Optional<std::size_t>::of(position);
+        if (items_[order_[position]].stable_id == item_id) {
+            return stxlib::Optional<std::size_t>::of(position);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 bool RibbonGallery::item_enabled(std::size_t position) const noexcept {
-    if (position >= order_.size() || !effectively_enabled()) return false;
-    if (command.read() && !(*command.read()).state().enabled) return false;
+    if (position >= order_.size() || !effectively_enabled()) {
+        return false;
+    }
+    if (command.read() && !(*command.read()).state().enabled) {
+        return false;
+    }
     const bool result = items_[order_[position]].enabled;
     return result;
 }
@@ -195,7 +215,9 @@ bool RibbonGallery::item_enabled(std::size_t position) const noexcept {
 // A changed command first ends the old one's preview and subscriptions.
 void RibbonGallery::prepare_write(const decltype(command)&, std::shared_ptr<GalleryCommand>& incoming) {
     require_mutable();
-    if (command.read() == incoming) return;
+    if (command.read() == incoming) {
+        return;
+    }
     cancel_preview();
     command_value_.disconnect();
     command_state_.disconnect();
@@ -210,28 +232,38 @@ void RibbonGallery::written(const decltype(command)&) {
             Delegate<const CommandState&>::bind<RibbonGallery, &RibbonGallery::on_command_state>(*this));
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    if (more_gallery_) (*more_gallery_).command = bound;
+    if (more_gallery_) {
+        (*more_gallery_).command = bound;
+    }
 }
 
 std::optional<std::string> RibbonGallery::read_view(const decltype(selected_id)&) const {
-    if (command.read()) return platform::standard_optional_text((*command.read()).value());
+    if (command.read()) {
+        return platform::standard_optional_text((*command.read()).value());
+    }
     return platform::standard_optional_text(own_selection_);
 }
 
 void RibbonGallery::write_view(const decltype(selected_id)&, std::optional<std::string> incoming) {
     stxlib::Optional<gui_forms::String> item_id = platform::membrane_optional_text(incoming);
     require_mutable();
-    if (item_id.present() && position_of((*item_id.value())).absent()) throw std::invalid_argument("RibbonGallery has no item with this ID");
+    if (item_id.present() && position_of((*item_id.value())).absent()) {
+        throw std::invalid_argument("RibbonGallery has no item with this ID");
+    }
     if (command.read()) {
         (*command.read()).set_value(std::move(item_id));
         return;
     }
-    if (own_selection_ == item_id) return;
+    if (own_selection_ == item_id) {
+        return;
+    }
     own_selection_ = std::move(item_id);
     if (own_selection_.present()) {
         const stxlib::Optional<std::size_t> found = position_of((*own_selection_.value()));
         const std::size_t* const position = found.value();
-        if (position != nullptr) scroll_into_view(*position);
+        if (position != nullptr) {
+            scroll_into_view(*position);
+        }
     }
     invalidate(Dirty::paint | Dirty::semantics);
     gui_forms::detail::call_out_last(selection_changed_, platform::standard_optional_text(own_selection_));
@@ -242,14 +274,18 @@ void RibbonGallery::on_command_value(const std::optional<std::string>& carried) 
     if (value.present()) {
         const stxlib::Optional<std::size_t> found = position_of((*value.value()));
         const std::size_t* const position = found.value();
-        if (position != nullptr) scroll_into_view(*position);
+        if (position != nullptr) {
+            scroll_into_view(*position);
+        }
     }
     invalidate(Dirty::paint | Dirty::semantics);
     gui_forms::detail::call_out_last(selection_changed_, carried);
 }
 
 void RibbonGallery::on_command_state(const CommandState& state) {
-    if (!state.enabled) cancel_preview();
+    if (!state.enabled) {
+        cancel_preview();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -265,7 +301,9 @@ void RibbonGallery::prepare_write(const decltype(item_size)&, Size& incoming) {
 
 void RibbonGallery::written(const decltype(item_size)&) {
     model_changed();
-    if (more_gallery_) (*more_gallery_).item_size = item_size.read();
+    if (more_gallery_) {
+        (*more_gallery_).item_size = item_size.read();
+    }
 }
 
 void RibbonGallery::prepare_write(const decltype(show_labels)&, bool&) {
@@ -274,12 +312,16 @@ void RibbonGallery::prepare_write(const decltype(show_labels)&, bool&) {
 
 void RibbonGallery::written(const decltype(show_labels)&) {
     model_changed();
-    if (more_gallery_) (*more_gallery_).show_labels = show_labels.read();
+    if (more_gallery_) {
+        (*more_gallery_).show_labels = show_labels.read();
+    }
 }
 
 void RibbonGallery::prepare_write(const decltype(visible_rows)&, std::size_t& incoming) {
     require_mutable();
-    if (incoming == 0U || incoming > maximum_visible_rows) throw std::out_of_range("RibbonGallery shows 1 to 8 rows");
+    if (incoming == 0U || incoming > maximum_visible_rows) {
+        throw std::out_of_range("RibbonGallery shows 1 to 8 rows");
+    }
 }
 
 void RibbonGallery::written(const decltype(visible_rows)&) {
@@ -303,11 +345,15 @@ void RibbonGallery::write_view(const decltype(columns)&, std::size_t incoming) {
     if (incoming < minimum_columns_ || incoming > maximum_columns_) {
         throw std::out_of_range("RibbonGallery column count is outside its range");
     }
-    if (columns_ == incoming) return;
+    if (columns_ == incoming) {
+        return;
+    }
     columns_ = incoming;
     model_changed();
     const std::size_t* const focused = focused_.value();
-    if (focused != nullptr) scroll_into_view(*focused);
+    if (focused != nullptr) {
+        scroll_into_view(*focused);
+    }
 }
 
 std::size_t RibbonGallery::read_view(const decltype(columns)&) const {
@@ -322,14 +368,18 @@ void RibbonGallery::set_drop_down_size(std::size_t columns, std::size_t rows) {
     drop_down_columns_ = columns;
     drop_down_rows_ = rows;
     model_changed();
-    if (more_gallery_) (*more_gallery_).set_drop_down_size(columns, rows);
+    if (more_gallery_) {
+        (*more_gallery_).set_drop_down_size(columns, rows);
+    }
 }
 
 void RibbonGallery::scroll_to_line(std::size_t line) {
     require_mutable();
     const std::size_t last = lines_.empty() ? 0U : lines_.size() - 1U;
     const std::size_t next = std::min(line, last);
-    if (first_line_ == next) return;
+    if (first_line_ == next) {
+        return;
+    }
     first_line_ = next;
     // A pure move (stage C, 2.9): the hot, pressed and focused items are
     // held by position and stay; the items' content stays.
@@ -341,14 +391,18 @@ void RibbonGallery::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Scale or font changes reach the line heights here; lines laid out at
     // the current scale and row height are kept.
-    if (!lines_current()) rebuild_lines();
+    if (!lines_current()) {
+        rebuild_lines();
+    }
     const Geometry layout = geometry();
     // Keep the last page full: the first line is at most the one from which
     // the remaining lines fill the viewport.
     if (!lines_.empty()) {
         const double total = lines_.back().top + lines_.back().height;
         std::size_t last_first = lines_.size() - 1U;
-        while (last_first > 0U && total - lines_[last_first - 1U].top <= layout.viewport.height + 0.5) --last_first;
+        while (last_first > 0U && total - lines_[last_first - 1U].top <= layout.viewport.height + 0.5) {
+            --last_first;
+        }
         first_line_ = std::min(first_line_, last_first);
     } else {
         first_line_ = 0U;
@@ -363,7 +417,9 @@ void RibbonGallery::commit(std::size_t position) {
     // (A-gf-controls-12-F6).
     const Control::Ptr lifetime = weak_from_this().lock();
     stop_dwell();
-    if (!item_enabled(position)) return;
+    if (!item_enabled(position)) {
+        return;
+    }
     const std::string item_id = items_[order_[position]].stable_id;
     if (command.read()) {
         const std::shared_ptr<GalleryCommand> bound = command.read();
@@ -377,9 +433,13 @@ void RibbonGallery::commit(std::size_t position) {
         own_selection_.set(item_id);
         invalidate(Dirty::paint | Dirty::semantics);
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         selection_changed_, platform::standard_optional_text(own_selection_))) return;
+                                         selection_changed_, platform::standard_optional_text(own_selection_))) {
+            return;
+        }
     }
-    if (is_alive() && presentation_.is_shown()) close_overlay();
+    if (is_alive() && presentation_.is_shown()) {
+        close_overlay();
+    }
 }
 
 void RibbonGallery::start_dwell(std::size_t position) {
@@ -388,10 +448,14 @@ void RibbonGallery::start_dwell(std::size_t position) {
         return;
     }
     const std::string& item_id = items_[order_[position]].stable_id;
-    if (dwell_item_ == item_id && dwell_timer_.connected()) return;
+    if (dwell_item_ == item_id && dwell_timer_.connected()) {
+        return;
+    }
     const stxlib::Optional<gui_forms::String>& previewing = (*command.read()).previewing();
     stop_dwell();
-    if (previewing.present() && (*previewing.value()) == item_id) return;
+    if (previewing.present() && (*previewing.value()) == item_id) {
+        return;
+    }
     dwell_item_ = item_id;
     const std::weak_ptr<Control> weak = shared_from_this();
     // A UI timer repeats at its interval; a day's interval makes it fire
@@ -406,21 +470,29 @@ void RibbonGallery::stop_dwell() noexcept {
 }
 
 void RibbonGallery::dwell_elapsed(const std::string& item_id) {
-    if (dwell_item_ != item_id) return;
+    if (dwell_item_ != item_id) {
+        return;
+    }
     stop_dwell();
     const stxlib::Optional<std::size_t> found = position_of(item_id);
     const std::size_t* const position = found.value();
-    if (!command.read() || position == nullptr || !item_enabled(*position)) return;
+    if (!command.read() || position == nullptr || !item_enabled(*position)) {
+        return;
+    }
     // The pointer or the keyboard must still rest on the item.
     const bool resting = holds_position(hot_, *position) || (has_focus_ && holds_position(focused_, *position));
-    if (!resting) return;
+    if (!resting) {
+        return;
+    }
     const std::shared_ptr<GalleryCommand> bound = command.read();
     static_cast<void>((*bound).preview(item_id, source_of(*this)));
 }
 
 void RibbonGallery::cancel_preview() {
     stop_dwell();
-    if (!command.read() || (*command.read()).previewing().absent()) return;
+    if (!command.read() || (*command.read()).previewing().absent()) {
+        return;
+    }
     const std::shared_ptr<GalleryCommand> bound = command.read();
     (*bound).cancel_preview(source_of(*this));
 }
@@ -429,16 +501,22 @@ void RibbonGallery::cancel_preview() {
 
 stxlib::Optional<gui_forms::String> RibbonGallery::focused_id() const {
     const std::size_t* const focused = focused_.value();
-    if (focused == nullptr || *focused >= order_.size()) return stxlib::Optional<gui_forms::String>::none();
+    if (focused == nullptr || *focused >= order_.size()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     return stxlib::Optional<gui_forms::String>::of(items_[order_[*focused]].stable_id);
 }
 
 void RibbonGallery::focus_position(std::size_t position) {
-    if (position >= order_.size()) return;
+    if (position >= order_.size()) {
+        return;
+    }
     focused_.set(position);
     scroll_into_view(position);
     invalidate(Dirty::paint | Dirty::semantics);
-    if (has_focus_) start_dwell(position);
+    if (has_focus_) {
+        start_dwell(position);
+    }
 }
 
 void RibbonGallery::on_focus_changed(bool focused) {
@@ -448,8 +526,12 @@ void RibbonGallery::on_focus_changed(bool focused) {
     // the pointer.
     if (focused && press_hit_.present()) {
         const HitResult pressed = *press_hit_.value();
-        if (pressed.zone == HitZone::item && item_enabled(pressed.position)) focused_.set(pressed.position);
-        if (focused_.absent() && !order_.empty()) focused_.set(0U);
+        if (pressed.zone == HitZone::item && item_enabled(pressed.position)) {
+            focused_.set(pressed.position);
+        }
+        if (focused_.absent() && !order_.empty()) {
+            focused_.set(0U);
+        }
         invalidate(Dirty::paint | Dirty::semantics);
         return;
     }
@@ -457,11 +539,15 @@ void RibbonGallery::on_focus_changed(bool focused) {
         if (focused_.absent() && !order_.empty()) {
             const std::optional<std::string> selected = selected_id.read();
             stxlib::Optional<std::size_t> position{};
-            if (selected) position = position_of(*selected);
+            if (selected) {
+                position = position_of(*selected);
+            }
             focused_.set(position.value_or(0U));
         }
         const std::size_t* const current = focused_.value();
-        if (current != nullptr) scroll_into_view(*current);
+        if (current != nullptr) {
+            scroll_into_view(*current);
+        }
     } else {
         press_hit_.reset();
         cancel_preview();
@@ -470,8 +556,12 @@ void RibbonGallery::on_focus_changed(bool focused) {
 }
 
 bool RibbonGallery::navigate(std::uint32_t key) {
-    if (order_.empty()) return false;
-    if (!lines_agree()) rebuild_lines();
+    if (order_.empty()) {
+        return false;
+    }
+    if (!lines_agree()) {
+        rebuild_lines();
+    }
     const std::size_t current = focused_.value_or(0U);
     const std::size_t last = order_.size() - 1U;
     std::size_t target = current;
@@ -489,7 +579,9 @@ bool RibbonGallery::navigate(std::uint32_t key) {
         // lines, keeping the column where the target row has one.
         const stxlib::Optional<std::size_t> found_line = line_of(current);
         const std::size_t* const line = found_line.value();
-        if (line == nullptr) return false;
+        if (line == nullptr) {
+            return false;
+        }
         const std::size_t column = current - lines_[*line].first;
         const bool upward = key == PhysicalKey::up || key == PhysicalKey::page_up;
         const bool paging = key == PhysicalKey::page_up || key == PhysicalKey::page_down;
@@ -499,19 +591,27 @@ bool RibbonGallery::navigate(std::uint32_t key) {
         std::size_t found = *line;
         while (moved < steps) {
             if (upward) {
-                if (candidate == 0U) break;
+                if (candidate == 0U) {
+                    break;
+                }
                 --candidate;
             } else {
-                if (candidate + 1U >= lines_.size()) break;
+                if (candidate + 1U >= lines_.size()) {
+                    break;
+                }
                 ++candidate;
             }
-            if (lines_[candidate].kind != LineKind::items) continue;
+            if (lines_[candidate].kind != LineKind::items) {
+                continue;
+            }
             found = candidate;
             ++moved;
         }
         if (found == *line) {
             // At the edge, paging goes to the first or last item.
-            if (paging) target = upward ? 0U : last;
+            if (paging) {
+                target = upward ? 0U : last;
+            }
         } else {
             const Line& row = lines_[found];
             target = row.first + std::min(column, row.count - 1U);
@@ -525,11 +625,15 @@ bool RibbonGallery::navigate(std::uint32_t key) {
 
 void RibbonGallery::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !has_focus_) return;
+    if (arguments.handled || !has_focus_) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     if (key == PhysicalKey::enter || key == PhysicalKey::space) {
         const std::size_t* const focused = focused_.value();
-        if (focused != nullptr) commit(*focused);
+        if (focused != nullptr) {
+            commit(*focused);
+        }
         arguments.handled = true;
         return;
     }
@@ -544,7 +648,9 @@ void RibbonGallery::on_key_down(KeyEventArgs& arguments) {
         }
         return;
     }
-    if (navigate(key)) arguments.handled = true;
+    if (navigate(key)) {
+        arguments.handled = true;
+    }
 }
 
 // -- pointer --------------------------------------------------------------------------
@@ -554,7 +660,9 @@ void RibbonGallery::on_key_down(KeyEventArgs& arguments) {
 // move the items under the pointer); on_mouse_down acts on this hit.
 void RibbonGallery::on_pointer_preview(PointerEvent& event) {
     const bool press = event.action == PointerAction::down && event.button == PointerButton::primary;
-    if (!press) return;
+    if (!press) {
+        return;
+    }
     const Point local = point_from_window(event.position);
     press_hit_.set(hit_test(local));
 }
@@ -605,7 +713,9 @@ void RibbonGallery::handle_mouse(MouseEventArgs& arguments) {
     const HitResult hit = press && held_hit != nullptr ? *held_hit : hit_test(local);
     if (arguments.action == PointerAction::move) {
         stxlib::Optional<std::size_t> hot{};
-        if (hit.zone == HitZone::item && item_enabled(hit.position)) hot.set(hit.position);
+        if (hit.zone == HitZone::item && item_enabled(hit.position)) {
+            hot.set(hit.position);
+        }
         if (hot != hot_ || hit.zone != hot_zone_) {
             hot_ = hot;
             hot_zone_ = hit.zone;
@@ -623,12 +733,16 @@ void RibbonGallery::handle_mouse(MouseEventArgs& arguments) {
     }
     if (arguments.action == PointerAction::wheel) {
         const double delta = arguments.wheel_delta.y;
-        if (delta == 0.0) return;
+        if (delta == 0.0) {
+            return;
+        }
         // A delta of up to 8 counts lines (whole lines, at least one); a
         // larger one, such as a pixel delta, scrolls one line.
         const double magnitude = std::abs(delta);
         double counted = 1.0;
-        if (magnitude <= 8.0) counted = std::max(1.0, magnitude);
+        if (magnitude <= 8.0) {
+            counted = std::max(1.0, magnitude);
+        }
         const std::size_t lines = gui_forms::detail::saturating_cast<std::size_t>(counted);
         if (delta > 0.0) {
             scroll_to_line(first_line_ > lines ? first_line_ - lines : 0U);
@@ -638,14 +752,24 @@ void RibbonGallery::handle_mouse(MouseEventArgs& arguments) {
         arguments.handled = true;
         return;
     }
-    if (arguments.button != PointerButton::primary) return;
+    if (arguments.button != PointerButton::primary) {
+        return;
+    }
     if (arguments.action == PointerAction::down) {
         pressed_zone_ = hit.zone;
         pressed_.reset();
-        if (hit.zone == HitZone::item && item_enabled(hit.position)) pressed_.set(hit.position);
-        if (hit.zone == HitZone::scroll_up && can_scroll_up()) scroll_to_line(first_line_ - 1U);
-        if (hit.zone == HitZone::scroll_down && can_scroll_down()) scroll_to_line(first_line_ + 1U);
-        if (hit.zone == HitZone::more) static_cast<void>(show_more());
+        if (hit.zone == HitZone::item && item_enabled(hit.position)) {
+            pressed_.set(hit.position);
+        }
+        if (hit.zone == HitZone::scroll_up && can_scroll_up()) {
+            scroll_to_line(first_line_ - 1U);
+        }
+        if (hit.zone == HitZone::scroll_down && can_scroll_down()) {
+            scroll_to_line(first_line_ + 1U);
+        }
+        if (hit.zone == HitZone::more) {
+            static_cast<void>(show_more());
+        }
         arguments.handled = hit.zone != HitZone::none;
         invalidate(Dirty::paint);
         return;
@@ -657,7 +781,9 @@ void RibbonGallery::handle_mouse(MouseEventArgs& arguments) {
         invalidate(Dirty::paint);
         // A click is a press and release on the same item.
         const std::size_t* const pressed = released.value();
-        if (pressed != nullptr && hit.zone == HitZone::item && hit.position == *pressed) commit(*pressed);
+        if (pressed != nullptr && hit.zone == HitZone::item && hit.position == *pressed) {
+            commit(*pressed);
+        }
         arguments.handled = pressed != nullptr;
     }
 }
@@ -695,7 +821,9 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
     const stxlib::Optional<Rect> face =
         drop_down_popup_face(window, hung, placement.preferred_size, anchor_bounds.x);
     const bool lifted = face.present() && lift_.lift(window, shared_from_this(), (*face.value()));
-    if (!lifted) (*layer_).set_content(shared_from_this());
+    if (!lifted) {
+        (*layer_).set_content(shared_from_this());
+    }
     (*layer_).focusable = lifted;
     const Size client = window.client_size();
     (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
@@ -733,7 +861,9 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
         throw;
     }
     if (!is_alive() || !presentation_.settle_open()) {
-        if (started) static_cast<void>(window.end_focus_scope(started));
+        if (started) {
+            static_cast<void>(window.end_focus_scope(started));
+        }
         return false;
     }
     (*presentation_.open_state()).lease.scope = started;
@@ -743,18 +873,24 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
 }
 
 void RibbonGallery::close_overlay() {
-    if (!presentation_.is_shown()) return;
+    if (!presentation_.is_shown()) {
+        return;
+    }
     // The preview is withdrawn before the overlay goes.
     cancel_preview();
     // Closing from here on (a handler of the preview's withdrawal may have
     // closed it already): a handler the steps run can neither close nor
     // open the overlay again until it is closed.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     AnchoredOpening& closing = *presentation_.closing_state();
     // The scope is the owner's, where the layer is (the gallery itself may
     // be in the picker Popup).
     Window* const window = layer_ ? (*layer_).attached_window() : attached_window();
-    if (window != nullptr && closing.lease.scope) static_cast<void>((*window).end_focus_scope(closing.lease.scope));
+    if (window != nullptr && closing.lease.scope) {
+        static_cast<void>((*window).end_focus_scope(closing.lease.scope));
+    }
     closing.lease.scope = {};
     closing.lease.overlay_closed.disconnect();
     closing.lease.overlay.disconnect();
@@ -787,11 +923,19 @@ bool RibbonGallery::agrees_with_itself() const noexcept {
     // Its lines lay out its display order. Open, its overlay is in the
     // window. Closed, it is neither its layer's content nor lifted into a
     // Popup.
-    if (!lines_agree()) return false;
+    if (!lines_agree()) {
+        return false;
+    }
     const AnchoredOpening* const open = presentation_.open_state();
-    if (open != nullptr) return (*open).lease.overlay.connected();
-    if (!presentation_.is_closed()) return true;
-    if (layer_ && (*layer_).content().get() == this) return false;
+    if (open != nullptr) {
+        return (*open).lease.overlay.connected();
+    }
+    if (!presentation_.is_closed()) {
+        return true;
+    }
+    if (layer_ && (*layer_).content().get() == this) {
+        return false;
+    }
     return !lift_.lifted();
 }
 
@@ -800,10 +944,14 @@ void RibbonGallery::on_layer_dismissed(OverlayDismissReason) {
 }
 
 void RibbonGallery::on_overlay_revoked() {
-    if (!presentation_.is_shown()) return;
+    if (!presentation_.is_shown()) {
+        return;
+    }
     cancel_preview();
     // The window closed the overlay: the lease and scope are gone with it.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     (*presentation_.closing_state()).popup_closed.disconnect();
     presentation_.finish_closing();
     release_lift();
@@ -818,7 +966,9 @@ void RibbonGallery::on_overlay_revoked() {
 // go (house style §1, §4). A layer already being disposed refuses the
 // change; on_dispose then drops the layer instead.
 void RibbonGallery::release_layer_content() noexcept {
-    if (!layer_ || !(*layer_).content()) return;
+    if (!layer_ || !(*layer_).content()) {
+        return;
+    }
     try {
         (*layer_).clear_content();
     } catch (...) {
@@ -832,13 +982,17 @@ void RibbonGallery::release_lift() noexcept {
 }
 
 void RibbonGallery::on_popup_window_closed(const std::size_t slot) {
-    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) return;
+    if (slot != Window::picker_popup_window_slot || !lift_.lifted()) {
+        return;
+    }
     close_overlay();
 }
 
 bool RibbonGallery::show_more() {
     require_mutable();
-    if (form_ != RibbonGalleryForm::in_ribbon || attached_window() == nullptr) return false;
+    if (form_ != RibbonGalleryForm::in_ribbon || attached_window() == nullptr) {
+        return false;
+    }
     if (!more_gallery_) {
         more_gallery_ = make_control<RibbonGallery>(StableId(std::string(stable_id().value()) + ".more"),
                                                     RibbonGalleryForm::drop_down);
@@ -852,8 +1006,12 @@ bool RibbonGallery::show_more() {
         more_open_changed_ = more.overlay_open_changed().subscribe(
             Delegate<bool>::bind<RibbonGallery, &RibbonGallery::on_more_open_changed>(*this));
     }
-    if ((*more_gallery_).overlay_open()) return true;
-    if (!command.read()) (*more_gallery_).own_selection_ = own_selection_;
+    if ((*more_gallery_).overlay_open()) {
+        return true;
+    }
+    if (!command.read()) {
+        (*more_gallery_).own_selection_ = own_selection_;
+    }
     // The pointer is on the more button now: the in-ribbon preview ends.
     cancel_preview();
     const bool opened = (*more_gallery_).open_overlay(shared_from_this());
@@ -863,12 +1021,16 @@ bool RibbonGallery::show_more() {
 void RibbonGallery::on_more_open_changed(bool open) {
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     // Without a command the full gallery's choice becomes this gallery's.
     if (!open && !command.read() && more_gallery_ && (*more_gallery_).own_selection_ != own_selection_) {
         own_selection_ = (*more_gallery_).own_selection_;
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         selection_changed_, platform::standard_optional_text(own_selection_))) return;
+                                         selection_changed_, platform::standard_optional_text(own_selection_))) {
+            return;
+        }
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -883,9 +1045,13 @@ SemanticDescriptor RibbonGallery::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     const std::optional<std::string> selected = selected_id.read();
     stxlib::Optional<std::size_t> found{};
-    if (selected) found = position_of(*selected);
+    if (selected) {
+        found = position_of(*selected);
+    }
     const std::size_t* const position = found.value();
-    if (position != nullptr) descriptor.value = items_[order_[*position]].label;
+    if (position != nullptr) {
+        descriptor.value = items_[order_[*position]].label;
+    }
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
     return descriptor;
@@ -930,9 +1096,15 @@ std::vector<SemanticNode> RibbonGallery::semantic_virtual_children() const {
                 node.bounds = frame_to_outer(local_frame, cell);
             }
             node.states = SemanticState::visible | SemanticState::focusable;
-            if (item_enabled(position)) node.states |= SemanticState::enabled;
-            if (selected && *selected == item.stable_id) node.states |= SemanticState::selected;
-            if (has_focus_ && holds_position(focused_, position)) node.states |= SemanticState::focused;
+            if (item_enabled(position)) {
+                node.states |= SemanticState::enabled;
+            }
+            if (selected && *selected == item.stable_id) {
+                node.states |= SemanticState::selected;
+            }
+            if (has_focus_ && holds_position(focused_, position)) {
+                node.states |= SemanticState::focused;
+            }
             node.actions = {SemanticAction::focus, SemanticAction::select, SemanticAction::press};
             if (grouped && !groups.empty()) {
                 SemanticNode& group = groups.back();
@@ -945,9 +1117,13 @@ std::vector<SemanticNode> RibbonGallery::semantic_virtual_children() const {
         }
     }
     // Set sizes once every item of a set is known.
-    for (SemanticNode& node : nodes) node.set_size.set(nodes.size());
+    for (SemanticNode& node : nodes) {
+        node.set_size.set(nodes.size());
+    }
     for (SemanticNode& group : groups) {
-        for (SemanticNode& child : group.children) child.set_size.set(group.children.size());
+        for (SemanticNode& child : group.children) {
+            child.set_size.set(group.children.size());
+        }
         nodes.push_back(std::move(group));
     }
     const Parts placed = gallery_parts(layout);
@@ -959,7 +1135,9 @@ std::vector<SemanticNode> RibbonGallery::semantic_virtual_children() const {
         up.name = "Scroll up";
         up.bounds = frame_to_outer(local_frame, placed.scroll_up.bounds);
         up.states = SemanticState::visible;
-        if (can_scroll_up()) up.states |= SemanticState::enabled;
+        if (can_scroll_up()) {
+            up.states |= SemanticState::enabled;
+        }
         up.actions = {SemanticAction::press};
         nodes.push_back(std::move(up));
         SemanticNode down{};
@@ -969,7 +1147,9 @@ std::vector<SemanticNode> RibbonGallery::semantic_virtual_children() const {
         down.name = "Scroll down";
         down.bounds = frame_to_outer(local_frame, placed.scroll_down.bounds);
         down.states = SemanticState::visible;
-        if (can_scroll_down()) down.states |= SemanticState::enabled;
+        if (can_scroll_down()) {
+            down.states |= SemanticState::enabled;
+        }
         down.actions = {SemanticAction::press};
         nodes.push_back(std::move(down));
     }
@@ -982,7 +1162,9 @@ std::vector<SemanticNode> RibbonGallery::semantic_virtual_children() const {
         more.has_popup = true;
         more.bounds = frame_to_outer(local_frame, placed.more_button.bounds);
         more.states = SemanticState::visible | SemanticState::enabled;
-        if (more_gallery_ && (*more_gallery_).overlay_open()) more.states |= SemanticState::expanded;
+        if (more_gallery_ && (*more_gallery_).overlay_open()) {
+            more.states |= SemanticState::expanded;
+        }
         more.actions = {SemanticAction::press, SemanticAction::expand};
         nodes.push_back(std::move(more));
     }
@@ -998,28 +1180,44 @@ std::vector<SemanticNode> RibbonGallery::tool_tip_items() const {
 bool RibbonGallery::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
     const std::string prefix(stable_id().value());
     if (id == prefix + ".more-button") {
-        if (action != SemanticAction::press && action != SemanticAction::expand) return false;
+        if (action != SemanticAction::press && action != SemanticAction::expand) {
+            return false;
+        }
         const bool opened = show_more();
         return opened;
     }
     if (id == prefix + ".scroll-up" || id == prefix + ".scroll-down") {
-        if (action != SemanticAction::press) return false;
+        if (action != SemanticAction::press) {
+            return false;
+        }
         const bool up = id == prefix + ".scroll-up";
-        if (up && can_scroll_up()) scroll_to_line(first_line_ - 1U);
-        if (!up && can_scroll_down()) scroll_to_line(first_line_ + 1U);
+        if (up && can_scroll_up()) {
+            scroll_to_line(first_line_ - 1U);
+        }
+        if (!up && can_scroll_down()) {
+            scroll_to_line(first_line_ + 1U);
+        }
         return true;
     }
     const stxlib::Optional<std::size_t> found = position_of(id);
     const std::size_t* const position = found.value();
-    if (position == nullptr) return false;
+    if (position == nullptr) {
+        return false;
+    }
     if (action == SemanticAction::focus || action == SemanticAction::select) {
-        if (attached_window() != nullptr) static_cast<void>((*attached_window()).request_focus(shared_from_this()));
+        if (attached_window() != nullptr) {
+            static_cast<void>((*attached_window()).request_focus(shared_from_this()));
+        }
         focus_position(*position);
-        if (action == SemanticAction::select) commit(*position);
+        if (action == SemanticAction::select) {
+            commit(*position);
+        }
         return true;
     }
     if (action == SemanticAction::press) {
-        if (!item_enabled(*position)) return false;
+        if (!item_enabled(*position)) {
+            return false;
+        }
         commit(*position);
         return true;
     }

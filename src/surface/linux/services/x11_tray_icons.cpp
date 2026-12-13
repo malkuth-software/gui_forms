@@ -66,25 +66,33 @@ X11TrayIcons::X11TrayIcons(Display* display, Sink sink) noexcept : display_(disp
 
 X11TrayIcons::~X11TrayIcons() {
     for (const Icon& icon : icons_) {
-        if (icon.window != None) XDestroyWindow(display_, icon.window);
+        if (icon.window != None) {
+            XDestroyWindow(display_, icon.window);
+        }
     }
     icons_.clear();
     XFlush(display_);
 }
 
 bool X11TrayIcons::tray_present(Display* display) noexcept {
-    if (display == nullptr) return false;
+    if (display == nullptr) {
+        return false;
+    }
     const bool present = XGetSelectionOwner(display, tray_selection(display)) != None;
     return present;
 }
 
 HostServiceStatus X11TrayIcons::add(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
     const ::Window tray = XGetSelectionOwner(display_, tray_selection(display_));
-    if (tray == None) return {HostServiceError::backend_failure};
+    if (tray == None) {
+        return {HostServiceError::backend_failure};
+    }
     const int screen = DefaultScreen(display_);
     const ::Window window = XCreateSimpleWindow(display_, RootWindow(display_, screen), 0, 0, default_side,
                                                 default_side, 0, 0, 0);
-    if (window == None) return {HostServiceError::backend_failure};
+    if (window == None) {
+        return {HostServiceError::backend_failure};
+    }
     // The tray's own background shows through where the icon is transparent.
     XSetWindowBackgroundPixmap(display_, window, ParentRelative);
     XSelectInput(display_, window, ExposureMask | ButtonPressMask | ButtonReleaseMask | StructureNotifyMask);
@@ -117,9 +125,13 @@ HostServiceStatus X11TrayIcons::add(HostTrayIconId icon_id, const HostTrayIconRe
 
 HostServiceStatus X11TrayIcons::update(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
     for (Icon& icon : icons_) {
-        if (icon.id != icon_id) continue;
+        if (icon.id != icon_id) {
+            continue;
+        }
         // A tray that exited took the icon's window with it.
-        if (icon.window == None) return {HostServiceError::backend_failure};
+        if (icon.window == None) {
+            return {HostServiceError::backend_failure};
+        }
         icon.images = request.images;
         XClearWindow(display_, icon.window);
         draw(icon);
@@ -131,7 +143,9 @@ HostServiceStatus X11TrayIcons::update(HostTrayIconId icon_id, const HostTrayIco
 
 void X11TrayIcons::remove(HostTrayIconId icon_id) noexcept {
     for (std::size_t index = 0; index < icons_.size(); ++index) {
-        if (icons_[index].id != icon_id) continue;
+        if (icons_[index].id != icon_id) {
+            continue;
+        }
         if (icons_[index].window != None) {
             XDestroyWindow(display_, icons_[index].window);
             XFlush(display_);
@@ -143,14 +157,18 @@ void X11TrayIcons::remove(HostTrayIconId icon_id) noexcept {
 
 X11TrayIcons::Icon* X11TrayIcons::find_window(::Window window) noexcept {
     for (Icon& icon : icons_) {
-        if (icon.window == window) return &icon;
+        if (icon.window == window) {
+            return &icon;
+        }
     }
     return nullptr;
 }
 
 bool X11TrayIcons::handle_event(const XEvent& event) {
     Icon* const icon = find_window(event.xany.window);
-    if (icon == nullptr) return false;
+    if (icon == nullptr) {
+        return false;
+    }
     if (event.type == DestroyNotify && event.xdestroywindow.window == (*icon).window) {
         // A tray that exits without a save-set destroys the docked window
         // (A-gf-host-01-F3); the icon stays listed, so remove still finds
@@ -196,11 +214,15 @@ struct DestroyImage final {
 // Pixels at least half opaque are drawn; the rest leave the tray's background,
 // since a default-visual window has no alpha channel.
 void X11TrayIcons::draw(const Icon& icon) const {
-    if (icon.images.empty()) return;
+    if (icon.images.empty()) {
+        return;
+    }
     const HostImage& image = icon.images[select_tray_icon_image(icon.images, icon.side)];
     const unsigned width = std::min<unsigned>(image.width, icon.side);
     const unsigned height = std::min<unsigned>(image.height, icon.side);
-    if (width == 0U || height == 0U) return;
+    if (width == 0U || height == 0U) {
+        return;
+    }
     const int screen = DefaultScreen(display_);
     Visual* const visual = DefaultVisual(display_, screen);
     const int depth = DefaultDepth(display_, screen);
@@ -210,10 +232,14 @@ void X11TrayIcons::draw(const Icon& icon) const {
     // neither.
     std::unique_ptr<char, FreeBuffer> buffer(
         static_cast<char*>(std::malloc(static_cast<std::size_t>(width) * height * 4U)));
-    if (buffer == nullptr) return;
+    if (buffer == nullptr) {
+        return;
+    }
     const std::unique_ptr<XImage, DestroyImage> colour_image(
         XCreateImage(display_, visual, static_cast<unsigned>(depth), ZPixmap, 0, buffer.get(), width, height, 32, 0));
-    if (colour_image == nullptr) return;
+    if (colour_image == nullptr) {
+        return;
+    }
     static_cast<void>(buffer.release()); // the image frees it now
     XImage* const colour = colour_image.get();
     // One bit per pixel, rows padded to whole bytes, least significant bit first.

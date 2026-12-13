@@ -1,3 +1,5 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/table_layout_panel_compat.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -29,11 +31,11 @@ namespace ic = detail::ic::table_layout_panel_compat;
 namespace {
 constexpr std::size_t maximum_layout_tracks = 64U;
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> grow_style_enum_choices{{{"fixed_size", 0}, {"add_rows", 1}, {"add_columns", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> grow_style_enum_choices{{{"fixed_size", 0}, {"add_rows", 1}, {"add_columns", 2}}};
 constexpr PropertyEnumerationSpec grow_style_enum_spec{"table_layout_grow_style", grow_style_enum_choices, false};
 constexpr PropertyEnumerationSource grow_style_enum = &property_enumeration<grow_style_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 4U> cell_border_style_enum_choices{{{"none", 0}, {"single", 1}, {"inset", 2}, {"outset", 3}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 4U> cell_border_style_enum_choices{{{"none", 0}, {"single", 1}, {"inset", 2}, {"outset", 3}}};
 constexpr PropertyEnumerationSpec cell_border_style_enum_spec{"table_cell_border_style", cell_border_style_enum_choices, false};
 constexpr PropertyEnumerationSource cell_border_style_enum = &property_enumeration<cell_border_style_enum_spec>;
 
@@ -57,7 +59,7 @@ std::string style_text(TableLayoutStyle style) {
         text = "auto";
         return text;
     }
-    std::array<char, 32U> buffer{};
+    stx::Array<char, 32U> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), style.size);
     text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
     return text;
@@ -67,7 +69,9 @@ std::string style_text(TableLayoutStyle style) {
 // shape. The size's range is validate_style's.
 TableLayoutStyle style_from_text(std::string_view item) {
     const std::vector<std::string_view> words = text_collection_property::words_of(item);
-    if (words.size() == 1U && words[0] == "auto") return TableLayoutStyle{TableSizeMode::auto_size, 0.0};
+    if (words.size() == 1U && words[0] == "auto") {
+        return TableLayoutStyle{TableSizeMode::auto_size, 0.0};
+    }
     if (words.size() == 2U && (words[0] == "absolute" || words[0] == "percent")) {
         double size{};
         const char* const end = words[1].data() + words[1].size();
@@ -83,7 +87,9 @@ TableLayoutStyle style_from_text(std::string_view item) {
 std::vector<std::string> styles_text(std::span<const TableLayoutStyle> styles) {
     std::vector<std::string> items{};
     items.reserve(styles.size());
-    for (const TableLayoutStyle style : styles) items.push_back(style_text(style));
+    for (const TableLayoutStyle style : styles) {
+        items.push_back(style_text(style));
+    }
     return items;
 }
 
@@ -91,7 +97,9 @@ std::vector<TableLayoutStyle> styles_from(const BindingValue& value, std::string
     const std::vector<std::string> items = text_collection_property::items_of(value, property);
     std::vector<TableLayoutStyle> styles{};
     styles.reserve(items.size());
-    for (const std::string& item : items) styles.push_back(style_from_text(item));
+    for (const std::string& item : items) {
+        styles.push_back(style_from_text(item));
+    }
     return styles;
 }
 
@@ -99,7 +107,9 @@ std::vector<TableLayoutStyle> styles_from(const BindingValue& value, std::string
 // limit is out of range (the setter's own check covers zero).
 std::size_t count_from(const BindingValue& value) {
     const std::uint64_t count = std::get<std::uint64_t>(value);
-    if (count > maximum_layout_tracks) throw std::out_of_range("TableLayoutPanelCompat track count must be 1 through 64");
+    if (count > maximum_layout_tracks) {
+        throw std::out_of_range("TableLayoutPanelCompat track count must be 1 through 64");
+    }
     return static_cast<std::size_t>(count);
 }
 
@@ -141,8 +151,12 @@ BindingValue read_cell(const Component& container, const Control& child) {
 
 // A coordinate of a cell's point form: a whole number of tracks below the limit.
 bool cell_coordinate(double value, std::uint32_t& coordinate) noexcept {
-    if (!std::isfinite(value) || value < 0.0 || value >= static_cast<double>(maximum_layout_tracks)) return false;
-    if (std::floor(value) != value) return false;
+    if (!std::isfinite(value) || value < 0.0 || value >= static_cast<double>(maximum_layout_tracks)) {
+        return false;
+    }
+    if (std::floor(value) != value) {
+        return false;
+    }
     coordinate = gui_forms::detail::saturating_cast<std::uint32_t>(value);
     return true;
 }
@@ -172,7 +186,9 @@ bool cell_serialized(const Component& container, const Control& child) {
 // setter refuses 0); a larger value cannot fit 32 bits and is refused here.
 std::uint32_t span_extent(const BindingValue& value) {
     const std::uint64_t extent = std::get<std::uint64_t>(value);
-    if (extent > maximum_layout_tracks) throw std::out_of_range("TableLayoutPanelCompat span must be 1 through 64");
+    if (extent > maximum_layout_tracks) {
+        throw std::out_of_range("TableLayoutPanelCompat span must be 1 through 64");
+    }
     return static_cast<std::uint32_t>(extent);
 }
 
@@ -206,10 +222,14 @@ constexpr std::size_t occupancy_capacity = maximum_layout_tracks * maximum_layou
 // lie inside the live grid and are all free.
 bool region_free(std::span<const std::uint8_t> occupied, std::size_t columns, std::size_t rows,
                  std::size_t column, std::size_t row, std::size_t column_span, std::size_t row_span) noexcept {
-    if (column + column_span > columns || row + row_span > rows) return false;
+    if (column + column_span > columns || row + row_span > rows) {
+        return false;
+    }
     for (std::size_t y = row; y < row + row_span; ++y) {
         for (std::size_t x = column; x < column + column_span; ++x) {
-            if (occupied[y * occupancy_stride + x] != 0U) return false;
+            if (occupied[y * occupancy_stride + x] != 0U) {
+                return false;
+            }
         }
     }
     return true;
@@ -232,15 +252,21 @@ bool grow_to_fit(std::size_t& columns, std::size_t& rows, TableLayoutCellPositio
                  std::size_t column_span, std::size_t row_span, TableLayoutGrowStyle grow_style) noexcept {
     const std::size_t required_columns = position.column + column_span;
     const std::size_t required_rows = position.row + row_span;
-    if (required_columns > maximum_layout_tracks || required_rows > maximum_layout_tracks) return false;
+    if (required_columns > maximum_layout_tracks || required_rows > maximum_layout_tracks) {
+        return false;
+    }
     std::size_t grown_columns = columns;
     std::size_t grown_rows = rows;
     if (required_columns > grown_columns) {
-        if (grow_style != TableLayoutGrowStyle::add_columns) return false;
+        if (grow_style != TableLayoutGrowStyle::add_columns) {
+            return false;
+        }
         grown_columns = required_columns;
     }
     if (required_rows > grown_rows) {
-        if (grow_style != TableLayoutGrowStyle::add_rows) return false;
+        if (grow_style != TableLayoutGrowStyle::add_rows) {
+            return false;
+        }
         grown_rows = required_rows;
     }
     columns = grown_columns;
@@ -274,7 +300,9 @@ void draw_table_grid(Painter& painter, const Control& control,
         rule.key.set(PartKey{"cell_grid", item, stxlib::Optional<std::size_t>::of(piece)});
     ++piece;
     paint_part(painter, control, rule);
-        if (has_gap) x += track_spacing.width;
+        if (has_gap) {
+            x += track_spacing.width;
+        }
     }
     double y = inset.top;
     rule.bounds = {inset.left, y + offset - 0.5, width, 1.0};
@@ -289,7 +317,9 @@ void draw_table_grid(Painter& painter, const Control& control,
         rule.key.set(PartKey{"cell_grid", item, stxlib::Optional<std::size_t>::of(piece)});
     ++piece;
     paint_part(painter, control, rule);
-        if (has_gap) y += track_spacing.height;
+        if (has_gap) {
+            y += track_spacing.height;
+        }
     }
 }
 
@@ -320,9 +350,13 @@ double TableLayoutPanelCompat::resolve_tracks(
             }
         }
         const double deficit = std::max(0.0, demand.required - current);
-        if (deficit <= 0.0 || total_weight <= 0.0) continue;
+        if (deficit <= 0.0 || total_weight <= 0.0) {
+            continue;
+        }
         for (std::size_t index = demand.start; index < end; ++index) {
-            if (styles[index].size_mode == TableSizeMode::absolute) continue;
+            if (styles[index].size_mode == TableSizeMode::absolute) {
+                continue;
+            }
             const double weight = styles[index].size_mode == TableSizeMode::percent
                 ? styles[index].size : 1.0;
             minimum[index] += deficit * weight / total_weight;
@@ -341,7 +375,9 @@ double TableLayoutPanelCompat::resolve_tracks(
     }
     if (percent_weight > 0.0) {
         for (std::size_t index = 0U; index < styles.size(); ++index) {
-            if (styles[index].size_mode != TableSizeMode::percent) continue;
+            if (styles[index].size_mode != TableSizeMode::percent) {
+                continue;
+            }
             desired_percent_extent = std::max(
                 desired_percent_extent,
                 minimum[index] * percent_weight / styles[index].size);
@@ -408,8 +444,12 @@ void TableLayoutPanelCompat::set_column_styles(std::span<const TableLayoutStyle>
     if (styles.empty() || styles.size() > maximum_layout_tracks) {
         throw std::out_of_range("TableLayoutPanelCompat column count must be 1 through 64");
     }
-    for (const TableLayoutStyle style : styles) validate_style(style);
-    if (std::equal(styles.begin(), styles.end(), column_styles_.begin(), column_styles_.end())) return;
+    for (const TableLayoutStyle style : styles) {
+        validate_style(style);
+    }
+    if (std::equal(styles.begin(), styles.end(), column_styles_.begin(), column_styles_.end())) {
+        return;
+    }
     column_styles_.assign(styles.begin(), styles.end());
     column_count_ = styles.size();
     invalidate(invalidation::bounds);
@@ -420,8 +460,12 @@ void TableLayoutPanelCompat::set_row_styles(std::span<const TableLayoutStyle> st
     if (styles.empty() || styles.size() > maximum_layout_tracks) {
         throw std::out_of_range("TableLayoutPanelCompat row count must be 1 through 64");
     }
-    for (const TableLayoutStyle style : styles) validate_style(style);
-    if (std::equal(styles.begin(), styles.end(), row_styles_.begin(), row_styles_.end())) return;
+    for (const TableLayoutStyle style : styles) {
+        validate_style(style);
+    }
+    if (std::equal(styles.begin(), styles.end(), row_styles_.begin(), row_styles_.end())) {
+        return;
+    }
     row_styles_.assign(styles.begin(), styles.end());
     row_count_ = styles.size();
     invalidate(invalidation::bounds);
@@ -456,7 +500,9 @@ void TableLayoutPanelCompat::write_view(const decltype(column_count)&, std::size
     if (incoming == 0U || incoming > maximum_layout_tracks) {
         throw std::out_of_range("TableLayoutPanelCompat column count must be 1 through 64");
     }
-    if (column_count_ == incoming) return;
+    if (column_count_ == incoming) {
+        return;
+    }
     column_count_ = incoming;
     column_styles_.resize(incoming);
     invalidate(invalidation::bounds);
@@ -471,7 +517,9 @@ void TableLayoutPanelCompat::write_view(const decltype(row_count)&, std::size_t 
     if (incoming == 0U || incoming > maximum_layout_tracks) {
         throw std::out_of_range("TableLayoutPanelCompat row count must be 1 through 64");
     }
-    if (row_count_ == incoming) return;
+    if (row_count_ == incoming) {
+        return;
+    }
     row_count_ = incoming;
     row_styles_.resize(incoming);
     invalidate(invalidation::bounds);
@@ -488,16 +536,22 @@ void TableLayoutPanelCompat::set_column_style(std::size_t column,
         throw std::out_of_range("TableLayoutPanelCompat column style index");
     }
     validate_style(style);
-    if (column_styles_[column] == style) return;
+    if (column_styles_[column] == style) {
+        return;
+    }
     column_styles_[column] = style;
     invalidate(invalidation::bounds);
 }
 
 void TableLayoutPanelCompat::set_row_style(std::size_t row, TableLayoutStyle style) {
     require_mutable();
-    if (row >= row_count_) throw std::out_of_range("TableLayoutPanelCompat row style index");
+    if (row >= row_count_) {
+        throw std::out_of_range("TableLayoutPanelCompat row style index");
+    }
     validate_style(style);
-    if (row_styles_[row] == style) return;
+    if (row_styles_[row] == style) {
+        return;
+    }
     row_styles_[row] = style;
     invalidate(invalidation::bounds);
 }
@@ -520,7 +574,9 @@ bool TableLayoutPanelCompat::has_cell(const Control& child) const {
 
 const GridSpan* TableLayoutPanelCompat::anchored_span(GridCell anchor) const noexcept {
     for (const GridSpan& span : spans_) {
-        if (span.anchor == anchor) return &span;
+        if (span.anchor == anchor) {
+            return &span;
+        }
     }
     return nullptr;
 }
@@ -528,7 +584,9 @@ const GridSpan* TableLayoutPanelCompat::anchored_span(GridCell anchor) const noe
 std::size_t TableLayoutPanelCompat::children_anchored_at(GridCell anchor) const noexcept {
     std::size_t count = 0U;
     for (const CellMap::value_type& entry : cells_) {
-        if (entry.second == anchor) ++count;
+        if (entry.second == anchor) {
+            ++count;
+        }
     }
     return count;
 }
@@ -539,7 +597,9 @@ void TableLayoutPanelCompat::check_span(const GridSpan& candidate, const GridSpa
         throw std::out_of_range("TableLayoutPanelCompat span must end within 64 tracks");
     }
     for (const GridSpan& span : spans_) {
-        if (&span == replaced) continue;
+        if (&span == replaced) {
+            continue;
+        }
         if (grid_spans_overlap(span, candidate)) {
             throw std::invalid_argument("TableLayoutPanelCompat spans may not overlap");
         }
@@ -554,7 +614,9 @@ void TableLayoutPanelCompat::check_span(const GridSpan& candidate, const GridSpa
 void TableLayoutPanelCompat::store_span(GridCell anchor, const GridSpan& span) {
     const bool single = span.rows == 1U && span.columns == 1U;
     for (std::vector<GridSpan>::iterator stored = spans_.begin(); stored != spans_.end(); ++stored) {
-        if ((*stored).anchor != anchor) continue;
+        if ((*stored).anchor != anchor) {
+            continue;
+        }
         if (single) {
             spans_.erase(stored);
         } else {
@@ -562,7 +624,9 @@ void TableLayoutPanelCompat::store_span(GridCell anchor, const GridSpan& span) {
         }
         return;
     }
-    if (!single) spans_.push_back(span);
+    if (!single) {
+        spans_.push_back(span);
+    }
 }
 
 bool TableLayoutPanelCompat::replace_cell(const Control& child, GridCell cell) {
@@ -571,7 +635,9 @@ bool TableLayoutPanelCompat::replace_cell(const Control& child, GridCell cell) {
     }
     const std::uint64_t id = child.runtime_id().value;
     const CellMap::iterator found = cells_.find(id);
-    if (found != cells_.end() && (*found).second == cell) return false;
+    if (found != cells_.end() && (*found).second == cell) {
+        return false;
+    }
     // The child's span moves with it unless another child keeps the anchor.
     const GridSpan* carried = nullptr;
     if (found != cells_.end() && children_anchored_at((*found).second) == 1U) {
@@ -606,7 +672,9 @@ bool TableLayoutPanelCompat::replace_cell(const Control& child, GridCell cell) {
 
 bool TableLayoutPanelCompat::remove_cell(const Control& child) {
     const CellMap::iterator found = cells_.find(child.runtime_id().value);
-    if (found == cells_.end()) return false;
+    if (found == cells_.end()) {
+        return false;
+    }
     if (anchored_span((*found).second) != nullptr && children_anchored_at((*found).second) == 1U) {
         throw std::invalid_argument("TableLayoutPanelCompat child spans; set its spans to 1 before clearing its cell");
     }
@@ -616,7 +684,9 @@ bool TableLayoutPanelCompat::remove_cell(const Control& child) {
 
 void TableLayoutPanelCompat::clear_cell(const Control& child) {
     prepare_write(child);
-    if (!remove_cell(child)) return;
+    if (!remove_cell(child)) {
+        return;
+    }
     written(child);
 }
 
@@ -626,14 +696,18 @@ bool TableLayoutPanelCompat::replace_span(const Control& child, TableSpanAxis ax
     }
     const CellMap::const_iterator found = cells_.find(child.runtime_id().value);
     if (found == cells_.end()) {
-        if (extent == 1U) return false;
+        if (extent == 1U) {
+            return false;
+        }
         throw std::invalid_argument("TableLayoutPanelCompat child needs a cell before it can span");
     }
     const GridCell anchor = (*found).second;
     const GridSpan* existing = anchored_span(anchor);
     GridSpan candidate = existing == nullptr ? GridSpan{std::string{}, anchor, 1U, 1U} : *existing;
     std::uint32_t& changed = axis == TableSpanAxis::columns ? candidate.columns : candidate.rows;
-    if (changed == extent) return false;
+    if (changed == extent) {
+        return false;
+    }
     changed = extent;
     check_span(candidate, existing);
     store_span(anchor, candidate);
@@ -650,22 +724,32 @@ GridCell TableLayoutPanelCompat::stored_cell(const Control& child) const {
 std::uint32_t TableLayoutPanelCompat::stored_span(const Control& child, TableSpanAxis axis) const {
     require_direct_child(child);
     const CellMap::const_iterator found = cells_.find(child.runtime_id().value);
-    if (found == cells_.end()) return 1U;
+    if (found == cells_.end()) {
+        return 1U;
+    }
     const GridSpan* span = anchored_span((*found).second);
-    if (span == nullptr) return 1U;
+    if (span == nullptr) {
+        return 1U;
+    }
     const std::uint32_t extent = axis == TableSpanAxis::columns ? (*span).columns : (*span).rows;
     return extent;
 }
 
 stxlib::Optional<TableLayoutCellPosition> TableLayoutPanelCompat::cell_position(const Control& child) const {
-    if (child.parent().get() != this || !child.is_alive()) return stxlib::Optional<TableLayoutCellPosition>::none();
-    if (attached_window() != nullptr) static_cast<void>(arranged_bounds());
+    if (child.parent().get() != this || !child.is_alive()) {
+        return stxlib::Optional<TableLayoutCellPosition>::none();
+    }
+    if (attached_window() != nullptr) {
+        static_cast<void>(arranged_bounds());
+    }
     const ResolvedCellMap::const_iterator resolved = resolved_cells_.find(child.runtime_id().value);
     if (resolved != resolved_cells_.end()) {
         return stxlib::Optional<TableLayoutCellPosition>::of((*resolved).second.position);
     }
     const CellMap::const_iterator found = cells_.find(child.runtime_id().value);
-    if (found == cells_.end()) return stxlib::Optional<TableLayoutCellPosition>::none();
+    if (found == cells_.end()) {
+        return stxlib::Optional<TableLayoutCellPosition>::none();
+    }
     const TableLayoutCellPosition position{(*found).second.column, (*found).second.row};
     const stxlib::Optional<TableLayoutCellPosition> result = stxlib::Optional<TableLayoutCellPosition>::of(position);
     return result;
@@ -673,11 +757,15 @@ stxlib::Optional<TableLayoutCellPosition> TableLayoutPanelCompat::cell_position(
 
 void TableLayoutPanelCompat::child_leaving(const Control& child) noexcept {
     const CellMap::iterator found = cells_.find(child.runtime_id().value);
-    if (found == cells_.end()) return;
+    if (found == cells_.end()) {
+        return;
+    }
     const GridCell anchor = (*found).second;
     cells_.erase(found);
     // A span no child is anchored at any longer goes with its child.
-    if (children_anchored_at(anchor) != 0U) return;
+    if (children_anchored_at(anchor) != 0U) {
+        return;
+    }
     for (std::vector<GridSpan>::iterator stored = spans_.begin(); stored != spans_.end(); ++stored) {
         if ((*stored).anchor == anchor) {
             spans_.erase(stored);
@@ -692,7 +780,9 @@ void TableLayoutPanelCompat::place_items(Workspace& workspace) {
     std::size_t columns = column_count_;
     std::size_t rows = row_count_;
     for (const Control::Ptr& child : workspace.retained) {
-        if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         const CellMap::const_iterator found = cells_.find((*child).runtime_id().value);
         if (found == cells_.end()) {
             workspace.automatic.push_back(child);
@@ -730,7 +820,9 @@ void TableLayoutPanelCompat::place_items(Workspace& workspace) {
                     }
                 }
             }
-            if (position) break;
+            if (position) {
+                break;
+            }
             if (grow_style.read() == TableLayoutGrowStyle::add_rows && rows < maximum_layout_tracks) {
                 ++rows;
             } else if (grow_style.read() == TableLayoutGrowStyle::add_columns && columns < maximum_layout_tracks) {
@@ -810,7 +902,9 @@ Size TableLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace&
             continue;
         }
         item.desired = preferred_child_size(item.control, inner);
-        if (!is_alive()) return {};
+        if (!is_alive()) {
+            return {};
+        }
         if (!is_current_layout_child(item.control) || !(*item.control).visible.read()) {
             item.control.reset();
             continue;
@@ -860,19 +954,25 @@ Size TableLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace&
         column_widths_.assign(column_actual.begin(), column_actual.end());
         row_heights_.assign(row_actual.begin(), row_actual.end());
         painted_column_widths_.assign(column_actual.begin(), column_actual.end());
-        if (right_to_left) std::reverse(painted_column_widths_.begin(), painted_column_widths_.end());
+        if (right_to_left) {
+            std::reverse(painted_column_widths_.begin(), painted_column_widths_.end());
+        }
         const double grid_width = column_offsets[columns];
         grid_left_ = right_to_left ? available.width - inset.left - grid_width : inset.left;
     }
 
     for (const TableItem& item : workspace.items) {
-        if (!item.control || !is_current_layout_child(item.control)) continue;
+        if (!item.control || !is_current_layout_child(item.control)) {
+            continue;
+        }
         ResolvedCell& resolved = resolved_cells_[(*item.control).runtime_id().value];
         resolved.position = item.position;
         resolved.column_span = item.column_span;
         resolved.row_span = item.row_span;
         resolved.seen_pass = pass;
-        if (!assign) continue;
+        if (!assign) {
+            continue;
+        }
         const std::size_t column_end = item.position.column + item.column_span;
         const std::size_t row_end = item.position.row + item.row_span;
         const double cell_width = column_offsets[column_end] - column_offsets[item.position.column] -
@@ -885,7 +985,9 @@ Size TableLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace&
         const double cell_y = inset.top + row_offsets[item.position.row] + item.margin.top;
         const Rect area{cell_x, cell_y, available_width, available_height};
         Rect placed = place_in_cell((*item.control).dock.read(), (*item.control).anchor.read(), area, item.desired);
-        if (right_to_left) placed.x = available.width - placed.x - placed.width;
+        if (right_to_left) {
+            placed.x = available.width - placed.x - placed.width;
+        }
         set_child_layout(item.control, placed);
     }
     // The cells this pass did not resolve go.
@@ -901,7 +1003,9 @@ Size TableLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace&
     if (assign) {
         const double corner = right_to_left ? available.width - inset.left : inset.left;
         for (const Control::Ptr& child : workspace.overflow) {
-            if (is_current_layout_child(child)) set_child_layout(child, {corner, inset.top, 0.0, 0.0});
+            if (is_current_layout_child(child)) {
+                set_child_layout(child, {corner, inset.top, 0.0, 0.0});
+            }
         }
     }
     // Releases the pass's references to the children; the capacity stays.
@@ -913,12 +1017,18 @@ Size TableLayoutPanelCompat::layout_pass(Size available, bool assign, Workspace&
 
 Control::Ptr TableLayoutPanelCompat::control_from_position(std::size_t column,
                                                       std::size_t row) const {
-    if (attached_window() != nullptr) static_cast<void>(arranged_bounds());
+    if (attached_window() != nullptr) {
+        static_cast<void>(arranged_bounds());
+    }
     for (const Control::Ptr& child : children()) {
-        if (!child || !(*child).is_alive() || !(*child).visible.read()) continue;
+        if (!child || !(*child).is_alive() || !(*child).visible.read()) {
+            continue;
+        }
         const ResolvedCellMap::const_iterator position =
             resolved_cells_.find((*child).runtime_id().value);
-        if (position == resolved_cells_.end()) continue;
+        if (position == resolved_cells_.end()) {
+            continue;
+        }
         const std::size_t column_span = (*position).second.column_span;
         const std::size_t row_span = (*position).second.row_span;
         const TableLayoutCellPosition cell = (*position).second.position;
@@ -1004,12 +1114,12 @@ SemanticDescriptor TableLayoutPanelCompat::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<TableLayoutPanelCompat::Parts>, 1> table_layout_panel_compat_extra_fields{{
+constexpr stx::Array<PartField<TableLayoutPanelCompat::Parts>, 1> table_layout_panel_compat_extra_fields{{
     {.declaration = {.name = "cell_grid", .role = PartRole::divider, .composed_from = {}, .states = {}},
      .member = &TableLayoutPanelCompat::Parts::cell_grid},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 1>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 1>
     table_layout_panel_compat_parts = joined_declarations(
         scrollable_detail::parts, part_declarations(table_layout_panel_compat_extra_fields));
 
@@ -1187,7 +1297,7 @@ TableCellBorderStyle PropertyValueTraits<TableCellBorderStyle>::from_binding(con
 }
 
 const std::array<PropertyEntry, TableLayoutPanelCompat::table_layout_panel_compat_property_count>& TableLayoutPanelCompat::table_layout_panel_compat_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 7U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"grow_style", &describe_property<table_layout_panel_compat_grow_style_spec>,
          &read_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::grow_style), &TableLayoutPanelCompat::grow_style>,
          &write_cell_entry<TableLayoutPanelCompat, decltype(&TableLayoutPanelCompat::grow_style), &TableLayoutPanelCompat::grow_style>,
@@ -1253,7 +1363,9 @@ void TableLayoutPanelCompat::written(const decltype(cell_border_style)&) {
 
 void TableLayoutPanelCompat::prepare_write(const decltype(track_spacing)&, Size& incoming) {
     require_mutable();
-    if (!ic::admits_track_spacing(incoming)) throw std::invalid_argument("TableLayoutPanelCompat track spacing must be finite and between zero and 256");
+    if (!ic::admits_track_spacing(incoming)) {
+        throw std::invalid_argument("TableLayoutPanelCompat track spacing must be finite and between zero and 256");
+    }
 }
 
 void TableLayoutPanelCompat::written(const decltype(track_spacing)&) {

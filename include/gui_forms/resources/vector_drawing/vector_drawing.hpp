@@ -18,7 +18,7 @@
 // takes the file's fallback.
 //
 // Reading is bounded (stx_svg's limits; `icon` reads take the far smaller
-// icon limits) and refuses by name; content the reader does not draw (text,
+// icon limits) and refuses by name; content the reader does not draw (unsupported text,
 // images, patterns, markers, filters, and masks it cannot hold) is skipped
 // and counted (skipped_summary). No stx_svg type is public.
 
@@ -93,6 +93,13 @@ public:
     // the result's error.
     [[nodiscard]] static VectorReadResult read(std::span<const std::byte> svg, bool icon = false);
 
+    // Select an id without the leading #, or leave it empty for all.
+    // A supplied single font overrides family selection for this read
+    // only. Otherwise use the active host's bundled faces, or the
+    // embedded pack when no host has opened its fonts.
+    [[nodiscard]] static VectorReadResult read_item(std::span<const std::byte> svg, std::string_view element,
+                                                    std::span<const std::byte> font = {}, bool icon = false);
+
     VectorDrawing(const VectorDrawing&) = delete;
     VectorDrawing& operator=(const VectorDrawing&) = delete;
     // Shared as std::shared_ptr<const VectorDrawing>: never copied or moved.
@@ -109,8 +116,8 @@ public:
     // Whether anything was skipped, and what ("text x2, image x1").
     [[nodiscard]] bool skipped_content() const noexcept;
     [[nodiscard]] std::string skipped_summary() const;
-    // Whether the file holds text, raster images or filter effects, each
-    // skipped. Masks are drawn (the raster emitters exactly, the painter
+    // Text can be outlined or skipped. Images and unsupported filter
+    // effects count as skipped. Masks are drawn (the raster emitters exactly, the painter
     // through a group's vector mask, PaintGroupMask); a mask the drawing
     // cannot hold (stx_svg's Skipped::mask: one used inside its own
     // content, or content in bounding-box units on a group) draws unmasked

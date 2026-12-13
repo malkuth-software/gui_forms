@@ -15,7 +15,9 @@ void ConsoleScreen::set_visible_rows(std::size_t rows) {
 
 void ConsoleScreen::queue_line(std::vector<ConsoleGlyphRow> rows, bool begins_entry) {
     // Only the newest entry animates: the older lines show at once.
-    if (begins_entry) complete();
+    if (begins_entry) {
+        complete();
+    }
     for (ConsoleGlyphRow& row : rows) {
         unshown_ += row.glyphs.size();
         queued_.push_back(std::move(row));
@@ -39,7 +41,9 @@ void ConsoleScreen::complete() {
 
 void ConsoleScreen::show_all() {
     complete();
-    for (const ConsoleFade& fade : fades_) settled_.push_back(fade);
+    for (const ConsoleFade& fade : fades_) {
+        settled_.push_back(fade);
+    }
     fades_.clear();
     scroll_ = 0.0;
     trim();
@@ -70,13 +74,17 @@ void ConsoleScreen::take_row(bool smooth) {
     rows_.push_back(std::move(row));
     // On a full screen the others move up a row: smoothly while typing, at
     // once otherwise.
-    if (full && smooth) scroll_ = 1.0;
+    if (full && smooth) {
+        scroll_ = 1.0;
+    }
     trim();
 }
 
 void ConsoleScreen::trim() {
     // The rows in view and one above them for the scroll.
-    while (rows_.size() > visible_ + 1U) rows_.pop_front();
+    while (rows_.size() > visible_ + 1U) {
+        rows_.pop_front();
+    }
 }
 
 double ConsoleScreen::keystroke_seconds(std::uint64_t key, std::size_t glyph) noexcept {
@@ -88,7 +96,9 @@ double ConsoleScreen::keystroke_seconds(std::uint64_t key, std::size_t glyph) no
 
 double ConsoleScreen::glow(std::uint64_t key, std::size_t glyph) const noexcept {
     for (const ConsoleFade& fade : fades_) {
-        if (fade.key != key || glyph < fade.first || glyph >= fade.last) continue;
+        if (fade.key != key || glyph < fade.first || glyph >= fade.last) {
+            continue;
+        }
         // Eased out: bright at first, settling gently.
         const double left = std::clamp(1.0 - fade.age / fade_seconds, 0.0, 1.0);
         return left * left;
@@ -125,7 +135,9 @@ bool ConsoleScreen::advance(double seconds) {
     while (true) {
         const bool row_complete = rows_.empty() || rows_.back().shown >= rows_.back().row.glyphs.size();
         if (row_complete) {
-            if (queued_.empty()) break;
+            if (queued_.empty()) {
+                break;
+            }
             take_row(true);
             changed = true;
             continue;
@@ -136,14 +148,20 @@ bool ConsoleScreen::advance(double seconds) {
         if (tone != ConsoleTone::instruction) {
             // A value's run appears whole and lit; a label appears whole.
             std::size_t end = last.shown;
-            while (end < glyphs.size() && glyphs[end].tone == tone) ++end;
-            if (tone == ConsoleTone::value) fades_.push_back(ConsoleFade{last.key, last.shown, end, 0.0});
+            while (end < glyphs.size() && glyphs[end].tone == tone) {
+                ++end;
+            }
+            if (tone == ConsoleTone::value) {
+                fades_.push_back(ConsoleFade{last.key, last.shown, end, 0.0});
+            }
             unshown_ -= end - last.shown;
             last.shown = end;
             changed = true;
             continue;
         }
-        if (wait_ > 0.0) break;
+        if (wait_ > 0.0) {
+            break;
+        }
         ++last.shown;
         --unshown_;
         changed = true;
@@ -151,7 +169,9 @@ bool ConsoleScreen::advance(double seconds) {
     }
     const bool typing = unshown_ > 0U || !queued_.empty();
     // Idle typing starts the next line's first keystroke at once.
-    if (!typing) wait_ = 0.0;
+    if (!typing) {
+        wait_ = 0.0;
+    }
     return changed;
 }
 

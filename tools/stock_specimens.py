@@ -145,6 +145,7 @@ MAKERS: Mapping[str, str] = {
     "modal_layer": "make_modal_layer",
     "lookup_combo_box": "make_lookup_combo_box",
     "picture_box": "make_plain<PictureBox>",
+    "svg_item": "make_svg_item",
     "drawing_surface": "make_drawing_surface",
     "raster_canvas": "make_raster_canvas",
     "node_canvas": "make_node_canvas",

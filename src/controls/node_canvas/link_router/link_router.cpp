@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/link_router.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -94,8 +95,12 @@ bool collinear(WorldPoint a, WorldPoint b, WorldPoint c) noexcept {
 }
 
 std::int32_t sign_of(double value) noexcept {
-    if (value > 0.0) return 1;
-    if (value < 0.0) return -1;
+    if (value > 0.0) {
+        return 1;
+    }
+    if (value < 0.0) {
+        return -1;
+    }
     return 0;
 }
 
@@ -111,7 +116,9 @@ LinkRouterOptions sanitized(const LinkRouterOptions& options) noexcept {
     if (!std::isfinite(result.obstacle_margin) || result.obstacle_margin < 0.0) {
         result.obstacle_margin = defaults.obstacle_margin;
     }
-    if (!std::isfinite(result.bend_penalty) || result.bend_penalty < 0.0) result.bend_penalty = defaults.bend_penalty;
+    if (!std::isfinite(result.bend_penalty) || result.bend_penalty < 0.0) {
+        result.bend_penalty = defaults.bend_penalty;
+    }
     if (!std::isfinite(result.crossing_penalty) || result.crossing_penalty < 0.0) {
         result.crossing_penalty = defaults.crossing_penalty;
     }
@@ -146,19 +153,25 @@ std::string_view port_side_name(PortSide side) noexcept {
 // -- ordering predicates -------------------------------------------------------------
 
 bool LinkRouter::LaterEntry::operator()(const HeapEntry& left, const HeapEntry& right) const noexcept {
-    if (left.estimate != right.estimate) return left.estimate > right.estimate;
+    if (left.estimate != right.estimate) {
+        return left.estimate > right.estimate;
+    }
     return left.sequence > right.sequence;
 }
 
 bool LinkRouter::ShorterFirst::operator()(std::uint32_t left, std::uint32_t right) const noexcept {
     const double left_key = (*keys)[left];
     const double right_key = (*keys)[right];
-    if (left_key != right_key) return left_key < right_key;
+    if (left_key != right_key) {
+        return left_key < right_key;
+    }
     return left < right;
 }
 
 bool LinkRouter::PortKeyOrder::operator()(const PortKey& left, const PortKey& right) const noexcept {
-    if (left.far != right.far) return left.far < right.far;
+    if (left.far != right.far) {
+        return left.far < right.far;
+    }
     return left.port < right.port;
 }
 
@@ -167,19 +180,33 @@ bool LinkRouter::RouteSlotOrder::operator()(const RoutedLink& left, const Routed
 }
 
 bool LinkRouter::SegmentOrder::operator()(const Segment& left, const Segment& right) const noexcept {
-    if (left.horizontal != right.horizontal) return left.horizontal;
-    if (left.coordinate != right.coordinate) return left.coordinate < right.coordinate;
-    if (left.low != right.low) return left.low < right.low;
-    if (left.route != right.route) return left.route < right.route;
+    if (left.horizontal != right.horizontal) {
+        return left.horizontal;
+    }
+    if (left.coordinate != right.coordinate) {
+        return left.coordinate < right.coordinate;
+    }
+    if (left.low != right.low) {
+        return left.low < right.low;
+    }
+    if (left.route != right.route) {
+        return left.route < right.route;
+    }
     return left.first_point < right.first_point;
 }
 
 // Within a shared channel, smaller keys take the tracks towards the smaller
 // coordinate (see nudge for the keys).
 bool LinkRouter::TrackOrder::operator()(const Segment& left, const Segment& right) const noexcept {
-    if (left.key != right.key) return left.key < right.key;
-    if (left.tie != right.tie) return left.tie < right.tie;
-    if (left.route != right.route) return left.route < right.route;
+    if (left.key != right.key) {
+        return left.key < right.key;
+    }
+    if (left.tie != right.tie) {
+        return left.tie < right.tie;
+    }
+    if (left.route != right.route) {
+        return left.route < right.route;
+    }
     return left.first_point < right.first_point;
 }
 
@@ -199,20 +226,26 @@ void LinkRouter::reserve(std::size_t nodes, std::size_t links) {
 }
 
 std::span<const WorldPoint> LinkRouter::points(const RoutedLink& route) const noexcept {
-    if (static_cast<std::size_t>(route.first_point) + route.point_count > points_.size()) return {};
+    if (static_cast<std::size_t>(route.first_point) + route.point_count > points_.size()) {
+        return {};
+    }
     const std::span<const WorldPoint> range(points_.data() + route.first_point, route.point_count);
     return range;
 }
 
 std::span<const WorldPoint> LinkRouter::drawn(const RoutedLink& route) const noexcept {
-    if (static_cast<std::size_t>(route.first_drawn) + route.drawn_count > drawn_.size()) return {};
+    if (static_cast<std::size_t>(route.first_drawn) + route.drawn_count > drawn_.size()) {
+        return {};
+    }
     const std::span<const WorldPoint> range(drawn_.data() + route.first_drawn, route.drawn_count);
     return range;
 }
 
 const RoutedLink* LinkRouter::find(LinkId link) const noexcept {
     for (const RoutedLink& route : routes_) {
-        if (route.link == link) return &route;
+        if (route.link == link) {
+            return &route;
+        }
     }
     return nullptr;
 }
@@ -248,7 +281,9 @@ LinkRouteStatistics LinkRouter::route(const NodeGraph& graph, const LinkRouterOp
     statistics.crossings = chosen.count_crossings ? count_crossings() : 0U;
     statistics.grid_columns = columns_.size();
     statistics.grid_rows = rows_.size();
-    if (capacity_sum() != capacity_before) statistics.storage_growths = 1U;
+    if (capacity_sum() != capacity_before) {
+        statistics.storage_growths = 1U;
+    }
     routed_revision_ = graph.revision();
     return statistics;
 }
@@ -261,7 +296,9 @@ void LinkRouter::collect_obstacles(const NodeGraph& graph, const LinkRouterOptio
     obstacles_.assign(nodes.size(), Box{});
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
         const NodeRecord& node = nodes[index];
-        if (!node.live) continue;
+        if (!node.live) {
+            continue;
+        }
         Box box{};
         box.left = node.bounds.x - margin;
         box.top = node.bounds.y - margin;
@@ -277,7 +314,9 @@ void LinkRouter::prepare_ports(const NodeGraph& graph) {
     std::uint32_t total = 0U;
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
         port_base_[index] = total;
-        if (nodes[index].live) total += static_cast<std::uint32_t>(nodes[index].ports.size());
+        if (nodes[index].live) {
+            total += static_cast<std::uint32_t>(nodes[index].ports.size());
+        }
     }
     resolved_sides_.assign(total, unresolved_side);
     resolved_offsets_.assign(total, 0.5);
@@ -290,7 +329,9 @@ LinkRouter::RouteEnd LinkRouter::make_end(const NodeGraph& graph, PortRef port, 
     end.node = port.node.index;
     end.port = port.port.value;
     const PortRecord* const record = graph.port(port);
-    if (record == nullptr) return end;
+    if (record == nullptr) {
+        return end;
+    }
     if ((*record).side != PortSide::automatic) {
         end.side_count = 1U;
         end.sides[0] = static_cast<std::uint8_t>((*record).side);
@@ -329,14 +370,20 @@ void LinkRouter::fill_candidates(const NodeGraph& graph, const RouteEnd& end, do
     for (std::size_t index = 0U; index < candidates.size(); ++index) {
         Candidate& candidate = candidates[index];
         candidate = Candidate{};
-        if (index >= end.side_count) continue;
+        if (index >= end.side_count) {
+            continue;
+        }
         candidate.side = end.sides[index];
         candidate.anchor = port_anchor(node, static_cast<PortSide>(candidate.side), end.offset);
         candidate.stub = stub_end(node, candidate.side, candidate.anchor, margin);
         const std::size_t column = grid_index(columns_, candidate.stub.x);
         const std::size_t row = grid_index(rows_, candidate.stub.y);
-        if (column >= columns_.size() || row >= rows_.size()) continue;
-        if (columns_[column] != candidate.stub.x || rows_[row] != candidate.stub.y) continue;
+        if (column >= columns_.size() || row >= rows_.size()) {
+            continue;
+        }
+        if (columns_[column] != candidate.stub.x || rows_[row] != candidate.stub.y) {
+            continue;
+        }
         candidate.vertex = static_cast<std::uint32_t>(column + row * width);
         candidate.valid = true;
     }
@@ -354,7 +401,9 @@ bool LinkRouter::build_grid(const NodeGraph& graph, const LinkRouterOptions& opt
     double high_x = 0.0;
     double high_y = 0.0;
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
-        if (!nodes[index].live) continue;
+        if (!nodes[index].live) {
+            continue;
+        }
         const Box& box = obstacles_[index];
         columns_.push_back(box.left);
         columns_.push_back(box.right);
@@ -372,16 +421,20 @@ bool LinkRouter::build_grid(const NodeGraph& graph, const LinkRouterOptions& opt
         high_x = std::max(high_x, box.right);
         high_y = std::max(high_y, box.bottom);
     }
-    if (!any) return false;
+    if (!any) {
+        return false;
+    }
     // A frame one margin outside everything, so routes can go round.
     columns_.push_back(low_x - margin);
     columns_.push_back(high_x + margin);
     rows_.push_back(low_y - margin);
     rows_.push_back(high_y + margin);
     for (const LinkRecord& link : links) {
-        if (!link.live) continue;
-        const std::array<RouteEnd, 2> ends{make_end(graph, link.from, link.to), make_end(graph, link.to, link.from)};
-        for (const RouteEnd& end : ends) {
+        if (!link.live) {
+            continue;
+        }
+        const stx::Array<RouteEnd, 2> ends{make_end(graph, link.from, link.to), make_end(graph, link.to, link.from)};
+        for (const RouteEnd& end : ends.view()) {
             const NodeRecord& node = nodes[end.node];
             for (std::size_t index = 0U; index < end.side_count; ++index) {
                 const std::uint8_t side = end.sides[index];
@@ -401,13 +454,19 @@ bool LinkRouter::build_grid(const NodeGraph& graph, const LinkRouterOptions& opt
     rows_.erase(std::unique(rows_.begin(), rows_.end()), rows_.end());
     const std::size_t width = columns_.size();
     const std::size_t height = rows_.size();
-    if (width < 2U || height < 2U) return false;
-    if (width > maximum_route_grid_vertices / height) return false;
+    if (width < 2U || height < 2U) {
+        return false;
+    }
+    if (width > maximum_route_grid_vertices / height) {
+        return false;
+    }
     const std::size_t vertices = width * height;
     horizontal_blocked_.assign((width - 1U) * height, 0U);
     vertical_blocked_.assign(width * (height - 1U), 0U);
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
-        if (!nodes[index].live) continue;
+        if (!nodes[index].live) {
+            continue;
+        }
         const Box& box = obstacles_[index];
         const std::size_t left = grid_index(columns_, box.left);
         const std::size_t right = grid_index(columns_, box.right);
@@ -427,7 +486,9 @@ bool LinkRouter::build_grid(const NodeGraph& graph, const LinkRouterOptions& opt
     }
     // The vertices are bounded by maximum_route_grid_vertices above; the
     // states (four headings a vertex) fit when the vertices do.
-    if (vertices > std::numeric_limits<std::size_t>::max() / heading_count) return false;
+    if (vertices > std::numeric_limits<std::size_t>::max() / heading_count) {
+        return false;
+    }
     const std::size_t states = vertices * heading_count;
     if (cost_.size() < states) {
         cost_.resize(states, 0.0);
@@ -456,7 +517,9 @@ void LinkRouter::route_pass(const NodeGraph& graph, const LinkRouterOptions& opt
     order_keys_.assign(links.size(), 0.0);
     for (std::uint32_t index = 0U; index < links.size(); ++index) {
         const LinkRecord& link = links[index];
-        if (!link.live) continue;
+        if (!link.live) {
+            continue;
+        }
         const WorldPoint from = centre_of(nodes[link.from.node.index].bounds);
         const WorldPoint to = centre_of(nodes[link.to.node.index].bounds);
         order_keys_[index] = std::fabs(to.x - from.x) + std::fabs(to.y - from.y);
@@ -501,21 +564,31 @@ bool LinkRouter::search(const NodeGraph& graph, const LinkRouterOptions& options
     std::uint32_t sequence = 0U;
     const LaterEntry later{};
     bool any_goal = false;
-    for (const Candidate& goal : goals) any_goal = any_goal || goal.valid;
-    if (!any_goal) return false;
+    for (const Candidate& goal : goals) {
+        any_goal = any_goal || goal.valid;
+    }
+    if (!any_goal) {
+        return false;
+    }
     // The heuristic: the Manhattan distance to the nearest goal (admissible
     // and consistent, as every step costs at least its length).
     const double infinity = std::numeric_limits<double>::infinity();
     for (const Candidate& start : starts) {
-        if (!start.valid) continue;
+        if (!start.valid) {
+            continue;
+        }
         const std::uint32_t state = start.vertex * heading_count + outward(start.side);
-        if (seen_[state] == stamp) continue;
+        if (seen_[state] == stamp) {
+            continue;
+        }
         seen_[state] = stamp;
         cost_[state] = 0.0;
         parent_[state] = no_state;
         double estimate = infinity;
         for (const Candidate& goal : goals) {
-            if (!goal.valid) continue;
+            if (!goal.valid) {
+                continue;
+            }
             const double distance = std::fabs(goal.stub.x - start.stub.x) + std::fabs(goal.stub.y - start.stub.y);
             estimate = std::min(estimate, distance);
         }
@@ -530,9 +603,13 @@ bool LinkRouter::search(const NodeGraph& graph, const LinkRouterOptions& options
         std::pop_heap(heap_.begin(), heap_.end(), later);
         const HeapEntry entry = heap_.back();
         heap_.pop_back();
-        if (entry.estimate >= best_total) break;
+        if (entry.estimate >= best_total) {
+            break;
+        }
         const std::uint32_t state = entry.state;
-        if (closed_[state] == stamp) continue;
+        if (closed_[state] == stamp) {
+            continue;
+        }
         closed_[state] = stamp;
         ++statistics.expanded;
         const std::uint32_t vertex = state / heading_count;
@@ -540,7 +617,9 @@ bool LinkRouter::search(const NodeGraph& graph, const LinkRouterOptions& options
         const double cost = cost_[state];
         for (std::size_t index = 0U; index < goals.size(); ++index) {
             const Candidate& goal = goals[index];
-            if (!goal.valid || goal.vertex != vertex) continue;
+            if (!goal.valid || goal.vertex != vertex) {
+                continue;
+            }
             // Arriving into the node along its inward normal is free; across
             // it, one turn; against it, two.
             const std::uint8_t inward = opposite(outward(goal.side));
@@ -560,34 +639,50 @@ bool LinkRouter::search(const NodeGraph& graph, const LinkRouterOptions& options
         const std::size_t column = vertex % width;
         const std::size_t row = vertex / width;
         for (std::uint8_t next = 0U; next < heading_count; ++next) {
-            if (next == opposite(heading)) continue;
+            if (next == opposite(heading)) {
+                continue;
+            }
             std::size_t neighbour = 0U;
             double length = 0.0;
             if (next == east) {
-                if (column + 1U >= width || horizontal_blocked_[column + row * (width - 1U)] != 0U) continue;
+                if (column + 1U >= width || horizontal_blocked_[column + row * (width - 1U)] != 0U) {
+                    continue;
+                }
                 neighbour = vertex + 1U;
                 length = columns_[column + 1U] - columns_[column];
             } else if (next == west) {
-                if (column == 0U || horizontal_blocked_[(column - 1U) + row * (width - 1U)] != 0U) continue;
+                if (column == 0U || horizontal_blocked_[(column - 1U) + row * (width - 1U)] != 0U) {
+                    continue;
+                }
                 neighbour = vertex - 1U;
                 length = columns_[column] - columns_[column - 1U];
             } else if (next == south) {
-                if (row + 1U >= height || vertical_blocked_[column + row * width] != 0U) continue;
+                if (row + 1U >= height || vertical_blocked_[column + row * width] != 0U) {
+                    continue;
+                }
                 neighbour = vertex + width;
                 length = rows_[row + 1U] - rows_[row];
             } else {
-                if (row == 0U || vertical_blocked_[column + (row - 1U) * width] != 0U) continue;
+                if (row == 0U || vertical_blocked_[column + (row - 1U) * width] != 0U) {
+                    continue;
+                }
                 neighbour = vertex - width;
                 length = rows_[row] - rows_[row - 1U];
             }
             double step = length;
-            if (next != heading) step += options.bend_penalty;
+            if (next != heading) {
+                step += options.bend_penalty;
+            }
             const bool crosses = horizontal_heading(next) ? vertical_used_[neighbour] != 0U
                                                           : horizontal_used_[neighbour] != 0U;
-            if (crosses) step += options.crossing_penalty;
+            if (crosses) {
+                step += options.crossing_penalty;
+            }
             const std::uint32_t next_state = static_cast<std::uint32_t>(neighbour * heading_count + next);
             const double next_cost = cost + step;
-            if (seen_[next_state] == stamp && next_cost >= cost_[next_state]) continue;
+            if (seen_[next_state] == stamp && next_cost >= cost_[next_state]) {
+                continue;
+            }
             seen_[next_state] = stamp;
             cost_[next_state] = next_cost;
             parent_[next_state] = state;
@@ -595,7 +690,9 @@ bool LinkRouter::search(const NodeGraph& graph, const LinkRouterOptions& options
             const double y = rows_[neighbour / width];
             double estimate = infinity;
             for (const Candidate& goal : goals) {
-                if (!goal.valid) continue;
+                if (!goal.valid) {
+                    continue;
+                }
                 const double distance = std::fabs(goal.stub.x - x) + std::fabs(goal.stub.y - y);
                 estimate = std::min(estimate, distance);
             }
@@ -604,7 +701,9 @@ bool LinkRouter::search(const NodeGraph& graph, const LinkRouterOptions& options
             std::push_heap(heap_.begin(), heap_.end(), later);
         }
     }
-    if (best_state == no_state) return false;
+    if (best_state == no_state) {
+        return false;
+    }
 
     // The path, start to goal, and the edge it started from.
     path_.clear();
@@ -678,7 +777,9 @@ void LinkRouter::compress(RoutedLink& route) noexcept {
     std::size_t written = first;
     for (std::size_t read = first; read < end; ++read) {
         const WorldPoint point = points_[read];
-        if (written > first && points_[written - 1U] == point) continue;
+        if (written > first && points_[written - 1U] == point) {
+            continue;
+        }
         if (written >= first + 2U && collinear(points_[written - 2U], points_[written - 1U], point)) {
             points_[written - 1U] = point;
             continue;
@@ -704,9 +805,13 @@ bool LinkRouter::spread_automatic_ports(const NodeGraph& graph) {
         const std::array<WorldPoint, 2> fars{route.to_anchor, route.from_anchor};
         for (std::size_t end = 0U; end < 2U; ++end) {
             const PortRecord* const port = graph.port(ends[end]);
-            if (port == nullptr || (*port).side != PortSide::automatic) continue;
+            if (port == nullptr || (*port).side != PortSide::automatic) {
+                continue;
+            }
             const std::uint32_t global = port_base_[ends[end].node.index] + ends[end].port.value;
-            if (port_far_set_[global] != 0U) continue;
+            if (port_far_set_[global] != 0U) {
+                continue;
+            }
             const bool vertical_edge = sides[end] == PortSide::left || sides[end] == PortSide::right;
             port_far_[global] = vertical_edge ? fars[end].y : fars[end].x;
             port_far_set_[global] = 1U;
@@ -714,20 +819,28 @@ bool LinkRouter::spread_automatic_ports(const NodeGraph& graph) {
             any = true;
         }
     }
-    if (!any) return false;
+    if (!any) {
+        return false;
+    }
     // A node's automatic ports on one edge, spread evenly along it in the
     // order of their far ends.
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
         const NodeRecord& node = nodes[index];
-        if (!node.live) continue;
+        if (!node.live) {
+            continue;
+        }
         for (std::uint8_t side = 0U; side < unresolved_side; ++side) {
             port_keys_.clear();
             for (std::uint16_t port = 0U; port < node.ports.size(); ++port) {
                 const std::uint32_t global = port_base_[index] + port;
-                if (node.ports[port].side != PortSide::automatic || resolved_sides_[global] != side) continue;
+                if (node.ports[port].side != PortSide::automatic || resolved_sides_[global] != side) {
+                    continue;
+                }
                 port_keys_.push_back(PortKey{port_far_[global], port});
             }
-            if (port_keys_.empty()) continue;
+            if (port_keys_.empty()) {
+                continue;
+            }
             const PortKeyOrder by_far{};
             std::sort(port_keys_.begin(), port_keys_.end(), by_far);
             const double count = static_cast<double>(port_keys_.size());
@@ -746,7 +859,9 @@ void LinkRouter::nudge(const LinkRouterOptions& options, LinkRouteStatistics& st
     segments_.clear();
     for (std::uint32_t route_index = 0U; route_index < routes_.size(); ++route_index) {
         const RoutedLink& route = routes_[route_index];
-        if (route.fallback || route.point_count < 4U) continue;
+        if (route.fallback || route.point_count < 4U) {
+            continue;
+        }
         // Interior segments only: the first and last leave and enter ports.
         for (std::uint32_t at = 1U; at + 2U < route.point_count; ++at) {
             const std::size_t index = route.first_point + at;
@@ -792,7 +907,9 @@ void LinkRouter::nudge(const LinkRouterOptions& options, LinkRouteStatistics& st
         double reach = head.high;
         while (end < segments_.size()) {
             const Segment& next = segments_[end];
-            if (next.horizontal != head.horizontal || next.coordinate != head.coordinate || next.low >= reach) break;
+            if (next.horizontal != head.horizontal || next.coordinate != head.coordinate || next.low >= reach) {
+                break;
+            }
             reach = std::max(reach, next.high);
             ++end;
         }
@@ -824,7 +941,9 @@ void LinkRouter::nudge(const LinkRouterOptions& options, LinkRouteStatistics& st
             for (std::size_t rank = 0U; rank < count; ++rank) {
                 const Segment& segment = segments_[cluster + rank];
                 const double offset = (static_cast<double>(rank) - spread * 0.5) * spacing;
-                if (offset == 0.0) continue;
+                if (offset == 0.0) {
+                    continue;
+                }
                 WorldPoint& start = points_[segment.first_point];
                 WorldPoint& finish = points_[segment.first_point + 1U];
                 if (segment.horizontal) {
@@ -850,7 +969,9 @@ void LinkRouter::flatten(const LinkRouterOptions& options) {
         const std::size_t first = route.first_point;
         const std::size_t count = route.point_count;
         if (options.style == LinkRouteStyle::orthogonal || count < 3U || options.corner_radius <= 0.0) {
-            for (std::size_t index = 0U; index < count; ++index) drawn_.push_back(points_[first + index]);
+            for (std::size_t index = 0U; index < count; ++index) {
+                drawn_.push_back(points_[first + index]);
+            }
             route.drawn_count = static_cast<std::uint32_t>(drawn_.size() - route.first_drawn);
             continue;
         }
@@ -861,7 +982,9 @@ void LinkRouter::flatten(const LinkRouterOptions& options) {
             const WorldPoint after = points_[first + index + 1U];
             const double in_length = stxlib::math::hypot(corner.x - before.x, corner.y - before.y);
             const double out_length = stxlib::math::hypot(after.x - corner.x, after.y - corner.y);
-            if (in_length <= 0.0 || out_length <= 0.0) continue;
+            if (in_length <= 0.0 || out_length <= 0.0) {
+                continue;
+            }
             // Half of each leg at most, so neighbouring corners never overlap.
             const double radius = std::min(options.corner_radius, std::min(in_length, out_length) * 0.5);
             const WorldPoint entry{corner.x - (corner.x - before.x) / in_length * radius,
@@ -914,11 +1037,15 @@ std::size_t LinkRouter::count_crossings() const noexcept {
                     if (a_horizontal && b_vertical) {
                         const bool across = b0.x > std::min(a0.x, a1.x) && b0.x < std::max(a0.x, a1.x) &&
                                             a0.y > std::min(b0.y, b1.y) && a0.y < std::max(b0.y, b1.y);
-                        if (across) ++crossings;
+                        if (across) {
+                            ++crossings;
+                        }
                     } else if (a_vertical && b_horizontal) {
                         const bool across = a0.x > std::min(b0.x, b1.x) && a0.x < std::max(b0.x, b1.x) &&
                                             b0.y > std::min(a0.y, a1.y) && b0.y < std::max(a0.y, a1.y);
-                        if (across) ++crossings;
+                        if (across) {
+                            ++crossings;
+                        }
                     }
                 }
             }
@@ -929,7 +1056,7 @@ std::size_t LinkRouter::count_crossings() const noexcept {
 
 void append_link_route_trace(std::string& out, const LinkRouter& router) {
     for (const RoutedLink& route : router.routes()) {
-        std::array<char, 128> head{};
+        stx::Array<char, 128> head{};
         const std::string_view from = port_side_name(route.from_side);
         const std::string_view to = port_side_name(route.to_side);
         // Side names are a few characters; the bound keeps the precision an int.
@@ -940,12 +1067,16 @@ void append_link_route_trace(std::string& out, const LinkRouter& router) {
                                           static_cast<std::uint32_t>(route.link.generation), from_length,
                                           from.data(), to_length, to.data(),
                                           static_cast<std::uint32_t>(route.bends), route.fallback ? " fallback" : "");
-        if (written > 0) out.append(head.data(), std::min(static_cast<std::size_t>(written), head.size() - 1U));
+        if (written > 0) {
+            out.append(head.data(), std::min(static_cast<std::size_t>(written), head.size() - 1U));
+        }
         for (const WorldPoint point : router.points(route)) {
-            std::array<char, 64> text{};
+            stx::Array<char, 64> text{};
             const std::int32_t length = std::snprintf(text.data(), text.size(), " %.6g,%.6g", rounded_64(point.x),
                                              rounded_64(point.y));
-            if (length > 0) out.append(text.data(), std::min(static_cast<std::size_t>(length), text.size() - 1U));
+            if (length > 0) {
+                out.append(text.data(), std::min(static_cast<std::size_t>(length), text.size() - 1U));
+            }
         }
         out.push_back('\n');
     }

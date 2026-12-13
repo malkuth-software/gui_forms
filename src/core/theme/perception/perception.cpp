@@ -244,7 +244,9 @@ Hsl hsl_of(Color colour) noexcept {
     Hsl result{};
     result.lightness = (high + low) * 0.5;
     const double span = high - low;
-    if (span <= 0.0) return result;
+    if (span <= 0.0) {
+        return result;
+    }
     result.saturation = result.lightness > 0.5 ? span / (2.0 - high - low) : span / (high + low);
     double hue = 0.0;
     if (high == red) {
@@ -260,11 +262,21 @@ Hsl hsl_of(Color colour) noexcept {
 
 double hsl_channel(double low, double high, double hue_sixths) noexcept {
     double position = hue_sixths;
-    if (position < 0.0) position += 6.0;
-    if (position >= 6.0) position -= 6.0;
-    if (position < 1.0) return low + (high - low) * position;
-    if (position < 3.0) return high;
-    if (position < 4.0) return low + (high - low) * (4.0 - position);
+    if (position < 0.0) {
+        position += 6.0;
+    }
+    if (position >= 6.0) {
+        position -= 6.0;
+    }
+    if (position < 1.0) {
+        return low + (high - low) * position;
+    }
+    if (position < 3.0) {
+        return high;
+    }
+    if (position < 4.0) {
+        return low + (high - low) * (4.0 - position);
+    }
     return low;
 }
 
@@ -302,7 +314,9 @@ Color hsl_with_luminance(double luminance, double hue_degrees, double saturation
 
 double text_saturation_for(Color hue_source) noexcept {
     const Hsl source = hsl_of(hue_source);
-    if (source.saturation < neutral_seed_saturation) return 0.0;
+    if (source.saturation < neutral_seed_saturation) {
+        return 0.0;
+    }
     const bool red = source.hue_degrees < red_hue_low_degrees || source.hue_degrees > red_hue_high_degrees;
     const double result = red ? red_text_saturation : text_saturation;
     return result;
@@ -333,11 +347,17 @@ Color with_contrast_against(Color colour, std::span<const Color> against, double
     for (std::int32_t step = 0; step < 220; ++step) {
         bool reached = true;
         for (const Color other : against) {
-            if (detail::contrast_ratio(result, other) < ratio) reached = false;
+            if (detail::contrast_ratio(result, other) < ratio) {
+                reached = false;
+            }
         }
-        if (reached) return result;
+        if (reached) {
+            return result;
+        }
         lightness = darken ? lightness - lightness_step : lightness + lightness_step;
-        if (lightness < 0.0 || lightness > 1.0) break;
+        if (lightness < 0.0 || lightness > 1.0) {
+            break;
+        }
         result = colour_at(lightness, chroma, hue);
     }
     return result;
@@ -353,7 +373,9 @@ DepthPlate plate_on(Color ground, Color hue_source) noexcept {
     result.ground = ground;
     result.ink = comfortable_text_on(ground, hue_source);
     result.muted_ink = text_at_contrast(ground, hue_source, muted_contrast);
-    if (detail::contrast_ratio(result.muted_ink, ground) < text_contrast_floor) result.muted_ink = result.ink;
+    if (detail::contrast_ratio(result.muted_ink, ground) < text_contrast_floor) {
+        result.muted_ink = result.ink;
+    }
     return result;
 }
 
@@ -371,8 +393,12 @@ Color settle_accent(Color seed, const PerceptualPalette& palette, double hue_mar
     if (apart < hue_margin && distance_of(accent, palette.gold) < reserved_distance_apart) {
         // Away from the gold on the side the accent already lies.
         double signed_difference = hue_of(accent_lab) - hue_of(gold_lab);
-        if (signed_difference > 180.0) signed_difference -= 360.0;
-        if (signed_difference < -180.0) signed_difference += 360.0;
+        if (signed_difference > 180.0) {
+            signed_difference -= 360.0;
+        }
+        if (signed_difference < -180.0) {
+            signed_difference += 360.0;
+        }
         const double direction = signed_difference < 0.0 ? -1.0 : 1.0;
         const double hue = hue_of(gold_lab) + direction * hue_margin;
         accent = colour_at(accent_lab.lightness, chroma_of(accent_lab), hue);
@@ -503,7 +529,9 @@ PerceptualPalette derive_perceptual_palette(const PerceptualSeed& seed, bool dar
             if (front > 0.002 && layer + 1U < 3U) {
                 chromas[layer] = std::max(0.0, std::min(chromas[layer], front - recession_chroma_step));
             }
-            if (layer == 0U) break;
+            if (layer == 0U) {
+                break;
+            }
         }
     }
     for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) {
@@ -527,7 +555,9 @@ PerceptualPalette derive_perceptual_palette(const PerceptualSeed& seed, bool dar
     // Boundaries and focus reach their gate against every layer's rest.
     std::vector<Color> grounds{};
     grounds.reserve(depth_layer_count);
-    for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) grounds.push_back(palette.plates[layer][0].ground);
+    for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) {
+        grounds.push_back(palette.plates[layer][0].ground);
+    }
     const Color boundary_start = text_at_contrast(grounds[0], seed.accent, boundary_target);
     palette.boundary = with_contrast_against(boundary_start, grounds, boundary_target, !dark);
     const double divider_perceived = base + (dark ? divider_lightness : -divider_lightness);
@@ -574,7 +604,9 @@ void check_perceptual_relations(const PerceptualPalette& palette, std::vector<Re
         subject.append(layer_name(layer));
         const bool at_white = !dark && upper >= 0.999;
         add_row(rows, "depth-order", RelationKind::order, dark, subject, rise, at_white ? 0.0 : 1e-6, 1.0);
-        if (!at_white) add_row(rows, "depth-step", RelationKind::step, dark, subject, rise, step_minimum, step_maximum);
+        if (!at_white) {
+            add_row(rows, "depth-step", RelationKind::step, dark, subject, rise, step_minimum, step_maximum);
+        }
         // Atmospheric order: the layer behind is the greyer, unless the
         // seed is neutral and tints nothing.
         const double behind = oklch_of(palette.plates[layer - 1U][0].ground).chroma;
@@ -728,7 +760,9 @@ std::string perceptual_depth_report(const PerceptualPalette& light, const Percep
         report.append(line);
         report.append("rule             subject                                measured   bounds          verdict\n");
         for (const RelationRow& row : rows) {
-            if (row.dark != (*palette).dark) continue;
+            if (row.dark != (*palette).dark) {
+                continue;
+            }
             char entry[256]{};
             // As above: a cut report line is harmless, so the count is not read.
             static_cast<void>(std::snprintf(entry, sizeof(entry), "%-16s %-38s %8.3f   [%.3f, %.3f]  %s\n",

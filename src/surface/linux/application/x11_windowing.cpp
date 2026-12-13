@@ -35,9 +35,10 @@ X11Windowing::X11Windowing(Runtime &runtime)
 NativeWindow *X11Windowing::native(HostWindowId window) noexcept {
   for (std::size_t i = 0; i < runtime_.windows.size(); ++i) {
     NativeWindow &candidate = *runtime_.windows[i];
-    if (!candidate.closed && candidate.window_id == window)
-      return &candidate;
-  }
+    if (!candidate.closed && candidate.window_id == window) {
+            return &candidate;
+        }
+    }
   return nullptr;
 }
 
@@ -76,24 +77,28 @@ HostWindowAdmission X11Windowing::open(LinuxApplicationWindow entry,
   description.stable_id = entry.stable_id;
   description.owner = owner_id;
   description.kind = kind;
-  if (popup.present())
-    description.transient = ((*popup.value())).kind;
-  admission = admit(description);
-  if (!admission.status.accepted())
-    return admission;
-  const HostWindowId id = admission.window;
+  if (popup.present()) {
+        description.transient = ((*popup.value())).kind;
+    }
+    admission = admit(description);
+  if (!admission.status.accepted()) {
+        return admission;
+    }
+    const HostWindowId id = admission.window;
   // A floating window is created unmapped; the floating policy maps it.
   const bool initially_visible = entry.options.initially_visible;
-  if (floating)
-    entry.options.initially_visible = false;
-  std::shared_ptr<NativeWindow> window;
+  if (floating) {
+        entry.options.initially_visible = false;
+    }
+    std::shared_ptr<NativeWindow> window;
   try {
     window = runtime_.add(std::move(entry), owner_xid, id, !runtime);
   } catch (...) {
     retire(id);
-    if (!runtime)
-      throw;
-    admission.status.error = HostServiceError::backend_failure;
+    if (!runtime) {
+            throw;
+        }
+        admission.status.error = HostServiceError::backend_failure;
     admission.window = {};
     return admission;
   }
@@ -119,9 +124,10 @@ bool X11Windowing::supports_popup_windows() const noexcept {
 }
 
 bool X11Windowing::transient_windows_translucent() const noexcept {
-  if (!runtime_.compositor)
-    return false;
-  const bool alpha = (*runtime_.compositor).argb().found && (*runtime_.compositor).compositor_present();
+  if (!runtime_.compositor) {
+        return false;
+    }
+    const bool alpha = (*runtime_.compositor).argb().found && (*runtime_.compositor).compositor_present();
   return alpha;
 }
 
@@ -132,9 +138,10 @@ bool X11Windowing::supports_splash_windows() const noexcept {
 
 HostServiceStatus X11Windowing::show_impl(HostWindowId window) {
   NativeWindow *found = native(window);
-  if (found == nullptr)
-    return {HostServiceError::after_shutdown};
-  (*found).action(ActionKind::show);
+  if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
+    (*found).action(ActionKind::show);
   // Put a window the policy hid back where it was.
   if ((*found).hidden_content.has_value()) {
     const Rect content = *(*found).hidden_content;
@@ -146,18 +153,21 @@ HostServiceStatus X11Windowing::show_impl(HostWindowId window) {
 
 HostServiceStatus X11Windowing::hide_impl(HostWindowId window) {
   NativeWindow *found = native(window);
-  if (found == nullptr)
-    return {HostServiceError::after_shutdown};
-  if ((*found).visible)
-    (*found).hidden_content = (*found).frame().content;
-  (*found).action(ActionKind::hide);
+  if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
+    if ((*found).visible) {
+        (*found).hidden_content = (*found).frame().content;
+    }
+    (*found).action(ActionKind::hide);
   return {};
 }
 
 void X11Windowing::report_native_frame(NativeWindow &window) {
-  if (window.closed || !live(window.window_id))
-    return;
-  report_frame(window.window_id, window.frame());
+  if (window.closed || !live(window.window_id)) {
+        return;
+    }
+    report_frame(window.window_id, window.frame());
 }
 
 HostWindowFrameResult X11Windowing::frame_impl(HostWindowId window) {
@@ -174,9 +184,10 @@ HostWindowFrameResult X11Windowing::frame_impl(HostWindowId window) {
 HostServiceStatus X11Windowing::request_frame_impl(HostWindowId window,
                                                    Rect content) {
   NativeWindow *found = native(window);
-  if (found == nullptr)
-    return {HostServiceError::after_shutdown};
-  // The window manager answers with ConfigureNotify on a later event, which
+  if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
+    // The window manager answers with ConfigureNotify on a later event, which
   // reports the frame it actually chose.
   const HostServiceStatus status = (*found).request_frame(content);
   return status;
@@ -217,13 +228,16 @@ HostScreenPointResult X11Windowing::pointer_position_impl() {
     ::Window parent{};
     ::Window *children = nullptr;
     unsigned count{};
-    if (!XQueryTree(display, current, &root_return, &parent, &children, &count))
-      return current;
-    if (children != nullptr)
-      XFree(children);
-    if (parent == root || parent == 0)
-      return current;
-    current = parent;
+    if (!XQueryTree(display, current, &root_return, &parent, &children, &count)) {
+            return current;
+        }
+        if (children != nullptr) {
+            XFree(children);
+        }
+        if (parent == root || parent == 0) {
+            return current;
+        }
+        current = parent;
   }
   return current;
 }
@@ -241,9 +255,10 @@ HostWindowAtResult X11Windowing::window_at_impl(DesktopLogicalPoint point) {
   own.reserve(HostWindowing::maximum_windows);
   for (std::size_t i = 0; i < runtime_.windows.size(); ++i) {
     const NativeWindow &candidate = *runtime_.windows[i];
-    if (candidate.closed || !live(candidate.window_id))
-      continue;
-    own.push_back({top_level(candidate.xid), candidate.window_id, &candidate});
+    if (candidate.closed || !live(candidate.window_id)) {
+            continue;
+        }
+        own.push_back({top_level(candidate.xid), candidate.window_id, &candidate});
   }
   ::Window root_return{};
   ::Window parent{};
@@ -264,18 +279,21 @@ HostWindowAtResult X11Windowing::window_at_impl(DesktopLogicalPoint point) {
   for (unsigned index = count; index > 0; --index) {
     const ::Window child = children[index - 1U];
     XWindowAttributes attributes{};
-    if (!XGetWindowAttributes(display, child, &attributes))
-      continue;
-    if (attributes.map_state != IsViewable || attributes.c_class == InputOnly)
-      continue;
-    const Rect bounds{static_cast<double>(attributes.x),
+    if (!XGetWindowAttributes(display, child, &attributes)) {
+            continue;
+        }
+        if (attributes.map_state != IsViewable || attributes.c_class == InputOnly) {
+            continue;
+        }
+        const Rect bounds{static_cast<double>(attributes.x),
                       static_cast<double>(attributes.y),
                       static_cast<double>(attributes.width + 2 * attributes.border_width),
                       static_cast<double>(attributes.height + 2 * attributes.border_width)};
     // Device bounds against the device point.
-    if (!bounds.contains(Point{device.x, device.y}))
-      continue;
-    for (std::size_t i = 0; i < own.size(); ++i) {
+    if (!bounds.contains(Point{device.x, device.y})) {
+            continue;
+        }
+        for (std::size_t i = 0; i < own.size(); ++i) {
       if (own[i].top_level == child) {
         result.window = own[i].window;
         break;
@@ -283,34 +301,38 @@ HostWindowAtResult X11Windowing::window_at_impl(DesktopLogicalPoint point) {
     }
     break;
   }
-  if (children != nullptr)
-    XFree(children);
-  return result;
+  if (children != nullptr) {
+        XFree(children);
+    }
+    return result;
 }
 
 HostServiceStatus X11Windowing::bring_to_front_impl(HostWindowId window) {
   NativeWindow *target = native(window);
-  if (target == nullptr)
-    return {HostServiceError::after_shutdown};
-  Display *display = runtime_.display;
+  if (target == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
+    Display *display = runtime_.display;
   const ::Window root = DefaultRootWindow(display);
   const ::Window target_top = top_level((*target).xid);
   std::vector<OwnTopLevel> others;
   others.reserve(HostWindowing::maximum_windows);
   for (std::size_t i = 0; i < runtime_.windows.size(); ++i) {
     const NativeWindow &candidate = *runtime_.windows[i];
-    if (candidate.closed || &candidate == target)
-      continue;
-    others.push_back({top_level(candidate.xid), candidate.window_id, &candidate});
+    if (candidate.closed || &candidate == target) {
+            continue;
+        }
+        others.push_back({top_level(candidate.xid), candidate.window_id, &candidate});
   }
   // The run's topmost other window, by the stacking order of root children.
   ::Window root_return{};
   ::Window parent{};
   ::Window *children = nullptr;
   unsigned count{};
-  if (!XQueryTree(display, root, &root_return, &parent, &children, &count))
-    return {HostServiceError::backend_failure};
-  ::Window sibling = 0;
+  if (!XQueryTree(display, root, &root_return, &parent, &children, &count)) {
+        return {HostServiceError::backend_failure};
+    }
+    ::Window sibling = 0;
   bool target_is_topmost = false;
   for (unsigned index = count; index > 0 && sibling == 0 && !target_is_topmost;
        --index) {
@@ -326,20 +348,23 @@ HostServiceStatus X11Windowing::bring_to_front_impl(HostWindowId window) {
       }
     }
   }
-  if (children != nullptr)
-    XFree(children);
-  if (target_is_topmost || sibling == 0)
-    return {};
-  // ICCCM 4.1.5: a restack of a top-level window goes through the window
+  if (children != nullptr) {
+        XFree(children);
+    }
+    if (target_is_topmost || sibling == 0) {
+        return {};
+    }
+    // ICCCM 4.1.5: a restack of a top-level window goes through the window
   // manager; XReconfigureWMWindow sends the synthetic request when the
   // window is reparented. The window manager may decline it.
   XWindowChanges changes{};
   changes.sibling = sibling;
   changes.stack_mode = Above;
   if (!XReconfigureWMWindow(display, (*target).xid, DefaultScreen(display),
-                            CWSibling | CWStackMode, &changes))
-    return {HostServiceError::backend_failure};
-  XFlush(display);
+                            CWSibling | CWStackMode, &changes)) {
+        return {HostServiceError::backend_failure};
+    }
+    XFlush(display);
   return {};
 }
 
@@ -351,20 +376,23 @@ bool X11Windowing::owned_by(HostWindowId window,
   HostWindowId current = window;
   for (std::size_t depth = 0; depth <= maximum_windows && current.valid();
        ++depth) {
-    if (current == ancestor)
-      return true;
-    const stxlib::Optional<HostWindowId> next = owner(current);
-    if (next.absent())
-      return false;
-    current = *next.value();
+    if (current == ancestor) {
+            return true;
+        }
+        const stxlib::Optional<HostWindowId> next = owner(current);
+    if (next.absent()) {
+            return false;
+        }
+        current = *next.value();
   }
   return false;
 }
 
 HostServiceStatus X11Windowing::run_modal_impl(HostWindowId window) {
-  if (native(window) == nullptr)
-    return {HostServiceError::after_shutdown};
-  // The windows this call marks modal, fixed here: a window opened during
+  if (native(window) == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
+    // The windows this call marks modal, fixed here: a window opened during
   // the loop keeps its own state. Shared pointers keep each one reachable
   // for the restore even if it closes during the loop (Runtime::reclaim
   // does not run inside the loop). Capacity: one entry per window.
@@ -373,11 +401,13 @@ HostServiceStatus X11Windowing::run_modal_impl(HostWindowId window) {
   for (std::size_t i = 0; i < runtime_.windows.size(); ++i) {
     const std::shared_ptr<NativeWindow> &candidate = runtime_.windows[i];
     NativeWindow &held = *candidate;
-    if (held.closed || held.modal || held.outside_modality || !held.window_id.valid())
-      continue;
-    if (owned_by(held.window_id, window))
-      continue;
-    held.modal = true;
+    if (held.closed || held.modal || held.outside_modality || !held.window_id.valid()) {
+            continue;
+        }
+        if (owned_by(held.window_id, window)) {
+            continue;
+        }
+        held.modal = true;
     blocked.push_back(candidate);
   }
   const stxlib::Optional<HostWindowId> owner_held = owner(window);
@@ -390,9 +420,10 @@ HostServiceStatus X11Windowing::run_modal_impl(HostWindowId window) {
     runtime_.step();
     runtime_.report_activation();
   }
-  for (std::size_t i = 0; i < blocked.size(); ++i)
-    (*blocked[i]).modal = false;
-  // The keyboard goes back to a shown owner; its FocusIn reactivates it,
+  for (std::size_t i = 0; i < blocked.size(); ++i) {
+        (*blocked[i]).modal = false;
+    }
+    // The keyboard goes back to a shown owner; its FocusIn reactivates it,
   // which gives its last focused control focus again
   // (SurfaceRoot::restore_focus).
   NativeWindow *const owner_native = owner_id != nullptr ? native(*owner_id) : nullptr;
@@ -409,9 +440,10 @@ HostServiceStatus X11Windowing::run_modal_impl(HostWindowId window) {
 
 HostServiceStatus X11Windowing::destroy_window_impl(HostWindowId window) {
   NativeWindow *found = native(window);
-  if (found == nullptr)
-    return {HostServiceError::after_shutdown};
-  // A forced close publishes the closed event and retires the identity; the
+  if (found == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
+    // A forced close publishes the closed event and retires the identity; the
   // native window is released by Runtime::reclaim after this turn.
   (*found).close(HostCloseReason::application, true);
   return {};
@@ -427,8 +459,9 @@ HostMonitorResult X11Windowing::query_monitors_impl() {
 // repeated query reuses its storage.
 void X11Windowing::query_monitors_into_impl(HostMonitorResult &result) {
   query_x11_monitors(runtime_, result);
-  for (std::size_t i = 0; i < result.monitors.size(); ++i)
-    make_logical_monitor(result.monitors[i]);
+  for (std::size_t i = 0; i < result.monitors.size(); ++i) {
+        make_logical_monitor(result.monitors[i]);
+    }
 }
 
 namespace {
@@ -455,23 +488,27 @@ std::optional<Rect> desktop_work_area(const Runtime &runtime) {
                          static_cast<double>(values[1]),
                          static_cast<double>(values[2]),
                          static_cast<double>(values[3])};
-    if (!published.empty())
-      area = published;
-  }
-  if (data != nullptr)
-    XFree(data);
-  return area;
+    if (!published.empty()) {
+            area = published;
+        }
+    }
+  if (data != nullptr) {
+        XFree(data);
+    }
+    return area;
 }
 
 // A monitor's work area: its frame within the desktop's work area, or the
 // whole frame when they do not meet or there is none.
 Rect monitor_work_area(Rect frame, const std::optional<Rect> &desktop) {
-  if (!desktop)
-    return frame;
-  const Rect clipped = Rect::intersection(frame, *desktop);
-  if (clipped.empty())
-    return frame;
-  return clipped;
+  if (!desktop) {
+        return frame;
+    }
+    const Rect clipped = Rect::intersection(frame, *desktop);
+  if (clipped.empty()) {
+        return frame;
+    }
+    return clipped;
 }
 
 #if defined(GUI_FORMS_HAVE_XRANDR)
@@ -485,19 +522,23 @@ bool randr_monitors(const Runtime &runtime, const std::optional<Rect> &desktop,
   Display *display = runtime.display;
   int event_base = 0;
   int error_base = 0;
-  if (!XRRQueryExtension(display, &event_base, &error_base))
-    return false;
-  int major = 0;
+  if (!XRRQueryExtension(display, &event_base, &error_base)) {
+        return false;
+    }
+    int major = 0;
   int minor = 0;
-  if (!XRRQueryVersion(display, &major, &minor))
-    return false;
-  if (major < 1 || (major == 1 && minor < 5))
-    return false;
-  int count = 0;
+  if (!XRRQueryVersion(display, &major, &minor)) {
+        return false;
+    }
+    if (major < 1 || (major == 1 && minor < 5)) {
+        return false;
+    }
+    int count = 0;
   XRRMonitorInfo *monitors = XRRGetMonitors(display, DefaultRootWindow(display), True, &count);
-  if (monitors == nullptr)
-    return false;
-  if (count <= 0) {
+  if (monitors == nullptr) {
+        return false;
+    }
+    if (count <= 0) {
     XRRFreeMonitors(monitors);
     return false;
   }
@@ -522,12 +563,14 @@ bool randr_monitors(const Runtime &runtime, const std::optional<Rect> &desktop,
     // option a; docs/user/hosts-and-capabilities.md).
     monitor.scale = runtime.desktop_scale();
     monitor.primary = info.primary != 0 && !primary_seen;
-    if (monitor.primary)
-      primary_seen = true;
-  }
-  if (!primary_seen)
-    result.monitors.front().primary = true;
-  XRRFreeMonitors(monitors);
+    if (monitor.primary) {
+            primary_seen = true;
+        }
+    }
+  if (!primary_seen) {
+        result.monitors.front().primary = true;
+    }
+    XRRFreeMonitors(monitors);
   return true;
 }
 #endif
@@ -538,8 +581,9 @@ void query_x11_monitors(const Runtime &runtime, HostMonitorResult &result) {
   result.status = {};
   const std::optional<Rect> desktop = desktop_work_area(runtime);
 #if defined(GUI_FORMS_HAVE_XRANDR)
-  if (randr_monitors(runtime, desktop, result))
-    return;
+  if (randr_monitors(runtime, desktop, result)) {
+        return;
+    }
 #endif
   // Without RandR: one record, the default screen.
   Display *display = runtime.display;
@@ -558,20 +602,23 @@ void query_x11_monitors(const Runtime &runtime, HostMonitorResult &result) {
 FrameInterval x11_refresh_period_at(Display *display, int x, int y) {
 #if defined(GUI_FORMS_HAVE_XRANDR)
   XRRScreenResources *resources = XRRGetScreenResourcesCurrent(display, DefaultRootWindow(display));
-  if (resources == nullptr)
-    return FrameInterval::zero();
-  // The mode of the first enabled CRTC containing the point.
+  if (resources == nullptr) {
+        return FrameInterval::zero();
+    }
+    // The mode of the first enabled CRTC containing the point.
   RRMode mode = None;
   for (int index = 0; index < (*resources).ncrtc && mode == None; ++index) {
     XRRCrtcInfo *crtc = XRRGetCrtcInfo(display, resources, (*resources).crtcs[index]);
-    if (crtc == nullptr)
-      continue;
-    const bool inside = (*crtc).mode != None && x >= (*crtc).x && y >= (*crtc).y &&
+    if (crtc == nullptr) {
+            continue;
+        }
+        const bool inside = (*crtc).mode != None && x >= (*crtc).x && y >= (*crtc).y &&
                         x < (*crtc).x + static_cast<int>((*crtc).width) &&
                         y < (*crtc).y + static_cast<int>((*crtc).height);
-    if (inside)
-      mode = (*crtc).mode;
-    XRRFreeCrtcInfo(crtc);
+    if (inside) {
+            mode = (*crtc).mode;
+        }
+        XRRFreeCrtcInfo(crtc);
   }
   // Its rate: the pixel clock over the pixels a refresh scans, a double-
   // scanned mode scanning each line twice and an interlaced one half of
@@ -579,22 +626,27 @@ FrameInterval x11_refresh_period_at(Display *display, int x, int y) {
   double hertz = 0.0;
   for (int index = 0; index < (*resources).nmode && mode != None; ++index) {
     const XRRModeInfo &info = (*resources).modes[index];
-    if (info.id != mode)
-      continue;
-    double lines = static_cast<double>(info.vTotal);
-    if ((info.modeFlags & RR_DoubleScan) != 0U)
-      lines = lines * 2.0;
-    if ((info.modeFlags & RR_Interlace) != 0U)
-      lines = lines / 2.0;
-    const double scanned = static_cast<double>(info.hTotal) * lines;
-    if (scanned > 0.0)
-      hertz = static_cast<double>(info.dotClock) / scanned;
-    break;
+    if (info.id != mode) {
+            continue;
+        }
+        double lines = static_cast<double>(info.vTotal);
+    if ((info.modeFlags & RR_DoubleScan) != 0U) {
+            lines = lines * 2.0;
+        }
+        if ((info.modeFlags & RR_Interlace) != 0U) {
+            lines = lines / 2.0;
+        }
+        const double scanned = static_cast<double>(info.hTotal) * lines;
+    if (scanned > 0.0) {
+            hertz = static_cast<double>(info.dotClock) / scanned;
+        }
+        break;
   }
   XRRFreeScreenResources(resources);
-  if (!(hertz >= 1.0 && hertz <= 1000.0))
-    return FrameInterval::zero();
-  const FrameInterval period =
+  if (!(hertz >= 1.0 && hertz <= 1000.0)) {
+        return FrameInterval::zero();
+    }
+    const FrameInterval period =
       std::chrono::duration_cast<FrameInterval>(std::chrono::duration<double>(1.0 / hertz));
   return period;
 #else
@@ -624,9 +676,10 @@ HostWindowAdmission RunOpen::operator()(LinuxApplicationWindow entry) const {
 WindowingEndGuard::~WindowingEndGuard() {
   (*state_).windowing = nullptr;
   try {
-    if ((*options_).windowing_ended)
-      (*options_).windowing_ended();
-  } catch (...) {
+    if ((*options_).windowing_ended) {
+            (*options_).windowing_ended();
+        }
+    } catch (...) {
     // The runtime's handler does not throw; a program cannot reach here.
   }
   (*windowing_).shutdown();

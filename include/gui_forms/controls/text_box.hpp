@@ -87,7 +87,9 @@ public:
     [[nodiscard]] static MultilineValidation validate_multiline_text(std::string_view source);
     [[nodiscard]] std::size_t visual_line_count();
     [[nodiscard]] Point scroll_offset() const noexcept {
-        if (multiline.read() && auto_scroll.read()) return scroll_position();
+        if (multiline.read() && auto_scroll.read()) {
+            return scroll_position();
+        }
         const Point result{.x = horizontal_offset_, .y = vertical_offset_};
         return result;
     }

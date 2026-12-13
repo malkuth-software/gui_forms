@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/collections/buffer.hpp"
+#include "../../../core/collections/vector.hpp"
 #include "skia_executor.hpp"
 #include "shaded_triangle_raster.hpp"
 
@@ -23,6 +26,7 @@
 #include "../../../core/image/png_pixels.hpp"
 #include "../../../core/types/paint_marks/grid_lines.hpp"
 #include "../../../core/drawing/drawing_replay/drawing_paint_path.hpp"
+#include "../../../core/drawing/support/remap_lookup.hpp"
 #include "../raster/skia_paint_path.hpp"
 #include "../../../core/image/png_writer.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -93,7 +97,9 @@ namespace {
 // The colour as a gradient stop's, an empty colour as transparent (as
 // to_sk_color draws it).
 [[nodiscard]] gui_forms::Color forms_color_of(Color color) noexcept {
-    if (color.is_empty()) return gui_forms::Color{0U, 0U, 0U, 0U};
+    if (color.is_empty()) {
+        return gui_forms::Color{0U, 0U, 0U, 0U};
+    }
     const gui_forms::Color forms{color.red(), color.green(), color.blue(), color.alpha()};
     return forms;
 }
@@ -112,13 +118,17 @@ namespace {
 
 [[nodiscard]] std::uint8_t unpremultiply(std::uint8_t channel,
                                          std::uint8_t alpha) noexcept {
-    if (alpha == 0U) return 0U;
+    if (alpha == 0U) {
+        return 0U;
+    }
     return static_cast<std::uint8_t>(std::min(
         255U, (static_cast<std::uint32_t>(channel) * 255U + alpha / 2U) / alpha));
 }
 
 void assign_raster_error(RasterError* output, RasterError value) noexcept {
-    if (output != nullptr) *output = value;
+    if (output != nullptr) {
+        *output = value;
+    }
 }
 
 template <std::size_t Count>
@@ -130,7 +140,10 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
 [[nodiscard]] std::vector<std::byte> remapped_pixels(
     const ImageSnapshot& image, const ImageAttributesSnapshot& attributes) {
     std::vector<std::byte> result(image.pixels().begin(), image.pixels().end());
-    if (attributes.remap_table.empty()) return result;
+    if (attributes.remap_table.empty()) {
+        return result;
+    }
+    const gui_drawing::detail::RemapLookup lookup(attributes.remap_table, result.size() / 4U);
     for (std::size_t offset = 0; offset + 3U < result.size(); offset += 4U) {
         // The image is BGRA8.
         const std::uint8_t blue = std::to_integer<std::uint8_t>(result[offset]);
@@ -140,14 +153,11 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
         const Color source = Color::from_argb(
             alpha, unpremultiply(red, alpha), unpremultiply(green, alpha),
             unpremultiply(blue, alpha));
-        std::vector<ImageAttributesSnapshot::ColorRemap>::const_iterator found =
-            attributes.remap_table.begin();
-        while (found != attributes.remap_table.end() &&
-               (*found).old_color.argb() != source.argb()) {
-            ++found;
+        const Color* const found = lookup.find(source);
+        if (found == nullptr) {
+            continue;
         }
-        if (found == attributes.remap_table.end()) continue;
-        const Color replacement = (*found).new_color;
+        const Color replacement = *found;
         const std::uint8_t out_alpha = replacement.alpha();
         const std::uint8_t out_red = premultiply(replacement.red(), out_alpha);
         const std::uint8_t out_green = premultiply(replacement.green(), out_alpha);
@@ -278,7 +288,9 @@ void mark_hatch_pixel(std::array<SkPMColor, Count>& pixels,
 
 void apply_image_attributes(SkPaint& paint,
                             const ImageAttributesSnapshot& attributes) {
-    if (attributes.color_matrix.absent()) return;
+    if (attributes.color_matrix.absent()) {
+        return;
+    }
     const std::array<double, 25>& colors = (*attributes.color_matrix.value());
     float matrix[20]{};
     for (std::size_t output = 0; output < 4U; ++output) {
@@ -362,7 +374,9 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
     if (pattern.size() >= 2U && pattern.size() % 2U == 0U) {
         SkDashPathEffectResult made = SkDashPathEffect::Make(
             SkSpan<const SkScalar>(pattern.data(), pattern.size()), 0.0F);
-        if (made.rejection != SkDashRejection::kNone) return false;
+        if (made.rejection != SkDashRejection::kNone) {
+            return false;
+        }
         paint.setPathEffect(std::move(made.effect));
     }
     return true;
@@ -383,10 +397,14 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
                                                    gui_forms::PaintPath& kept) {
     const gui_forms::StrokeTrim trim{pen.trim_start, pen.trim_end, pen.trim_offset};
     const gui_forms::PaintPathView view = figure.view();
-    if (view.verbs.empty()) return std::nullopt;
+    if (view.verbs.empty()) {
+        return std::nullopt;
+    }
     const gui_forms::PaintPathTrimResult result =
         gui_forms::trim_paint_path(view, trim, gui_forms::stroke_trim_tolerance, kept);
-    if (result != gui_forms::PaintPathTrimResult::trimmed) return std::nullopt;
+    if (result != gui_forms::PaintPathTrimResult::trimmed) {
+        return std::nullopt;
+    }
     SkPath built = gui_forms::skia_paint_path::built_path(kept.view(), SkPathFillType::kWinding);
     return built;
 }
@@ -478,14 +496,18 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
     if (brush.kind == BrushKind::checker) {
         // Two by two cells, scaled to the cell size in the recorder's
         // coordinates, with a `primary` cell's corner at the origin.
-        if (!(brush.cell_size > 0.0)) return false;
+        if (!(brush.cell_size > 0.0)) {
+            return false;
+        }
         const SkPMColor first = SkPreMultiplyColor(to_sk_color(brush.primary));
         const SkPMColor second = SkPreMultiplyColor(to_sk_color(brush.secondary));
-        const std::array<SkPMColor, 4> cells{first, second, second, first};
+        const stx::Array<SkPMColor, 4> cells{first, second, second, first};
         const SkImageInfo info = SkImageInfo::MakeN32Premul(2, 2);
         sk_sp<SkData> data = SkData::MakeWithCopy(cells.data(), sizeof(cells));
         sk_sp<SkImage> image = SkImages::RasterFromData(info, std::move(data), 2U * sizeof(SkPMColor));
-        if (!image) return false;
+        if (!image) {
+            return false;
+        }
         const SkScalar cell = static_cast<SkScalar>(brush.cell_size);
         const SkMatrix local = SkMatrix::Scale(cell, cell);
         paint.setShader((*image).makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat,
@@ -523,26 +545,43 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
     // the stops are expanded with the linear-light colours between them,
     // which Skia then interpolates premultiplied in sRGB. Room for the
     // brush's own stops and for those the expansion adds.
-    std::vector<gui_forms::GradientStop> stops;
-    stops.reserve(brush.colors.size());
-    for (std::size_t index = 0U; index < brush.colors.size(); ++index) {
-        stops.push_back(gui_forms::GradientStop{brush.positions[index], forms_color_of(brush.colors[index])});
+    using Stops = stx::Vector<gui_forms::GradientStop>;
+    const std::size_t size = brush.colors.size();
+    if (size > SIZE_MAX - gui_forms::maximum_linear_light_stops) {
+        throw std::bad_array_new_length();
     }
-    std::vector<gui_forms::GradientStop> expanded(stops.size() + gui_forms::maximum_linear_light_stops);
-    const stxlib::View<gui_forms::GradientStop> stop_view(stops.data(), stops.size());
-    const stxlib::MutableView<gui_forms::GradientStop> expanded_view(expanded.data(), expanded.size());
+    Stops stops(size);
+    Stops expanded(size + gui_forms::maximum_linear_light_stops);
+    // Both input runs were checked against size above. Advance them once
+    // per live destination rather than growing the output inside the loop.
+    decltype(brush.positions.begin()) offset = brush.positions.begin();
+    decltype(brush.colors.begin()) colour = brush.colors.begin();
+    for (gui_forms::GradientStop& stop : stops.mutable_view()) {
+        stop = gui_forms::GradientStop{*offset, forms_color_of(*colour)};
+        ++offset;
+        ++colour;
+    }
+    const stxlib::View<gui_forms::GradientStop> stop_view(stops.view().peek(), size);
+    const stxlib::MutableView<gui_forms::GradientStop> expanded_view(expanded.mutable_view().peek(), expanded.size());
     const std::size_t count = gui_forms::expand_linear_light_stops(stop_view, expanded_view);
-    std::vector<SkColor4f> colors;
-    std::vector<float> positions;
-    colors.reserve(count);
-    positions.reserve(count);
-    for (std::size_t index = 0U; index < count; ++index) {
-        colors.push_back(SkColor4f::FromColor(to_sk_color(expanded[index].color)));
-        positions.push_back(static_cast<SkScalar>(expanded[index].offset));
+    Stops::Read result = expanded.view();
+    const std::optional<Stops::Read> written = result.take(count);
+    if (!written) {
+        return false;
+    }
+    stx::Vector<SkColor4f> colors(count);
+    stx::Buffer<float> positions(count);
+    stx::Vector<SkColor4f>::Write::Iterator target = colors.mutable_view().begin();
+    stx::Buffer<float>::Write::Iterator position = positions.mutable_view().begin();
+    for (const gui_forms::GradientStop& stop : *written) {
+        *target = SkColor4f::FromColor(to_sk_color(stop.color));
+        *position = static_cast<SkScalar>(stop.offset);
+        ++target;
+        ++position;
     }
     const SkGradient::Colors gradient_colors(
-        SkSpan<const SkColor4f>(colors.data(), colors.size()),
-        SkSpan<const float>(positions.data(), positions.size()),
+        SkSpan<const SkColor4f>(colors.view().peek(), count),
+        SkSpan<const float>(positions.view().peek(), count),
         tile_mode(brush.wrap_mode), SkColorSpace::MakeSRGB());
     SkGradient::Interpolation interpolation;
     interpolation.fInPremul = SkGradient::Interpolation::InPremul::kYes;
@@ -554,7 +593,9 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
         SkGradientShaderResult made = SkShaders::SweepGradient(
             {static_cast<SkScalar>(brush.center.x), static_cast<SkScalar>(brush.center.y)},
             static_cast<SkScalar>(start), static_cast<SkScalar>(start + 360.0), gradient);
-        if (made.rejection != SkGradientRejection::kNone) return false;
+        if (made.rejection != SkGradientRejection::kNone) {
+            return false;
+        }
         paint.setShader(std::move(made.shader));
         return true;
     }
@@ -575,12 +616,16 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
              static_cast<SkScalar>(center.y + along_sine * half_length)},
         };
         SkGradientShaderResult made = SkShaders::LinearGradient(points, gradient);
-        if (made.rejection != SkGradientRejection::kNone) return false;
+        if (made.rejection != SkGradientRejection::kNone) {
+            return false;
+        }
         paint.setShader(std::move(made.shader));
         return true;
     }
     if (brush.kind == BrushKind::radial_gradient) {
-        if (!(brush.radius > 0.0) || !(brush.radius_y > 0.0)) return false;
+        if (!(brush.radius > 0.0) || !(brush.radius_y > 0.0)) {
+            return false;
+        }
         const SkPoint center{static_cast<SkScalar>(brush.center.x), static_cast<SkScalar>(brush.center.y)};
         const SkScalar radius = static_cast<SkScalar>(brush.radius);
         if (brush.radius_y != brush.radius) {
@@ -594,7 +639,9 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
                 ? SkShaders::RadialGradient(SkPoint::Make(0.0F, 0.0F), 1.0F, gradient, &ellipse)
                 : SkShaders::TwoPointConicalGradient(focus, 0.0F, SkPoint::Make(0.0F, 0.0F), 1.0F, gradient,
                                                      &ellipse);
-            if (made.rejection != SkGradientRejection::kNone) return false;
+            if (made.rejection != SkGradientRejection::kNone) {
+                return false;
+            }
             paint.setShader(std::move(made.shader));
             return true;
         }
@@ -605,7 +652,9 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
             : SkShaders::TwoPointConicalGradient(
                   {static_cast<SkScalar>(brush.focus.x), static_cast<SkScalar>(brush.focus.y)}, 0.0F, center,
                   radius, gradient);
-        if (made.rejection != SkGradientRejection::kNone) return false;
+        if (made.rejection != SkGradientRejection::kNone) {
+            return false;
+        }
         paint.setShader(std::move(made.shader));
         return true;
     }
@@ -622,7 +671,9 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
         {static_cast<SkScalar>(brush.center.x),
          static_cast<SkScalar>(brush.center.y)},
         static_cast<SkScalar>(radius), gradient);
-    if (made.rejection != SkGradientRejection::kNone) return false;
+    if (made.rejection != SkGradientRejection::kNone) {
+        return false;
+    }
     paint.setShader(std::move(made.shader));
     return true;
 }
@@ -640,7 +691,9 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
     for (std::size_t start = 0U; start + 1U < points.size(); start += step) {
         builder.moveTo(to_sk_point(points[start]));
         const std::size_t end = std::min(start + step, points.size());
-        for (std::size_t index = start + 1U; index < end; ++index) builder.lineTo(to_sk_point(points[index]));
+        for (std::size_t index = start + 1U; index < end; ++index) {
+            builder.lineTo(to_sk_point(points[index]));
+        }
     }
     return builder.detach();
 }
@@ -721,7 +774,9 @@ void draw_grid_lines(SkCanvas& canvas, const SkPaint& paint, const RectF& area, 
     const gui_forms::detail::GridLineRange range =
         gui_forms::detail::grid_line_range(low, high, origin, grid.spacing, half);
     for (std::int64_t index = range.first; index < range.first + range.count; ++index) {
-        if (gui_forms::detail::grid_line_is_major(index, grid.major_every) != majors) continue;
+        if (gui_forms::detail::grid_line_is_major(index, grid.major_every) != majors) {
+            continue;
+        }
         const double centre = origin + static_cast<double>(index) * grid.spacing;
         const RectF line = vertical ? RectF{centre - half, area.y, grid.line_width, area.height}
                                     : RectF{area.x, centre - half, area.width, grid.line_width};
@@ -767,7 +822,7 @@ void draw_grid(SkCanvas& canvas, const DrawingCommand& command) {
     const SkScalar bottom_right = std::min(static_cast<SkScalar>(radii.bottom_right), limit);
     const SkScalar bottom_left = std::min(static_cast<SkScalar>(radii.bottom_left), limit);
     // Skia's corner order: upper left, upper right, lower right, lower left.
-    const std::array<SkVector, 4> corners{SkVector{top_left, top_left}, SkVector{top_right, top_right},
+    const stx::Array<SkVector, 4> corners{SkVector{top_left, top_left}, SkVector{top_right, top_right},
                                           SkVector{bottom_right, bottom_right},
                                           SkVector{bottom_left, bottom_left}};
     SkRRect shape;
@@ -832,18 +887,24 @@ struct ImageRowCopy final {
 // (see ImageRowCopy). Reads the source rectangle's alpha bytes once.
 [[nodiscard]] std::optional<ImageRowCopy> image_row_copy(const DrawingCommand& command) {
     const ImageAttributesSnapshot& attributes = command.image_attributes;
-    if (attributes.color_matrix.present() || !attributes.remap_table.empty()) return std::nullopt;
+    if (attributes.color_matrix.present() || !attributes.remap_table.empty()) {
+        return std::nullopt;
+    }
     const Matrix& transform = command.state.transform;
     if (transform.m11() != 1.0 || transform.m12() != 0.0 || transform.m21() != 0.0 || transform.m22() != 1.0) {
         return std::nullopt;
     }
     // first is the source rectangle's origin and second its size.
-    const std::array<double, 8> placement{command.first.x, command.first.y, command.second.x, command.second.y,
+    const stx::Array<double, 8> placement{command.first.x, command.first.y, command.second.x, command.second.y,
                                           command.rect.x, command.rect.y, transform.dx(), transform.dy()};
-    for (const double value : placement) {
-        if (!exact_whole(value)) return std::nullopt;
+    for (const double value : placement.view()) {
+        if (!exact_whole(value)) {
+            return std::nullopt;
+        }
     }
-    if (command.rect.width != command.second.x || command.rect.height != command.second.y) return std::nullopt;
+    if (command.rect.width != command.second.x || command.rect.height != command.second.y) {
+        return std::nullopt;
+    }
     const ImageSnapshot& image = command.image;
     ImageRowCopy copy{};
     copy.source_x = static_cast<std::int64_t>(command.first.x);
@@ -861,8 +922,12 @@ struct ImageRowCopy final {
     const std::size_t row_end = static_cast<std::size_t>(copy.source_x + copy.width) * 4U;
     // Every copied row lies inside the pixels: the last starts at last_row
     // * row_bytes and needs row_end bytes (row_bytes >= row_end > 0).
-    if (row_bytes < row_end || pixels.size() < row_end) return std::nullopt;
-    if (last_row > (pixels.size() - row_end) / row_bytes) return std::nullopt;
+    if (row_bytes < row_end || pixels.size() < row_end) {
+        return std::nullopt;
+    }
+    if (last_row > (pixels.size() - row_end) / row_bytes) {
+        return std::nullopt;
+    }
     if (command.state.clip.present()) {
         const RectF& clip = (*command.state.clip.value());
         if (!exact_whole(clip.x) || !exact_whole(clip.y) || !exact_whole(clip.width) || !exact_whole(clip.height) ||
@@ -886,7 +951,9 @@ struct ImageRowCopy final {
             every = static_cast<std::uint8_t>(every & std::to_integer<std::uint8_t>(pixels[start + offset]));
         }
     }
-    if (every != 255U) return std::nullopt;
+    if (every != 255U) {
+        return std::nullopt;
+    }
     return copy;
 }
 
@@ -906,7 +973,9 @@ void copy_image_rows(const ImageRowCopy& copy, const ImageSnapshot& image, const
         right = std::min(right, copy.clip_right);
         bottom = std::min(bottom, copy.clip_bottom);
     }
-    if (right <= left || bottom <= top) return;
+    if (right <= left || bottom <= top) {
+        return;
+    }
     const std::size_t row_bytes = image.row_bytes();
     const std::size_t copied = static_cast<std::size_t>(right - left) * 4U;
     const std::byte* const source = image.pixels().data();
@@ -966,7 +1035,9 @@ void copy_image_rows(const ImageRowCopy& copy, const ImageSnapshot& image, const
     case CommandKind::fill_triangles:
         return shaded_triangles_refusal(command);
     case CommandKind::draw_image: {
-        if (!command.image.has_pixels()) return RasterError::missing_image_pixels;
+        if (!command.image.has_pixels()) {
+            return RasterError::missing_image_pixels;
+        }
         const SkImageInfo source_info = image_info(command.image.width, command.image.height);
         const std::size_t row_bytes = command.image.row_bytes();
         const bool fits = source_info.validRowBytes(row_bytes) &&
@@ -1051,7 +1122,9 @@ struct ResolvedFont final {
 // read from OS/2; a face with no OS/2 counts as regular).
 [[nodiscard]] std::int32_t face_weight(const stxlib::glyphs::Font& font) noexcept {
     const bool has_os2 = font.os2_version != 0xFFFFU;
-    if (has_os2 && font.weight_class != 0U) return static_cast<std::int32_t>(font.weight_class);
+    if (has_os2 && font.weight_class != 0U) {
+        return static_cast<std::int32_t>(font.weight_class);
+    }
     const bool bold = has_os2 && (font.selection & 0x20U) != 0U;
     const std::int32_t weight = bold ? bold_weight : regular_weight;
     return weight;
@@ -1072,10 +1145,14 @@ struct ResolvedFont final {
 [[nodiscard]] std::string lower_family_name(const stxlib::glyphs::Font& font) {
     stxlib::Vector<char> text{};
     const stxlib::OperationStatus read = stxlib::glyphs::family_name(font, text);
-    if (read.failed()) throw std::bad_alloc();
+    if (read.failed()) {
+        throw std::bad_alloc();
+    }
     std::string name{};
     name.reserve(static_cast<std::size_t>(text.count()));
-    for (stxlib::usize index = 0; index < text.count(); ++index) name.push_back(text[index]);
+    for (stxlib::usize index = 0; index < text.count(); ++index) {
+        name.push_back(text[index]);
+    }
     const std::string lowered = ascii_lower(name);
     return lowered;
 }
@@ -1085,7 +1162,9 @@ struct ResolvedFont final {
 [[nodiscard]] gui_forms::Rect text_clip_rect(const GraphicsState& state, const std::uint32_t width,
                                              const std::uint32_t height) noexcept {
     gui_forms::Rect result{0.0, 0.0, static_cast<double>(width), static_cast<double>(height)};
-    if (state.clip.absent()) return result;
+    if (state.clip.absent()) {
+        return result;
+    }
     const RectF clip = (*state.clip.value());
     // Within the target: a clip may reach far beyond it (draw_string_over_fill's
     // bands reach 2^30 units when no clip is in force), past the text
@@ -1138,7 +1217,9 @@ public:
     [[nodiscard]] static std::optional<std::size_t> registry_position(std::string_view name) noexcept {
         std::optional<std::size_t> result{};
         const gui_forms::FontFamilyRecord* const record = gui_forms::font_family_named(name);
-        if (record == nullptr) return result;
+        if (record == nullptr) {
+            return result;
+        }
         result = static_cast<std::size_t>(record - gui_forms::bundled_font_families.data());
         return result;
     }
@@ -1147,7 +1228,9 @@ public:
     // empty when absent.
     [[nodiscard]] std::unique_ptr<TextFamily>& family_entry(std::string_view name) {
         const std::optional<std::size_t> position = registry_position(name);
-        if (position) return registry_families[*position];
+        if (position) {
+            return registry_families[*position];
+        }
         std::unique_ptr<TextFamily>& entry = named_families[ascii_lower(name)];
         return entry;
     }
@@ -1155,7 +1238,9 @@ public:
     // The family registered under `name` itself, without following an alias; null when none.
     [[nodiscard]] TextFamily* direct(std::string_view name) {
         const std::optional<std::size_t> position = registry_position(name);
-        if (position) return registry_families[*position].get();
+        if (position) {
+            return registry_families[*position].get();
+        }
         using FamilyMap = std::unordered_map<std::string, std::unique_ptr<TextFamily>>;
         const FamilyMap::iterator found = named_families.find(ascii_lower(name));
         TextFamily* const result = found == named_families.end() ? nullptr : (*found).second.get();
@@ -1185,7 +1270,9 @@ public:
         for (stxlib::u32 index = 0; index < count; ++index) {
             stxlib::glyphs::Font font{};
             const stxlib::OperationStatus opened = stxlib::glyphs::open_font(encoded, index, font);
-            if (opened.failed() || font.outlines == stxlib::glyphs::OutlineKind::none) continue;
+            if (opened.failed() || font.outlines == stxlib::glyphs::OutlineKind::none) {
+                continue;
+            }
             const bool exact_family = lower_family_name(font) == requested_family;
             const std::int32_t weight_distance = std::abs(face_weight(font) - requested_weight);
             const std::int32_t score = (exact_family ? 100000 : 0) - weight_distance;
@@ -1193,7 +1280,9 @@ public:
                 best_score = score;
                 best = FaceRecord{bytes, owner, static_cast<std::uint32_t>(index), face_metrics(font)};
             }
-            if (exact_family && weight_distance == 0) break;
+            if (exact_family && weight_distance == 0) {
+                break;
+            }
         }
         return best;
     }
@@ -1202,16 +1291,22 @@ public:
     // family's engine from its records, so a replaced face takes effect.
     void install(std::string_view name, const std::size_t slot, FaceRecord record) {
         std::unique_ptr<TextFamily>& entry = family_entry(name);
-        if (!entry) entry = std::make_unique<TextFamily>();
+        if (!entry) {
+            entry = std::make_unique<TextFamily>();
+        }
         TextFamily& family = *entry;
         const gui_forms::FontFamilyRecord* const registered = gui_forms::font_family_named(name);
-        if (registered != nullptr) family.id = (*registered).id;
+        if (registered != nullptr) {
+            family.id = (*registered).id;
+        }
         family.faces[slot] = std::move(record);
         family.rasterizer.reset();
         family.engine = std::make_unique<text::TextShapeEngine>();
         for (std::size_t index = 0; index < family.faces.size(); ++index) {
             const std::optional<FaceRecord>& face = family.faces[index];
-            if (!face) continue;
+            if (!face) {
+                continue;
+            }
             const std::uint16_t weight = (index & bold_slot_bit) != 0U ? bold_weight : regular_weight;
             const bool italic = (index & italic_slot_bit) != 0U;
             if (!(*family.engine).register_owned_typeface(gui_forms::FontRole::control, weight, italic,
@@ -1231,7 +1326,9 @@ public:
         // Collections (TTC/OTC) hold several faces; choose the requested
         // family and weight instead of silently using face zero.
         std::optional<FaceRecord> record = select_face(family, bytes, owner, bold ? bold_weight : regular_weight);
-        if (!record) return false;
+        if (!record) {
+            return false;
+        }
         const std::string key = ascii_lower(family);
         // A face registered under its own name replaces an alias of it.
         aliases.erase(key);
@@ -1244,7 +1341,9 @@ public:
         using AliasMap = std::unordered_map<std::string, std::string>;
         std::string key = ascii_lower(family);
         const AliasMap::const_iterator alias = aliases.find(key);
-        if (alias != aliases.end()) key = (*alias).second;
+        if (alias != aliases.end()) {
+            key = (*alias).second;
+        }
         TextFamily* const result = direct(key);
         return result;
     }
@@ -1261,16 +1360,24 @@ public:
             family = direct(rapids.name);
         }
         std::optional<ResolvedFont> result;
-        if (family == nullptr) return result;
+        if (family == nullptr) {
+            return result;
+        }
         std::size_t slot = requested;
         for (const std::size_t candidate : nearest_slots[requested]) {
-            if (!(*family).faces[candidate]) continue;
+            if (!(*family).faces[candidate]) {
+                continue;
+            }
             slot = candidate;
             break;
         }
-        if (!(*family).faces[slot]) return result;
+        if (!(*family).faces[slot]) {
+            return result;
+        }
         const double size = pixel_font_size(spec);
-        if (!std::isfinite(size) || size <= 0.0) throw std::invalid_argument("font size is invalid");
+        if (!std::isfinite(size) || size <= 0.0) {
+            throw std::invalid_argument("font size is invalid");
+        }
         const bool face_bold = (slot & bold_slot_bit) != 0U;
         const bool face_italic = (slot & italic_slot_bit) != 0U;
         ResolvedFont resolved{};
@@ -1338,9 +1445,13 @@ void SkiaExecutor::Impl::draw_text(const DrawingCommand& command,
     const bool source = command.state.compositing == CompositingMode::source_copy;
     const Color colour = command.color;
     const std::uint8_t alpha = colour.is_empty() ? 0U : colour.alpha();
-    if (alpha == 0U && !source) return;
+    if (alpha == 0U && !source) {
+        return;
+    }
     const std::optional<ResolvedFont> resolved = resolve(command.font);
-    if (!resolved) return;
+    if (!resolved) {
+        return;
+    }
     const ResolvedFont& font = *resolved;
     TextFamily& family = *font.family;
     const double size = font.spec.size;
@@ -1355,17 +1466,25 @@ void SkiaExecutor::Impl::draw_text(const DrawingCommand& command,
     const RectF box = command.rect;
     double top = command.first.y;
     if (laid_out) {
-        if ((command.format.flags & no_clip_flag) == 0U) clip_rect = layout_clip_rect(clip_rect, matrix, box);
+        if ((command.format.flags & no_clip_flag) == 0U) {
+            clip_rect = layout_clip_rect(clip_rect, matrix, box);
+        }
         const std::size_t lines = static_cast<std::size_t>(std::count(command.text.begin(), command.text.end(), '\n')) + 1U;
         const double block = line_height * static_cast<double>(lines);
         top = box.y;
-        if (command.format.line_alignment == StringAlignment::center) top = box.y + (box.height - block) / 2.0;
-        if (command.format.line_alignment == StringAlignment::end) top = box.y + box.height - block;
+        if (command.format.line_alignment == StringAlignment::center) {
+            top = box.y + (box.height - block) / 2.0;
+        }
+        if (command.format.line_alignment == StringAlignment::end) {
+            top = box.y + box.height - block;
+        }
     }
     const double first_baseline = top + font.metrics.ascent * size + overhang;
     const gui_forms::detail::TextCompositeClip clip{clip_rect};
     gui_forms::Color text_colour = gui_forms::Color::rgba(0, 0, 0, 0);
-    if (!colour.is_empty()) text_colour = gui_forms::Color::rgba(colour.red(), colour.green(), colour.blue(), alpha);
+    if (!colour.is_empty()) {
+        text_colour = gui_forms::Color::rgba(colour.red(), colour.green(), colour.blue(), alpha);
+    }
     const gui_forms::detail::TextCompositeMode mode =
         source ? gui_forms::detail::TextCompositeMode::source : gui_forms::detail::TextCompositeMode::source_over;
     std::string_view remaining = command.text;
@@ -1373,17 +1492,29 @@ void SkiaExecutor::Impl::draw_text(const DrawingCommand& command,
     for (;;) {
         const std::size_t newline = remaining.find('\n');
         std::string_view line = remaining.substr(0U, newline);
-        if (!line.empty() && line.back() == '\r') line.remove_suffix(1U);
-        if (laid_out && !line.empty()) line = trimmed_line(line, font, command.format.trimming, box.width - overhang * 2.0);
+        if (!line.empty() && line.back() == '\r') {
+            line.remove_suffix(1U);
+        }
+        if (laid_out && !line.empty()) {
+            line = trimmed_line(line, font, command.format.trimming, box.width - overhang * 2.0);
+        }
         if (!line.empty()) {
             const text::ShapedText shaped = (*family.engine).shape(line, font.spec);
             double x = command.first.x + overhang;
             if (laid_out) {
-                if (command.format.alignment == StringAlignment::center) x = box.x + (box.width - shaped.width) / 2.0;
-                if (command.format.alignment == StringAlignment::end) x = box.x + box.width - overhang - shaped.width;
+                if (command.format.alignment == StringAlignment::center) {
+                    x = box.x + (box.width - shaped.width) / 2.0;
+                }
+                if (command.format.alignment == StringAlignment::end) {
+                    x = box.x + box.width - overhang - shaped.width;
+                }
             } else {
-                if (command.format.alignment == StringAlignment::center) x -= shaped.width / 2.0;
-                if (command.format.alignment == StringAlignment::end) x -= shaped.width;
+                if (command.format.alignment == StringAlignment::center) {
+                    x -= shaped.width / 2.0;
+                }
+                if (command.format.alignment == StringAlignment::end) {
+                    x -= shaped.width;
+                }
             }
             const double y = first_baseline + line_height * static_cast<double>(line_index);
             const double device_x = matrix.m11() * x + matrix.m21() * y + matrix.dx();
@@ -1410,7 +1541,9 @@ void SkiaExecutor::Impl::draw_text(const DrawingCommand& command,
                 throw std::invalid_argument("text placement is outside the supported range");
             }
         }
-        if (newline == std::string_view::npos) break;
+        if (newline == std::string_view::npos) {
+            break;
+        }
         remaining.remove_prefix(newline + 1U);
         ++line_index;
     }
@@ -1428,7 +1561,9 @@ std::size_t SkiaExecutor::Impl::fitted_prefix(std::string_view line, const Resol
                (static_cast<unsigned char>(line[middle]) & 0xC0U) == 0x80U) {
             --middle;
         }
-        if (middle == low) break;
+        if (middle == low) {
+            break;
+        }
         const double measured = (*(*font.family).engine).shape(line.substr(0U, middle), font.spec).width;
         if (measured <= width) {
             low = middle;
@@ -1445,10 +1580,14 @@ std::size_t SkiaExecutor::Impl::fitted_prefix(std::string_view line, const Resol
 
 std::string_view SkiaExecutor::Impl::trimmed_line(std::string_view line, const ResolvedFont& font,
                                                   StringTrimming trimming, double width) {
-    if (trimming == StringTrimming::none) return line;
+    if (trimming == StringTrimming::none) {
+        return line;
+    }
     const double available = std::max(0.0, width);
     const double whole = (*(*font.family).engine).shape(line, font.spec).width;
-    if (whole <= available) return line;
+    if (whole <= available) {
+        return line;
+    }
     const bool ellipsis = trimming == StringTrimming::ellipsis_character || trimming == StringTrimming::ellipsis_word ||
                           trimming == StringTrimming::ellipsis_path;
     const bool by_word = trimming == StringTrimming::word || trimming == StringTrimming::ellipsis_word;
@@ -1457,10 +1596,16 @@ std::string_view SkiaExecutor::Impl::trimmed_line(std::string_view line, const R
     std::size_t kept = fitted_prefix(line, font, std::max(0.0, available - ellipsis_width));
     if (by_word) {
         const std::size_t space = line.substr(0U, kept).find_last_of(" \t");
-        if (space != std::string_view::npos && space > 0U) kept = space;
+        if (space != std::string_view::npos && space > 0U) {
+            kept = space;
+        }
     }
-    while (kept > 0U && (line[kept - 1U] == ' ' || line[kept - 1U] == '\t')) --kept;
-    if (!ellipsis) return line.substr(0U, kept);
+    while (kept > 0U && (line[kept - 1U] == ' ' || line[kept - 1U] == '\t')) {
+        --kept;
+    }
+    if (!ellipsis) {
+        return line.substr(0U, kept);
+    }
     trimmed_text.assign(line.substr(0U, kept));
     trimmed_text.append(ellipsis_text);
     return trimmed_text;
@@ -1473,7 +1618,9 @@ SkiaExecutor::~SkiaExecutor() = default;
 bool SkiaExecutor::register_bundled_typeface(std::string_view family,
                                              std::string_view file_name,
                                              std::uint32_t style) {
-    if (!owner_thread() || file_name.empty()) return false;
+    if (!owner_thread() || file_name.empty()) {
+        return false;
+    }
     try {
         if (!(*impl_).bundled_fonts) {
 #if defined(_WIN32)
@@ -1485,10 +1632,14 @@ bool SkiaExecutor::register_bundled_typeface(std::string_view family,
             embedded.source = gui_forms::BundledFontSource::embedded_pack;
             (*impl_).bundled_fonts = gui_forms::detail::shared_bundled_font_set(embedded, pages);
         }
-        if (!(*impl_).bundled_fonts) return false;
+        if (!(*impl_).bundled_fonts) {
+            return false;
+        }
         const gui_forms::detail::FontFaceLoad load = (*(*impl_).bundled_fonts).face(file_name);
         const std::shared_ptr<const gui_forms::detail::SealedFontFace>* face = load.face();
-        if (face == nullptr) return false;
+        if (face == nullptr) {
+            return false;
+        }
         // The sealed face's own bytes, with the face as their owner: the executor draws the
         // registry's typeface of them (program_typefaces.hpp), the one every window and executor
         // shares, and holds no copy.
@@ -1528,9 +1679,13 @@ bool SkiaExecutor::alias_family(std::string_view requested, std::string_view fam
     }
     try {
         const std::string target = ascii_lower(family);
-        if ((*impl_).direct(target) == nullptr) return false;
+        if ((*impl_).direct(target) == nullptr) {
+            return false;
+        }
         const std::string key = ascii_lower(requested);
-        if (key == target) return true;
+        if (key == target) {
+            return true;
+        }
         // The alias replaces faces registered under the requested name.
         (*impl_).forget(key);
         (*impl_).aliases.insert_or_assign(key, target);
@@ -1547,9 +1702,13 @@ SizeF SkiaExecutor::measure_string(std::string_view utf8,
     if (!owner_thread() || !std::isfinite(layout_width) || layout_width < 0.0) {
         throw std::invalid_argument("text measurement arguments are invalid");
     }
-    if (utf8.empty()) return {};
+    if (utf8.empty()) {
+        return {};
+    }
     const std::optional<ResolvedFont> resolved = (*impl_).resolve(font_spec);
-    if (!resolved) return {};
+    if (!resolved) {
+        return {};
+    }
     const ResolvedFont& font = *resolved;
     text::TextShapeEngine& engine = *(*font.family).engine;
     const double size = font.spec.size;
@@ -1571,7 +1730,9 @@ SizeF SkiaExecutor::measure_string(std::string_view utf8,
         const std::size_t newline = utf8.find('\n', offset);
         const std::size_t end = newline == std::string_view::npos ? utf8.size() : newline;
         std::string_view line = utf8.substr(offset, end - offset);
-        if (!line.empty() && line.back() == '\r') line.remove_suffix(1U);
+        if (!line.empty() && line.back() == '\r') {
+            line.remove_suffix(1U);
+        }
         if (!wrap || line.empty()) {
             const double width = line.empty() ? 0.0 : engine.shape(line, font.spec).width;
             maximum_width = std::max(maximum_width, width);
@@ -1592,7 +1753,9 @@ SizeF SkiaExecutor::measure_string(std::string_view utf8,
             for (const text::ShapedFontRun& run : shaped.runs) {
                 for (const text::ShapedGlyph& glyph : run.glyphs) {
                     const std::size_t cluster = glyph.cluster.value();
-                    if (cluster >= length) continue;
+                    if (cluster >= length) {
+                        continue;
+                    }
                     advance_at[cluster] += static_cast<double>(glyph.advance_x);
                     cluster_start[cluster] = 1U;
                 }
@@ -1608,11 +1771,15 @@ SizeF SkiaExecutor::measure_string(std::string_view utf8,
                 std::size_t break_end = line_start;
                 while (cursor < length) {
                     std::size_t next = cursor + 1U;
-                    while (next < length && cluster_start[next] == 0U) ++next;
+                    while (next < length && cluster_start[next] == 0U) {
+                        ++next;
+                    }
                     // A glyph's advance is held at its cluster's first byte.
                     const double cluster_width = advance_at[cursor];
                     // The first cluster is always taken, even when too wide.
-                    if (cursor > line_start && width + cluster_width > content_width) break;
+                    if (cursor > line_start && width + cluster_width > content_width) {
+                        break;
+                    }
                     width += cluster_width;
                     cursor = next;
                     const gui_forms::LineBreakOpportunity after = opportunities[next - 1U];
@@ -1640,7 +1807,9 @@ SizeF SkiaExecutor::measure_string(std::string_view utf8,
                 }
             }
         }
-        if (newline == std::string_view::npos) break;
+        if (newline == std::string_view::npos) {
+            break;
+        }
         offset = newline + 1U;
     } while (offset <= utf8.size());
     return {wrap ? std::min(layout_width, maximum_width + overhang * 2.0) :
@@ -1651,11 +1820,17 @@ SizeF SkiaExecutor::measure_string(std::string_view utf8,
 RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                                    Bitmap& target,
                                    std::size_t first_command) {
-    if (!owner_thread()) return {RasterError::wrong_thread};
+    if (!owner_thread()) {
+        return {RasterError::wrong_thread};
+    }
     try {
         const std::span<const DrawingCommand> commands = recorder.commands();
-        if (first_command > commands.size()) return {RasterError::invalid_argument};
-        if (first_command == commands.size()) return {};
+        if (first_command > commands.size()) {
+            return {RasterError::invalid_argument};
+        }
+        if (first_command == commands.size()) {
+            return {};
+        }
         // Every target is drawn in place. An owned target's list is checked
         // first, command by command, for what the draw would refuse, so a
         // list that fails leaves it untouched, its generation included;
@@ -1667,7 +1842,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
         if (!target.borrows_memory()) {
             for (std::size_t index = first_command; index < commands.size(); ++index) {
                 const RasterError refused = refusal_of(commands[index]);
-                if (refused != RasterError::none) return {refused, index - first_command};
+                if (refused != RasterError::none) {
+                    return {refused, index - first_command};
+                }
             }
         }
         const BitmapLockView target_lock = target.lock(BitmapLockMode::write);
@@ -1675,7 +1852,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
         const SkImageInfo info = image_info(target_lock.width, target_lock.height);
         sk_sp<SkSurface> surface = SkSurfaces::WrapPixels(
             info, target_lock.writable_data, target_lock.row_bytes);
-        if (!surface) return {RasterError::target_unavailable};
+        if (!surface) {
+            return {RasterError::target_unavailable};
+        }
         SkCanvas* canvas = (*surface).getCanvas();
         // Text composites straight into the pixels Skia draws into; raster
         // canvases draw immediately, so command order is preserved.
@@ -1683,7 +1862,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
         // when the base is word-aligned and the row bytes are whole words
         // (STXC B5: the base's alignment is checked, not assumed from the
         // bitmap's allocator).
-        if (target_lock.row_bytes % sizeof(std::uint32_t) != 0U) return {RasterError::target_unavailable};
+        if (target_lock.row_bytes % sizeof(std::uint32_t) != 0U) {
+            return {RasterError::target_unavailable};
+        }
         if (stxlib::address_value(target_lock.writable_data) % alignof(std::uint32_t) != 0U) {
             return {RasterError::target_unavailable};
         }
@@ -1784,7 +1965,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                     trim_figure.clear();
                     gui_forms::append_drawing_ellipse(command.rect, trim_figure);
                     const std::optional<SkPath> kept = trimmed_figure(command.pen, trim_figure, trim_kept);
-                    if (kept) (*canvas).drawPath(*kept, paint);
+                    if (kept) {
+                        (*canvas).drawPath(*kept, paint);
+                    }
                     break;
                 }
                 (*canvas).drawOval(to_sk_rect(command.rect), paint);
@@ -1821,7 +2004,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                         return {RasterError::invalid_argument, executed};
                     }
                     const std::optional<SkPath> kept = trimmed_figure(command.pen, trim_figure, trim_kept);
-                    if (kept) (*canvas).drawPath(*kept, paint);
+                    if (kept) {
+                        (*canvas).drawPath(*kept, paint);
+                    }
                     break;
                 }
                 (*canvas).drawPath(*path, paint);
@@ -1851,7 +2036,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                     pixels.data(), pixels.size());
                 sk_sp<SkImage> image = SkImages::RasterFromData(
                     source_info, std::move(data), command.image.row_bytes());
-                if (!image) return {RasterError::missing_image_pixels, executed};
+                if (!image) {
+                    return {RasterError::missing_image_pixels, executed};
+                }
                 apply_image_attributes(paint, command.image_attributes);
                 const RectF source{command.first.x, command.first.y,
                                    command.second.x, command.second.y};
@@ -1874,7 +2061,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                 if (!configure_brush(paint, command.brush, command.state)) {
                     return {RasterError::invalid_argument, executed};
                 }
-                for (const RectF& rect : command.rects) (*canvas).drawRect(to_sk_rect(rect), paint);
+                for (const RectF& rect : command.rects) {
+                    (*canvas).drawRect(to_sk_rect(rect), paint);
+                }
                 break;
             case CommandKind::draw_markers:
                 draw_marker_batch(*canvas, command);
@@ -1887,7 +2076,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                     return {RasterError::invalid_argument, executed};
                 }
                 const RectF part = proportion_part(command.rect, command.scalar, command.direction);
-                if (part.empty() || command.rect.empty()) break;
+                if (part.empty() || command.rect.empty()) {
+                    break;
+                }
                 // The track's clip stays on the canvas: the next command
                 // sets its state again from the base.
                 applied = nullptr;
@@ -1899,7 +2090,9 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
                 // Written straight into the pixels, as text is: the canvas
                 // draws immediately, so command order holds.
                 const RasterError shaded = draw_shaded_triangles(command, triangle_target, triangle_scratch);
-                if (shaded != RasterError::none) return {shaded, executed};
+                if (shaded != RasterError::none) {
+                    return {shaded, executed};
+                }
                 break;
             }
             default:
@@ -1921,8 +2114,12 @@ RasterResult SkiaExecutor::execute(const GraphicsRecorder& recorder,
 
 DecodeResult SkiaExecutor::decode_png(std::span<const std::byte> encoded,
                                       const PngCodecLimits& limits) {
-    if (!owner_thread()) return DecodeResult::failure(RasterError::wrong_thread);
-    if (encoded.empty()) return DecodeResult::failure(RasterError::decode_failed);
+    if (!owner_thread()) {
+        return DecodeResult::failure(RasterError::wrong_thread);
+    }
+    if (encoded.empty()) {
+        return DecodeResult::failure(RasterError::decode_failed);
+    }
     if (encoded.size() > limits.maximum_encoded_bytes) {
         return DecodeResult::failure(RasterError::encoded_limit_exceeded);
     }

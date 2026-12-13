@@ -58,7 +58,9 @@ public:
     template<class U> MaskAllocator(const MaskAllocator<U>& other) noexcept
         : ledger(other.ledger), resource(other.resource) {}
     [[nodiscard]] T* allocate(const std::size_t count) {
-        if (count > std::numeric_limits<std::size_t>::max() / sizeof(T)) throw std::bad_alloc{};
+        if (count > std::numeric_limits<std::size_t>::max() / sizeof(T)) {
+            throw std::bad_alloc{};
+        }
         const std::size_t bytes = count * sizeof(T);
         (*ledger).reserve(resource, bytes);
         T* storage = nullptr;
@@ -87,7 +89,9 @@ public:
     explicit MaskBootstrapAllocator(std::size_t& output) noexcept : bytes(&output) {}
     template<class U> MaskBootstrapAllocator(const MaskBootstrapAllocator<U>& other) noexcept : bytes(other.bytes) {}
     [[nodiscard]] T* allocate(const std::size_t count) {
-        if (count > (8U * 1024U * 1024U) / sizeof(T)) throw std::bad_alloc{};
+        if (count > (8U * 1024U * 1024U) / sizeof(T)) {
+            throw std::bad_alloc{};
+        }
         T* storage = std::allocator<T>{}.allocate(count);
         *bytes = count * sizeof(T);
         return storage;

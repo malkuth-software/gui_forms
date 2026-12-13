@@ -82,7 +82,9 @@ void TextBox::styled_runs(Utf8Range range, std::vector<StyledTextRun>& runs) {
 
 void TextBox::decorations_changed(const TextDecorationChange& change) {
     // A single-line box draws no decorations, so it has nothing to repaint.
-    if (!change.changed || !multiline.read()) return;
+    if (!change.changed || !multiline.read()) {
+        return;
+    }
     if (change.layout) {
         // Glyphs move: the rows are measured again, the caret may move and
         // the accessibility layout changes with them.
@@ -94,7 +96,9 @@ void TextBox::decorations_changed(const TextDecorationChange& change) {
         invalidate(Dirty::paint);
         return;
     }
-    if (!(*damage.value()).empty()) invalidate(*damage.value());
+    if (!(*damage.value()).empty()) {
+        invalidate(*damage.value());
+    }
 }
 
 stxlib::Optional<Rect> TextBox::multiline_range_damage(Utf8Range range) const {
@@ -105,7 +109,9 @@ stxlib::Optional<Rect> TextBox::multiline_range_damage(Utf8Range range) const {
                               multiline_decoration_revision_ == decorations_.layout_revision() &&
                               !reveal_pending_ &&
                               !has_dirty(dirty(), Dirty::measure | Dirty::arrange);
-    if (!rows_current) return stxlib::Optional<Rect>::none();
+    if (!rows_current) {
+        return stxlib::Optional<Rect>::none();
+    }
     struct BeforeVisualLine final {
         bool operator()(const std::size_t value, const VisualLine& line) const {
             const bool before = value < line.offsets.front();
@@ -134,7 +140,9 @@ stxlib::Optional<Rect> TextBox::multiline_range_damage(Utf8Range range) const {
 
 TextBox::RunFont TextBox::run_font_at(std::size_t offset, std::size_t limit, FontSpec content_font) const {
     RunFont result{.font = content_font, .end = limit};
-    if (styled_scratch_.empty()) return result;
+    if (styled_scratch_.empty()) {
+        return result;
+    }
     struct EndsAtOrBefore final {
         bool operator()(const StyledTextRun& run, const std::size_t value) const {
             const bool before = run.range.end.value() <= value;
@@ -143,18 +151,30 @@ TextBox::RunFont TextBox::run_font_at(std::size_t offset, std::size_t limit, Fon
     };
     const std::vector<StyledTextRun>::const_iterator holding =
         std::lower_bound(styled_scratch_.cbegin(), styled_scratch_.cend(), offset, EndsAtOrBefore{});
-    if (holding == styled_scratch_.cend()) return result;
+    if (holding == styled_scratch_.cend()) {
+        return result;
+    }
     FontSpec font = content_font;
-    if ((*holding).style.weight.present()) font.weight = *(*holding).style.weight.value();
-    if ((*holding).style.italic.present()) font.italic = *(*holding).style.italic.value();
+    if ((*holding).style.weight.present()) {
+        font.weight = *(*holding).style.weight.value();
+    }
+    if ((*holding).style.italic.present()) {
+        font.italic = *(*holding).style.italic.value();
+    }
     // Neighbouring runs that differ only in colour share the shaping run.
     std::vector<StyledTextRun>::const_iterator next = holding;
     std::size_t end = (*holding).range.end.value();
     for (++next; next != styled_scratch_.cend(); ++next) {
         FontSpec following = content_font;
-        if ((*next).style.weight.present()) following.weight = *(*next).style.weight.value();
-        if ((*next).style.italic.present()) following.italic = *(*next).style.italic.value();
-        if (!(following == font)) break;
+        if ((*next).style.weight.present()) {
+            following.weight = *(*next).style.weight.value();
+        }
+        if ((*next).style.italic.present()) {
+            following.italic = *(*next).style.italic.value();
+        }
+        if (!(following == font)) {
+            break;
+        }
         end = (*next).range.end.value();
     }
     result.font = font;
@@ -191,7 +211,9 @@ PartPaint TextBox::decorated_text_part(const PartPaint& base, const TextDecorati
             break;
         }
     }
-    if (style.foreground.present()) part.authored_foreground.set(*style.foreground.value());
+    if (style.foreground.present()) {
+        part.authored_foreground.set(*style.foreground.value());
+    }
     return part;
 }
 
@@ -199,8 +221,12 @@ Color TextBox::decoration_underline_color(const PartPaint& part, const TextDecor
     const ControlVisualContext context = part_visual_context(*this, part.states);
     // Authored colours stand outside high contrast only (T4-1).
     if (!context.high_contrast) {
-        if (style.underline_color.present()) return *style.underline_color.value();
-        if (part.authored_foreground.present()) return *part.authored_foreground.value();
+        if (style.underline_color.present()) {
+            return *style.underline_color.value();
+        }
+        if (part.authored_foreground.present()) {
+            return *part.authored_foreground.value();
+        }
     }
     const ResolvedControlRecipe resolved = product::part_recipe(*this, part.family, context, part.states);
     const ControlVisualRecipe& recipe = resolved.recipe();
@@ -221,10 +247,14 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
     // out, as it does every authored colour.
     if (!high_contrast) {
         for (const StyledTextRun& styled : styled_scratch_) {
-            if (styled.style.background.absent()) continue;
+            if (styled.style.background.absent()) {
+                continue;
+            }
             const double left = decorated.origin + multiline_boundary_x(line, styled.range.start);
             const double right = decorated.origin + multiline_boundary_x(line, styled.range.end);
-            if (right <= left) continue;
+            if (right <= left) {
+                continue;
+            }
             painter.fill_rect({left, y, right - left, line_height_}, *styled.style.background.value());
         }
     }
@@ -247,7 +277,9 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
         const double right = index + 1U == styled_scratch_.size()
                                  ? decorated.clip_right
                                  : decorated.origin + multiline_boundary_x(line, styled.range.end);
-        if (right <= left) continue;
+        if (right <= left) {
+            continue;
+        }
         const PartPaint ink = decorated_text_part(text_part, styled.style);
         std::array<GlyphClip, 3> clips{};
         std::size_t clip_count = 0U;
@@ -262,14 +294,18 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
         }
         for (std::size_t clip = 0U; clip < clip_count; ++clip) {
             const GlyphClip& where = clips[clip];
-            if (where.right <= where.left) continue;
+            if (where.right <= where.left) {
+                continue;
+            }
             painter.save();
             painter.clip_rect({where.left, y, where.right - where.left, line_height_});
             for (const VisualRun& run : row.runs) {
                 // Only runs reaching into the clip can leave ink there.
                 const double run_left = decorated.origin + run.x;
                 const double run_right = decorated.origin + multiline_boundary_x(line, Utf8Offset(run.end));
-                if (run_left >= where.right + line_height_ || run_right <= where.left - line_height_) continue;
+                if (run_left >= where.right + line_height_ || run_right <= where.left - line_height_) {
+                    continue;
+                }
                 PartPaint run_part = where.selected ? selected_part : ink;
                 run_part.font = run.font;
                 run_part.text = source.substr(run.start, run.end - run.start);
@@ -284,10 +320,14 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
     // stays visible on selected text.
     const double baseline = y + line_ascent_;
     for (const StyledTextRun& styled : styled_scratch_) {
-        if (styled.style.underline.absent() || *styled.style.underline.value() == TextUnderline::none) continue;
+        if (styled.style.underline.absent() || *styled.style.underline.value() == TextUnderline::none) {
+            continue;
+        }
         const double left = decorated.origin + multiline_boundary_x(line, styled.range.start);
         const double right = decorated.origin + multiline_boundary_x(line, styled.range.end);
-        if (right <= left) continue;
+        if (right <= left) {
+            continue;
+        }
         const PartPaint ink = decorated_text_part(text_part, styled.style);
         const Color colour = decoration_underline_color(ink, styled.style);
         if (*styled.style.underline.value() == TextUnderline::single) {

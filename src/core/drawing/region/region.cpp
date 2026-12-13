@@ -4,7 +4,9 @@ namespace gui_drawing {
 
 Region::Region(RectF rectangle) {
     require_finite(rectangle, "region rectangle");
-    if (!rectangle.empty()) value_.rectangles.push_back(rectangle);
+    if (!rectangle.empty()) {
+        value_.rectangles.push_back(rectangle);
+    }
 }
 
 Region::Region(const GraphicsPath& path) {
@@ -14,7 +16,9 @@ Region::Region(const GraphicsPath& path) {
 void Region::unite(RectF rectangle) {
     require_alive();
     require_finite(rectangle, "region union rectangle");
-    if (!rectangle.empty()) value_.rectangles.push_back(rectangle);
+    if (!rectangle.empty()) {
+        value_.rectangles.push_back(rectangle);
+    }
 }
 
 void Region::unite(const GraphicsPath& path) {
@@ -25,7 +29,9 @@ void Region::unite(const GraphicsPath& path) {
 void Region::exclude(RectF rectangle) {
     require_alive();
     require_finite(rectangle, "region exclusion rectangle");
-    if (!rectangle.empty()) value_.exclusions.push_back(rectangle);
+    if (!rectangle.empty()) {
+        value_.exclusions.push_back(rectangle);
+    }
 }
 
 bool Region::is_visible(PointF point) const {
@@ -44,9 +50,13 @@ bool Region::is_visible(PointF point) const {
             break;
         }
     }
-    if (!included) return false;
+    if (!included) {
+        return false;
+    }
     for (const RectF rectangle : value_.exclusions) {
-        if (rectangle.contains(point)) return false;
+        if (rectangle.contains(point)) {
+            return false;
+        }
     }
     return true;
 }

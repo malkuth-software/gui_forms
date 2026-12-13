@@ -32,7 +32,9 @@ struct DelimitersCapability {
     static void assign(DelimitersCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.delimiters), incoming);
-        if (!capability.delimiters.replace(std::move(incoming))) return;
+        if (!capability.delimiters.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.delimiters));
     }
 };

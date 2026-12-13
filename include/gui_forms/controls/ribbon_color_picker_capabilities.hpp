@@ -36,7 +36,9 @@ struct RibbonColorPickerCommandCapability {
     static void assign(RibbonColorPickerCommandCapability& capability, std::shared_ptr<ColorCommand> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.command), incoming);
-        if (!capability.command.replace(std::move(incoming))) return;
+        if (!capability.command.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.command));
     }
 };
@@ -66,7 +68,9 @@ struct RibbonColorPickerImageCapability {
     static void assign(RibbonColorPickerImageCapability& capability, ImageId incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image), incoming);
-        if (!capability.image.replace(std::move(incoming))) return;
+        if (!capability.image.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image));
     }
 };

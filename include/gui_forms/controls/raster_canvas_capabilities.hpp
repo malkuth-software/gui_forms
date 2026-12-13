@@ -86,7 +86,9 @@ struct RasterCanvasSamplingCapability {
     static void assign(RasterCanvasSamplingCapability& capability, ImageSampling incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.sampling), incoming);
-        if (!capability.sampling.replace(std::move(incoming))) return;
+        if (!capability.sampling.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.sampling));
     }
 };
@@ -99,7 +101,9 @@ struct RasterCanvasTransparencyGridCapability {
     static void assign(RasterCanvasTransparencyGridCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.transparency_grid), incoming);
-        if (!capability.transparency_grid.replace(std::move(incoming))) return;
+        if (!capability.transparency_grid.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.transparency_grid));
     }
 };
@@ -112,7 +116,9 @@ struct RasterCanvasCanvasBackgroundCapability {
     static void assign(RasterCanvasCanvasBackgroundCapability& capability, Color incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.canvas_background), incoming);
-        if (!capability.canvas_background.replace(std::move(incoming))) return;
+        if (!capability.canvas_background.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.canvas_background));
     }
 };
@@ -125,7 +131,9 @@ struct RasterCanvasTransparencyCellSizeCapability {
     static void assign(RasterCanvasTransparencyCellSizeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.transparency_cell_size), incoming);
-        if (!capability.transparency_cell_size.replace(std::move(incoming))) return;
+        if (!capability.transparency_cell_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.transparency_cell_size));
     }
 };

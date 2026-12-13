@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -23,12 +25,14 @@ namespace {
 // Moves `panel` to the front of a most-recently-active history.
 void bring_to_front(std::vector<DockPanelId>& history, const DockPanelId& panel) {
     const std::vector<DockPanelId>::iterator found = std::find(history.begin(), history.end(), panel);
-    if (found != history.end()) history.erase(found);
+    if (found != history.end()) {
+        history.erase(found);
+    }
     history.insert(history.begin(), panel);
 }
 
 // The events DockWorkspace adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> workspace_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> workspace_interactions{{
     {.name = "document_closing", .payload = "DockDocumentClosing", .mutable_payload = true},
     {.name = "activation_changed", .payload = "DockActivationChange", .mutable_payload = false},
     {.name = "layout_changed", .payload = "DockLayoutChange", .mutable_payload = false},
@@ -44,10 +48,16 @@ constexpr Size smallest_floating_window{64.0, 48.0};
 // recursion-bound: dock_maximum_depth; stack 96 bytes per level
 void collect_stacks(const DockLayout& layout, DockNodeId node_id, std::vector<DockNodeId>& out) {
     const DockNode* const node = layout.find_node(node_id);
-    if (node == nullptr) return;
+    if (node == nullptr) {
+        return;
+    }
     if ((*node).kind == DockNodeKind::split || (*node).kind == DockNodeKind::document_area) {
-        if (!((*node).first == DockNodeId{})) collect_stacks(layout, (*node).first, out);
-        if (!((*node).second == DockNodeId{})) collect_stacks(layout, (*node).second, out);
+        if (!((*node).first == DockNodeId{})) {
+            collect_stacks(layout, (*node).first, out);
+        }
+        if (!((*node).second == DockNodeId{})) {
+            collect_stacks(layout, (*node).second, out);
+        }
         return;
     }
     out.push_back(node_id);
@@ -67,7 +77,9 @@ bool in_main_site(const DockLayout& layout, DockNodeId node_id) {
 
 const DockPanelRecord* find_record(const DockLayout& layout, const DockPanelId& panel) {
     for (const DockPanelRecord& record : layout.state().panels) {
-        if (record.id == panel) return &record;
+        if (record.id == panel) {
+            return &record;
+        }
     }
     return nullptr;
 }
@@ -77,7 +89,9 @@ const DockPanelRecord* find_record(DockLayout&& layout, const DockPanelId& panel
 double overlap_area(Rect left, Rect right) noexcept {
     const double width = std::min(left.right(), right.right()) - std::max(left.x, right.x);
     const double height = std::min(left.bottom(), right.bottom()) - std::max(left.y, right.y);
-    if (width <= 0.0 || height <= 0.0) return 0.0;
+    if (width <= 0.0 || height <= 0.0) {
+        return 0.0;
+    }
     const double area = width * height;
     return area;
 }
@@ -90,7 +104,9 @@ struct DockWorkspace::FloatingReady final {
     std::shared_ptr<WindowLiaison> liaison{};
     DockSiteId site{};
     void operator()(Window& window, ApplicationWindowHandle handle) const {
-        if (!liaison || (*liaison).workspace == nullptr) return;
+        if (!liaison || (*liaison).workspace == nullptr) {
+            return;
+        }
         (*(*liaison).workspace).on_window_ready(site, window, handle);
     }
 };
@@ -99,7 +115,9 @@ struct DockWorkspace::FloatingClosing final {
     std::shared_ptr<WindowLiaison> liaison{};
     DockSiteId site{};
     void operator()(HostCloseRequest& request) const {
-        if (!liaison || (*liaison).workspace == nullptr) return;
+        if (!liaison || (*liaison).workspace == nullptr) {
+            return;
+        }
         (*(*liaison).workspace).on_window_closing(site, request);
     }
 };
@@ -108,7 +126,9 @@ struct DockWorkspace::FloatingClosed final {
     std::shared_ptr<WindowLiaison> liaison{};
     DockSiteId site{};
     void operator()() const {
-        if (!liaison || (*liaison).workspace == nullptr) return;
+        if (!liaison || (*liaison).workspace == nullptr) {
+            return;
+        }
         (*(*liaison).workspace).on_window_closed(site);
     }
 };
@@ -117,7 +137,9 @@ struct DockWorkspace::FloatingFrame final {
     std::shared_ptr<WindowLiaison> liaison{};
     DockSiteId site{};
     void operator()(const HostWindowFrameEvent& event) const {
-        if (!liaison || (*liaison).workspace == nullptr) return;
+        if (!liaison || (*liaison).workspace == nullptr) {
+            return;
+        }
         (*(*liaison).workspace).on_window_frame(site, event);
     }
 };
@@ -128,7 +150,9 @@ struct DockWorkspace::CloseFloatingSite final {
     std::shared_ptr<WindowLiaison> liaison{};
     DockSiteId site{};
     void operator()() const {
-        if (!liaison || (*liaison).workspace == nullptr) return;
+        if (!liaison || (*liaison).workspace == nullptr) {
+            return;
+        }
         static_cast<void>((*(*liaison).workspace).close_floating_site(site));
     }
 };
@@ -159,7 +183,9 @@ void DockWorkspace::release_sites() noexcept {
     layout_token_.disconnect();
     revert_merges();
     Window* const presented = area_link_.bound_window();
-    if (presented != nullptr) (*presented).unbind_document_area(area_link_);
+    if (presented != nullptr) {
+        (*presented).unbind_document_area(area_link_);
+    }
     detach_windows();
     std::vector<DockSite*> sites{};
     try {
@@ -168,27 +194,35 @@ void DockWorkspace::release_sites() noexcept {
     }
     site_ = nullptr;
     floating_sites_.clear();
-    for (DockSite* const site : sites) (*site).release_workspace();
+    for (DockSite* const site : sites) {
+        (*site).release_workspace();
+    }
 }
 
 // -- registration --------------------------------------------------------------
 
 DockWorkspace::PanelEntry* DockWorkspace::find_entry(const DockPanelId& panel) noexcept {
     for (PanelEntry& entry : panels_) {
-        if (entry.registration.descriptor.id == panel) return &entry;
+        if (entry.registration.descriptor.id == panel) {
+            return &entry;
+        }
     }
     return nullptr;
 }
 
 const DockWorkspace::PanelEntry* DockWorkspace::find_entry(const DockPanelId& panel) const noexcept {
     for (const PanelEntry& entry : panels_) {
-        if (entry.registration.descriptor.id == panel) return &entry;
+        if (entry.registration.descriptor.id == panel) {
+            return &entry;
+        }
     }
     return nullptr;
 }
 
 bool DockWorkspace::register_panel(DockPanelRegistration registration) {
-    if (!layout_.register_panel(registration.descriptor)) return false;
+    if (!layout_.register_panel(registration.descriptor)) {
+        return false;
+    }
     PanelEntry entry{};
     entry.registration = std::move(registration);
     panels_.push_back(std::move(entry));
@@ -201,9 +235,13 @@ DockPanelsAdded DockWorkspace::add_panels(std::vector<DockPanelRegistration> pan
     DockPanelsAdded result{};
     for (std::size_t index = 0U; index < panels.size(); ++index) {
         const DockPanelId& panel = panels[index].descriptor.id;
-        if (panel.value.empty() || find_entry(panel) != nullptr) return result;
+        if (panel.value.empty() || find_entry(panel) != nullptr) {
+            return result;
+        }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (panels[earlier].descriptor.id == panel) return result;
+            if (panels[earlier].descriptor.id == panel) {
+                return result;
+            }
         }
     }
     std::vector<DockPanelId> identities;
@@ -211,36 +249,52 @@ DockPanelsAdded DockWorkspace::add_panels(std::vector<DockPanelRegistration> pan
     for (std::size_t index = 0U; index < panels.size(); ++index) {
         identities.push_back(panels[index].descriptor.id);
         // Checked above, so the layout takes it.
-        if (register_panel(std::move(panels[index]))) result.registered = result.registered + 1U;
+        if (register_panel(std::move(panels[index]))) {
+            result.registered = result.registered + 1U;
+        }
     }
     for (std::size_t index = 0U; index < identities.size(); ++index) {
         const DockTransactionResult shown = show_panel(identities[index], DockEditOrigin::program);
-        if (shown.applied) result.shown = result.shown + 1U;
+        if (shown.applied) {
+            result.shown = result.shown + 1U;
+        }
     }
     return result;
 }
 
 const DockPanelRegistration* DockWorkspace::find_registration(const DockPanelId& panel) const noexcept {
     const PanelEntry* const entry = find_entry(panel);
-    if (entry == nullptr) return nullptr;
+    if (entry == nullptr) {
+        return nullptr;
+    }
     return &(*entry).registration;
 }
 
 bool DockWorkspace::set_panel_title(const DockPanelId& panel, std::string title) {
     PanelEntry* const entry = find_entry(panel);
-    if (entry == nullptr) return false;
-    if ((*entry).registration.title == title) return true;
+    if (entry == nullptr) {
+        return false;
+    }
+    if ((*entry).registration.title == title) {
+        return true;
+    }
     (*entry).registration.title = std::move(title);
     area_link_.titles_changed();
     const std::vector<DockSite*> sites = bound_sites();
     for (DockSite* const site : sites) {
-        if (bound(site)) (*site).realize();
+        if (bound(site)) {
+            (*site).realize();
+        }
     }
     for (FloatingWindow& window : windows_) {
         const DockFloatingSite* const floating = layout_.find_floating_site(window.site);
-        if (floating == nullptr || window.destroying) continue;
+        if (floating == nullptr || window.destroying) {
+            continue;
+        }
         std::string retitled = window_title(*floating);
-        if (retitled == window.title) continue;
+        if (retitled == window.title) {
+            continue;
+        }
         window.title = std::move(retitled);
         static_cast<void>(window.handle.set_title(window.title));
     }
@@ -249,7 +303,9 @@ bool DockWorkspace::set_panel_title(const DockPanelId& panel, std::string title)
 
 bool DockWorkspace::update_panel(const DockPanelDescriptor& descriptor) {
     PanelEntry* const entry = find_entry(descriptor.id);
-    if (entry == nullptr || !layout_.update_panel(descriptor)) return false;
+    if (entry == nullptr || !layout_.update_panel(descriptor)) {
+        return false;
+    }
     (*entry).registration.descriptor = descriptor;
     realize_sites();
     return true;
@@ -258,21 +314,29 @@ bool DockWorkspace::update_panel(const DockPanelDescriptor& descriptor) {
 void DockWorkspace::realize_sites() {
     const std::vector<DockSite*> sites = bound_sites();
     for (DockSite* const site : sites) {
-        if (bound(site)) (*site).realize();
+        if (bound(site)) {
+            (*site).realize();
+        }
     }
 }
 
 void DockWorkspace::set_floats_shown_while_inactive(bool shown) {
-    if (floats_shown_while_inactive_ == shown) return;
+    if (floats_shown_while_inactive_ == shown) {
+        return;
+    }
     floats_shown_while_inactive_ = shown;
     for (const FloatingWindow& window : windows_) {
-        if (!window.destroying) apply_window_visibility(window);
+        if (!window.destroying) {
+            apply_window_visibility(window);
+        }
     }
 }
 
 void DockWorkspace::set_floating_window_shown_while_inactive(DockSiteId site, stxlib::Optional<bool> shown) {
     std::size_t index = 0U;
-    while (index < floating_visibility_.size() && !(floating_visibility_[index].site == site)) ++index;
+    while (index < floating_visibility_.size() && !(floating_visibility_[index].site == site)) {
+        ++index;
+    }
     if (shown.present()) {
         if (index == floating_visibility_.size()) {
             FloatingVisibility entry{};
@@ -284,24 +348,32 @@ void DockWorkspace::set_floating_window_shown_while_inactive(DockSiteId site, st
         floating_visibility_.erase(floating_visibility_.begin() + static_cast<std::ptrdiff_t>(index));
     }
     const FloatingWindow* const window = find_window(site);
-    if (window != nullptr && !(*window).destroying) apply_window_visibility(*window);
+    if (window != nullptr && !(*window).destroying) {
+        apply_window_visibility(*window);
+    }
 }
 
 bool DockWorkspace::window_shown_while_inactive(DockSiteId site) const noexcept {
     for (const FloatingVisibility& entry : floating_visibility_) {
-        if (entry.site == site) return entry.shown;
+        if (entry.site == site) {
+            return entry.shown;
+        }
     }
     return floats_shown_while_inactive_;
 }
 
 void DockWorkspace::apply_window_visibility(const FloatingWindow& window) const {
-    if (!window.handle.active()) return;
+    if (!window.handle.active()) {
+        return;
+    }
     // Refused before the window is ready; on_window_ready applies it again.
     static_cast<void>(window.handle.set_shown_while_inactive(window_shown_while_inactive(window.site)));
 }
 
 void DockWorkspace::set_document_tabs_shown(bool shown) {
-    if (document_tabs_shown_ == shown) return;
+    if (document_tabs_shown_ == shown) {
+        return;
+    }
     document_tabs_shown_ = shown;
     realize_sites();
 }
@@ -309,17 +381,23 @@ void DockWorkspace::set_document_tabs_shown(bool shown) {
 void DockWorkspace::set_auto_hide_opens_on_hover(bool opens) { auto_hide_opens_on_hover_ = opens; }
 
 void DockWorkspace::set_area_background(stxlib::Optional<Color> colour) {
-    if (area_background_ == colour) return;
+    if (area_background_ == colour) {
+        return;
+    }
     area_background_ = colour;
     const std::vector<DockSite*> sites = bound_sites();
     for (DockSite* const site : sites) {
-        if (bound(site)) (*site).invalidate(Dirty::paint);
+        if (bound(site)) {
+            (*site).invalidate(Dirty::paint);
+        }
     }
 }
 
 std::string DockWorkspace::panel_title(const DockPanelId& panel) const {
     const PanelEntry* const entry = find_entry(panel);
-    if (entry == nullptr || (*entry).registration.title.empty()) return panel.value;
+    if (entry == nullptr || (*entry).registration.title.empty()) {
+        return panel.value;
+    }
     return (*entry).registration.title;
 }
 
@@ -340,7 +418,9 @@ bool DockWorkspace::docked_in_main_site(const DockPanelId& panel) const {
 
 DockPanelKind DockWorkspace::panel_kind(const DockPanelId& panel) const {
     const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
-    if (descriptor == nullptr) return DockPanelKind::tool;
+    if (descriptor == nullptr) {
+        return DockPanelKind::tool;
+    }
     return (*descriptor).kind;
 }
 
@@ -356,7 +436,9 @@ DockTransactionResult DockWorkspace::show_panel(const DockPanelId& panel, DockEd
         transaction.origin = origin;
         transaction.edits.push_back(DockEdit::show(panel));
         result = layout_.apply(transaction);
-        if (!result) return result;
+        if (!result) {
+            return result;
+        }
     } else {
         result.applied = true;
         result.generation = layout_.generation();
@@ -380,20 +462,28 @@ DockTransactionResult DockWorkspace::close_panel(const DockPanelId& panel, DockE
     transaction.origin = origin;
     transaction.edits.push_back(DockEdit::close(panel));
     const DockTransactionResult result = layout_.apply(transaction);
-    if (!result) return result;
+    if (!result) {
+        return result;
+    }
     // The layout change already released a closed document's content; a
     // closed tool panel's goes here (its placeholder stays).
     PanelEntry* const entry = find_entry(panel);
-    if (entry != nullptr) (*entry).content.reset();
+    if (entry != nullptr) {
+        (*entry).content.reset();
+    }
     return result;
 }
 
 // -- closing documents at the user's request (phase D6) ------------------------
 
 DockCloseOutcome DockWorkspace::request_close(const DockPanelId& panel) {
-    if (close_request_) return DockCloseOutcome::busy;
+    if (close_request_) {
+        return DockCloseOutcome::busy;
+    }
     const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
-    if (descriptor == nullptr || !placed(panel) || !(*descriptor).allowed.closed) return DockCloseOutcome::refused;
+    if (descriptor == nullptr || !placed(panel) || !(*descriptor).allowed.closed) {
+        return DockCloseOutcome::refused;
+    }
     if ((*descriptor).kind != DockPanelKind::document) {
         const DockTransactionResult result = close_panel(panel, DockEditOrigin::user);
         return result ? DockCloseOutcome::closed : DockCloseOutcome::refused;
@@ -405,7 +495,9 @@ DockCloseOutcome DockWorkspace::request_close(const DockPanelId& panel) {
 }
 
 DockCloseOutcome DockWorkspace::close_all_documents() {
-    if (close_request_) return DockCloseOutcome::busy;
+    if (close_request_) {
+        return DockCloseOutcome::busy;
+    }
     CloseRequest request{};
     request.cause = DockCloseCause::all_documents;
     request.documents = closable_documents();
@@ -413,17 +505,23 @@ DockCloseOutcome DockWorkspace::close_all_documents() {
 }
 
 DockCloseOutcome DockWorkspace::close_other_documents(const DockPanelId& kept) {
-    if (close_request_) return DockCloseOutcome::busy;
+    if (close_request_) {
+        return DockCloseOutcome::busy;
+    }
     CloseRequest request{};
     request.cause = DockCloseCause::other_documents;
     for (const DockPanelId& document : closable_documents()) {
-        if (!(document == kept)) request.documents.push_back(document);
+        if (!(document == kept)) {
+            request.documents.push_back(document);
+        }
     }
     return begin_close(std::move(request));
 }
 
 DockCloseOutcome DockWorkspace::answer_close(bool close) {
-    if (!close_request_ || (*close_request_).asked == 0U) return DockCloseOutcome::refused;
+    if (!close_request_ || (*close_request_).asked == 0U) {
+        return DockCloseOutcome::refused;
+    }
     if (!close) {
         close_request_.reset();
         return DockCloseOutcome::cancelled;
@@ -440,7 +538,9 @@ bool DockWorkspace::close_pending() const noexcept {
 }
 
 std::span<const DockPanelId> DockWorkspace::pending_close() const noexcept {
-    if (!close_pending()) return {};
+    if (!close_pending()) {
+        return {};
+    }
     const CloseRequest& request = *close_request_;
     const std::span<const DockPanelId> asked(request.documents.data() + request.next, request.asked);
     return asked;
@@ -450,24 +550,34 @@ std::vector<DockPanelId> DockWorkspace::closable_documents() const {
     std::vector<DockNodeId> stacks{};
     const DockLayoutState& state = layout_.state();
     collect_stacks(layout_, state.main_root, stacks);
-    for (const DockFloatingSite& site : state.floating_sites) collect_stacks(layout_, site.root, stacks);
+    for (const DockFloatingSite& site : state.floating_sites) {
+        collect_stacks(layout_, site.root, stacks);
+    }
     std::vector<DockPanelId> documents{};
     for (const DockNodeId stack : stacks) {
         const DockNode* const node = layout_.find_node(stack);
-        if (node == nullptr) continue;
+        if (node == nullptr) {
+            continue;
+        }
         for (const DockPanelId& panel : (*node).panels) {
             const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
             const bool closable = descriptor != nullptr && (*descriptor).kind == DockPanelKind::document &&
                                   (*descriptor).allowed.closed;
-            if (closable) documents.push_back(panel);
+            if (closable) {
+                documents.push_back(panel);
+            }
         }
     }
     return documents;
 }
 
 DockCloseOutcome DockWorkspace::begin_close(CloseRequest request) {
-    if (close_request_) return DockCloseOutcome::busy;
-    if (request.documents.empty() && request.companions.empty()) return DockCloseOutcome::refused;
+    if (close_request_) {
+        return DockCloseOutcome::busy;
+    }
+    if (request.documents.empty() && request.companions.empty()) {
+        return DockCloseOutcome::refused;
+    }
     close_request_ = std::move(request);
     return run_close();
 }
@@ -494,26 +604,33 @@ DockCloseOutcome DockWorkspace::run_close() {
     while (close_request_) {
         drop_unplaced_close_documents();
         CloseRequest& request = *close_request_;
-        if (request.next >= request.documents.size()) break;
+        if (request.next >= request.documents.size()) {
+            break;
+        }
         const std::size_t remaining = request.documents.size() - request.next;
         const std::size_t count = close_prompt.read() == DockClosePrompt::combined ? remaining : 1U;
         // The handlers see the documents through a copy, which stays valid
         // whatever they do to the request.
-        const std::vector<DockPanelId> asked(request.documents.begin() + static_cast<std::ptrdiff_t>(request.next),
-                                             request.documents.begin() +
-                                                 static_cast<std::ptrdiff_t>(request.next + count));
+        stx::Vector<DockPanelId> asked{};
+        const std::span<const DockPanelId> documents(request.documents);
+        if (asked.append(documents.subspan(request.next, count)).failed()) {
+            throw std::bad_alloc();
+        }
         // The raise owns the payload's view; declared after `asked`, so the
         // view ends before the copy does.
         const detail::BorrowScope raise;
         DockDocumentClosing closing{};
-        closing.documents = raise.lend_view(std::span<const DockPanelId>(asked.data(), asked.size()));
+        const stx::Vector<DockPanelId>::Read snapshot = asked.view();
+        closing.documents = raise.lend_view(snapshot.unchecked_span());
         closing.cause = request.cause;
         if (!detail::call_out(detail::CallOutCaller::of(*this), document_closing_, closing)) {
             return DockCloseOutcome::cancelled;
         }
         // A handler may have disposed the workspace, which drops the
         // request.
-        if (!is_alive() || !close_request_) return DockCloseOutcome::cancelled;
+        if (!is_alive() || !close_request_) {
+            return DockCloseOutcome::cancelled;
+        }
         if (closing.cancel) {
             close_request_.reset();
             return DockCloseOutcome::cancelled;
@@ -524,7 +641,9 @@ DockCloseOutcome DockWorkspace::run_close() {
         }
         (*close_request_).next = (*close_request_).next + count;
     }
-    if (!close_request_) return DockCloseOutcome::cancelled;
+    if (!close_request_) {
+        return DockCloseOutcome::cancelled;
+    }
     return finish_close();
 }
 
@@ -536,15 +655,23 @@ DockCloseOutcome DockWorkspace::finish_close() {
     DockTransaction transaction{};
     transaction.origin = DockEditOrigin::user;
     for (const DockPanelId& document : request.documents) {
-        if (placed(document)) transaction.edits.push_back(DockEdit::close(document));
+        if (placed(document)) {
+            transaction.edits.push_back(DockEdit::close(document));
+        }
     }
     transaction.edits.insert(transaction.edits.end(), request.companions.begin(), request.companions.end());
-    if (transaction.edits.empty()) return DockCloseOutcome::closed;
+    if (transaction.edits.empty()) {
+        return DockCloseOutcome::closed;
+    }
     const DockTransactionResult result = layout_.apply(transaction);
-    if (!result) return DockCloseOutcome::refused;
+    if (!result) {
+        return DockCloseOutcome::refused;
+    }
     for (const DockPanelId& panel : request.closed_tools) {
         PanelEntry* const entry = find_entry(panel);
-        if (entry != nullptr) (*entry).content.reset();
+        if (entry != nullptr) {
+            (*entry).content.reset();
+        }
     }
     return DockCloseOutcome::closed;
 }
@@ -564,7 +691,9 @@ DockRestoreResult DockWorkspace::load_layout(std::string_view xml, const DockRes
     // options' span.
     const std::vector<DockMonitor> attached = options.monitors.empty() ? monitors() : std::vector<DockMonitor>{};
     DockRestoreOptions used = options;
-    if (options.monitors.empty()) used.monitors = attached;
+    if (options.monitors.empty()) {
+        used.monitors = attached;
+    }
     // A waiting close request holds documents of the layout being replaced:
     // it ends, closing nothing, before the restore changes the layout.
     close_request_.reset();
@@ -574,7 +703,9 @@ DockRestoreResult DockWorkspace::load_layout(std::string_view xml, const DockRes
 
 const DockNamedLayout* DockWorkspace::find_named_layout(std::string_view name) const noexcept {
     for (const DockNamedLayout& layout : named_layouts_) {
-        if (layout.name == name) return &layout;
+        if (layout.name == name) {
+            return &layout;
+        }
     }
     return nullptr;
 }
@@ -592,9 +723,13 @@ void require_layout_name(std::string_view name) {
 bool DockWorkspace::save_named_layout(std::string name) {
     require_layout_name(name);
     DockLayoutWriteResult written = layout_.write_xml();
-    if (!written) return false;
+    if (!written) {
+        return false;
+    }
     for (DockNamedLayout& layout : named_layouts_) {
-        if (layout.name != name) continue;
+        if (layout.name != name) {
+            continue;
+        }
         layout.xml = std::move(written.text);
         return true;
     }
@@ -625,7 +760,9 @@ DockRestoreResult DockWorkspace::apply_named_layout(std::string_view name, const
 
 bool DockWorkspace::remove_named_layout(std::string_view name) {
     for (std::size_t index = 0; index < named_layouts_.size(); ++index) {
-        if (named_layouts_[index].name != name) continue;
+        if (named_layouts_[index].name != name) {
+            continue;
+        }
         named_layouts_.erase(named_layouts_.begin() + static_cast<std::ptrdiff_t>(index));
         return true;
     }
@@ -648,24 +785,38 @@ void DockWorkspace::set_named_layouts(std::vector<DockNamedLayout> layouts) {
 
 Control::Ptr DockWorkspace::panel_content(const DockPanelId& panel) const {
     const PanelEntry* const entry = find_entry(panel);
-    if (entry == nullptr) return {};
+    if (entry == nullptr) {
+        return {};
+    }
     return (*entry).content;
 }
 
 Control::Ptr DockWorkspace::create_panel_content(const DockPanelId& panel) {
     PanelEntry* entry = find_entry(panel);
-    if (entry == nullptr) return {};
-    if ((*entry).content) return (*entry).content;
-    if (!(*entry).registration.factory) return {};
+    if (entry == nullptr) {
+        return {};
+    }
+    if ((*entry).content) {
+        return (*entry).content;
+    }
+    if (!(*entry).registration.factory) {
+        return {};
+    }
     DockPanelCreation creation{};
     creation.panel = panel;
     // Copied: the factory may register panels, which moves the entries.
     const Delegate<DockPanelCreation&> factory = (*entry).registration.factory;
     // The factory is application code: it may release the workspace.
-    if (!detail::call_out_to(detail::CallOutCaller::of(*this), factory, creation)) return {};
-    if (!creation.content) return {};
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), factory, creation)) {
+        return {};
+    }
+    if (!creation.content) {
+        return {};
+    }
     entry = find_entry(panel);
-    if (entry == nullptr) return {};
+    if (entry == nullptr) {
+        return {};
+    }
     (*entry).content = std::move(creation.content);
     ++created_count_;
     // The new content may carry the active panel's or document's targets.
@@ -676,36 +827,48 @@ Control::Ptr DockWorkspace::create_panel_content(const DockPanelId& panel) {
 // -- activation ----------------------------------------------------------------
 
 bool DockWorkspace::activate_panel(const DockPanelId& panel, DockActivationCause cause) {
-    if (find_entry(panel) == nullptr) return false;
+    if (find_entry(panel) == nullptr) {
+        return false;
+    }
     const DockPanelLocation location = layout_.locate(panel);
     if (location.placement == DockPlacementKind::auto_hidden) {
         // Its flyout opens with focus inside, which makes it active; the
         // stack's selection stays as it is (a flyout never edits the layout).
-        if (site_ == nullptr || !(*site_).open_flyout(panel, DockFlyoutCause::programmatic)) return false;
+        if (site_ == nullptr || !(*site_).open_flyout(panel, DockFlyoutCause::programmatic)) {
+            return false;
+        }
         note_active(panel, cause);
         return true;
     }
     if (location.placement != DockPlacementKind::docked && location.placement != DockPlacementKind::floating) {
         return false;
     }
-    if (location.placement == DockPlacementKind::floating && floating_site(location.site) == nullptr) return false;
+    if (location.placement == DockPlacementKind::floating && floating_site(location.site) == nullptr) {
+        return false;
+    }
     const DockNode* const stack = layout_.find_node(location.stack);
     if (stack != nullptr && (*stack).selected != location.index) {
         DockTransaction transaction{};
         transaction.origin = cause == DockActivationCause::programmatic ? DockEditOrigin::program : DockEditOrigin::user;
         transaction.edits.push_back(DockEdit::select(panel));
-        if (!layout_.apply(transaction)) return false;
+        if (!layout_.apply(transaction)) {
+            return false;
+        }
     }
     note_active(panel, cause);
     DockSite* const site = site_of(layout_.locate(panel));
-    if (site != nullptr) (*site).focus_panel(panel);
+    if (site != nullptr) {
+        (*site).focus_panel(panel);
+    }
     return true;
 }
 
 void DockWorkspace::set_track(DockActivationTrack track, const stxlib::Optional<DockPanelId>& panel,
                               DockActivationCause cause) {
     stxlib::Optional<DockPanelId>& held = track == DockActivationTrack::panel ? active_panel_ : active_document_;
-    if (held == panel) return;
+    if (held == panel) {
+        return;
+    }
     DockActivationChange change{};
     change.track = track;
     change.old_panel = held;
@@ -716,7 +879,9 @@ void DockWorkspace::set_track(DockActivationTrack track, const stxlib::Optional<
 }
 
 void DockWorkspace::note_active(const DockPanelId& panel, DockActivationCause cause) {
-    if (find_entry(panel) == nullptr) return;
+    if (find_entry(panel) == nullptr) {
+        return;
+    }
     const bool document = panel_kind(panel) == DockPanelKind::document;
     if (document) {
         bring_to_front(document_history_, panel);
@@ -725,7 +890,9 @@ void DockWorkspace::note_active(const DockPanelId& panel, DockActivationCause ca
     }
     const stxlib::Optional<DockPanelId> chosen = stxlib::Optional<DockPanelId>::of(panel);
     set_track(DockActivationTrack::panel, chosen, cause);
-    if (document) set_track(DockActivationTrack::document, chosen, cause);
+    if (document) {
+        set_track(DockActivationTrack::document, chosen, cause);
+    }
     publish_command_targets();
     follow_area_activation();
 }
@@ -734,12 +901,16 @@ void DockWorkspace::publish_command_targets() {
     std::shared_ptr<CommandTarget> panel_target{};
     if (active_panel_.present()) {
         const Control::Ptr content = panel_content((*active_panel_.value()));
-        if (content) panel_target = (*content).command_target();
+        if (content) {
+            panel_target = (*content).command_target();
+        }
     }
     std::shared_ptr<CommandTarget> document_target{};
     if (active_document_.present()) {
         const Control::Ptr content = panel_content((*active_document_.value()));
-        if (content) document_target = (*content).command_target();
+        if (content) {
+            document_target = (*content).command_target();
+        }
     }
     Window* const main = main_model();
     std::shared_ptr<CommandTarget> main_target{};
@@ -750,7 +921,9 @@ void DockWorkspace::publish_command_targets() {
     }
     for (DockSite* const site : floating_sites_) {
         Window* const host = (*site).attached_window();
-        if (host == nullptr || host == main) continue;
+        if (host == nullptr || host == main) {
+            continue;
+        }
         (*host).set_command_target(CommandRouteStage::active_panel, panel_target);
         (*host).set_command_target(CommandRouteStage::active_document, document_target);
         (*host).set_command_target(CommandRouteStage::main_window, main_target);
@@ -769,8 +942,8 @@ void DockWorkspace::on_layout_changed(const DockLayoutChange& change) {
         return;
     }
     tree_generation_ = change.generation;
-    const std::array<std::vector<DockPanelId>*, 2> histories{&tool_history_, &document_history_};
-    for (std::vector<DockPanelId>* const history : histories) {
+    const stx::Array<std::vector<DockPanelId>*, 2> histories{&tool_history_, &document_history_};
+    for (std::vector<DockPanelId>* const history : histories.view()) {
         std::size_t index = 0U;
         while (index < (*history).size()) {
             if (placed((*history)[index])) {
@@ -789,7 +962,9 @@ void DockWorkspace::on_layout_changed(const DockLayoutChange& change) {
     }
     if (active_document_.present() && !placed((*active_document_.value()))) {
         stxlib::Optional<DockPanelId> next{};
-        if (!document_history_.empty()) next.set(document_history_.front());
+        if (!document_history_.empty()) {
+            next.set(document_history_.front());
+        }
         set_track(DockActivationTrack::document, next, DockActivationCause::fallback);
     }
     if (active_panel_.present() && !placed((*active_panel_.value()))) {
@@ -799,14 +974,18 @@ void DockWorkspace::on_layout_changed(const DockLayoutChange& change) {
     Window* const main = main_model();
     if (transaction_ != nullptr || !windows_attached() || main == nullptr) {
         realize_on_sites(change);
-        if (transaction_ != nullptr) reconcile_windows(*transaction_);
+        if (transaction_ != nullptr) {
+            reconcile_windows(*transaction_);
+        }
         follow_area_activation();
         return;
     }
     WorkspaceTransaction transaction(main_window_.windows());
     transaction.include(*main);
     for (const FloatingWindow& window : windows_) {
-        if (window.model != nullptr && !window.destroying) transaction.include(*window.model);
+        if (window.model != nullptr && !window.destroying) {
+            transaction.include(*window.model);
+        }
     }
     transaction_ = &transaction;
     try {
@@ -827,7 +1006,9 @@ void DockWorkspace::on_layout_changed(const DockLayoutChange& change) {
 void DockWorkspace::realize_on_sites(const DockLayoutChange& change) {
     const std::vector<DockSite*> sites = bound_sites();
     for (DockSite* const site : sites) {
-        if (bound(site)) (*site).on_layout_changed(change);
+        if (bound(site)) {
+            (*site).on_layout_changed(change);
+        }
     }
 }
 
@@ -852,35 +1033,51 @@ void DockWorkspace::attach_site(DockSite& site) {
                 break;
             }
         }
-        if (!stored) floating_sites_.push_back(&site);
+        if (!stored) {
+            floating_sites_.push_back(&site);
+        }
     }
-    if (replaced != nullptr && replaced != &site) (*replaced).release_workspace();
+    if (replaced != nullptr && replaced != &site) {
+        (*replaced).release_workspace();
+    }
 }
 
 void DockWorkspace::detach_site(DockSite& site) noexcept {
-    if (site_ == &site) site_ = nullptr;
+    if (site_ == &site) {
+        site_ = nullptr;
+    }
     const std::vector<DockSite*>::iterator found = std::find(floating_sites_.begin(), floating_sites_.end(), &site);
-    if (found != floating_sites_.end()) floating_sites_.erase(found);
+    if (found != floating_sites_.end()) {
+        floating_sites_.erase(found);
+    }
 }
 
 std::vector<DockSite*> DockWorkspace::bound_sites() const {
     std::vector<DockSite*> sites{};
     sites.reserve(floating_sites_.size() + 1U);
-    if (site_ != nullptr) sites.push_back(site_);
+    if (site_ != nullptr) {
+        sites.push_back(site_);
+    }
     sites.insert(sites.end(), floating_sites_.begin(), floating_sites_.end());
     return sites;
 }
 
 bool DockWorkspace::bound(const DockSite* site) const noexcept {
-    if (site == nullptr) return false;
-    if (site == site_) return true;
+    if (site == nullptr) {
+        return false;
+    }
+    if (site == site_) {
+        return true;
+    }
     const bool floating = std::find(floating_sites_.begin(), floating_sites_.end(), site) != floating_sites_.end();
     return floating;
 }
 
 DockSite* DockWorkspace::floating_site(DockSiteId site) const noexcept {
     for (DockSite* const bound_site : floating_sites_) {
-        if ((*bound_site).floating_site() == site) return bound_site;
+        if ((*bound_site).floating_site() == site) {
+            return bound_site;
+        }
     }
     return nullptr;
 }
@@ -899,15 +1096,21 @@ DockSite* DockWorkspace::site_of(const DockPanelLocation& location) const noexce
 // -- floating windows ----------------------------------------------------------
 
 bool DockWorkspace::attach_windows(ApplicationWindowHandle main_window, std::string main_stable_id) {
-    if (main_window_.active() || !main_window.active() || main_stable_id.empty()) return false;
+    if (main_window_.active() || !main_window.active() || main_stable_id.empty()) {
+        return false;
+    }
     const HostCapabilities capabilities = main_window.windows().capabilities();
-    if (!capabilities.supports(HostCapability::runtime_windows)) return false;
+    if (!capabilities.supports(HostCapability::runtime_windows)) {
+        return false;
+    }
     main_window_ = std::move(main_window);
     main_window_id_ = std::move(main_stable_id);
     liaison_ = gui_forms::detail::make_library_shared<WindowLiaison>();
     (*liaison_).workspace = this;
     Window* const main = main_model();
-    if (main == nullptr || layout_.state().floating_sites.empty()) return true;
+    if (main == nullptr || layout_.state().floating_sites.empty()) {
+        return true;
+    }
     WorkspaceTransaction transaction(main_window_.windows());
     transaction.include(*main);
     transaction_ = &transaction;
@@ -924,7 +1127,9 @@ bool DockWorkspace::attach_windows(ApplicationWindowHandle main_window, std::str
 }
 
 void DockWorkspace::detach_windows() noexcept {
-    if (liaison_) (*liaison_).workspace = nullptr;
+    if (liaison_) {
+        (*liaison_).workspace = nullptr;
+    }
     liaison_.reset();
     std::vector<FloatingWindow> windows{};
     windows.swap(windows_);
@@ -935,7 +1140,9 @@ void DockWorkspace::detach_windows() noexcept {
             detach_site(*site);
             (*site).release_workspace();
         }
-        if (window.handle.active()) static_cast<void>(run.destroy_window(window.handle));
+        if (window.handle.active()) {
+            static_cast<void>(run.destroy_window(window.handle));
+        }
     }
     pending_frames_.clear();
     main_window_ = ApplicationWindowHandle{};
@@ -944,7 +1151,9 @@ void DockWorkspace::detach_windows() noexcept {
 
 ApplicationWindowHandle DockWorkspace::floating_window(DockSiteId site) const {
     const FloatingWindow* const window = find_window(site);
-    if (window == nullptr || (*window).destroying) return {};
+    if (window == nullptr || (*window).destroying) {
+        return {};
+    }
     const ApplicationWindowHandle handle = (*window).handle;
     return handle;
 }
@@ -952,36 +1161,48 @@ ApplicationWindowHandle DockWorkspace::floating_window(DockSiteId site) const {
 std::size_t DockWorkspace::floating_window_count() const noexcept {
     std::size_t count = 0U;
     for (const FloatingWindow& window : windows_) {
-        if (!window.destroying && window.handle.active()) ++count;
+        if (!window.destroying && window.handle.active()) {
+            ++count;
+        }
     }
     return count;
 }
 
 DockWorkspace::FloatingWindow* DockWorkspace::find_window(DockSiteId site) noexcept {
     for (FloatingWindow& window : windows_) {
-        if (window.site == site) return &window;
+        if (window.site == site) {
+            return &window;
+        }
     }
     return nullptr;
 }
 
 const DockWorkspace::FloatingWindow* DockWorkspace::find_window(DockSiteId site) const noexcept {
     for (const FloatingWindow& window : windows_) {
-        if (window.site == site) return &window;
+        if (window.site == site) {
+            return &window;
+        }
     }
     return nullptr;
 }
 
 Window* DockWorkspace::main_model() const noexcept {
-    if (site_ == nullptr) return nullptr;
+    if (site_ == nullptr) {
+        return nullptr;
+    }
     Window* const window = (*site_).attached_window();
     return window;
 }
 
 std::vector<DockMonitor> DockWorkspace::monitors() const {
     std::vector<DockMonitor> converted{};
-    if (!main_window_.active()) return converted;
+    if (!main_window_.active()) {
+        return converted;
+    }
     const HostMonitorResult result = main_window_.windows().monitors();
-    if (!result.status.accepted()) return converted;
+    if (!result.status.accepted()) {
+        return converted;
+    }
     converted.reserve(result.monitors.size());
     for (const HostMonitor& monitor : result.monitors) {
         DockMonitor entry{};
@@ -999,13 +1220,17 @@ std::string DockWorkspace::monitor_at(Rect frame) const {
     const std::vector<DockMonitor> known = monitors();
     const Point centre{frame.x + frame.width * 0.5, frame.y + frame.height * 0.5};
     for (const DockMonitor& monitor : known) {
-        if (monitor.work_area.contains(centre)) return monitor.id;
+        if (monitor.work_area.contains(centre)) {
+            return monitor.id;
+        }
     }
     double best = 0.0;
     std::string chosen{};
     for (const DockMonitor& monitor : known) {
         const double area = overlap_area(monitor.work_area, frame);
-        if (area <= best) continue;
+        if (area <= best) {
+            continue;
+        }
         best = area;
         chosen = monitor.id;
     }
@@ -1015,9 +1240,13 @@ std::string DockWorkspace::monitor_at(Rect frame) const {
 std::string DockWorkspace::window_title(const DockFloatingSite& site) const {
     std::vector<DockNodeId> stacks{};
     collect_stacks(layout_, site.root, stacks);
-    if (stacks.empty()) return {};
+    if (stacks.empty()) {
+        return {};
+    }
     const DockNode* const stack = layout_.find_node(stacks.front());
-    if (stack == nullptr || (*stack).panels.empty() || (*stack).selected >= (*stack).panels.size()) return {};
+    if (stack == nullptr || (*stack).panels.empty() || (*stack).selected >= (*stack).panels.size()) {
+        return {};
+    }
     const std::string title = panel_title((*stack).panels[(*stack).selected]);
     return title;
 }
@@ -1027,19 +1256,27 @@ HostWindowFloating DockWorkspace::window_kind(const DockFloatingSite& site) cons
     collect_stacks(layout_, site.root, stacks);
     for (const DockNodeId stack : stacks) {
         const DockNode* const node = layout_.find_node(stack);
-        if (node != nullptr && (*node).kind == DockNodeKind::document_stack) return HostWindowFloating::document;
+        if (node != nullptr && (*node).kind == DockNodeKind::document_stack) {
+            return HostWindowFloating::document;
+        }
     }
     return HostWindowFloating::tool;
 }
 
 void DockWorkspace::reconcile_windows(WorkspaceTransaction& transaction) {
-    if (!windows_attached() || main_model() == nullptr) return;
+    if (!windows_attached() || main_model() == nullptr) {
+        return;
+    }
     for (FloatingWindow& window : windows_) {
-        if (window.destroying) continue;
+        if (window.destroying) {
+            continue;
+        }
         const DockFloatingSite* const site = layout_.find_floating_site(window.site);
         if (site == nullptr) {
             window.destroying = true;
-            if (window.handle.active()) static_cast<void>(transaction.destroy_window(window.handle));
+            if (window.handle.active()) {
+                static_cast<void>(transaction.destroy_window(window.handle));
+            }
             continue;
         }
         std::string title = window_title(*site);
@@ -1062,9 +1299,13 @@ void DockWorkspace::reconcile_windows(WorkspaceTransaction& transaction) {
 // monitor so its caption can be reached.
 void DockWorkspace::open_window(const DockFloatingSite& site, WorkspaceTransaction& transaction) {
     Window* const main = main_model();
-    if (main == nullptr) return;
+    if (main == nullptr) {
+        return;
+    }
     const ApplicationWindows run = main_window_.windows();
-    if (run.window_count() >= Application::maximum_windows) return;
+    if (run.window_count() >= Application::maximum_windows) {
+        return;
+    }
     const std::vector<DockMonitor> known = monitors();
     const DockMonitorPlacement placement = place_on_monitor(site.frame, site.monitor_id, known);
     Rect frame = placement.frame;
@@ -1075,10 +1316,16 @@ void DockWorkspace::open_window(const DockFloatingSite& site, WorkspaceTransacti
     // with its caption reachable.
     if (placement.clamped) {
         for (const DockMonitor& monitor : known) {
-            if (monitor.id != placement.monitor_id) continue;
+            if (monitor.id != placement.monitor_id) {
+                continue;
+            }
             const Rect area = monitor.work_area;
-            if (frame.width <= area.width) frame.x = std::clamp(frame.x, area.x, area.right() - frame.width);
-            if (frame.height <= area.height) frame.y = std::clamp(frame.y, area.y, area.bottom() - frame.height);
+            if (frame.width <= area.width) {
+                frame.x = std::clamp(frame.x, area.x, area.right() - frame.width);
+            }
+            if (frame.height <= area.height) {
+                frame.y = std::clamp(frame.y, area.y, area.bottom() - frame.height);
+            }
         }
     }
     const std::string identity = stable_id_ + ".floating." + std::to_string(site.id.value);
@@ -1115,7 +1362,9 @@ void DockWorkspace::open_window(const DockFloatingSite& site, WorkspaceTransacti
         return;
     }
     FloatingWindow* const kept = find_window(site.id);
-    if (kept == nullptr) return;
+    if (kept == nullptr) {
+        return;
+    }
     (*kept).handle = opened.window;
     static_cast<void>((*kept).handle.request_frame(frame));
     apply_window_visibility(*kept);
@@ -1123,7 +1372,9 @@ void DockWorkspace::open_window(const DockFloatingSite& site, WorkspaceTransacti
 
 void DockWorkspace::on_window_ready(DockSiteId site, Window& window, const ApplicationWindowHandle& handle) {
     FloatingWindow* const record = find_window(site);
-    if (record == nullptr) return;
+    if (record == nullptr) {
+        return;
+    }
     (*record).model = &window;
     (*record).handle = handle;
     // The frame and the inactive-visibility option asked for at opening
@@ -1151,7 +1402,9 @@ void DockWorkspace::on_window_closing(DockSiteId site, HostCloseRequest& request
         // the window too; an answer that closes them later leaves the site
         // empty in a window that stays until the next attach.
         const DockCloseOutcome outcome = close_floating_site(site);
-        if (outcome == DockCloseOutcome::cancelled || outcome == DockCloseOutcome::pending) request.cancel = true;
+        if (outcome == DockCloseOutcome::cancelled || outcome == DockCloseOutcome::pending) {
+            request.cancel = true;
+        }
         return;
     }
     request.cancel = true;
@@ -1167,28 +1420,38 @@ void DockWorkspace::on_window_closed(DockSiteId site) noexcept {
 void DockWorkspace::forget_window(DockSiteId site) noexcept {
     if (layout_.find_floating_site(site) == nullptr) {
         for (std::size_t entry = 0; entry < floating_visibility_.size(); ++entry) {
-            if (!(floating_visibility_[entry].site == site)) continue;
+            if (!(floating_visibility_[entry].site == site)) {
+                continue;
+            }
             floating_visibility_.erase(floating_visibility_.begin() + static_cast<std::ptrdiff_t>(entry));
             break;
         }
     }
     for (std::size_t index = 0; index < windows_.size(); ++index) {
-        if (!(windows_[index].site == site)) continue;
+        if (!(windows_[index].site == site)) {
+            continue;
+        }
         windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
     DockSite* const control = floating_site(site);
-    if (control == nullptr) return;
+    if (control == nullptr) {
+        return;
+    }
     detach_site(*control);
     (*control).release_workspace();
 }
 
 void DockWorkspace::on_window_frame(DockSiteId site, const HostWindowFrameEvent& event) {
     FloatingWindow* const record = find_window(site);
-    if (record == nullptr || (*record).destroying) return;
+    if (record == nullptr || (*record).destroying) {
+        return;
+    }
     (*record).frame = event.frame.content;
     const DockFloatingSite* const floating = layout_.find_floating_site(site);
-    if (floating == nullptr || (*floating).frame == event.frame.content) return;
+    if (floating == nullptr || (*floating).frame == event.frame.content) {
+        return;
+    }
     if (transaction_ != nullptr) {
         pending_frames_.push_back(PendingFrame{site, event.frame.content});
         return;
@@ -1201,14 +1464,18 @@ void DockWorkspace::on_window_frame(DockSiteId site, const HostWindowFrameEvent&
 }
 
 void DockWorkspace::write_pending_frames() {
-    if (pending_frames_.empty()) return;
+    if (pending_frames_.empty()) {
+        return;
+    }
     std::vector<PendingFrame> frames{};
     frames.swap(pending_frames_);
     DockTransaction transaction{};
     transaction.origin = DockEditOrigin::user;
     for (const PendingFrame& frame : frames) {
         const DockFloatingSite* const floating = layout_.find_floating_site(frame.site);
-        if (floating == nullptr || (*floating).frame == frame.frame) continue;
+        if (floating == nullptr || (*floating).frame == frame.frame) {
+            continue;
+        }
         transaction.edits.push_back(DockEdit::set_floating_frame(frame.site, frame.frame, monitor_at(frame.frame)));
     }
     static_cast<void>(layout_.apply(transaction));
@@ -1216,9 +1483,13 @@ void DockWorkspace::write_pending_frames() {
 
 void DockWorkspace::follow_layout_frames() {
     for (FloatingWindow& window : windows_) {
-        if (window.destroying || !window.handle.active()) continue;
+        if (window.destroying || !window.handle.active()) {
+            continue;
+        }
         const DockFloatingSite* const floating = layout_.find_floating_site(window.site);
-        if (floating == nullptr || (*floating).frame == window.frame) continue;
+        if (floating == nullptr || (*floating).frame == window.frame) {
+            continue;
+        }
         window.frame = (*floating).frame;
         static_cast<void>(window.handle.request_frame(window.frame));
     }
@@ -1229,7 +1500,9 @@ void DockWorkspace::follow_layout_frames() {
 // to close.
 DockCloseOutcome DockWorkspace::close_floating_site(DockSiteId site) {
     const DockFloatingSite* const floating = layout_.find_floating_site(site);
-    if (floating == nullptr) return DockCloseOutcome::refused;
+    if (floating == nullptr) {
+        return DockCloseOutcome::refused;
+    }
     std::vector<DockNodeId> stacks{};
     collect_stacks(layout_, (*floating).root, stacks);
     // The documents are asked about first (phase D6); the tool panels hide,
@@ -1239,7 +1512,9 @@ DockCloseOutcome DockWorkspace::close_floating_site(DockSiteId site) {
     request.cause = DockCloseCause::floating_window;
     for (const DockNodeId stack : stacks) {
         const DockNode* const node = layout_.find_node(stack);
-        if (node == nullptr) continue;
+        if (node == nullptr) {
+            continue;
+        }
         for (const DockPanelId& panel : (*node).panels) {
             const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
             const bool tool = descriptor != nullptr && (*descriptor).kind == DockPanelKind::tool;
@@ -1258,8 +1533,12 @@ DockCloseOutcome DockWorkspace::close_floating_site(DockSiteId site) {
 }
 
 bool DockWorkspace::can_float(const DockSubject& subject) const {
-    if (!windows_attached() || main_model() == nullptr) return false;
-    if (main_window_.windows().window_count() >= Application::maximum_windows) return false;
+    if (!windows_attached() || main_model() == nullptr) {
+        return false;
+    }
+    if (main_window_.windows().window_count() >= Application::maximum_windows) {
+        return false;
+    }
     // The probe's frame only has to be valid: the restrictions, the lock and
     // the site limit decide, not where the window would stand.
     DockTransaction transaction{};
@@ -1294,9 +1573,11 @@ stxlib::Optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subj
         panel = (*node).panels[(*node).selected];
     }
     const DockPanelDescriptor* const descriptor = layout_.find_descriptor(panel);
-    if (descriptor == nullptr) return stxlib::Optional<DockEdit>::none();
-    std::vector<DockEdit> candidates{};
-    candidates.reserve(3U);
+    if (descriptor == nullptr) {
+        return stxlib::Optional<DockEdit>::none();
+    }
+    stx::Vector<DockEdit> candidates{};
+    candidates.reserve_or_throw(3U);
     const DockPanelRecord* const record = find_record(layout_, panel);
     if (record != nullptr && (*record).docked.present()) {
         const DockDockedMemory& memory = (*(*record).docked.value());
@@ -1304,25 +1585,27 @@ stxlib::Optional<DockEdit> DockWorkspace::dock_back_edit(const DockSubject& subj
         const bool a_stack = stack != nullptr && ((*stack).kind == DockNodeKind::tool_stack ||
                                                   (*stack).kind == DockNodeKind::document_stack);
         if (a_stack && in_main_site(layout_, memory.stack) && !(memory.stack == subject.stack)) {
-            candidates.push_back(DockEdit::dock_into(subject, memory.stack, memory.index));
+            candidates.append_or_throw(DockEdit::dock_into(subject, memory.stack, memory.index));
         }
         if (layout_.find_node(memory.neighbour) != nullptr && in_main_site(layout_, memory.neighbour)) {
             const double ratio = memory.ratio > 0.0 && memory.ratio < 1.0 ? memory.ratio : 0.25;
-            candidates.push_back(DockEdit::dock_beside(subject, memory.neighbour, memory.side, ratio));
+            candidates.append_or_throw(DockEdit::dock_beside(subject, memory.neighbour, memory.side, ratio));
         }
     }
     if ((*descriptor).kind == DockPanelKind::document) {
-        candidates.push_back(DockEdit::dock_into(subject, layout_.document_area()));
+        candidates.append_or_throw(DockEdit::dock_into(subject, layout_.document_area()));
     } else {
         const DockDefaultPlacement& placement = (*descriptor).default_placement;
-        candidates.push_back(DockEdit::dock_at_edge(subject, placement.side, placement.ratio));
+        candidates.append_or_throw(DockEdit::dock_at_edge(subject, placement.side, placement.ratio));
     }
     DockTransaction trial{};
     trial.origin = origin;
     trial.edits.resize(1U);
-    for (const DockEdit& candidate : candidates) {
+    for (const DockEdit& candidate : candidates.view()) {
         trial.edits[0] = candidate;
-        if (layout_.check(trial).applied) return stxlib::Optional<DockEdit>::of(candidate);
+        if (layout_.check(trial).applied) {
+            return stxlib::Optional<DockEdit>::of(candidate);
+        }
     }
     return stxlib::Optional<DockEdit>::none();
 }
@@ -1339,7 +1622,9 @@ DockTransactionResult DockWorkspace::dock_back(const DockSubject& subject, DockE
     DockPanelId panel = subject.panel;
     if (subject.kind == DockSubjectKind::stack) {
         const DockNode* const node = layout_.find_node(subject.stack);
-        if (node != nullptr && !(*node).panels.empty()) panel = (*node).panels[(*node).selected];
+        if (node != nullptr && !(*node).panels.empty()) {
+            panel = (*node).panels[(*node).selected];
+        }
     }
     DockTransaction transaction{};
     transaction.origin = origin;
@@ -1356,17 +1641,25 @@ DockTransactionResult DockWorkspace::dock_back(const DockSubject& subject, DockE
 // -- geometry across windows ---------------------------------------------------
 
 ApplicationWindowHandle DockWorkspace::window_of(const DockSite& site) const {
-    if (&site == site_) return main_window_;
-    if (!site.floating()) return {};
+    if (&site == site_) {
+        return main_window_;
+    }
+    if (!site.floating()) {
+        return {};
+    }
     const ApplicationWindowHandle handle = floating_window(site.floating_site());
     return handle;
 }
 
 stxlib::Optional<Point> DockWorkspace::desktop_origin(const DockSite& site) const {
     const ApplicationWindowHandle handle = window_of(site);
-    if (!handle.active()) return stxlib::Optional<Point>::none();
+    if (!handle.active()) {
+        return stxlib::Optional<Point>::none();
+    }
     const HostWindowFrameResult frame = handle.frame();
-    if (!frame.status.accepted()) return stxlib::Optional<Point>::none();
+    if (!frame.status.accepted()) {
+        return stxlib::Optional<Point>::none();
+    }
     const Point placed = site.point_to_window(Point{});
     const Point origin{frame.frame.content.x + placed.x, frame.frame.content.y + placed.y};
     return stxlib::Optional<Point>::of(origin);
@@ -1374,7 +1667,9 @@ stxlib::Optional<Point> DockWorkspace::desktop_origin(const DockSite& site) cons
 
 bool DockWorkspace::site_contains(const DockSite& site, Point desktop) const {
     const stxlib::Optional<Point> origin = desktop_origin(site);
-    if (origin.absent()) return false;
+    if (origin.absent()) {
+        return false;
+    }
     const Rect client = site.client_rectangle();
     const Rect bounds{((*origin.value())).x, ((*origin.value())).y, client.width, client.height};
     const bool inside = bounds.contains(desktop);
@@ -1382,35 +1677,51 @@ bool DockWorkspace::site_contains(const DockSite& site, Point desktop) const {
 }
 
 DockSite* DockWorkspace::site_at(Point desktop, const DockSite* excluded) const {
-    if (!windows_attached()) return nullptr;
+    if (!windows_attached()) {
+        return nullptr;
+    }
     // The docking controls keep desktop positions as Point in logical units.
     const DesktopLogicalPoint desktop_point{desktop.x, desktop.y};
     const ApplicationWindowAtResult at = main_window_.windows().window_at(desktop_point);
-    if (!at.status.accepted() || !at.found) return nullptr;
+    if (!at.status.accepted() || !at.found) {
+        return nullptr;
+    }
     const HostWindowId topmost = at.window.id();
     const std::vector<DockSite*> sites = bound_sites();
     bool excluded_on_top = false;
     for (DockSite* const site : sites) {
         const ApplicationWindowHandle handle = window_of(*site);
-        if (!handle.active() || !(handle.id() == topmost)) continue;
+        if (!handle.active() || !(handle.id() == topmost)) {
+            continue;
+        }
         if (site == excluded) {
             excluded_on_top = true;
             break;
         }
-        if (site_contains(*site, desktop)) return site;
+        if (site_contains(*site, desktop)) {
+            return site;
+        }
         return nullptr;
     }
-    if (!excluded_on_top) return nullptr;
+    if (!excluded_on_top) {
+        return nullptr;
+    }
     // The excluded window is on top (it is being moved under the pointer):
     // the floating windows opened later first, then the earlier ones, then
     // the main window, which floating windows always stand above.
     for (std::vector<FloatingWindow>::const_reverse_iterator window = windows_.rbegin(); window != windows_.rend();
          ++window) {
         DockSite* const site = floating_site((*window).site);
-        if (site == nullptr || site == excluded || (*window).destroying) continue;
-        if (site_contains(*site, desktop)) return site;
+        if (site == nullptr || site == excluded || (*window).destroying) {
+            continue;
+        }
+        if (site_contains(*site, desktop)) {
+            return site;
+        }
     }
-    if (site_ != nullptr && site_ != excluded && site_contains(*site_, desktop)) return site_;
+    if (site_ != nullptr && site_ != excluded && site_contains(*site_, desktop)) {
+        return site_;
+    }
     return nullptr;
 }
 

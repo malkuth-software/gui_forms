@@ -118,7 +118,9 @@ struct GridPanelJustifyContentCapability {
     static void assign(GridPanelJustifyContentCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.justify_content), incoming);
-        if (!capability.justify_content.replace(std::move(incoming))) return;
+        if (!capability.justify_content.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.justify_content));
     }
 };
@@ -131,7 +133,9 @@ struct GridPanelAlignContentCapability {
     static void assign(GridPanelAlignContentCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.align_content), incoming);
-        if (!capability.align_content.replace(std::move(incoming))) return;
+        if (!capability.align_content.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.align_content));
     }
 };
@@ -144,7 +148,9 @@ struct GridPanelJustifyItemsCapability {
     static void assign(GridPanelJustifyItemsCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.justify_items), incoming);
-        if (!capability.justify_items.replace(std::move(incoming))) return;
+        if (!capability.justify_items.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.justify_items));
     }
 };
@@ -157,7 +163,9 @@ struct GridPanelAlignItemsCapability {
     static void assign(GridPanelAlignItemsCapability& capability, LayoutAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.align_items), incoming);
-        if (!capability.align_items.replace(std::move(incoming))) return;
+        if (!capability.align_items.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.align_items));
     }
 };
@@ -170,7 +178,9 @@ struct GridPanelRowGapCapability {
     static void assign(GridPanelRowGapCapability& capability, LengthPercentage incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_gap), incoming);
-        if (!capability.row_gap.replace(std::move(incoming))) return;
+        if (!capability.row_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_gap));
     }
 };
@@ -183,7 +193,9 @@ struct GridPanelColumnGapCapability {
     static void assign(GridPanelColumnGapCapability& capability, LengthPercentage incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_gap), incoming);
-        if (!capability.column_gap.replace(std::move(incoming))) return;
+        if (!capability.column_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_gap));
     }
 };

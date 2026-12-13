@@ -66,11 +66,7 @@ void TypographyPage::mount_document(const std::shared_ptr<Surface>& body) {
     // where each is placed by its bounds in design coordinates. The copy of
     // the child list keeps the iteration valid while the root shrinks.
     Control& root = *document_.gallery_typography_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void TypographyPage::connect_policy() {
@@ -98,20 +94,28 @@ void TypographyPage::connect_policy() {
 void TypographyPage::on_overlay_invoked(const CommandInvocation& invocation) {
     // The CheckBox already moved the command's checked state before invoking
     // it; only the plain Button needs the invocation to flip the state.
-    if (invocation.source_id != toggle_button_id) return;
+    if (invocation.source_id != toggle_button_id) {
+        return;
+    }
     overlay_.set_checked(!overlay_.state().checked);
 }
 
 void TypographyPage::on_overlay_state(const CommandState& state) {
     VisualInspectorOverlay& overlay = *document_.gallery_typography_inspector_overlay;
     const bool visible = state.checkable && state.checked;
-    if (overlay.visible.read() == visible) return;
+    if (overlay.visible.read() == visible) {
+        return;
+    }
     overlay.visible = visible;
-    if (visible) overlay.refresh();
+    if (visible) {
+        overlay.refresh();
+    }
 }
 
 void TypographyPage::on_target_changed(const std::int32_t index) {
-    if (index < 0 || static_cast<std::size_t>(index) >= specimen_ids.size()) return;
+    if (index < 0 || static_cast<std::size_t>(index) >= specimen_ids.size()) {
+        return;
+    }
     const std::string target(specimen_ids[static_cast<std::size_t>(index)]);
     VisualInspectorView& inspector = *document_.gallery_typography_inspector;
     VisualInspectorOverlay& overlay = *document_.gallery_typography_inspector_overlay;

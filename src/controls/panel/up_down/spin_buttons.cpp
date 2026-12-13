@@ -22,7 +22,9 @@ SpinHalves spin_halves(Rect column) noexcept {
 
 Rect spin_glyph(Rect half) noexcept {
     const double side = std::floor(std::min(half.width, half.height) * 0.5);
-    if (side < 1.0) return {};
+    if (side < 1.0) {
+        return {};
+    }
     const double x = std::floor(half.x + (half.width - side) * 0.5);
     const double y = std::floor(half.y + (half.height - side) * 0.5);
     const Rect glyph{x, y, side, side};
@@ -52,9 +54,15 @@ SpinButtons::SpinButtons(StableId stable_id) : Control(std::move(stable_id)) {
 
 AnatomyStateSet SpinButtons::half_states(SpinHalf half) const noexcept {
     AnatomyStateSet states;
-    if (half == SpinHalf::none) return states;
-    if (hot_ == half) states.insert(AnatomyState::hot);
-    if (pressed_ == half) states.insert(AnatomyState::pressed);
+    if (half == SpinHalf::none) {
+        return states;
+    }
+    if (hot_ == half) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_ == half) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -81,7 +89,9 @@ void paint_spin_half(Painter& painter, const Control& owner, Rect half, AnatomyS
 } // namespace
 
 void paint_spin_parts(Painter& painter, const Control& owner, const SpinButtons& spin, const SpinPartNames& names) {
-    if (!spin.effectively_visible()) return;
+    if (!spin.effectively_visible()) {
+        return;
+    }
     const SpinHalves halves = spin_halves(spin.committed_arranged_bounds());
     paint_spin_half(painter, owner, halves.upper, spin.half_states(SpinHalf::upper), PartMark::arrow_up,
                     names.upper_arrow, names.upper_glyph);
@@ -94,7 +104,9 @@ void SpinButtons::on_paint(Painter&, Rect) {}
 
 SpinHalf SpinButtons::half_at(Point window_position) const {
     const Rect bounds = absolute_bounds();
-    if (!bounds.contains(window_position)) return SpinHalf::none;
+    if (!bounds.contains(window_position)) {
+        return SpinHalf::none;
+    }
     const SpinHalves halves = spin_halves(client_rectangle());
     const double local_y = point_from_window(window_position).y;
     const SpinHalf half = local_y < halves.lower.y ? SpinHalf::upper : SpinHalf::lower;
@@ -102,18 +114,24 @@ SpinHalf SpinButtons::half_at(Point window_position) const {
 }
 
 void SpinButtons::show(SpinHalf hot, SpinHalf pressed) {
-    if (hot_ == hot && pressed_ == pressed) return;
+    if (hot_ == hot && pressed_ == pressed) {
+        return;
+    }
     hot_ = hot;
     pressed_ = pressed;
     invalidate(Dirty::paint);
     // The owning up-down control paints and publishes these states on its
     // arrow parts.
     const Control::Ptr owner = parent();
-    if (owner) (*owner).invalidate(Dirty::paint | Dirty::semantics);
+    if (owner) {
+        (*owner).invalidate(Dirty::paint | Dirty::semantics);
+    }
 }
 
 void SpinButtons::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     if (event.action == PointerAction::leave) {
         show(SpinHalf::none, pressed_);
         return;
@@ -123,11 +141,15 @@ void SpinButtons::handle_pointer(PointerEvent& event) {
         show(half, pressed_);
         return;
     }
-    if (event.button != PointerButton::primary) return;
+    if (event.button != PointerButton::primary) {
+        return;
+    }
     if (event.action == PointerAction::down && half != SpinHalf::none) {
         show(half, half);
         const std::int32_t step = half == SpinHalf::upper ? 1 : -1;
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), stepped_, step)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), stepped_, step)) {
+            return;
+        }
         event.handled = true;
     } else if (event.action == PointerAction::up) {
         show(half, SpinHalf::none);
@@ -141,7 +163,9 @@ void SpinButtons::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -149,7 +173,9 @@ void SpinButtons::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -157,7 +183,9 @@ void SpinButtons::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -165,7 +193,9 @@ void SpinButtons::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -173,7 +203,9 @@ void SpinButtons::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 

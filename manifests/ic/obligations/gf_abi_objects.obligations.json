@@ -53,7 +53,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.objects.insert_child.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_objects.blocks.json",
+        "what": "the misuse block drives insert_child in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.objects.insert_child.outside.disposed",
@@ -62,7 +70,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.objects.insert_child.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_objects.blocks.json",
+        "what": "the misuse block drives insert_child in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.objects.remove_child.outside.disposing",
@@ -71,7 +87,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.objects.remove_child.outside.disposing"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_objects.blocks.json",
+        "what": "the misuse block drives remove_child in disposing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.objects.remove_child.outside.disposed",
@@ -80,7 +104,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.objects.remove_child.outside.disposed"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_objects.blocks.json",
+        "what": "the misuse block drives remove_child in disposed and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.objects.child_count.requires.child_count_count",

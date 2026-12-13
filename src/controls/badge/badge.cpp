@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/badge.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -23,7 +25,7 @@ namespace {
 
 // The BadgeMode enumeration, numbered as declared. Static storage; any
 // thread may read it.
-constexpr std::array<PropertyEnumChoiceSpec, 2U> badge_mode_enum_choices{{{"count", 0}, {"dot", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> badge_mode_enum_choices{{{"count", 0}, {"dot", 1}}};
 constexpr PropertyEnumerationSpec badge_mode_enum_spec{"badge_mode", badge_mode_enum_choices, false};
 constexpr PropertyEnumerationSource badge_mode_enum = &property_enumeration<badge_mode_enum_spec>;
 
@@ -33,7 +35,7 @@ constexpr double chip_inline_padding = 5.0;
 constexpr double chip_block_padding = 1.0;
 constexpr double dot_side = 8.0;
 
-constexpr std::array<PartField<Badge::Parts>, 3> badge_part_fields{{
+constexpr stx::Array<PartField<Badge::Parts>, 3> badge_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Badge::Parts::region},
     {.declaration = {.name = "chip", .role = PartRole::chip, .composed_from = {}, .states = {}},
@@ -42,15 +44,15 @@ constexpr std::array<PartField<Badge::Parts>, 3> badge_part_fields{{
      .member = &Badge::Parts::label},
 }};
 
-constexpr std::array<PartDeclaration, 3> badge_parts = part_declarations(badge_part_fields);
+constexpr stx::Array<PartDeclaration, 3> badge_parts = part_declarations(badge_part_fields);
 
-constexpr std::array<AnatomyState, 5> badge_states{
+constexpr stx::Array<AnatomyState, 5> badge_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled, AnatomyState::focused,
     AnatomyState::focus_visible,
 };
 
 // "dot" names dot mode for a theme's selectors (`:family(badge):state(dot)`).
-constexpr std::array<CustomStateDeclaration, 1> badge_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 1> badge_custom_states{{
     {.name = "dot"},
 }};
 constexpr CustomStateIndex dot_state{0U};
@@ -71,7 +73,9 @@ Badge::Badge(StableId stable_id) : Control(std::move(stable_id)) {
 }
 
 std::string Badge::display_text() const {
-    if (!showing() || mode.read() == BadgeMode::dot) return std::string{};
+    if (!showing() || mode.read() == BadgeMode::dot) {
+        return std::string{};
+    }
     const std::uint32_t shown = count.read();
     const std::uint32_t limit = maximum.read();
     if (shown > limit) {
@@ -84,7 +88,9 @@ std::string Badge::display_text() const {
 }
 
 bool Badge::showing() const noexcept {
-    if (mode.read() == BadgeMode::dot) return true;
+    if (mode.read() == BadgeMode::dot) {
+        return true;
+    }
     const bool shown = count.read() != 0U || show_zero.read();
     return shown;
 }
@@ -95,8 +101,12 @@ FontSpec Badge::chip_font() const noexcept {
 }
 
 Size Badge::chip_size(const std::string& shown) const {
-    if (!showing()) return Size{};
-    if (mode.read() == BadgeMode::dot) return Size{dot_side, dot_side};
+    if (!showing()) {
+        return Size{};
+    }
+    if (mode.read() == BadgeMode::dot) {
+        return Size{dot_side, dot_side};
+    }
     const ResolvedTextLayout layout = resolve_text_layout_utf8(shown, chip_font());
     const double height = layout.logical_size.height + 2.0 * chip_block_padding;
     const double width = std::max(height, layout.logical_size.width + 2.0 * chip_inline_padding);
@@ -124,7 +134,9 @@ Size Badge::measure(Size available) {
 }
 
 void Badge::on_paint(Painter& painter, Rect) {
-    if (!showing()) return;
+    if (!showing()) {
+        return;
+    }
     const Badge::Parts declared = parts();
     const std::string shown = display_text();
     const Rect chip = declared.chip.bounds;
@@ -135,7 +147,9 @@ void Badge::on_paint(Painter& painter, Rect) {
     face.corner_radius.set(std::min(chip.width, chip.height) * 0.5);
     face.key.set(PartKey{"chip", {}, {}});
     paint_part(painter, *this, face);
-    if (shown.empty()) return;
+    if (shown.empty()) {
+        return;
+    }
     PartPaint label{.role = PartRole::label,
                     .bounds = declared.label.bounds,
                     .states = declared.label.drawn_state_set(),
@@ -167,7 +181,9 @@ const ControlAnatomy& Badge::anatomy() const noexcept {
 
 AnatomyStateSet Badge::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (mode.read() == BadgeMode::dot) states.insert(dot_state);
+    if (mode.read() == BadgeMode::dot) {
+        states.insert(dot_state);
+    }
     return states;
 }
 
@@ -178,7 +194,9 @@ void Badge::publish_part_geometry(std::span<PartGeometry> geometry) const {
         const std::string shown = display_text();
         const Rect chip = chip_bounds(shown);
         record.chip = PartGeometry::from_bounds(chip);
-        if (!shown.empty()) record.label = PartGeometry::from_bounds(chip);
+        if (!shown.empty()) {
+            record.label = PartGeometry::from_bounds(chip);
+        }
     }
     record.chip.drawn_states.set(anatomy_states());
     record.label.drawn_states.set(anatomy_states());
@@ -259,7 +277,7 @@ BadgeMode PropertyValueTraits<BadgeMode>::from_binding(const BindingValue& value
 }
 
 const std::array<PropertyEntry, Badge::badge_property_count>& Badge::badge_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"count", &describe_property<badge_count_spec>,
          &read_cell_entry<Badge, decltype(&Badge::count), &Badge::count>,
          &write_cell_entry<Badge, decltype(&Badge::count), &Badge::count>,
@@ -302,7 +320,9 @@ void Badge::written(const decltype(count)&) {
 
 void Badge::prepare_write(const decltype(maximum)&, std::uint32_t& incoming) {
     require_mutable();
-    if (!ic::admits_maximum(incoming)) throw std::invalid_argument("Badge maximum must be at least 1");
+    if (!ic::admits_maximum(incoming)) {
+        throw std::invalid_argument("Badge maximum must be at least 1");
+    }
 }
 
 void Badge::written(const decltype(maximum)&) {

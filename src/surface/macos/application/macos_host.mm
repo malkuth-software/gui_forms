@@ -219,14 +219,18 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
     gui_forms::detail::DirectRunWindow direct_window{};
     gui_forms::detail::adopt_opening_title(*model, options.title);
     options.host_ready = direct_window.wrap(*model, "main", std::move(options.host_ready));
-    if (!window_server_reachable()) return 4;
+    if (!window_server_reachable()) {
+        return 4;
+    }
     int exitCode = 0;
     @autoreleasepool {
         NSApplication* application = [NSApplication sharedApplication];
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
         // The menu bar Application::create installed is left as it is
         // (macos_host_start.hpp).
-        if (!macos_connected_menu_current()) detail::install_application_menu();
+        if (!macos_connected_menu_current()) {
+            detail::install_application_menu();
+        }
 
         const Size initialSize = options.capture_size.present()
             ? (*options.capture_size.value()) : options.initial_size;
@@ -295,10 +299,15 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
                 ReadNativeClipboard(view),
                 WriteNativeClipboard(view));
         }
-        if (options.full_screen_ready) options.full_screen_ready(RequestNativeFullScreen(nativeWindow));
-        if (options.title_ready) options.title_ready(RequestNativeTitle(nativeWindow, view));
-        if (options.client_size_ready)
+        if (options.full_screen_ready) {
+            options.full_screen_ready(RequestNativeFullScreen(nativeWindow));
+        }
+        if (options.title_ready) {
+            options.title_ready(RequestNativeTitle(nativeWindow, view));
+        }
+        if (options.client_size_ready) {
             options.client_size_ready(RequestNativeClientSize(nativeWindow, view));
+        }
         if (options.visibility_ready) {
             options.visibility_ready(RequestNativeShow(nativeWindow, view),
                                      RequestNativeHide(nativeWindow, view));
@@ -306,7 +315,9 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
         // Match every host: one FIFO initialization turn runs after portable
         // attach/service publication and before first visible presentation.
         [view drainPostedWork];
-        if (options.dispatch_pending) options.dispatch_pending();
+        if (options.dispatch_pending) {
+            options.dispatch_pending();
+        }
         [view collectDamage];
         // Shown, made key and the application activated once the first
         // frame is presented off screen, at most the ceiling later

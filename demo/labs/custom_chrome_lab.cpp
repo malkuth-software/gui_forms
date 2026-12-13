@@ -158,8 +158,10 @@ struct ApplyActivationMaterial final {
 
     void operator()(bool active) const {
         const std::shared_ptr<Control> surface = title.lock();
-        if (surface) (*surface).set_authored_surface_material(
+        if (surface) {
+            (*surface).set_authored_surface_material(
             title_material(active));
+        }
     }
 };
 

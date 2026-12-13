@@ -124,7 +124,9 @@ std::size_t bundled_index(ImageId image) noexcept {
     }
     const std::uint64_t encoded = image.value & bundled_image_index_mask;
     const std::size_t count = bundled_image_records().size();
-    if (encoded == 0U || encoded > count) return count;
+    if (encoded == 0U || encoded > count) {
+        return count;
+    }
     const std::size_t index = static_cast<std::size_t>(encoded - 1ULL);
     return index;
 }
@@ -133,11 +135,15 @@ std::size_t bundled_index(ImageId image) noexcept {
 // name without one.
 bool variant_of(std::string_view name, std::string_view& stem, std::size_t& number) noexcept {
     const std::size_t dash = name.rfind('-');
-    if (dash == std::string_view::npos || dash + 1U >= name.size()) return false;
+    if (dash == std::string_view::npos || dash + 1U >= name.size()) {
+        return false;
+    }
     std::size_t value = 0U;
     for (std::size_t at = dash + 1U; at < name.size(); ++at) {
         const char digit = name[at];
-        if (digit < '0' || digit > '9') return false;
+        if (digit < '0' || digit > '9') {
+            return false;
+        }
         value = value * 10U + static_cast<std::size_t>(digit - '0');
     }
     stem = text_slice(name, 0U, dash);
@@ -170,14 +176,18 @@ void name_bundle(const BundleStore& store, const std::size_t index) noexcept {
     std::size_t number = 0U;
     const bool varied = variant_of(store.images[index].name, stem, number);
     for (std::size_t other = 0U; other < store.images.size(); ++other) {
-        if (!store.loaded[other]) continue;
+        if (!store.loaded[other]) {
+            continue;
+        }
         bool same = other == index;
         if (!same && varied) {
             std::string_view other_stem{};
             std::size_t other_number = 0U;
             same = variant_of(store.images[other].name, other_stem, other_number) && other_stem == stem;
         }
-        if (!same) continue;
+        if (!same) {
+            continue;
+        }
         if (!names.named[other].exchange(true, std::memory_order_acq_rel)) {
             static_cast<void>(names.count.fetch_add(1U, std::memory_order_acq_rel));
         }
@@ -206,7 +216,9 @@ const BundledImage* find_bundled_image(std::string_view name) noexcept {
     // A shipped image this program's build left out (theme_bakes.hpp): a
     // debug build fails fast here, naming the declaration to widen; a
     // release build reports it once and answers as for any name not shipped.
-    if (theme_bake_left_out(name)) report_left_out_theme_bake(name);
+    if (theme_bake_left_out(name)) {
+        report_left_out_theme_bake(name);
+    }
     return nullptr;
 }
 
@@ -214,7 +226,9 @@ std::vector<ImageId> bundled_image_variants(ImageId image) {
     const std::size_t index = bundled_index(image);
     const BundleStore& store = bundle_store();
     std::vector<ImageId> variants{};
-    if (index >= store.images.size() || !store.loaded[index]) return variants;
+    if (index >= store.images.size() || !store.loaded[index]) {
+        return variants;
+    }
     const BundledImage& named = store.images[index];
     std::string_view stem{};
     std::size_t own = 0U;
@@ -229,8 +243,12 @@ std::vector<ImageId> bundled_image_variants(ImageId image) {
             std::string_view other_stem{};
             std::size_t other_number = 0U;
             const BundledImage& candidate = store.images[other];
-            if (!store.loaded[other] || !variant_of(candidate.name, other_stem, other_number)) continue;
-            if (other_stem != stem || other_number != number) continue;
+            if (!store.loaded[other] || !variant_of(candidate.name, other_stem, other_number)) {
+                continue;
+            }
+            if (other_stem != stem || other_number != number) {
+                continue;
+            }
             if (candidate.pixel_size.width != named.pixel_size.width ||
                 candidate.pixel_size.height != named.pixel_size.height ||
                 candidate.pixels_per_logical_pixel != named.pixels_per_logical_pixel) {
@@ -240,9 +258,13 @@ std::vector<ImageId> bundled_image_variants(ImageId image) {
             found = true;
             break;
         }
-        if (!found) break;
+        if (!found) {
+            break;
+        }
     }
-    if (variants.empty()) variants.push_back(image);
+    if (variants.empty()) {
+        variants.push_back(image);
+    }
     return variants;
 }
 
@@ -256,14 +278,18 @@ std::vector<ImageId> bundled_image_ids() {
     std::vector<ImageId> ids{};
     ids.reserve(store.images.size());
     for (std::size_t index = 0U; index < store.images.size(); ++index) {
-        if (store.loaded[index]) ids.push_back(store.images[index].image);
+        if (store.loaded[index]) {
+            ids.push_back(store.images[index].image);
+        }
     }
     return ids;
 }
 
 std::size_t bundled_image_slot(const ImageId image) noexcept {
     const std::size_t index = bundled_index(image);
-    if (index >= bundled_image_records().size()) return maximum_bundled_images;
+    if (index >= bundled_image_records().size()) {
+        return maximum_bundled_images;
+    }
     return index;
 }
 
@@ -287,9 +313,13 @@ std::uint64_t bundled_images_named() noexcept {
 stxlib::Optional<ImageResourceView> bundled_image_view(ImageId image) noexcept {
     const std::size_t index = bundled_index(image);
     const BundleStore& store = bundle_store();
-    if (index >= store.images.size() || !store.loaded[index]) return stxlib::Optional<ImageResourceView>::none();
+    if (index >= store.images.size() || !store.loaded[index]) {
+        return stxlib::Optional<ImageResourceView>::none();
+    }
     stxlib::Optional<ImageResourceView> view = store.registry.find(store.registry_ids[index]);
-    if (view.absent()) return view;
+    if (view.absent()) {
+        return view;
+    }
     // The view names the image by the id the theme holds, not the store's
     // own.
     ImageResourceView named = *view.value();

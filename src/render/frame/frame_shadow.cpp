@@ -1,10 +1,10 @@
 #include "frame_shadow.hpp"
+#include "../../core/collections/array.hpp"
 
 #include "include/core/SkPoint.h"
 #include "include/core/SkRect.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <optional>
@@ -15,11 +15,17 @@ namespace gui_forms::render::frame {
 
 SkRRect shadow_rrect(const Rect rect, const PaintCornerRadii& radii, const double grow) noexcept {
     const double limit = std::max(0.0, std::min(rect.width, rect.height) * 0.5);
-    const std::array<double, 4> written{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
-    std::array<SkVector, 4> held{};
-    for (std::size_t index = 0U; index < held.size(); ++index) {
-        const float radius = static_cast<float>(std::clamp(written[index] + grow, 0.0, limit));
-        held[index] = SkVector::Make(radius, radius);
+    const stx::Array<double, 4> written{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+    stx::Array<SkVector, 4> held{};
+    stx::View<const double> written_view = written.view();
+    stx::View<SkVector> held_view = held.mutable_view();
+    stx::View<const double>::Iterator written_position = written_view.begin();
+    stx::View<SkVector>::Iterator held_position = held_view.begin();
+    const stx::View<const double>::Iterator written_end = written_view.end();
+    for (; written_position != written_end; ++written_position) {
+        const float radius = static_cast<float>(std::clamp(*written_position + grow, 0.0, limit));
+        *held_position = SkVector::Make(radius, radius);
+        ++held_position;
     }
     SkRRect result;
     result.setRectRadii(SkRect::MakeXYWH(static_cast<float>(rect.x), static_cast<float>(rect.y),
@@ -44,7 +50,9 @@ DeviceShadow device_shadow(const ShadowGeometry& shadow, const SkMatrix& matrix,
             return device;
         }
         const std::optional<SkRRect> shape = shadow_rrect(grown, shadow.radii, spread).transform(matrix);
-        if (!shape.has_value()) return device;
+        if (!shape.has_value()) {
+            return device;
+        }
         device.form = DeviceShadowForm::outer;
         device.outer = kernels::OuterShadow{*shape, sigma, colour};
         return device;
@@ -62,8 +70,12 @@ DeviceShadow device_shadow(const ShadowGeometry& shadow, const SkMatrix& matrix,
                                             static_cast<float>(rect.height + reach * 2.0));
     const std::optional<SkRRect> device_clip = shadow_rrect(rect, shadow.radii, 0.0).transform(matrix);
     std::optional<SkRRect> device_hole = SkRRect{};
-    if (!hole.empty()) device_hole = shadow_rrect(hole, shadow.radii, -spread).transform(matrix);
-    if (!device_clip.has_value() || !device_hole.has_value()) return device;
+    if (!hole.empty()) {
+        device_hole = shadow_rrect(hole, shadow.radii, -spread).transform(matrix);
+    }
+    if (!device_clip.has_value() || !device_hole.has_value()) {
+        return device;
+    }
     device.form = DeviceShadowForm::inset;
     device.inset = kernels::InsetShadow{*device_clip, *device_hole, matrix.mapRect(outside), sigma, colour};
     return device;

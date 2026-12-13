@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "stxlib/math.hpp"
 
@@ -135,7 +137,7 @@ ProgressStripeView stripe_view(const ControlStripePattern& pattern, double corne
 
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> effect_input_enum_choices{{{"none", 0}, {"pointer", 1}, {"pointer_and_keys", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> effect_input_enum_choices{{{"none", 0}, {"pointer", 1}, {"pointer_and_keys", 2}}};
 constexpr PropertyEnumerationSpec effect_input_enum_spec{"effect_input_kind", effect_input_enum_choices, false};
 constexpr PropertyEnumerationSource effect_input_enum = &property_enumeration<effect_input_enum_spec>;
 
@@ -149,7 +151,9 @@ ProgressBar::ProgressBar(StableId stable_id)
 
 BindingValue ProgressBar::effect_seed_property_value() const {
     const std::uint64_t* seed = effect_seed.read().value();
-    if (seed == nullptr) return BindingValue{};
+    if (seed == nullptr) {
+        return BindingValue{};
+    }
     return BindingValue{*seed};
 }
 
@@ -262,7 +266,9 @@ void ProgressBar::written(const decltype(effect_input)&) {
 void ProgressBar::note_effect_pointer(const PointerEvent& event) {
     PointerEvent local_event = event;
     local_event.position = point_from_window(event.position);
-    if (effect_instance_.note_pointer(local_event, Point{})) invalidate(animated_extent());
+    if (effect_instance_.note_pointer(local_event, Point{})) {
+        invalidate(animated_extent());
+    }
 }
 
 void ProgressBar::on_mouse_down(MouseEventArgs& arguments) {
@@ -289,7 +295,9 @@ void ProgressBar::on_mouse_leave() {
 
 void ProgressBar::write_view(const decltype(motion_policy)&, MotionPolicy incoming) {
     require_mutable();
-    if (motion_policy_ == incoming) return;
+    if (motion_policy_ == incoming) {
+        return;
+    }
     motion_policy_ = incoming;
     update_animation_registration();
     invalidate(Dirty::paint | Dirty::semantics);
@@ -318,7 +326,9 @@ namespace {
 // One effect colour from the theme: the role's colour, or under the forced
 // high-contrast pass the pass's colour for the role, drawn as a fill.
 Color effect_colour(const EffectColourDeclaration& declared, const ControlVisualContext& context) noexcept {
-    if (!context.high_contrast) return declared.colour;
+    if (!context.high_contrast) {
+        return declared.colour;
+    }
     const Color remapped =
         high_contrast_colour(declared.origin, ColourPosition::fill, context.surface, context.selected);
     return remapped;
@@ -378,7 +388,9 @@ ProgressBar::RequestedEffect ProgressBar::requested_effect() const noexcept {
         return requested;
     }
     requested.source = EffectSelectionSource::none;
-    if (!theme_effect) return requested;
+    if (!theme_effect) {
+        return requested;
+    }
     requested.name = theme_name;
     requested.source = EffectSelectionSource::theme;
     return requested;
@@ -407,7 +419,9 @@ void sync_instance(EffectInstance& instance, const EffectEntry* wanted,
         instance.detach();
         return;
     }
-    if (instance.entry() == wanted) return;
+    if (instance.entry() == wanted) {
+        return;
+    }
     instance.attach(*wanted, seed, now);
 }
 
@@ -456,7 +470,9 @@ void ProgressBar::sync_effects(FrameTime now) {
 
 Insets ProgressBar::visual_outsets() const noexcept {
     const EffectEntry* const entry = effect_instance_.entry();
-    if (entry == nullptr) return Insets{};
+    if (entry == nullptr) {
+        return Insets{};
+    }
     const Insets outsets = (*(*entry).declaration).outsets;
     return outsets;
 }
@@ -468,13 +484,17 @@ bool ProgressBar::effects_move() const noexcept {
 }
 
 void ProgressBar::update_effect_ambient(bool painting) {
-    if (window() == nullptr) return;
+    if (window() == nullptr) {
+        return;
+    }
     MotionClock& clock = (*window()).motion_clock();
     if (!effects_move()) {
         clock.withdraw_control_ambient(*this);
         return;
     }
-    if (!painting && !clock.control_ambient(*this)) return;
+    if (!painting && !clock.control_ambient(*this)) {
+        return;
+    }
     // At the effects' declared rate (the faster of the two, when both run).
     double rate = 0.0;
     if (effect_instance_.entry() != nullptr) {
@@ -486,7 +506,9 @@ void ProgressBar::update_effect_ambient(bool painting) {
     const FrameInterval interval =
         std::chrono::ceil<FrameInterval>(std::chrono::duration<double>(1.0 / rate));
     const bool started = clock.enlist_control_ambient(*this, interval);
-    if (!started) return;
+    if (!started) {
+        return;
+    }
     // Motion starts or resumes: the effects' time restarts, with no
     // catch-up for the pause.
     const FrameTime now = clock.now();
@@ -496,7 +518,9 @@ void ProgressBar::update_effect_ambient(bool painting) {
 }
 
 bool ProgressBar::on_ambient_frame(FrameTime now) {
-    if (effect_paints_ == effect_paints_seen_) return false;
+    if (effect_paints_ == effect_paints_seen_) {
+        return false;
+    }
     effect_paints_seen_ = effect_paints_;
     static_cast<void>(effect_instance_.advance(now));
     static_cast<void>(overlay_instance_.advance(now));
@@ -585,7 +609,9 @@ AnimationTickResult ProgressBar::on_animation_tick(FrameTime now) {
     advance_animation(now);
     const Rect after = animated_extent();
     const Rect damage = Rect::united(before, after);
-    if (damage.empty()) return AnimationTickResult::unchanged;
+    if (damage.empty()) {
+        return AnimationTickResult::unchanged;
+    }
     invalidate(damage);
     return AnimationTickResult::damaged;
 }
@@ -593,7 +619,9 @@ AnimationTickResult ProgressBar::on_animation_tick(FrameTime now) {
 Rect ProgressBar::animated_extent() const noexcept {
     const Rect fill = indicator_bounds();
     const Insets outsets = visual_outsets();
-    if (outsets == Insets{}) return fill;
+    if (outsets == Insets{}) {
+        return fill;
+    }
     // An effect drawing outside the bar (steam) may move anywhere in its
     // layer.
     const Rect bounds = local_bounds();
@@ -662,7 +690,7 @@ Size ProgressBar::measure(Size available) {
 
 namespace {
 
-constexpr std::array<PartField<ProgressBar::Parts>, 4> progress_bar_part_fields{{
+constexpr stx::Array<PartField<ProgressBar::Parts>, 4> progress_bar_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ProgressBar::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::track, .composed_from = {}, .states = {}},
@@ -673,7 +701,7 @@ constexpr std::array<PartField<ProgressBar::Parts>, 4> progress_bar_part_fields{
      .member = &ProgressBar::Parts::activity},
 }};
 
-constexpr std::array<StateField<ProgressBar::States>, 5> progress_bar_state_fields{{
+constexpr stx::Array<StateField<ProgressBar::States>, 5> progress_bar_state_fields{{
     {.state = AnatomyState::normal, .member = &ProgressBar::States::normal},
     {.state = AnatomyState::indeterminate, .member = &ProgressBar::States::indeterminate},
     {.state = AnatomyState::enabled, .member = &ProgressBar::States::enabled},
@@ -681,9 +709,9 @@ constexpr std::array<StateField<ProgressBar::States>, 5> progress_bar_state_fiel
     {.state = AnatomyState::reduced_motion, .member = &ProgressBar::States::reduced_motion},
 }};
 
-constexpr std::array<PartDeclaration, 4> progress_bar_parts =
+constexpr stx::Array<PartDeclaration, 4> progress_bar_parts =
     part_declarations(progress_bar_part_fields);
-constexpr std::array<AnatomyState, 5> progress_bar_states =
+constexpr stx::Array<AnatomyState, 5> progress_bar_states =
     state_declarations(progress_bar_state_fields);
 
 constexpr ControlAnatomy progress_bar_anatomy{
@@ -706,7 +734,9 @@ Rect ProgressBar::indicator_bounds() const noexcept {
     const Rect fill = left_to_right_indicator_bounds(interior);
     const bool mirrored = orientation.read() == Orientation::horizontal &&
                           effective_layout_direction() == LayoutDirection::right_to_left;
-    if (!mirrored) return fill;
+    if (!mirrored) {
+        return fill;
+    }
     const Rect placed = horizontally_mirrored(fill, interior);
     return placed;
 }
@@ -741,7 +771,9 @@ Rect ProgressBar::left_to_right_indicator_bounds(Rect interior) const noexcept {
 
 ProgressBar::FillStripes ProgressBar::fill_stripes() const {
     FillStripes result{};
-    if (attached_window() == nullptr) return result;
+    if (attached_window() == nullptr) {
+        return result;
+    }
     AnatomyStateSet states = anatomy_states();
     states.insert(AnatomyState::selected);
     const ControlVisualContext context = part_visual_context(*this, states);
@@ -868,7 +900,9 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
             const Rect laid = mirrored ? horizontally_mirrored(fill, interior) : fill;
             for (std::size_t block_index = 0U;; ++block_index) {
                 const double x = laid.x + static_cast<double>(block_index) * pitch;
-                if (!(x + block <= laid.x + laid.width)) break;
+                if (!(x + block <= laid.x + laid.width)) {
+                    break;
+                }
                 const Rect laid_block{x, laid.y, block, laid.height};
                 fill_part.bounds = mirrored ? horizontally_mirrored(laid_block, interior) : laid_block;
                 fill_part.key.set(PartKey{"fill", {}, stxlib::Optional<std::size_t>::of(block_index)});
@@ -877,7 +911,9 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
         } else {
             for (std::size_t block_index = 0U;; ++block_index) {
                 const double y = fill.y + fill.height - block - static_cast<double>(block_index) * pitch;
-                if (!(y >= fill.y)) break;
+                if (!(y >= fill.y)) {
+                    break;
+                }
                 fill_part.bounds = {fill.x, y, fill.width, block};
                 fill_part.key.set(PartKey{"fill", {}, stxlib::Optional<std::size_t>::of(block_index)});
                 paint_part(painter, *this, fill_part);
@@ -893,7 +929,9 @@ void ProgressBar::on_paint(Painter& painter, Rect) {
     // whole bounds as their part; still while animation is off or motion
     // is reduced.
     sync_effects(FrameClock::now());
-    if (effect_instance_.entry() == nullptr && overlay_instance_.entry() == nullptr) return;
+    if (effect_instance_.entry() == nullptr && overlay_instance_.entry() == nullptr) {
+        return;
+    }
     // A paint after the clock dropped the effects (the bar was hidden)
     // enlists them again.
     effect_paints_ = effect_paints_ + 1U;
@@ -1045,7 +1083,7 @@ EffectInputKind PropertyValueTraits<EffectInputKind>::from_binding(const Binding
 }
 
 const std::array<PropertyEntry, ProgressBar::progress_bar_property_count>& ProgressBar::progress_bar_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"visual_style", &describe_property<progress_bar_visual_style_spec>,
          &read_cell_entry<ProgressBar, decltype(&ProgressBar::visual_style), &ProgressBar::visual_style>,
          &write_cell_entry<ProgressBar, decltype(&ProgressBar::visual_style), &ProgressBar::visual_style>,
@@ -1081,7 +1119,9 @@ std::span<const PropertyEntry> ProgressBar::property_table() const noexcept {
 void ProgressBar::prepare_write(const decltype(stripe_width)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "progress stripe width must be finite");
-    if (!ic::admits_stripe_width(incoming)) throw std::invalid_argument("progress stripe width must be between 2 and 32 pixels");
+    if (!ic::admits_stripe_width(incoming)) {
+        throw std::invalid_argument("progress stripe width must be between 2 and 32 pixels");
+    }
 }
 
 void ProgressBar::written(const decltype(stripe_width)&) {

@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/theme_overrides/theme_overrides.hpp"
 
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
@@ -22,7 +23,7 @@ struct PseudoClassName final {
     std::string_view name{};
 };
 
-constexpr std::array<PseudoClassName, 12> pseudo_class_names{{
+constexpr stx::Array<PseudoClassName, 12> pseudo_class_names{{
     {AnatomyState::hot, "hover"},
     {AnatomyState::pressed, "active"},
     {AnatomyState::focused, "focus"},
@@ -101,7 +102,9 @@ constexpr std::array<PseudoClassName, 12> pseudo_class_names{{
 
 // A registered snake_case name in the theme language's kebab case.
 void append_kebab(std::string& out, std::string_view name) {
-    for (const char character : name) out.push_back(character == '_' ? '-' : character);
+    for (const char character : name) {
+        out.push_back(character == '_' ? '-' : character);
+    }
 }
 
 // `#rrggbb`, or `rgb(r g b / a%)` for a translucent colour. The fraction
@@ -110,39 +113,51 @@ void append_kebab(std::string& out, std::string_view name) {
 // compiler then refused or read otherwise); the integer forms of snprintf
 // take nothing from the locale.
 void append_colour(std::string& out, Color colour) {
-    std::array<char, 48> buffer{};
+    stx::Array<char, 48> buffer{};
     if (colour.alpha == 255U) {
         // The buffer fits the longest text this format writes; the count is used below.
         const std::int32_t written =
             std::snprintf(buffer.data(), buffer.size(), "#%02x%02x%02x", colour.red, colour.green, colour.blue);
-        if (written > 0) out.append(buffer.data(), static_cast<std::size_t>(written));
+        if (written > 0) {
+            out.append(buffer.data(), static_cast<std::size_t>(written));
+        }
         return;
     }
     const std::int32_t channels = std::snprintf(buffer.data(), buffer.size(), "rgb(%u %u %u / ", colour.red, colour.green,
                                        colour.blue);
-    if (channels <= 0) return;
+    if (channels <= 0) {
+        return;
+    }
     out.append(buffer.data(), static_cast<std::size_t>(channels));
     const double percent = static_cast<double>(colour.alpha) * 100.0 / 255.0;
     const std::to_chars_result fraction =
         std::to_chars(buffer.data(), buffer.data() + buffer.size(), percent, std::chars_format::fixed, 2);
-    if (fraction.ec == std::errc{}) out.append(buffer.data(), static_cast<std::size_t>(fraction.ptr - buffer.data()));
+    if (fraction.ec == std::errc{}) {
+        out.append(buffer.data(), static_cast<std::size_t>(fraction.ptr - buffer.data()));
+    }
     out.append("%)");
 }
 
 // A length as %.4g would write it in the C locale, by std::to_chars
 // (A-gf-core-14-F2), then its unit.
 void append_length(std::string& out, ThemeOverrideProperty property, double value) {
-    std::array<char, 48> buffer{};
+    stx::Array<char, 48> buffer{};
     const std::to_chars_result written =
         std::to_chars(buffer.data(), buffer.data() + buffer.size(), value, std::chars_format::general, 4);
-    if (written.ec != std::errc{}) return;
+    if (written.ec != std::errc{}) {
+        return;
+    }
     out.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
-    if (property != ThemeOverrideProperty::opacity) out.append("px");
+    if (property != ThemeOverrideProperty::opacity) {
+        out.append("px");
+    }
 }
 
 void append_state(std::string& out, AnatomyState state) {
-    for (const PseudoClassName& entry : pseudo_class_names) {
-        if (entry.state != state) continue;
+    for (const PseudoClassName& entry : pseudo_class_names.view()) {
+        if (entry.state != state) {
+            continue;
+        }
         out.push_back(':');
         out.append(entry.name);
         return;
@@ -154,7 +169,9 @@ void append_state(std::string& out, AnatomyState state) {
 
 [[nodiscard]] bool holds_state(std::span<const AnatomyState> states, AnatomyState state) noexcept {
     for (const AnatomyState candidate : states) {
-        if (candidate == state) return true;
+        if (candidate == state) {
+            return true;
+        }
     }
     return false;
 }
@@ -170,7 +187,9 @@ ThemeOverrideCheck ThemeOverrides::check_target(const ThemeOverrideTarget& targe
             break;
         }
     }
-    if (anatomy == nullptr) return ThemeOverrideCheck::unknown_control;
+    if (anatomy == nullptr) {
+        return ThemeOverrideCheck::unknown_control;
+    }
     const PartDeclaration* part = nullptr;
     if (!target.part.empty()) {
         for (const PartDeclaration& candidate : (*anatomy).parts) {
@@ -179,37 +198,53 @@ ThemeOverrideCheck ThemeOverrides::check_target(const ThemeOverrideTarget& targe
                 break;
             }
         }
-        if (part == nullptr) return ThemeOverrideCheck::unknown_part;
+        if (part == nullptr) {
+            return ThemeOverrideCheck::unknown_part;
+        }
     }
     if (target.state.present()) {
         const AnatomyState state = *target.state.value();
         const bool control_state = holds_state((*anatomy).states, state);
         const bool part_state = part != nullptr && holds_state((*part).states, state);
-        if (!control_state && !part_state) return ThemeOverrideCheck::unknown_state;
+        if (!control_state && !part_state) {
+            return ThemeOverrideCheck::unknown_state;
+        }
     }
     return ThemeOverrideCheck::accepted;
 }
 
 ThemeOverrideCheck ThemeOverrides::set_role_colour(ColourRole role, Color foreground, stxlib::Optional<Color> background) {
-    if (role == ColourRole::count) return ThemeOverrideCheck::wrong_value_kind;
+    if (role == ColourRole::count) {
+        return ThemeOverrideCheck::wrong_value_kind;
+    }
     const bool paired = colour_role_paired(role);
-    if (paired != background.present()) return ThemeOverrideCheck::wrong_value_kind;
+    if (paired != background.present()) {
+        return ThemeOverrideCheck::wrong_value_kind;
+    }
     for (RoleEntry& entry : roles_) {
-        if (entry.role != role) continue;
+        if (entry.role != role) {
+            continue;
+        }
         entry.foreground = foreground;
         entry.background = background;
         return ThemeOverrideCheck::accepted;
     }
-    if (size() >= maximum_entries) return ThemeOverrideCheck::too_many;
+    if (size() >= maximum_entries) {
+        return ThemeOverrideCheck::too_many;
+    }
     roles_.push_back(RoleEntry{role, foreground, background});
     return ThemeOverrideCheck::accepted;
 }
 
 ThemeOverrideCheck ThemeOverrides::set_colour(const ThemeOverrideTarget& target, ThemeOverrideProperty property,
                                               Color colour) {
-    if (!colour_property(property)) return ThemeOverrideCheck::wrong_value_kind;
+    if (!colour_property(property)) {
+        return ThemeOverrideCheck::wrong_value_kind;
+    }
     const ThemeOverrideCheck check = check_target(target);
-    if (check != ThemeOverrideCheck::accepted) return check;
+    if (check != ThemeOverrideCheck::accepted) {
+        return check;
+    }
     PropertyEntry entry{};
     entry.target = target;
     entry.property = property;
@@ -220,12 +255,16 @@ ThemeOverrideCheck ThemeOverrides::set_colour(const ThemeOverrideTarget& target,
 
 ThemeOverrideCheck ThemeOverrides::set_length(const ThemeOverrideTarget& target, ThemeOverrideProperty property,
                                               double value) {
-    if (colour_property(property)) return ThemeOverrideCheck::wrong_value_kind;
+    if (colour_property(property)) {
+        return ThemeOverrideCheck::wrong_value_kind;
+    }
     if (!std::isfinite(value) || value < 0.0 || value > length_maximum(property)) {
         return ThemeOverrideCheck::value_out_of_range;
     }
     const ThemeOverrideCheck check = check_target(target);
-    if (check != ThemeOverrideCheck::accepted) return check;
+    if (check != ThemeOverrideCheck::accepted) {
+        return check;
+    }
     PropertyEntry entry{};
     entry.target = target;
     entry.property = property;
@@ -241,7 +280,9 @@ ThemeOverrideCheck ThemeOverrides::store(PropertyEntry entry) {
             return ThemeOverrideCheck::accepted;
         }
     }
-    if (size() >= maximum_entries) return ThemeOverrideCheck::too_many;
+    if (size() >= maximum_entries) {
+        return ThemeOverrideCheck::too_many;
+    }
     properties_.push_back(std::move(entry));
     return ThemeOverrideCheck::accepted;
 }
@@ -282,7 +323,9 @@ std::string ThemeOverrides::sheet_text() const {
     // properties are gathered from every later entry naming it.
     std::vector<bool> written(properties_.size(), false);
     for (std::size_t first = 0U; first < properties_.size(); ++first) {
-        if (written[first]) continue;
+        if (written[first]) {
+            continue;
+        }
         const ThemeOverrideTarget& target = properties_[first].target;
         append_kebab(out, target.control);
         if (!target.part.empty()) {
@@ -290,11 +333,15 @@ std::string ThemeOverrides::sheet_text() const {
             append_kebab(out, target.part);
             out.push_back(')');
         }
-        if (target.state.present()) append_state(out, *target.state.value());
+        if (target.state.present()) {
+            append_state(out, *target.state.value());
+        }
         out.append(" {\n");
         for (std::size_t index = first; index < properties_.size(); ++index) {
             const PropertyEntry& entry = properties_[index];
-            if (written[index] || !(entry.target == target)) continue;
+            if (written[index] || !(entry.target == target)) {
+                continue;
+            }
             written[index] = true;
             out.append("  ");
             out.append(property_name(entry.property));

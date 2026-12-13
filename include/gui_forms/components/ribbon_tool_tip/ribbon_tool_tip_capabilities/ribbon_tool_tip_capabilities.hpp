@@ -32,7 +32,9 @@ struct RibbonToolTipInitialDelayCapability {
     static void assign(RibbonToolTipInitialDelayCapability& capability, std::chrono::milliseconds incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.initial_delay), incoming);
-        if (!capability.initial_delay.replace(std::move(incoming))) return;
+        if (!capability.initial_delay.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.initial_delay));
     }
 };
@@ -45,7 +47,9 @@ struct RibbonToolTipAutoPopDelayCapability {
     static void assign(RibbonToolTipAutoPopDelayCapability& capability, std::chrono::milliseconds incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_pop_delay), incoming);
-        if (!capability.auto_pop_delay.replace(std::move(incoming))) return;
+        if (!capability.auto_pop_delay.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_pop_delay));
     }
 };
@@ -58,7 +62,9 @@ struct RibbonToolTipHelpLineTextCapability {
     static void assign(RibbonToolTipHelpLineTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.help_line_text), incoming);
-        if (!capability.help_line_text.replace(std::move(incoming))) return;
+        if (!capability.help_line_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.help_line_text));
     }
 };

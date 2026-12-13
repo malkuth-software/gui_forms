@@ -32,7 +32,9 @@ struct ButtonVisualStyleChoiceCapability {
     static void assign(ButtonVisualStyleChoiceCapability& capability, ButtonVisualStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.visual_style), incoming);
-        if (!capability.visual_style.replace(std::move(incoming))) return;
+        if (!capability.visual_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.visual_style));
     }
 };
@@ -45,7 +47,9 @@ struct ButtonFlatBorderWidthCapability {
     static void assign(ButtonFlatBorderWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.flat_border_width), incoming);
-        if (!capability.flat_border_width.replace(std::move(incoming))) return;
+        if (!capability.flat_border_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.flat_border_width));
     }
 };
@@ -58,7 +62,9 @@ struct ButtonDefaultButtonCapability {
     static void assign(ButtonDefaultButtonCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.default_button), incoming);
-        if (!capability.default_button.replace(std::move(incoming))) return;
+        if (!capability.default_button.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.default_button));
     }
 };
@@ -71,7 +77,9 @@ struct ButtonDialogResultCapability {
     static void assign(ButtonDialogResultCapability& capability, DialogResult incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.dialog_result), incoming);
-        if (!capability.dialog_result.replace(std::move(incoming))) return;
+        if (!capability.dialog_result.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.dialog_result));
     }
 };
@@ -84,7 +92,9 @@ struct ButtonSelectedCapability {
     static void assign(ButtonSelectedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selected), incoming);
-        if (!capability.selected.replace(std::move(incoming))) return;
+        if (!capability.selected.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selected));
     }
 };
@@ -97,7 +107,9 @@ struct ButtonDangerCapability {
     static void assign(ButtonDangerCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.danger), incoming);
-        if (!capability.danger.replace(std::move(incoming))) return;
+        if (!capability.danger.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.danger));
     }
 };

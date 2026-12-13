@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/lookup_combo_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -40,7 +42,7 @@ constexpr double header_height = 24.0;
 constexpr double cell_padding = 6.0;
 constexpr double disclosure_side = 8.0;
 
-constexpr std::array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
+constexpr stx::Array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LookupComboBox::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -55,9 +57,9 @@ constexpr std::array<PartField<LookupComboBox::Parts>, 6> lookup_part_fields{{
      .member = &LookupComboBox::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 6> lookup_parts = part_declarations(lookup_part_fields);
+constexpr stx::Array<PartDeclaration, 6> lookup_parts = part_declarations(lookup_part_fields);
 
-constexpr std::array<AnatomyState, 8> lookup_states{
+constexpr stx::Array<AnatomyState, 8> lookup_states{
     AnatomyState::normal,  AnatomyState::hot,      AnatomyState::pressed, AnatomyState::enabled,
     AnatomyState::disabled, AnatomyState::focused, AnatomyState::focus_visible, AnatomyState::active_tool,
 };
@@ -71,15 +73,21 @@ constexpr ControlAnatomy lookup_anatomy{
 };
 
 char ascii_lower(char letter) noexcept {
-    if (letter >= 'A' && letter <= 'Z') return static_cast<char>(letter - 'A' + 'a');
+    if (letter >= 'A' && letter <= 'Z') {
+        return static_cast<char>(letter - 'A' + 'a');
+    }
     return letter;
 }
 
 // Whether `haystack` contains `needle`, ignoring ASCII case; an empty
 // needle is contained everywhere.
 bool contains_folded(std::string_view haystack, std::string_view needle) noexcept {
-    if (needle.empty()) return true;
-    if (needle.size() > haystack.size()) return false;
+    if (needle.empty()) {
+        return true;
+    }
+    if (needle.size() > haystack.size()) {
+        return false;
+    }
     const std::size_t last = haystack.size() - needle.size();
     for (std::size_t start = 0U; start <= last; ++start) {
         bool matched = true;
@@ -89,7 +97,9 @@ bool contains_folded(std::string_view haystack, std::string_view needle) noexcep
                 break;
             }
         }
-        if (matched) return true;
+        if (matched) {
+            return true;
+        }
     }
     return false;
 }
@@ -97,9 +107,13 @@ bool contains_folded(std::string_view haystack, std::string_view needle) noexcep
 // The length of `text` without its last UTF-8 scalar (text is valid UTF-8).
 std::size_t without_last_scalar(std::string_view text) noexcept {
     std::size_t end = text.size();
-    if (end == 0U) return 0U;
+    if (end == 0U) {
+        return 0U;
+    }
     --end;
-    while (end > 0U && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) --end;
+    while (end > 0U && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) {
+        --end;
+    }
     return end;
 }
 
@@ -121,8 +135,12 @@ public:
     // The scroll position, as the first row shown.
     void reveal(std::size_t position) {
         const std::size_t visible = visible_rows();
-        if (position < first_) first_ = position;
-        if (visible > 0U && position >= first_ + visible) first_ = position + 1U - visible;
+        if (position < first_) {
+            first_ = position;
+        }
+        if (visible > 0U && position >= first_ + visible) {
+            first_ = position + 1U - visible;
+        }
         invalidate(Dirty::paint);
     }
 
@@ -166,11 +184,15 @@ public:
         for (std::size_t position = first_; position < end; ++position) {
             const double y = header_height + row_height * static_cast<double>(position - first_);
             PartItemScope scope(painter, *this, PartItemIdentity{position, 0U}, Rect{0.0, y, client.width, row_height});
-            if (scope.keep()) continue;
+            if (scope.keep()) {
+                continue;
+            }
             const std::size_t* const highlighted_position = owner_.highlighted_.value();
             const bool highlighted = highlighted_position != nullptr && *highlighted_position == position;
             AnatomyStateSet row_states = states;
-            if (highlighted) row_states.insert(AnatomyState::selected);
+            if (highlighted) {
+                row_states.insert(AnatomyState::selected);
+            }
             if (highlighted) {
                 const PartPaint selection{.role = PartRole::selection, .bounds = Rect{0.0, y, client.width, row_height},
                                           .states = row_states, .family = ControlVisualRole::menu_item};
@@ -198,17 +220,25 @@ public:
     void on_mouse_wheel(MouseEventArgs& arguments) override {
         arguments.handled = true;
         const std::size_t before = first_;
-        if (arguments.wheel_delta.y > 0.0 && first_ > 0U) --first_;
+        if (arguments.wheel_delta.y > 0.0 && first_ > 0U) {
+            --first_;
+        }
         const std::size_t visible = visible_rows();
-        if (arguments.wheel_delta.y < 0.0 && first_ + visible < owner_.filtered_.size()) ++first_;
+        if (arguments.wheel_delta.y < 0.0 && first_ + visible < owner_.filtered_.size()) {
+            ++first_;
+        }
         // A pure move: the rows keep no hover and the highlight stays the
         // owner's (stage C, 2.9). A wheel that moved nothing marks nothing.
-        if (first_ != before) mark_items_moved();
+        if (first_ != before) {
+            mark_items_moved();
+        }
         Control::on_mouse_wheel(arguments);
     }
 
     void on_mouse_down(MouseEventArgs& arguments) override {
-        if (arguments.button == PointerButton::primary) arguments.handled = true;
+        if (arguments.button == PointerButton::primary) {
+            arguments.handled = true;
+        }
         Control::on_mouse_down(arguments);
     }
 
@@ -221,7 +251,9 @@ public:
                 const std::size_t position =
                     first_ + gui_forms::detail::saturating_cast<std::size_t>(std::floor(y / row_height));
                 if (position < owner_.filtered_.size() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                                                       row_activated_, position)) return;
+                                                                                       row_activated_, position)) {
+                    return;
+                }
             }
         }
         Control::on_mouse_up(arguments);
@@ -243,7 +275,9 @@ LookupComboBox::LookupComboBox(StableId stable_id) : Control(std::move(stable_id
 }
 
 LookupComboBox::~LookupComboBox() {
-    if (presentation_.begin_closing()) release_overlay();
+    if (presentation_.begin_closing()) {
+        release_overlay();
+    }
     presentation_.finish_closing();
 }
 
@@ -265,7 +299,9 @@ void LookupComboBox::set_columns(std::vector<LookupColumn> columns) {
     columns_ = std::move(columns);
     invalidate(Dirty::paint | Dirty::semantics);
     List* const list = shown_list();
-    if (list != nullptr) (*list).invalidate(Dirty::paint);
+    if (list != nullptr) {
+        (*list).invalidate(Dirty::paint);
+    }
 }
 
 void LookupComboBox::set_rows(std::vector<LookupRow> rows) {
@@ -277,33 +313,45 @@ void LookupComboBox::set_rows(std::vector<LookupRow> rows) {
             throw std::invalid_argument("LookupComboBox row keys must be distinct, non-empty and valid UTF-8");
         }
         for (const std::string& cell : row.cells) {
-            if (!validate_utf8(cell).valid()) throw std::invalid_argument("LookupComboBox cells must be valid UTF-8");
+            if (!validate_utf8(cell).valid()) {
+                throw std::invalid_argument("LookupComboBox cells must be valid UTF-8");
+            }
         }
     }
     keys.clear();
     rows_ = std::move(rows);
     refilter();
-    if (!selected_key.read().empty() && row_of(selected_key.read()).absent()) selected_key = std::string{};
+    if (!selected_key.read().empty() && row_of(selected_key.read()).absent()) {
+        selected_key = std::string{};
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 stxlib::Optional<std::size_t> LookupComboBox::row_of(std::string_view key) const noexcept {
     for (std::size_t index = 0U; index < rows_.size(); ++index) {
-        if (rows_[index].key == key) return stxlib::Optional<std::size_t>::of(index);
+        if (rows_[index].key == key) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 std::string LookupComboBox::shown_text() const {
-    if (presentation_.is_open() && !filter_.empty()) return filter_;
+    if (presentation_.is_open() && !filter_.empty()) {
+        return filter_;
+    }
     const stxlib::Optional<std::size_t> found = row_of(selected_key.read());
     const std::size_t* const row = found.value();
-    if (row == nullptr) return {};
+    if (row == nullptr) {
+        return {};
+    }
     const std::vector<std::string>& cells = rows_[*row].cells;
     // A column the row lacks shows nothing (RequestedIndex::within).
     const stxlib::Optional<std::size_t> column = display_column.read().within(cells.size());
     const std::size_t* const shown = column.value();
-    if (shown == nullptr) return {};
+    if (shown == nullptr) {
+        return {};
+    }
     return cells[*shown];
 }
 
@@ -313,22 +361,32 @@ void LookupComboBox::refilter() {
     for (std::size_t index = 0U; index < rows_.size(); ++index) {
         bool matched = filter_.empty();
         for (const std::string& cell : rows_[index].cells) {
-            if (matched) break;
+            if (matched) {
+                break;
+            }
             matched = contains_folded(cell, filter_);
         }
-        if (matched) filtered_.push_back(index);
+        if (matched) {
+            filtered_.push_back(index);
+        }
     }
     highlighted_.reset();
     const stxlib::Optional<std::size_t> found = row_of(selected_key.read());
     const std::size_t* const chosen = found.value();
     for (std::size_t position = 0U; position < filtered_.size(); ++position) {
-        if (chosen != nullptr && filtered_[position] == *chosen) highlighted_.set(position);
+        if (chosen != nullptr && filtered_[position] == *chosen) {
+            highlighted_.set(position);
+        }
     }
-    if (highlighted_.absent() && !filtered_.empty() && !filter_.empty()) highlighted_.set(0U);
+    if (highlighted_.absent() && !filtered_.empty() && !filter_.empty()) {
+        highlighted_.set(0U);
+    }
     List* const list = shown_list();
     if (list != nullptr) {
         const std::size_t* const highlighted = highlighted_.value();
-        if (highlighted != nullptr) (*list).reveal(*highlighted);
+        if (highlighted != nullptr) {
+            (*list).reveal(*highlighted);
+        }
         (*list).invalidate(Dirty::paint);
     }
 }
@@ -361,7 +419,9 @@ Size LookupComboBox::measure(Size available) {
 
 AnatomyStateSet LookupComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (presentation_.is_open()) states.insert(AnatomyState::active_tool);
+    if (presentation_.is_open()) {
+        states.insert(AnatomyState::active_tool);
+    }
     return states;
 }
 
@@ -415,7 +475,9 @@ void LookupComboBox::on_mouse_down(MouseEventArgs& arguments) {
     if (eligible_for_input() && arguments.button == PointerButton::primary) {
         arguments.handled = true;
         Window* const host = attached_window();
-        if (host != nullptr) static_cast<void>((*host).request_focus(shared_from_this()));
+        if (host != nullptr) {
+            static_cast<void>((*host).request_focus(shared_from_this()));
+        }
         if (presentation_.is_open()) {
             close_drop_down();
         } else {
@@ -426,7 +488,9 @@ void LookupComboBox::on_mouse_down(MouseEventArgs& arguments) {
 }
 
 void LookupComboBox::move_highlight(std::ptrdiff_t delta, bool to_edge) {
-    if (filtered_.empty()) return;
+    if (filtered_.empty()) {
+        return;
+    }
     const std::ptrdiff_t last = static_cast<std::ptrdiff_t>(filtered_.size()) - 1;
     std::ptrdiff_t next = 0;
     const std::size_t* const highlighted = highlighted_.value();
@@ -440,27 +504,39 @@ void LookupComboBox::move_highlight(std::ptrdiff_t delta, bool to_edge) {
     const std::size_t moved = static_cast<std::size_t>(next);
     highlighted_.set(moved);
     List* const list = shown_list();
-    if (list != nullptr) (*list).reveal(moved);
+    if (list != nullptr) {
+        (*list).reveal(moved);
+    }
 }
 
 void LookupComboBox::step_selection(std::ptrdiff_t delta) {
-    if (rows_.empty()) return;
+    if (rows_.empty()) {
+        return;
+    }
     const stxlib::Optional<std::size_t> found = row_of(selected_key.read());
     const std::size_t* const chosen = found.value();
     const std::ptrdiff_t last = static_cast<std::ptrdiff_t>(rows_.size()) - 1;
     std::ptrdiff_t next = 0;
-    if (chosen != nullptr) next = std::clamp(static_cast<std::ptrdiff_t>(*chosen) + delta, std::ptrdiff_t{0}, last);
+    if (chosen != nullptr) {
+        next = std::clamp(static_cast<std::ptrdiff_t>(*chosen) + delta, std::ptrdiff_t{0}, last);
+    }
     choose_row(static_cast<std::size_t>(next));
 }
 
 void LookupComboBox::choose_row(std::size_t row) {
-    if (row >= rows_.size()) return;
-    if (selected_key.read() != rows_[row].key) selected_key = rows_[row].key;
+    if (row >= rows_.size()) {
+        return;
+    }
+    if (selected_key.read() != rows_[row].key) {
+        selected_key = rows_[row].key;
+    }
 }
 
 void LookupComboBox::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     // Held across choose_row, whose selected_key_changed handlers may
     // remove the box and drop it (A-gf-controls-06-F5).
     const Control::Ptr retained = weak_from_this().lock();
@@ -473,8 +549,12 @@ void LookupComboBox::on_key_down(KeyEventArgs& arguments) {
             return;
         }
         const std::size_t* const highlighted = highlighted_.value();
-        if (key == PhysicalKey::up && highlighted != nullptr) choose_row(filtered_[*highlighted]);
-        if (!is_alive()) return;
+        if (key == PhysicalKey::up && highlighted != nullptr) {
+            choose_row(filtered_[*highlighted]);
+        }
+        if (!is_alive()) {
+            return;
+        }
         close_drop_down();
         return;
     }
@@ -510,7 +590,9 @@ void LookupComboBox::on_key_down(KeyEventArgs& arguments) {
     case PhysicalKey::end: move_highlight(1, true); break;
     case PhysicalKey::enter: {
         const std::size_t* const highlighted = highlighted_.value();
-        if (highlighted != nullptr) choose_row(filtered_[*highlighted]);
+        if (highlighted != nullptr) {
+            choose_row(filtered_[*highlighted]);
+        }
         if (!is_alive()) {
             arguments.handled = true;
             return;
@@ -534,20 +616,30 @@ void LookupComboBox::on_key_down(KeyEventArgs& arguments) {
 }
 
 void LookupComboBox::on_text_input(TextInputEvent& event) {
-    if (event.composing || event.text_utf8.empty() || !validate_utf8(event.text_utf8).valid()) return;
+    if (event.composing || event.text_utf8.empty() || !validate_utf8(event.text_utf8).valid()) {
+        return;
+    }
     // Control characters arrive as keys; only printable text filters.
     const unsigned char first = static_cast<unsigned char>(event.text_utf8.front());
-    if (first < 0x20U || first == 0x7FU) return;
+    if (first < 0x20U || first == 0x7FU) {
+        return;
+    }
     event.handled = true;
-    if (!presentation_.is_open()) open_drop_down();
-    if (!presentation_.is_open()) return;
+    if (!presentation_.is_open()) {
+        open_drop_down();
+    }
+    if (!presentation_.is_open()) {
+        return;
+    }
     filter_ += event.text_utf8;
     refilter();
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void LookupComboBox::on_focus_changed(bool focused) {
-    if (!focused) close_drop_down();
+    if (!focused) {
+        close_drop_down();
+    }
     invalidate(Dirty::semantics);
 }
 
@@ -555,11 +647,15 @@ void LookupComboBox::open_drop_down() {
     require_mutable();
     Window* const host = attached_window();
     // Open or closing: the one presentation there is serves.
-    if (!presentation_.is_closed() || host == nullptr) return;
+    if (!presentation_.is_closed() || host == nullptr) {
+        return;
+    }
     filter_.clear();
     refilter();
     double width = 0.0;
-    for (const LookupColumn& column : columns_) width += column.width;
+    for (const LookupColumn& column : columns_) {
+        width += column.width;
+    }
     const Rect field = absolute_bounds();
     width = std::max(width, field.width);
     const std::size_t shown_rows =
@@ -584,7 +680,9 @@ void LookupComboBox::open_drop_down() {
     const std::shared_ptr<List> list = opening.list;
     presentation_ = OverlayPresentation<DropDownOpening>::open(std::move(opening));
     const std::size_t* const highlighted = highlighted_.value();
-    if (highlighted != nullptr) (*list).reveal(*highlighted);
+    if (highlighted != nullptr) {
+        (*list).reveal(*highlighted);
+    }
     invalidate(Dirty::semantics);
     invalidate_states();
     gui_forms::detail::call_out_last(drop_down_changed_, true);
@@ -592,7 +690,9 @@ void LookupComboBox::open_drop_down() {
 
 void LookupComboBox::release_overlay() noexcept {
     DropDownOpening* const closing = presentation_.closing_state();
-    if (closing == nullptr) return;
+    if (closing == nullptr) {
+        return;
+    }
     (*closing).activation.disconnect();
     (*closing).dismissal.disconnect();
     (*closing).lease.overlay_closed.disconnect();
@@ -608,7 +708,9 @@ void LookupComboBox::release_overlay() noexcept {
 void LookupComboBox::close_drop_down() {
     // Open becomes closing: a handler the release runs can neither close
     // nor open the list again until it is closed.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     release_overlay();
     presentation_.finish_closing();
     filter_.clear();
@@ -618,14 +720,18 @@ void LookupComboBox::close_drop_down() {
 }
 
 void LookupComboBox::on_row_activated(std::size_t position) {
-    if (position >= filtered_.size()) return;
+    if (position >= filtered_.size()) {
+        return;
+    }
     // The pointer dispatch holds the list, not the box: the box holds
     // itself across choose_row's selected_key_changed handlers, which may
     // remove and drop it, and stops if one disposed it
     // (A-gf-controls-06-F5).
     const Control::Ptr retained = weak_from_this().lock();
     choose_row(filtered_[position]);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     close_drop_down();
 }
 
@@ -635,7 +741,9 @@ void LookupComboBox::on_dismiss(OverlayDismissReason) {
 
 void LookupComboBox::on_overlay_revoked() {
     // The window took the layer back: nothing is left to take it out of.
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     DropDownOpening& closing = *presentation_.closing_state();
     closing.activation.disconnect();
     closing.dismissal.disconnect();
@@ -654,7 +762,9 @@ SemanticDescriptor LookupComboBox::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     descriptor.value = shown_text();
     descriptor.has_popup = true;
-    if (presentation_.is_open()) descriptor.states |= SemanticState::expanded;
+    if (presentation_.is_open()) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.states |= SemanticState::read_only;
     descriptor.actions = {SemanticAction::focus, presentation_.is_open() ? SemanticAction::collapse : SemanticAction::expand};
     descriptor.exposed = true;
@@ -686,7 +796,9 @@ void LookupComboBox::publish_part_geometry(std::span<PartGeometry> geometry) con
     record.label = PartGeometry::from_bounds(placed.label);
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
-    if (focused_in_surface() || presentation_.is_open()) record.focus = PartGeometry::from_bounds(placed.well);
+    if (focused_in_surface() || presentation_.is_open()) {
+        record.focus = PartGeometry::from_bounds(placed.well);
+    }
     const AnatomyStateSet drawn_states = anatomy_states();
     record.well.drawn_states.set(drawn_states);
     record.label.drawn_states.set(drawn_states);
@@ -706,7 +818,9 @@ LookupComboBox::Parts LookupComboBox::parts() const {
 }
 
 void LookupComboBox::on_dispose() noexcept {
-    if (presentation_.begin_closing()) release_overlay();
+    if (presentation_.begin_closing()) {
+        release_overlay();
+    }
     presentation_.finish_closing();
     Control::on_dispose();
 }
@@ -775,7 +889,7 @@ constexpr PropertySpec lookup_combo_box_max_drop_down_rows_spec{
 } // namespace
 
 const std::array<PropertyEntry, LookupComboBox::lookup_combo_box_property_count>& LookupComboBox::lookup_combo_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"selected_key", &describe_property<lookup_combo_box_selected_key_spec>,
          &read_cell_entry<LookupComboBox, decltype(&LookupComboBox::selected_key), &LookupComboBox::selected_key>,
          &write_cell_entry<LookupComboBox, decltype(&LookupComboBox::selected_key), &LookupComboBox::selected_key>,
@@ -805,7 +919,9 @@ std::span<const PropertyEntry> LookupComboBox::property_table() const noexcept {
 
 void LookupComboBox::prepare_write(const decltype(max_drop_down_rows)&, std::uint32_t& incoming) {
     require_mutable();
-    if (!ic::admits_max_drop_down_rows(incoming)) throw std::invalid_argument("LookupComboBox drop-down rows must be from 1 to 64");
+    if (!ic::admits_max_drop_down_rows(incoming)) {
+        throw std::invalid_argument("LookupComboBox drop-down rows must be from 1 to 64");
+    }
 }
 
 void LookupComboBox::written(const decltype(max_drop_down_rows)&) {
@@ -817,7 +933,7 @@ void LookupComboBox::written(const decltype(max_drop_down_rows)&) {
 namespace {
 
 // The events LookupComboBox adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> lookup_combo_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> lookup_combo_box_interactions{{
     {.name = "selected_key_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "drop_down_changed", .payload = "bool", .mutable_payload = false},
 }};

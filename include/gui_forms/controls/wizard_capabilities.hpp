@@ -32,7 +32,9 @@ struct WizardCurrentPageCapability {
     static void assign(WizardCurrentPageCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.current_page), incoming);
-        if (!capability.current_page.replace(std::move(incoming))) return;
+        if (!capability.current_page.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.current_page));
     }
 };
@@ -45,7 +47,9 @@ struct WizardShowStepIndicatorCapability {
     static void assign(WizardShowStepIndicatorCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_step_indicator), incoming);
-        if (!capability.show_step_indicator.replace(std::move(incoming))) return;
+        if (!capability.show_step_indicator.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_step_indicator));
     }
 };
@@ -58,7 +62,9 @@ struct WizardBackTextCapability {
     static void assign(WizardBackTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.back_text), incoming);
-        if (!capability.back_text.replace(std::move(incoming))) return;
+        if (!capability.back_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.back_text));
     }
 };
@@ -71,7 +77,9 @@ struct WizardNextTextCapability {
     static void assign(WizardNextTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.next_text), incoming);
-        if (!capability.next_text.replace(std::move(incoming))) return;
+        if (!capability.next_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.next_text));
     }
 };
@@ -84,7 +92,9 @@ struct WizardFinishTextCapability {
     static void assign(WizardFinishTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.finish_text), incoming);
-        if (!capability.finish_text.replace(std::move(incoming))) return;
+        if (!capability.finish_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.finish_text));
     }
 };
@@ -97,7 +107,9 @@ struct WizardCancelTextCapability {
     static void assign(WizardCancelTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.cancel_text), incoming);
-        if (!capability.cancel_text.replace(std::move(incoming))) return;
+        if (!capability.cancel_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.cancel_text));
     }
 };

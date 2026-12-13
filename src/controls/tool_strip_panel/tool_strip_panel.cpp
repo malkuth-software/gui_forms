@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tool_strip_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -36,7 +37,9 @@ double strip_thickness(ToolStrip& strip, bool vertical, Size available) {
     // Held: a free function holding nothing; the panel holds `strip`.
     const Size measured = detail::call_out_held_to(&Control::measure, strip, available);
     double thickness = vertical ? measured.width : measured.height;
-    if (!std::isfinite(thickness) || thickness < 0.0) thickness = 0.0;
+    if (!std::isfinite(thickness) || thickness < 0.0) {
+        thickness = 0.0;
+    }
     return thickness;
 }
 
@@ -61,7 +64,9 @@ std::vector<std::shared_ptr<ToolStrip>> ToolStripPanel::strips() const {
     for (const Control::Ptr& child : owned) {
         // join() adds only ToolStrips; a control added otherwise is skipped.
         std::shared_ptr<ToolStrip> strip = std::dynamic_pointer_cast<ToolStrip>(child);
-        if (strip) joined.push_back(std::move(strip));
+        if (strip) {
+            joined.push_back(std::move(strip));
+        }
     }
     return joined;
 }
@@ -70,12 +75,18 @@ std::vector<std::shared_ptr<ToolStrip>> ToolStripPanel::strips() const {
 // changes.
 void ToolStripPanel::prepare_write(const decltype(edge)&, ToolStripPanelEdge& incoming) {
     require_mutable();
-    if (!valid_edge(incoming)) throw std::invalid_argument("ToolStripPanel edge is invalid");
+    if (!valid_edge(incoming)) {
+        throw std::invalid_argument("ToolStripPanel edge is invalid");
+    }
     const bool turns_vertical = incoming == ToolStripPanelEdge::left || incoming == ToolStripPanelEdge::right;
-    if (!turns_vertical) return;
+    if (!turns_vertical) {
+        return;
+    }
     const std::vector<std::shared_ptr<ToolStrip>> joined = strips();
     for (const std::shared_ptr<ToolStrip>& strip : joined) {
-        if (status_strip(*strip)) throw std::logic_error("A StatusStrip cannot join a left or right panel");
+        if (status_strip(*strip)) {
+            throw std::logic_error("A StatusStrip cannot join a left or right panel");
+        }
     }
 }
 
@@ -83,13 +94,17 @@ void ToolStripPanel::prepare_write(const decltype(edge)&, ToolStripPanelEdge& in
 void ToolStripPanel::written(const decltype(edge)&) {
     const Orientation orientation = vertical() ? Orientation::vertical : Orientation::horizontal;
     const std::vector<std::shared_ptr<ToolStrip>> joined = strips();
-    for (const std::shared_ptr<ToolStrip>& strip : joined) (*strip).orientation = orientation;
+    for (const std::shared_ptr<ToolStrip>& strip : joined) {
+        (*strip).orientation = orientation;
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 void ToolStripPanel::join(std::shared_ptr<ToolStrip> strip) {
     require_mutable();
-    if (!strip || (*strip).parent()) throw std::invalid_argument("ToolStripPanel joins a strip without a parent");
+    if (!strip || (*strip).parent()) {
+        throw std::invalid_argument("ToolStripPanel joins a strip without a parent");
+    }
     if (vertical() && status_strip(*strip)) {
         throw std::logic_error("A StatusStrip cannot join a left or right panel");
     }
@@ -107,7 +122,9 @@ bool ToolStripPanel::continues_row(const ToolStrip& strip) const noexcept {
 std::vector<std::vector<std::shared_ptr<ToolStrip>>> ToolStripPanel::rows() const {
     std::vector<std::vector<std::shared_ptr<ToolStrip>>> result;
     for (const std::shared_ptr<ToolStrip>& strip : strips()) {
-        if (result.empty() || !continues_row(*strip)) result.emplace_back();
+        if (result.empty() || !continues_row(*strip)) {
+            result.emplace_back();
+        }
         result.back().push_back(strip);
     }
     return result;
@@ -116,7 +133,9 @@ std::vector<std::vector<std::shared_ptr<ToolStrip>>> ToolStripPanel::rows() cons
 std::size_t ToolStripPanel::row_count() const {
     std::size_t count = 0U;
     for (const std::shared_ptr<ToolStrip>& strip : strips()) {
-        if (count == 0U || !continues_row(*strip)) ++count;
+        if (count == 0U || !continues_row(*strip)) {
+            ++count;
+        }
     }
     return count;
 }
@@ -128,13 +147,19 @@ void ToolStripPanel::place(std::shared_ptr<ToolStrip> strip, const std::shared_p
     if (before) {
         const Control::ChildView owned = children();
         for (std::size_t index = 0U; index < owned.size(); ++index) {
-            if (owned[index] == before) position = index;
+            if (owned[index] == before) {
+                position = index;
+            }
         }
     }
     const RuntimeId inserted = (*strip).runtime_id();
     join(std::move(strip));
-    if (continues) continuing_.push_back(inserted);
-    if (!position) return;
+    if (continues) {
+        continuing_.push_back(inserted);
+    }
+    if (!position) {
+        return;
+    }
     // set_child_index counts as Windows Forms does, from the last child
     // (topmost) at 0: with the joined strip taken out, `count - 1 - position`
     // puts it just before `before`.
@@ -145,8 +170,12 @@ void ToolStripPanel::place(std::shared_ptr<ToolStrip> strip, const std::shared_p
 void ToolStripPanel::insert(std::shared_ptr<ToolStrip> strip, std::size_t row) {
     require_mutable();
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> joined = rows();
-    if (row > joined.size()) throw std::out_of_range("ToolStripPanel insert row is past the rows");
-    if (!strip || (*strip).parent()) throw std::invalid_argument("ToolStripPanel joins a strip without a parent");
+    if (row > joined.size()) {
+        throw std::out_of_range("ToolStripPanel insert row is past the rows");
+    }
+    if (!strip || (*strip).parent()) {
+        throw std::invalid_argument("ToolStripPanel joins a strip without a parent");
+    }
     const std::shared_ptr<ToolStrip> before = row < joined.size() ? joined[row].front() : nullptr;
     place(std::move(strip), before, false);
 }
@@ -154,17 +183,26 @@ void ToolStripPanel::insert(std::shared_ptr<ToolStrip> strip, std::size_t row) {
 void ToolStripPanel::join_row(std::shared_ptr<ToolStrip> strip, std::size_t row, std::size_t position) {
     require_mutable();
     const std::vector<std::vector<std::shared_ptr<ToolStrip>>> joined = rows();
-    if (row >= joined.size()) throw std::out_of_range("ToolStripPanel join_row row is past the rows");
+    if (row >= joined.size()) {
+        throw std::out_of_range("ToolStripPanel join_row row is past the rows");
+    }
     const std::vector<std::shared_ptr<ToolStrip>>& members = joined[row];
-    if (position > members.size()) throw std::out_of_range("ToolStripPanel join_row position is past the row");
-    if (!strip || (*strip).parent()) throw std::invalid_argument("ToolStripPanel joins a strip without a parent");
+    if (position > members.size()) {
+        throw std::out_of_range("ToolStripPanel join_row position is past the row");
+    }
+    if (!strip || (*strip).parent()) {
+        throw std::invalid_argument("ToolStripPanel joins a strip without a parent");
+    }
     if (vertical() && status_strip(*strip)) {
         throw std::logic_error("A StatusStrip cannot join a left or right panel");
     }
     // Before the strip now at `position`, or before the next row's first.
     std::shared_ptr<ToolStrip> before{};
-    if (position < members.size()) before = members[position];
-    else if (row + 1U < joined.size()) before = joined[row + 1U].front();
+    if (position < members.size()) {
+        before = members[position];
+    } else if (row + 1U < joined.size()) {
+        before = joined[row + 1U].front();
+    }
     if (position == 0U) {
         // The new strip starts the row; the row's first strip continues it.
         const RuntimeId first = (*members.front()).runtime_id();
@@ -178,18 +216,24 @@ void ToolStripPanel::join_row(std::shared_ptr<ToolStrip> strip, std::size_t row,
 std::shared_ptr<ToolStrip> ToolStripPanel::remove(const ToolStrip& strip) {
     require_mutable();
     const Control::Ptr owner = strip.parent();
-    if (!owner || owner.get() != this) return nullptr;
+    if (!owner || owner.get() != this) {
+        return nullptr;
+    }
     const RuntimeId id = strip.runtime_id();
     const bool continued = continues_row(strip);
     // The strip after it, which starts the row when this one did.
     std::shared_ptr<ToolStrip> next{};
     const std::vector<std::shared_ptr<ToolStrip>> joined = strips();
     for (std::size_t index = 0U; index + 1U < joined.size(); ++index) {
-        if (joined[index].get() == &strip) next = joined[index + 1U];
+        if (joined[index].get() == &strip) {
+            next = joined[index + 1U];
+        }
     }
     const Control::Ptr removed = remove_child(id);
     std::erase(continuing_, id);
-    if (!continued && next) std::erase(continuing_, (*next).runtime_id());
+    if (!continued && next) {
+        std::erase(continuing_, (*next).runtime_id());
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     return std::static_pointer_cast<ToolStrip>(removed);
 }
@@ -205,7 +249,9 @@ Size ToolStripPanel::measure(Size available) {
     for (const std::vector<std::shared_ptr<ToolStrip>>& row : rows()) {
         double row_thickness = 0.0;
         for (const std::shared_ptr<ToolStrip>& strip : row) {
-            if (!(*strip).visible.read()) continue;
+            if (!(*strip).visible.read()) {
+                continue;
+            }
             row_thickness = std::max(row_thickness, strip_thickness(*strip, along_height, offered));
         }
         thickness += row_thickness;
@@ -236,9 +282,13 @@ void ToolStripPanel::arrange(Rect final_bounds) {
         shown.reserve(row.size());
         double thickness = 0.0;
         for (const std::shared_ptr<ToolStrip>& strip : row) {
-            if (!is_current_layout_child(strip) || !(*strip).visible.read()) continue;
+            if (!is_current_layout_child(strip) || !(*strip).visible.read()) {
+                continue;
+            }
             const double measured = strip_thickness(*strip, along_height, offered);
-            if (!is_current_layout_child(strip)) continue;
+            if (!is_current_layout_child(strip)) {
+                continue;
+            }
             thickness = std::max(thickness, measured);
             shown.push_back(strip);
         }
@@ -280,15 +330,15 @@ SemanticDescriptor ToolStripPanel::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<ToolStripPanel::Parts>, 2> tool_strip_panel_part_fields{{
+constexpr stx::Array<PartField<ToolStripPanel::Parts>, 2> tool_strip_panel_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ToolStripPanel::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ToolStripPanel::Parts::face},
 }};
 
-constexpr std::array<PartDeclaration, 2> tool_strip_panel_parts = part_declarations(tool_strip_panel_part_fields);
-constexpr std::array<AnatomyState, 5> tool_strip_panel_states{
+constexpr stx::Array<PartDeclaration, 2> tool_strip_panel_parts = part_declarations(tool_strip_panel_part_fields);
+constexpr stx::Array<AnatomyState, 5> tool_strip_panel_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };

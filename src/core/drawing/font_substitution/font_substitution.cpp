@@ -19,9 +19,13 @@ namespace {
 }
 
 [[nodiscard]] bool same_name(const std::string_view left, const std::string_view right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     for (std::size_t index = 0; index < left.size(); ++index) {
-        if (ascii_folded(left[index]) != ascii_folded(right[index])) return false;
+        if (ascii_folded(left[index]) != ascii_folded(right[index])) {
+            return false;
+        }
     }
     return true;
 }
@@ -56,7 +60,9 @@ void choose_face(FontFamilyResolution& resolution, const std::string_view family
     const std::array<FontFaceStyle, 4>& order = nearest_styles[static_cast<std::size_t>(resolution.requested_style)];
     for (const FontFaceStyle candidate : order) {
         const BundledFontFace* const face = family_face(family, candidate);
-        if (face == nullptr) continue;
+        if (face == nullptr) {
+            continue;
+        }
         resolution.family = (*face).family;
         resolution.face_file = (*face).file;
         resolution.face_style = (*face).style;
@@ -77,13 +83,17 @@ FontFamilyResolution resolve_font_family(const std::string_view requested, const
     result.requested_style = style;
     result.face_style = style;
     for (const BundledFontFace& face : generated_bundled_font_faces) {
-        if (!same_name(face.family, requested)) continue;
+        if (!same_name(face.family, requested)) {
+            continue;
+        }
         result.source = FontResolutionSource::bundled;
         choose_face(result, face.family);
         return result;
     }
     for (const FontSubstitution& substitution : generated_font_substitutions) {
-        if (!same_name(substitution.requested, requested)) continue;
+        if (!same_name(substitution.requested, requested)) {
+            continue;
+        }
         result.source = substitution.source;
         result.mapping = substitution.mapping;
         result.measured_as = substitution.measured_as;

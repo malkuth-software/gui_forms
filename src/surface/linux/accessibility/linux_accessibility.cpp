@@ -40,7 +40,9 @@ struct NodeKey final {
     std::string virtual_child;
 };
 bool operator<(const NodeKey& left, const NodeKey& right) {
-    if (left.control != right.control) return left.control < right.control;
+    if (left.control != right.control) {
+        return left.control < right.control;
+    }
     return left.virtual_child < right.virtual_child;
 }
 
@@ -133,7 +135,9 @@ void answer_bus_status_changed(GDBusConnection*, const gchar*, const gchar*, con
     GVariant* changed = nullptr;
     GVariant* invalidated = nullptr;
     g_variant_get(parameters, "(&s@a{sv}@as)", &changed_interface, &changed, &invalidated);
-    if (g_strcmp0(changed_interface, bus_status_interface) == 0) read_bus_status(changed);
+    if (g_strcmp0(changed_interface, bus_status_interface) == 0) {
+        read_bus_status(changed);
+    }
     g_variant_unref(changed);
     g_variant_unref(invalidated);
 }
@@ -188,14 +192,18 @@ void bus_status_connected(GObject* unnamed_0, GAsyncResult* result, gpointer unn
                                          result, unnamed_2);
 }
 void bus_status_start() {
-    if (bus_status.cancellable != nullptr) return;
+    if (bus_status.cancellable != nullptr) {
+        return;
+    }
     bus_status.is_enabled = true;
     bus_status.screen_reader_enabled = true;
     bus_status.cancellable = g_cancellable_new();
     g_bus_get(G_BUS_TYPE_SESSION, bus_status.cancellable, bus_status_connected, nullptr);
 }
 void bus_status_stop() {
-    if (bus_status.cancellable == nullptr) return;
+    if (bus_status.cancellable == nullptr) {
+        return;
+    }
     g_cancellable_cancel(bus_status.cancellable);
     if (bus_status.connection != nullptr) {
         if (bus_status.subscription != 0U) {
@@ -335,7 +343,9 @@ bool has_action(const std::vector<SemanticAction>& actions, SemanticAction wante
 StateBits state_bits(const SemanticNode& node) {
     StateBits bits = 0U;
     for (const StateMapping& mapping : state_mappings) {
-        if (has_semantic_state(node.states, mapping.source)) bits |= state_bit(mapping.target);
+        if (has_semantic_state(node.states, mapping.source)) {
+            bits |= state_bit(mapping.target);
+        }
     }
     const SemanticRole acting = semantic_role_fallback(node.role);
     if (acting == SemanticRole::text_box && !has_semantic_state(node.states, SemanticState::read_only)) {
@@ -352,9 +362,15 @@ StateBits state_bits(const SemanticNode& node) {
         has_action(node.actions, SemanticAction::collapse)) {
         bits |= state_bit(ATK_STATE_EXPANDABLE);
     }
-    if (has_action(node.actions, SemanticAction::select)) bits |= state_bit(ATK_STATE_SELECTABLE);
-    if (node.has_popup) bits |= state_bit(ATK_STATE_HAS_POPUP);
-    if (node.modal) bits |= state_bit(ATK_STATE_MODAL);
+    if (has_action(node.actions, SemanticAction::select)) {
+        bits |= state_bit(ATK_STATE_SELECTABLE);
+    }
+    if (node.has_popup) {
+        bits |= state_bit(ATK_STATE_HAS_POPUP);
+    }
+    if (node.modal) {
+        bits |= state_bit(ATK_STATE_MODAL);
+    }
     if (node.orientation.present()) {
         const bool row = *node.orientation.value() == SemanticOrientation::horizontal;
         bits |= state_bit(row ? ATK_STATE_HORIZONTAL : ATK_STATE_VERTICAL);
@@ -377,13 +393,19 @@ bool activates(SemanticAction action) {
 // set_value. `semantic` is not empty.
 std::size_t default_action(const std::vector<SemanticAction>& semantic) {
     for (std::size_t index = 0; index < semantic.size(); ++index) {
-        if (activates(semantic[index])) return index;
+        if (activates(semantic[index])) {
+            return index;
+        }
     }
     for (std::size_t index = 0; index < semantic.size(); ++index) {
-        if (semantic[index] == SemanticAction::focus) return index;
+        if (semantic[index] == SemanticAction::focus) {
+            return index;
+        }
     }
     for (std::size_t index = 0; index < semantic.size(); ++index) {
-        if (semantic[index] != SemanticAction::set_value) return index;
+        if (semantic[index] != SemanticAction::set_value) {
+            return index;
+        }
     }
     return 0U;
 }
@@ -392,11 +414,15 @@ std::size_t default_action(const std::vector<SemanticAction>& semantic) {
 // action first, then the rest in semantic order.
 void order_actions(const std::vector<SemanticAction>& semantic, std::vector<SemanticAction>& published) {
     published.clear();
-    if (semantic.empty()) return;
+    if (semantic.empty()) {
+        return;
+    }
     const std::size_t primary = default_action(semantic);
     published.push_back(semantic[primary]);
     for (std::size_t index = 0; index < semantic.size(); ++index) {
-        if (index != primary) published.push_back(semantic[index]);
+        if (index != primary) {
+            published.push_back(semantic[index]);
+        }
     }
 }
 
@@ -406,10 +432,16 @@ void order_actions(const std::vector<SemanticAction>& semantic, std::vector<Sema
 // and EditableText for a text box.
 unsigned interface_flags(const SemanticNode& node) {
     unsigned flags = 0U;
-    if (!node.actions.empty()) flags |= action_interface;
+    if (!node.actions.empty()) {
+        flags |= action_interface;
+    }
     const bool text = semantic_role_fallback(node.role) == SemanticRole::text_box;
-    if (node.numeric_value.present() || (!node.value.empty() && !text)) flags |= value_interface;
-    if (text) flags |= text_interface;
+    if (node.numeric_value.present() || (!node.value.empty() && !text)) {
+        flags |= value_interface;
+    }
+    if (text) {
+        flags |= text_interface;
+    }
     return flags;
 }
 
@@ -468,7 +500,9 @@ gint child_count(AtkObject* object) {
 AtkObject* answer_child_at(AtkObject* object, gint index) {
     publish_on_query(object);
     const NodeData& value = data(object);
-    if (!value.live || index < 0 || static_cast<std::size_t>(index) >= value.children.size()) return nullptr;
+    if (!value.live || index < 0 || static_cast<std::size_t>(index) >= value.children.size()) {
+        return nullptr;
+    }
     AtkObject* const child = value.children[index];
     AtkObject* const referenced = ATK_OBJECT(g_object_ref(child));
     return referenced;
@@ -478,9 +512,15 @@ AtkObject* child_at(AtkObject* object, gint index) {
 }
 AtkRole answer_role(AtkObject* object) {
     const NodeData& value = data(object);
-    if (value.application) return ATK_ROLE_APPLICATION;
-    if (value.frame) return ATK_ROLE_FRAME;
-    if (has_semantic_state(value.node.states, SemanticState::protected_content)) return ATK_ROLE_PASSWORD_TEXT;
+    if (value.application) {
+        return ATK_ROLE_APPLICATION;
+    }
+    if (value.frame) {
+        return ATK_ROLE_FRAME;
+    }
+    if (has_semantic_state(value.node.states, SemanticState::protected_content)) {
+        return ATK_ROLE_PASSWORD_TEXT;
+    }
     const AtkRole result = native_role(value.node.role);
     return result;
 }
@@ -497,7 +537,9 @@ AtkStateSet* answer_states(AtkObject* object) {
     const StateBits bits = state_bits(value.node);
     for (int state = 0; state < static_cast<int>(ATK_STATE_LAST_DEFINED); ++state) {
         const AtkStateType type = static_cast<AtkStateType>(state);
-        if ((bits & state_bit(type)) != 0U) atk_state_set_add_state(result, type);
+        if ((bits & state_bit(type)) != 0U) {
+            atk_state_set_add_state(result, type);
+        }
     }
     return result;
 }
@@ -511,9 +553,13 @@ AtkObject* panel_object(const NodeData& value);
 AtkRelationSet* answer_relations(AtkObject* object) {
     AtkRelationSet* set = atk_relation_set_new();
     const NodeData& value = data(object);
-    if (!value.live || value.node.controlled_panel.empty()) return set;
+    if (!value.live || value.node.controlled_panel.empty()) {
+        return set;
+    }
     AtkObject* panel = panel_object(value);
-    if (panel != nullptr) atk_relation_set_add_relation_by_type(set, ATK_RELATION_CONTROLLER_FOR, panel);
+    if (panel != nullptr) {
+        atk_relation_set_add_relation_by_type(set, ATK_RELATION_CONTROLLER_FOR, panel);
+    }
     return set;
 }
 AtkRelationSet* relations(AtkObject* object) {
@@ -533,7 +579,9 @@ AtkAttributeSet* add_attribute(AtkAttributeSet* set, const char* name, const cha
 }
 AtkAttributeSet* add_count(AtkAttributeSet* set, const char* name, const stxlib::Optional<std::size_t>& number) {
     const std::size_t* const count = number.value();
-    if (count == nullptr) return set;
+    if (count == nullptr) {
+        return set;
+    }
     const std::string text = std::to_string(*count);
     AtkAttributeSet* result = add_attribute(set, name, text.c_str());
     return result;
@@ -541,7 +589,9 @@ AtkAttributeSet* add_count(AtkAttributeSet* set, const char* name, const stxlib:
 AtkAttributeSet* answer_attributes(AtkObject* object) {
     const NodeData& value = data(object);
     AtkAttributeSet* set = nullptr;
-    if (!value.live) return set;
+    if (!value.live) {
+        return set;
+    }
     const SemanticNode& node = value.node;
     if (node.position_in_set.present() && node.set_size.present()) {
         set = add_count(set, "setsize", node.set_size);
@@ -567,7 +617,9 @@ AtkAttributeSet* attributes(AtkObject* object) {
 // older ATK, which has none, publishes the name change alone.
 void announce_live_region(AtkObject* object, const std::string& text) {
     const guint signal = g_signal_lookup("announcement", ATK_TYPE_OBJECT);
-    if (signal == 0U) return;
+    if (signal == 0U) {
+        return;
+    }
     g_signal_emit(object, signal, 0U, text.c_str());
 }
 void class_init(gpointer raw, gpointer) noexcept {
@@ -600,7 +652,9 @@ gint action_count(AtkAction* object) {
 }
 const gchar* answer_action_name(AtkAction* object, gint index) {
     const std::vector<SemanticAction>& actions = data(object).actions;
-    if (index < 0 || static_cast<std::size_t>(index) >= actions.size()) return nullptr;
+    if (index < 0 || static_cast<std::size_t>(index) >= actions.size()) {
+        return nullptr;
+    }
     const gchar* const result = semantic_action_name(actions[index]);
     return result;
 }
@@ -611,7 +665,9 @@ const gchar* action_name(AtkAction* object, gint index) {
 // shortcut), for a node with an access key; the others have none.
 const gchar* answer_action_keybinding(AtkAction* object, gint index) {
     const NodeData& value = data(object);
-    if (index != 0 || value.keybinding.empty()) return nullptr;
+    if (index != 0 || value.keybinding.empty()) {
+        return nullptr;
+    }
     return value.keybinding.c_str();
 }
 const gchar* action_keybinding(AtkAction* object, gint index) {
@@ -620,7 +676,9 @@ const gchar* action_keybinding(AtkAction* object, gint index) {
 }
 gboolean answer_do_action(AtkAction* object, gint index) {
     const std::vector<SemanticAction>& actions = data(object).actions;
-    if (index < 0 || static_cast<std::size_t>(index) >= actions.size()) return false;
+    if (index < 0 || static_cast<std::size_t>(index) >= actions.size()) {
+        return false;
+    }
     const SemanticAction action = actions[index];
     const gboolean result = perform(object, action);
     return result;
@@ -658,12 +716,16 @@ AtkObject* answer_at_point(AtkComponent* object, gint x, gint y, AtkCoordType co
         AtkObject* child = value.children[i - 1];
         if (contains(ATK_COMPONENT(child), x, y, coordinates)) {
             AtkObject* deepest = at_point(ATK_COMPONENT(child), x, y, coordinates);
-            if (deepest) return deepest;
+            if (deepest) {
+                return deepest;
+            }
             AtkObject* const referenced = ATK_OBJECT(g_object_ref(child));
             return referenced;
         }
     }
-    if (!contains(object, x, y, coordinates)) return nullptr;
+    if (!contains(object, x, y, coordinates)) {
+        return nullptr;
+    }
     AtkObject* const itself = ATK_OBJECT(g_object_ref(object));
     return itself;
 }
@@ -694,15 +756,21 @@ void component_init(gpointer raw, gpointer) noexcept {
 // A node without a numeric value reads as 0 with no range; its meaning is
 // the text.
 void answer_value_and_text(AtkValue* object, gdouble* value, gchar** text) {
-    if (value) *value = data(object).node.numeric_value.value_or(0);
-    if (text) *text = g_strdup(data(object).node.value.c_str());
+    if (value) {
+        *value = data(object).node.numeric_value.value_or(0);
+    }
+    if (text) {
+        *text = g_strdup(data(object).node.value.c_str());
+    }
 }
 void value_and_text(AtkValue* object, gdouble* value, gchar** text) {
     gui_forms::detail::call_failing_fast("linux.atk.value_and_text", &answer_value_and_text, object, value, text);
 }
 AtkRange* answer_range(AtkValue* object) {
     const SemanticNode& node = data(object).node;
-    if (node.minimum_value.absent() || node.maximum_value.absent()) return nullptr;
+    if (node.minimum_value.absent() || node.maximum_value.absent()) {
+        return nullptr;
+    }
     AtkRange* const result = atk_range_new(*node.minimum_value.value(), *node.maximum_value.value(), nullptr);
     return result;
 }
@@ -712,7 +780,9 @@ AtkRange* range(AtkValue* object) {
 // Sends `value` as the node's new value in the classic locale, with every
 // significant digit of a double.
 void answer_set_value(AtkValue* object, gdouble value) {
-    if (!std::isfinite(value) || data(object).node.numeric_value.absent()) return;
+    if (!std::isfinite(value) || data(object).node.numeric_value.absent()) {
+        return;
+    }
     std::ostringstream text;
     text.imbue(std::locale::classic());
     text.precision(17);
@@ -751,7 +821,9 @@ void index_characters(const std::string& value, std::vector<std::size_t>& starts
     const std::size_t size = value.size();
     for (std::size_t index = 0; index < size; ++index) {
         const bool continuation = (static_cast<unsigned char>(value[index]) & 0xC0U) == 0x80U;
-        if (!continuation) starts.push_back(index);
+        if (!continuation) {
+            starts.push_back(index);
+        }
     }
     starts.push_back(size);
 }
@@ -791,7 +863,9 @@ gint character_offset(const NodeData& node, std::size_t byte) {
 // The byte offset of character offset `offset` in the node's value, or none
 // when it lies outside 0..character count.
 std::optional<std::size_t> byte_offset(const NodeData& node, gint offset) {
-    if (offset < 0 || offset > character_count(node)) return std::nullopt;
+    if (offset < 0 || offset > character_count(node)) {
+        return std::nullopt;
+    }
     const std::size_t byte = node.character_starts[static_cast<std::size_t>(offset)];
     return byte;
 }
@@ -825,7 +899,9 @@ gint text_count(AtkText* object) {
 }
 gunichar answer_character(AtkText* object, gint offset) {
     const NodeData& node = data(object);
-    if (offset < 0 || offset >= character_count(node)) return 0;
+    if (offset < 0 || offset >= character_count(node)) {
+        return 0;
+    }
     const std::size_t byte = node.character_starts[static_cast<std::size_t>(offset)];
     const gunichar result = g_utf8_get_char(node.node.value.c_str() + byte);
     return result;
@@ -836,7 +912,9 @@ gunichar character(AtkText* object, gint offset) {
 // The published caret, or 0 without a published selection.
 gint answer_caret_offset(AtkText* object) {
     const NodeData& node = data(object);
-    if (!node.live || node.node.text_selection.absent()) return 0;
+    if (!node.live || node.node.text_selection.absent()) {
+        return 0;
+    }
     const std::size_t caret = (*node.node.text_selection.value()).caret.value();
     const gint result = character_offset(node, caret);
     return result;
@@ -847,7 +925,9 @@ gint caret_offset(AtkText* object) {
 // One selection while the anchor and the caret differ, else none.
 gint answer_selection_count(AtkText* object) {
     const NodeData& node = data(object);
-    if (!node.live || node.node.text_selection.absent()) return 0;
+    if (!node.live || node.node.text_selection.absent()) {
+        return 0;
+    }
     const SemanticTextSelection selection = *node.node.text_selection.value();
     const gint count = selection.anchor == selection.caret ? 0 : 1;
     return count;
@@ -856,17 +936,27 @@ gint selection_count(AtkText* object) {
     return gui_forms::detail::call_failing_fast("linux.atk.selection_count", &answer_selection_count, object);
 }
 gchar* answer_selection_text(AtkText* object, gint number, gint* start, gint* end) {
-    if (start) *start = 0;
-    if (end) *end = 0;
-    if (number != 0 || selection_count(object) == 0) return nullptr;
+    if (start) {
+        *start = 0;
+    }
+    if (end) {
+        *end = 0;
+    }
+    if (number != 0 || selection_count(object) == 0) {
+        return nullptr;
+    }
     const NodeData& node = data(object);
     const SemanticTextSelection selection = *node.node.text_selection.value();
     const std::size_t low = std::min(selection.anchor.value(), selection.caret.value());
     const std::size_t high = std::max(selection.anchor.value(), selection.caret.value());
     const gint first = character_offset(node, low);
     const gint last = character_offset(node, high);
-    if (start) *start = first;
-    if (end) *end = last;
+    if (start) {
+        *start = first;
+    }
+    if (end) {
+        *end = last;
+    }
     gchar* const result = character_substring(node, first, last);
     return result;
 }
@@ -903,7 +993,9 @@ void text_init(gpointer raw, gpointer) noexcept {
 // Whether byte `index` of `bytes` continues a character (a UTF-8
 // continuation byte) rather than starting one or lying at the end.
 bool continues_character(const std::string& bytes, std::size_t index) {
-    if (index >= bytes.size()) return false;
+    if (index >= bytes.size()) {
+        return false;
+    }
     const bool continuation = (static_cast<unsigned char>(bytes[index]) & 0xC0U) == 0x80U;
     return continuation;
 }
@@ -921,7 +1013,9 @@ void announce_text(AtkObject* object, const std::string& before, const stxlib::O
     if (before != after) {
         const std::size_t shorter = std::min(before.size(), after.size());
         std::size_t prefix = 0U;
-        while (prefix < shorter && before[prefix] == after[prefix]) ++prefix;
+        while (prefix < shorter && before[prefix] == after[prefix]) {
+            ++prefix;
+        }
         // The prefix ends where a character starts in both texts.
         while (prefix > 0U && (continues_character(before, prefix) || continues_character(after, prefix))) {
             --prefix;
@@ -934,7 +1028,9 @@ void announce_text(AtkObject* object, const std::string& before, const stxlib::O
         }
         // The suffix starts where a character starts; its bytes are the same
         // in both texts.
-        while (suffix > 0U && continues_character(after, after.size() - suffix)) --suffix;
+        while (suffix > 0U && continues_character(after, after.size() - suffix)) {
+            --suffix;
+        }
         const gint position = character_offset(after, prefix);
         const std::string removed = before.substr(prefix, before.size() - suffix - prefix);
         const std::string inserted = after.substr(prefix, after.size() - suffix - prefix);
@@ -952,14 +1048,20 @@ void announce_text(AtkObject* object, const std::string& before, const stxlib::O
     if (now_selection != nullptr) {
         const gint caret = character_offset(after, (*now_selection).caret.value());
         const gint previous = was_selection != nullptr ? character_offset(before, (*was_selection).caret.value()) : -1;
-        if (caret != previous) g_signal_emit_by_name(object, "text-caret-moved", caret);
+        if (caret != previous) {
+            g_signal_emit_by_name(object, "text-caret-moved", caret);
+        }
     }
     const bool selected_before = was_selection != nullptr && (*was_selection).anchor != (*was_selection).caret;
     const bool selected_now = now_selection != nullptr && (*now_selection).anchor != (*now_selection).caret;
-    if ((selected_before || selected_now) && was != now) g_signal_emit_by_name(object, "text-selection-changed");
+    if ((selected_before || selected_now) && was != now) {
+        g_signal_emit_by_name(object, "text-selection-changed");
+    }
 }
 void answer_set_contents(AtkEditableText* object, const gchar* value) {
-    if (!value || !g_utf8_validate(value, -1, nullptr)) return;
+    if (!value || !g_utf8_validate(value, -1, nullptr)) {
+        return;
+    }
     static_cast<void>(perform(object, SemanticAction::set_value, value));
 }
 void set_contents(AtkEditableText* object, const gchar* value) {
@@ -976,7 +1078,9 @@ GType object_type(unsigned flags) {
     // Never destroyed (rule 1: process termination releases none of our state).
     static std::map<unsigned, GType>* const types = new std::map<unsigned, GType>();
     const std::map<unsigned, GType>::const_iterator found = (*types).find(flags);
-    if (found != (*types).end()) return (*found).second;
+    if (found != (*types).end()) {
+        return (*found).second;
+    }
     const std::string name = "GUIFormsAccessible" + std::to_string(flags);
     const GType type = g_type_register_static_simple(ATK_TYPE_OBJECT, name.c_str(), sizeof(AtkObjectClass),
                                                      class_init, sizeof(NativeAccessible), instance_init,
@@ -1016,13 +1120,17 @@ void announce_children(AtkObject* parent, const std::vector<AtkObject*>& previou
                        const std::vector<AtkObject*>& current) {
     for (std::size_t index = 0; index < previous.size(); ++index) {
         const bool gone = std::find(current.begin(), current.end(), previous[index]) == current.end();
-        if (!gone) continue;
+        if (!gone) {
+            continue;
+        }
         const guint position = static_cast<guint>(index);
         g_signal_emit_by_name(parent, "children-changed::remove", position, previous[index], nullptr);
     }
     for (std::size_t index = 0; index < current.size(); ++index) {
         const bool added = std::find(previous.begin(), previous.end(), current[index]) == previous.end();
-        if (!added) continue;
+        if (!added) {
+            continue;
+        }
         const guint position = static_cast<guint>(index);
         g_signal_emit_by_name(parent, "children-changed::add", position, current[index], nullptr);
     }
@@ -1075,7 +1183,9 @@ struct LinuxAccessibility::Impl {
         const bool virtual_child = is_virtual_semantic_runtime_id(node.runtime_id);
         NodeKey key;
         key.control = virtual_child ? owner_control : node.runtime_id;
-        if (virtual_child) key.virtual_child = node.stable_id;
+        if (virtual_child) {
+            key.virtual_child = node.stable_id;
+        }
         const unsigned flags = interface_flags(node);
         std::map<NodeKey, AtkObject*>::iterator found = objects.find(key);
         if (found != objects.end() && data((*found).second).flags != flags) {
@@ -1107,7 +1217,9 @@ struct LinuxAccessibility::Impl {
         value.key = key;
         value.node = node;
         value.live = true;
-        if (created || old_value != node.value) index_characters(value.node.value, value.character_starts);
+        if (created || old_value != node.value) {
+            index_characters(value.node.value, value.character_starts);
+        }
         order_actions(node.actions, value.actions);
         value.keybinding.clear();
         if (!node.access_key.empty()) {
@@ -1118,19 +1230,27 @@ struct LinuxAccessibility::Impl {
         value.parent = parent;
         value.index = index;
         data(parent).children.push_back(object);
-        if (!created && old_name != node.name) g_object_notify(G_OBJECT(object), "accessible-name");
+        if (!created && old_name != node.name) {
+            g_object_notify(G_OBJECT(object), "accessible-name");
+        }
         // The rule every host shares (semantic_announcement_due): a known
         // live region announces a new name, a new one (a toast) only when it
         // announces on appearance.
-        if (announce) announce_live_region(object, node.name);
-        if (!created && old_value != node.value) g_object_notify(G_OBJECT(object), "accessible-value");
+        if (announce) {
+            announce_live_region(object, node.name);
+        }
+        if (!created && old_value != node.value) {
+            g_object_notify(G_OBJECT(object), "accessible-value");
+        }
         const StateBits new_states = state_bits(value.node);
         if (!created && old_states != new_states) {
             for (int state = 0; state < static_cast<int>(ATK_STATE_LAST_DEFINED); ++state) {
                 const AtkStateType type = static_cast<AtkStateType>(state);
                 const bool was = (old_states & state_bit(type)) != 0U;
                 const bool is = (new_states & state_bit(type)) != 0U;
-                if (was != is) atk_object_notify_state_change(object, type, is);
+                if (was != is) {
+                    atk_object_notify_state_change(object, type, is);
+                }
             }
         }
         if (!created && (flags & text_interface) != 0U) {
@@ -1144,11 +1264,17 @@ struct LinuxAccessibility::Impl {
     }
     void update() {
         Window* const window = model.get();
-        if (window == nullptr) return;
-        if ((*window).semantic_generation() == generation && published) return;
+        if (window == nullptr) {
+            return;
+        }
+        if ((*window).semantic_generation() == generation && published) {
+            return;
+        }
         // Not const: sync moves each node's children out of it.
         SemanticSnapshot snapshot = (*window).semantic_snapshot();
-        if (generation == snapshot.generation && published) return;
+        if (generation == snapshot.generation && published) {
+            return;
+        }
         generation = snapshot.generation;
         published = true;
         for (const std::pair<const NodeKey, AtkObject*>& entry : objects) {
@@ -1196,10 +1322,14 @@ namespace {
 // The live object whose node has the stable identity `value` names as its
 // panel, or none.
 AtkObject* panel_object(const NodeData& value) {
-    if (value.owner == nullptr) return nullptr;
+    if (value.owner == nullptr) {
+        return nullptr;
+    }
     for (const std::pair<const NodeKey, AtkObject*>& entry : (*value.owner).objects) {
         const NodeData& candidate = data(entry.second);
-        if (candidate.live && candidate.node.stable_id == value.node.controlled_panel) return entry.second;
+        if (candidate.live && candidate.node.stable_id == value.node.controlled_panel) {
+            return entry.second;
+        }
     }
     return nullptr;
 }
@@ -1212,7 +1342,9 @@ AtkObject* panel_object(const NodeData& value) {
 gboolean perform(gpointer object, SemanticAction action, const std::string& value) {
     AtkObject* const accessible = ATK_OBJECT(object);
     NodeData& node = data(accessible);
-    if (!node.live || node.owner == nullptr || (*node.owner).model.get() == nullptr) return false;
+    if (!node.live || node.owner == nullptr || (*node.owner).model.get() == nullptr) {
+        return false;
+    }
     LinuxAccessibility::Impl& owner = *node.owner;
     g_object_ref(accessible);
     gboolean result = false;
@@ -1248,7 +1380,9 @@ gboolean perform(gpointer object, SemanticAction action, const std::string& valu
 // The scale from `node`'s logical units to X pixels: its window's, or 1
 // for an object with no window.
 double pixel_scale(const NodeData& node) {
-    if (!node.owner) return 1.0;
+    if (!node.owner) {
+        return 1.0;
+    }
     const double scale = (*node.owner).scale;
     return scale;
 }
@@ -1260,9 +1394,15 @@ double pixel_scale(const NodeData& node) {
 // protocol's 16-bit range, NaN as 0. Semantic bounds are not bounded, and
 // converting a double outside int's range is undefined (A-gf-host-01-F9).
 int atk_coordinate(double device) noexcept {
-    if (std::isnan(device)) return 0;
-    if (device < -32768.0) return -32768;
-    if (device > 32767.0) return 32767;
+    if (std::isnan(device)) {
+        return 0;
+    }
+    if (device < -32768.0) {
+        return -32768;
+    }
+    if (device > 32767.0) {
+        return 32767;
+    }
     const int coordinate = static_cast<int>(device);
     return coordinate;
 }
@@ -1289,10 +1429,18 @@ void answer_extents(AtkComponent* object, gint* x, gint* y, gint* width, gint* h
     coordinate_origin(node, coordinates, left, top);
     const double scale = pixel_scale(node);
     const Rect bounds = node.node.bounds;
-    if (x) *x = left + atk_coordinate(bounds.x * scale);
-    if (y) *y = top + atk_coordinate(bounds.y * scale);
-    if (width) *width = node.live ? atk_coordinate(bounds.width * scale) : 0;
-    if (height) *height = node.live ? atk_coordinate(bounds.height * scale) : 0;
+    if (x) {
+        *x = left + atk_coordinate(bounds.x * scale);
+    }
+    if (y) {
+        *y = top + atk_coordinate(bounds.y * scale);
+    }
+    if (width) {
+        *width = node.live ? atk_coordinate(bounds.width * scale) : 0;
+    }
+    if (height) {
+        *height = node.live ? atk_coordinate(bounds.height * scale) : 0;
+    }
 }
 void extents(AtkComponent* object, gint* x, gint* y, gint* width, gint* height, AtkCoordType coordinates) {
     gui_forms::detail::call_failing_fast("linux.atk.extents", &answer_extents, object, x, y, width, height,
@@ -1308,13 +1456,19 @@ void extents(AtkComponent* object, gint* x, gint* y, gint* width, gint* height, 
 // layout comes from the control, the value from the published snapshot.
 bool layout_fits(const SemanticTextLayout& layout, std::size_t size) {
     for (const SemanticTextLine& line : layout.lines) {
-        if (line.range.end.value() > size) return false;
+        if (line.range.end.value() > size) {
+            return false;
+        }
     }
     for (const SemanticTextGrapheme& grapheme : layout.graphemes) {
-        if (grapheme.range.end.value() > size) return false;
+        if (grapheme.range.end.value() > size) {
+            return false;
+        }
     }
     for (const Utf8Offset start : layout.word_starts) {
-        if (start.value() > size) return false;
+        if (start.value() > size) {
+            return false;
+        }
     }
     return true;
 }
@@ -1324,14 +1478,20 @@ bool layout_fits(const SemanticTextLayout& layout, std::size_t size) {
 // published value.
 bool fetch_text_layout(AtkObject* accessible) {
     NodeData& node = data(accessible);
-    if (!node.live || node.owner == nullptr || (*node.owner).model.get() == nullptr) return false;
+    if (!node.live || node.owner == nullptr || (*node.owner).model.get() == nullptr) {
+        return false;
+    }
     LinuxAccessibility::Impl& owner = *node.owner;
     owner.update();
     Window* const window = owner.model.get();
-    if (!node.live || node.owner == nullptr || window == nullptr) return false;
+    if (!node.live || node.owner == nullptr || window == nullptr) {
+        return false;
+    }
     const RuntimeId control{node.key.control};
     const SemanticTextResult result = (*window).semantic_text_layout(control, owner.text_layout);
-    if (result != SemanticTextResult::done) return false;
+    if (result != SemanticTextResult::done) {
+        return false;
+    }
     const bool fits = layout_fits(owner.text_layout, node.node.value.size());
     return fits;
 }
@@ -1370,7 +1530,9 @@ gboolean set_caret(AtkText* object, gint offset) {
 // A second selection is not supported; the one selection is added only
 // while there is none.
 gboolean answer_add_selection(AtkText* object, gint start, gint end) {
-    if (selection_count(object) != 0) return FALSE;
+    if (selection_count(object) != 0) {
+        return FALSE;
+    }
     const gboolean result = select_text(object, start, end);
     return result;
 }
@@ -1380,7 +1542,9 @@ gboolean add_selection(AtkText* object, gint start, gint end) {
 }
 // Removing the selection leaves the caret where it was.
 gboolean answer_remove_selection(AtkText* object, gint number) {
-    if (number != 0 || selection_count(object) == 0) return FALSE;
+    if (number != 0 || selection_count(object) == 0) {
+        return FALSE;
+    }
     const gint caret = caret_offset(object);
     const gboolean result = select_text(object, caret, caret);
     return result;
@@ -1390,7 +1554,9 @@ gboolean remove_selection(AtkText* object, gint number) {
                                                 number);
 }
 gboolean answer_set_selection(AtkText* object, gint number, gint start, gint end) {
-    if (number != 0) return FALSE;
+    if (number != 0) {
+        return FALSE;
+    }
     const gboolean result = select_text(object, start, end);
     return result;
 }
@@ -1456,8 +1622,12 @@ bool granularity_span(const SemanticTextLayout& layout, const std::string& value
 // The span's text, newly allocated; an empty string with offsets -1 when
 // there is no span (as for a sentence).
 gchar* answer_string_at(AtkText* object, gint offset, AtkTextGranularity granularity, gint* start, gint* end) {
-    if (start) *start = -1;
-    if (end) *end = -1;
+    if (start) {
+        *start = -1;
+    }
+    if (end) {
+        *end = -1;
+    }
     AtkObject* const accessible = ATK_OBJECT(object);
     g_object_ref(accessible);
     gchar* result = nullptr;
@@ -1472,13 +1642,19 @@ gchar* answer_string_at(AtkText* object, gint offset, AtkTextGranularity granula
         if (spanned) {
             const gint first = character_offset(node, low);
             const gint last = character_offset(node, high);
-            if (start) *start = first;
-            if (end) *end = last;
+            if (start) {
+                *start = first;
+            }
+            if (end) {
+                *end = last;
+            }
             result = character_substring(node, first, last);
         }
     }
     g_object_unref(accessible);
-    if (result == nullptr) result = g_strdup("");
+    if (result == nullptr) {
+        result = g_strdup("");
+    }
     return result;
 }
 gchar* string_at(AtkText* object, gint offset, AtkTextGranularity granularity, gint* start, gint* end) {
@@ -1489,10 +1665,18 @@ gchar* string_at(AtkText* object, gint offset, AtkTextGranularity granularity, g
 // at the end of the text or when the layout cannot be read.
 void answer_character_extents(AtkText* object, gint offset, gint* x, gint* y, gint* width, gint* height,
                               AtkCoordType coordinates) {
-    if (x) *x = -1;
-    if (y) *y = -1;
-    if (width) *width = -1;
-    if (height) *height = -1;
+    if (x) {
+        *x = -1;
+    }
+    if (y) {
+        *y = -1;
+    }
+    if (width) {
+        *width = -1;
+    }
+    if (height) {
+        *height = -1;
+    }
     AtkObject* const accessible = ATK_OBJECT(object);
     g_object_ref(accessible);
     if (fetch_text_layout(accessible)) {
@@ -1505,16 +1689,26 @@ void answer_character_extents(AtkText* object, gint offset, gint* x, gint* y, gi
             byte && granularity_span(layout, node.node.value, *byte, ATK_TEXT_GRANULARITY_CHAR, low, high);
         if (spanned) {
             for (const SemanticTextGrapheme& grapheme : layout.graphemes) {
-                if (grapheme.range.start.value() != low) continue;
+                if (grapheme.range.start.value() != low) {
+                    continue;
+                }
                 int left = 0;
                 int top = 0;
                 coordinate_origin(node, coordinates, left, top);
                 const double scale = pixel_scale(node);
                 const Rect box = grapheme.bounds;
-                if (x) *x = left + atk_coordinate(std::round(box.x * scale));
-                if (y) *y = top + atk_coordinate(std::round(box.y * scale));
-                if (width) *width = atk_coordinate(std::round(box.width * scale));
-                if (height) *height = atk_coordinate(std::round(box.height * scale));
+                if (x) {
+                    *x = left + atk_coordinate(std::round(box.x * scale));
+                }
+                if (y) {
+                    *y = top + atk_coordinate(std::round(box.y * scale));
+                }
+                if (width) {
+                    *width = atk_coordinate(std::round(box.width * scale));
+                }
+                if (height) {
+                    *height = atk_coordinate(std::round(box.height * scale));
+                }
                 break;
             }
         }
@@ -1559,9 +1753,13 @@ gint offset_at_point(AtkText* object, gint x, gint y, AtkCoordType coordinates) 
 }
 void publish_on_query(AtkObject* object) {
     NodeData& value = data(object);
-    if (!value.frame || value.owner == nullptr) return;
+    if (!value.frame || value.owner == nullptr) {
+        return;
+    }
     LinuxAccessibility::Impl& owner = *value.owner;
-    if (owner.model.get() == nullptr || owner.published) return;
+    if (owner.model.get() == nullptr || owner.published) {
+        return;
+    }
     owner.update();
 }
 } // namespace
@@ -1614,19 +1812,27 @@ LinuxAccessibility::~LinuxAccessibility() {
     gui_forms::detail::call_failing_fast("linux.atk.destroy", &LinuxAccessibility::detach, *this);
 }
 void LinuxAccessibility::set_scale(double scale) {
-    if (!std::isfinite(scale) || scale <= 0.0) return;
+    if (!std::isfinite(scale) || scale <= 0.0) {
+        return;
+    }
     (*impl_).scale = scale;
 }
 void LinuxAccessibility::set_title(const std::string& title) {
-    if ((*impl_).model.get() == nullptr || !(*impl_).frame) return;
+    if ((*impl_).model.get() == nullptr || !(*impl_).frame) {
+        return;
+    }
     NodeData& frame = data((*impl_).frame);
-    if (frame.node.name == title) return;
+    if (frame.node.name == title) {
+        return;
+    }
     frame.node.name = title;
     g_object_notify(G_OBJECT((*impl_).frame), "accessible-name");
 }
 void LinuxAccessibility::detach() {
     Impl& impl = *impl_;
-    if (!impl.attached) return;
+    if (!impl.attached) {
+        return;
+    }
     impl.attached = false;
     impl.model.reset();
     for (const std::pair<const NodeKey, AtkObject*>& entry : impl.objects) {
@@ -1661,7 +1867,9 @@ void LinuxAccessibility::detach() {
 void LinuxAccessibility::update() {
     // Nothing is published, so nothing announced, until a client has asked;
     // nothing is kept current while the bus says no client listens.
-    if (!(*impl_).published || !bus_status_listening()) return;
+    if (!(*impl_).published || !bus_status_listening()) {
+        return;
+    }
     (*impl_).update();
 }
 void accessibility_dispatch() {
@@ -1676,7 +1884,9 @@ void accessibility_dispatch() {
 // ready, then check and dispatch.
 void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     GMainContext* context = g_main_context_default();
-    if (!g_main_context_acquire(context)) return;
+    if (!g_main_context_acquire(context)) {
+        return;
+    }
     gint priority = 0;
     gint timeout = -1;
     const gboolean ready = g_main_context_prepare(context, &priority);
@@ -1697,15 +1907,23 @@ void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
         descriptors.push_back(entry);
     }
     int wait = timeout;
-    if (milliseconds >= 0 && timeout < 0) wait = milliseconds;
-    if (milliseconds >= 0 && timeout >= 0) wait = std::min(milliseconds, timeout);
-    if (ready) wait = 0;
+    if (milliseconds >= 0 && timeout < 0) {
+        wait = milliseconds;
+    }
+    if (milliseconds >= 0 && timeout >= 0) {
+        wait = std::min(milliseconds, timeout);
+    }
+    if (ready) {
+        wait = 0;
+    }
     static_cast<void>(poll(descriptors.data(), descriptors.size(), wait));
     for (std::size_t i = 0; i < native.size(); ++i) {
         native[i].revents = descriptors[i + 2].revents;
     }
     const gboolean dispatch = g_main_context_check(context, priority, native.data(), capacity);
-    if (dispatch) g_main_context_dispatch(context);
+    if (dispatch) {
+        g_main_context_dispatch(context);
+    }
     g_main_context_release(context);
 }
 } // namespace gui_forms::host::linux_detail

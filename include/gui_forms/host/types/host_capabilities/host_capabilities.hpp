@@ -42,8 +42,12 @@ inline constexpr std::array<HostProtocolRevision, 9> host_protocol_revisions{
 constexpr bool host_protocol_revisions_consecutive() noexcept {
     for (std::size_t index = 0U; index < host_protocol_revisions.size(); ++index) {
         const HostProtocolRevision& row = host_protocol_revisions[index];
-        if (row.version != 8U + static_cast<std::uint32_t>(index)) return false;
-        if (row.feature == nullptr || row.feature[0] == '\0') return false;
+        if (row.version != 8U + static_cast<std::uint32_t>(index)) {
+            return false;
+        }
+        if (row.feature == nullptr || row.feature[0] == '\0') {
+            return false;
+        }
     }
     return true;
 }

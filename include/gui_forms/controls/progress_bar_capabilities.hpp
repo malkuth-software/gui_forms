@@ -36,7 +36,9 @@ struct ProgressBarVisualStyleChoiceCapability {
     static void assign(ProgressBarVisualStyleChoiceCapability& capability, ProgressBarVisualStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.visual_style), incoming);
-        if (!capability.visual_style.replace(std::move(incoming))) return;
+        if (!capability.visual_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.visual_style));
     }
 };
@@ -49,7 +51,9 @@ struct ProgressBarOverlayStyleChoiceCapability {
     static void assign(ProgressBarOverlayStyleChoiceCapability& capability, ProgressBarOverlayStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.overlay_style), incoming);
-        if (!capability.overlay_style.replace(std::move(incoming))) return;
+        if (!capability.overlay_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.overlay_style));
     }
 };
@@ -62,7 +66,9 @@ struct ProgressBarStripeWidthCapability {
     static void assign(ProgressBarStripeWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.stripe_width), incoming);
-        if (!capability.stripe_width.replace(std::move(incoming))) return;
+        if (!capability.stripe_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.stripe_width));
     }
 };
@@ -75,7 +81,9 @@ struct ProgressBarAppearanceCapability {
     static void assign(ProgressBarAppearanceCapability& capability, ProgressBarAnimationAppearance incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.animation_appearance), incoming);
-        if (!capability.animation_appearance.replace(std::move(incoming))) return;
+        if (!capability.animation_appearance.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.animation_appearance));
     }
 };
@@ -88,7 +96,9 @@ struct ProgressBarAnimationEnabledCapability {
     static void assign(ProgressBarAnimationEnabledCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.animation_enabled), incoming);
-        if (!capability.animation_enabled.replace(std::move(incoming))) return;
+        if (!capability.animation_enabled.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.animation_enabled));
     }
 };
@@ -101,7 +111,9 @@ struct ProgressBarAnimationPeriodCapability {
     static void assign(ProgressBarAnimationPeriodCapability& capability, FrameInterval incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.animation_period), incoming);
-        if (!capability.animation_period.replace(std::move(incoming))) return;
+        if (!capability.animation_period.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.animation_period));
     }
 };
@@ -114,7 +126,9 @@ struct ProgressBarEffectCapability {
     static void assign(ProgressBarEffectCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.effect), incoming);
-        if (!capability.effect.replace(std::move(incoming))) return;
+        if (!capability.effect.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.effect));
     }
 };
@@ -127,7 +141,9 @@ struct ProgressBarEffectSeedCapability {
     static void assign(ProgressBarEffectSeedCapability& capability, stxlib::Optional<std::uint64_t> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.effect_seed), incoming);
-        if (!capability.effect_seed.replace(std::move(incoming))) return;
+        if (!capability.effect_seed.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.effect_seed));
     }
 };
@@ -140,7 +156,9 @@ struct ProgressBarEffectInputCapability {
     static void assign(ProgressBarEffectInputCapability& capability, EffectInputKind incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.effect_input), incoming);
-        if (!capability.effect_input.replace(std::move(incoming))) return;
+        if (!capability.effect_input.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.effect_input));
     }
 };

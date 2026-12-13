@@ -67,7 +67,9 @@ BindingValue PropertyValueTraits<LcdBacklight>::to_binding(LcdBacklight value) {
     descriptor.enumeration = lcd_detail::lcd_backlight_enum();
     const std::optional<BindingValue> converted =
         convert_property_value(BindingValue{static_cast<std::int64_t>(value)}, descriptor);
-    if (!converted) detail::fail_retained_enumerator(descriptor);
+    if (!converted) {
+        detail::fail_retained_enumerator(descriptor);
+    }
     return *converted;
 }
 

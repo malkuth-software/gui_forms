@@ -11,7 +11,9 @@ namespace {
 // VirtualAlloc returns zeroed memory aligned to the allocation granularity, rounded up to whole
 // pages; VirtualProtect takes the same length, and MEM_RELEASE frees the whole allocation.
 std::byte* reserve_pages(std::size_t bytes) noexcept {
-    if (bytes == 0U) return nullptr;
+    if (bytes == 0U) {
+        return nullptr;
+    }
     void* allocated = VirtualAlloc(nullptr, bytes, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     std::byte* pages = static_cast<std::byte*>(allocated);
     return pages;

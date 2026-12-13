@@ -228,7 +228,9 @@ void run_held_alert_button_pressed(GuiFormsHeldAlertAnswer* object, NSButton* se
 }
 
 - (void)answerButtonPressed:(NSButton*)sender {
-    if (gui_forms::detail::native_input_held(true)) return;
+    if (gui_forms::detail::native_input_held(true)) {
+        return;
+    }
     [NSApp stopModalWithCode:sender.tag];
 }
 @end
@@ -336,7 +338,9 @@ NSImage* alert_icon_image(const gui_forms::HostImage& pixels) {
         bytesPerRow:pixels.width * 4 bitsPerPixel:32];
     // Read once: a second read of the nullable property is not known to agree (STXC F6).
     unsigned char* const bytes = rep == nil ? nullptr : rep.bitmapData;
-    if (bytes == nullptr) return nil;
+    if (bytes == nullptr) {
+        return nil;
+    }
     for (std::uint32_t y = 0U; y < pixels.height; ++y) {
         const std::byte* const row = pixels.pixels.data() + y * pixels.row_bytes;
         unsigned char* const out = bytes + std::size_t{y} * pixels.width * 4U;
@@ -399,7 +403,9 @@ std::string utf8_string(id value) {
     } else if ([value isKindOfClass:[NSString class]]) {
         string = (NSString*)value;
     }
-    if (string == nil) return {};
+    if (string == nil) {
+        return {};
+    }
     const char* bytes = string.UTF8String;
     return bytes == nullptr ? std::string{} : std::string(bytes);
 }
@@ -481,11 +487,15 @@ NSPopUpButton* file_filter_popup(NSSavePanel* panel,
 // The request's filter a popup ended on, or none without a popup.
 stxlib::Optional<std::size_t> chosen_file_filter(NSPopUpButton* popup, std::size_t filter_count) {
     if (popup == nil) {
-        if (filter_count == 1U) return stxlib::Optional<std::size_t>::of(0U);
+        if (filter_count == 1U) {
+            return stxlib::Optional<std::size_t>::of(0U);
+        }
         return stxlib::Optional<std::size_t>::none();
     }
     const NSInteger index = popup.indexOfSelectedItem;
-    if (index < 0 || static_cast<std::size_t>(index) >= filter_count) return stxlib::Optional<std::size_t>::none();
+    if (index < 0 || static_cast<std::size_t>(index) >= filter_count) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t chosen = static_cast<std::size_t>(index);
     return stxlib::Optional<std::size_t>::of(chosen);
 }
@@ -594,8 +604,12 @@ bool press_event(NSEvent* event) {
 bool reaches_outside_modality(NSEvent* event, NSWindow* alert_window) {
     NSWindow* target = event.window;
     const bool key = event.type == NSEventTypeKeyDown || event.type == NSEventTypeKeyUp;
-    if (key) target = NSApp.keyWindow;
-    if (target == nil || target == alert_window) return false;
+    if (key) {
+        target = NSApp.keyWindow;
+    }
+    if (target == nil || target == alert_window) {
+        return false;
+    }
     return [target isKindOfClass:[NSPanel class]] && static_cast<NSPanel*>(target).worksWhenModal;
 }
 
@@ -907,7 +921,9 @@ protected:
                 colorSpaceName:NSDeviceRGBColorSpace bitmapFormat:NSBitmapFormatAlphaNonpremultiplied
                 bytesPerRow:pixels.width * 4 bitsPerPixel:32];
             unsigned char* const bytes = rep == nil ? nullptr : rep.bitmapData;
-            if (bytes == nullptr) return {HostServiceError::backend_failure};
+            if (bytes == nullptr) {
+                return {HostServiceError::backend_failure};
+            }
             for (std::size_t i = 0; i < pixels.rgba.size(); ++i) {
                 const gui_forms::Color color = pixels.rgba[i];
                 bytes[i * 4] = color.red; bytes[i * 4 + 1] = color.green;
@@ -918,9 +934,13 @@ protected:
         }
         NSCursor* cursor = [[NSCursor alloc] initWithImage:image hotSpot:NSMakePoint(
             (*images).normalized_x() * size.width, (*images).normalized_y() * size.height)];
-        if (cursor == nil) return {HostServiceError::backend_failure};
+        if (cursor == nil) {
+            return {HostServiceError::backend_failure};
+        }
         [cursor set];
-        if (cursors_.size() >= 32) cursors_.erase(cursors_.begin());
+        if (cursors_.size() >= 32) {
+            cursors_.erase(cursors_.begin());
+        }
         cursors_.push_back({images, selected.scale, cursor});
         return {};
     }
@@ -933,7 +953,9 @@ protected:
     }
 
     HostServiceStatus set_relative_pointer_impl(const gui_forms::HostRelativePointerRequest& request) override {
-        if (relative_.active) release_relative_pointer();
+        if (relative_.active) {
+            release_relative_pointer();
+        }
         if (!request.active) {
             return {};
         }
@@ -1002,29 +1024,39 @@ protected:
             if (const DragFileListData* files = std::get_if<DragFileListData>(&item)) {
                 for (const std::string& path_utf8 : (*files).paths_utf8) {
                     NSString* const path = native_string(path_utf8);
-                    if (path == nil) return {HostServiceError::invalid_argument};
+                    if (path == nil) {
+                        return {HostServiceError::invalid_argument};
+                    }
                     NSURL* const url = [NSURL fileURLWithPath:path];
                     NSImage* const icon = [NSWorkspace.sharedWorkspace iconForFile:path];
                     [items addObject:dragging_item(url, icon, pointer, items.count)];
                 }
             } else if (const DragTextData* text = std::get_if<DragTextData>(&item)) {
                 NSString* const string = native_string((*text).text_utf8);
-                if (string == nil) return {HostServiceError::invalid_argument};
+                if (string == nil) {
+                    return {HostServiceError::invalid_argument};
+                }
                 NSImage* const icon = [NSWorkspace.sharedWorkspace iconForContentType:UTTypePlainText];
                 [items addObject:dragging_item(string, icon, pointer, items.count)];
             } else if (const DragBinaryData* binary = std::get_if<DragBinaryData>(&item)) {
                 NSPasteboardType const type = pasteboard_type((*binary).media_type);
-                if (type == nil) return {HostServiceError::invalid_argument};
+                if (type == nil) {
+                    return {HostServiceError::invalid_argument};
+                }
                 NSData* const data = [NSData dataWithBytes:(*binary).bytes.data() length:(*binary).bytes.size()];
                 NSPasteboardItem* const written = [[NSPasteboardItem alloc] init];
-                if (![written setData:data forType:type]) return {HostServiceError::backend_failure};
+                if (![written setData:data forType:type]) {
+                    return {HostServiceError::backend_failure};
+                }
                 UTType* const content = [UTType typeWithIdentifier:type];
                 NSImage* const icon = [NSWorkspace.sharedWorkspace
                     iconForContentType:content != nil ? content : UTTypeData];
                 [items addObject:dragging_item(written, icon, pointer, items.count)];
             }
         }
-        if (items.count == 0) return {HostServiceError::invalid_argument};
+        if (items.count == 0) {
+            return {HostServiceError::invalid_argument};
+        }
         GuiFormsDragSource* const source = make_drag_source(session_id, request.allowed_effects, event.type);
         NSDraggingSession* const session = [view beginDraggingSessionWithItems:items event:event source:source];
         if (session == nil) {
@@ -1163,8 +1195,10 @@ protected:
                 // of the application icon AppKit shows by default.
                 if (payload.icon_image) {
                     NSImage* icon = alert_icon_image(*payload.icon_image);
-                    if (icon != nil) alert.icon = icon;
+                    if (icon != nil) {
+                    alert.icon = icon;
                 }
+            }
                 std::vector<std::pair<NSString*, HostDialogChoice>> buttons;
                 switch (payload.buttons) {
                 case HostMessageButtons::ok:
@@ -1227,9 +1261,13 @@ protected:
                     // Cancel itself is the declared default.
                     button.keyEquivalent = choice == HostDialogChoice::cancel
                         ? @"\e" : @"";
-                    if (choice == payload.default_choice) defaultButton = button;
-                    if (choice == HostDialogChoice::cancel) cancelButton = button;
+                    if (choice == payload.default_choice) {
+                    defaultButton = button;
                 }
+                if (choice == HostDialogChoice::cancel) {
+                    cancelButton = button;
+                }
+            }
                 if (defaultButton != nil) {
                     alert.window.defaultButtonCell = defaultButton.cell;
                 }
@@ -1411,11 +1449,15 @@ protected:
     }
     HostServiceStatus update_tray_icon_impl(gui_forms::HostTrayIconId icon_id,
                                             const gui_forms::HostTrayIconRequest& request) override {
-        if (!status_items_) return {HostServiceError::backend_failure};
+        if (!status_items_) {
+            return {HostServiceError::backend_failure};
+        }
         return (*status_items_).update(icon_id, request);
     }
     void remove_tray_icon_impl(gui_forms::HostTrayIconId icon_id) noexcept override {
-        if (status_items_) (*status_items_).remove(icon_id);
+        if (status_items_) {
+            (*status_items_).remove(icon_id);
+        }
     }
     gui_forms::HostTrayMenuResult show_tray_menu_impl(gui_forms::HostTrayIconId icon_id,
                                                       const gui_forms::HostTrayMenuRequest& request) override {
@@ -1441,7 +1483,9 @@ protected:
         return (*notifications_).show(notification_id, request);
     }
     void withdraw_desktop_notification_impl(gui_forms::HostDesktopNotificationId notification_id) noexcept override {
-        if (notifications_) (*notifications_).withdraw(notification_id);
+        if (notifications_) {
+            (*notifications_).withdraw(notification_id);
+        }
     }
 #endif
 
@@ -1451,7 +1495,9 @@ protected:
         drag_source_.services = nullptr;
         drag_source_ = nil;
         // A locale change after shutdown reports nothing.
-        if (locale_observer_ != nil) [[NSNotificationCenter defaultCenter] removeObserver:locale_observer_];
+        if (locale_observer_ != nil) {
+            [[NSNotificationCenter defaultCenter] removeObserver:locale_observer_];
+        }
         locale_observer_.services = nullptr;
         locale_observer_ = nil;
 #endif
@@ -1460,7 +1506,9 @@ protected:
         notifications_.reset();
 #endif
         for (const CursorEntry& entry : cursors_) {
-            if ([NSCursor currentCursor] == entry.native) [[NSCursor arrowCursor] set];
+            if ([NSCursor currentCursor] == entry.native) {
+                [[NSCursor arrowCursor] set];
+            }
         }
         cursors_.clear();
         pasteboard_ = nil;
@@ -1473,13 +1521,17 @@ public:
     // none) and published; an unchanged record is not raised.
     void report_host_locale() {
         const gui_forms::HostCapabilities current = gui_forms::host::macos_capabilities();
-        if (current.supports(HostCapability::locale)) static_cast<void>(publish_host_locale(current.locale));
+        if (current.supports(HostCapability::locale)) {
+            static_cast<void>(publish_host_locale(current.locale));
+        }
     }
     // The window closed (macos_drag_source_window_closed): a running drag
     // ends now, reported cancelled, and is detached, so AppKit's later end
     // reports nothing and sends no release to the closed window's view.
     void source_window_closed() {
-        if (drag_source_ == nil) return;
+        if (drag_source_ == nil) {
+            return;
+        }
         const std::uint64_t session_id = drag_source_.sessionId;
         drag_source_.services = nullptr;
         drag_source_ = nil;
@@ -1496,7 +1548,9 @@ public:
         }
         publish_drag_source_end(gui_forms::HostDragSourceEnd{session_id, performed_effect});
         NSView* const view = backdrop_view_;
-        if (view != nil) gui_forms::host::detail::deliver_drag_release(view, start_type, screen_point);
+        if (view != nil) {
+            gui_forms::host::detail::deliver_drag_release(view, start_type, screen_point);
+        }
     }
 #endif
 
@@ -1519,9 +1573,15 @@ private:
 
     static NSDragOperation native_drag_operations(gui_forms::DragEffect effects) noexcept {
         NSDragOperation operations = NSDragOperationNone;
-        if (gui_forms::has_drag_effect(effects, gui_forms::DragEffect::copy)) operations |= NSDragOperationCopy;
-        if (gui_forms::has_drag_effect(effects, gui_forms::DragEffect::move)) operations |= NSDragOperationMove;
-        if (gui_forms::has_drag_effect(effects, gui_forms::DragEffect::link)) operations |= NSDragOperationLink;
+        if (gui_forms::has_drag_effect(effects, gui_forms::DragEffect::copy)) {
+            operations |= NSDragOperationCopy;
+        }
+        if (gui_forms::has_drag_effect(effects, gui_forms::DragEffect::move)) {
+            operations |= NSDragOperationMove;
+        }
+        if (gui_forms::has_drag_effect(effects, gui_forms::DragEffect::link)) {
+            operations |= NSDragOperationLink;
+        }
         return operations;
     }
 
@@ -1530,11 +1590,19 @@ private:
     // without a slash as a type identifier already (what an inbound drag
     // reports). Nil when none applies.
     static NSPasteboardType pasteboard_type(std::string_view media_type) {
-        if (media_type == "image/png") return NSPasteboardTypePNG;
-        if (media_type == "image/tiff") return NSPasteboardTypeTIFF;
+        if (media_type == "image/png") {
+            return NSPasteboardTypePNG;
+        }
+        if (media_type == "image/tiff") {
+            return NSPasteboardTypeTIFF;
+        }
         NSString* const name = native_string(media_type);
-        if (name == nil) return nil;
-        if (media_type.find('/') == std::string_view::npos) return name;
+        if (name == nil) {
+            return nil;
+        }
+        if (media_type.find('/') == std::string_view::npos) {
+            return name;
+        }
         UTType* const type = [UTType typeWithMIMEType:name];
         return type == nil ? nil : type.identifier;
     }
@@ -1588,7 +1656,9 @@ private:
         window.styleMask = mask;
         if (fields.contains(WindowChromeField::maximize_box) || fields.contains(WindowChromeField::control_box)) {
             NSButton* const zoom = [window standardWindowButton:NSWindowZoomButton];
-            if (zoom != nil) zoom.enabled = chrome.control_box && chrome.maximize_box;
+            if (zoom != nil) {
+                zoom.enabled = chrome.control_box && chrome.maximize_box;
+            }
         }
     }
 
@@ -1614,12 +1684,18 @@ private:
     // is applied as it comes, also to a window not yet shown.
     static void apply_window_state(NSWindow* window, gui_forms::FormWindowState state) {
         if (state == gui_forms::FormWindowState::minimized) {
-            if (!window.miniaturized) [window miniaturize:nil];
+            if (!window.miniaturized) {
+                [window miniaturize:nil];
+            }
             return;
         }
-        if (window.miniaturized) [window deminiaturize:nil];
+        if (window.miniaturized) {
+            [window deminiaturize:nil];
+        }
         const bool zoom = state == gui_forms::FormWindowState::maximized;
-        if (window.zoomed != zoom) [window zoom:nil];
+        if (window.zoomed != zoom) {
+            [window zoom:nil];
+        }
     }
 
     struct CursorEntry final {
@@ -1694,9 +1770,15 @@ void run_drag_source_ended(GuiFormsDragSource* object, NSPoint screen_point, NSD
 
 // The one portable effect a destination performed, or none.
 gui_forms::DragEffect performed_drag_effect(NSDragOperation operation) noexcept {
-    if (operation == NSDragOperationCopy) return gui_forms::DragEffect::copy;
-    if (operation == NSDragOperationMove) return gui_forms::DragEffect::move;
-    if (operation == NSDragOperationLink) return gui_forms::DragEffect::link;
+    if (operation == NSDragOperationCopy) {
+        return gui_forms::DragEffect::copy;
+    }
+    if (operation == NSDragOperationMove) {
+        return gui_forms::DragEffect::move;
+    }
+    if (operation == NSDragOperationLink) {
+        return gui_forms::DragEffect::link;
+    }
     return gui_forms::DragEffect::none;
 }
 } // namespace
@@ -1723,7 +1805,9 @@ void run_locale_observer_changed(GuiFormsLocaleObserver* object, NSNotification*
         return;
     }
     AppKitHostServices* const services = self.services;
-    if (services != nullptr) (*services).report_host_locale();
+    if (services != nullptr) {
+        (*services).report_host_locale();
+    }
 }
 @end
 
@@ -1750,7 +1834,9 @@ void run_locale_observer_changed(GuiFormsLocaleObserver* object, NSNotification*
 
 - (void)answerDraggingSessionEndedAtPoint:(NSPoint)screenPoint operation:(NSDragOperation)operation {
     AppKitHostServices* const services = self.services;
-    if (services == nullptr) return;
+    if (services == nullptr) {
+        return;
+    }
     (*services).finish_drag(self.sessionId, performed_drag_effect(operation), screenPoint, self.startType);
 }
 @end
@@ -1760,7 +1846,9 @@ namespace gui_forms::host::detail {
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 NSEvent* drag_release_event(NSWindow* window, NSEventType start_type, NSPoint screen_point) {
-    if (window == nil) return nil;
+    if (window == nil) {
+        return nil;
+    }
     // The release of the button that started the drag; any other kind of
     // event started none (NSEventType is AppKit's open set, so a chain, not
     // a switch over every kind).
@@ -1789,7 +1877,9 @@ NSEvent* drag_release_event(NSWindow* window, NSEventType start_type, NSPoint sc
 
 void deliver_drag_release(NSView* view, NSEventType start_type, NSPoint screen_point) {
     NSEvent* const event = view == nil ? nil : drag_release_event(view.window, start_type, screen_point);
-    if (event == nil) return;
+    if (event == nil) {
+        return;
+    }
     if (event.type == NSEventTypeRightMouseUp) {
         [view rightMouseUp:event];
     } else if (event.type == NSEventTypeOtherMouseUp) {
@@ -1803,30 +1893,40 @@ void deliver_drag_release(NSView* view, NSEventType start_type, NSPoint screen_p
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 void macos_drag_source_window_closed(HostServices& services) {
     AppKitHostServices* const appkit = dynamic_cast<AppKitHostServices*>(&services);
-    if (appkit == nullptr) return;
+    if (appkit == nullptr) {
+        return;
+    }
     (*appkit).source_window_closed();
 }
 
 id<NSDraggingSource> macos_start_drag_for_testing(HostServices& services, const HostDragSourceRequest& request) {
     AppKitHostServices* const appkit = dynamic_cast<AppKitHostServices*>(&services);
-    if (appkit == nullptr) return nil;
+    if (appkit == nullptr) {
+        return nil;
+    }
     (*appkit).drag_without_session_ = true;
     const HostDragSourceResult started = services.start_drag(request);
     (*appkit).drag_without_session_ = false;
-    if (!started.status.accepted()) return nil;
+    if (!started.status.accepted()) {
+        return nil;
+    }
     return (*appkit).drag_source_;
 }
 #endif
 
 void bind_macos_backdrop_view(HostServices& services, NSView* raster) {
     AppKitHostServices* const appkit = dynamic_cast<AppKitHostServices*>(&services);
-    if (appkit == nullptr) return;
+    if (appkit == nullptr) {
+        return;
+    }
     (*appkit).backdrop_view_ = raster;
 }
 
 MacRelativePointerState macos_relative_pointer_state(const HostServices& services) noexcept {
     const AppKitHostServices* const appkit = dynamic_cast<const AppKitHostServices*>(&services);
-    if (appkit == nullptr) return {};
+    if (appkit == nullptr) {
+        return {};
+    }
     return (*appkit).relative_;
 }
 

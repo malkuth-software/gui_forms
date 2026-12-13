@@ -6,6 +6,7 @@
 // unchanged answers from its cache), asks a nested BlockPanel for the
 // margins its content shares with this one, and runs the solver.
 
+#include "../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/block_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -52,7 +53,9 @@ bool plain_length(const SizeValue& value) noexcept {
 // Whether a size resolves to a length: a plain length always, a
 // percentage when its basis is known.
 bool definite_size(const SizeValue& value, bool percentage_basis) noexcept {
-    if (value.kind != SizeKind::length_percentage) return false;
+    if (value.kind != SizeKind::length_percentage) {
+        return false;
+    }
     return value.value.percent == 0.0 || percentage_basis;
 }
 
@@ -64,20 +67,32 @@ double maximum_or_unbounded(double maximum) noexcept {
 // be negative (`calc(100% - 24px)`); a negative used size is zero.
 bool admitted_length(const LengthPercentage& value) noexcept {
     const double length = value.length.value();
-    if (!std::isfinite(length) || !std::isfinite(value.percent) || value.percent < 0.0) return false;
+    if (!std::isfinite(length) || !std::isfinite(value.percent) || value.percent < 0.0) {
+        return false;
+    }
     return length >= 0.0 || value.percent > 0.0;
 }
 
 bool admitted_size(const SizeValue& value, bool maximum) noexcept {
-    if (value.kind == SizeKind::length_percentage) return admitted_length(value.value);
-    if (value.kind == SizeKind::none) return maximum;
-    if (value.kind == SizeKind::automatic) return !maximum;
+    if (value.kind == SizeKind::length_percentage) {
+        return admitted_length(value.value);
+    }
+    if (value.kind == SizeKind::none) {
+        return maximum;
+    }
+    if (value.kind == SizeKind::automatic) {
+        return !maximum;
+    }
     return false;
 }
 
 bool admitted_item_layout(const BlockFlowItemLayout& layout) noexcept {
-    if (layout.level > BlockFlowLevel::inline_level) return false;
-    if (layout.vertical_align > InlineVerticalAlignment::bottom) return false;
+    if (layout.level > BlockFlowLevel::inline_level) {
+        return false;
+    }
+    if (layout.vertical_align > InlineVerticalAlignment::bottom) {
+        return false;
+    }
     return admitted_size(layout.width, false) && admitted_size(layout.height, false) &&
            admitted_size(layout.min_width, false) && admitted_size(layout.min_height, false) &&
            admitted_size(layout.max_width, true) && admitted_size(layout.max_height, true) &&
@@ -154,7 +169,9 @@ const PropertyDescriptor& describe_item_style() {
 std::string item_style_text(const BlockFlowItemLayout& layout) {
     const LayoutStyle base = item_base();
     LayoutStyle style = base;
-    if (layout.level == BlockFlowLevel::inline_level) style.display = DisplayKind::inline_block;
+    if (layout.level == BlockFlowLevel::inline_level) {
+        style.display = DisplayKind::inline_block;
+    }
     style.vertical_align = layout.vertical_align;
     layout_style_property::describe_item_box(layout, style);
     std::string text = layout_style_property::describe(style, base);
@@ -233,7 +250,9 @@ void BlockPanel::set_style_property(const BindingValue& value) {
 
 LineStrut BlockPanel::used_line_strut() const {
     const LineStrut* own = line_strut.read().value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     const FontSpec used = text_font(resolved_font());
     const ResolvedTextLayout primary = resolve_text_layout_utf8(" ", used);
     const LineBoxMetrics line = line_box_metrics(primary, stxlib::Optional<double>::none());
@@ -243,20 +262,26 @@ LineStrut BlockPanel::used_line_strut() const {
 
 FontSpec BlockPanel::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     return product::typography(*this).field;
 }
 
 void BlockPanel::prepare_write(const decltype(font)&, stxlib::Optional<FontSpec>& incoming) {
     require_mutable();
     const FontSpec* face = incoming.value();
-    if (face != nullptr && !valid_font_spec(*face)) throw std::invalid_argument("BlockPanel font is invalid");
+    if (face != nullptr && !valid_font_spec(*face)) {
+        throw std::invalid_argument("BlockPanel font is invalid");
+    }
     set_font_from_code(face != nullptr);
 }
 
 // The font feeds only the strut, so a set strut makes a font change moot.
 void BlockPanel::written(const decltype(font)&) {
-    if (line_strut.read().absent()) invalidate(invalidation::bounds);
+    if (line_strut.read().absent()) {
+        invalidate(invalidation::bounds);
+    }
 }
 
 void BlockPanel::set_item_layout(const Control& child, const BlockFlowItemLayout& layout) {
@@ -269,42 +294,60 @@ void BlockPanel::set_item_layout(const Control& child, const BlockFlowItemLayout
     }
     const std::uint64_t id = child.runtime_id().value;
     const ItemMap::iterator found = items_.find(id);
-    if (found != items_.end() && (*found).second.layout == layout) return;
-    if (found == items_.end() && layout == default_item_layout) return;
+    if (found != items_.end() && (*found).second.layout == layout) {
+        return;
+    }
+    if (found == items_.end() && layout == default_item_layout) {
+        return;
+    }
     const bool was_positioned = record_for(child).positioning.position != PositionKind::static_position;
     items_[id].layout = layout;
     invalidate(invalidation::bounds);
     // A child that becomes, or stops being, a positioned box changes the
     // containing block of absolute children below it.
     const bool positioned = layout.positioning.position != PositionKind::static_position;
-    if (positioned != was_positioned) notify_positioning_changed(child);
+    if (positioned != was_positioned) {
+        notify_positioning_changed(child);
+    }
     // A nested panel's own layout reads its record here (whether it shares
     // this panel's margins, whether its height is definite), so its
     // measures are stale too.
-    if (dynamic_cast<const BlockPanel*>(&child) == nullptr) return;
+    if (dynamic_cast<const BlockPanel*>(&child) == nullptr) {
+        return;
+    }
     for (const Control::Ptr& candidate : children()) {
-        if (candidate.get() == &child) (*candidate).invalidate(invalidation::bounds);
+        if (candidate.get() == &child) {
+            (*candidate).invalidate(invalidation::bounds);
+        }
     }
 }
 
 BlockFlowItemLayout BlockPanel::item_layout(const Control& child) const {
-    if (child.parent().get() != this || !child.is_alive()) return default_item_layout;
+    if (child.parent().get() != this || !child.is_alive()) {
+        return default_item_layout;
+    }
     const BlockFlowItemLayout layout = record_for(child);
     return layout;
 }
 
 const BlockFlowItemLayout& BlockPanel::record_for(const Control& child) const noexcept {
     const ItemMap::const_iterator found = items_.find(child.runtime_id().value);
-    if (found == items_.end()) return default_item_layout;
+    if (found == items_.end()) {
+        return default_item_layout;
+    }
     return (*found).second.layout;
 }
 
 void BlockPanel::forget_departed_children() {
     ++pass_;
     for (const Control::Ptr& child : children()) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         const ItemMap::iterator found = items_.find((*child).runtime_id().value);
-        if (found != items_.end()) (*found).second.seen_pass = pass_;
+        if (found != items_.end()) {
+            (*found).second.seen_pass = pass_;
+        }
     }
     ItemMap::iterator entry = items_.begin();
     while (entry != items_.end()) {
@@ -317,16 +360,22 @@ void BlockPanel::forget_departed_children() {
 }
 
 bool BlockPanel::shares_parent_flow() const noexcept {
-    if (auto_scroll.read()) return false;
+    if (auto_scroll.read()) {
+        return false;
+    }
     const Control::Ptr held = parent();
     const BlockPanel* const flow = dynamic_cast<const BlockPanel*>(held.get());
-    if (flow == nullptr) return false;
+    if (flow == nullptr) {
+        return false;
+    }
     const BlockFlowItemLayout& record = (*flow).record_for(*this);
     return record.level == BlockFlowLevel::block && record.positioning.position != PositionKind::absolute;
 }
 
 bool BlockPanel::percentage_heights_definite() const noexcept {
-    if (!shares_parent_flow()) return true;
+    if (!shares_parent_flow()) {
+        return true;
+    }
     const Control::Ptr held = parent();
     const BlockPanel& flow = static_cast<const BlockPanel&>(*held);
     return plain_length(flow.record_for(*this).height);
@@ -338,7 +387,9 @@ void BlockPanel::gather_children() {
     children_.reserve(all.size());
     absolute_children_.clear();
     for (const Control::Ptr& child : all) {
-        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         if (record_for(*child).positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(child);
             continue;
@@ -381,10 +432,14 @@ void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
             // Shrink-to-fit (CSS 2.1 10.3.9).
             const LayoutConstraint minimum_constraint{min_content_extent(), max_content_extent()};
             const double smallest = child.measure_for_layout(minimum_constraint).width;
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             const LayoutConstraint maximum_constraint{max_content_extent(), max_content_extent()};
             const double largest = child.measure_for_layout(maximum_constraint).width;
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             width = std::min(std::max(smallest, request.width - margins), largest);
         }
         width = std::max(0.0, clamp_size(width, widths));
@@ -400,7 +455,9 @@ void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
         } else {
             const LayoutConstraint constraint{query_extent(width), max_content_extent()};
             content_height = child.measure_for_layout(constraint).height;
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
         }
         const double height = std::max(0.0, clamp_size(content_height, heights));
         input.height = height;
@@ -408,19 +465,27 @@ void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
             // An inline item sits on the line by its last line box's
             // baseline, as an inline-block does.
             const stxlib::Optional<double> baseline = child.last_baseline(width);
-            if (!is_alive()) return;
-            if (baseline.present()) input.baseline = *baseline.value();
+            if (!is_alive()) {
+                return;
+            }
+            if (baseline.present()) {
+                input.baseline = *baseline.value();
+            }
             continue;
         }
 
         BlockPanel* const nested = dynamic_cast<BlockPanel*>(&child);
         if (nested != nullptr) {
             const BlockFlowSharedMargins shared = (*nested).shared_margins(width);
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             input.leading_inner = shared.leading;
             // The trailing margins pass only through an auto height the
             // item's own bounds left alone (Chromium drops them otherwise).
-            if (!definite_height && height == content_height) input.trailing_inner = shared.trailing;
+            if (!definite_height && height == content_height) {
+                input.trailing_inner = shared.trailing;
+            }
             input.collapses_through = shared.open && height == 0.0;
         } else {
             input.collapses_through = height == 0.0 && leaf_control(child);
@@ -438,7 +503,9 @@ void BlockPanel::publish_slots(const BlockFlowLayoutWorkspace& workspace, Size c
     for (std::size_t index = 0U; index < children_.size(); ++index) {
         const Control::Ptr& child = children_[index];
         arranged_ids_.push_back((*child).runtime_id());
-        if (index >= results.size() || !is_current_layout_child(child)) continue;
+        if (index >= results.size() || !is_current_layout_child(child)) {
+            continue;
+        }
         const Rect bounds = results[index].bounds;
         const Point shift = relative_position_offset(record_for(*child).positioning, content_box, direction);
         const Rect slot{inset.left + bounds.x - offset.x + shift.x, inset.top + bounds.y - offset.y + shift.y,
@@ -470,12 +537,20 @@ BlockPanel::SolveResult BlockPanel::solve(const SolveRequest& request, BlockFlow
         return result;
     }
     resolve_item_inputs(request);
-    if (!is_alive()) return result;
+    if (!is_alive()) {
+        return result;
+    }
     result.outcome = solve_block_flow(container, inputs_, workspace);
-    if (result.outcome != BlockFlowSolveOutcome::solved) return result;
-    if (request.assign) publish_slots(workspace, Size{request.width, request.height});
+    if (result.outcome != BlockFlowSolveOutcome::solved) {
+        return result;
+    }
+    if (request.assign) {
+        publish_slots(workspace, Size{request.width, request.height});
+    }
     double content = workspace.content_height();
-    if (container.shares_leading_margin) result.shared.leading = workspace.leading_margin();
+    if (container.shares_leading_margin) {
+        result.shared.leading = workspace.leading_margin();
+    }
     result.shared.open = workspace.leading_open();
     if (shares && inset.bottom == 0.0) {
         result.shared.trailing = workspace.trailing_margin();
@@ -489,7 +564,9 @@ BlockPanel::SolveResult BlockPanel::solve(const SolveRequest& request, BlockFlow
 double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
     gather_children();
     const std::size_t count = children_.size();
-    if (count > maximum_block_flow_items) return 0.0;
+    if (count > maximum_block_flow_items) {
+        return 0.0;
+    }
     inputs_.resize(count);
     const AvailableExtent extent =
         kind == BlockFlowIntrinsicKind::min_content ? min_content_extent() : max_content_extent();
@@ -512,7 +589,9 @@ double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
         } else {
             const LayoutConstraint constraint{extent, max_content_extent()};
             width = child.measure_for_layout(constraint).width;
-            if (!is_alive()) return 0.0;
+            if (!is_alive()) {
+                return 0.0;
+            }
         }
         input.width = std::max(0.0, clamp_size(width, widths));
     }
@@ -522,7 +601,9 @@ double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
 
 // recursion-bound: maximum_control_tree_depth; stack 176 bytes per level
 BlockFlowSharedMargins BlockPanel::shared_margins(double width) {
-    if (!shares_parent_flow()) return BlockFlowSharedMargins{};
+    if (!shares_parent_flow()) {
+        return BlockFlowSharedMargins{};
+    }
     if (shared_entry_.valid && shared_entry_.width == width && shared_entry_.generation == measure_generation()) {
         return shared_entry_.margins;
     }
@@ -530,11 +611,15 @@ BlockFlowSharedMargins BlockPanel::shared_margins(double width) {
     SolveRequest request{};
     request.width = std::max(0.0, width - inset.left - inset.right);
     const SolveResult solved = solve(request, workspace_);
-    if (!is_alive()) return BlockFlowSharedMargins{};
+    if (!is_alive()) {
+        return BlockFlowSharedMargins{};
+    }
     BlockFlowSharedMargins margins = solved.shared;
     const double height = solved.content_height + inset.top + inset.bottom;
     const double bounded = std::min(std::max(height, minimum_size.read().height), maximum_or_unbounded(maximum_size.read().height));
-    if (bounded != height) margins.trailing = CollapsedMargin{};
+    if (bounded != height) {
+        margins.trailing = CollapsedMargin{};
+    }
     shared_entry_ = SharedMarginsEntry{width, measure_generation(), margins, true};
     return margins;
 }
@@ -562,11 +647,15 @@ Size BlockPanel::measure_intrinsic(const LayoutConstraint& constraint) {
     } else {
         const double available = constraint.width.extent.value();
         const double largest = intrinsic_content_width(BlockFlowIntrinsicKind::max_content) + horizontal_padding;
-        if (!is_alive()) return {};
+        if (!is_alive()) {
+            return {};
+        }
         const double smallest = intrinsic_content_width(BlockFlowIntrinsicKind::min_content) + horizontal_padding;
         width = std::min(largest, std::max(smallest, available));
     }
-    if (!is_alive()) return {};
+    if (!is_alive()) {
+        return {};
+    }
 
     const Size minimum = minimum_size.read();
     const Size maximum = maximum_size.read();
@@ -581,12 +670,18 @@ Size BlockPanel::measure_intrinsic(const LayoutConstraint& constraint) {
         SolveRequest request{};
         request.width = std::max(0.0, width - horizontal_padding);
         const SolveResult solved = solve(request, workspace_);
-        if (!is_alive()) return {};
+        if (!is_alive()) {
+            return {};
+        }
         height = solved.content_height + vertical_padding;
         BlockFlowSharedMargins margins = solved.shared;
         const double bounded = std::min(std::max(height, minimum.height), maximum_or_unbounded(maximum.height));
-        if (bounded != height) margins.trailing = CollapsedMargin{};
-        if (shares_parent_flow()) shared_entry_ = SharedMarginsEntry{width, measure_generation(), margins, true};
+        if (bounded != height) {
+            margins.trailing = CollapsedMargin{};
+        }
+        if (shares_parent_flow()) {
+            shared_entry_ = SharedMarginsEntry{width, measure_generation(), margins, true};
+        }
         if (height_kind == AvailableExtentKind::at_most) {
             height = std::min(height, constraint.height.extent.value());
         }
@@ -624,7 +719,9 @@ void BlockPanel::arrange(Rect final_bounds) {
             request.height = std::max(0.0, available.height - inset.top - inset.bottom);
             request.height_definite = percentage_basis;
             const SolveResult solved = solve(request, arranged_);
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             double content_width = 0.0;
             for (const BlockFlowItemResult& item : arranged_.items()) {
                 content_width = std::max(content_width, item.bounds.x + item.bounds.width);
@@ -635,7 +732,9 @@ void BlockPanel::arrange(Rect final_bounds) {
             arrange_scroll_viewport(client, content);
             const Rect viewport = scroll_snapshot().viewport_rectangle;
             const Size next{viewport.width, viewport.height};
-            if (next == available) break;
+            if (next == available) {
+                break;
+            }
             available = next;
         }
     } else {
@@ -648,14 +747,20 @@ void BlockPanel::arrange(Rect final_bounds) {
     request.assign = true;
     const SolveResult solved = solve(request, arranged_);
     arranged_outcome_ = solved.outcome;
-    if (solved.outcome != BlockFlowSolveOutcome::solved) arranged_ids_.clear();
-    if (!is_alive()) return;
+    if (solved.outcome != BlockFlowSolveOutcome::solved) {
+        arranged_ids_.clear();
+    }
+    if (!is_alive()) {
+        return;
+    }
     place_absolute_children(client);
 }
 
 void BlockPanel::place_absolute_children(Size client) {
     if (absolute_children_.empty()) {
-        if (registered_dependencies_) set_containing_block_dependencies({});
+        if (registered_dependencies_) {
+            set_containing_block_dependencies({});
+        }
         registered_dependencies_ = false;
         return;
     }
@@ -669,21 +774,29 @@ void BlockPanel::place_absolute_children(Size client) {
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
     for (const Control::Ptr& child : absolute_children_) {
-        if (!is_current_layout_child(child)) continue;
+        if (!is_current_layout_child(child)) {
+            continue;
+        }
         // The block holds its ancestor, so a measure callback that changes
         // the tree leaves it readable; such a change is laid out by the
         // next pass.
         note_containing_block(*child, *block.ancestor);
         const out_of_flow::AbsoluteItem item = out_of_flow::absolute_item(record_for(*child));
         const Rect slot = out_of_flow::place_absolute_child(*child, item, block, container);
-        if (!is_alive()) return;
-        if (!is_current_layout_child(child)) continue;
+        if (!is_alive()) {
+            return;
+        }
+        if (!is_current_layout_child(child)) {
+            continue;
+        }
         set_child_layout(child, slot);
     }
 }
 
 ItemPositioning BlockPanel::item_positioning(const Control& child) const noexcept {
-    if (child.parent().get() != this) return ItemPositioning{};
+    if (child.parent().get() != this) {
+        return ItemPositioning{};
+    }
     return record_for(child).positioning;
 }
 
@@ -723,7 +836,7 @@ constexpr PropertySpec block_panel_style_spec{
 // property_codemod begin BlockPanel (tools/property_families/block_panel.json; generated, do not edit)
 
 const std::array<PropertyEntry, BlockPanel::block_panel_property_count>& BlockPanel::block_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"style", &describe_property<block_panel_style_spec>,
          &read_member_entry<BlockPanel, decltype(&BlockPanel::style_property), &BlockPanel::style_property>,
          &write_member_entry<BlockPanel, decltype(&BlockPanel::set_style_property), &BlockPanel::set_style_property>,
@@ -743,7 +856,9 @@ std::span<const PropertyEntry> BlockPanel::property_table() const noexcept {
 
 void BlockPanel::prepare_write(const decltype(text_align)&, TextAlignment& incoming) {
     require_mutable();
-    if (incoming > TextAlignment::center) throw std::invalid_argument("BlockPanel text-align is unknown");
+    if (incoming > TextAlignment::center) {
+        throw std::invalid_argument("BlockPanel text-align is unknown");
+    }
 }
 
 void BlockPanel::written(const decltype(text_align)&) {

@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "material_primitive.hpp"
 #include "../../../failure/fail_fast.hpp"
 
@@ -54,7 +55,7 @@ namespace {
 // The recipe roles in ControlVisualRole's order, then `family`: the recipe
 // of the part's own family (PartPaint::family, T3 EC1), so that a theme's
 // material fields on any part keep that part's recipe as their floor.
-constexpr std::array<std::string_view, 17> recipe_names{
+constexpr stx::Array<std::string_view, 17> recipe_names{
     "window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor",
     "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge", "family"};
 constexpr double family_recipe = 16.0;
@@ -309,7 +310,9 @@ static_assert(mask_layer == SurfaceMaterial::maximum_fill_layers, "one variant p
 // noexcept and still write every pixel.
 const SurfaceMaterial& baked_material(const SurfaceMaterial& material,
                                       std::optional<SurfaceMaterial>& storage) noexcept {
-    if (!(material.finish > 0.0)) return material;
+    if (!(material.finish > 0.0)) {
+        return material;
+    }
     // Out of memory (or a size past what can be allocated), the material is
     // drawn without its finish, as before; any other refusal breaks the
     // finish's own invariant (its gloss stops are constant) and fails fast.
@@ -373,7 +376,9 @@ MaterialOutline material_outline(const SurfaceMaterial& material, const Primitiv
     outline.radius = material_radius(material, target);
     // A part's own radius overrides the material's corners.
     const bool own_radius = target.corner_radius.present();
-    if (kind == PartShapeKind::rounded_rectangle && (own_radius || material.corner_radii.absent())) return outline;
+    if (kind == PartShapeKind::rounded_rectangle && (own_radius || material.corner_radii.absent())) {
+        return outline;
+    }
     outline.uniform = false;
     if (kind == PartShapeKind::rounded_rectangle) {
         const double scale = target.scale.value;
@@ -433,11 +438,21 @@ Point resolved_point(Point point, MaterialCoordinateSpace space, Rect box, doubl
 // resolve_css_linear_gradient, with the engine's sine and cosine).
 Point css_direction(double angle_degrees) noexcept {
     double angle = std::fmod(angle_degrees, 360.0);
-    if (angle < 0.0) angle = angle + 360.0;
-    if (angle == 0.0 || angle == 360.0) return Point{0.0, -1.0};
-    if (angle == 90.0) return Point{1.0, 0.0};
-    if (angle == 180.0) return Point{0.0, 1.0};
-    if (angle == 270.0) return Point{-1.0, 0.0};
+    if (angle < 0.0) {
+        angle = angle + 360.0;
+    }
+    if (angle == 0.0 || angle == 360.0) {
+        return Point{0.0, -1.0};
+    }
+    if (angle == 90.0) {
+        return Point{1.0, 0.0};
+    }
+    if (angle == 180.0) {
+        return Point{0.0, 1.0};
+    }
+    if (angle == 270.0) {
+        return Point{-1.0, 0.0};
+    }
     constexpr double degrees_to_radians = 3.14159265358979323846264338327950288 / 180.0;
     double turned_sine = 0.0;
     double turned_cosine = 0.0;
@@ -454,7 +469,9 @@ bool gradient_kind(MaterialFillKind kind) noexcept {
 
 // A channel's level in `space`, before premultiplying (RampStop).
 std::uint32_t ramp_level(std::uint8_t channel, GradientInterpolation space) noexcept {
-    if (space == GradientInterpolation::srgb) return channel;
+    if (space == GradientInterpolation::srgb) {
+        return channel;
+    }
     const std::uint32_t linear = gui_forms::detail::linear_light_decode_table[channel];
     return linear;
 }
@@ -485,13 +502,19 @@ ResolvedFill resolve_fill(const MaterialFillLayer& layer, Rect box, double scale
     fill.spread = layer.spread;
     fill.blend = layer.blend;
     fill.stops = std::span<const GradientStop>(layer.stops.data(), layer.stops.size());
-    if (gradient_kind(layer.kind)) fill.ramp = build_ramp(layer);
+    if (gradient_kind(layer.kind)) {
+        fill.ramp = build_ramp(layer);
+    }
     fill.opacity = layer.opacity;
     // A procedural fill draws its ground until its pattern is lent (E10).
-    if (layer.kind == MaterialFillKind::procedural) fill.colour = layer.procedural.ground;
+    if (layer.kind == MaterialFillKind::procedural) {
+        fill.colour = layer.procedural.ground;
+    }
     // A finish whose painting failed for want of storage draws its paint,
     // as a solid.
-    if (layer.kind == MaterialFillKind::finish) fill.colour = layer.finish.paint;
+    if (layer.kind == MaterialFillKind::finish) {
+        fill.colour = layer.finish.paint;
+    }
     if (layer.kind == MaterialFillKind::linear_gradient) {
         Point start{};
         Point end{};
@@ -522,8 +545,12 @@ ResolvedFill resolve_fill(const MaterialFillLayer& layer, Rect box, double scale
         const double radius_y = normalized ? layer.radii.height * box.height : layer.radii.height * scale;
         fill.origin_x = centre.x;
         fill.origin_y = centre.y;
-        if (radius_x > 0.0) fill.inverse_radius_x = 1.0 / radius_x;
-        if (radius_y > 0.0) fill.inverse_radius_y = 1.0 / radius_y;
+        if (radius_x > 0.0) {
+            fill.inverse_radius_x = 1.0 / radius_x;
+        }
+        if (radius_y > 0.0) {
+            fill.inverse_radius_y = 1.0 / radius_y;
+        }
         if (layer.focused) {
             const Point focus = resolved_point(layer.focus, layer.coordinate_space, box, scale);
             const double across = (focus.x - centre.x) * fill.inverse_radius_x;
@@ -551,7 +578,9 @@ ResolvedFill resolve_fill(const MaterialFillLayer& layer, Rect box, double scale
 }
 
 void add_band(MaterialLook& look, Rect band, Color colour, bool clipped) noexcept {
-    if (band.width <= 0.0 || band.height <= 0.0 || look.band_count == maximum_bands) return;
+    if (band.width <= 0.0 || band.height <= 0.0 || look.band_count == maximum_bands) {
+        return;
+    }
     look.bands[look.band_count] = ResolvedBand{band, colour, clipped};
     look.band_count = look.band_count + 1U;
 }
@@ -562,7 +591,9 @@ void add_band(MaterialLook& look, Rect band, Color colour, bool clipped) noexcep
 std::optional<ResolvedRing> rounded_ring(const MaterialOutline& outline, Rect box, double inset,
                                          double width) noexcept {
     const double depth = inset + width;
-    if (width <= 0.0 || depth * 2.0 > std::min(box.width, box.height)) return std::nullopt;
+    if (width <= 0.0 || depth * 2.0 > std::min(box.width, box.height)) {
+        return std::nullopt;
+    }
     ResolvedRing ring{};
     ring.outer = Rect{box.x + inset, box.y + inset, box.width - inset * 2.0, box.height - inset * 2.0};
     ring.outer_shape = grown(outline, ring.outer, -inset).shape;
@@ -572,7 +603,9 @@ std::optional<ResolvedRing> rounded_ring(const MaterialOutline& outline, Rect bo
 }
 
 void add_ring(MaterialLook& look, const ResolvedRing& ring) noexcept {
-    if (look.ring_count == maximum_rings) return;
+    if (look.ring_count == maximum_rings) {
+        return;
+    }
     look.rings[look.ring_count] = ring;
     look.ring_count = look.ring_count + 1U;
 }
@@ -595,7 +628,9 @@ std::size_t nearest_edge(Rect box, double x, double y) noexcept {
     const std::array<double, 4> distances{y - box.y, box.right() - x, box.bottom() - y, x - box.x};
     std::size_t nearest = 0U;
     for (std::size_t index = 1U; index < distances.size(); ++index) {
-        if (distances[index] < distances[nearest]) nearest = index;
+        if (distances[index] < distances[nearest]) {
+            nearest = index;
+        }
     }
     return nearest;
 }
@@ -609,21 +644,29 @@ void add_keyline(MaterialLook& look, const MaterialKeyline& keyline, double scal
     const double reach = (inset + width * 0.5) * 2.0;
     switch (keyline.edge) {
     case MaterialEdge::top:
-        if (reach > box.height) return;
+        if (reach > box.height) {
+            return;
+        }
         add_band(look, Rect{box.x + inset, box.y + inset, box.width - inset * 2.0, width}, keyline.color, clipped);
         return;
     case MaterialEdge::right:
-        if (reach > box.width) return;
+        if (reach > box.width) {
+            return;
+        }
         add_band(look, Rect{box.right() - inset - width, box.y + inset, width, box.height - inset * 2.0},
                  keyline.color, clipped);
         return;
     case MaterialEdge::bottom:
-        if (reach > box.height) return;
+        if (reach > box.height) {
+            return;
+        }
         add_band(look, Rect{box.x + inset, box.bottom() - inset - width, box.width - inset * 2.0, width},
                  keyline.color, clipped);
         return;
     case MaterialEdge::left:
-        if (reach > box.width) return;
+        if (reach > box.width) {
+            return;
+        }
         add_band(look, Rect{box.x + inset, box.y + inset, width, box.height - inset * 2.0}, keyline.color, clipped);
         return;
     }
@@ -635,10 +678,14 @@ void add_keyline(MaterialLook& look, const MaterialKeyline& keyline, double scal
 // solid one where the line has no length.
 BorderPath border_path(MaterialBorderStyle style, const MaterialOutline& outline, Rect box, double width) noexcept {
     BorderPath path{};
-    if (style == MaterialBorderStyle::solid) return path;
+    if (style == MaterialBorderStyle::solid) {
+        return path;
+    }
     const double half = width * 0.5;
     path.line = Rect{box.x + half, box.y + half, box.width - width, box.height - width};
-    if (path.line.width <= 0.0 || path.line.height <= 0.0) return path;
+    if (path.line.width <= 0.0 || path.line.height <= 0.0) {
+        return path;
+    }
     double length = 0.0;
     if (outline.kind == PartShapeKind::circle && !outline.uniform) {
         path.circle = true;
@@ -701,7 +748,9 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
             const GrownOutline grown_outline = grown(outline, resolved.shape, spread);
             resolved.outline = grown_outline.shape;
             resolved.radius = grown_outline.radius;
-            if (resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0) continue;
+            if (resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0) {
+                continue;
+            }
             look.outer[look.outer_count] = resolved;
             look.outer_count = look.outer_count + 1U;
             continue;
@@ -728,7 +777,9 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         const GrownOutline grown_outline = grown(outline, resolved.shape, spread);
         resolved.outline = grown_outline.shape;
         resolved.radius = outline.uniform ? radius + spread : grown_outline.radius;
-        if (resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0) continue;
+        if (resolved.shape.width <= 0.0 || resolved.shape.height <= 0.0) {
+            continue;
+        }
         look.outer[look.outer_count] = resolved;
         look.outer_count = look.outer_count + 1U;
     }
@@ -738,13 +789,17 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         material.dither == MaterialDither::none ? StopEncoding::nearest_byte : StopEncoding::continuous;
     for (std::size_t index = 0U; index < material.fills.size(); ++index) {
         const MaterialFillLayer& layer = material.fills[index];
-        if (layer.kind == MaterialFillKind::solid && layer.color.alpha == 0U) continue;
+        if (layer.kind == MaterialFillKind::solid && layer.color.alpha == 0U) {
+            continue;
+        }
         look.fills[look.fill_count] = resolve_fill(layer, box, scale);
         look.fills[look.fill_count].image = index;
         look.fills[look.fill_count].stop_encoding = stop_encoding;
         look.fills[look.fill_count].stucco_cell = material.stucco * scale;
         look.fill_count = look.fill_count + 1U;
-        if (layer.blend != MaterialBlendMode::normal) look.face_blends = true;
+        if (layer.blend != MaterialBlendMode::normal) {
+            look.face_blends = true;
+        }
     }
     // A valid material holds at most maximum_mask_layers layers.
     const std::size_t mask_count = std::min(material.masks.size(), look.masks.size());
@@ -777,13 +832,17 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         double width = 0.0;
         for (const stxlib::Optional<MaterialBorder>* side : sides) {
             const MaterialBorder* const border = (*side).value();
-            if (border != nullptr) width = std::max(width, (*border).width * scale);
+            if (border != nullptr) {
+                width = std::max(width, (*border).width * scale);
+            }
         }
         std::optional<ResolvedRing> ring = rounded_ring(outline, box, 0.0, width);
         if (ring) {
             for (std::size_t index = 0U; index < sides.size(); ++index) {
                 const MaterialBorder* const border = (*sides[index]).value();
-                if (border != nullptr) (*ring).colours[index] = (*border).color;
+                if (border != nullptr) {
+                    (*ring).colours[index] = (*border).color;
+                }
             }
             add_ring(look, *ring);
         }
@@ -795,7 +854,9 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
     if (radius > 0.0) {
         for (const MaterialKeyline& keyline : material.keylines) {
             std::optional<ResolvedRing> line = rounded_ring(outline, box, keyline.inset * scale, keyline.width * scale);
-            if (!line) continue;
+            if (!line) {
+                continue;
+            }
             (*line).colours[edge_index(keyline.edge)] = keyline.color;
             add_ring(look, *line);
         }
@@ -821,11 +882,13 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         add_band(look, Rect{box.right() - width, box.y, width, box.height}, (*edges.right.value()).color, false);
     }
     if (radius <= 0.0) {
-        constexpr std::array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
+        constexpr stx::Array<MaterialEdge, 4> lit_first{MaterialEdge::top, MaterialEdge::left, MaterialEdge::bottom,
                                                         MaterialEdge::right};
-        for (const MaterialEdge edge : lit_first) {
+        for (const MaterialEdge edge : lit_first.view()) {
             for (const MaterialKeyline& keyline : material.keylines) {
-                if (keyline.edge == edge) add_keyline(look, keyline, scale, false);
+                if (keyline.edge == edge) {
+                    add_keyline(look, keyline, scale, false);
+                }
             }
         }
     }
@@ -833,16 +896,22 @@ MaterialLook resolve_look_at(const SurfaceMaterial& material, const PrimitiveTar
         look.filtered = true;
         look.filter = *material.colour_filter;
         const MaterialColourTable* const table = material.colour_filter.table();
-        if (table != nullptr) look.table = *table;
+        if (table != nullptr) {
+            look.table = *table;
+        }
     }
     bool over_glows = false;
     for (std::size_t index = 0U; index < look.outer_count; ++index) {
-        if (look.outer[index].over) over_glows = true;
+        if (look.outer[index].over) {
+            over_glows = true;
+        }
     }
     look.reads_inside = look.fill_count > 0U || look.inset_count > 0U || look.border || over_glows ||
                         look.ring_count > 0U || material.rim_relief.has_value();
     for (std::size_t index = 0U; index < look.band_count; ++index) {
-        if (look.bands[index].clipped) look.reads_inside = true;
+        if (look.bands[index].clipped) {
+            look.reads_inside = true;
+        }
     }
     return look;
 }
@@ -867,7 +936,9 @@ constexpr std::size_t outside_offset = std::numeric_limits<std::size_t>::max();
 
 // A variant pixel index as a byte offset at `stride` bytes per index.
 std::size_t image_offset(std::uint32_t index, std::size_t stride) noexcept {
-    if (index == outside_image) return outside_offset;
+    if (index == outside_image) {
+        return outside_offset;
+    }
     const std::size_t offset = static_cast<std::size_t>(index) * stride;
     return offset;
 }
@@ -917,7 +988,9 @@ struct MaterialImages final {
 void map_pattern(const ProceduralFill& pattern, Rect box, double scale, const PartRaster& variant,
                  DeviceExtent extent, MaterialImageLayer& mapped) noexcept {
     const DeviceExtent wanted = procedural_extent(pattern, box, scale);
-    if (!(variant.extent() == wanted)) return;
+    if (!(variant.extent() == wanted)) {
+        return;
+    }
     const bool stretched = pattern.pattern == ProceduralPattern::fresco;
     try {
         std::vector<std::uint32_t> map{};
@@ -961,7 +1034,9 @@ void map_pattern(const ProceduralFill& pattern, Rect box, double scale, const Pa
 void map_image(const MaterialFillLayer& layer, std::size_t index, Rect box, double scale, const PartRaster& variant,
                DeviceExtent extent, MaterialImageLayer& mapped) noexcept {
     const ImageVariantRequest wanted = image_variant_request(layer, index, box, scale);
-    if (!(variant.extent() == wanted.extent)) return;
+    if (!(variant.extent() == wanted.extent)) {
+        return;
+    }
     try {
         std::vector<std::uint32_t> map{};
         const ImageAxisPlacement across =
@@ -990,17 +1065,25 @@ void map_image(const MaterialFillLayer& layer, std::size_t index, Rect box, doub
 // first output whose centre does not, and those past `end` the last such
 // output's: a mask extends outward at its edge value (E9.6).
 void extend_at_box(std::vector<std::size_t>& map, double start, double end) noexcept {
-    if (map.empty()) return;
+    if (map.empty()) {
+        return;
+    }
     const double last_output = static_cast<double>(map.size() - 1U);
     const double first = std::clamp(std::ceil(start - 0.5), 0.0, last_output);
     const double last = std::clamp(std::floor(end - 0.5), 0.0, last_output);
-    if (first > last) return;
+    if (first > last) {
+        return;
+    }
     const std::size_t first_index = static_cast<std::size_t>(first);
     const std::size_t last_index = static_cast<std::size_t>(last);
     const std::size_t first_entry = map[first_index];
     const std::size_t last_entry = map[last_index];
-    for (std::size_t output = 0U; output < first_index; ++output) map[output] = first_entry;
-    for (std::size_t output = last_index + 1U; output < map.size(); ++output) map[output] = last_entry;
+    for (std::size_t output = 0U; output < first_index; ++output) {
+        map[output] = first_entry;
+    }
+    for (std::size_t output = last_index + 1U; output < map.size(); ++output) {
+        map[output] = last_entry;
+    }
 }
 
 // The device rectangle a finish is anchored to and painted over: the
@@ -1030,11 +1113,17 @@ void prepare_finishes(const SurfaceMaterial& material, const PrimitiveTarget& ta
     FinishScratch scratch{};
     for (std::size_t index = 0U; index < material.fills.size(); ++index) {
         const MaterialFillLayer& layer = material.fills[index];
-        if (layer.kind != MaterialFillKind::finish) continue;
+        if (layer.kind != MaterialFillKind::finish) {
+            continue;
+        }
         try {
-            if (scratch.upper.empty()) reserve_finish_scratch(scratch, extent.width);
+            if (scratch.upper.empty()) {
+                reserve_finish_scratch(scratch, extent.width);
+            }
             std::shared_ptr<PartRaster> painted = PartRaster::create(extent, target.scale);
-            if (!painted) continue;
+            if (!painted) {
+                continue;
+            }
             const PartRasterView view = (*painted).view();
             static_cast<void>(paint_finish(layer.finish, scale, surface, whole, view, scratch));
             MaterialImageLayer& mapped = images.layers[index];
@@ -1054,7 +1143,9 @@ void prepare_finishes(const SurfaceMaterial& material, const PrimitiveTarget& ta
 // most one), or null.
 const MaterialFillLayer* image_mask_source(const SurfaceMaterial& material) noexcept {
     for (const MaterialMaskLayer& layer : material.masks) {
-        if (layer.source.kind == MaterialFillKind::image) return &layer.source;
+        if (layer.source.kind == MaterialFillKind::image) {
+            return &layer.source;
+        }
     }
     return nullptr;
 }
@@ -1066,13 +1157,19 @@ const MaterialFillLayer* image_mask_source(const SurfaceMaterial& material) noex
 void prepare_images(const SurfaceMaterial& material, const PrimitiveTarget& target, const MaterialLook& look,
                     DeviceExtent extent, MaterialImages& images) noexcept {
     prepare_finishes(material, target, look, extent, images);
-    if (target.variants == nullptr) return;
+    if (target.variants == nullptr) {
+        return;
+    }
     const double scale = target.scale.value;
     for (std::size_t index = 0U; index < material.fills.size(); ++index) {
         const MaterialFillLayer& layer = material.fills[index];
-        if (layer.kind != MaterialFillKind::image && layer.kind != MaterialFillKind::procedural) continue;
+        if (layer.kind != MaterialFillKind::image && layer.kind != MaterialFillKind::procedural) {
+            continue;
+        }
         const std::shared_ptr<const PartRaster>& lent = (*target.variants).layers[index];
-        if (!lent) continue;
+        if (!lent) {
+            continue;
+        }
         const PartRaster& variant = *lent;
         if (layer.kind == MaterialFillKind::procedural) {
             map_pattern(layer.procedural, look.box, scale, variant, extent, images.layers[index]);
@@ -1081,12 +1178,18 @@ void prepare_images(const SurfaceMaterial& material, const PrimitiveTarget& targ
         map_image(layer, index, look.box, scale, variant, extent, images.layers[index]);
     }
     const MaterialFillLayer* const image_mask = image_mask_source(material);
-    if (image_mask == nullptr) return;
+    if (image_mask == nullptr) {
+        return;
+    }
     const std::shared_ptr<const PartRaster>& lent_mask = (*target.variants).layers[mask_layer];
-    if (!lent_mask) return;
+    if (!lent_mask) {
+        return;
+    }
     MaterialImageLayer& mask = images.layers[mask_layer];
     map_image(*image_mask, mask_layer, look.box, scale, *lent_mask, extent, mask);
-    if (mask.variant == nullptr) return;
+    if (mask.variant == nullptr) {
+        return;
+    }
     extend_at_box(mask.columns, look.box.x, look.box.right());
     extend_at_box(mask.rows, look.box.y, look.box.bottom());
 }
@@ -1123,7 +1226,9 @@ std::uint32_t rim_dot_side(double scale) noexcept {
 // repeat: four lattice cells of 2k pixels, the Bayer threshold's period.
 // 1 for a material with no relief.
 std::uint32_t rim_period(const SurfaceMaterial& material, double scale) noexcept {
-    if (!material.rim_relief.has_value()) return 1U;
+    if (!material.rim_relief.has_value()) {
+        return 1U;
+    }
     const std::uint32_t period = 8U * rim_dot_side(scale);
     return period;
 }
@@ -1161,7 +1266,9 @@ double rim_depth(const RimField& field, double x, double y) noexcept {
 // rim's tone is its negative. 0 outside the band.
 double rim_tone(const RimField& field, double x, double y) noexcept {
     const double depth = rim_depth(field, x, y);
-    if (!(depth > 0.0) || !(depth < field.band)) return 0.0;
+    if (!(depth > 0.0) || !(depth < field.band)) {
+        return 0.0;
+    }
     const double ratio = depth / field.band;
     const double weight = 1.0 - stxlib::math::pow(ratio, rim_exponent);
     const double step = field.half_step;
@@ -1182,7 +1289,9 @@ std::int8_t rim_step(double value, double threshold) noexcept {
     const double scaled = std::clamp(value, 0.0, 0.999) * 3.0;
     const double floor_step = std::floor(scaled);
     std::int32_t step = static_cast<std::int32_t>(floor_step);
-    if (scaled - floor_step > threshold) step = step + 1;
+    if (scaled - floor_step > threshold) {
+        step = step + 1;
+    }
     return static_cast<std::int8_t>(step);
 }
 
@@ -1197,7 +1306,9 @@ Color rim_face_colour(const SurfaceMaterial& material) noexcept {
         case MaterialFillKind::linear_gradient:
         case MaterialFillKind::radial_gradient:
         case MaterialFillKind::conic_gradient:
-            if (!layer.stops.empty()) return layer.stops.front().color;
+            if (!layer.stops.empty()) {
+                return layer.stops.front().color;
+            }
             break;
         case MaterialFillKind::finish: return layer.finish.paint;
         case MaterialFillKind::image:
@@ -1258,7 +1369,9 @@ RimRowSpans rim_row_spans(const RimLattice& lattice, std::size_t row) noexcept {
     const Rect& box = lattice.field.box;
     const double y = rim_sample(box.y, lattice.side, row);
     const bool near_edge = y - box.y < lattice.reach || box.bottom() - y < lattice.reach;
-    if (near_edge) return RimRowSpans{lattice.columns, lattice.columns};
+    if (near_edge) {
+        return RimRowSpans{lattice.columns, lattice.columns};
+    }
     const RimRowSpans spans{lattice.near_left, lattice.near_right};
     return spans;
 }
@@ -1273,7 +1386,9 @@ double rim_threshold(std::size_t column, std::size_t row) noexcept {
 // its side's extreme, quantized; positive on the lit side.
 std::int8_t rim_dot_step(double tone, double strength, double positive, double negative,
                          double threshold) noexcept {
-    if (tone > 0.0 && positive > 0.0) return rim_step(strength * tone / positive, threshold);
+    if (tone > 0.0 && positive > 0.0) {
+        return rim_step(strength * tone / positive, threshold);
+    }
     if (tone < 0.0 && negative > 0.0) {
         const std::int8_t step = rim_step(strength * -tone / negative, threshold);
         return static_cast<std::int8_t>(-step);
@@ -1292,16 +1407,22 @@ std::int8_t rim_dot_step(double tone, double strength, double positive, double n
 void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target, const MaterialLook& look,
                  RimDots& rim) noexcept {
     rim = RimDots{};
-    if (!material.rim_relief.has_value()) return;
+    if (!material.rim_relief.has_value()) {
+        return;
+    }
     const MaterialRimRelief& relief = *material.rim_relief;
-    if (!(relief.strength > 0.0)) return;
+    if (!(relief.strength > 0.0)) {
+        return;
+    }
     const double scale = target.scale.value;
     RimLattice lattice{};
     lattice.side = rim_dot_side(scale);
     const double cell = 2.0 * static_cast<double>(lattice.side);
     lattice.columns = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.width / cell)));
     lattice.rows = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.height / cell)));
-    if (lattice.columns == 0U || lattice.rows == 0U) return;
+    if (lattice.columns == 0U || lattice.rows == 0U) {
+        return;
+    }
     lattice.field = RimField{look.box_shape, look.box, relief.band * scale, 0.5 * scale,
                              relief.mode == MaterialRimReliefMode::raised};
     // A rounded rectangle's outline lies within its largest radius of the
@@ -1330,17 +1451,25 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
         const double y = rim_sample(box.y, lattice.side, row);
         const RimRowSpans spans = rim_row_spans(lattice, row);
         for (std::size_t column = 0U; column < lattice.columns; ++column) {
-            if (column == spans.first_end) column = spans.second_first;
-            if (column >= lattice.columns) break;
+            if (column == spans.first_end) {
+                column = spans.second_first;
+            }
+            if (column >= lattice.columns) {
+                break;
+            }
             const double tone = rim_tone(lattice.field, rim_sample(box.x, lattice.side, column), y);
             positive = std::max(positive, tone);
             negative = std::max(negative, -tone);
         }
     }
-    if (!(positive > 0.0) && !(negative > 0.0)) return;
+    if (!(positive > 0.0) && !(negative > 0.0)) {
+        return;
+    }
     // A lattice whose dot count would pass the vector's limit is left
     // undrawn, as storage that cannot be allocated is: the bake is noexcept.
-    if (lattice.columns > rim.steps.max_size() / lattice.rows) return;
+    if (lattice.columns > rim.steps.max_size() / lattice.rows) {
+        return;
+    }
     try {
         rim.steps.assign(lattice.columns * lattice.rows, std::int8_t{0});
     } catch (const std::bad_alloc&) {
@@ -1356,8 +1485,12 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
         const double y = rim_sample(box.y, lattice.side, row);
         const RimRowSpans spans = rim_row_spans(lattice, row);
         for (std::size_t column = 0U; column < lattice.columns; ++column) {
-            if (column == spans.first_end) column = spans.second_first;
-            if (column >= lattice.columns) break;
+            if (column == spans.first_end) {
+                column = spans.second_first;
+            }
+            if (column >= lattice.columns) {
+                break;
+            }
             const double tone = rim_tone(lattice.field, rim_sample(box.x, lattice.side, column), y);
             rim.steps[row * lattice.columns + column] =
                 rim_dot_step(tone, relief.strength, positive, negative, rim_threshold(column, row));
@@ -1385,11 +1518,17 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
 // lattice's origin along one axis, if a dot covers it: offsets
 // [(2n + 1)·side, (2n + 2)·side) are dot n's.
 bool rim_lattice_index(std::int64_t offset, std::uint32_t side, std::size_t count, std::size_t& index) noexcept {
-    if (offset < 0) return false;
+    if (offset < 0) {
+        return false;
+    }
     const std::uint64_t cell = static_cast<std::uint64_t>(offset) / side;
-    if ((cell & 1U) == 0U) return false;
+    if ((cell & 1U) == 0U) {
+        return false;
+    }
     const std::uint64_t dot = (cell - 1U) / 2U;
-    if (dot >= count) return false;
+    if (dot >= count) {
+        return false;
+    }
     index = static_cast<std::size_t>(dot);
     return true;
 }
@@ -1399,11 +1538,19 @@ bool rim_lattice_index(std::int64_t offset, std::uint32_t side, std::size_t coun
 const Color* rim_colour_at(const RimDots& rim, std::int64_t x, std::int64_t y) noexcept {
     std::size_t column = 0U;
     std::size_t row = 0U;
-    if (!rim_lattice_index(x - rim.origin_x, rim.side, rim.columns, column)) return nullptr;
-    if (!rim_lattice_index(y - rim.origin_y, rim.side, rim.rows, row)) return nullptr;
+    if (!rim_lattice_index(x - rim.origin_x, rim.side, rim.columns, column)) {
+        return nullptr;
+    }
+    if (!rim_lattice_index(y - rim.origin_y, rim.side, rim.rows, row)) {
+        return nullptr;
+    }
     const std::int8_t step = rim.steps[row * rim.columns + column];
-    if (step > 0) return &rim.lit[static_cast<std::size_t>(step - 1)];
-    if (step < 0) return &rim.shaded[static_cast<std::size_t>(-step - 1)];
+    if (step > 0) {
+        return &rim.lit[static_cast<std::size_t>(step - 1)];
+    }
+    if (step < 0) {
+        return &rim.shaded[static_cast<std::size_t>(-step - 1)];
+    }
     return nullptr;
 }
 
@@ -1433,7 +1580,9 @@ double down_integral(const ResolvedShadow& shadow, double centre_y) noexcept {
 // product of zero or less is returned as it is: the bound is never
 // negative, so the minimum would be the product.
 double rounded_bound(const ResolvedShadow& shadow, double product, double centre_x, double centre_y) noexcept {
-    if (product <= 0.0) return product;
+    if (product <= 0.0) {
+        return product;
+    }
     const double distance = shape_signed_distance(shadow.outline, shadow.shape, Point{centre_x, centre_y});
     const double edge = gaussian_integral(-distance * shadow.inverse_sigma);
     const double coverage = std::min(product, edge);
@@ -1443,7 +1592,9 @@ double rounded_bound(const ResolvedShadow& shadow, double product, double centre
 // An inset shadow's hole: the product, bounded everywhere when rounded.
 double blurred_coverage(const ResolvedShadow& shadow, double centre_x, double centre_y) noexcept {
     const double product = across_integral(shadow, centre_x) * down_integral(shadow, centre_y);
-    if (shadow.radius <= 0.0) return product;
+    if (shadow.radius <= 0.0) {
+        return product;
+    }
     const double coverage = rounded_bound(shadow, product, centre_x, centre_y);
     return coverage;
 }
@@ -1464,7 +1615,9 @@ bool beyond_straight(double start, double end, double radius, double centre) noe
 double outer_coverage(const ResolvedShadow& shadow, double across, double down, bool corner_column, bool corner_row,
                       double centre_x, double centre_y) noexcept {
     const double product = across * down;
-    if (shadow.radius <= 0.0 || !corner_column || !corner_row) return product;
+    if (shadow.radius <= 0.0 || !corner_column || !corner_row) {
+        return product;
+    }
     const double coverage = rounded_bound(shadow, product, centre_x, centre_y);
     return coverage;
 }
@@ -1485,7 +1638,9 @@ struct OuterIntegrals final {
 
 void fill_columns(const MaterialLook& look, std::size_t width, OuterIntegrals& integrals) noexcept {
     integrals.width = width;
-    if (look.outer_count == 0U) return;
+    if (look.outer_count == 0U) {
+        return;
+    }
     try {
         integrals.across.assign(look.outer_count * width, 0.0);
         integrals.corner_columns.assign(look.outer_count * width, std::uint8_t{0U});
@@ -1545,8 +1700,12 @@ double spread_position(double t, GradientSpreadMode spread) noexcept {
 double continuous_srgb_of_linear_light(double level) noexcept {
     const std::array<std::uint16_t, 256>& table = gui_forms::detail::linear_light_decode_table;
     // !(level > 0.0) takes NaN to black as well.
-    if (!(level > 0.0)) return 0.0;
-    if (level >= static_cast<double>(table[255U])) return 255.0;
+    if (!(level > 0.0)) {
+        return 0.0;
+    }
+    if (level >= static_cast<double>(table[255U])) {
+        return 255.0;
+    }
     // The last entry at or below `level`: table[0] is 0, below it, and
     // table[255] above it, so the entry and the next one exist.
     const std::uint16_t* const first = table.data();
@@ -1589,7 +1748,9 @@ double ramp_level_between(std::uint32_t from, std::uint32_t to, std::uint64_t ke
     const std::uint64_t premultiplied =
         static_cast<std::uint64_t>(from) * keep + static_cast<std::uint64_t>(to) * later;
     const double level = static_cast<double>(premultiplied) / alpha_sum;
-    if (space == GradientInterpolation::srgb) return std::min(level, 255.0);
+    if (space == GradientInterpolation::srgb) {
+        return std::min(level, 255.0);
+    }
     const double encoded = continuous_srgb_of_linear_light(level);
     return encoded;
 }
@@ -1607,20 +1768,28 @@ double ramp_level_between(std::uint32_t from, std::uint32_t to, std::uint64_t ke
 // zero alpha sum is transparent black.
 Unit ramp_colour(const MaterialRamp& ramp, double t, double coverage, StopEncoding encoding) noexcept {
     std::size_t next = 1U;
-    while (next + 1U < ramp.count && t > ramp.stops[next].offset) next = next + 1U;
+    while (next + 1U < ramp.count && t > ramp.stops[next].offset) {
+        next = next + 1U;
+    }
     const RampStop& low = ramp.stops[next - 1U];
     const RampStop& high = ramp.stops[next];
     const double span = high.offset - low.offset;
     const double f = std::clamp((t - low.offset) / span, 0.0, 1.0);
     const std::uint32_t weight = linear_light_weight(f);
-    if (weight == 0U || low.colour == high.colour) return premultiply(low.colour, coverage);
-    if (weight >= linear_light_weight_one) return premultiply(high.colour, coverage);
+    if (weight == 0U || low.colour == high.colour) {
+        return premultiply(low.colour, coverage);
+    }
+    if (weight >= linear_light_weight_one) {
+        return premultiply(high.colour, coverage);
+    }
     const std::uint64_t later = weight;
     const std::uint64_t keep = linear_light_weight_one - weight;
     const std::uint64_t from_alpha = low.colour.alpha;
     const std::uint64_t to_alpha = high.colour.alpha;
     const std::uint64_t alpha_sum = from_alpha * keep + to_alpha * later;
-    if (alpha_sum == 0U) return Unit{};
+    if (alpha_sum == 0U) {
+        return Unit{};
+    }
     const GradientInterpolation space = ramp.interpolation;
     if (encoding == StopEncoding::continuous) {
         const double total = static_cast<double>(alpha_sum);
@@ -1659,11 +1828,15 @@ constexpr std::array<std::array<double, 4>, 4> stucco_thresholds{{
 double stucco_position(std::span<const GradientStop> stops, double t, std::size_t x, std::size_t y,
                        double cell) noexcept {
     std::size_t next = 1U;
-    while (next + 1U < stops.size() && t > stops[next].offset) next = next + 1U;
+    while (next + 1U < stops.size() && t > stops[next].offset) {
+        next = next + 1U;
+    }
     const GradientStop& low = stops[next - 1U];
     const GradientStop& high = stops[next];
     const double span = high.offset - low.offset;
-    if (span <= 0.0) return t;
+    if (span <= 0.0) {
+        return t;
+    }
     const double share = std::clamp((t - low.offset) / span, 0.0, 1.0);
     const std::size_t column = static_cast<std::size_t>(static_cast<double>(x) / cell) % 4U;
     const std::size_t row = static_cast<std::size_t>(static_cast<double>(y) / cell) % 4U;
@@ -1681,7 +1854,9 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
     case MaterialFillKind::linear_gradient: {
         const double t = (centre_x - fill.origin_x) * fill.step_x + (centre_y - fill.origin_y) * fill.step_y;
         double position = spread_position(t, fill.spread);
-        if (fill.stucco_cell > 0.0) position = stucco_position(fill.stops, position, x, y, fill.stucco_cell);
+        if (fill.stucco_cell > 0.0) {
+            position = stucco_position(fill.stops, position, x, y, fill.stucco_cell);
+        }
         const Unit linear = ramp_colour(fill.ramp, position, coverage, fill.stop_encoding);
         return linear;
     }
@@ -1716,8 +1891,12 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
     }
     case MaterialFillKind::image: {
         const MaterialImageLayer& layer = images.layers[fill.image];
-        if (layer.variant == nullptr) return Unit{};
-        if (layer.rows[y] == outside_offset || layer.columns[x] == outside_offset) return Unit{};
+        if (layer.variant == nullptr) {
+            return Unit{};
+        }
+        if (layer.rows[y] == outside_offset || layer.columns[x] == outside_offset) {
+            return Unit{};
+        }
         const std::span<const std::uint8_t> pixels = (*layer.variant).pixels();
         const std::size_t at = layer.rows[y] + layer.columns[x];
         // The variant's bytes to [0, 1], weighted by coverage and opacity.
@@ -1891,7 +2070,9 @@ void join_layer(Unit& face, Unit layer, MaterialBlendMode blend) noexcept {
 
 // A finished pixel through the material's colour filter, if it has one.
 Unit finished(const MaterialLook& look, Unit pixel) noexcept {
-    if (!look.filtered) return pixel;
+    if (!look.filtered) {
+        return pixel;
+    }
     const MaterialColourTable* const table = look.table ? &*look.table : nullptr;
     const Unit filtered = colour_staged(look.filter, table, pixel);
     return filtered;
@@ -1938,7 +2119,9 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
             blend_over(result, premultiply(shadow.colour, coverage));
         }
     }
-    if (!look.reads_inside) return finished(look, result);
+    if (!look.reads_inside) {
+        return finished(look, result);
+    }
     const double inside = box_coverage(look, x, y, centre_x, centre_y);
     if (inside > 0.0) {
         if (look.face_blends) {
@@ -1962,7 +2145,9 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
         // the box.
         if (images.rim.drawn) {
             const Color* const dot = rim_colour_at(images.rim, x, y);
-            if (dot != nullptr) blend_over(result, premultiply(*dot, inside));
+            if (dot != nullptr) {
+                blend_over(result, premultiply(*dot, inside));
+            }
         }
         for (std::size_t index = 0U; index < look.inset_count; ++index) {
             const ResolvedShadow& shadow = look.inset[index];
@@ -1981,7 +2166,9 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
         const std::size_t nearest = look.ring_count > 0U ? nearest_edge(look.box, centre_x, centre_y) : 0U;
         for (std::size_t index = 0U; index < look.ring_count; ++index) {
             const ResolvedRing& ring = look.rings[index];
-            if (!ring.colours[nearest]) continue;
+            if (!ring.colours[nearest]) {
+                continue;
+            }
             const double outer = shape_coverage(ring.outer_shape, ring.outer, 1.0, x, y);
             const double inner = shape_coverage(ring.inner_shape, ring.inner, 1.0, x, y);
             const double drawn = std::max(0.0, std::min(outer, inside) - inner);
@@ -2001,7 +2188,9 @@ Unit material_pixel(const MaterialLook& look, const MaterialImages& images, cons
     if (inside > 0.0) {
         for (std::size_t index = 0U; index < look.outer_count; ++index) {
             const ResolvedShadow& shadow = look.outer[index];
-            if (!shadow.over) continue;
+            if (!shadow.over) {
+                continue;
+            }
             add_light(result, premultiply(shadow.colour, over_coverage[index] * inside));
         }
     }
@@ -2061,7 +2250,9 @@ void load_grown(const PartRasterView& destination, std::size_t margin, std::size
         for (std::size_t column = 0U; column < width; ++column) {
             const std::size_t from = read + column * part_raster_bytes_per_pixel + skipped;
             const std::size_t to = write + column * lanes;
-            for (std::size_t lane = 0U; lane < lanes; ++lane) grown[to + lane] = destination.pixels[from + lane];
+            for (std::size_t lane = 0U; lane < lanes; ++lane) {
+                grown[to + lane] = destination.pixels[from + lane];
+            }
         }
     }
 }
@@ -2084,7 +2275,9 @@ bool make_room(const PartRasterView& destination, std::uint32_t half, std::size_
 // Draws the drop shadow beneath the destination's pixels: their alpha,
 // blurred, moved by the offset, in the shadow's colour.
 void add_drop_shadow(const PartFilters& filters, const PartRasterView& destination, BoxBlurWork& work) noexcept {
-    if (!make_room(destination, filters.shadow_half, 1U, work)) return;
+    if (!make_room(destination, filters.shadow_half, 1U, work)) {
+        return;
+    }
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
     const std::size_t margin = static_cast<std::size_t>(filters.shadow_half) * 3U;
@@ -2113,7 +2306,9 @@ void add_drop_shadow(const PartFilters& filters, const PartRasterView& destinati
         for (std::int64_t column = first_column; column < end_column; ++column) {
             const std::size_t at = source_start + static_cast<std::size_t>(column - shift_x);
             const double coverage = static_cast<double>(first[at]) / 255.0;
-            if (coverage <= 0.0) continue;
+            if (coverage <= 0.0) {
+                continue;
+            }
             const std::size_t offset = start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel;
             const Unit drawn{static_cast<double>(destination.pixels[offset + 2U]) / 255.0,
                              static_cast<double>(destination.pixels[offset + 1U]) / 255.0,
@@ -2129,7 +2324,9 @@ void add_drop_shadow(const PartFilters& filters, const PartRasterView& destinati
 
 // Blurs the destination's pixels, every channel.
 void blur_destination(const PartFilters& filters, const PartRasterView& destination, BoxBlurWork& work) noexcept {
-    if (!make_room(destination, filters.blur_half, box_blur_lanes, work)) return;
+    if (!make_room(destination, filters.blur_half, box_blur_lanes, work)) {
+        return;
+    }
     const std::size_t width = destination.extent.width;
     const std::size_t height = destination.extent.height;
     const std::size_t margin = static_cast<std::size_t>(filters.blur_half) * 3U;
@@ -2157,10 +2354,16 @@ void blur_destination(const PartFilters& filters, const PartRasterView& destinat
 void apply_part_filters(const SurfaceMaterial& material, const PrimitiveTarget& target,
                         const PartRasterView& destination) noexcept {
     const PartFilters filters = part_filters(material, target.scale.value);
-    if (!filters.shadow && filters.blur_half == 0U) return;
+    if (!filters.shadow && filters.blur_half == 0U) {
+        return;
+    }
     BoxBlurWork work{};
-    if (filters.shadow) add_drop_shadow(filters, destination, work);
-    if (filters.blur_half > 0U) blur_destination(filters, destination, work);
+    if (filters.shadow) {
+        add_drop_shadow(filters, destination, work);
+    }
+    if (filters.blur_half > 0U) {
+        blur_destination(filters, destination, work);
+    }
 }
 
 // -- the reflection (stage T5, C7) ----------------------------------------------------
@@ -2209,7 +2412,9 @@ void apply_reflection(const MaterialReflection& reflection, const Rect& box, dou
     const std::int64_t bottom = std::clamp<std::int64_t>(nearest_pixel(box.bottom()), 0, height);
     const std::int64_t gap = nearest_pixel(reflection.gap * scale);
     const std::int64_t reach = nearest_pixel(reflection.reach * scale);
-    if (reach <= 0 || left >= right || top >= bottom) return;
+    if (reach <= 0 || left >= right || top >= bottom) {
+        return;
+    }
     const bool rows = reflection.edge == MaterialEdge::top || reflection.edge == MaterialEdge::bottom;
     const std::int64_t along_first = rows ? left : top;
     const std::int64_t along_end = rows ? right : bottom;
@@ -2241,9 +2446,13 @@ void apply_reflection(const MaterialReflection& reflection, const Rect& box, dou
         }
         // Each line lies further out than the last: once past the
         // destination, every later one is too.
-        if (target < 0 || target >= limit) break;
+        if (target < 0 || target >= limit) {
+            break;
+        }
         const double opacity = reflection.start_opacity + step * (static_cast<double>(line) + 0.5);
-        if (opacity <= 0.0) continue;
+        if (opacity <= 0.0) {
+            continue;
+        }
         for (std::int64_t along = along_first; along < along_end; ++along) {
             const std::int64_t source_x = rows ? along : source;
             const std::int64_t source_y = rows ? source : along;
@@ -2255,7 +2464,9 @@ void apply_reflection(const MaterialReflection& reflection, const Rect& box, dou
             const std::size_t write = static_cast<std::size_t>(target_y) * destination.row_bytes +
                                       static_cast<std::size_t>(target_x) * part_raster_bytes_per_pixel;
             const Unit face = load_unit(source_pixels.pixels, read);
-            if (face.alpha <= 0.0) continue;
+            if (face.alpha <= 0.0) {
+                continue;
+            }
             Unit reflected{face.red * opacity, face.green * opacity, face.blue * opacity, face.alpha * opacity};
             blend_over(reflected, load_unit(destination.pixels, write));
             store(destination, write, reflected);
@@ -2292,13 +2503,19 @@ void mask_layer_weights(const MaterialLook& look, const ResolvedMask& layer, con
     }
     switch (layer.mode) {
     case MaterialMaskMode::alpha:
-        for (std::size_t index = 0U; index < count; ++index) weights[index] = samples[index].alpha;
+        for (std::size_t index = 0U; index < count; ++index) {
+            weights[index] = samples[index].alpha;
+        }
         return;
     case MaterialMaskMode::luminance:
-        for (std::size_t index = 0U; index < count; ++index) weights[index] = sample_luminance(samples[index]);
+        for (std::size_t index = 0U; index < count; ++index) {
+            weights[index] = sample_luminance(samples[index]);
+        }
         return;
     case MaterialMaskMode::inverse_alpha:
-        for (std::size_t index = 0U; index < count; ++index) weights[index] = 1.0 - samples[index].alpha;
+        for (std::size_t index = 0U; index < count; ++index) {
+            weights[index] = 1.0 - samples[index].alpha;
+        }
         return;
     case MaterialMaskMode::inverse_luminance:
         for (std::size_t index = 0U; index < count; ++index) {
@@ -2311,7 +2528,9 @@ void mask_layer_weights(const MaterialLook& look, const ResolvedMask& layer, con
     }
     // A mode outside the enumeration (refused by valid_surface_material)
     // reads alpha.
-    for (std::size_t index = 0U; index < count; ++index) weights[index] = samples[index].alpha;
+    for (std::size_t index = 0U; index < count; ++index) {
+        weights[index] = samples[index].alpha;
+    }
 }
 
 // `layer` (an upper layer's weights) joined onto `combined` (the layers
@@ -2330,7 +2549,9 @@ void join_mask_weights(MaterialMaskComposite composite, const MaskRun& layer, st
         }
         return;
     case MaterialMaskComposite::intersect:
-        for (std::size_t index = 0U; index < count; ++index) combined[index] = layer[index] * combined[index];
+        for (std::size_t index = 0U; index < count; ++index) {
+            combined[index] = layer[index] * combined[index];
+        }
         return;
     case MaterialMaskComposite::exclude:
         for (std::size_t index = 0U; index < count; ++index) {
@@ -2357,10 +2578,14 @@ void join_mask_weights(MaterialMaskComposite composite, const MaskRun& layer, st
 // image layer whose variant was not lent leaves the raster unmasked, as
 // the built-in path draws it.
 void apply_mask(const MaterialLook& look, const MaterialImages& images, const PartRasterView& destination) noexcept {
-    if (look.mask_count == 0U) return;
+    if (look.mask_count == 0U) {
+        return;
+    }
     for (std::size_t index = 0U; index < look.mask_count; ++index) {
         const bool image = look.masks[index].fill.kind == MaterialFillKind::image;
-        if (image && images.layers[mask_layer].variant == nullptr) return;
+        if (image && images.layers[mask_layer].variant == nullptr) {
+            return;
+        }
     }
     MaskRun combined{};
     MaskRun layer{};
@@ -2463,8 +2688,12 @@ double gaussian_integral(double u) noexcept {
     constexpr double c3 = -4.9815632521829425;
     constexpr double c4 = 3.0698264846092123;
     constexpr double c5 = -0.8038758147952942;
-    if (u >= 3.5) return 1.0;
-    if (u <= -3.5) return 0.0;
+    if (u >= 3.5) {
+        return 1.0;
+    }
+    if (u <= -3.5) {
+        return 0.0;
+    }
     const double v = u / 3.5;
     const double w = v * v;
     const double p = c0 + w * (c1 + w * (c2 + w * (c3 + w * (c4 + w * c5))));
@@ -2499,7 +2728,9 @@ std::uint64_t corner_pixels(const MaterialLook& look, DeviceExtent extent) noexc
     std::uint64_t pixels = 0U;
     for (std::size_t index = 0U; index < look.outer_count; ++index) {
         const ResolvedShadow& shadow = look.outer[index];
-        if (shadow.radius <= 0.0) continue;
+        if (shadow.radius <= 0.0) {
+            continue;
+        }
         const Rect& shape = shadow.shape;
         const double columns = corner_span(shape.x, shape.right(), shadow, extent.width);
         const double rows = corner_span(shape.y, shape.bottom(), shadow, extent.height);
@@ -2532,7 +2763,9 @@ BakeEffort bake_effort_at(const SurfaceMaterial& authored, const PrimitiveTarget
     // 2^32 pixels the products stay far within 64 bits for any part a
     // raster can hold (maximum_part_raster_side).
     std::uint64_t per_pixel = weights.base;
-    for (const MaterialFillLayer& layer : material.fills) per_pixel = per_pixel + fill_weight(layer, weights);
+    for (const MaterialFillLayer& layer : material.fills) {
+        per_pixel = per_pixel + fill_weight(layer, weights);
+    }
     // Each mask layer (E9.6) is a fill's evaluation and its pass.
     for (const MaterialMaskLayer& layer : material.masks) {
         per_pixel = per_pixel + fill_weight(layer.source, weights) + weights.mask;
@@ -2542,7 +2775,9 @@ BakeEffort bake_effort_at(const SurfaceMaterial& authored, const PrimitiveTarget
     }
     // A glow is an outer shadow's kernel with an addition for its blend.
     per_pixel = per_pixel + material.glows.size() * std::uint64_t{weights.outer_shadow};
-    if (material.border.present()) per_pixel = per_pixel + weights.border;
+    if (material.border.present()) {
+        per_pixel = per_pixel + weights.border;
+    }
     if (material.border.present() && (*material.border.value()).style != MaterialBorderStyle::solid) {
         per_pixel = per_pixel + weights.border_pattern;
     }
@@ -2551,17 +2786,27 @@ BakeEffort bake_effort_at(const SurfaceMaterial& authored, const PrimitiveTarget
                                      std::uint64_t{edges.bottom.present()} + std::uint64_t{edges.left.present()};
     per_pixel = per_pixel + edge_count * weights.border_edge;
     per_pixel = per_pixel + material.keylines.size() * std::uint64_t{weights.keyline};
-    if (material.colour_filter) per_pixel = per_pixel + weights.colour_filter;
-    if (material.drop_shadow.present()) per_pixel = per_pixel + weights.drop_shadow;
-    if (material.filter_blur > 0.0) per_pixel = per_pixel + weights.filter_blur;
+    if (material.colour_filter) {
+        per_pixel = per_pixel + weights.colour_filter;
+    }
+    if (material.drop_shadow.present()) {
+        per_pixel = per_pixel + weights.drop_shadow;
+    }
+    if (material.filter_blur > 0.0) {
+        per_pixel = per_pixel + weights.filter_blur;
+    }
     if (std::any_of(material.fills.begin(), material.fills.end(), &blends_apart)) {
         per_pixel = per_pixel + weights.fill_blend;
     }
     // The dither's threshold per stored pixel (MaterialDither).
-    if (dither != MaterialDither::none) per_pixel = per_pixel + weights.dither;
+    if (dither != MaterialDither::none) {
+        per_pixel = per_pixel + weights.dither;
+    }
     // A rim relief's lookup per pixel and its dots' preparation
     // (MaterialRimRelief).
-    if (material.rim_relief.has_value()) per_pixel = per_pixel + weights.rim_relief;
+    if (material.rim_relief.has_value()) {
+        per_pixel = per_pixel + weights.rim_relief;
+    }
     const std::uint64_t pixels = std::uint64_t{extent.width} * extent.height;
     const std::uint64_t corners = corner_pixels(resolve_look(material, target, outset, shape), extent);
     const std::uint64_t reflected =
@@ -2634,8 +2879,12 @@ void band_reach(AxisReach& reach, MaterialEdge edge, double inset, double width,
 // Whether a fill layer's colour changes along the axis: a solid's never, a
 // linear gradient's when it runs along it, every other kind's always.
 bool fill_varies(const MaterialFillLayer& layer, Rect box, double scale, bool across) noexcept {
-    if (layer.kind == MaterialFillKind::solid) return false;
-    if (layer.kind != MaterialFillKind::linear_gradient) return true;
+    if (layer.kind == MaterialFillKind::solid) {
+        return false;
+    }
+    if (layer.kind != MaterialFillKind::linear_gradient) {
+        return true;
+    }
     const ResolvedFill fill = resolve_fill(layer, box, scale);
     const double step = across ? fill.step_x : fill.step_y;
     const bool varies = step != 0.0;
@@ -2658,20 +2907,28 @@ bool fill_varies(const MaterialFillLayer& layer, Rect box, double scale, bool ac
 // length. A tile longer than the box gives a reach past it, which the plan
 // finds too small to slice.
 bool image_reach(const MaterialFillLayer& layer, Rect box, double scale, bool across, AxisReach& reach) noexcept {
-    if (layer.kind != MaterialFillKind::image || layer.image_mode != MaterialImageMode::single) return false;
+    if (layer.kind != MaterialFillKind::image || layer.image_mode != MaterialImageMode::single) {
+        return false;
+    }
     const double anchor = across ? layer.image_anchor.x : layer.image_anchor.y;
     const bool at_start = anchor == 0.0;
     const bool at_end = anchor == 1.0;
-    if (!at_start && !at_end) return false;
+    if (!at_start && !at_end) {
+        return false;
+    }
     const double box_start = across ? box.x : box.y;
     const double box_length = across ? box.width : box.height;
     const ImageAxisPlacement placement =
         across ? image_placement_across(layer, box_start, box_length, scale, layer.image_pixel_size.width)
                : image_placement_down(layer, box_start, box_length, scale, layer.image_pixel_size.height);
     const double tile = placement.tile_length;
-    if (!std::isfinite(tile) || !std::isfinite(placement.tile_origin)) return false;
+    if (!std::isfinite(tile) || !std::isfinite(placement.tile_origin)) {
+        return false;
+    }
     // An empty tile shows nothing anywhere: no reach.
-    if (!(tile > 0.0)) return true;
+    if (!(tile > 0.0)) {
+        return true;
+    }
     if (at_start) {
         const double far_edge = placement.tile_origin + tile - box_start;
         reach_at_least(reach, std::max(0.0, far_edge) + 1.0, 0.0, 0.0);
@@ -2695,18 +2952,26 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     AxisReach reach{};
     // A dashed or dotted border changes all the way round.
     if (material.border.present() &&
-        (*material.border.value()).style != MaterialBorderStyle::solid) reach.varies = true;
+        (*material.border.value()).style != MaterialBorderStyle::solid) {
+        reach.varies = true;
+    }
     // The box's own edge, and its corners' arcs.
     reach_at_least(reach, radius + 1.0, radius + 1.0, radius * 2.0 + 1.0);
     // A fill varies all along the axis unless it is solid, a gradient
     // across it, or an image drawn once at one end of it (image_reach),
     // which widens only that end's reach.
     for (const MaterialFillLayer& layer : material.fills) {
-        if (image_reach(layer, box, scale, across, reach)) continue;
-        if (fill_varies(layer, box, scale, across)) reach.varies = true;
+        if (image_reach(layer, box, scale, across, reach)) {
+            continue;
+        }
+        if (fill_varies(layer, box, scale, across)) {
+            reach.varies = true;
+        }
     }
     // A stuccoed gradient's cells change along both axes.
-    if (material.stucco > 0.0) reach.varies = true;
+    if (material.stucco > 0.0) {
+        reach.varies = true;
+    }
     // A rim relief's dots change only within its band of the outline and
     // its corners' arcs (half a logical unit more for the slope's step),
     // each dot reaching one dot's side past the point it is sampled at.
@@ -2723,7 +2988,9 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     }
     // A mask layer (E9.6) varies as a fill does.
     for (const MaterialMaskLayer& layer : material.masks) {
-        if (fill_varies(layer.source, box, scale, across)) reach.varies = true;
+        if (fill_varies(layer.source, box, scale, across)) {
+            reach.varies = true;
+        }
     }
     for (const MaterialShadow& shadow : material.shadows) {
         const double spread = shadow.spread * scale;
@@ -2755,22 +3022,38 @@ AxisReach axis_reach(const SurfaceMaterial& material, const PrimitiveTarget& tar
     // Rounded single edges and keylines are rings, reaching in as a border.
     if (radius > 0.0 && !edges.empty()) {
         double depth = 0.0;
-        if (edges.top.present()) depth = std::max(depth, (*edges.top.value()).width * scale);
-        if (edges.right.present()) depth = std::max(depth, (*edges.right.value()).width * scale);
-        if (edges.bottom.present()) depth = std::max(depth, (*edges.bottom.value()).width * scale);
-        if (edges.left.present()) depth = std::max(depth, (*edges.left.value()).width * scale);
+        if (edges.top.present()) {
+            depth = std::max(depth, (*edges.top.value()).width * scale);
+        }
+        if (edges.right.present()) {
+            depth = std::max(depth, (*edges.right.value()).width * scale);
+        }
+        if (edges.bottom.present()) {
+            depth = std::max(depth, (*edges.bottom.value()).width * scale);
+        }
+        if (edges.left.present()) {
+            depth = std::max(depth, (*edges.left.value()).width * scale);
+        }
         for (const MaterialKeyline& keyline : material.keylines) {
             depth = std::max(depth, (keyline.inset + keyline.width) * scale);
         }
         const double inner = std::max(radius, depth) + 1.0;
         reach_at_least(reach, inner, inner, depth * 2.0 + 1.0);
     }
-    if (edges.top.present()) band_reach(reach, MaterialEdge::top, 0.0, (*edges.top.value()).width * scale, across);
-    if (edges.right.present()) band_reach(reach, MaterialEdge::right, 0.0, (*edges.right.value()).width * scale,
+    if (edges.top.present()) {
+        band_reach(reach, MaterialEdge::top, 0.0, (*edges.top.value()).width * scale, across);
+    }
+    if (edges.right.present()) {
+        band_reach(reach, MaterialEdge::right, 0.0, (*edges.right.value()).width * scale,
                                           across);
-    if (edges.bottom.present()) band_reach(reach, MaterialEdge::bottom, 0.0, (*edges.bottom.value()).width * scale,
+    }
+    if (edges.bottom.present()) {
+        band_reach(reach, MaterialEdge::bottom, 0.0, (*edges.bottom.value()).width * scale,
                                            across);
-    if (edges.left.present()) band_reach(reach, MaterialEdge::left, 0.0, (*edges.left.value()).width * scale, across);
+    }
+    if (edges.left.present()) {
+        band_reach(reach, MaterialEdge::left, 0.0, (*edges.left.value()).width * scale, across);
+    }
     for (const MaterialKeyline& keyline : material.keylines) {
         band_reach(reach, keyline.edge, keyline.inset * scale, keyline.width * scale, across);
     }
@@ -2820,7 +3103,9 @@ AxisPlan plan_axis(const AxisReach& reach, double logical, double scale, std::ui
     AxisPlan plan{};
     plan.reference_length = logical;
     plan.reference_extent = extent;
-    if (reach.varies) return plan;
+    if (reach.varies) {
+        return plan;
+    }
     // Slices sit on device-pixel boundaries: the box must start and end on
     // them, or the reference's far end would not have the part's phase.
     const double outset = logical_outset * scale;
@@ -2847,10 +3132,14 @@ AxisPlan plan_axis(const AxisReach& reach, double logical, double scale, std::ui
     const double phase = static_cast<double>(surplus % std::uint64_t{period});
     for (std::uint32_t attempt = 0U; attempt <= reference_length_tries; ++attempt) {
         const double device = shortest + phase + static_cast<double>(attempt) * whole_period;
-        if (!(device < length)) break;
+        if (!(device < length)) {
+            break;
+        }
         const double reference = device / scale;
         const double reference_extent = std::ceil((reference + logical_outset + logical_outset) * scale);
-        if (reference * scale != device || reference_extent != outset + device + outset) continue;
+        if (reference * scale != device || reference_extent != outset + device + outset) {
+            continue;
+        }
         plan.axis.outcome = SliceAxisOutcome::sliced;
         plan.axis.start = static_cast<std::uint32_t>(outset + start);
         plan.axis.end = static_cast<std::uint32_t>(outset + end);
@@ -2893,7 +3182,9 @@ BakeEffort sliced_bake_effort(const SurfaceMaterial& material, const PrimitiveTa
     const bool sliced =
         plan.across.outcome == SliceAxisOutcome::sliced || plan.down.outcome == SliceAxisOutcome::sliced;
     PrimitiveTarget baked = target;
-    if (sliced) baked.logical_size = plan.reference_size;
+    if (sliced) {
+        baked.logical_size = plan.reference_size;
+    }
     const BakeEffort effort = bake_effort_at(material, baked, outset, shape, dither);
     return effort;
 }
@@ -2926,23 +3217,33 @@ MaterialDither material_affordable_dither(const SurfaceMaterial& material, const
     MaterialDither dither = material.dither;
     while (dither != MaterialDither::none) {
         const BakeEffort effort = sliced_bake_effort(material, target, extent, outset, shape, dither);
-        if (effort <= maximum_material_bake_effort) return dither;
+        if (effort <= maximum_material_bake_effort) {
+            return dither;
+        }
         dither = weaker_dither(dither);
     }
     return MaterialDither::none;
 }
 
 bool lift_material_wash(const SurfaceMaterial& material, SurfaceMaterial& washless) {
-    if (material.fills.empty()) return false;
+    if (material.fills.empty()) {
+        return false;
+    }
     bool graded = false;
     for (const MaterialFillLayer& layer : material.fills) {
         const bool plain = layer.kind == MaterialFillKind::solid || layer.kind == MaterialFillKind::linear_gradient;
-        if (!plain || layer.blend != MaterialBlendMode::normal || layer.opacity < 1.0) return false;
+        if (!plain || layer.blend != MaterialBlendMode::normal || layer.opacity < 1.0) {
+            return false;
+        }
         if (layer.kind == MaterialFillKind::linear_gradient) {
-            if (layer.linear_geometry != MaterialLinearGeometry::css_angle || layer.stops.empty()) return false;
+            if (layer.linear_geometry != MaterialLinearGeometry::css_angle || layer.stops.empty()) {
+                return false;
+            }
             // The painter's gradient fills mix in linear light; a layer mixed
             // in sRGB stays in the bake, which mixes it exactly.
-            if (layer.interpolation != GradientInterpolation::linear_light) return false;
+            if (layer.interpolation != GradientInterpolation::linear_light) {
+                return false;
+            }
             graded = true;
         }
     }
@@ -2950,7 +3251,9 @@ bool lift_material_wash(const SurfaceMaterial& material, SurfaceMaterial& washle
                                  material.drop_shadow.present() || material.filter_blur > 0.0 ||
                                  material.reflection.present() || material.finish > 0.0 || material.stucco > 0.0 ||
                                  !material.transform.identity() || material.clip_path.has_value();
-    if (!graded || whole_face_read) return false;
+    if (!graded || whole_face_read) {
+        return false;
+    }
     washless = material;
     if (washless.rim_relief.has_value() && !(*washless.rim_relief).face.has_value()) {
         (*washless.rim_relief).face = rim_face_colour(material);
@@ -2978,7 +3281,9 @@ const PrimitiveDescriptor& MaterialPrimitive::descriptor() const noexcept {
 stxlib::Optional<ControlVisualRole> MaterialPrimitive::theme_material(const PrimitiveParameterBlock& parameters,
                                                                    ControlVisualRole family) const noexcept {
     const double position = parameters.values[material_recipe].number;
-    if (position == family_recipe) return stxlib::Optional<ControlVisualRole>::of(family);
+    if (position == family_recipe) {
+        return stxlib::Optional<ControlVisualRole>::of(family);
+    }
     const ControlVisualRole role = static_cast<ControlVisualRole>(static_cast<std::uint8_t>(position));
     return stxlib::Optional<ControlVisualRole>::of(role);
 }
@@ -2993,9 +3298,13 @@ PartShape MaterialPrimitive::shape(const PrimitiveParameterBlock& parameters) co
 
 bool MaterialPrimitive::accepts(const PrimitiveParameterBlock& parameters,
                                 const PrimitiveTarget& target) const noexcept {
-    if (target.material == nullptr) return false;
+    if (target.material == nullptr) {
+        return false;
+    }
     const SurfaceMaterial& material = *target.material;
-    if (!valid_surface_material(material)) return false;
+    if (!valid_surface_material(material)) {
+        return false;
+    }
     const Rect box = material_box(target, material_outset);
     for (const MaterialFillLayer& layer : material.fills) {
         if (layer.kind == MaterialFillKind::procedural) {
@@ -3003,15 +3312,23 @@ bool MaterialPrimitive::accepts(const PrimitiveParameterBlock& parameters,
             // would crowd the shared cache, is refused (E10): the cost-bound
             // fallback.
             const DeviceExtent pattern = procedural_extent(layer.procedural, box, target.scale.value);
-            if (!procedural_pattern_bounded(layer.procedural, pattern)) return false;
+            if (!procedural_pattern_bounded(layer.procedural, pattern)) {
+                return false;
+            }
             continue;
         }
-        if (layer.kind != MaterialFillKind::image) continue;
-        if (target.images == nullptr || !material_image_available(*target.images, layer)) return false;
+        if (layer.kind != MaterialFillKind::image) {
+            continue;
+        }
+        if (target.images == nullptr || !material_image_available(*target.images, layer)) {
+            return false;
+        }
     }
     const MaterialFillLayer* const image_mask = image_mask_source(material);
     if (image_mask != nullptr) {
-        if (target.images == nullptr || !material_image_available(*target.images, *image_mask)) return false;
+        if (target.images == nullptr || !material_image_available(*target.images, *image_mask)) {
+            return false;
+        }
     }
     // A part assembled from slices bakes only its reference. The engine
     // lends a material whose dither it has already lowered to the
@@ -3025,7 +3342,9 @@ bool MaterialPrimitive::accepts(const PrimitiveParameterBlock& parameters,
 
 MaterialDither MaterialPrimitive::affordable_dither(const PrimitiveParameterBlock& parameters,
                                                     const PrimitiveTarget& target) const noexcept {
-    if (target.material == nullptr) return MaterialDither::none;
+    if (target.material == nullptr) {
+        return MaterialDither::none;
+    }
     const DeviceExtent extent = destination_extent(target, material_outset);
     const MaterialDither dither =
         material_affordable_dither(*target.material, target, extent, material_outset, shape_kind(parameters));
@@ -3034,7 +3353,9 @@ MaterialDither MaterialPrimitive::affordable_dither(const PrimitiveParameterBloc
 
 PrimitiveSlicePlan MaterialPrimitive::slice_plan(const PrimitiveParameterBlock& parameters,
                                                  const PrimitiveTarget& target, DeviceExtent extent) const noexcept {
-    if (target.material == nullptr) return PrimitiveSlicePlan{};
+    if (target.material == nullptr) {
+        return PrimitiveSlicePlan{};
+    }
     const PrimitiveSlicePlan plan =
         material_slice_plan(*target.material, target, extent, material_outset, shape_kind(parameters));
     return plan;
@@ -3042,7 +3363,9 @@ PrimitiveSlicePlan MaterialPrimitive::slice_plan(const PrimitiveParameterBlock& 
 
 std::size_t MaterialPrimitive::image_variants(const PrimitiveParameterBlock&, const PrimitiveTarget& target,
                                               std::span<ImageVariantRequest> requests) const noexcept {
-    if (target.material == nullptr) return 0U;
+    if (target.material == nullptr) {
+        return 0U;
+    }
     const SurfaceMaterial& material = *target.material;
     const Rect box = material_box(target, material_outset);
     std::size_t count = 0U;
@@ -3058,7 +3381,9 @@ std::size_t MaterialPrimitive::image_variants(const PrimitiveParameterBlock&, co
             count = count + 1U;
             continue;
         }
-        if (layer.kind != MaterialFillKind::image) continue;
+        if (layer.kind != MaterialFillKind::image) {
+            continue;
+        }
         requests[count] = image_variant_request(layer, index, box, target.scale.value);
         count = count + 1U;
     }
@@ -3108,14 +3433,20 @@ struct PixelSpan final {
 PixelSpan repeating_span(const AxisReach& reach, const double box_start, const double box_end,
                          const std::uint32_t extent) noexcept {
     PixelSpan span{};
-    if (reach.varies) return span;
+    if (reach.varies) {
+        return span;
+    }
     const double low = std::ceil(box_start + reach.start) + 1.0;
     const double high = std::floor(box_end - reach.end) - 1.0;
-    if (!(low >= 0.0) || !(high > low)) return span;
+    if (!(low >= 0.0) || !(high > low)) {
+        return span;
+    }
     const double limit = static_cast<double>(extent);
     span.first = static_cast<std::uint32_t>(std::min(low, limit));
     span.end = static_cast<std::uint32_t>(std::min(high, limit));
-    if (span.end <= span.first) return PixelSpan{};
+    if (span.end <= span.first) {
+        return PixelSpan{};
+    }
     return span;
 }
 
@@ -3124,7 +3455,9 @@ BakeSpans bake_spans(const SurfaceMaterial& material, const PrimitiveTarget& tar
     // An inscribed circle curves all along both axes: axis_reach measures
     // its corners against the whole box, so a box longer than it is wide
     // would repeat pixels inside the curve. Nothing repeats.
-    if (shape == PartShapeKind::circle) return BakeSpans{};
+    if (shape == PartShapeKind::circle) {
+        return BakeSpans{};
+    }
     const AxisReach across = axis_reach(material, target, true, outset, shape);
     const AxisReach down = axis_reach(material, target, false, outset, shape);
     const PixelSpan columns = repeating_span(across, look.box.x, look.box.right(), extent.width);
@@ -3284,7 +3617,9 @@ void bake_material(const SurfaceMaterial& authored, const PrimitiveTarget& targe
                 }
             }
         }
-        if (drawn) apply_reflection(reflection, look.box, target.scale.value, source, destination);
+        if (drawn) {
+            apply_reflection(reflection, look.box, target.scale.value, source, destination);
+        }
     }
 }
 

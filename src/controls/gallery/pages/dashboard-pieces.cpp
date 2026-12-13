@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/card.hpp"
 #include "gui_forms/controls/choice_group.hpp"
@@ -44,7 +45,7 @@ struct UsageEntry final {
     double gigabytes{};
 };
 
-constexpr std::array<UsageEntry, 16> usage{{
+constexpr stx::Array<UsageEntry, 16> usage{{
     {"Photos", "2026", 18.2}, {"Photos", "2025", 14.6}, {"Photos", "Scans", 4.1},
     {"Video", "Holiday", 22.4}, {"Video", "Talks", 9.8},
     {"Projects", "Gallery", 6.3}, {"Projects", "Plan Paint", 4.9}, {"Projects", "STXlib", 2.2},
@@ -53,58 +54,71 @@ constexpr std::array<UsageEntry, 16> usage{{
     {"Mail", "Inbox", 1.1}, {"Mail", "Attachments", 3.0},
 }};
 
-constexpr std::array<std::string_view, 6> usage_folders{"Photos", "Video", "Projects", "Music", "System", "Mail"};
-constexpr std::array<Color, 6> folder_colours{Color::rgba(39, 116, 184), Color::rgba(116, 82, 153),
-                                              Color::rgba(49, 139, 94),  Color::rgba(211, 121, 42),
-                                              Color::rgba(91, 107, 121), Color::rgba(180, 70, 90)};
+struct Folder final {
+    std::string_view name;
+    Color colour;
+};
 
-// The worst aspect ratio of `row` laid along a side of length `side`.
-[[nodiscard]] double worst_ratio(const std::vector<double>& row, double side) {
-    double sum = 0.0;
-    double largest = 0.0;
-    double smallest = 0.0;
-    for (const double value : row) {
+constexpr stx::Array<Folder, 6> folders{{
+    {"Photos", Color::rgba(39, 116, 184)}, {"Video", Color::rgba(116, 82, 153)},
+    {"Projects", Color::rgba(49, 139, 94)}, {"Music", Color::rgba(211, 121, 42)},
+    {"System", Color::rgba(91, 107, 121)}, {"Mail", Color::rgba(180, 70, 90)},
+}};
+
+struct Tile final {
+    double area{};
+    Rect* destination{};
+};
+
+// Each trial extends the accepted prefix by one. Only its sum and extrema
+// enter the aspect ratio, so neither the prefix nor the output is copied.
+struct TileRow final {
+    std::size_t count{};
+    double sum{};
+    double largest{};
+    double smallest{};
+
+    void extend(double value) {
+        ++count;
         sum += value;
         largest = std::max(largest, value);
-        smallest = smallest == 0.0 ? value : std::min(smallest, value);
+        smallest = smallest > 0.0 ? std::min(smallest, value) : value;
     }
-    if (sum <= 0.0 || smallest <= 0.0) return 1e300;
-    const double side_squared = side * side;
-    const double sum_squared = sum * sum;
-    const double worst = std::max(side_squared * largest / sum_squared, sum_squared / (side_squared * smallest));
-    return worst;
-}
 
-// Squarified treemap (Bruls, Huizing and van Wijk): `values`, largest
-// first, as areas, laid into `area` whose area equals their sum. One
-// rectangle per value, in the same order.
-[[nodiscard]] std::vector<Rect> squarify(const std::vector<double>& values, Rect area) {
-    std::vector<Rect> result{};
-    std::vector<double> row{};
-    std::size_t next = 0;
-    Rect free = area;
-    while (next < values.size()) {
-        const double side = std::min(free.width, free.height);
-        std::vector<double> extended = row;
-        extended.push_back(values[next]);
-        if (row.empty() || worst_ratio(extended, side) <= worst_ratio(row, side)) {
-            row = std::move(extended);
-            ++next;
-            if (next < values.size()) continue;
+    [[nodiscard]] double worst_ratio(double side) const {
+        if (sum <= 0.0 || smallest <= 0.0) {
+            return 1e300;
         }
-        // Lay the row along the shorter side of what is free.
-        double sum = 0.0;
-        for (const double value : row) sum += value;
-        const bool along_width = free.width >= free.height;
-        const double thickness = side > 0.0 ? sum / side : 0.0;
-        double cursor = along_width ? free.y : free.x;
-        for (const double value : row) {
-            const double length = thickness > 0.0 ? value / thickness : 0.0;
-            if (along_width) {
-                result.push_back(Rect{free.x, cursor, thickness, length});
-            } else {
-                result.push_back(Rect{cursor, free.y, length, thickness});
+        const double side_squared = side * side;
+        const double sum_squared = sum * sum;
+        return std::max(side_squared * largest / sum_squared, sum_squared / (side_squared * smallest));
+    }
+};
+
+// Squarified treemap (Bruls, Huizing and van Wijk). The caller supplies
+// descending areas and one distinct live destination per tile. A rejected
+// tile becomes the first tile of the next row. Every row consumes at least
+// one tile, and its count cannot exceed the remaining view.
+void squarify(stx::View<const Tile> remaining, Rect free) {
+    while (!remaining.empty()) {
+        const double side = std::min(free.width, free.height);
+        TileRow row{};
+        for (const Tile& tile : remaining) {
+            TileRow trial = row;
+            trial.extend(tile.area);
+            if (row.count != 0 && trial.worst_ratio(side) > row.worst_ratio(side)) {
+                break;
             }
+            row = trial;
+        }
+        const bool along_width = free.width >= free.height;
+        const double thickness = side > 0.0 ? row.sum / side : 0.0;
+        double cursor = along_width ? free.y : free.x;
+        const std::optional<stx::View<const Tile>> accepted = remaining.take(row.count);
+        for (const Tile& tile : *accepted) {
+            const double length = thickness > 0.0 ? tile.area / thickness : 0.0;
+            *tile.destination = along_width ? Rect{free.x, cursor, thickness, length}
+                                            : Rect{cursor, free.y, length, thickness};
             cursor += length;
         }
         if (along_width) {
@@ -112,65 +126,92 @@ constexpr std::array<Color, 6> folder_colours{Color::rgba(39, 116, 184), Color::
         } else {
             free = Rect{free.x, free.y + thickness, free.width, std::max(0.0, free.height - thickness)};
         }
-        row.clear();
     }
-    return result;
 }
 
-struct UsageEntryLarger final {
-    bool operator()(std::size_t left, std::size_t right) const { return usage[right].gigabytes < usage[left].gigabytes; }
+struct UsageBlock final {
+    const UsageEntry* source{};
+    Color colour{};
+    Rect bounds{};
 };
 
-struct FolderTotal final {
-    std::size_t folder{};
-    double gigabytes{};
-};
-
-struct FolderTotalLarger final {
-    bool operator()(const FolderTotal& left, const FolderTotal& right) const { return right.gigabytes < left.gigabytes; }
-};
-
-// The treemap in unit coordinates of a `aspect`-wide, 1-high area: each
-// usage entry's block (indexed like `usage`), and each folder's.
 struct TreemapLayout final {
-    std::array<Rect, usage.size()> blocks{};
-    std::array<Rect, usage_folders.size()> folders{};
+    stx::Array<UsageBlock, usage.size()> blocks{};
+    stx::Array<Rect, folders.size()> outlines{};
     std::int32_t hot{-1};
 };
 
+// Stable insertion in a bounded run of at most sixteen tiles. Equal areas
+// stay in source order. All scratch storage is inline.
+template <std::size_t Count>
+void sort_tiles(stx::Array<Tile, Count>& tiles) {
+    stx::View<Tile>::Iterator first = tiles.begin();
+    for (stx::View<Tile>::Iterator next = first + 1; next != tiles.end(); ++next) {
+        const Tile value = *next;
+        stx::View<Tile>::Iterator place = next;
+        while (place != first && (*(place - 1)).area < value.area) {
+            *place = *(place - 1);
+            --place;
+        }
+        *place = value;
+    }
+}
+
 [[nodiscard]] TreemapLayout layout_treemap(double aspect) {
     TreemapLayout layout{};
-    std::vector<FolderTotal> totals{};
-    double whole = 0.0;
-    for (std::size_t folder = 0; folder < usage_folders.size(); ++folder) {
-        FolderTotal total{folder, 0.0};
-        for (const UsageEntry& entry : usage) {
-            if (entry.folder == usage_folders[folder]) total.gigabytes += entry.gigabytes;
-        }
-        whole += total.gigabytes;
-        totals.push_back(total);
+    stx::View<UsageBlock>::Iterator block = layout.blocks.begin();
+    for (const UsageEntry& entry : usage.view()) {
+        (*block).source = &entry;
+        ++block;
     }
-    std::stable_sort(totals.begin(), totals.end(), FolderTotalLarger{});
+    stx::Array<Tile, folders.size()> totals{};
+    stx::View<Tile>::Iterator total = totals.begin();
+    stx::View<Rect>::Iterator outline = layout.outlines.begin();
+    double whole = 0.0;
+    for (const Folder& folder : folders.view()) {
+        (*total).destination = &*outline;
+        for (UsageBlock& item : layout.blocks.mutable_view()) {
+            if ((*item.source).folder == folder.name) {
+                (*total).area += (*item.source).gigabytes;
+                item.colour = folder.colour;
+            }
+        }
+        whole += (*total).area;
+        ++total;
+        ++outline;
+    }
+    sort_tiles(totals);
     const double scale = aspect / whole;
-    std::vector<double> folder_areas{};
-    for (const FolderTotal& total : totals) folder_areas.push_back(total.gigabytes * scale);
-    const std::vector<Rect> folder_rects = squarify(folder_areas, Rect{0.0, 0.0, aspect, 1.0});
-    for (std::size_t at = 0; at < totals.size(); ++at) {
-        const Rect folder_rect = folder_rects[at];
-        layout.folders[totals[at].folder] = folder_rect;
-        std::vector<std::size_t> members{};
-        for (std::size_t entry = 0; entry < usage.size(); ++entry) {
-            if (usage[entry].folder == usage_folders[totals[at].folder]) members.push_back(entry);
+    for (Tile& tile : totals.mutable_view()) {
+        tile.area *= scale;
+    }
+    squarify(totals.view(), Rect{0.0, 0.0, aspect, 1.0});
+
+    outline = layout.outlines.begin();
+    for (const Folder& folder : folders.view()) {
+        const Rect bounds = *outline;
+        ++outline;
+        // Each input contributes at most once. Only the populated prefix
+        // is consumed. Empty slots sort after all positive source weights.
+        stx::Array<Tile, usage.size()> members{};
+        stx::View<Tile>::Iterator member = members.begin();
+        double amount = 0.0;
+        for (UsageBlock& item : layout.blocks.mutable_view()) {
+            if ((*item.source).folder == folder.name) {
+                amount += (*item.source).gigabytes;
+                *member = Tile{(*item.source).gigabytes, &item.bounds};
+                ++member;
+            }
         }
-        std::stable_sort(members.begin(), members.end(), UsageEntryLarger{});
-        const double folder_scale =
-            totals[at].gigabytes > 0.0 ? folder_rect.width * folder_rect.height / totals[at].gigabytes : 0.0;
-        std::vector<double> areas{};
-        for (const std::size_t member : members) areas.push_back(usage[member].gigabytes * folder_scale);
-        const std::vector<Rect> member_rects = squarify(areas, folder_rect);
-        for (std::size_t member = 0; member < members.size(); ++member) {
-            layout.blocks[members[member]] = member_rects[member];
+        sort_tiles(members);
+        const double factor = amount > 0.0 ? bounds.width * bounds.height / amount : 0.0;
+        for (Tile& tile : members.mutable_view()) {
+            tile.area *= factor;
         }
+        stx::View<const Tile> all = members.view();
+        const std::size_t count = static_cast<std::size_t>(member - members.begin());
+        const std::optional<stx::View<const Tile>> populated = all.take(count);
+        squarify(*populated, bounds);
     }
     return layout;
 }
@@ -191,14 +232,11 @@ public:
     void operator()(Painter& painter, Rect bounds, Rect damage) const {
         static_cast<void>(damage);
         const FontSpec font{FontRole::content, 9.0, 400, false};
-        for (std::size_t entry = 0; entry < usage.size(); ++entry) {
-            std::size_t folder = 0;
-            for (std::size_t at = 0; at < usage_folders.size(); ++at) {
-                if (usage_folders[at] == usage[entry].folder) folder = at;
-            }
-            const Rect block = scaled((*layout_).blocks[entry], bounds, treemap_aspect);
+        std::size_t entry = 0;
+        for (const UsageBlock& item : (*layout_).blocks.view()) {
+            const Rect block = scaled(item.bounds, bounds, treemap_aspect);
             const bool hot = static_cast<std::int32_t>(entry) == (*layout_).hot;
-            const Color base = folder_colours[folder];
+            const Color base = item.colour;
             const Color fill = hot ? Color::rgba(250, 196, 80)
                                    : Color::rgba(static_cast<std::uint8_t>(base.red + (255 - base.red) * (entry % 3U) / 6U),
                                                  static_cast<std::uint8_t>(base.green + (255 - base.green) * (entry % 3U) / 6U),
@@ -208,12 +246,13 @@ public:
             if (block.width > 44.0 && block.height > 16.0) {
                 painter.save();
                 painter.clip_rect(block);
-                painter.draw_text_utf8({block.x + 4.0, block.y + 12.0}, usage[entry].name, font,
+                painter.draw_text_utf8({block.x + 4.0, block.y + 12.0}, (*item.source).name, font,
                                        hot ? Color::rgba(28, 39, 50) : Color::rgba(255, 255, 255));
                 painter.restore();
             }
+            ++entry;
         }
-        for (const Rect& folder : (*layout_).folders) {
+        for (const Rect& folder : (*layout_).outlines.view()) {
             painter.stroke_rect(scaled(folder, bounds, treemap_aspect), Color::rgba(28, 39, 50), 1.5);
         }
     }
@@ -223,24 +262,36 @@ private:
 };
 
 // -- bar gauge ----------------------------------------------------------------
-constexpr std::array<std::string_view, 3> gauge_names{"CPU", "Memory", "Disk"};
-constexpr std::array<Color, 3> gauge_colours{Color::rgba(39, 116, 184), Color::rgba(49, 139, 94),
-                                             Color::rgba(211, 121, 42)};
+struct GaugeRing final {
+    std::string_view name;
+    Color colour;
+    double value;
+};
 
 struct GaugeState final {
-    std::array<double, 3> values{62.0, 41.0, 78.0};
+    stx::Array<GaugeRing, 3> rings{{
+        {"CPU", Color::rgba(39, 116, 184), 62.0},
+        {"Memory", Color::rgba(49, 139, 94), 41.0},
+        {"Disk", Color::rgba(211, 121, 42), 78.0},
+    }};
 };
 
 // An arc band from `start` sweeping `sweep` radians, between two radii.
 void fill_arc(Painter& painter, Point centre, double inner, double outer, double start, double sweep, Color colour) {
-    if (sweep <= 0.0) return;
+    if (sweep <= 0.0) {
+        return;
+    }
     constexpr std::size_t steps = 32U;
-    std::array<Point, (steps + 1U) * 2U> outline{};
+    stx::Array<Point, (steps + 1U) * 2U> outline{};
+    stx::View<Point>::Iterator outside = outline.begin();
+    stx::View<Point>::Iterator inside = outside + (steps + 1U);
     for (std::size_t step = 0; step <= steps; ++step) {
         const double angle = start + sweep * static_cast<double>(step) / steps;
-        outline[step] = Point{centre.x + outer * stxlib::math::cos(angle), centre.y + outer * stxlib::math::sin(angle)};
+        *outside = Point{centre.x + outer * stxlib::math::cos(angle), centre.y + outer * stxlib::math::sin(angle)};
         const double back = start + sweep - sweep * static_cast<double>(step) / steps;
-        outline[steps + 1U + step] = Point{centre.x + inner * stxlib::math::cos(back), centre.y + inner * stxlib::math::sin(back)};
+        *inside = Point{centre.x + inner * stxlib::math::cos(back), centre.y + inner * stxlib::math::sin(back)};
+        ++outside;
+        ++inside;
     }
     painter.fill_polygon(outline, colour, PolygonFillRule::nonzero);
 }
@@ -257,12 +308,14 @@ public:
         // A 270-degree sweep from lower left, clockwise.
         const double start = pi * 0.75;
         const double full = pi * 1.5;
-        for (std::size_t ring = 0; ring < gauge_names.size(); ++ring) {
+        std::size_t ring = 0;
+        for (const GaugeRing& sample : (*state_).rings.view()) {
             const double ring_outer = outer - static_cast<double>(ring) * (band + 4.0);
             const double ring_inner = ring_outer - band;
             fill_arc(painter, centre, ring_inner, ring_outer, start, full, Color::rgba(226, 231, 237));
-            const double amount = std::clamp((*state_).values[ring] / 100.0, 0.0, 1.0);
-            fill_arc(painter, centre, ring_inner, ring_outer, start, full * amount, gauge_colours[ring]);
+            const double amount = std::clamp(sample.value / 100.0, 0.0, 1.0);
+            fill_arc(painter, centre, ring_inner, ring_outer, start, full * amount, sample.colour);
+            ++ring;
         }
     }
 
@@ -295,11 +348,21 @@ constexpr std::array<Person, 12> people{{
 }};
 
 [[nodiscard]] std::string person_field(const Person& person, std::string_view field) {
-    if (field == "name") return std::string(person.name);
-    if (field == "role") return std::string(person.role);
-    if (field == "city") return std::string(person.city);
-    if (field == "since") return std::string(person.since);
-    if (field == "status") return std::string(person.status);
+    if (field == "name") {
+        return std::string(person.name);
+    }
+    if (field == "role") {
+        return std::string(person.role);
+    }
+    if (field == "city") {
+        return std::string(person.city);
+    }
+    if (field == "since") {
+        return std::string(person.since);
+    }
+    if (field == "status") {
+        return std::string(person.status);
+    }
     return "{" + std::string(field) + "}";
 }
 
@@ -310,9 +373,13 @@ constexpr std::array<Person, 12> people{{
     std::size_t at = 0;
     while (at < text.size()) {
         const std::size_t open = text.find('{', at);
-        if (open == std::string_view::npos) break;
+        if (open == std::string_view::npos) {
+            break;
+        }
         const std::size_t close = text.find('}', open + 1U);
-        if (close == std::string_view::npos) break;
+        if (close == std::string_view::npos) {
+            break;
+        }
         result += text.substr(at, open - at);
         result += person_field(person, text.substr(open + 1U, close - open - 1U));
         at = close + 1U;
@@ -325,7 +392,9 @@ struct PersonOrder final {
     bool by_city{};
 
     bool operator()(std::size_t left, std::size_t right) const {
-        if (by_city && people[left].city != people[right].city) return people[left].city < people[right].city;
+        if (by_city && people[left].city != people[right].city) {
+            return people[left].city < people[right].city;
+        }
         return people[left].name < people[right].name;
     }
 };
@@ -372,13 +441,17 @@ public:
 
     void connect() {
         on((*widget_layout_).changed(), *this, &DashboardPiecesPage::on_widget_layout);
-        for (std::size_t widget = 0; widget < widgets_.size(); ++widget) {
-            on((*widgets_[widget]).activated(), *this, &DashboardPiecesPage::on_widget_activated, widget);
+        std::size_t widget = 0;
+        for (const std::shared_ptr<Card>& card : widgets_.view()) {
+            on((*card).activated(), *this, &DashboardPiecesPage::on_widget_activated, widget);
+            ++widget;
         }
         on((*treemap_).mouse_move(), *this, &DashboardPiecesPage::on_treemap_move);
         on((*treemap_).mouse_leave(), *this, &DashboardPiecesPage::on_treemap_leave);
-        for (std::size_t ring = 0; ring < gauge_tracks_.size(); ++ring) {
-            on((*gauge_tracks_[ring]).value_changed(), *this, &DashboardPiecesPage::on_gauge_value, ring);
+        std::size_t ring = 0;
+        for (const RingControls& controls : ring_controls_.view()) {
+            on((*controls.track).value_changed(), *this, &DashboardPiecesPage::on_gauge_value, ring);
+            ++ring;
         }
         on((*card_sort_).changed(), *this, &DashboardPiecesPage::on_card_sort);
         on((*card_previous_).clicked(), *this, &DashboardPiecesPage::on_card_previous);
@@ -397,21 +470,31 @@ private:
         (*widget_layout_).set_items({ChoiceItem{0, "Table"}, ChoiceItem{1, "Rows"}, ChoiceItem{2, "Columns"}});
         (*widget_layout_).selected_index = 0;
         (*widget_group_).add_at(widget_layout_, {12.0, 28.0, 296.0, 26.0});
-        constexpr std::array<std::string_view, 4> titles{"Revenue", "Orders", "Visitors", "Conversion"};
-        constexpr std::array<std::string_view, 4> values{"€48.2k", "1,284", "19,450", "3.4%"};
-        for (std::size_t widget = 0; widget < widgets_.size(); ++widget) {
+        struct WidgetText final {
+            std::string_view title;
+            std::string_view value;
+        };
+        constexpr stx::Array<WidgetText, 4> captions{{
+            {"Revenue", "€48.2k"}, {"Orders", "1,284"}, {"Visitors", "19,450"}, {"Conversion", "3.4%"},
+        }};
+        static_assert(captions.size() == decltype(widgets_)::size());
+        std::size_t widget = 0;
+        stx::View<std::shared_ptr<Card>>::Iterator slot = widgets_.begin();
+        for (const WidgetText& caption : captions.view()) {
             const std::string id = "gallery.dashboard.widgets.card." + std::to_string(widget);
             std::shared_ptr<Card> card = make_control<Card>(StableId(id));
             (*card).interactive = true;
-            (*card).accessible_name = std::string(titles[widget]);
-            std::shared_ptr<Label> title = label(id + ".title", std::string(titles[widget]), 10.0, 600, "muted");
+            (*card).accessible_name = std::string(caption.title);
+            std::shared_ptr<Label> title = label(id + ".title", std::string(caption.title), 10.0, 600, "muted");
             (*title).set_requested_bounds({8.0, 6.0, 120.0, 16.0});
             (*card).add_child(title);
-            std::shared_ptr<Label> value = label(id + ".value", std::string(values[widget]), 18.0, 700, "ink");
+            std::shared_ptr<Label> value = label(id + ".value", std::string(caption.value), 18.0, 700, "ink");
             (*value).set_requested_bounds({8.0, 24.0, 130.0, 28.0});
             (*card).add_child(value);
             (*widget_group_).add_at(card, {0.0, 0.0, 1.0, 1.0});
-            widgets_[widget] = card;
+            *slot = card;
+            ++slot;
+            ++widget;
         }
         place_widgets();
     }
@@ -421,12 +504,17 @@ private:
     void place_widgets() {
         const Rect area{12.0, 62.0, 296.0, 186.0};
         const std::int32_t layout = (*widget_layout_).selected_index.read();
-        for (std::size_t widget = 0; widget < widgets_.size(); ++widget) {
-            Card& card = *widgets_[widget];
+        std::size_t next_widget = 0;
+        for (const std::shared_ptr<Card>& item : widgets_.view()) {
+            const std::size_t widget = next_widget;
+            ++next_widget;
+            Card& card = *item;
             if (maximized_ >= 0) {
                 const bool shown = static_cast<std::int32_t>(widget) == maximized_;
                 card.visible = shown;
-                if (shown) (*widget_group_).set_design_bounds(card, area);
+                if (shown) {
+                    (*widget_group_).set_design_bounds(card, area);
+                }
                 continue;
             }
             card.visible = true;
@@ -453,9 +541,13 @@ private:
     }
 
     void on_widget_activated(std::size_t widget) {
+        if (widget >= widgets_.size()) {
+            return;
+        }
+        const std::shared_ptr<Card>& selected = *(widgets_.begin() + static_cast<std::ptrdiff_t>(widget));
         maximized_ = maximized_ == static_cast<std::int32_t>(widget) ? -1 : static_cast<std::int32_t>(widget);
         place_widgets();
-        report(maximized_ >= 0 ? (*widgets_[widget]).accessible_name.read() + " maximized; activate again to restore"
+        report(maximized_ >= 0 ? (*selected).accessible_name.read() + " maximized; activate again to restore"
                                : std::string("Widgets restored"));
     }
 
@@ -477,17 +569,27 @@ private:
         const Rect client = (*treemap_).client_rectangle();
         const Rect bounds{0.0, 0.0, client.width, client.height};
         std::int32_t hot = -1;
-        for (std::size_t entry = 0; entry < usage.size(); ++entry) {
-            const Rect block = scaled((*treemap_layout_).blocks[entry], bounds, treemap_aspect);
+        std::int32_t index = 0;
+        const UsageEntry* selected = nullptr;
+        for (const UsageBlock& item : (*treemap_layout_).blocks.view()) {
+            const Rect block = scaled(item.bounds, bounds, treemap_aspect);
             const bool inside = arguments.location.x >= block.x && arguments.location.x < block.x + block.width &&
                                 arguments.location.y >= block.y && arguments.location.y < block.y + block.height;
-            if (inside) hot = static_cast<std::int32_t>(entry);
+            if (inside) {
+                hot = index;
+                selected = item.source;
+            }
+            ++index;
         }
-        if (hot == (*treemap_layout_).hot) return;
+        if (hot == (*treemap_layout_).hot) {
+            return;
+        }
         (*treemap_layout_).hot = hot;
         (*treemap_).invalidate(Dirty::paint);
-        if (hot < 0) return;
-        const UsageEntry& entry = usage[static_cast<std::size_t>(hot)];
+        if (selected == nullptr) {
+            return;
+        }
+        const UsageEntry& entry = *selected;
         const long tenths = std::lround(entry.gigabytes * 10.0);
         (*treemap_label_).text = std::string(entry.folder) + " / " + std::string(entry.name) + "   " +
                                  std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " GB";
@@ -507,33 +609,41 @@ private:
         (*gauge_).semantic_role = SemanticRole::meter;
         (*gauge_).set_paint_callback(GaugePaint(gauge_state_));
         (*box).add_at(gauge_, {12.0, 30.0, 130.0, 130.0});
-        for (std::size_t ring = 0; ring < gauge_tracks_.size(); ++ring) {
-            const std::string id = "gallery.dashboard.gauge." + ascii_lower(gauge_names[ring]);
-            const double top = 30.0 + 72.0 * static_cast<double>(ring);
-            gauge_labels_[ring] = label(id + ".label", "", 10.0, 600, "ink");
-            (*box).add_at(gauge_labels_[ring], {150.0, top, 126.0, 18.0});
+        stx::View<RingControls>::Iterator control = ring_controls_.begin();
+        for (const GaugeRing& sample : (*gauge_state_).rings.view()) {
+            const std::string id = "gallery.dashboard.gauge." + ascii_lower(sample.name);
+            const double top = 30.0 + 72.0 * static_cast<double>(control - ring_controls_.begin());
+            (*control).caption = label(id + ".label", "", 10.0, 600, "ink");
+            (*box).add_at((*control).caption, {150.0, top, 126.0, 18.0});
             std::shared_ptr<TrackBar> track = make_control<TrackBar>(StableId(id));
-            (*track).accessible_name = std::string(gauge_names[ring]);
+            (*track).accessible_name = std::string(sample.name);
             (*track).set_range(0.0, 100.0);
-            (*track).value = (*gauge_state_).values[ring];
+            (*track).value = sample.value;
             (*track).show_ticks = false;
             (*box).add_at(track, {150.0, top + 20.0, 126.0, 26.0});
-            gauge_tracks_[ring] = track;
+            (*control).track = track;
+            ++control;
         }
         show_gauge();
     }
 
     void on_gauge_value(std::size_t ring, double value) {
-        (*gauge_state_).values[ring] = value;
+        if (ring >= (*gauge_state_).rings.size()) {
+            return;
+        }
+        GaugeRing& sample = *((*gauge_state_).rings.begin() + static_cast<std::ptrdiff_t>(ring));
+        sample.value = value;
         show_gauge();
     }
 
     void show_gauge() {
         std::string name = "Bar gauge:";
-        for (std::size_t ring = 0; ring < gauge_names.size(); ++ring) {
-            const std::string percent = std::to_string(static_cast<std::int32_t>(std::lround((*gauge_state_).values[ring])));
-            (*gauge_labels_[ring]).text = std::string(gauge_names[ring]) + "  " + percent + "%";
-            name += " " + std::string(gauge_names[ring]) + " " + percent + "%";
+        stx::View<RingControls>::Iterator control = ring_controls_.begin();
+        for (const GaugeRing& sample : (*gauge_state_).rings.view()) {
+            const std::string percent = std::to_string(static_cast<std::int32_t>(std::lround(sample.value)));
+            (*(*control).caption).text = std::string(sample.name) + "  " + percent + "%";
+            name += " " + std::string(sample.name) + " " + percent + "%";
+            ++control;
         }
         (*gauge_).accessible_name = name;
         (*gauge_).invalidate(Dirty::paint);
@@ -554,7 +664,9 @@ private:
         (*cards_group_).add_at(card_next_, {480.0, 28.0, 100.0, 26.0});
         card_page_label_ = label("gallery.dashboard.cards.page", "", 10.0, 400, "muted");
         (*cards_group_).add_at(card_page_label_, {224.0, 30.0, 140.0, 22.0});
-        for (std::size_t person = 0; person < people.size(); ++person) card_order_.push_back(person);
+        for (std::size_t person = 0; person < people.size(); ++person) {
+            card_order_.push_back(person);
+        }
     }
 
     void on_card_sort(std::int32_t index) {
@@ -565,13 +677,17 @@ private:
     }
 
     void on_card_previous() {
-        if (card_page_ == 0U) return;
+        if (card_page_ == 0U) {
+            return;
+        }
         --card_page_;
         show_cards();
     }
 
     void on_card_next() {
-        if ((card_page_ + 1U) * cards_per_page >= people.size()) return;
+        if ((card_page_ + 1U) * cards_per_page >= people.size()) {
+            return;
+        }
         ++card_page_;
         show_cards();
     }
@@ -649,7 +765,9 @@ private:
     }
 
     void on_template_apply() {
-        if (!apply_template()) return;
+        if (!apply_template()) {
+            return;
+        }
         show_cards();
         report("Template applied to the card view");
     }
@@ -707,7 +825,7 @@ private:
 
     std::shared_ptr<LayoutGroup> widget_group_;
     std::shared_ptr<ChoiceGroup> widget_layout_;
-    std::array<std::shared_ptr<Card>, 4> widgets_{};
+    stx::Array<std::shared_ptr<Card>, 4> widgets_{};
     std::int32_t maximized_{-1};
 
     std::shared_ptr<TreemapLayout> treemap_layout_;
@@ -716,8 +834,12 @@ private:
 
     std::shared_ptr<GaugeState> gauge_state_;
     std::shared_ptr<DrawingSurface> gauge_;
-    std::array<std::shared_ptr<TrackBar>, 3> gauge_tracks_{};
-    std::array<std::shared_ptr<Label>, 3> gauge_labels_{};
+
+    struct RingControls final {
+        std::shared_ptr<TrackBar> track;
+        std::shared_ptr<Label> caption;
+    };
+    stx::Array<RingControls, decltype(GaugeState::rings)::size()> ring_controls_{};
 
     std::shared_ptr<LayoutGroup> cards_group_;
     std::shared_ptr<ChoiceGroup> card_sort_;

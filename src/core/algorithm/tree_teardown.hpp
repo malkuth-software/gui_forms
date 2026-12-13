@@ -48,7 +48,9 @@ void release_children_iteratively(std::vector<Node>& children) noexcept {
         } catch (const std::exception&) {
             reserved = false;
         }
-        if (!reserved) continue;
+        if (!reserved) {
+            continue;
+        }
         for (Node& child : held_children) {
             push_within_capacity(pending, std::move(child), "tree_teardown.release");
         }

@@ -41,8 +41,14 @@ bool same_prepared_text_key(const PreparedTextKey& left, const PreparedTextKey& 
 }
 
 bool EncodedFontLease::empty() const noexcept { const bool empty = !storage_; return empty; }
-std::uint64_t EncodedFontLease::identity() const noexcept { if (!storage_) return 0; return (*storage_).identity; }
-std::uint64_t EncodedFontLease::generation() const noexcept { if (!storage_) return 0; return (*storage_).generation; }
+std::uint64_t EncodedFontLease::identity() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).identity; }
+std::uint64_t EncodedFontLease::generation() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).generation; }
 PrepareInput::PrepareInput() = default;
 PrepareInput::~PrepareInput() = default;
 PrepareInput::PrepareInput(PrepareInput&& other) noexcept = default;
@@ -53,17 +59,33 @@ PreparedTextLayout::~PreparedTextLayout() = default;
 PreparedTextLayout::PreparedTextLayout(PreparedTextLayout&& other) noexcept = default;
 PreparedTextLayout& PreparedTextLayout::operator=(PreparedTextLayout&& other) noexcept = default;
 bool PreparedTextLayout::empty() const noexcept { const bool empty = !storage_; return empty; }
-PreparedTextMetrics PreparedTextLayout::metrics() const noexcept { if (!storage_) return {}; return (*storage_).metrics; }
-LayoutAuthority PreparedTextLayout::authority() const noexcept { if (!storage_) return {}; return (*storage_).authority; }
-std::size_t PreparedTextLayout::storage_bytes() const noexcept { if (!storage_) return 0; return (*storage_).requested_bytes; }
-std::size_t PreparedTextLayout::workspace_peak_bytes() const noexcept { if (!storage_) return 0; return (*storage_).workspace_peak_bytes; }
+PreparedTextMetrics PreparedTextLayout::metrics() const noexcept { if (!storage_) {
+        return {};
+    }
+    return (*storage_).metrics; }
+LayoutAuthority PreparedTextLayout::authority() const noexcept { if (!storage_) {
+        return {};
+    }
+    return (*storage_).authority; }
+std::size_t PreparedTextLayout::storage_bytes() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).requested_bytes; }
+std::size_t PreparedTextLayout::workspace_peak_bytes() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).workspace_peak_bytes; }
 const PreparedTextKey* PreparedTextLayout::key() const noexcept {
-    if (!storage_) return nullptr;
+    if (!storage_) {
+        return nullptr;
+    }
     const PreparedTextKey* key = &(*(*storage_).input).key;
     return key;
 }
 std::string_view PreparedTextLayout::display_utf8() const noexcept {
-    if (!storage_) return {};
+    if (!storage_) {
+        return {};
+    }
     const detail::PreparedInputStorage& input = *(*storage_).input;
     const std::string_view view(input.text.get(), input.text_bytes);
     return view;
@@ -73,13 +95,30 @@ GrayTextMask::~GrayTextMask() = default;
 GrayTextMask::GrayTextMask(GrayTextMask&& other) noexcept = default;
 GrayTextMask& GrayTextMask::operator=(GrayTextMask&& other) noexcept = default;
 bool GrayTextMask::empty() const noexcept { const bool empty = !storage_; return empty; }
-std::uint32_t GrayTextMask::width() const noexcept { if (!storage_) return 0; return (*storage_).width; }
-std::uint32_t GrayTextMask::height() const noexcept { if (!storage_) return 0; return (*storage_).height; }
-std::int32_t GrayTextMask::left() const noexcept { if (!storage_) return 0; return (*storage_).left; }
-std::int32_t GrayTextMask::top() const noexcept { if (!storage_) return 0; return (*storage_).top; }
-PreparedTextMetrics GrayTextMask::metrics() const noexcept { if (!storage_) return {}; return (*storage_).metrics; }
+std::uint32_t GrayTextMask::width() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).width; }
+std::uint32_t GrayTextMask::height() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).height; }
+std::int32_t GrayTextMask::left() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).left; }
+std::int32_t GrayTextMask::top() const noexcept { if (!storage_) {
+        return 0;
+    }
+    return (*storage_).top; }
+PreparedTextMetrics GrayTextMask::metrics() const noexcept { if (!storage_) {
+        return {};
+    }
+    return (*storage_).metrics; }
 BorrowedSpan<std::uint8_t> GrayTextMask::pixels() const noexcept {
-    if (!storage_) return BorrowedSpan<std::uint8_t>();
+    if (!storage_) {
+        return BorrowedSpan<std::uint8_t>();
+    }
     const std::uint8_t* const first = (*storage_).pixels.get();
     BorrowedSpan<std::uint8_t> view = detail::lend_view(first, (*storage_).pixel_count, (*storage_).lender);
     return view;
@@ -96,8 +135,9 @@ PreparedTextStatus acquire_prepared_identity(std::atomic<std::uint64_t>& next,
     std::uint64_t& output) noexcept {
     std::uint64_t observed = next.load(std::memory_order_relaxed);
     for (;;) {
-        if (observed == 0U || observed == std::numeric_limits<std::uint64_t>::max())
+        if (observed == 0U || observed == std::numeric_limits<std::uint64_t>::max()) {
             return PreparedTextStatus::generation_exhausted;
+        }
         const std::uint64_t successor = observed + 1U;
         const bool exchanged = next.compare_exchange_weak(observed, successor,
             std::memory_order_relaxed, std::memory_order_relaxed);
@@ -121,18 +161,28 @@ PreparedTextStatus acquire_prepared_controller_instance(std::uint64_t& output) n
 PreparedSessionClaim::~PreparedSessionClaim() { release(); }
 
 PreparedTextStatus PreparedSessionClaim::acquire(std::shared_ptr<PreparedLedger> ledger) {
-    if (ledger_) return PreparedTextStatus::busy;
-    if (!ledger) return PreparedTextStatus::invalid_input;
+    if (ledger_) {
+        return PreparedTextStatus::busy;
+    }
+    if (!ledger) {
+        return PreparedTextStatus::invalid_input;
+    }
     const stxlib::ScopedLock lock((*ledger).mutex);
-    if ((*ledger).closing) return PreparedTextStatus::closing;
-    if ((*ledger).session_claimed) return PreparedTextStatus::busy;
+    if ((*ledger).closing) {
+        return PreparedTextStatus::closing;
+    }
+    if ((*ledger).session_claimed) {
+        return PreparedTextStatus::busy;
+    }
     (*ledger).session_claimed = true;
     ledger_ = std::move(ledger);
     return PreparedTextStatus::success;
 }
 
 void PreparedSessionClaim::release() noexcept {
-    if (!ledger_) return;
+    if (!ledger_) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock((*ledger_).mutex);
         (*ledger_).session_claimed = false;
@@ -160,26 +210,40 @@ PreparedTextStatus charge_reservation(PreparedTextBudgetSnapshot& usage, Prepare
                                       std::size_t bytes) noexcept {
     switch (resource) {
     case PreparedResource::font_bank:
-        if (bytes > PreparedTextLimits::font_bytes) return PreparedTextStatus::budget_exceeded;
+        if (bytes > PreparedTextLimits::font_bytes) {
+            return PreparedTextStatus::budget_exceeded;
+        }
         if (usage.font_banks == PreparedTextLimits::font_banks ||
-            bytes > PreparedTextLimits::font_bytes - usage.font_bytes) return PreparedTextStatus::busy;
+            bytes > PreparedTextLimits::font_bytes - usage.font_bytes) {
+            return PreparedTextStatus::busy;
+        }
         ++usage.font_banks;
         usage.font_bytes += bytes;
         return PreparedTextStatus::success;
     case PreparedResource::input:
-        if (bytes > PreparedTextLimits::display_bytes + PreparedTextLimits::metadata_bytes) return PreparedTextStatus::budget_exceeded;
-        if (usage.input_owners != 0) return PreparedTextStatus::busy;
+        if (bytes > PreparedTextLimits::display_bytes + PreparedTextLimits::metadata_bytes) {
+            return PreparedTextStatus::budget_exceeded;
+        }
+        if (usage.input_owners != 0) {
+            return PreparedTextStatus::busy;
+        }
         ++usage.input_owners;
         usage.input_bytes += bytes;
         return PreparedTextStatus::success;
     case PreparedResource::payload:
-        if (bytes != PreparedTextLimits::payload_bytes) return PreparedTextStatus::invalid_input;
-        if (usage.payload_generations == PreparedTextLimits::payload_generations) return PreparedTextStatus::busy;
+        if (bytes != PreparedTextLimits::payload_bytes) {
+            return PreparedTextStatus::invalid_input;
+        }
+        if (usage.payload_generations == PreparedTextLimits::payload_generations) {
+            return PreparedTextStatus::busy;
+        }
         ++usage.payload_generations;
         usage.payload_reserved_bytes += bytes;
         return PreparedTextStatus::success;
     case PreparedResource::mask:
-        if (bytes > PreparedTextLimits::mask_bytes) return PreparedTextStatus::budget_exceeded;
+        if (bytes > PreparedTextLimits::mask_bytes) {
+            return PreparedTextStatus::budget_exceeded;
+        }
         if (usage.mask_owners == PreparedTextLimits::mask_owners ||
             bytes > PreparedTextLimits::mask_bytes * PreparedTextLimits::mask_owners - usage.mask_bytes) {
             return PreparedTextStatus::busy;
@@ -211,19 +275,27 @@ void refund_reservation(PreparedTextBudgetSnapshot& usage, PreparedResource reso
 
 PreparedTextStatus PreparedReservation::acquire(std::shared_ptr<PreparedLedger> ledger,
     const PreparedResource resource, const std::size_t bytes) {
-    if (ledger_ || !ledger) return PreparedTextStatus::invalid_input;
+    if (ledger_ || !ledger) {
+        return PreparedTextStatus::invalid_input;
+    }
     const stxlib::ScopedLock lock((*ledger).mutex);
-    if ((*ledger).closing) return PreparedTextStatus::closing;
+    if ((*ledger).closing) {
+        return PreparedTextStatus::closing;
+    }
     PreparedTextBudgetSnapshot& usage = (*ledger).usage;
     const PreparedTextStatus charged = charge_reservation(usage, resource, bytes);
-    if (charged != PreparedTextStatus::success) return charged;
+    if (charged != PreparedTextStatus::success) {
+        return charged;
+    }
     ledger_ = std::move(ledger);
     resource_ = resource;
     bytes_ = bytes;
     return PreparedTextStatus::success;
 }
 void PreparedReservation::release() noexcept {
-    if (!ledger_) return;
+    if (!ledger_) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock((*ledger_).mutex);
         PreparedTextBudgetSnapshot& usage = (*ledger_).usage;
@@ -254,7 +326,9 @@ PreparedTextStatus validate_prepared_key(const PreparedTextKey& key) noexcept {
     }
     if (key.font.size < 4 || key.font.size > 128 || key.scale < 0.5 || key.scale > 4 ||
         key.wrap_width != 0 || key.tab_columns != 4 ||
-        key.raster != PreparedRasterProfile::light_gray_v2) return PreparedTextStatus::unsupported_profile;
+        key.raster != PreparedRasterProfile::light_gray_v2) {
+        return PreparedTextStatus::unsupported_profile;
+    }
     if (key.display_end.value - key.display_begin.value > PreparedTextLimits::display_bytes) {
         return PreparedTextStatus::budget_exceeded;
     }
@@ -262,8 +336,12 @@ PreparedTextStatus validate_prepared_key(const PreparedTextKey& key) noexcept {
 }
 
 bool scalar_edge(const std::string_view text, const std::size_t offset) noexcept {
-    if (offset > text.size()) return false;
-    if (offset == text.size()) return true;
+    if (offset > text.size()) {
+        return false;
+    }
+    if (offset == text.size()) {
+        return true;
+    }
     const unsigned char value = static_cast<unsigned char>(text[offset]);
     const bool boundary = (value & 0xc0U) != 0x80U;
     return boundary;
@@ -273,20 +351,28 @@ PreparedTextStatus validate_prepared_input(const PreparedTextKey& key, const std
     const std::span<const DocumentMapSpan> mapping, const std::span<const PreparedSourceEndpoint> endpoints,
     const PreparedParagraphProof proof, std::size_t& bytes) noexcept {
     const PreparedTextStatus key_status = validate_prepared_key(key);
-    if (key_status != PreparedTextStatus::success) return key_status;
+    if (key_status != PreparedTextStatus::success) {
+        return key_status;
+    }
     if (text.size() != key.display_end.value - key.display_begin.value || !validate_utf8(text).valid()) {
         return PreparedTextStatus::invalid_input;
     }
     if (mapping.size() > PreparedTextLimits::metadata_records ||
-        endpoints.size() > PreparedTextLimits::metadata_records - mapping.size()) return PreparedTextStatus::budget_exceeded;
+        endpoints.size() > PreparedTextLimits::metadata_records - mapping.size()) {
+        return PreparedTextStatus::budget_exceeded;
+    }
     static_assert(PreparedTextLimits::metadata_records <=
         (std::numeric_limits<std::size_t>::max() - sizeof(PreparedInputStorage)) /
         (sizeof(DocumentMapSpan) + sizeof(PreparedSourceEndpoint)));
     const std::size_t map_bytes = mapping.size() * sizeof(DocumentMapSpan);
     const std::size_t endpoint_bytes = endpoints.size() * sizeof(PreparedSourceEndpoint);
     const std::size_t metadata_bytes = sizeof(PreparedInputStorage) + map_bytes + endpoint_bytes;
-    if (metadata_bytes > PreparedTextLimits::metadata_bytes) return PreparedTextStatus::budget_exceeded;
-    if (!proof.complete_begin || !proof.complete_end || endpoints.empty()) return PreparedTextStatus::context_required;
+    if (metadata_bytes > PreparedTextLimits::metadata_bytes) {
+        return PreparedTextStatus::budget_exceeded;
+    }
+    if (!proof.complete_begin || !proof.complete_end || endpoints.empty()) {
+        return PreparedTextStatus::context_required;
+    }
     for (std::size_t index = 0; index < text.size(); ++index) {
         const unsigned char byte = static_cast<unsigned char>(text[index]);
         if ((byte >= 0x09U && byte <= 0x0dU) || (byte >= 0x1cU && byte <= 0x1eU) ||
@@ -303,15 +389,25 @@ PreparedTextStatus validate_prepared_input(const PreparedTextKey& key, const std
         if (span.source.begin.value != source_end || span.begin.value != display_end ||
             span.source.end.value <= source_end || span.end.value <= display_end ||
             span.source.end.value > key.source.end.value || span.end.value > key.display_end.value ||
-            !scalar_edge(text, span.end.value - key.display_begin.value)) return PreparedTextStatus::invalid_input;
+            !scalar_edge(text, span.end.value - key.display_begin.value)) {
+            return PreparedTextStatus::invalid_input;
+        }
         if (span.kind == DocumentMapKind::identity_utf8) {
-            if (span.source.end.value - source_end != span.end.value - display_end) return PreparedTextStatus::invalid_input;
-        } else if (span.kind != DocumentMapKind::atomic_token) return PreparedTextStatus::invalid_input;
+            if (span.source.end.value - source_end != span.end.value - display_end) {
+                return PreparedTextStatus::invalid_input;
+            }
+        } else if (span.kind != DocumentMapKind::atomic_token) {
+            return PreparedTextStatus::invalid_input;
+        }
         source_end = span.source.end.value;
         display_end = span.end.value;
     }
-    if (source_end != key.source.end.value || display_end != key.display_end.value) return PreparedTextStatus::invalid_input;
-    if (text.empty() && (!mapping.empty() || endpoints.size() != 1U)) return PreparedTextStatus::invalid_input;
+    if (source_end != key.source.end.value || display_end != key.display_end.value) {
+        return PreparedTextStatus::invalid_input;
+    }
+    if (text.empty() && (!mapping.empty() || endpoints.size() != 1U)) {
+        return PreparedTextStatus::invalid_input;
+    }
     const PreparedSourceEndpoint& first = endpoints.front();
     const PreparedSourceEndpoint& last = endpoints.back();
     if (first.source.value != key.source.begin.value || first.display.value != key.display_begin.value ||
@@ -322,12 +418,20 @@ PreparedTextStatus validate_prepared_input(const PreparedTextKey& key, const std
     for (std::size_t index = 0; index < endpoints.size(); ++index) {
         const PreparedSourceEndpoint& endpoint = endpoints[index];
         if (index != 0 && (endpoint.source.value <= endpoints[index - 1U].source.value ||
-                          endpoint.display.value <= endpoints[index - 1U].display.value)) return PreparedTextStatus::invalid_input;
+                          endpoint.display.value <= endpoints[index - 1U].display.value)) {
+            return PreparedTextStatus::invalid_input;
+        }
         if (endpoint.source.value < key.source.begin.value || endpoint.source.value > key.source.end.value ||
             endpoint.display.value < key.display_begin.value || endpoint.display.value > key.display_end.value ||
-            !scalar_edge(text, endpoint.display.value - key.display_begin.value)) return PreparedTextStatus::invalid_input;
-        if (text.empty()) continue;
-        while (map_index + 1U < mapping.size() && mapping[map_index].end.value < endpoint.display.value) ++map_index;
+            !scalar_edge(text, endpoint.display.value - key.display_begin.value)) {
+            return PreparedTextStatus::invalid_input;
+        }
+        if (text.empty()) {
+            continue;
+        }
+        while (map_index + 1U < mapping.size() && mapping[map_index].end.value < endpoint.display.value) {
+            ++map_index;
+        }
         const DocumentMapSpan& span = mapping[map_index];
         if (endpoint.source.value < span.source.begin.value || endpoint.source.value > span.source.end.value ||
             endpoint.display.value < span.begin.value || endpoint.display.value > span.end.value) {
@@ -340,7 +444,9 @@ PreparedTextStatus validate_prepared_input(const PreparedTextKey& key, const std
         } else {
             const bool begin = endpoint.source.value == span.source.begin.value && endpoint.display.value == span.begin.value;
             const bool end = endpoint.source.value == span.source.end.value && endpoint.display.value == span.end.value;
-            if (!begin && !end) return PreparedTextStatus::invalid_input;
+            if (!begin && !end) {
+                return PreparedTextStatus::invalid_input;
+            }
         }
     }
     bytes = metadata_bytes + text.size();
@@ -348,7 +454,9 @@ PreparedTextStatus validate_prepared_input(const PreparedTextKey& key, const std
 }
 
 bool prepared_authority_current(const PreparedTextStorage& storage, const LayoutAuthority expected) {
-    if (!storage.authority_state || !same_layout_authority(storage.authority, expected)) return false;
+    if (!storage.authority_state || !same_layout_authority(storage.authority, expected)) {
+        return false;
+    }
     PreparedAuthorityState& state = *storage.authority_state;
     const stxlib::ScopedLock lock(state.mutex);
     const bool current = prepared_authority_current_locked(storage, expected);
@@ -356,7 +464,9 @@ bool prepared_authority_current(const PreparedTextStorage& storage, const Layout
 }
 
 bool prepared_authority_current_locked(const PreparedTextStorage& storage, const LayoutAuthority expected) noexcept {
-    if (!storage.authority_state || !same_layout_authority(storage.authority, expected)) return false;
+    if (!storage.authority_state || !same_layout_authority(storage.authority, expected)) {
+        return false;
+    }
     const PreparedInputStorage& input = *storage.input;
     const PreparedAuthorityState& state = *storage.authority_state;
     const bool current = !state.closing && state.key.has_value() &&
@@ -380,11 +490,15 @@ PreparedFaceCharge::~PreparedFaceCharge() { release(); }
 
 void PreparedFaceCharge::charge(const std::shared_ptr<PreparedLedger>& ledger, const std::size_t held,
                                 const std::size_t peak) noexcept {
-    if (!ledger) return;
+    if (!ledger) {
+        return;
+    }
     // The bytes are charged to the ledger they were taken from: a bank that
     // is handed another ledger refunds the first before charging the
     // second, so neither is debited for bytes the other holds.
-    if (ledger_ && ledger_ != ledger) release();
+    if (ledger_ && ledger_ != ledger) {
+        release();
+    }
     const stxlib::ScopedLock lock((*ledger).mutex);
     PreparedTextBudgetSnapshot& usage = (*ledger).usage;
     usage.glyph_face_bytes = usage.glyph_face_bytes - bytes_ + held;
@@ -394,7 +508,9 @@ void PreparedFaceCharge::charge(const std::shared_ptr<PreparedLedger>& ledger, c
 }
 
 void PreparedFaceCharge::release() noexcept {
-    if (!ledger_) return;
+    if (!ledger_) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock((*ledger_).mutex);
         (*ledger_).usage.glyph_face_bytes -= bytes_;
@@ -424,7 +540,9 @@ namespace {
 // typefaces).
 void clear_bank_typefaces(PreparedFontBank& bank) noexcept {
     bank.face_pool.reset();
-    for (std::shared_ptr<const ProgramTypeface>& opened : bank.typefaces) opened.reset();
+    for (std::shared_ptr<const ProgramTypeface>& opened : bank.typefaces) {
+        opened.reset();
+    }
 }
 
 } // namespace
@@ -470,7 +588,9 @@ std::unique_ptr<PreparedRasterFaces> PreparedFacePool::lease() {
 }
 
 void PreparedFacePool::restore(std::unique_ptr<PreparedRasterFaces> faces) noexcept {
-    if (!faces) return;
+    if (!faces) {
+        return;
+    }
     const stxlib::ScopedLock lock(mutex_);
     // lease reserved kept_sets before any set existed, so this never
     // allocates; a set beyond them is released as `faces` goes.
@@ -483,7 +603,9 @@ std::size_t PreparedFacePool::idle_face_bytes() const noexcept {
     std::size_t held = 0U;
     const stxlib::ScopedLock lock(mutex_);
     for (const std::unique_ptr<PreparedRasterFaces>& set : idle_) {
-        for (const ExecutorFace& face : (*set).faces) held += face.face_bytes_held();
+        for (const ExecutorFace& face : (*set).faces) {
+            held += face.face_bytes_held();
+        }
     }
     return held;
 }

@@ -125,7 +125,9 @@ double power(double base, std::uint32_t exponent) noexcept {
     double square = base;
     std::uint32_t remaining = exponent;
     while (remaining > 0U) {
-        if ((remaining & 1U) != 0U) result = result * square;
+        if ((remaining & 1U) != 0U) {
+            result = result * square;
+        }
         square = square * square;
         remaining = remaining >> 1U;
     }
@@ -509,7 +511,9 @@ struct GlintDensity final {
 // most 64 steps), or past a mean of 24 the normal approximation with the
 // second uniform `u2` as its angle.
 std::int32_t poisson(double lambda, double u, double u2) noexcept {
-    if (!(lambda > 0.0)) return 0;
+    if (!(lambda > 0.0)) {
+        return 0;
+    }
     if (lambda > 24.0) {
         const double radius = std::sqrt(-2.0 * stxlib::math::log(std::max(u, 1e-12)));
         const double z = radius * stxlib::math::cos(glint_turn * u2);
@@ -585,7 +589,9 @@ GlintDensity sub_pixel_density(const GlintState& state, double x, double y, doub
 GlintDensity speck_density(const GlintState& state, double x, double y, double speck, double facet_px, double hx,
                            double hy) noexcept {
     const double per_pixel = 1.0 / (facet_px * facet_px);
-    if (speck <= 1.01) return sub_pixel_density(state, x, y, per_pixel, hx, hy);
+    if (speck <= 1.01) {
+        return sub_pixel_density(state, x, y, per_pixel, hx, hy);
+    }
     const double gx = x / speck;
     const double gy = y / speck;
     const double ix = std::floor(gx);
@@ -617,7 +623,9 @@ GlintDensity speck_density(const GlintState& state, double x, double y, double s
                     const double weight = (1.0 - q) * (1.0 - q);
                     const GlintDensity one = sub_pixel_density(state, cx * 2.0 + d, cy, facets, hx, hy);
                     sum = sum + weight * one.value;
-                    if (weight > weight_sum * 0.5) hue = one.hue;
+                    if (weight > weight_sum * 0.5) {
+                        hue = one.hue;
+                    }
                     weight_sum = weight_sum + weight;
                 }
             }
@@ -690,7 +698,9 @@ Linear rainbow(double h) noexcept {
 
 // A soft shoulder, so that glints saturate toward white rather than clip.
 double glint_tone(double v) noexcept {
-    if (v < 0.8) return v;
+    if (v < 0.8) {
+        return v;
+    }
     const double toned = 0.8 + 0.2 * (1.0 - stxlib::math::exp(-(v - 0.8) * 5.0));
     return toned;
 }
@@ -829,9 +839,13 @@ std::size_t paint_finish_in_room(const FinishFill& fill, double scale, FinishRec
                                  const PartRasterView& destination, FinishScratch& scratch, std::int64_t room_x,
                                  std::int64_t room_y) noexcept {
     const FinishRect area = clipped(surface, damage, destination.extent);
-    if (area.width == 0 || area.height == 0) return 0U;
+    if (area.width == 0 || area.height == 0) {
+        return 0U;
+    }
     const std::size_t needed = static_cast<std::size_t>(area.width) + 1U;
-    if (scratch.upper.size() < needed || scratch.lower.size() < needed) return 0U;
+    if (scratch.upper.size() < needed || scratch.lower.size() < needed) {
+        return 0U;
+    }
     switch (fill.kind) {
     case FinishKind::dusty_matte:
         return paint_rows<FinishKind::dusty_matte>(fill, scale, surface, area, destination, scratch);

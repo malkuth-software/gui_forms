@@ -110,7 +110,15 @@ enum class LayoutAlignment : std::uint8_t {
 };
 
 enum class FlexDirection : std::uint8_t { row, row_reverse, column, column_reverse };
-enum class FlexWrap : std::uint8_t { nowrap, wrap, wrap_reverse };
+enum class FlexWrap : std::uint8_t { nowrap, wrap, wrap_reverse, balance, balance_reverse };
+
+[[nodiscard]] constexpr bool balances_lines(FlexWrap wrap) noexcept {
+    return wrap == FlexWrap::balance || wrap == FlexWrap::balance_reverse;
+}
+
+[[nodiscard]] constexpr bool reverses_lines(FlexWrap wrap) noexcept {
+    return wrap == FlexWrap::wrap_reverse || wrap == FlexWrap::balance_reverse;
+}
 
 // Flex factors and grid fractions are unitless and never added to lengths.
 class GUI_FORMS_API FlexFactor final {
@@ -324,6 +332,10 @@ struct GUI_FORMS_API LayoutStyle final {
     // row-gap and column-gap; `normal` is zero.
     LengthPercentage row_gap{};
     LengthPercentage column_gap{};
+    // Typed theme bindings are opt-in. A literal gap, including zero,
+    // clears its binding and keeps the numeric value above.
+    bool theme_row_gap{};
+    bool theme_column_gap{};
     BoxAlignment alignment{};
     FlexContainerStyle flex{};
     FlexItemStyle flex_item{};
@@ -331,6 +343,10 @@ struct GUI_FORMS_API LayoutStyle final {
     GridItemStyle grid_item{};
     TextAlignment text_align{TextAlignment::start};
     InlineVerticalAlignment vertical_align{InlineVerticalAlignment::baseline};
+    // Paint only. A zero width omits the rule; visible rules are solid
+    // and use the control's current text colour.
+    LogicalLength row_rule_width{};
+    LogicalLength column_rule_width{};
 
     friend bool operator==(const LayoutStyle& left, const LayoutStyle& right) {
         return left.display == right.display && left.position == right.position &&
@@ -339,10 +355,12 @@ struct GUI_FORMS_API LayoutStyle final {
                left.max_width == right.max_width && left.max_height == right.max_height &&
                left.margin == right.margin && left.padding == right.padding &&
                left.row_gap == right.row_gap && left.column_gap == right.column_gap &&
+               left.theme_row_gap == right.theme_row_gap && left.theme_column_gap == right.theme_column_gap &&
                left.alignment == right.alignment && left.flex == right.flex &&
                left.flex_item == right.flex_item && left.grid == right.grid &&
                left.grid_item == right.grid_item && left.text_align == right.text_align &&
-               left.vertical_align == right.vertical_align;
+               left.vertical_align == right.vertical_align && left.row_rule_width == right.row_rule_width &&
+               left.column_rule_width == right.column_rule_width;
     }
 };
 

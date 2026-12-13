@@ -39,8 +39,12 @@ void run_splash_view_dealloc(__unsafe_unretained GUIFormsSplashView* object) {
 }
 
 - (void)setFrameImage:(CGImageRef)image {
-    if (image != nullptr) CGImageRetain(image);
-    if (_frameImage != nullptr) CGImageRelease(_frameImage);
+    if (image != nullptr) {
+        CGImageRetain(image);
+    }
+    if (_frameImage != nullptr) {
+        CGImageRelease(_frameImage);
+    }
     _frameImage = image;
 }
 
@@ -50,7 +54,9 @@ void run_splash_view_dealloc(__unsafe_unretained GUIFormsSplashView* object) {
 
 - (void)answerDrawRect:(NSRect)dirtyRect {
     static_cast<void>(dirtyRect);
-    if (_frameImage == nullptr) return;
+    if (_frameImage == nullptr) {
+        return;
+    }
     CGContextRef context = [[NSGraphicsContext currentContext] CGContext];
     CGContextDrawImage(context, NSRectToCGRect(self.bounds), _frameImage);
 }
@@ -60,7 +66,9 @@ void run_splash_view_dealloc(__unsafe_unretained GUIFormsSplashView* object) {
 }
 
 - (void)answerDealloc {
-    if (_frameImage != nullptr) CGImageRelease(_frameImage);
+    if (_frameImage != nullptr) {
+        CGImageRelease(_frameImage);
+    }
     _frameImage = nullptr;
 }
 
@@ -72,14 +80,16 @@ namespace {
 
 class MacSplashscreenSurface final : public gui_forms::detail::SplashscreenSurface {
 public:
-    MacSplashscreenSurface(NSPanel* panel, GUIFormsSplashView* view, double scale) noexcept
+    MacSplashscreenSurface(NSPanel* panel, GUIFormsSplashView* view, double scale)
         : panel_(panel), view_(view), scale_(scale), color_space_(CGColorSpaceCreateWithName(kCGColorSpaceSRGB)) {}
 
     ~MacSplashscreenSurface() override {
         [view_ setFrameImage:nullptr];
         [panel_ orderOut:nil];
         [panel_ close];
-        if (color_space_ != nullptr) CGColorSpaceRelease(color_space_);
+        if (color_space_ != nullptr) {
+            CGColorSpaceRelease(color_space_);
+        }
     }
 
     MacSplashscreenSurface(const MacSplashscreenSurface&) = delete;
@@ -88,8 +98,12 @@ public:
     [[nodiscard]] bool fonts_ready() { return raster_.register_bundled_fonts(bundle_font_set()); }
 
     bool present(const gui_forms::detail::SplashscreenFrame& frame) override {
-        if (color_space_ == nullptr) return false;
-        if (frame.images != nullptr && !raster_.synchronize_images(*frame.images)) return false;
+        if (color_space_ == nullptr) {
+            return false;
+        }
+        if (frame.images != nullptr && !raster_.synchronize_images(*frame.images)) {
+            return false;
+        }
         static_cast<void>(raster_.resize(frame.size, scale_));
         DamageRegion whole;
         whole.add(Rect{0.0, 0.0, frame.size.width, frame.size.height});
@@ -97,15 +111,21 @@ public:
         gui_forms::detail::paint_splashscreen(raster_, frame);
         raster_.end_frame();
         const void* pixels = raster_.pixels();
-        if (pixels == nullptr) return false;
+        if (pixels == nullptr) {
+            return false;
+        }
         // The view draws the image after this returns: the provider copies
         // nothing, so the image is made from a copy of the frame.
         CFDataRef bytes = CFDataCreate(nullptr, static_cast<const UInt8*>(pixels),
                                        static_cast<CFIndex>(raster_.byte_size()));
-        if (bytes == nullptr) return false;
+        if (bytes == nullptr) {
+            return false;
+        }
         CGDataProviderRef provider = CGDataProviderCreateWithCFData(bytes);
         CFRelease(bytes);
-        if (provider == nullptr) return false;
+        if (provider == nullptr) {
+            return false;
+        }
         const CGBitmapInfo bitmapInfo = static_cast<CGBitmapInfo>(
             static_cast<CGBitmapInfo>(kCGImageAlphaNoneSkipFirst) |
             static_cast<CGBitmapInfo>(kCGBitmapByteOrder32Little));
@@ -113,7 +133,9 @@ public:
                                          color_space_, bitmapInfo, provider, nullptr, false,
                                          kCGRenderingIntentDefault);
         CGDataProviderRelease(provider);
-        if (image == nullptr) return false;
+        if (image == nullptr) {
+            return false;
+        }
         [view_ setFrameImage:image];
         CGImageRelease(image);
         // No run loop runs yet: draw and flush now.
@@ -133,8 +155,9 @@ private:
     NSPanel* panel_;
     GUIFormsSplashView* view_;
     double scale_{1.0};
-    CGColorSpaceRef color_space_{};
+    // Construct the allocating raster before acquiring the CF reference.
     render::SkiaRaster raster_{};
+    CGColorSpaceRef color_space_{};
     bool shown_{};
 };
 
@@ -142,10 +165,14 @@ private:
 
 std::unique_ptr<gui_forms::detail::SplashscreenSurface> open_platform_splashscreen(const Size size) {
     std::unique_ptr<gui_forms::detail::SplashscreenSurface> result;
-    if (pthread_main_np() == 0) return result;
+    if (pthread_main_np() == 0) {
+        return result;
+    }
     [NSApplication sharedApplication];
     NSScreen* screen = [NSScreen mainScreen];
-    if (screen == nil) return result;
+    if (screen == nil) {
+        return result;
+    }
     const NSRect visible = screen.visibleFrame;
     const NSRect frame = NSMakeRect(NSMidX(visible) - size.width / 2.0, NSMidY(visible) - size.height / 2.0,
                                     size.width, size.height);
@@ -164,7 +191,9 @@ std::unique_ptr<gui_forms::detail::SplashscreenSurface> open_platform_splashscre
     panel.contentView = view;
     const double scale = screen.backingScaleFactor > 0.0 ? screen.backingScaleFactor : 1.0;
     std::unique_ptr<MacSplashscreenSurface> surface = std::make_unique<MacSplashscreenSurface>(panel, view, scale);
-    if (!(*surface).fonts_ready()) return result;
+    if (!(*surface).fonts_ready()) {
+        return result;
+    }
     // Shown by its first present, with that frame drawn.
     result = std::move(surface);
     return result;

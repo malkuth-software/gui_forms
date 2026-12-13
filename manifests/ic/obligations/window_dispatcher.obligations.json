@@ -43,7 +43,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.windowdispatcher.begin_invoke.outside.unbound"
+        ],
+        "file": "manifests/ic/blocks/window_dispatcher.blocks.json",
+        "what": "the misuse block drives begin_invoke in unbound and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.windowdispatcher.invoke.requires.bound",
@@ -80,7 +88,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.windowdispatcher.invoke.outside.unbound"
+        ],
+        "file": "manifests/ic/blocks/window_dispatcher.blocks.json",
+        "what": "the misuse block drives invoke in unbound and checks the refusal and that nothing changed"
+      }
     }
   ]
 }

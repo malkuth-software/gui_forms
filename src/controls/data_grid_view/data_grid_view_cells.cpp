@@ -29,17 +29,23 @@ constexpr ControlAnatomy cells_anatomy{.control_id = "data_grid_view",
 }
 
 [[nodiscard]] bool cell_valid(const DataGridViewCellsSnapshot& snapshot, const DataGridViewCellsCell& cell) noexcept {
-    if (!range_within(cell.text, snapshot.text.size())) return false;
+    if (!range_within(cell.text, snapshot.text.size())) {
+        return false;
+    }
     if (cell.provided.provided && (cell.provided.row >= snapshot.provided_rows.size() || cell.lines.count != 0U)) {
         return false;
     }
     const std::size_t line_total = snapshot.lines.size();
-    if (cell.lines.first > line_total || cell.lines.count > line_total - cell.lines.first) return false;
+    if (cell.lines.first > line_total || cell.lines.count > line_total - cell.lines.first) {
+        return false;
+    }
     for (std::size_t index = 0U; index < cell.lines.count; ++index) {
         const DataGridViewCellsTextRange line = snapshot.lines[cell.lines.first + index];
         const bool inside = line.begin_byte >= cell.text.begin_byte && line.begin_byte <= line.end_byte &&
                             line.end_byte <= cell.text.end_byte;
-        if (!inside) return false;
+        if (!inside) {
+            return false;
+        }
     }
     return true;
 }
@@ -55,7 +61,9 @@ constexpr ControlAnatomy cells_anatomy{.control_id = "data_grid_view",
 
 bool data_grid_view_cells_snapshot_valid(const DataGridViewCellsSnapshot& snapshot) noexcept {
     for (const DataGridViewCellsCell& cell : snapshot.cells) {
-        if (!cell_valid(snapshot, cell)) return false;
+        if (!cell_valid(snapshot, cell)) {
+            return false;
+        }
     }
     return true;
 }
@@ -77,7 +85,9 @@ void paint_data_grid_view_row_overlay(Painter& painter, const Control& owner, co
 void paint_data_grid_view_row_overlay_keyed(Painter& painter, const Control& owner,
                                             const DataGridViewRowOverlayPart& overlay,
                                             stxlib::Optional<std::size_t> index) {
-    if (overlay.bounds.empty()) return;
+    if (overlay.bounds.empty()) {
+        return;
+    }
     PartPaint part;
     part.family = ControlVisualRole::editor;
     part.role = overlay.role;
@@ -85,7 +95,9 @@ void paint_data_grid_view_row_overlay_keyed(Painter& painter, const Control& own
     part.bounds = overlay.bounds;
     part.authored_background = overlay.background;
     // An overlay is no part of the grid's anatomy: keyed by what it draws.
-    if (index.present()) part.key.set(PartKey{"row_overlay", "overlay", index});
+    if (index.present()) {
+        part.key.set(PartKey{"row_overlay", "overlay", index});
+    }
     paint_part(painter, owner, part);
 }
 
@@ -105,7 +117,9 @@ namespace {
 // erasures), else the cell's own (a snapshot made without them).
 [[nodiscard]] AnatomyStateSet part_states(const PartGeometry& part, const DataGridViewCellsCell& cell) noexcept {
     const AnatomyStateSet* const drawn = part.drawn_states.value();
-    if (drawn != nullptr) return *drawn;
+    if (drawn != nullptr) {
+        return *drawn;
+    }
     return cell.states;
 }
 
@@ -114,7 +128,9 @@ namespace {
 // cells unkeyed.
 void key_cell_part(PartPaint& part, std::string_view name, std::string_view cell_id,
                    stxlib::Optional<std::size_t> index) {
-    if (cell_id.empty()) return;
+    if (cell_id.empty()) {
+        return;
+    }
     part.key.set(PartKey{name, cell_id, index});
 }
 
@@ -122,7 +138,9 @@ void key_cell_part(PartPaint& part, std::string_view name, std::string_view cell
 
 void paint_data_grid_view_cell_selection_keyed(Painter& painter, const Control& owner, const DataGridViewCellsCell& cell,
                                                std::string_view cell_id) {
-    if (!cell.parts.cell.present) return;
+    if (!cell.parts.cell.present) {
+        return;
+    }
     // The selection plate: transparent at rest in the selection recipe.
     PartPaint part;
     part.states = part_states(cell.parts.selection, cell);
@@ -139,7 +157,9 @@ void paint_data_grid_view_cell_parts_keyed(Painter& painter, const Control& owne
                                            const DataGridViewCellsSnapshot& snapshot, const DataGridViewCellsCell& cell,
                                            Rect data, bool default_content, std::string_view cell_id) {
     const DataGridViewCellsParts& parts = cell.parts;
-    if (!parts.cell.present) return;
+    if (!parts.cell.present) {
+        return;
+    }
     const std::string_view text = text_of(snapshot, cell.text);
     PartPaint part;
     part.states = cell.states;
@@ -323,13 +343,23 @@ bool DataGridViewCells::set_snapshot(DataGridViewCellsSnapshot snapshot) {
 // Only what changed is written, so an unchanged look recompiles no inline
 // style and repaints nothing beyond the snapshot's own repaint.
 void DataGridViewCells::take_look(const DataGridViewCellsLook& look) {
-    if (snapshot_.look == look && snapshots_taken_ != 0U) return;
+    if (snapshot_.look == look && snapshots_taken_ != 0U) {
+        return;
+    }
     const std::span<const std::string> current = classes.read();
     const bool same_classes = std::equal(current.begin(), current.end(), look.classes.begin(), look.classes.end());
-    if (!same_classes) classes = look.classes;
-    if (inline_style() != look.inline_style) static_cast<void>(set_inline_style(look.inline_style));
-    if (back_color.read() != look.back_color) back_color = look.back_color;
-    if (fore_color.read() != look.fore_color) fore_color = look.fore_color;
+    if (!same_classes) {
+        classes = look.classes;
+    }
+    if (inline_style() != look.inline_style) {
+        static_cast<void>(set_inline_style(look.inline_style));
+    }
+    if (back_color.read() != look.back_color) {
+        back_color = look.back_color;
+    }
+    if (fore_color.read() != look.fore_color) {
+        fore_color = look.fore_color;
+    }
 }
 
 void DataGridViewCells::on_paint(Painter& painter, Rect) {
@@ -349,7 +379,9 @@ void DataGridViewCells::on_paint(Painter& painter, Rect) {
         paint_part(painter, *this, well);
         painter.restore();
     }
-    if (data.empty()) return;
+    if (data.empty()) {
+        return;
+    }
     painter.save();
     painter.clip_rect(data);
     for (const DataGridViewCellsCell& cell : snapshot_.cells) {
@@ -360,7 +392,9 @@ void DataGridViewCells::on_paint(Painter& painter, Rect) {
         // A cell of a grid with frozen rows or columns: cut to its pane, so
         // that scrolling cells pass under the frozen ones.
         const Rect cut = Rect::intersection(cell.pane, data);
-        if (cut.empty()) continue;
+        if (cut.empty()) {
+            continue;
+        }
         painter.save();
         painter.clip_rect(cut);
         paint_data_grid_view_cell(painter, *this, snapshot_, cell, cut);
@@ -396,8 +430,12 @@ DataGridViewCellsTextProvider::~DataGridViewCellsTextProvider() = default;
 
 void DataGridViewCellsContent::apply_update(SubSurfaceContentUpdate& update) {
     DataGridViewCellsUpdate* const cells_update = dynamic_cast<DataGridViewCellsUpdate*>(&update);
-    if (cells_update == nullptr || !cells_) return;
-    if (provider_) fill_provided((*cells_update).snapshot);
+    if (cells_update == nullptr || !cells_) {
+        return;
+    }
+    if (provider_) {
+        fill_provided((*cells_update).snapshot);
+    }
     static_cast<void>((*cells_).set_snapshot(std::move((*cells_update).snapshot)));
 }
 
@@ -407,14 +445,18 @@ void DataGridViewCellsContent::fill_provided(DataGridViewCellsSnapshot& snapshot
     // A provided cell naming no row is left for set_snapshot to refuse.
     for (std::size_t index = 0U; index < snapshot.cells.size(); ++index) {
         const DataGridViewCellsProvided& provided = snapshot.cells[index].provided;
-        if (!provided.provided || provided.row >= snapshot.provided_rows.size()) continue;
+        if (!provided.provided || provided.row >= snapshot.provided_rows.size()) {
+            continue;
+        }
         DataGridViewCellsTextRequest request{};
         request.row_id = snapshot.provided_rows[provided.row];
         request.column = provided.column;
         requests_.push_back(request);
         request_cells_.push_back(index);
     }
-    if (requests_.empty()) return;
+    if (requests_.empty()) {
+        return;
+    }
     ranges_.assign(requests_.size(), DataGridViewCellsTextRange{});
     (*provider_).fill_cell_texts(std::span<const DataGridViewCellsTextRequest>(requests_), snapshot.text,
                                  std::span<DataGridViewCellsTextRange>(ranges_));

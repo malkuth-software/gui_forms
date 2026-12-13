@@ -61,9 +61,13 @@ std::unique_ptr<PaintFramebuffer> clear_frame(SurfaceRoot& root, Size size, doub
     } catch (const std::length_error&) {
         frame.reset();
     }
-    if (!frame) return frame;
+    if (!frame) {
+        return frame;
+    }
     BorrowedMutableSpan<std::byte> clearing = (*frame).pixels();
-    for (std::size_t index = 0U; index < clearing.size(); ++index) clearing[index] = std::byte{0};
+    for (std::size_t index = 0U; index < clearing.size(); ++index) {
+        clearing[index] = std::byte{0};
+    }
     return frame;
 }
 
@@ -78,7 +82,9 @@ void read_alpha(PaintFramebuffer& frame, std::size_t columns, std::size_t rows, 
     for (std::size_t y = 0U; y < height; ++y) {
         for (std::size_t x = 0U; x < width; ++x) {
             const std::size_t at = y * row_bytes + x * 4U + 3U;
-            if (at >= pixels.size()) break;
+            if (at >= pixels.size()) {
+                break;
+            }
             coverage[y * columns + x] = static_cast<float>(std::to_integer<std::uint32_t>(pixels[at])) / 255.0F;
         }
     }
@@ -106,13 +112,19 @@ bool lcd_text_dots(const Control& control, std::string_view text, const engine_l
                    std::uint32_t columns, std::uint32_t rows, engine_lcd::DotBuffer& dots) {
     dots = engine_lcd::DotBuffer(columns, rows);
     SurfaceRoot* const root = control.attached_surface_root();
-    if (root == nullptr || columns == 0U || rows == 0U) return false;
-    if (text.empty()) return true;
+    if (root == nullptr || columns == 0U || rows == 0U) {
+        return false;
+    }
+    if (text.empty()) {
+        return true;
+    }
     // One logical unit a sample, so a dot is lcd_text_samples_per_dot units.
     const double per_dot = static_cast<double>(lcd_text_samples_per_dot);
     const Size size{static_cast<double>(columns) * per_dot, static_cast<double>(rows) * per_dot};
     std::unique_ptr<PaintFramebuffer> frame = clear_frame(*root, size, 1.0);
-    if (!frame) return false;
+    if (!frame) {
+        return false;
+    }
     const FontSpec font = lcd_font(ink.font_dots * per_dot);
     const TextExtent extent = control.measure_text_extent_utf8("0", font);
     const double ascent = extent.ascent > 0.0 ? extent.ascent : ink.font_dots * per_dot * 0.8;
@@ -123,7 +135,9 @@ bool lcd_text_dots(const Control& control, std::string_view text, const engine_l
             // The study set each line's ascender on the dot row one above
             // its margin (its glyph strip began a row early).
             const double top = (ink.margin_y - 1.0 + static_cast<double>(line) * ink.line_dots) * per_dot;
-            if (top >= size.height) break;
+            if (top >= size.height) {
+                break;
+            }
             painter.draw_text_utf8(Point{ink.margin_x * per_dot, top + ascent}, lines[line], font, white);
         }
         (*frame).end();
@@ -144,10 +158,14 @@ bool lcd_scale_coverage(const Control& control, DeviceExtent extent, double scal
     const std::size_t rows = extent.height;
     mask.assign(columns * rows, 0.0F);
     SurfaceRoot* const root = control.attached_surface_root();
-    if (root == nullptr || columns == 0U || rows == 0U || !(scale > 0.0) || !(geometry.unit > 0.0)) return false;
+    if (root == nullptr || columns == 0U || rows == 0U || !(scale > 0.0) || !(geometry.unit > 0.0)) {
+        return false;
+    }
     const Size size{static_cast<double>(columns) / scale, static_cast<double>(rows) / scale};
     std::unique_ptr<PaintFramebuffer> frame = clear_frame(*root, size, scale);
-    if (!frame) return false;
+    if (!frame) {
+        return false;
+    }
     // The geometry is in device pixels; the painter draws in logical units.
     const double to_logical = 1.0 / scale;
     const double u = geometry.unit * to_logical;
@@ -186,7 +204,9 @@ bool lcd_scale_coverage(const Control& control, DeviceExtent extent, double scal
             const Point outer{pivot_x + radius * sine, pivot_y - radius * cosine};
             const Point inner{pivot_x + (radius - length * u) * sine, pivot_y - (radius - length * u) * cosine};
             painter.draw_line(outer, inner, white, width * u);
-            if (mark.label.empty()) continue;
+            if (mark.label.empty()) {
+                continue;
+            }
             const double label_radius = radius - numeral_inset * u;
             const double label_x = pivot_x + label_radius * sine;
             const double label_y = pivot_y - label_radius * cosine;

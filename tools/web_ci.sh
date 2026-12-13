@@ -55,6 +55,18 @@ use_emsdk() {
         echo "web_ci: $EMSDK holds no activated emsdk (run: web_ci.sh emsdk $1)" >&2
         exit 1
     fi
+    # The toolchain files skip CMake's compiler checks, so a compiler that
+    # cannot build a threaded program shows first as FindThreads finding no
+    # threads. One threaded program with the web flags names the real error.
+    probe=$(mktemp -d)
+    printf '#include <pthread.h>\nint main(void) { return pthread_self() == 0; }\n' > "$probe/probe.c"
+    if ! "$EMSDK/upstream/emscripten/emcc" -pthread -msimd128 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm \
+        "$probe/probe.c" -o "$probe/probe.js" > "$probe/probe.log" 2>&1; then
+        echo "web_ci: emcc cannot build a threaded program:" >&2
+        cat "$probe/probe.log" >&2
+        exit 1
+    fi
+    rm -rf "$probe"
 }
 
 # The lockstep overrides as configure arguments, one per line in "$@" of

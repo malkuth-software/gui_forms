@@ -143,7 +143,9 @@ inline void print_program_usage(const char* program) {
 namespace detail {
 
 inline bool parse_positive_double(std::string_view text, double& value) {
-    if (text.empty()) return false;
+    if (text.empty()) {
+        return false;
+    }
     const std::string buffer(text);
     char* end = nullptr;
     errno = 0;
@@ -158,7 +160,9 @@ inline bool parse_positive_double(std::string_view text, double& value) {
 // Accepts "<W>x<H>" with positive finite numbers, e.g. 1280x800 or 1280.5x800.
 inline bool parse_size(std::string_view text, Size& size) {
     const std::size_t separator = text.find_first_of("xX");
-    if (separator == std::string_view::npos) return false;
+    if (separator == std::string_view::npos) {
+        return false;
+    }
     double width{};
     double height{};
     if (!parse_positive_double(text.substr(0, separator), width) ||
@@ -389,7 +393,9 @@ struct SmokeTestHostReady final {
 template <class HostOptions>
 [[nodiscard]] inline std::shared_ptr<SmokeTest> arm_smoke_test(const ProgramOptions& program,
                                                                HostOptions& host, Window& window) {
-    if (!program.smoke_test) return nullptr;
+    if (!program.smoke_test) {
+        return nullptr;
+    }
     std::shared_ptr<SmokeTest> state = std::make_shared<SmokeTest>();
     (*state).window = &window;
     host.print_metrics_on_close = true;
@@ -401,7 +407,9 @@ template <class HostOptions>
 // 1 when the smoke never reached its scheduled close or closed without a
 // presented frame; the host's code otherwise, with the pass line printed on 0.
 inline std::int32_t smoke_test_result(const std::shared_ptr<SmokeTest>& state, std::int32_t exit_code) {
-    if (!state) return exit_code;
+    if (!state) {
+        return exit_code;
+    }
     if (!(*state).completed) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms window smoke did not reach its scheduled close\n"));

@@ -62,7 +62,9 @@ public:
     // anchor is in no window.
     bool open() {
         Window* const window = (*anchor_).attached_window();
-        if (window == nullptr) return false;
+        if (window == nullptr) {
+            return false;
+        }
         close();
         const Size client = (*window).client_size();
         (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
@@ -86,9 +88,13 @@ public:
 
     // Closes the popup and gives the focus back; nothing when it is closed.
     void close() {
-        if (!token_.connected()) return;
+        if (!token_.connected()) {
+            return;
+        }
         Window* const window = (*layer_).attached_window();
-        if (window != nullptr && scope_) static_cast<void>((*window).end_focus_scope(scope_));
+        if (window != nullptr && scope_) {
+            static_cast<void>((*window).end_focus_scope(scope_));
+        }
         scope_ = {};
         token_.disconnect();
         (*anchor_).expanded_state = stxlib::Optional<bool>::of(false);
@@ -123,7 +129,9 @@ private:
     // The window revoked the overlay (its owner hid, for one): the focus
     // scope went with it.
     void on_overlay_closed() {
-        if (token_.connected()) return;
+        if (token_.connected()) {
+            return;
+        }
         scope_ = {};
         (*anchor_).expanded_state = stxlib::Optional<bool>::of(false);
     }
@@ -159,7 +167,9 @@ private:
 [[nodiscard]] inline std::string ascii_lower(std::string_view text) {
     std::string lowered(text);
     for (char& letter : lowered) {
-        if (letter >= 'A' && letter <= 'Z') letter = static_cast<char>(letter - 'A' + 'a');
+        if (letter >= 'A' && letter <= 'Z') {
+            letter = static_cast<char>(letter - 'A' + 'a');
+        }
     }
     return lowered;
 }

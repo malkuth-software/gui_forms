@@ -32,7 +32,9 @@ struct CalloutTitleCapability {
     static void assign(CalloutTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -45,7 +47,9 @@ struct CalloutTextCapability {
     static void assign(CalloutTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text));
     }
 };
@@ -58,7 +62,9 @@ struct CalloutActionTextCapability {
     static void assign(CalloutActionTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.action_text), incoming);
-        if (!capability.action_text.replace(std::move(incoming))) return;
+        if (!capability.action_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.action_text));
     }
 };
@@ -71,7 +77,9 @@ struct CalloutLightDismissCapability {
     static void assign(CalloutLightDismissCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.light_dismiss), incoming);
-        if (!capability.light_dismiss.replace(std::move(incoming))) return;
+        if (!capability.light_dismiss.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.light_dismiss));
     }
 };
@@ -84,7 +92,9 @@ struct CalloutPrefersAboveCapability {
     static void assign(CalloutPrefersAboveCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.prefers_above), incoming);
-        if (!capability.prefers_above.replace(std::move(incoming))) return;
+        if (!capability.prefers_above.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.prefers_above));
     }
 };

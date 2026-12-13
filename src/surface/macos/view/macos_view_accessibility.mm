@@ -11,7 +11,9 @@
 // outer band lies outside it (owner, 2026-11-08), as it lies outside every
 // hit test.
 - (NSRect)answerAccessibilityFrame {
-    if (!_model) return [super accessibilityFrame];
+    if (!_model) {
+        return [super accessibilityFrame];
+    }
     return [self accessibilityFrameForSemanticBounds:(*_model).content_rect()];
 }
 
@@ -20,7 +22,9 @@
 }
 
 - (NSArray*)answerAccessibilityChildren {
-    if (!_model) return @[];
+    if (!_model) {
+        return @[];
+    }
     // Every client query lands here; build a snapshot only when the key has
     // moved since the cached children were built.
     const MacAccessibilityTreeKey before = read_accessibility_tree_key(*_model);
@@ -46,8 +50,12 @@
     changes.expansions = [[NSMutableArray alloc] init];
     for (SemanticNode& node : snapshot.roots) {
         // Read before reconciling, which empties the node's children.
-        if (contains_live_region(node)) live_region = true;
-        if (contains_text_ranges(node)) text_ranges = true;
+        if (contains_live_region(node)) {
+            live_region = true;
+        }
+        if (contains_text_ranges(node)) {
+            text_ranges = true;
+        }
         GUIFormsAccessibilityElement* element = reconcile_accessibility_element(
             node, self, self, 0U, _semanticAccessibilityElements, next, byStableId, changes);
         [result addObject:element];
@@ -90,8 +98,12 @@
 }
 
 - (void)postAccessibilityNotification:(NSAccessibilityNotificationName)name element:(id)element {
-    if (element == nil || name == nil) return;
-    if (_accessibilityNotificationLog != nil) [_accessibilityNotificationLog addObject:@[element, name]];
+    if (element == nil || name == nil) {
+        return;
+    }
+    if (_accessibilityNotificationLog != nil) {
+        [_accessibilityNotificationLog addObject:@[element, name]];
+    }
     NSAccessibilityPostNotification(element, name);
 }
 
@@ -100,11 +112,15 @@
 }
 
 - (id)answerAccessibilityFocusedUIElement {
-    if (!_model) return self;
+    if (!_model) {
+        return self;
+    }
     // Rebuilds the published tree when its key moved, which posts and
     // records the current focus.
     static_cast<void>([self accessibilityChildren]);
-    if (_accessibilityFocusedElement == nil) return self;
+    if (_accessibilityFocusedElement == nil) {
+        return self;
+    }
     return _accessibilityFocusedElement;
 }
 
@@ -124,36 +140,48 @@
 }
 
 - (NSRect)answerAccessibilityFrameForSemanticBounds:(GFRect)bounds {
-    if (self.window == nil) return NSZeroRect;
+    if (self.window == nil) {
+        return NSZeroRect;
+    }
     const NSRect local = NSMakeRect(bounds.x, bounds.y, bounds.width, bounds.height);
     const NSRect inWindow = [self convertRect:local toView:nil];
     return [self.window convertRectToScreen:inWindow];
 }
 
 - (BOOL)readSemanticTextLayout:(std::uint64_t)control layout:(SemanticTextLayout&)layout {
-    if (!_model) return NO;
+    if (!_model) {
+        return NO;
+    }
     const gui_forms::RuntimeId identity{control};
     const gui_forms::SemanticTextResult result = (*_model).semantic_text_layout(identity, layout);
     return result == gui_forms::SemanticTextResult::done ? YES : NO;
 }
 
 - (BOOL)readAccessibilityTreeKey:(MacAccessibilityTreeKey&)key {
-    if (!_model) return NO;
+    if (!_model) {
+        return NO;
+    }
     key = read_accessibility_tree_key(*_model);
     return YES;
 }
 
 - (BOOL)selectSemanticText:(std::uint64_t)control selection:(SemanticTextSelection)selection {
-    if (!_model) return NO;
+    if (!_model) {
+        return NO;
+    }
     const gui_forms::RuntimeId identity{control};
     const gui_forms::SemanticTextResult result = (*_model).set_semantic_text_selection(identity, selection);
-    if (result != gui_forms::SemanticTextResult::done) return NO;
+    if (result != gui_forms::SemanticTextResult::done) {
+        return NO;
+    }
     [self collectDamage];
     return YES;
 }
 
 - (NSPoint)semanticPointForScreenPoint:(NSPoint)point {
-    if (self.window == nil) return NSZeroPoint;
+    if (self.window == nil) {
+        return NSZeroPoint;
+    }
     const NSRect on_screen = NSMakeRect(point.x, point.y, 0.0, 0.0);
     const NSRect in_window = [self.window convertRectFromScreen:on_screen];
     return [self convertPoint:in_window.origin fromView:nil];
@@ -162,7 +190,9 @@
 // The element of the current semantic tree with this stable identity, or
 // nil; read by the tab-to-panel relation.
 - (id)semanticAccessibilityElementForStableId:(NSString*)stableId {
-    if (stableId == nil || _semanticAccessibilityElementsByStableId == nil) return nil;
+    if (stableId == nil || _semanticAccessibilityElementsByStableId == nil) {
+        return nil;
+    }
     return _semanticAccessibilityElementsByStableId[stableId];
 }
 
@@ -171,7 +201,9 @@
                  virtualChild:(const std::string&)virtualChild
                      stableId:(const std::string&)stableId
                         value:(NSString*)value {
-    if (!_model) return NO;
+    if (!_model) {
+        return NO;
+    }
     const std::string actionValue = value == nil ? std::string{} : utf8_string(value);
     if (action == SemanticAction::focus) {
         [self.window makeFirstResponder:self];

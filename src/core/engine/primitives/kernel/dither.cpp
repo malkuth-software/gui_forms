@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "dither.hpp"
 
 #include <algorithm>
@@ -28,8 +29,10 @@ constexpr std::uint32_t blue_noise_side = 64U;
 // ((x ^ y) bit b) × 2 + (y bit b), is the next base-4 digit, most
 // significant first. This is the recursion M(2n) = 4 M(n) + M(2) of the
 // matrix's usual definition.
-constexpr std::array<std::uint16_t, 64> ordered_rank_table_of() noexcept {
-    std::array<std::uint16_t, 64> ranks{};
+constexpr stx::Array<std::uint16_t, 64> ordered_rank_table_of() noexcept {
+    stx::Array<std::uint16_t, 64> ranks{};
+    static_assert(ordered_side * ordered_side == ranks.size());
+    stx::View<std::uint16_t>::Iterator next = ranks.begin();
     for (std::uint32_t y = 0U; y < ordered_side; ++y) {
         for (std::uint32_t x = 0U; x < ordered_side; ++x) {
             const std::uint32_t crossed = x ^ y;
@@ -39,16 +42,17 @@ constexpr std::array<std::uint16_t, 64> ordered_rank_table_of() noexcept {
                 const std::uint32_t low = (y >> bit) & 1U;
                 rank = (rank << 2U) | (high << 1U) | low;
             }
-            ranks[static_cast<std::size_t>(y) * ordered_side + x] = static_cast<std::uint16_t>(rank);
+            *next = static_cast<std::uint16_t>(rank);
+            ++next;
         }
     }
     return ranks;
 }
 
-constexpr std::array<std::uint16_t, 64> ordered_rank_table = ordered_rank_table_of();
+constexpr stx::Array<std::uint16_t, 64> ordered_rank_table = ordered_rank_table_of();
 
-static_assert(ordered_rank_table[0] == 0U && ordered_rank_table[1] == 32U && ordered_rank_table[8] == 48U &&
-                  ordered_rank_table[9] == 16U && ordered_rank_table[63] == 21U,
+static_assert(ordered_rank_table.at<0>() == 0U && ordered_rank_table.at<1>() == 32U && ordered_rank_table.at<8>() == 48U &&
+                  ordered_rank_table.at<9>() == 16U && ordered_rank_table.at<63>() == 21U,
               "the ordered table is the 8 x 8 Bayer matrix");
 static_assert(blue_noise_rank_table.size() == std::size_t{blue_noise_side} * blue_noise_side,
               "the blue-noise table is one period square");

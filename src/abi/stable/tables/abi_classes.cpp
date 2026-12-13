@@ -82,7 +82,9 @@ gf_status classes_create_body(const gf_class_header* table, gf_utf8_view stable_
     }
     const gf_object identity = registry().add_reference(made);
     ClassBridge* const bridge = dynamic_cast<ClassBridge*>(made.get());
-    if (bridge != nullptr) (*bridge).arm_class_table();
+    if (bridge != nullptr) {
+        (*bridge).arm_class_table();
+    }
     *object = identity;
     return GF_STATUS_OK;
 }

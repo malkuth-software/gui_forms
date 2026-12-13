@@ -97,19 +97,27 @@ bool primaries_to_xyz(const std::array<std::uint32_t, 8>& values, Matrix3& outpu
     for (std::size_t index = 0; index < values.size(); index += 2U) {
         const std::uint64_t x = values[index];
         const std::uint64_t y = values[index + 1U];
-        if (y == 0U || x + y > 100000U) return false;
+        if (y == 0U || x + y > 100000U) {
+            return false;
+        }
     }
     white = xyz_of(values[0], values[1]);
     Matrix3 primaries{};
     for (std::size_t column = 0; column < 3U; ++column) {
         const Vector3 primary = xyz_of(values[2U + column * 2U], values[3U + column * 2U]);
-        for (std::size_t row = 0; row < 3U; ++row) primaries.rows[row][column] = primary[row];
+        for (std::size_t row = 0; row < 3U; ++row) {
+            primaries.rows[row][column] = primary[row];
+        }
     }
     const double det = determinant(primaries);
-    if (!(std::fabs(det) > 1e-9)) return false;
+    if (!(std::fabs(det) > 1e-9)) {
+        return false;
+    }
     const Vector3 scale = multiply(inverse(primaries, det), white);
     // A white outside the primaries' triangle needs a negative primary.
-    if (!(scale[0] > 0.0) || !(scale[1] > 0.0) || !(scale[2] > 0.0)) return false;
+    if (!(scale[0] > 0.0) || !(scale[1] > 0.0) || !(scale[2] > 0.0)) {
+        return false;
+    }
     for (std::size_t row = 0; row < 3U; ++row) {
         for (std::size_t column = 0; column < 3U; ++column) {
             primaries.rows[row][column] = primaries.rows[row][column] * scale[column];
@@ -127,7 +135,9 @@ Matrix3 bradford(const Vector3& source, const Vector3& destination) noexcept {
     const Vector3 from = multiply(cone, source);
     const Vector3 to = multiply(cone, destination);
     Matrix3 gain{};
-    for (std::size_t index = 0; index < 3U; ++index) gain.rows[index][index] = to[index] / from[index];
+    for (std::size_t index = 0; index < 3U; ++index) {
+        gain.rows[index][index] = to[index] / from[index];
+    }
     const Matrix3 result = multiply(cone_inverse, multiply(gain, cone));
     return result;
 }
@@ -190,7 +200,9 @@ void settle_gamma_chromaticities(ColorEncoding& colour) noexcept {
 
 bool convert_samples_to_srgb(const ColorEncoding& encoding, std::uint32_t depth,
     std::span<std::uint16_t> samples, ColorWorkspace& work) {
-    if (!encoding.converts() || samples.size() % 4U != 0U) return false;
+    if (!encoding.converts() || samples.size() % 4U != 0U) {
+        return false;
+    }
     const std::vector<double>& thresholds = encode_thresholds().values;
 
     // 1. Decode table over every sample value the image can hold.
@@ -222,7 +234,9 @@ bool convert_samples_to_srgb(const ColorEncoding& encoding, std::uint32_t depth,
         Vector3 d65{};
         const bool image_valid = primaries_to_xyz(*encoding.chromaticities, image_primaries, image_white);
         const bool srgb_valid = primaries_to_xyz(srgb_chromaticities, srgb_primaries, d65);
-        if (!image_valid || !srgb_valid) return false;
+        if (!image_valid || !srgb_valid) {
+            return false;
+        }
         const Matrix3 adapted = multiply(bradford(image_white, d65), image_primaries);
         to_srgb = multiply(inverse(srgb_primaries, determinant(srgb_primaries)), adapted);
         matrix_step = true;

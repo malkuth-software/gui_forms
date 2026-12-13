@@ -17,9 +17,13 @@ constexpr double wrap_slack = 1.12;
 // Adds `width` to `candidates` unless it is within half a unit of one
 // there or the array is full.
 void add_candidate(ToolTipWrapCandidates& candidates, double width) noexcept {
-    if (candidates.count >= candidates.widths.size()) return;
+    if (candidates.count >= candidates.widths.size()) {
+        return;
+    }
     for (std::size_t index = 0U; index < candidates.count; ++index) {
-        if (std::abs(candidates.widths[index] - width) < 0.5) return;
+        if (std::abs(candidates.widths[index] - width) < 0.5) {
+            return;
+        }
     }
     candidates.widths[candidates.count] = width;
     ++candidates.count;
@@ -29,7 +33,9 @@ void add_candidate(ToolTipWrapCandidates& candidates, double width) noexcept {
 
 ToolTipWrapRange tool_tip_wrap_range(double font_size, double cap, double room) noexcept {
     double maximum = cap;
-    if (room > 0.0) maximum = std::min(maximum, room);
+    if (room > 0.0) {
+        maximum = std::min(maximum, room);
+    }
     maximum = std::max(maximum, 1.0);
     const double em = std::max(font_size, 1.0);
     const double one_line = std::min(em * tool_tip_one_line_ems, maximum);
@@ -56,7 +62,9 @@ ToolTipWrapCandidates tool_tip_wrap_candidates(const ToolTipWrapInput& input) no
     // (CERT FLP30-C).
     for (std::int32_t offset = 0; offset < 4; ++offset) {
         const double lines = first + static_cast<double>(offset);
-        if (!(lines <= below + 2.0)) break;
+        if (!(lines <= below + 2.0)) {
+            break;
+        }
         const double even = input.total_width / lines;
         add_candidate(candidates, std::clamp(even, range.minimum, range.maximum));
         add_candidate(candidates, std::clamp(even * wrap_slack, range.minimum, range.maximum));
@@ -65,7 +73,9 @@ ToolTipWrapCandidates tool_tip_wrap_candidates(const ToolTipWrapInput& input) no
 }
 
 double tool_tip_aspect_error(Size face) noexcept {
-    if (!(face.width > 0.0) || !(face.height > 0.0)) return std::numeric_limits<double>::infinity();
+    if (!(face.width > 0.0) || !(face.height > 0.0)) {
+        return std::numeric_limits<double>::infinity();
+    }
     const double ratio = face.width / (tool_tip_golden_ratio * face.height);
     const double error = std::abs(std::log(ratio));
     return error;

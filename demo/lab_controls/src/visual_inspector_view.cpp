@@ -36,10 +36,18 @@ std::string state_text(const VisualControlInspection& target) {
     std::ostringstream output;
     output << (target.state.visible ? "visible" : "hidden") << " · "
            << (target.state.enabled ? "enabled" : "disabled");
-    if (target.state.focused) output << " · focused";
-    if (target.state.hovered) output << " · hovered";
-    if (target.state.pressed) output << " · pressed";
-    if (target.state.pointer_captured) output << " · captured";
+    if (target.state.focused) {
+        output << " · focused";
+    }
+    if (target.state.hovered) {
+        output << " · hovered";
+    }
+    if (target.state.pressed) {
+        output << " · pressed";
+    }
+    if (target.state.pointer_captured) {
+        output << " · captured";
+    }
     output << " · " << visual_status_name(target.state.visual_status);
     return output.str();
 }
@@ -48,19 +56,25 @@ std::string representative_font_text(const VisualControlInspection& target) {
     const VisualPaintOperationSnapshot* representative = nullptr;
     for (const VisualPaintOperationSnapshot& operation :
          target.display_operations) {
-        if (operation.operation != VisualPaintOperation::draw_text) continue;
+        if (operation.operation != VisualPaintOperation::draw_text) {
+            continue;
+        }
         if (representative == nullptr ||
             operation.font.size > (*representative).font.size) {
             representative = &operation;
         }
     }
-    if (representative == nullptr) return "no committed text draw";
+    if (representative == nullptr) {
+        return "no committed text draw";
+    }
     const VisualPaintOperationSnapshot& operation = *representative;
     std::ostringstream output;
     output << font_role_name(operation.font.role) << " " << std::fixed
            << std::setprecision(1) << operation.font.size << "/"
            << operation.font.weight;
-    if (operation.font.italic) output << "i";
+    if (operation.font.italic) {
+        output << "i";
+    }
     if (operation.font.letter_spacing != 0.0) {
         // Two decimals: tracking is authored in hundredths (0.24), which one
         // decimal showed as 0.2 (sweep defect D23).
@@ -154,7 +168,9 @@ std::string inspected_value(Window& owner, const std::string& target_stable_id) 
     const VisualInspectionSnapshot snapshot =
         owner.visual_inspection_snapshot(semantic_options());
     const VisualControlInspection* target = snapshot.find(target_stable_id);
-    if (target == nullptr) return "Target not found: " + target_stable_id;
+    if (target == nullptr) {
+        return "Target not found: " + target_stable_id;
+    }
     return (*target).stable_id + "; " + state_text(*target) + "; arranged " +
            rect_text((*target).layout.arranged_bounds) + "; effective clip " +
            rect_text((*target).layout.effective_clip) + "; " +
@@ -278,11 +294,15 @@ bool VisualInspectorView::refresh_if_changed() {
     // An occluded window paints nothing; the first poll after it shows again
     // compares against what was last drawn.
     const Window* owner = window();
-    if (owner != nullptr && (*owner).occluded()) return false;
+    if (owner != nullptr && (*owner).occluded()) {
+        return false;
+    }
     const InspectorContent content = inspector_content(window(), target_stable_id.read());
     const std::string key = content_key(content);
     const bool changed = key != painted_content_;
-    if (changed) refresh();
+    if (changed) {
+        refresh();
+    }
     return changed;
 }
 
@@ -333,7 +353,9 @@ void VisualInspectorView::on_paint(Painter& painter, Rect) {
     const double value_width = std::max(0.0, bounds.width - 18.0 - 145.0);
     double y = first_baseline;
     for (const InspectorRow& row : content.rows) {
-        if (y > last_baseline) break;
+        if (y > last_baseline) {
+            break;
+        }
         painter.draw_text_utf8({18.0, y}, row.label, section, inspector_muted);
         const std::string value = elide_text_end(painter, row.value, body, value_width);
         painter.draw_text_utf8({145.0, y}, value, body, row.color);
@@ -352,11 +374,17 @@ VisualInspectorView::SemanticValueKey VisualInspectorView::semantic_value_key(co
     key.content_revision = owner.paint_lease_snapshot().content_revision;
     key.display_generation = owner.metrics_snapshot().display_generation;
     const Control::Ptr focused = owner.focused_control();
-    if (focused) key.focused = (*focused).runtime_id();
+    if (focused) {
+        key.focused = (*focused).runtime_id();
+    }
     const Control::Ptr pressed = owner.pressed_control();
-    if (pressed) key.pressed = (*pressed).runtime_id();
+    if (pressed) {
+        key.pressed = (*pressed).runtime_id();
+    }
     const Control::Ptr captured = owner.captured_control();
-    if (captured) key.captured = (*captured).runtime_id();
+    if (captured) {
+        key.captured = (*captured).runtime_id();
+    }
     key.window_active = owner.active();
     return key;
 }
@@ -371,7 +399,9 @@ bool VisualInspectorView::same_key(const SemanticValueKey& left,
 
 std::string VisualInspectorView::accessible_value() const {
     Window* owner = window();
-    if (owner == nullptr) return "Detached";
+    if (owner == nullptr) {
+        return "Detached";
+    }
     if (semantic_value_ && same_key((*semantic_value_).key, semantic_value_key(*owner))) {
         return (*semantic_value_).value;
     }
@@ -404,11 +434,15 @@ void VisualInspectorOverlay::refresh() { invalidate(Dirty::paint); }
 VisualInspectorOverlay::Outlines VisualInspectorOverlay::current_outlines() const {
     Outlines outlines;
     Window* owner = window();
-    if (owner == nullptr || target_stable_id.read().empty()) return outlines;
+    if (owner == nullptr || target_stable_id.read().empty()) {
+        return outlines;
+    }
     const VisualInspectionSnapshot snapshot =
         (*owner).visual_inspection_snapshot(overlay_options());
     const VisualControlInspection* target = snapshot.find(target_stable_id.read());
-    if (target == nullptr || (*target).runtime_id == runtime_id()) return outlines;
+    if (target == nullptr || (*target).runtime_id == runtime_id()) {
+        return outlines;
+    }
     outlines.shown = true;
     outlines.arranged = rectangle_from_window((*target).layout.absolute_bounds);
     outlines.visual = rectangle_from_window((*target).layout.visual_bounds);
@@ -418,10 +452,14 @@ VisualInspectorOverlay::Outlines VisualInspectorOverlay::current_outlines() cons
 
 bool VisualInspectorOverlay::refresh_if_changed() {
     const Window* owner = window();
-    if (owner != nullptr && (*owner).occluded()) return false;
+    if (owner != nullptr && (*owner).occluded()) {
+        return false;
+    }
     const Outlines outlines = current_outlines();
     const bool changed = !painted_ || !(outlines == *painted_);
-    if (changed) refresh();
+    if (changed) {
+        refresh();
+    }
     return changed;
 }
 
@@ -445,12 +483,16 @@ void VisualInspectorOverlay::on_paint(Painter& painter, Rect) {
     poll_timer_.note_painted();
     const Outlines outlines = current_outlines();
     painted_ = outlines;
-    if (!outlines.shown) return;
+    if (!outlines.shown) {
+        return;
+    }
     // The outlines' colours are the legend's data (owner decision W-7), so
     // each side is a fill part in a content colour, drawn as given.
     paint_outline(painter, outlines.visual, inspector_magenta, 2.0);
     paint_outline(painter, outlines.arranged, inspector_blue, 2.0);
-    if (!outlines.clip.empty()) paint_outline(painter, outlines.clip, inspector_gold, 1.0);
+    if (!outlines.clip.empty()) {
+        paint_outline(painter, outlines.clip, inspector_gold, 1.0);
+    }
 }
 
 // The four sides of a `width`-unit outline centred on `bounds`' edges, as

@@ -99,7 +99,9 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
     close_rule(sheet);
     open_rule(sheet, ":family(tool-tip)");
     declare_plate(sheet, palette.plates[overlay][rest]);
-    if (!palette.dark) declare(sheet, "color", "#000000");
+    if (!palette.dark) {
+        declare(sheet, "color", "#000000");
+    }
     declare_border(sheet, palette.boundary);
     declare(sheet, "border-radius", "4px");
     close_rule(sheet);

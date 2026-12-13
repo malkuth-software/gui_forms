@@ -32,7 +32,9 @@ struct PlotViewTitleCapability {
     static void assign(PlotViewTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -45,7 +47,9 @@ struct PlotViewLiveCapability {
     static void assign(PlotViewLiveCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.live), incoming);
-        if (!capability.live.replace(std::move(incoming))) return;
+        if (!capability.live.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.live));
     }
 };
@@ -58,7 +62,9 @@ struct PlotViewShowLegendCapability {
     static void assign(PlotViewShowLegendCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_legend), incoming);
-        if (!capability.show_legend.replace(std::move(incoming))) return;
+        if (!capability.show_legend.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_legend));
     }
 };
@@ -71,7 +77,9 @@ struct PlotViewShowGridCapability {
     static void assign(PlotViewShowGridCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_grid), incoming);
-        if (!capability.show_grid.replace(std::move(incoming))) return;
+        if (!capability.show_grid.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_grid));
     }
 };
@@ -84,7 +92,9 @@ struct PlotViewCrosshairCapability {
     static void assign(PlotViewCrosshairCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.crosshair), incoming);
-        if (!capability.crosshair.replace(std::move(incoming))) return;
+        if (!capability.crosshair.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.crosshair));
     }
 };

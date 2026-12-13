@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/ribbon_font_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -39,7 +40,9 @@ std::string size_text(double size) {
 std::vector<std::string> size_texts(std::span<const double> sizes) {
     std::vector<std::string> texts;
     texts.reserve(sizes.size());
-    for (const double size : sizes) texts.push_back(size_text(size));
+    for (const double size : sizes) {
+        texts.push_back(size_text(size));
+    }
     return texts;
 }
 
@@ -95,7 +98,9 @@ void RibbonFontControl::set_families(std::vector<std::string> families) {
 
 void RibbonFontControl::set_sizes(std::vector<double> sizes) {
     require_mutable();
-    if (sizes.size() > maximum_sizes) throw std::invalid_argument("RibbonFontControl has more sizes than maximum_sizes");
+    if (sizes.size() > maximum_sizes) {
+        throw std::invalid_argument("RibbonFontControl has more sizes than maximum_sizes");
+    }
     for (std::size_t index = 0; index < sizes.size(); ++index) {
         const double size = sizes[index];
         const bool in_range = std::isfinite(size) && size > 0.0 && size <= FontCommand::maximum_size;
@@ -126,7 +131,9 @@ void RibbonFontControl::set_field_widths(double family, double size) {
 // A changed command first drops the old one's subscriptions.
 void RibbonFontControl::prepare_write(const decltype(command)&, std::shared_ptr<FontCommand>& incoming) {
     require_mutable();
-    if (command.read() == incoming) return;
+    if (command.read() == incoming) {
+        return;
+    }
     command_value_.disconnect();
     command_state_.disconnect();
 }
@@ -147,7 +154,9 @@ void RibbonFontControl::written(const decltype(command)&) {
 // control's own.
 FontChoice RibbonFontControl::read_view(const decltype(value)&) const {
     const std::shared_ptr<FontCommand>& bound = command.read();
-    if (bound) return (*bound).value();
+    if (bound) {
+        return (*bound).value();
+    }
     return own_value_;
 }
 
@@ -162,7 +171,9 @@ void RibbonFontControl::write_view(const decltype(value)&, FontChoice incoming) 
     if (!FontCommand::valid_value(incoming)) {
         throw std::invalid_argument("RibbonFontControl value is not a valid font choice");
     }
-    if (own_value_ == incoming) return;
+    if (own_value_ == incoming) {
+        return;
+    }
     own_value_ = std::move(incoming);
     show(own_value_);
     gui_forms::detail::call_out_last(value_changed_, own_value_);
@@ -172,42 +183,58 @@ void RibbonFontControl::write_view(const decltype(value)&, FontChoice incoming) 
 
 void RibbonFontControl::FieldChanged::operator()(stxlib::Optional<std::size_t> index) const {
     const std::shared_ptr<RibbonFontControl> control = target.lock();
-    if (control && (*control).is_alive()) (*control).field_changed(field, index);
+    if (control && (*control).is_alive()) {
+        (*control).field_changed(field, index);
+    }
 }
 
 void RibbonFontControl::CommandValueChanged::operator()(const FontChoice& value) const {
     const std::shared_ptr<RibbonFontControl> control = target.lock();
-    if (!control || !(*control).is_alive()) return;
+    if (!control || !(*control).is_alive()) {
+        return;
+    }
     (*control).show(value);
     gui_forms::detail::call_out_last((*control).value_changed_, value);
 }
 
 void RibbonFontControl::CommandStateChanged::operator()(const CommandState&) const {
     const std::shared_ptr<RibbonFontControl> control = target.lock();
-    if (control && (*control).is_alive()) (*control).sync_enabled();
+    if (control && (*control).is_alive()) {
+        (*control).sync_enabled();
+    }
 }
 
 // The user chose in a field: the other half of the value is kept, and the
 // choice commits to the command (or becomes the control's own value).
 void RibbonFontControl::field_changed(Field field, stxlib::Optional<std::size_t> index) {
-    if (synchronizing_ || index.absent()) return;
+    if (synchronizing_ || index.absent()) {
+        return;
+    }
     const std::size_t picked = *index.value();
     FontChoice chosen = value.read();
     if (field == Field::family) {
-        if (picked >= families_.size()) return;
+        if (picked >= families_.size()) {
+            return;
+        }
         chosen.family = families_[picked];
     } else {
-        if (picked >= sizes_.size()) return;
+        if (picked >= sizes_.size()) {
+            return;
+        }
         chosen.size = sizes_[picked];
     }
     if (command.read()) {
         const Control::Ptr lifetime = shared_from_this();
         const bool committed = (*command.read()).commit(chosen, stable_id().value());
         // A refused commit leaves the fields showing the command's value.
-        if (!committed && is_alive()) show(value.read());
+        if (!committed && is_alive()) {
+            show(value.read());
+        }
         return;
     }
-    if (own_value_ == chosen) return;
+    if (own_value_ == chosen) {
+        return;
+    }
     own_value_ = std::move(chosen);
     gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
@@ -217,15 +244,23 @@ void RibbonFontControl::field_changed(Field field, stxlib::Optional<std::size_t>
 void RibbonFontControl::show(const FontChoice& value) {
     stxlib::Optional<std::size_t> family{};
     for (std::size_t index = 0; index < families_.size(); ++index) {
-        if (families_[index] == value.family) family.set(index);
+        if (families_[index] == value.family) {
+            family.set(index);
+        }
     }
     stxlib::Optional<std::size_t> size{};
     for (std::size_t index = 0; index < sizes_.size(); ++index) {
-        if (sizes_[index] == value.size) size.set(index);
+        if (sizes_[index] == value.size) {
+            size.set(index);
+        }
     }
     synchronizing_ = true;
-    if ((*family_).selected_index.read() != family) (*family_).selected_index = family;
-    if ((*size_).selected_index.read() != size) (*size_).selected_index = size;
+    if ((*family_).selected_index.read() != family) {
+        (*family_).selected_index = family;
+    }
+    if ((*size_).selected_index.read() != size) {
+        (*size_).selected_index = size;
+    }
     synchronizing_ = false;
 }
 
@@ -266,8 +301,12 @@ void RibbonFontControl::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // In the bounds as arranged, as publish_part_geometry places them.
     const Fields placed = fields(client_rectangle());
-    if (family_ && is_current_layout_child(family_)) set_child_layout(family_, placed.family);
-    if (size_ && is_current_layout_child(size_)) set_child_layout(size_, placed.size);
+    if (family_ && is_current_layout_child(family_)) {
+        set_child_layout(family_, placed.family);
+    }
+    if (size_ && is_current_layout_child(size_)) {
+        set_child_layout(size_, placed.size);
+    }
 }
 
 // -- semantics and anatomy -----------------------------------------------------
@@ -283,7 +322,7 @@ SemanticDescriptor RibbonFontControl::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<RibbonFontControl::Parts>, 3> font_control_part_fields{{
+constexpr stx::Array<PartField<RibbonFontControl::Parts>, 3> font_control_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RibbonFontControl::Parts::region},
     {.declaration = {.name = "family_field", .role = PartRole::well, .composed_from = "combo_box", .states = {}},
@@ -292,8 +331,8 @@ constexpr std::array<PartField<RibbonFontControl::Parts>, 3> font_control_part_f
      .member = &RibbonFontControl::Parts::size_field},
 }};
 
-constexpr std::array<PartDeclaration, 3> font_control_parts = part_declarations(font_control_part_fields);
-constexpr std::array<AnatomyState, 5> font_control_states{
+constexpr stx::Array<PartDeclaration, 3> font_control_parts = part_declarations(font_control_part_fields);
+constexpr stx::Array<AnatomyState, 5> font_control_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -307,7 +346,7 @@ constexpr ControlAnatomy font_control_anatomy{
 };
 
 // The events RibbonFontControl adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> font_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> font_control_interactions{{
     {.name = "value_changed", .payload = "FontChoice", .mutable_payload = false},
 }};
 

@@ -73,7 +73,9 @@ struct ComboBoxPlaceholderTextCapability {
     static void assign(ComboBoxPlaceholderTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.placeholder_text), incoming);
-        if (!capability.placeholder_text.replace(std::move(incoming))) return;
+        if (!capability.placeholder_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.placeholder_text));
     }
 };
@@ -103,7 +105,9 @@ struct ComboBoxMaximumDropDownItemsCapability {
     static void assign(ComboBoxMaximumDropDownItemsCapability& capability, std::size_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum_drop_down_items), incoming);
-        if (!capability.maximum_drop_down_items.replace(std::move(incoming))) return;
+        if (!capability.maximum_drop_down_items.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.maximum_drop_down_items));
     }
 };
@@ -116,7 +120,9 @@ struct ComboBoxDropDownWidthCapability {
     static void assign(ComboBoxDropDownWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drop_down_width), incoming);
-        if (!capability.drop_down_width.replace(std::move(incoming))) return;
+        if (!capability.drop_down_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drop_down_width));
     }
 };
@@ -129,7 +135,9 @@ struct ComboBoxDropDownStyleCapability {
     static void assign(ComboBoxDropDownStyleCapability& capability, ComboBoxStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drop_down_style), incoming);
-        if (!capability.drop_down_style.replace(std::move(incoming))) return;
+        if (!capability.drop_down_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drop_down_style));
     }
 };
@@ -142,7 +150,9 @@ struct ComboBoxDropDownFilterCapability {
     static void assign(ComboBoxDropDownFilterCapability& capability, ComboBoxFilter incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drop_down_filter), incoming);
-        if (!capability.drop_down_filter.replace(std::move(incoming))) return;
+        if (!capability.drop_down_filter.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drop_down_filter));
     }
 };
@@ -155,7 +165,9 @@ struct ComboBoxAutoCompleteModeCapability {
     static void assign(ComboBoxAutoCompleteModeCapability& capability, AutoCompleteMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_mode), incoming);
-        if (!capability.auto_complete_mode.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_mode));
     }
 };
@@ -168,7 +180,9 @@ struct ComboBoxAutoCompleteSourceCapability {
     static void assign(ComboBoxAutoCompleteSourceCapability& capability, AutoCompleteSource incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_source), incoming);
-        if (!capability.auto_complete_source.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_source.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_source));
     }
 };
@@ -181,7 +195,9 @@ struct ComboBoxAutoCompleteCustomSourceCapability {
     static void assign(ComboBoxAutoCompleteCustomSourceCapability& capability, std::shared_ptr<AutoCompleteStringCollection> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_complete_custom_source), incoming);
-        if (!capability.auto_complete_custom_source.replace(std::move(incoming))) return;
+        if (!capability.auto_complete_custom_source.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_complete_custom_source));
     }
 };

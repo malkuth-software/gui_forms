@@ -32,7 +32,9 @@ struct ColorPickerValueCapability {
     static void assign(ColorPickerValueCapability& capability, Color incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.value), incoming);
-        if (!capability.value.replace(std::move(incoming))) return;
+        if (!capability.value.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.value));
     }
 };
@@ -45,7 +47,9 @@ struct ColorPickerAlphaEnabledCapability {
     static void assign(ColorPickerAlphaEnabledCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.alpha_enabled), incoming);
-        if (!capability.alpha_enabled.replace(std::move(incoming))) return;
+        if (!capability.alpha_enabled.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.alpha_enabled));
     }
 };

@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/plot_annotation_item.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "plot_annotation_item_ic_checks.hpp"
@@ -31,7 +32,9 @@ SemanticDescriptor PlotAnnotationItem::semantic_descriptor() const {
 
 void PlotAnnotationItem::notify_plot() {
     const Control::Ptr owner = parent();
-    if (owner) (*owner).invalidate(Dirty::paint | Dirty::semantics);
+    if (owner) {
+        (*owner).invalidate(Dirty::paint | Dirty::semantics);
+    }
 }
 
 // -- property hooks --------------------------------------------------------------
@@ -46,7 +49,9 @@ void PlotAnnotationItem::written(const decltype(text)&) {
 
 void PlotAnnotationItem::prepare_write(const decltype(x)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_x(incoming)) throw std::invalid_argument("PlotAnnotationItem x must be finite");
+    if (!ic::admits_x(incoming)) {
+        throw std::invalid_argument("PlotAnnotationItem x must be finite");
+    }
 }
 
 void PlotAnnotationItem::written(const decltype(x)&) {
@@ -55,7 +60,9 @@ void PlotAnnotationItem::written(const decltype(x)&) {
 
 void PlotAnnotationItem::prepare_write(const decltype(y)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_y(incoming)) throw std::invalid_argument("PlotAnnotationItem y must be finite");
+    if (!ic::admits_y(incoming)) {
+        throw std::invalid_argument("PlotAnnotationItem y must be finite");
+    }
 }
 
 void PlotAnnotationItem::written(const decltype(y)&) {
@@ -104,7 +111,7 @@ constexpr PropertySpec plot_annotation_item_y_spec{
 } // namespace
 
 const std::array<PropertyEntry, PlotAnnotationItem::plot_annotation_item_property_count>& PlotAnnotationItem::plot_annotation_item_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"text", &describe_property<plot_annotation_item_text_spec>,
          &read_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::text), &PlotAnnotationItem::text>,
          &write_cell_entry<PlotAnnotationItem, decltype(&PlotAnnotationItem::text), &PlotAnnotationItem::text>,

@@ -30,9 +30,13 @@ double blink_period(const LcdLampTiming& timing) noexcept {
 double timed_level(double seconds, bool reduced_motion, const LcdLampTiming& timing) noexcept {
     const double hold = safe_duration(timing.timed_hold);
     const double fade = safe_duration(timing.timed_fade);
-    if (seconds < hold) return 1.0;
+    if (seconds < hold) {
+        return 1.0;
+    }
     // Under reduced motion, and with no fade, the lamp goes dark at once.
-    if (reduced_motion || !(fade > 0.0)) return 0.0;
+    if (reduced_motion || !(fade > 0.0)) {
+        return 0.0;
+    }
     const double into = std::clamp((seconds - hold) / fade, 0.0, 1.0);
     const double eased = into * into * (3.0 - 2.0 * into);
     const double level = 1.0 - eased;
@@ -67,13 +71,17 @@ double lcd_lamp_level(LcdBacklight mode, double seconds, bool reduced_motion, co
     case LcdBacklight::on: return 1.0;
     case LcdBacklight::timed: return timed_level(t, reduced_motion, timing);
     case LcdBacklight::slow_blink: {
-        if (reduced_motion) return 1.0;
+        if (reduced_motion) {
+            return 1.0;
+        }
         // cos(2 pi t / period) in half turns, so no multiple of pi is rounded.
         const double level = 0.5 + 0.5 * stxlib::math::cospi(2.0 * t / blink_period(timing));
         return level;
     }
     case LcdBacklight::flash: {
-        if (reduced_motion) return 1.0;
+        if (reduced_motion) {
+            return 1.0;
+        }
         const double cycles = t * lcd_flash_rate(timing);
         const double phase = cycles - std::floor(cycles);
         const double level = phase < 0.5 ? 1.0 : 0.0;

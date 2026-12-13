@@ -77,14 +77,18 @@ FirstFrameShowStep FirstFrameShowGate::report_frame_presented(FrameTime now) noe
     ++snapshot_.presented_frames;
     snapshot_.frame_presented = true;
     FirstFrameShowStep step{};
-    if (snapshot_.state != FirstFrameShowState::waiting) return step;
+    if (snapshot_.state != FirstFrameShowState::waiting) {
+        return step;
+    }
     step = show(forcing_ ? FirstFrameShowCause::forced_frame : FirstFrameShowCause::frame_presented, now);
     return step;
 }
 
 FirstFrameShowStep FirstFrameShowGate::poll(FrameTime now) noexcept {
     FirstFrameShowStep step{};
-    if (snapshot_.state != FirstFrameShowState::waiting || forcing_ || now < deadline_) return step;
+    if (snapshot_.state != FirstFrameShowState::waiting || forcing_ || now < deadline_) {
+        return step;
+    }
     // No show without a frame: the host paints one complete frame now.
     forcing_ = true;
     ++snapshot_.slow_first_frames;
@@ -94,13 +98,17 @@ FirstFrameShowStep FirstFrameShowGate::poll(FrameTime now) noexcept {
 
 FirstFrameShowStep FirstFrameShowGate::report_forced_paint_failed(FrameTime now) noexcept {
     FirstFrameShowStep step{};
-    if (snapshot_.state != FirstFrameShowState::waiting || !forcing_) return step;
+    if (snapshot_.state != FirstFrameShowState::waiting || !forcing_) {
+        return step;
+    }
     step = show(FirstFrameShowCause::deadline, now);
     return step;
 }
 
 bool FirstFrameShowGate::cancel() noexcept {
-    if (snapshot_.state != FirstFrameShowState::waiting) return false;
+    if (snapshot_.state != FirstFrameShowState::waiting) {
+        return false;
+    }
     snapshot_.state = FirstFrameShowState::idle;
     forcing_ = false;
     ++snapshot_.cancelled_waits;
@@ -109,7 +117,9 @@ bool FirstFrameShowGate::cancel() noexcept {
 
 stxlib::Optional<FrameTime> FirstFrameShowGate::deadline() const noexcept {
     stxlib::Optional<FrameTime> result{};
-    if (snapshot_.state == FirstFrameShowState::waiting && !forcing_) result.set(deadline_);
+    if (snapshot_.state == FirstFrameShowState::waiting && !forcing_) {
+        result.set(deadline_);
+    }
     return result;
 }
 

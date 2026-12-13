@@ -112,7 +112,9 @@ bool compositor_state_valid(const CompositorState& state) noexcept {
         return false;
     }
     for (std::size_t index = 0; index < window_backdrop_count; ++index) {
-        if (!support_known(state.support[index])) return false;
+        if (!support_known(state.support[index])) {
+            return false;
+        }
     }
     const bool opaque_supported = state.support_of(WindowBackdrop::opaque) == WindowBackdropSupport::supported;
     return opaque_supported;
@@ -145,14 +147,22 @@ WindowBackdropRequest WindowBackdropRequest::with_fallbacks(WindowBackdrop prefe
 }
 
 bool window_backdrop_request_valid(const WindowBackdropRequest& request) noexcept {
-    if (request.length == 0U || request.length > WindowBackdropRequest::maximum_entries) return false;
+    if (request.length == 0U || request.length > WindowBackdropRequest::maximum_entries) {
+        return false;
+    }
     for (std::size_t index = 0; index < request.length; ++index) {
         const WindowBackdrop entry = request.entries[index];
-        if (!backdrop_known(entry)) return false;
+        if (!backdrop_known(entry)) {
+            return false;
+        }
         const bool last = index + 1U == request.length;
-        if (entry == WindowBackdrop::opaque && !last) return false;
+        if (entry == WindowBackdrop::opaque && !last) {
+            return false;
+        }
         for (std::size_t earlier = 0; earlier < index; ++earlier) {
-            if (request.entries[earlier] == entry) return false;
+            if (request.entries[earlier] == entry) {
+                return false;
+            }
         }
     }
     return true;
@@ -160,18 +170,34 @@ bool window_backdrop_request_valid(const WindowBackdropRequest& request) noexcep
 
 WindowBackdropReason window_backdrop_refusal(WindowBackdrop backdrop, const CompositorState& state,
                                              const WindowBackdropConditions& conditions) noexcept {
-    if (backdrop == WindowBackdrop::opaque) return WindowBackdropReason::granted;
-    if (!backdrop_known(backdrop)) return WindowBackdropReason::host_unsupported;
-    if (!conditions.declared) return WindowBackdropReason::not_declared;
+    if (backdrop == WindowBackdrop::opaque) {
+        return WindowBackdropReason::granted;
+    }
+    if (!backdrop_known(backdrop)) {
+        return WindowBackdropReason::host_unsupported;
+    }
+    if (!conditions.declared) {
+        return WindowBackdropReason::not_declared;
+    }
     // High contrast withdraws every effect whatever the host offers, and
     // says so: a host that misreads its compositor under a contrast theme
     // still reports the user's setting (MEASUREMENTS.md, the owner's C2 run).
-    if (conditions.high_contrast) return WindowBackdropReason::high_contrast;
+    if (conditions.high_contrast) {
+        return WindowBackdropReason::high_contrast;
+    }
     const WindowBackdropReason support = support_refusal(state.support_of(backdrop));
-    if (support != WindowBackdropReason::granted) return support;
-    if (state.compositing == CompositorPresence::absent) return WindowBackdropReason::no_compositor;
-    if (conditions.reduced_transparency) return WindowBackdropReason::reduced_transparency;
-    if (!state.transparency_enabled) return WindowBackdropReason::transparency_disabled;
+    if (support != WindowBackdropReason::granted) {
+        return support;
+    }
+    if (state.compositing == CompositorPresence::absent) {
+        return WindowBackdropReason::no_compositor;
+    }
+    if (conditions.reduced_transparency) {
+        return WindowBackdropReason::reduced_transparency;
+    }
+    if (!state.transparency_enabled) {
+        return WindowBackdropReason::transparency_disabled;
+    }
     return WindowBackdropReason::granted;
 }
 
@@ -186,7 +212,9 @@ WindowBackdropGrant resolve_window_backdrop(const WindowBackdropRequest& request
          ++index) {
         const WindowBackdrop entry = request.entries[index];
         const WindowBackdropReason refusal = window_backdrop_refusal(entry, state, conditions);
-        if (refusal != WindowBackdropReason::granted) continue;
+        if (refusal != WindowBackdropReason::granted) {
+            continue;
+        }
         grant.granted = entry;
         break;
     }

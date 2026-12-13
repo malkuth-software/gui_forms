@@ -1,3 +1,5 @@
+#include "../../../../core/binding/property_table/local_entries.hpp"
+#include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/command_overflow_panel.hpp"
 
 #include "gui_forms/controls/responsive_track_panel.hpp"
@@ -44,7 +46,9 @@ constexpr double maximum_solver_extent = 1'000'000.0;
 // arrange throw (A-gf-controls-12-F2). Smaller values pass through; NaN
 // becomes 0.
 [[nodiscard]] double solver_extent(const double extent) noexcept {
-    if (!(extent > 0.0)) return 0.0;
+    if (!(extent > 0.0)) {
+        return 0.0;
+    }
     const double bounded = std::min(extent, maximum_solver_extent);
     return bounded;
 }
@@ -53,23 +57,33 @@ constexpr double maximum_extent = 1'000'000.0;
 [[nodiscard]] double desired_track_extent(
     const std::vector<ResponsiveTrackSpec>& tracks, double gap) noexcept {
     double value = 0.0;
-    for (const ResponsiveTrackSpec& track : tracks) value += track.preferred;
-    if (tracks.size() > 1U) value += gap * (tracks.size() - 1U);
+    for (const ResponsiveTrackSpec& track : tracks) {
+        value += track.preferred;
+    }
+    if (tracks.size() > 1U) {
+        value += gap * static_cast<double>(tracks.size() - 1U);
+    }
     return value;
 }
 
 // One whitespace-separated word of `text` from `position`; empty at the end.
 std::string_view next_word(std::string_view text, std::size_t& position) noexcept {
-    while (position < text.size() && text[position] == ' ') ++position;
+    while (position < text.size() && text[position] == ' ') {
+        ++position;
+    }
     const std::size_t start = position;
-    while (position < text.size() && text[position] != ' ') ++position;
+    while (position < text.size() && text[position] != ' ') {
+        ++position;
+    }
     const std::string_view word = text_slice(text, start, position - start);
     return word;
 }
 
 // A decimal number of the text form; false when `word` is not one.
 bool parse_extent(std::string_view word, double& value) noexcept {
-    if (word.empty()) return false;
+    if (word.empty()) {
+        return false;
+    }
     const char* const end = word.data() + word.size();
     const std::from_chars_result parsed = std::from_chars(word.data(), end, value);
     const bool whole = parsed.ec == std::errc{} && parsed.ptr == end;
@@ -78,7 +92,7 @@ bool parse_extent(std::string_view word, double& value) noexcept {
 
 // The shortest text that reads back as `value`.
 void append_number(std::string& text, double value) {
-    std::array<char, 32U> buffer{};
+    stx::Array<char, 32U> buffer{};
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
 }
@@ -89,7 +103,9 @@ void append_number(std::string& text, double value) {
 std::string format_command_overflow_group_spec(const stxlib::Optional<CommandOverflowGroupSpec>& stored) {
     std::string text;
     const CommandOverflowGroupSpec* spec = stored.value();
-    if (spec == nullptr) return text;
+    if (spec == nullptr) {
+        return text;
+    }
     append_number(text, (*spec).minimum);
     text.push_back(' ');
     append_number(text, (*spec).preferred);
@@ -105,7 +121,9 @@ std::string format_command_overflow_group_spec(const stxlib::Optional<CommandOve
 stxlib::Optional<CommandOverflowGroupSpec> parse_command_overflow_group_spec(std::string_view text) {
     std::size_t position = 0U;
     const std::string_view first = next_word(text, position);
-    if (first.empty()) return stxlib::Optional<CommandOverflowGroupSpec>::none();
+    if (first.empty()) {
+        return stxlib::Optional<CommandOverflowGroupSpec>::none();
+    }
     CommandOverflowGroupSpec spec{};
     const std::string_view second = next_word(text, position);
     const std::string_view third = next_word(text, position);
@@ -196,7 +214,9 @@ void CommandOverflowPanel::prepare_write(const Control& child,
     require_mutable();
     require_direct_child(child);
     const CommandOverflowGroupSpec* incoming_spec = incoming.value();
-    if (incoming_spec == nullptr) return;
+    if (incoming_spec == nullptr) {
+        return;
+    }
     const CommandOverflowGroupSpec& spec = *incoming_spec;
     validate_spec(spec);
     const std::shared_ptr<Control> actuator = overflow_actuator_.lock();
@@ -224,11 +244,15 @@ bool CommandOverflowPanel::replace_group_spec(const Control& child, stxlib::Opti
     const GroupSpecMap::iterator found = group_specs_.find(id);
     const CommandOverflowGroupSpec* spec = value.value();
     if (spec == nullptr) {
-        if (found == group_specs_.end()) return false;
+        if (found == group_specs_.end()) {
+            return false;
+        }
         group_specs_.erase(found);
         return true;
     }
-    if (found != group_specs_.end() && (*found).second == *spec) return false;
+    if (found != group_specs_.end() && (*found).second == *spec) {
+        return false;
+    }
     group_specs_[id] = *spec;
     return true;
 }
@@ -236,7 +260,9 @@ bool CommandOverflowPanel::replace_group_spec(const Control& child, stxlib::Opti
 stxlib::Optional<CommandOverflowGroupSpec> CommandOverflowPanel::stored_group_spec(const Control& child) const {
     require_direct_child(child);
     const GroupSpecMap::const_iterator found = group_specs_.find(child.runtime_id().value);
-    if (found == group_specs_.end()) return stxlib::Optional<CommandOverflowGroupSpec>::none();
+    if (found == group_specs_.end()) {
+        return stxlib::Optional<CommandOverflowGroupSpec>::none();
+    }
     stxlib::Optional<CommandOverflowGroupSpec> value = stxlib::Optional<CommandOverflowGroupSpec>::of((*found).second);
     return value;
 }
@@ -256,14 +282,18 @@ void CommandOverflowPanel::set_overflow_actuator(Control& control) {
             "CommandOverflowPanel actuator cannot also be a command group");
     }
     const std::shared_ptr<Control> previous = overflow_actuator_.lock();
-    if (previous.get() == &control) return;
+    if (previous.get() == &control) {
+        return;
+    }
     overflow_actuator_ = control.shared_from_this();
     invalidate(invalidation::bounds);
 }
 
 void CommandOverflowPanel::clear_overflow_actuator() {
     require_mutable();
-    if (overflow_actuator_.expired()) return;
+    if (overflow_actuator_.expired()) {
+        return;
+    }
     overflow_actuator_.reset();
     invalidate(invalidation::bounds);
 }
@@ -276,8 +306,11 @@ void CommandOverflowPanel::reconcile_metadata() {
         }
     }
     for (GroupSpecMap::iterator entry = group_specs_.begin(); entry != group_specs_.end();) {
-        if (!live.contains((*entry).first)) entry = group_specs_.erase(entry);
-        else ++entry;
+        if (!live.contains((*entry).first)) {
+            entry = group_specs_.erase(entry);
+        } else {
+            ++entry;
+        }
     }
     const std::shared_ptr<Control> actuator = overflow_actuator_.lock();
     if (!actuator || !(*actuator).is_alive() || (*actuator).parent().get() != this) {
@@ -305,8 +338,12 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
             continue;
         }
         const Size desired = preferred_child_size(child, inner);
-        if (!is_alive()) return {};
-        if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+        if (!is_alive()) {
+            return {};
+        }
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
         const GroupSpecMap::iterator found = group_specs_.find((*child).runtime_id().value);
         CommandOverflowGroupSpec spec;
         if (found == group_specs_.end()) {
@@ -376,7 +413,9 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
     if (actuator && (*actuator).visible.read()) {
         // A measure callback: the window is read again after it (audit M5).
         actuator_desired = preferred_child_size(actuator, inner);
-        if (attached_window() != owner) return LayoutResult{};
+        if (attached_window() != owner) {
+            return LayoutResult{};
+        }
         actuator_margin = (*actuator).margin.read();
         actuator_extent = actuator_desired.width + horizontal_extent(actuator_margin);
     }
@@ -396,8 +435,12 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
                 // from the window, or destroyed the window.
                 const Control::Ptr pinned = weak_from_this().lock();
                 const bool moved = (*owner).request_focus(actuator);
-                if (!is_alive() || attached_window() != owner) return LayoutResult{};
-                if (moved) resolution = std::move(alternative);
+                if (!is_alive() || attached_window() != owner) {
+                    return LayoutResult{};
+                }
+                if (moved) {
+                    resolution = std::move(alternative);
+                }
             }
         }
     }
@@ -460,7 +503,9 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
         candidate.committed_revision = committed_snapshot_.committed_revision;
         if (candidate != committed_snapshot_) {
             snapshot.committed_revision = committed_snapshot_.committed_revision + 1U;
-            if (snapshot.committed_revision == 0U) snapshot.committed_revision = 1U;
+            if (snapshot.committed_revision == 0U) {
+                snapshot.committed_revision = 1U;
+            }
             committed_snapshot_ = snapshot;
         } else {
             snapshot = committed_snapshot_;
@@ -472,7 +517,9 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
 }
 
 CommandOverflowSnapshot CommandOverflowPanel::layout_snapshot() const {
-    if (attached_window() != nullptr) static_cast<void>(arranged_bounds());
+    if (attached_window() != nullptr) {
+        static_cast<void>(arranged_bounds());
+    }
     return committed_snapshot_;
 }
 
@@ -542,7 +589,7 @@ constexpr PropertySpec command_overflow_panel_group_gap_spec{
 } // namespace
 
 const std::array<PropertyEntry, CommandOverflowPanel::command_overflow_panel_property_count>& CommandOverflowPanel::command_overflow_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"group_gap", &describe_property<command_overflow_panel_group_gap_spec>,
          &read_cell_entry<CommandOverflowPanel, decltype(&CommandOverflowPanel::group_gap), &CommandOverflowPanel::group_gap>,
          &write_cell_entry<CommandOverflowPanel, decltype(&CommandOverflowPanel::group_gap), &CommandOverflowPanel::group_gap>,
@@ -562,7 +609,9 @@ std::span<const PropertyEntry> CommandOverflowPanel::property_table() const noex
 
 void CommandOverflowPanel::prepare_write(const decltype(group_gap)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_group_gap(incoming)) throw std::invalid_argument("CommandOverflowPanel gap must be finite and between zero and 256");
+    if (!ic::admits_group_gap(incoming)) {
+        throw std::invalid_argument("CommandOverflowPanel gap must be finite and between zero and 256");
+    }
 }
 
 void CommandOverflowPanel::written(const decltype(group_gap)&) {

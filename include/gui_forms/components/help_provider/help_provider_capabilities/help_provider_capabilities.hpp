@@ -32,7 +32,9 @@ struct HelpProviderHelpNamespaceCapability {
     static void assign(HelpProviderHelpNamespaceCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.help_namespace), incoming);
-        if (!capability.help_namespace.replace(std::move(incoming))) return;
+        if (!capability.help_namespace.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.help_namespace));
     }
 };

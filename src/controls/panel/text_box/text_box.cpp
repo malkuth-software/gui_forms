@@ -1,3 +1,6 @@
+#include "../../../core/collections/array.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -32,16 +35,22 @@ namespace gui_forms {
 using namespace input_control_detail;
 
 TextBox::MultilineValidation TextBox::validate_multiline_text(std::string_view source) {
-    if (source.size() > maximum_multiline_bytes) return MultilineValidation::document_too_large;
+    if (source.size() > maximum_multiline_bytes) {
+        return MultilineValidation::document_too_large;
+    }
     const Utf8ValidationResult validation = validate_utf8(source);
-    if (!validation.valid()) return MultilineValidation::invalid_utf8;
+    if (!validation.valid()) {
+        return MultilineValidation::invalid_utf8;
+    }
     const TextStore candidate(source);
     const std::size_t line_count = candidate.line_count();
     for (std::size_t i = 0U; i < line_count; ++i) {
         const LineIndex line_index(i);
         const Utf8Range range = candidate.line_content_range(line_index);
         const std::size_t line_bytes = range.end.value() - range.start.value();
-        if (line_bytes > maximum_multiline_line_bytes) return MultilineValidation::line_too_long;
+        if (line_bytes > maximum_multiline_line_bytes) {
+            return MultilineValidation::line_too_long;
+        }
     }
     return MultilineValidation::valid;
 }
@@ -96,7 +105,9 @@ void TextBox::EditingHost::editing_user_edit(TextEditKind kind, bool composing) 
 
 HostServices* TextBox::EditingHost::editing_host_services() const {
     Window* owner = box_.window();
-    if (owner == nullptr) return nullptr;
+    if (owner == nullptr) {
+        return nullptr;
+    }
     HostServices* services = (*owner).host_services();
     return services;
 }
@@ -182,8 +193,12 @@ void TextBox::text_edited() {
 }
 
 std::string TextBox::empty_field_text() const {
-    if (!placeholder_text.read().empty()) return placeholder_text.read();
-    if (!focused_) return {};
+    if (!placeholder_text.read().empty()) {
+        return placeholder_text.read();
+    }
+    if (!focused_) {
+        return {};
+    }
     return field_hint_text();
 }
 
@@ -246,7 +261,9 @@ void TextBox::write_view(const decltype(maximum_length)&, std::size_t incoming) 
         throw std::out_of_range(
             "TextBox maximum length must be zero or no greater than 16 Mi scalars");
     }
-    if ((*editing_).maximum_length() == incoming) return;
+    if ((*editing_).maximum_length() == incoming) {
+        return;
+    }
     (*editing_).set_maximum_length(incoming);
     invalidate(Dirty::semantics);
 }
@@ -341,7 +358,9 @@ void TextBox::set_selection(TextSelection selection, bool reveal_caret) {
             reset_caret_blink();
         }
         caret_upstream_ = upstream;
-        if (reveal_caret) reveal_multiline_after_caret_move();
+        if (reveal_caret) {
+            reveal_multiline_after_caret_move();
+        }
         invalidate(Dirty::paint);
         return;
     }
@@ -350,7 +369,9 @@ void TextBox::set_selection(TextSelection selection, bool reveal_caret) {
         reset_caret_blink();
     }
     caret_upstream_ = upstream;
-    if (reveal_caret) reveal_multiline_after_caret_move();
+    if (reveal_caret) {
+        reveal_multiline_after_caret_move();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(selection_changed_, (*editing_).selection());
 }
@@ -410,7 +431,9 @@ std::string TextBox::display_text() const {
     std::string result{};
     const std::size_t count = (*editing_).store().grapheme_count().value();
     const std::size_t maximum_count = result.max_size() / encoded.size();
-    if (count > maximum_count) throw std::length_error("TextBox mask exceeds string capacity");
+    if (count > maximum_count) {
+        throw std::length_error("TextBox mask exceeds string capacity");
+    }
     const std::size_t capacity = encoded.size() * count;
     result.reserve(capacity);
     for (std::size_t index = 0U; index < count; ++index) {
@@ -426,13 +449,17 @@ void TextBox::rebuild_multiline_rows(const double width) {
     const Window* owner = window();
     const double device_scale = surface_scale();
     const TextMetricsProvider* provider = nullptr;
-    if (owner != nullptr) provider = (*owner).text_metrics_provider();
+    if (owner != nullptr) {
+        provider = (*owner).text_metrics_provider();
+    }
     const std::uint64_t measurement = (provider == nullptr ? 0U : (*provider).measurement_identity());
     if (!visual_lines_.empty() && multiline_revision_ == (*editing_).store().revision() &&
         multiline_font_ == content_font && multiline_width_ == width &&
         multiline_provider_ == provider && multiline_measurement_ == measurement &&
         multiline_device_scale_ == device_scale &&
-        multiline_decoration_revision_ == decorations_.layout_revision()) return;
+        multiline_decoration_revision_ == decorations_.layout_revision()) {
+        return;
+    }
     // A decoration's font alone moves glyphs, not the caret's place in the
     // text: the view stays where it is.
     const bool decorations_only = !visual_lines_.empty() && multiline_revision_ == (*editing_).store().revision() &&
@@ -487,7 +514,9 @@ void TextBox::rebuild_multiline_rows(const double width) {
     if (text_only) {
         const std::size_t shorter = std::min(laid_text_.size(), source.size());
         std::size_t prefix = 0U;
-        while (prefix < shorter && laid_text_[prefix] == source[prefix]) ++prefix;
+        while (prefix < shorter && laid_text_[prefix] == source[prefix]) {
+            ++prefix;
+        }
         std::size_t suffix = 0U;
         while (suffix < shorter - prefix &&
                laid_text_[laid_text_.size() - 1U - suffix] == source[source.size() - 1U - suffix]) {
@@ -495,7 +524,9 @@ void TextBox::rebuild_multiline_rows(const double width) {
         }
         // The last laid line has no terminator: text appended after it
         // would extend it, so it is never kept by the prefix.
-        while (kept_head + 1U < laid_count && laid_lines_[kept_head].next <= prefix) ++kept_head;
+        while (kept_head + 1U < laid_count && laid_lines_[kept_head].next <= prefix) {
+            ++kept_head;
+        }
         const std::size_t tail_start = laid_text_.size() - suffix;
         while (kept_tail + kept_head < laid_count && laid_count - kept_tail > 1U &&
                laid_lines_[laid_count - 1U - kept_tail].start > tail_start) {
@@ -531,11 +562,15 @@ void TextBox::rebuild_multiline_rows(const double width) {
             const bool same = shifted_start == laid.start && old.end - old.start == laid.end - laid.start;
             if (same) {
                 for (std::size_t row = 0U; row < old.row_count; ++row) {
-                    if (row_count == visual_lines_.size()) visual_lines_.emplace_back();
+                    if (row_count == visual_lines_.size()) {
+                        visual_lines_.emplace_back();
+                    }
                     VisualLine& target = visual_lines_[row_count];
                     target = previous_visual_lines_[old.first_row + row];
                     if (tail) {
-                        for (std::size_t& offset : target.offsets) offset = offset + source.size() - laid_text_.size();
+                        for (std::size_t& offset : target.offsets) {
+                            offset = offset + source.size() - laid_text_.size();
+                        }
                         for (VisualRun& run : target.runs) {
                             run.start = run.start + source.size() - laid_text_.size();
                             run.end = run.end + source.size() - laid_text_.size();
@@ -600,16 +635,24 @@ void TextBox::rebuild_multiline_rows(const double width) {
                     line.offsets.push_back(next);
                     line.positions.push_back(x);
                     const char32_t scalar = (*editing_).store().scalar_at(position);
-                    if (scalar == U' ' || scalar == U'\t') last_space = line.offsets.size() - 1;
+                    if (scalar == U' ' || scalar == U'\t') {
+                        last_space = line.offsets.size() - 1;
+                    }
                 }
-                if (run_end != run_start) line.runs.push_back({run_start, run_end, run_x, run_font.font});
+                if (run_end != run_start) {
+                    line.runs.push_back({run_start, run_end, run_x, run_font.font});
+                }
             }
             if (wrapped && last_space > 0 && last_space + 1 < line.offsets.size()) {
                 cursor = line.offsets[last_space];
                 line.offsets.resize(last_space + 1);
                 line.positions.resize(last_space + 1);
-                while (!line.runs.empty() && line.runs.back().start >= cursor) line.runs.pop_back();
-                if (!line.runs.empty()) line.runs.back().end = std::min(line.runs.back().end, cursor);
+                while (!line.runs.empty() && line.runs.back().start >= cursor) {
+                    line.runs.pop_back();
+                }
+                if (!line.runs.empty()) {
+                    line.runs.back().end = std::min(line.runs.back().end, cursor);
+                }
             }
             document_width_ = std::max(document_width_, line.positions.back());
             if (row_count == visual_lines_.size()) {
@@ -632,12 +675,16 @@ void TextBox::rebuild_multiline_rows(const double width) {
     multiline_measurement_ = measurement;
     multiline_device_scale_ = device_scale;
     multiline_decoration_revision_ = decorations_.layout_revision();
-    if (!decorations_only) reveal_pending_ = true;
+    if (!decorations_only) {
+        reveal_pending_ = true;
+    }
 }
 
 std::size_t TextBox::visual_line_count() {
     require_mutable();
-    if (!multiline.read()) return 1;
+    if (!multiline.read()) {
+        return 1;
+    }
     ensure_multiline_layout();
     const std::size_t count = visual_lines_.size();
     return count;
@@ -654,7 +701,9 @@ std::size_t TextBox::caret_line() const {
     const BeforeVisualLine before{};
     const std::size_t found = detail::upper_bound_index(rows, (*editing_).selection().caret.value(), before);
     std::size_t row = found == 0U ? 0U : found - 1U;
-    if (caret_upstream_ && row > 0 && visual_lines_[row - 1].offsets.back() == (*editing_).selection().caret.value()) --row;
+    if (caret_upstream_ && row > 0 && visual_lines_[row - 1].offsets.back() == (*editing_).selection().caret.value()) {
+        --row;
+    }
     return row;
 }
 
@@ -698,10 +747,18 @@ Point TextBox::multiline_caret_reveal_offset() const {
     const std::size_t row = caret_line();
     const double x = multiline_boundary_x(row, (*editing_).selection().caret);
     const double y = static_cast<double>(row) * line_height_;
-    if (y < offset.y) offset.y = y;
-    if (y + line_height_ > offset.y + height) offset.y = y + line_height_ - height;
-    if (x < offset.x) offset.x = x;
-    if (x > offset.x + width - 1.0) offset.x = x - width + 1.0;
+    if (y < offset.y) {
+        offset.y = y;
+    }
+    if (y + line_height_ > offset.y + height) {
+        offset.y = y + line_height_ - height;
+    }
+    if (x < offset.x) {
+        offset.x = x;
+    }
+    if (x > offset.x + width - 1.0) {
+        offset.x = x - width + 1.0;
+    }
     return offset;
 }
 
@@ -709,12 +766,16 @@ Point TextBox::multiline_caret_reveal_offset() const {
 // asks for its own arrange, as any scroll at an event does.
 void TextBox::reveal_multiline_caret() {
     const bool glide = std::exchange(glide_next_reveal_, false);
-    if (!reveal_pending_ || visual_lines_.empty()) return;
+    if (!reveal_pending_ || visual_lines_.empty()) {
+        return;
+    }
     Point offset = multiline_caret_reveal_offset();
     reveal_pending_ = false;
     // A paging key's reveal glides; with reduced motion it lands at once.
     if (glide && auto_scroll.read()) {
-        if (word_wrap.read()) offset.x = 0.0;
+        if (word_wrap.read()) {
+            offset.x = 0.0;
+        }
         glide_to(offset);
         return;
     }
@@ -727,21 +788,29 @@ void TextBox::reveal_multiline_caret() {
 // without asking for another arrange, and with no glide.
 void TextBox::reveal_multiline_caret_in_arrange() {
     glide_next_reveal_ = false;
-    if (!reveal_pending_ || visual_lines_.empty()) return;
+    if (!reveal_pending_ || visual_lines_.empty()) {
+        return;
+    }
     Point offset = multiline_caret_reveal_offset();
     reveal_pending_ = false;
     if (auto_scroll.read()) {
-        if (word_wrap.read()) offset.x = 0.0;
+        if (word_wrap.read()) {
+            offset.x = 0.0;
+        }
         static_cast<void>(place_scroll_in_arrange(offset));
         return;
     }
     const Point before{horizontal_offset_, vertical_offset_};
     set_multiline_scroll(offset);
-    if (Point{horizontal_offset_, vertical_offset_} != before) invalidate(Dirty::paint);
+    if (Point{horizontal_offset_, vertical_offset_} != before) {
+        invalidate(Dirty::paint);
+    }
 }
 
 void TextBox::reveal_multiline_after_caret_move() {
-    if (!multiline.read()) return;
+    if (!multiline.read()) {
+        return;
+    }
     if (multiline_layout_current()) {
         reveal_multiline_caret();
         return;
@@ -766,9 +835,13 @@ PartPaint TextBox::text_part_template(FontSpec part_font, bool selected) const {
     part.family = selected ? ControlVisualRole::selection : ControlVisualRole::editor;
     part.role = PartRole::content;
     part.states = text_states();
-    if (selected) part.states.insert(AnatomyState::selected);
+    if (selected) {
+        part.states.insert(AnatomyState::selected);
+    }
     part.font = part_font;
-    if (!themed) part.authored_foreground.set(selected ? style().highlight : style().text);
+    if (!themed) {
+        part.authored_foreground.set(selected ? style().highlight : style().text);
+    }
     // A text run is a piece of the content.
     part.key.set(PartKey{"content", "run", {}});
     return part;
@@ -783,7 +856,9 @@ void TextBox::paint_selection_band(Painter& painter, Rect band, AnatomyStateSet 
     plate.role = PartRole::selection;
     plate.bounds = band;
     plate.states = states;
-    if (!themed) plate.authored_background.set(style().accent);
+    if (!themed) {
+        plate.authored_background.set(style().accent);
+    }
     plate.key.set(key);
     paint_part(painter, *this, plate);
 }
@@ -795,7 +870,9 @@ void TextBox::paint_caret(Painter& painter, Rect caret, AnatomyStateSet states) 
     part.bounds = caret;
     part.states = states;
     part.key.set(PartKey{"caret", {}, {}});
-    if (has_background_override() || has_style_override()) part.authored_foreground.set(style().text);
+    if (has_background_override() || has_style_override()) {
+        part.authored_foreground.set(style().text);
+    }
     paint_part(painter, *this, part);
 }
 
@@ -842,7 +919,9 @@ Rect TextBox::paint_multiline(Painter& painter) {
         if (selected) {
             const double left = multiline_boundary_x(i, (*editing_).selection().start());
             double right = multiline_boundary_x(i, (*editing_).selection().end());
-            if ((*editing_).selection().end().value() > row.offsets.back()) right += std::max(3.0, content_font.size * 0.35);
+            if ((*editing_).selection().end().value() > row.offsets.back()) {
+                right += std::max(3.0, content_font.size * 0.35);
+            }
             selection_bounds = {origin + left, y, std::max(0.0, right - left), line_height_};
         }
         if (decorated) {
@@ -871,15 +950,20 @@ Rect TextBox::paint_multiline(Painter& painter) {
         // Each glyph is drawn once: in the selection's ink inside the band,
         // in the text's ink to either side.
         const double band_right = selection_bounds.x + selection_bounds.width;
-        const std::array<Rect, 3> spans{{
+        const stx::Array<Rect, 3> spans{{
             {text_left_, y, std::max(0.0, selection_bounds.x - text_left_), line_height_},
             selection_bounds,
             {band_right, y, std::max(0.0, text_left_ + width - band_right), line_height_},
         }};
-        for (std::size_t span = 0U; span < spans.size(); ++span) {
-            if (spans[span].width <= 0.0) continue;
+        std::size_t next_spans_position = 0;
+        for (const Rect& spans_item : spans.view()) {
+            const std::size_t span = next_spans_position;
+            ++next_spans_position;
+            if (spans_item.width <= 0.0) {
+                continue;
+            }
             painter.save();
-            painter.clip_rect(spans[span]);
+            painter.clip_rect(spans_item);
             for (const VisualRun& run : row.runs) {
                 const Point baseline{origin + run.x, y + line_ascent_};
                 PartPaint run_part = span == 1U ? selected_part : text_part;
@@ -912,7 +996,9 @@ Rect TextBox::paint_multiline(Painter& painter) {
         // are no rows: the stroke then stays the one computed here).
         const Rect caret = declared.caret.drawn.present() ? declared.caret.drawn_bounds()
                                                           : Rect{x - 0.5, y, 1.0, line_height_};
-        if (caret_visible_) paint_caret(painter, caret, declared.caret.drawn_state_set());
+        if (caret_visible_) {
+            paint_caret(painter, caret, declared.caret.drawn_state_set());
+        }
     }
     painter.restore();
     return caret_bounds;
@@ -1045,7 +1131,9 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
                 TextResolutionStatus::invalid_request;
         if (shaped) {
             double total = 0.0;
-            for (const double advance : advances) total += advance;
+            for (const double advance : advances) {
+                total += advance;
+            }
             shaped = std::abs(total - presented_size.width) <= 0.01 * std::max(1.0, presented_size.width);
         }
         double advanced = 0.0;
@@ -1058,7 +1146,9 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
             if (index == count) {
                 layout_positions_.push_back(presented_size.width);
             } else if (shaped) {
-                for (; summed < presentation_offset; ++summed) advanced += advances[summed];
+                for (; summed < presentation_offset; ++summed) {
+                    advanced += advances[summed];
+                }
                 layout_positions_.push_back(advanced);
             } else {
                 const std::string_view prefix = presentation.substr(0U, presentation_offset);
@@ -1122,15 +1212,20 @@ void TextBox::on_paint(Painter& painter, Rect damage) {
         const double band_width = std::max(0.0, selection_end_x - selection_x);
         const double band_right = selection_x + band_width;
         const double height = std::max(0.0, bounds.height - 4.0);
-        const std::array<Rect, 3> spans{{
+        const stx::Array<Rect, 3> spans{{
             {text_left_, 2.0, std::max(0.0, selection_x - text_left_), height},
             {selection_x, 2.0, band_width, height},
             {band_right, 2.0, std::max(0.0, text_left_ + viewport - band_right), height},
         }};
-        for (std::size_t span = 0U; span < spans.size(); ++span) {
-            if (spans[span].width <= 0.0) continue;
+        std::size_t next_spans_position = 0;
+        for (const Rect& spans_item : spans.view()) {
+            const std::size_t span = next_spans_position;
+            ++next_spans_position;
+            if (spans_item.width <= 0.0) {
+                continue;
+            }
             painter.save();
-            painter.clip_rect(spans[span]);
+            painter.clip_rect(spans_item);
             paint_text_part_at(painter, *this, span == 1U ? selected_part : text_part,
                                {origin_x, baseline}, 0.0);
             painter.restore();
@@ -1180,9 +1275,13 @@ void TextBox::handle_pointer(PointerEvent& event) {
     if (multiline.read() && auto_scroll.read() && (!selecting_ || event.action == PointerAction::wheel)) {
         ensure_multiline_layout();
         scroll_pointer(event);
-        if (event.handled || event.action == PointerAction::wheel) return;
+        if (event.handled || event.action == PointerAction::wheel) {
+            return;
+        }
         const Point local{local_x, local_y};
-        if (!viewport_rectangle().contains(local)) return;
+        if (!viewport_rectangle().contains(local)) {
+            return;
+        }
     }
     if (multiline.read() && event.action == PointerAction::wheel) {
         ensure_multiline_layout();
@@ -1204,7 +1303,9 @@ void TextBox::handle_pointer(PointerEvent& event) {
         // The focus handlers may detach or dispose the box: nothing below
         // runs on a box that left its window (`lifetime` keeps it until the
         // press is done).
-        if (!is_alive() || window() == nullptr) return;
+        if (!is_alive() || window() == nullptr) {
+            return;
+        }
         // Placing the caret ends a completion and keeps the text.
         end_auto_complete(false);
         const Utf8Offset position = multiline.read() ? multiline_position_at(local_x, local_y) : position_at(local_x);
@@ -1214,9 +1315,13 @@ void TextBox::handle_pointer(PointerEvent& event) {
         // The selection drag starts with the capture and only if it was
         // taken: a refused capture, or handlers that drop the box, leave no
         // drag waiting for a release that may never come.
-        if (!is_alive() || window() == nullptr) return;
+        if (!is_alive() || window() == nullptr) {
+            return;
+        }
         set_pointer_capture(true);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         selecting_ = has_pointer_capture();
     } else if (event.action == PointerAction::move && selecting_ &&
                has_pointer_capture()) {
@@ -1241,7 +1346,9 @@ void TextBox::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -1249,7 +1356,9 @@ void TextBox::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -1257,7 +1366,9 @@ void TextBox::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -1265,7 +1376,9 @@ void TextBox::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -1280,7 +1393,9 @@ void TextBox::handle_key(KeyEvent& event) {
     const bool extend = includes(event.modifiers, Modifier::shift);
     const bool command = command_modifier(event.modifiers);
     if (multiline.read() && accepts_tab.read() && event.physical_key == PhysicalKey::tab && !command) {
-        if (!(*editing_).read_only()) static_cast<void>(replace_selection("\t"));
+        if (!(*editing_).read_only()) {
+            static_cast<void>(replace_selection("\t"));
+        }
         event.handled = true;
         return;
     }
@@ -1303,7 +1418,9 @@ void TextBox::handle_key(KeyEvent& event) {
                                    : visual_lines_[row].offsets.back());
             next_upstream_ = !command && !first;
         } else {
-            if (goal < 0.0) goal = multiline_boundary_x(row, (*editing_).selection().caret);
+            if (goal < 0.0) {
+                goal = multiline_boundary_x(row, (*editing_).selection().caret);
+            }
             const bool up = event.physical_key == PhysicalKey::up ||
                             event.physical_key == PhysicalKey::page_up;
             const bool page = event.physical_key == PhysicalKey::page_up ||
@@ -1320,7 +1437,9 @@ void TextBox::handle_key(KeyEvent& event) {
                              event.physical_key == PhysicalKey::page_down;
         set_selection(extend ? TextSelection{(*editing_).selection().anchor, next} : TextSelection{next, next});
         glide_next_reveal_ = false;
-        if (!home_end) preferred_x_ = goal;
+        if (!home_end) {
+            preferred_x_ = goal;
+        }
         event.handled = true;
         return;
     }
@@ -1333,13 +1452,17 @@ void TextBox::handle_key(KeyEvent& event) {
             return;
         }
         if (multiline.read()) {
-            if (!(*editing_).read_only()) static_cast<void>(replace_selection(newline_sequence.read()));
+            if (!(*editing_).read_only()) {
+                static_cast<void>(replace_selection(newline_sequence.read()));
+            }
             event.handled = true;
             return;
         }
         if (accepts_enter.read() && event.modifiers == Modifier::none) {
             const std::string value((*editing_).text());
-            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), committed_, value)) return;
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), committed_, value)) {
+                return;
+            }
             event.handled = true;
         }
         // Otherwise nothing here to commit: the key goes on unhandled.
@@ -1361,7 +1484,9 @@ void TextBox::handle_key(KeyEvent& event) {
             return;
         }
         if (accepts_escape.read() && event.modifiers == Modifier::none) {
-            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cancelled_)) return;
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cancelled_)) {
+                return;
+            }
             event.handled = true;
         }
         // Otherwise nothing here to cancel: the key goes on unhandled.
@@ -1377,10 +1502,14 @@ void TextBox::handle_key(KeyEvent& event) {
 // form.
 void TextBox::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void TextBox::on_text_input(TextInputEvent& event) {
@@ -1432,7 +1561,9 @@ void TextBox::schedule_caret_blink() {
 void TextBox::CaretTick::operator()(FrameTime now) const {
     static_cast<void>(now);
     const std::shared_ptr<TextBox> live = box.lock();
-    if (live) (*live).toggle_caret();
+    if (live) {
+        (*live).toggle_caret();
+    }
 }
 
 void TextBox::on_focus_changed(bool focused) {
@@ -1465,14 +1596,18 @@ void TextBox::toggle_caret() {
     const bool never = window() != nullptr && !detail::caret_blink_phase(*window());
     if (never) {
         caret_frame_.disconnect();
-        if (caret_visible_) return;
+        if (caret_visible_) {
+            return;
+        }
     }
     caret_painted_ = false;
     caret_visible_ = !caret_visible_;
     if (caret_damage_current()) {
         // A caret outside the view repaints nothing; the next tick finds it
         // unpainted and waits for a paint (above).
-        if (!caret_damage_.rectangle.empty()) invalidate(caret_damage_.rectangle);
+        if (!caret_damage_.rectangle.empty()) {
+            invalidate(caret_damage_.rectangle);
+        }
     } else {
         invalidate(Dirty::paint);
     }
@@ -1480,9 +1615,13 @@ void TextBox::toggle_caret() {
 
 void TextBox::retain_caret_damage(const Rect line_bounds, const Rect clip) {
     const Window* owner = window();
-    if (!focused_ || owner == nullptr || !line_bounds.finite() || line_bounds.height <= 0.0) return;
+    if (!focused_ || owner == nullptr || !line_bounds.finite() || line_bounds.height <= 0.0) {
+        return;
+    }
     const double scale = surface_scale();
-    if (!std::isfinite(scale) || scale <= 0.0) return;
+    if (!std::isfinite(scale) || scale <= 0.0) {
+        return;
+    }
     // Half of the one-DIP stroke plus one device pixel for antialiasing,
     // including both endpoint caps. The same text clip constrains actual ink.
     const double padding = 0.5 + 1.0 / scale;
@@ -1509,7 +1648,9 @@ void TextBox::retain_caret_damage(const Rect line_bounds, const Rect clip) {
 bool TextBox::caret_damage_current() const {
     const Window* owner = window();
     if (!caret_damage_.valid || owner == nullptr || (multiline.read() && reveal_pending_) ||
-        has_dirty(dirty(), Dirty::measure | Dirty::arrange | Dirty::paint)) return false;
+        has_dirty(dirty(), Dirty::measure | Dirty::arrange | Dirty::paint)) {
+        return false;
+    }
     const Point scroll = scroll_offset();
     const bool current = caret_damage_.bounds == local_bounds() &&
         caret_damage_.font == text_font(font.read()) &&
@@ -1526,8 +1667,12 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     descriptor.value = password_protected() ? std::string{} : std::string((*editing_).text());
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
-    if ((*editing_).read_only()) descriptor.states |= SemanticState::read_only;
-    if (password_protected()) descriptor.states |= SemanticState::protected_content;
+    if ((*editing_).read_only()) {
+        descriptor.states |= SemanticState::read_only;
+    }
+    if (password_protected()) {
+        descriptor.states |= SemanticState::protected_content;
+    }
     // The selection and caret index the value (A-T1, 12.13); a password box
     // publishes neither its text nor where in it the caret is.
     if (!password_protected()) {
@@ -1536,12 +1681,18 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     }
     descriptor.multiline = multiline.read();
     descriptor.actions = {SemanticAction::focus};
-    if (!(*editing_).read_only()) descriptor.actions.push_back(SemanticAction::set_value);
+    if (!(*editing_).read_only()) {
+        descriptor.actions.push_back(SemanticAction::set_value);
+    }
     // A suggesting box opens a list; it is expanded while the list is open.
     const bool suggesting = auto_complete_mode.read() == AutoCompleteMode::suggest ||
                             auto_complete_mode.read() == AutoCompleteMode::suggest_append;
-    if (suggesting && auto_complete_active()) descriptor.has_popup = true;
-    if (auto_complete_open()) descriptor.states |= SemanticState::expanded;
+    if (suggesting && auto_complete_active()) {
+        descriptor.has_popup = true;
+    }
+    if (auto_complete_open()) {
+        descriptor.states |= SemanticState::expanded;
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -1561,7 +1712,9 @@ bool TextBox::on_semantic_action(SemanticAction action, std::string_view value) 
 // -- editable text for hosts (A-T1) ------------------------------------------
 
 SemanticTextResult TextBox::on_semantic_text_layout(SemanticTextLayout& layout) {
-    if (password_protected()) return SemanticTextResult::no_text;
+    if (password_protected()) {
+        return SemanticTextResult::no_text;
+    }
     const std::size_t graphemes = (*editing_).store().grapheme_count().value();
     layout.graphemes.reserve(graphemes);
     if (multiline.read()) {
@@ -1576,7 +1729,9 @@ SemanticTextResult TextBox::on_semantic_text_layout(SemanticTextLayout& layout) 
 }
 
 SemanticTextResult TextBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
-    if (password_protected()) return SemanticTextResult::no_text;
+    if (password_protected()) {
+        return SemanticTextResult::no_text;
+    }
     // A boundary lies within the text; one inside a combining sequence is
     // not a boundary.
     const TextStore& store = (*editing_).store();
@@ -1647,7 +1802,7 @@ void TextBox::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<TextBox::Parts>, 6> text_box_extra_part_fields{{
+constexpr stx::Array<PartField<TextBox::Parts>, 6> text_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TextBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -1662,7 +1817,7 @@ constexpr std::array<PartField<TextBox::Parts>, 6> text_box_extra_part_fields{{
      .member = &TextBox::Parts::selection},
 }};
 
-constexpr std::array<StateField<TextBox::States>, 10> text_box_state_fields{{
+constexpr stx::Array<StateField<TextBox::States>, 10> text_box_state_fields{{
     {.state = AnatomyState::normal, .member = &TextBox::States::normal},
     {.state = AnatomyState::pressed, .member = &TextBox::States::pressed},
     {.state = AnatomyState::captured, .member = &TextBox::States::captured},
@@ -1675,10 +1830,10 @@ constexpr std::array<StateField<TextBox::States>, 10> text_box_state_fields{{
     {.state = AnatomyState::pending, .member = &TextBox::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 6>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 6>
     text_box_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(text_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> text_box_states =
+constexpr stx::Array<AnatomyState, 10> text_box_states =
     state_declarations(text_box_state_fields);
 
 constexpr ControlAnatomy text_box_anatomy{
@@ -1756,7 +1911,9 @@ void TextBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
                     const VisualLine& row = visual_lines_[index];
                     const bool selected = (*editing_).selection().start().value() <= row.offsets.back() &&
                                           (*editing_).selection().end().value() > row.offsets.front();
-                    if (!selected) continue;
+                    if (!selected) {
+                        continue;
+                    }
                     const double y = 4.0 + static_cast<double>(index) * line_height_ - offset.y;
                     const double origin = text_left_ - offset.x;
                     const double left = multiline_boundary_x(index, (*editing_).selection().start());
@@ -1829,7 +1986,7 @@ AnatomyStateSet TextBox::anatomy_states() const {
 namespace {
 
 // The events TextBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> text_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> text_box_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "selection_changed", .payload = "TextSelection", .mutable_payload = false},
     {.name = "committed", .payload = "std::string", .mutable_payload = false},
@@ -1897,7 +2054,7 @@ constexpr PropertySpec text_box_multiline_spec{
 } // namespace
 
 const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"text", &describe_property<text_box_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          &write_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
@@ -1936,7 +2093,9 @@ void TextBox::on_text_changed() {
 
 void TextBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("TextBox placeholder must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("TextBox placeholder must be valid UTF-8");
+    }
 }
 
 void TextBox::written(const decltype(placeholder_text)&) {
@@ -1984,7 +2143,9 @@ void TextBox::on_font_changed() {}
 
 void TextBox::prepare_write(const decltype(text_alignment)&, HorizontalAlignment& incoming) {
     require_mutable();
-    if (incoming > HorizontalAlignment::end) throw std::invalid_argument("TextBox text alignment is unknown");
+    if (incoming > HorizontalAlignment::end) {
+        throw std::invalid_argument("TextBox text alignment is unknown");
+    }
 }
 
 void TextBox::written(const decltype(text_alignment)&) {

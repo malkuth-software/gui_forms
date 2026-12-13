@@ -33,7 +33,9 @@ struct GaugeBaseTickFrequencyCapability {
     static void assign(GaugeBaseTickFrequencyCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.tick_frequency), incoming);
-        if (!capability.tick_frequency.replace(std::move(incoming))) return;
+        if (!capability.tick_frequency.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.tick_frequency));
     }
 };
@@ -46,7 +48,9 @@ struct GaugeBaseUnitsCapability {
     static void assign(GaugeBaseUnitsCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.units), incoming);
-        if (!capability.units.replace(std::move(incoming))) return;
+        if (!capability.units.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.units));
     }
 };
@@ -59,7 +63,9 @@ struct GaugeBaseDecimalPlacesCapability {
     static void assign(GaugeBaseDecimalPlacesCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.decimal_places), incoming);
-        if (!capability.decimal_places.replace(std::move(incoming))) return;
+        if (!capability.decimal_places.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.decimal_places));
     }
 };
@@ -72,7 +78,9 @@ struct GaugeBaseShowValueCapability {
     static void assign(GaugeBaseShowValueCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_value), incoming);
-        if (!capability.show_value.replace(std::move(incoming))) return;
+        if (!capability.show_value.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_value));
     }
 };
@@ -85,7 +93,9 @@ struct GaugeBaseLowAlarmCapability {
     static void assign(GaugeBaseLowAlarmCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.low_alarm), incoming);
-        if (!capability.low_alarm.replace(std::move(incoming))) return;
+        if (!capability.low_alarm.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.low_alarm));
     }
 };
@@ -98,7 +108,9 @@ struct GaugeBaseHighAlarmCapability {
     static void assign(GaugeBaseHighAlarmCapability& capability, stxlib::Optional<double> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.high_alarm), incoming);
-        if (!capability.high_alarm.replace(std::move(incoming))) return;
+        if (!capability.high_alarm.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.high_alarm));
     }
 };

@@ -28,7 +28,9 @@ inline Color interpolate(Color first, Color second, double amount) noexcept {
 
 // The stops' colour at `offset`, clamped to [0, 1]; transparent for no stops.
 inline Color sample_gradient(std::span<const GradientStop> stops, double offset) noexcept {
-    if (stops.empty()) return {};
+    if (stops.empty()) {
+        return {};
+    }
     offset = std::clamp(offset, 0.0, 1.0);
     for (std::size_t index = 1U; index < stops.size(); ++index) {
         if (offset <= stops[index].offset) {

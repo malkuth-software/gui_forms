@@ -138,7 +138,9 @@ void GalleryModel::on_precise_updates(bool checked)
 // nothing more.
 void GalleryModel::on_classic_relief(bool checked)
 {
-    if (!checked) return;
+    if (!checked) {
+        return;
+    }
     state_.style_mode = StyleMode::classic_relief;
     quiet_relief.set(false);
     note_change();
@@ -146,7 +148,9 @@ void GalleryModel::on_classic_relief(bool checked)
 
 void GalleryModel::on_quiet_relief(bool checked)
 {
-    if (!checked) return;
+    if (!checked) {
+        return;
+    }
     state_.style_mode = StyleMode::quiet_relief;
     classic_relief.set(false);
     note_change();

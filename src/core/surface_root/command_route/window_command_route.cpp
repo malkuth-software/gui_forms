@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/window.hpp"
 
 #include "gui_forms/commands/command_route/command_route.hpp"
@@ -46,7 +47,9 @@ struct CommandRouteMatch final {
 
 CommandRouteMatch find_command_handler(const SurfaceRoot& window, std::string_view command_id) {
     CommandRouteMatch match{};
-    if (command_id.empty()) return match;
+    if (command_id.empty()) {
+        return match;
+    }
     Control::Ptr control = window.focused_control();
     while (control) {
         const std::shared_ptr<CommandTarget>& carried = (*control).command_target();
@@ -57,11 +60,13 @@ CommandRouteMatch find_command_handler(const SurfaceRoot& window, std::string_vi
         }
         control = (*control).parent();
     }
-    const std::array<CommandRouteStage, 3> stages{CommandRouteStage::active_panel, CommandRouteStage::active_document,
+    const stx::Array<CommandRouteStage, 3> stages{CommandRouteStage::active_panel, CommandRouteStage::active_document,
                                                   CommandRouteStage::main_window};
-    for (const CommandRouteStage stage : stages) {
+    for (const CommandRouteStage stage : stages.view()) {
         const std::shared_ptr<CommandTarget> named = window.command_target(stage);
-        if (!named || !(*named).handles(command_id)) continue;
+        if (!named || !(*named).handles(command_id)) {
+            continue;
+        }
         match.target = named;
         match.stage = stage;
         return match;
@@ -86,7 +91,9 @@ std::shared_ptr<CommandTarget> SurfaceRoot::command_target(CommandRouteStage sta
 CommandRouteResult SurfaceRoot::resolve_command(std::string_view command_id) const {
     CommandRouteResult result{};
     const CommandRouteMatch match = find_command_handler(*this, command_id);
-    if (!match.target) return result;
+    if (!match.target) {
+        return result;
+    }
     result.outcome = CommandRouteOutcome::handled;
     result.stage = match.stage;
     result.target_name = (*match.target).name();
@@ -101,7 +108,9 @@ CommandRouteResult SurfaceRoot::route_command(const CommandInvocation& invocatio
         return result;
     }
     const CommandRouteMatch match = find_command_handler(*this, invocation.command_id);
-    if (!match.target) return result;
+    if (!match.target) {
+        return result;
+    }
     result.outcome = CommandRouteOutcome::handled;
     result.stage = match.stage;
     result.target_name = (*match.target).name();

@@ -37,7 +37,9 @@ struct DateTimePickerValueCapability {
     static void assign(DateTimePickerValueCapability& capability, DateTimeValue incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.value), incoming);
-        if (!capability.value.replace(std::move(incoming))) return;
+        if (!capability.value.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.value));
     }
 };
@@ -50,7 +52,9 @@ struct DateTimePickerMinimumCapability {
     static void assign(DateTimePickerMinimumCapability& capability, DateTimeValue incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.minimum), incoming);
-        if (!capability.minimum.replace(std::move(incoming))) return;
+        if (!capability.minimum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.minimum));
     }
 };
@@ -63,7 +67,9 @@ struct DateTimePickerMaximumCapability {
     static void assign(DateTimePickerMaximumCapability& capability, DateTimeValue incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum), incoming);
-        if (!capability.maximum.replace(std::move(incoming))) return;
+        if (!capability.maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.maximum));
     }
 };
@@ -76,7 +82,9 @@ struct DateTimePickerFormatPropertyCapability {
     static void assign(DateTimePickerFormatPropertyCapability& capability, DateTimePickerFormat incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.format), incoming);
-        if (!capability.format.replace(std::move(incoming))) return;
+        if (!capability.format.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.format));
     }
 };
@@ -89,7 +97,9 @@ struct DateTimePickerCustomFormatCapability {
     static void assign(DateTimePickerCustomFormatCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.custom_format), incoming);
-        if (!capability.custom_format.replace(std::move(incoming))) return;
+        if (!capability.custom_format.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.custom_format));
     }
 };
@@ -102,7 +112,9 @@ struct DateTimePickerFormatProviderCapability {
     static void assign(DateTimePickerFormatProviderCapability& capability, DateTimeFormatProvider incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.format_provider), incoming);
-        if (!capability.format_provider.replace(std::move(incoming))) return;
+        if (!capability.format_provider.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.format_provider));
     }
 };
@@ -115,7 +127,9 @@ struct DateTimePickerShowCheckBoxCapability {
     static void assign(DateTimePickerShowCheckBoxCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_check_box), incoming);
-        if (!capability.show_check_box.replace(std::move(incoming))) return;
+        if (!capability.show_check_box.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_check_box));
     }
 };
@@ -128,7 +142,9 @@ struct DateTimePickerCheckedCapability {
     static void assign(DateTimePickerCheckedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.checked), incoming);
-        if (!capability.checked.replace(std::move(incoming))) return;
+        if (!capability.checked.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.checked));
     }
 };
@@ -141,7 +157,9 @@ struct DateTimePickerShowUpDownCapability {
     static void assign(DateTimePickerShowUpDownCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_up_down), incoming);
-        if (!capability.show_up_down.replace(std::move(incoming))) return;
+        if (!capability.show_up_down.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_up_down));
     }
 };
@@ -171,7 +189,9 @@ struct DateTimePickerDropDownAlignmentCapability {
     static void assign(DateTimePickerDropDownAlignmentCapability& capability, DateTimeDropDownAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drop_down_alignment), incoming);
-        if (!capability.drop_down_alignment.replace(std::move(incoming))) return;
+        if (!capability.drop_down_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drop_down_alignment));
     }
 };

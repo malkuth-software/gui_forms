@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/page_strip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -62,7 +63,9 @@ std::string literal_menu_text(std::string_view title) {
     text.reserve(title.size());
     for (const char byte : title) {
         text.push_back(byte);
-        if (byte == '&') text.push_back('&');
+        if (byte == '&') {
+            text.push_back('&');
+        }
     }
     return text;
 }
@@ -75,7 +78,9 @@ Rect to_window(Rect absolute, Rect local) noexcept {
 bool valid_widths(const PageItemWidths& widths) noexcept {
     const bool finite = std::isfinite(widths.minimum) && std::isfinite(widths.maximum) &&
                         std::isfinite(widths.fixed);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     const bool ordered = widths.minimum > 0.0 && widths.minimum <= widths.maximum &&
                          widths.maximum <= PageItemWidths::maximum_width;
     const bool fixed = widths.fixed > 0.0 && widths.fixed <= PageItemWidths::maximum_width;
@@ -232,7 +237,9 @@ void PageStrip::prepare_write(const decltype(reorder_enabled)&, bool&) {
 }
 
 void PageStrip::written(const decltype(reorder_enabled)&) {
-    if (!reorder_enabled.read()) static_cast<void>(cancel_drag());
+    if (!reorder_enabled.read()) {
+        static_cast<void>(cancel_drag());
+    }
 }
 
 void PageStrip::prepare_write(const decltype(mnemonics_enabled)&, bool&) {
@@ -245,7 +252,9 @@ void PageStrip::written(const decltype(mnemonics_enabled)&) {
 
 void PageStrip::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("PageStrip font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("PageStrip font specification is invalid");
+    }
     set_font_from_code(true);
 }
 
@@ -277,7 +286,9 @@ void PageStrip::written(const decltype(image_list)&) {
 }
 
 void PageStrip::on_image_list_changed(const ImageListChange&) {
-    if (is_alive()) bump_settings();
+    if (is_alive()) {
+        bump_settings();
+    }
 }
 
 void PageStrip::on_attached_to_window() {
@@ -290,24 +301,38 @@ void PageStrip::on_attached_to_window() {
 // -- set notifications ---------------------------------------------------------
 
 void PageStrip::on_pages_changed(const PageSetChange& change) {
-    if (pages_ == nullptr) return;
-    if (keyboard_page_.present() && (*pages_).find((*keyboard_page_.value())).absent()) keyboard_page_ = (*pages_).selected_page();
-    if (middle_pressed_.present() && (*pages_).find((*middle_pressed_.value())).absent()) middle_pressed_.reset();
+    if (pages_ == nullptr) {
+        return;
+    }
+    if (keyboard_page_.present() && (*pages_).find((*keyboard_page_.value())).absent()) {
+        keyboard_page_ = (*pages_).selected_page();
+    }
+    if (middle_pressed_.present() && (*pages_).find((*middle_pressed_.value())).absent()) {
+        middle_pressed_.reset();
+    }
     const bool hot_stale = hot_.zone != Zone::none && hot_.position >= (*pages_).count();
-    if (hot_stale || change.membership || change.order) hot_ = {};
+    if (hot_stale || change.membership || change.order) {
+        hot_ = {};
+    }
     if (change.membership || change.order) {
         pressed_ = {};
         close_page_list();
         insertion_gap_.reset();
         // A claimed drag stays its claimant's; the strip's own ends.
-        if (drag_.phase != DragState::Phase::claimed) drag_ = {};
+        if (drag_.phase != DragState::Phase::claimed) {
+            drag_ = {};
+        }
     }
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 void PageStrip::on_selection_changed(const PageSelectionChange& change) {
-    if (pages_ == nullptr) return;
-    if (focused_ && activation.read() == PageStripActivation::automatic) keyboard_page_ = change.new_page;
+    if (pages_ == nullptr) {
+        return;
+    }
+    if (focused_ && activation.read() == PageStripActivation::automatic) {
+        keyboard_page_ = change.new_page;
+    }
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -386,8 +411,12 @@ Rect PageStrip::drawn_band(double start, double length) const {
 
 // The reading direction of a tab's label (owner decision DK-42).
 TextOrientation PageStrip::label_orientation() const noexcept {
-    if (placement.read() == PageStripPlacement::left) return TextOrientation::bottom_to_top;
-    if (placement.read() == PageStripPlacement::right) return TextOrientation::top_to_bottom;
+    if (placement.read() == PageStripPlacement::left) {
+        return TextOrientation::bottom_to_top;
+    }
+    if (placement.read() == PageStripPlacement::right) {
+        return TextOrientation::top_to_bottom;
+    }
     return TextOrientation::horizontal;
 }
 
@@ -415,7 +444,9 @@ PageStrip::LayoutKey PageStrip::current_key() const {
 
 const PageStrip::Layout& PageStrip::layout() const {
     const LayoutKey key = current_key();
-    if (!layout_.valid || !(layout_.key == key)) compute_layout(key);
+    if (!layout_.valid || !(layout_.key == key)) {
+        compute_layout(key);
+    }
     return layout_;
 }
 
@@ -456,10 +487,16 @@ void PageStrip::measure_tabs() const {
             natural = padding * 2.0 + image_size * scale;
         } else if (item_sizing.read() != PageItemSizing::fixed) {
             double content = padding * 2.0;
-            if (tab.has_icon) content += image_size * scale;
-            if (tab.has_icon && !tab.label.empty()) content += image_text_gap * scale;
+            if (tab.has_icon) {
+                content += image_size * scale;
+            }
+            if (tab.has_icon && !tab.label.empty()) {
+                content += image_text_gap * scale;
+            }
             content += tab.label_width;
-            if (tab.reserves_slot) content += slot;
+            if (tab.reserves_slot) {
+                content += slot;
+            }
             natural = std::clamp(content, minimum, maximum);
         }
         tab.measured = natural;
@@ -480,7 +517,9 @@ bool PageStrip::measured_widths_current(const LayoutKey& previous, const LayoutK
                              previous.settings_revision == key.settings_revision &&
                              previous.page_count == key.page_count && previous.expanded == key.expanded &&
                              previous.bound == key.bound && layout_.tabs.size() == key.page_count;
-    if (!same_inputs) return false;
+    if (!same_inputs) {
+        return false;
+    }
     const bool same_font = layout_.measured_font == text_font(font.read());
     return same_font;
 }
@@ -497,14 +536,20 @@ void PageStrip::restore_measured_widths() const {
 // While widths are frozen, every ordinary tab whose page had a tab when they
 // froze keeps that width; others keep their measured width.
 void PageStrip::apply_frozen_widths() const {
-    if (!widths_frozen_) return;
+    if (!widths_frozen_) {
+        return;
+    }
     const std::size_t count = layout_.tabs.size();
     for (std::size_t position = 0; position < count; ++position) {
         TabSlot& tab = layout_.tabs[position];
-        if (tab.pinned) continue;
+        if (tab.pinned) {
+            continue;
+        }
         const PageId& page = (*pages_).record_at(PagePosition{position}).id;
         for (const FrozenWidth& frozen : frozen_widths_) {
-            if (frozen.page != page) continue;
+            if (frozen.page != page) {
+                continue;
+            }
             tab.width = frozen.width;
             tab.natural = frozen.width;
             break;
@@ -573,9 +618,13 @@ void PageStrip::place_tabs(double start, double area) const {
     double x = start;
     for (std::size_t position = layout_.first_visible; position < count; ++position) {
         const double width = layout_.tabs[position].width;
-        if (position > layout_.first_visible && x + width > end) break;
+        if (position > layout_.first_visible && x + width > end) {
+            break;
+        }
         const double shown = std::min(width, end - x);
-        if (shown <= 0.0) break;
+        if (shown <= 0.0) {
+            break;
+        }
         layout_.tabs[position].bounds = band_rect(x, shown);
         layout_.visible.push_back(position);
         x += width;
@@ -595,7 +644,9 @@ void PageStrip::place_visible(double start) const {
     for (; placed < layout_.visible.size(); ++placed) {
         TabSlot& tab = layout_.tabs[layout_.visible[placed]];
         const double shown = std::min(tab.width, end - x);
-        if (shown <= 0.0) break;
+        if (shown <= 0.0) {
+            break;
+        }
         tab.bounds = band_rect(x, shown);
         x += tab.width;
     }
@@ -611,7 +662,9 @@ double PageStrip::shrink_cap(std::size_t begin, std::size_t end, double area,
                              const stxlib::Optional<std::size_t>& held_extra) const {
     const std::size_t* const extra = held_extra.value();
     std::size_t remaining = end - begin;
-    if (extra != nullptr) ++remaining;
+    if (extra != nullptr) {
+        ++remaining;
+    }
     double natural = 0.0;
     for (std::size_t position = begin; position < end; ++position) {
         layout_.tabs[position].settled = false;
@@ -621,7 +674,9 @@ double PageStrip::shrink_cap(std::size_t begin, std::size_t end, double area,
         layout_.tabs[*extra].settled = false;
         natural += layout_.tabs[*extra].width;
     }
-    if (remaining == 0U || natural <= area) return std::numeric_limits<double>::max();
+    if (remaining == 0U || natural <= area) {
+        return std::numeric_limits<double>::max();
+    }
     double left = area;
     double cap = left / static_cast<double>(remaining);
     bool changed = true;
@@ -630,7 +685,9 @@ double PageStrip::shrink_cap(std::size_t begin, std::size_t end, double area,
         cap = left / static_cast<double>(remaining);
         for (std::size_t position = begin; position < end; ++position) {
             TabSlot& tab = layout_.tabs[position];
-            if (tab.settled || tab.width > cap) continue;
+            if (tab.settled || tab.width > cap) {
+                continue;
+            }
             tab.settled = true;
             left -= tab.width;
             --remaining;
@@ -643,7 +700,9 @@ double PageStrip::shrink_cap(std::size_t begin, std::size_t end, double area,
             changed = true;
         }
     }
-    if (remaining == 0U) return std::numeric_limits<double>::max();
+    if (remaining == 0U) {
+        return std::numeric_limits<double>::max();
+    }
     const double result = std::max(0.0, cap);
     return result;
 }
@@ -656,7 +715,9 @@ void PageStrip::layout_scroll(bool scroll_only) const {
     const double available = std::max(0.0, main_extent() - inset * 2.0);
     const std::size_t count = layout_.tabs.size();
     double total = 0.0;
-    for (const TabSlot& tab : layout_.tabs) total += tab.width;
+    for (const TabSlot& tab : layout_.tabs) {
+        total += tab.width;
+    }
     if (total <= available) {
         first_visible_ = 0U;
         place_tabs(inset, available);
@@ -673,7 +734,9 @@ void PageStrip::layout_scroll(bool scroll_only) const {
     layout_.last_first = first_showing(count - 1U, area);
     std::size_t first = std::min(first_visible_, layout_.last_first);
     stxlib::Optional<std::size_t> shown = layout_.selected;
-    if (focused_ && activation.read() == PageStripActivation::manual) shown = keyboard_position();
+    if (focused_ && activation.read() == PageStripActivation::manual) {
+        shown = keyboard_position();
+    }
     const std::size_t* const target = shown.value();
     if (!scroll_only && target != nullptr) {
         if (*target < first) {
@@ -683,7 +746,9 @@ void PageStrip::layout_scroll(bool scroll_only) const {
             for (std::size_t position = first; position <= *target; ++position) {
                 used += layout_.tabs[position].width;
             }
-            if (*target != first && used > area) first = first_showing(*target, area);
+            if (*target != first && used > area) {
+                first = first_showing(*target, area);
+            }
         }
     }
     layout_.first_visible = first;
@@ -703,7 +768,9 @@ void PageStrip::layout_shrink() const {
     const std::size_t count = layout_.tabs.size();
     const std::size_t pinned = std::min((*pages_).pinned_count(), count);
     double pinned_total = 0.0;
-    for (std::size_t position = 0; position < pinned; ++position) pinned_total += layout_.tabs[position].width;
+    for (std::size_t position = 0; position < pinned; ++position) {
+        pinned_total += layout_.tabs[position].width;
+    }
     const double ordinary_area = std::max(0.0, available - pinned_total);
     double natural_total = 0.0;
     for (std::size_t position = pinned; position < count; ++position) {
@@ -722,7 +789,9 @@ void PageStrip::layout_shrink() const {
         }
     }
     if (fits) {
-        for (std::size_t position = 0; position < count; ++position) layout_.visible.push_back(position);
+        for (std::size_t position = 0; position < count; ++position) {
+            layout_.visible.push_back(position);
+        }
         place_visible(inset);
         return;
     }
@@ -746,12 +815,16 @@ void PageStrip::layout_shrink() const {
     std::size_t front = pinned;
     while (front < count) {
         const double least = widths_frozen_ ? layout_.tabs[front].width : std::min(layout_.tabs[front].width, minimum);
-        if (used + least > area) break;
+        if (used + least > area) {
+            break;
+        }
         used += least;
         ++front;
     }
     stxlib::Optional<std::size_t> shown = layout_.selected;
-    if (focused_ && activation.read() == PageStripActivation::manual) shown = keyboard_position();
+    if (focused_ && activation.read() == PageStripActivation::manual) {
+        shown = keyboard_position();
+    }
     const std::size_t* const target = shown.value();
     // The selected (or keyboard) tab placed after the front run, if any.
     stxlib::Optional<std::size_t> held_extra{};
@@ -774,10 +847,16 @@ void PageStrip::layout_shrink() const {
         for (std::size_t position = pinned; position < front; ++position) {
             layout_.tabs[position].width = std::min(layout_.tabs[position].width, cap);
         }
-        if (extra != nullptr) layout_.tabs[*extra].width = std::min(layout_.tabs[*extra].width, cap);
+        if (extra != nullptr) {
+            layout_.tabs[*extra].width = std::min(layout_.tabs[*extra].width, cap);
+        }
     }
-    for (std::size_t position = 0; position < front; ++position) layout_.visible.push_back(position);
-    if (extra != nullptr) layout_.visible.push_back(*extra);
+    for (std::size_t position = 0; position < front; ++position) {
+        layout_.visible.push_back(position);
+    }
+    if (extra != nullptr) {
+        layout_.visible.push_back(*extra);
+    }
     place_visible(inset);
     layout_.list_count_text = std::to_string(count - layout_.visible.size());
 }
@@ -836,7 +915,9 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
             const double share = std::max(0.0, available - collapsed) / static_cast<double>(open);
             const double width = std::clamp(share, item_widths.read().minimum * scale, item_widths.read().maximum * scale);
             for (TabSlot& tab : layout_.tabs) {
-                if (tab.collapsed) continue;
+                if (tab.collapsed) {
+                    continue;
+                }
                 tab.width = width;
                 tab.natural = width;
             }
@@ -851,7 +932,9 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
     }
     layout_.hidden = count - layout_.visible.size();
     shorten_labels();
-    if (mirrored()) mirror_layout();
+    if (mirrored()) {
+        mirror_layout();
+    }
 }
 
 // Each laid-out tab whose label part is narrower than its label keeps the
@@ -868,14 +951,22 @@ void PageStrip::shorten_labels() const {
     const double padding = tab_padding * scale;
     for (TabSlot& tab : layout_.tabs) {
         tab.cut = false;
-        if (tab.bounds.empty() || tab.collapsed || tab.label.empty()) continue;
+        if (tab.bounds.empty() || tab.collapsed || tab.label.empty()) {
+            continue;
+        }
         const double along = horizontal() ? tab.bounds.width : tab.bounds.height;
         double start = padding;
-        if (tab.has_icon) start += (image_size + image_text_gap) * scale;
+        if (tab.has_icon) {
+            start += (image_size + image_text_gap) * scale;
+        }
         double end = along - padding;
-        if (tab.reserves_slot) end -= (slot_size + slot_gap) * scale;
+        if (tab.reserves_slot) {
+            end -= (slot_size + slot_gap) * scale;
+        }
         const double room = end - start;
-        if (room <= 0.0 || tab.label_width <= room + width_tolerance) continue;
+        if (room <= 0.0 || tab.label_width <= room + width_tolerance) {
+            continue;
+        }
         tab.cut = true;
         details_detail::shorten_to_width(*this, tab.label, label_font, room, tab.shown);
     }
@@ -886,7 +977,9 @@ void PageStrip::shorten_labels() const {
 void PageStrip::mirror_layout() const {
     const Rect frame{0.0, 0.0, layout_.key.surface.width, layout_.key.surface.height};
     for (TabSlot& tab : layout_.tabs) {
-        if (!tab.bounds.empty()) tab.bounds = horizontally_mirrored(tab.bounds, frame);
+        if (!tab.bounds.empty()) {
+            tab.bounds = horizontally_mirrored(tab.bounds, frame);
+        }
     }
     layout_.scroll_back = horizontally_mirrored(layout_.scroll_back, frame);
     layout_.scroll_forward = horizontally_mirrored(layout_.scroll_forward, frame);
@@ -904,20 +997,34 @@ void PageStrip::mirror_layout() const {
 PageStrip::SlotContent PageStrip::slot_content(std::size_t position, bool hot) const {
     const Layout& placed = layout();
     const TabSlot& tab = placed.tabs[position];
-    if (!tab.reserves_slot || tab.collapsed) return SlotContent::none;
+    if (!tab.reserves_slot || tab.collapsed) {
+        return SlotContent::none;
+    }
     const PageRecord& record = (*pages_).record_at(PagePosition{position});
     if (record.pinned) {
-        if (record.modified && !hot) return SlotContent::modified;
+        if (record.modified && !hot) {
+            return SlotContent::modified;
+        }
         return SlotContent::pin;
     }
     const std::size_t* const selected_tab = placed.selected.value();
     const bool selected = selected_tab != nullptr && *selected_tab == position;
     bool close_shown = false;
-    if (record.closable && close_buttons.read() == PageCloseButtons::all) close_shown = true;
-    if (record.closable && close_buttons.read() == PageCloseButtons::selected_and_hot) close_shown = hot || selected;
-    if (close_shown && hot) return SlotContent::close;
-    if (record.modified) return SlotContent::modified;
-    if (close_shown) return SlotContent::close;
+    if (record.closable && close_buttons.read() == PageCloseButtons::all) {
+        close_shown = true;
+    }
+    if (record.closable && close_buttons.read() == PageCloseButtons::selected_and_hot) {
+        close_shown = hot || selected;
+    }
+    if (close_shown && hot) {
+        return SlotContent::close;
+    }
+    if (record.modified) {
+        return SlotContent::modified;
+    }
+    if (close_shown) {
+        return SlotContent::close;
+    }
     return SlotContent::none;
 }
 
@@ -931,10 +1038,14 @@ PageStrip::SlotContent PageStrip::slot_content(std::size_t position, bool hot) c
 PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) const {
     const Layout& placed = layout();
     ItemParts parts{};
-    if (position >= placed.tabs.size()) return parts;
+    if (position >= placed.tabs.size()) {
+        return parts;
+    }
     const TabSlot& tab = placed.tabs[position];
     const Rect bounds = slid_bounds(position);
-    if (bounds.empty()) return parts;
+    if (bounds.empty()) {
+        return parts;
+    }
     const double scale = placed.key.scale;
     parts.tab = PartGeometry::from_bounds(bounds);
     const bool flat = horizontal();
@@ -976,7 +1087,9 @@ PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) con
     if (tab.has_icon) {
         const double side = image_size * scale;
         double icon_offset = start;
-        if (tab.collapsed) icon_offset = std::floor((along - side) * 0.5);
+        if (tab.collapsed) {
+            icon_offset = std::floor((along - side) * 0.5);
+        }
         const Rect icon = along_tab(bounds, icon_offset, side, std::floor((across - side) * 0.5), side);
         parts.tab_icon = PartGeometry::from_bounds(Rect::intersection(icon, bounds));
         start = icon_offset + side + image_text_gap * scale;
@@ -989,11 +1102,15 @@ PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) con
     if (selected_tab != nullptr && *selected_tab == position) {
         const double thickness = seam_thickness * scale;
         Rect seam{bounds.x, bounds.y + bounds.height - thickness, bounds.width, thickness};
-        if (placement.read() == PageStripPlacement::bottom) seam = {bounds.x, bounds.y, bounds.width, thickness};
+        if (placement.read() == PageStripPlacement::bottom) {
+            seam = {bounds.x, bounds.y, bounds.width, thickness};
+        }
         if (placement.read() == PageStripPlacement::left) {
             seam = {bounds.x + bounds.width - thickness, bounds.y, thickness, bounds.height};
         }
-        if (placement.read() == PageStripPlacement::right) seam = {bounds.x, bounds.y, thickness, bounds.height};
+        if (placement.read() == PageStripPlacement::right) {
+            seam = {bounds.x, bounds.y, thickness, bounds.height};
+        }
         parts.tab_seam = PartGeometry::from_bounds(seam);
     }
     const double inset = focus_inset * scale;
@@ -1018,9 +1135,13 @@ PageStrip::ItemParts PageStrip::tab_parts(std::size_t position) const {
 }
 
 PageStrip::ItemParts PageStrip::tab_parts_of(const PageId& page) const {
-    if (pages_ == nullptr) return {};
+    if (pages_ == nullptr) {
+        return {};
+    }
     const stxlib::Optional<PagePosition> found = (*pages_).find(page);
-    if (found.absent()) return {};
+    if (found.absent()) {
+        return {};
+    }
     const ItemParts parts = tab_parts((*found.value()).value);
     return parts;
 }
@@ -1032,7 +1153,9 @@ ControlVisualRole PageStrip::tab_family() const noexcept {
 // A button's glyph: a square centred in it, on whole units.
 Rect PageStrip::glyph_bounds(Rect button) const {
     const double side = glyph_size * effective_text_scale();
-    if (button.width < side || button.height < side) return {};
+    if (button.width < side || button.height < side) {
+        return {};
+    }
     const Rect glyph{std::floor(button.x + (button.width - side) * 0.5),
                      std::floor(button.y + (button.height - side) * 0.5), side, side};
     return glyph;
@@ -1052,7 +1175,9 @@ PageStrip::Parts PageStrip::strip_parts() const {
     record.list_count = PartGeometry::from_bounds(placed.list_count);
     record.list_glyph = PartGeometry::from_bounds(placed.list_glyph);
     record.insertion_mark = PartGeometry::from_bounds(insertion_mark_bounds());
-    if (record.insertion_mark.present) record.insertion_mark.states.insert(AnatomyState::drop_accepted);
+    if (record.insertion_mark.present) {
+        record.insertion_mark.states.insert(AnatomyState::drop_accepted);
+    }
     record.focus = PartGeometry::from_bounds(surface);
     if (placed.overflow) {
         const AnatomyStateSet back = button_states(Zone::scroll_back);
@@ -1077,18 +1202,28 @@ bool PageStrip::focus_cue() const noexcept {
 }
 
 stxlib::Optional<std::size_t> PageStrip::selected_position() const {
-    if (pages_ == nullptr || (*pages_).selected_page().absent()) return stxlib::Optional<std::size_t>::none();
+    if (pages_ == nullptr || (*pages_).selected_page().absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<PagePosition> found = (*pages_).find((*(*pages_).selected_page().value()));
-    if (found.absent()) return stxlib::Optional<std::size_t>::none();
+    if (found.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
 }
 
 stxlib::Optional<std::size_t> PageStrip::keyboard_position() const {
-    if (pages_ == nullptr || !focused_) return stxlib::Optional<std::size_t>::none();
-    if (keyboard_page_.absent()) return selected_position();
+    if (pages_ == nullptr || !focused_) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (keyboard_page_.absent()) {
+        return selected_position();
+    }
     const stxlib::Optional<PagePosition> found = (*pages_).find((*keyboard_page_.value()));
-    if (found.absent()) return selected_position();
+    if (found.absent()) {
+        return selected_position();
+    }
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
 }
@@ -1108,21 +1243,37 @@ bool PageStrip::tab_hot(std::size_t position) const noexcept {
 
 AnatomyStateSet PageStrip::tab_states(std::size_t position) const {
     AnatomyStateSet states{};
-    if (tab_hot(position)) states.insert(AnatomyState::hot);
-    if (pressed_.zone == Zone::tab && pressed_.position == position) states.insert(AnatomyState::pressed);
-    if (drag_.phase == DragState::Phase::sliding && drag_.origin == position) states.insert(AnatomyState::captured);
+    if (tab_hot(position)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_.zone == Zone::tab && pressed_.position == position) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (drag_.phase == DragState::Phase::sliding && drag_.origin == position) {
+        states.insert(AnatomyState::captured);
+    }
     const std::size_t* const selected = layout().selected.value();
-    if (selected != nullptr && *selected == position) states.insert(AnatomyState::selected);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (selected != nullptr && *selected == position) {
+        states.insert(AnatomyState::selected);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     if (focus_cue()) {
         const stxlib::Optional<std::size_t> held_keyboard = keyboard_position();
         const std::size_t* const keyboard = held_keyboard.value();
-        if (keyboard != nullptr && *keyboard == position) states.insert(AnatomyState::focus_visible);
+        if (keyboard != nullptr && *keyboard == position) {
+            states.insert(AnatomyState::focus_visible);
+        }
     }
     if (pages_ != nullptr && position < (*pages_).count()) {
         const PageRecord& record = (*pages_).record_at(PagePosition{position});
-        if (record.pinned) states.insert(pinned_state);
-        if (record.modified) states.insert(modified_state);
+        if (record.pinned) {
+            states.insert(pinned_state);
+        }
+        if (record.modified) {
+            states.insert(modified_state);
+        }
     }
     return states;
 }
@@ -1131,9 +1282,15 @@ AnatomyStateSet PageStrip::tab_states(std::size_t position) const {
 AnatomyStateSet PageStrip::slot_states(Zone zone, std::size_t position) const {
     AnatomyStateSet states{};
     const Hit own{zone, position};
-    if (hot_ == own) states.insert(AnatomyState::hot);
-    if (pressed_ == own) states.insert(AnatomyState::pressed);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (hot_ == own) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_ == own) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     return states;
 }
 
@@ -1152,13 +1309,25 @@ bool PageStrip::can_scroll_forward() const {
 
 AnatomyStateSet PageStrip::button_states(Zone zone) const {
     AnatomyStateSet states{};
-    if (hot_.zone == zone) states.insert(AnatomyState::hot);
-    if (pressed_.zone == zone) states.insert(AnatomyState::pressed);
+    if (hot_.zone == zone) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_.zone == zone) {
+        states.insert(AnatomyState::pressed);
+    }
     bool available = effectively_enabled();
-    if (zone == Zone::scroll_back) available = available && can_scroll_backward();
-    if (zone == Zone::scroll_forward) available = available && can_scroll_forward();
-    if (zone == Zone::list_button && list_open_) states.insert(AnatomyState::open);
-    if (!available && zone != Zone::list_button) states.insert(AnatomyState::disabled);
+    if (zone == Zone::scroll_back) {
+        available = available && can_scroll_backward();
+    }
+    if (zone == Zone::scroll_forward) {
+        available = available && can_scroll_forward();
+    }
+    if (zone == Zone::list_button && list_open_) {
+        states.insert(AnatomyState::open);
+    }
+    if (!available && zone != Zone::list_button) {
+        states.insert(AnatomyState::disabled);
+    }
     return states;
 }
 
@@ -1197,14 +1366,20 @@ void PageStrip::on_paint(Painter& painter, Rect) {
     // An owner-draw handler that changed the strip ends this paint; the
     // change has already asked for the next one.
     for (const std::size_t position : placed.visible) {
-        if (sliding && position == drag_.origin) continue;
+        if (sliding && position == drag_.origin) {
+            continue;
+        }
         PartItemScope scope(painter, *this, PartItemIdentity{position, scroll_revision_}, tab_parts(position).tab.bounds);
-        if (!paint_tab(painter, part, position, scale)) return;
+        if (!paint_tab(painter, part, position, scale)) {
+            return;
+        }
     }
     if (sliding) {
         PartItemScope scope(painter, *this, PartItemIdentity{drag_.origin, scroll_revision_},
                             tab_parts(drag_.origin).tab.bounds);
-        if (!paint_tab(painter, part, drag_.origin, scale)) return;
+        if (!paint_tab(painter, part, drag_.origin, scale)) {
+            return;
+        }
     }
     const Rect mark = own.insertion_mark.bounds;
     if (!mark.empty()) {
@@ -1217,34 +1392,43 @@ void PageStrip::on_paint(Painter& painter, Rect) {
         bar.key.set(PartKey{"insertion_mark", {}, {}});
         paint_part(painter, *this, bar);
     }
-    if (!placed.overflow) return;
-    const std::array<const PartGeometry*, 3> buttons{&own.scroll_back, &own.scroll_forward, &own.list_button};
-    const std::array<const PartGeometry*, 3> glyphs{&own.scroll_back_glyph, &own.scroll_forward_glyph,
-                                                    &own.list_glyph};
-    // The list opens a list of pages: an open down chevron, as a combo
-    // box's, rather than the tool strip's overflow mark.
-    std::array<PartMark, 3> marks{PartMark::arrow_left, PartMark::arrow_right, PartMark::chevron_down};
-    if (mirrored()) {
-        marks[0] = PartMark::arrow_right;
-        marks[1] = PartMark::arrow_left;
+    if (!placed.overflow) {
+        return;
     }
-    constexpr std::array<std::string_view, 3> button_names{"scroll_back", "scroll_forward", "list_button"};
-    constexpr std::array<std::string_view, 3> glyph_names{"scroll_back_glyph", "scroll_forward_glyph", "list_glyph"};
+    struct StripButton final {
+        const PartGeometry& button;
+        const PartGeometry& glyph;
+        PartMark mark;
+        std::string_view name;
+        std::string_view glyph_name;
+    };
+    PartMark back = PartMark::arrow_left;
+    PartMark forward = PartMark::arrow_right;
     if (!horizontal()) {
-        marks[0] = PartMark::arrow_up;
-        marks[1] = PartMark::arrow_down;
+        back = PartMark::arrow_up;
+        forward = PartMark::arrow_down;
+    } else if (mirrored()) {
+        back = PartMark::arrow_right;
+        forward = PartMark::arrow_left;
     }
-    for (std::size_t index = 0; index < buttons.size(); ++index) {
-        if (!(*buttons[index]).present) continue;
-        part.states = (*buttons[index]).states;
+    const stx::Array<StripButton, 3> buttons{{
+        {own.scroll_back, own.scroll_back_glyph, back, "scroll_back", "scroll_back_glyph"},
+        {own.scroll_forward, own.scroll_forward_glyph, forward, "scroll_forward", "scroll_forward_glyph"},
+        {own.list_button, own.list_glyph, PartMark::chevron_down, "list_button", "list_glyph"},
+    }};
+    for (const StripButton& entry : buttons.view()) {
+        if (!entry.button.present) {
+            continue;
+        }
+        part.states = entry.button.states;
         part.role = PartRole::actuator;
-        part.bounds = (*buttons[index]).bounds;
-        part.key.set(PartKey{button_names[index], {}, {}});
+        part.bounds = entry.button.bounds;
+        part.key.set(PartKey{entry.name, {}, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
-        part.bounds = (*glyphs[index]).bounds;
-        part.mark = marks[index];
-        part.key.set(PartKey{glyph_names[index], {}, {}});
+        part.bounds = entry.glyph.bounds;
+        part.mark = entry.mark;
+        part.key.set(PartKey{entry.glyph_name, {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
@@ -1297,7 +1481,9 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         default_content = raise_item_content_paint(draw_item_content_, request);
         // `placed` is the strip's cached layout: a handler's change would
         // replace it, so nothing of it is read again once the key moved.
-        if (!is_alive() || pages_ != set || !(current_key() == key)) return false;
+        if (!is_alive() || pages_ != set || !(current_key() == key)) {
+            return false;
+        }
     }
     if (default_content && parts.tab_icon.present) {
         const PageRecord& record = (*pages_).record_at(PagePosition{position});
@@ -1381,14 +1567,24 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
     Hit hit{};
     const ScaleFrame local_frame = window_frame();
     const Rect absolute = frame_to_outer(local_frame, client_rectangle());
-    if (!absolute.contains(window_point)) return hit;
+    if (!absolute.contains(window_point)) {
+        return hit;
+    }
     const Point local = frame_to_inner(local_frame, window_point);
     const Layout& placed = layout();
     if (placed.overflow) {
-        if (placed.scroll_back.contains(local)) hit.zone = Zone::scroll_back;
-        if (placed.scroll_forward.contains(local)) hit.zone = Zone::scroll_forward;
-        if (placed.list_button.contains(local)) hit.zone = Zone::list_button;
-        if (hit.zone != Zone::none) return hit;
+        if (placed.scroll_back.contains(local)) {
+            hit.zone = Zone::scroll_back;
+        }
+        if (placed.scroll_forward.contains(local)) {
+            hit.zone = Zone::scroll_forward;
+        }
+        if (placed.list_button.contains(local)) {
+            hit.zone = Zone::list_button;
+        }
+        if (hit.zone != Zone::none) {
+            return hit;
+        }
     }
     // The dragged tab of a live reorder lies over the others.
     if (drag_.phase == DragState::Phase::sliding && slid_bounds(drag_.origin).contains(local)) {
@@ -1397,13 +1593,19 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
         return hit;
     }
     for (const std::size_t position : placed.visible) {
-        if (!slid_bounds(position).contains(local)) continue;
+        if (!slid_bounds(position).contains(local)) {
+            continue;
+        }
         hit.position = position;
         hit.zone = Zone::tab;
         // The tab under the pointer is hot, so its slot is asked as hot.
         const ItemParts parts = tab_parts_as(position, true);
-        if (parts.tab_close.present && parts.tab_close.bounds.contains(local)) hit.zone = Zone::tab_close;
-        if (parts.tab_pin.present && parts.tab_pin.bounds.contains(local)) hit.zone = Zone::tab_pin;
+        if (parts.tab_close.present && parts.tab_close.bounds.contains(local)) {
+            hit.zone = Zone::tab_close;
+        }
+        if (parts.tab_pin.present && parts.tab_pin.bounds.contains(local)) {
+            hit.zone = Zone::tab_pin;
+        }
         return hit;
     }
     return hit;
@@ -1412,7 +1614,9 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
 stxlib::Optional<PageId> PageStrip::page_at(Point window_point) const {
     const Hit hit = hit_at(window_point);
     const bool on_tab = is_tab_zone(hit.zone);
-    if (!on_tab || pages_ == nullptr) return stxlib::Optional<PageId>::none();
+    if (!on_tab || pages_ == nullptr) {
+        return stxlib::Optional<PageId>::none();
+    }
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
     return stxlib::Optional<PageId>::of(page);
 }
@@ -1420,26 +1624,38 @@ stxlib::Optional<PageId> PageStrip::page_at(Point window_point) const {
 stxlib::Optional<PageId> PageStrip::focused_page() const {
     const stxlib::Optional<std::size_t> held = keyboard_position();
     const std::size_t* const position = held.value();
-    if (position == nullptr) return stxlib::Optional<PageId>::none();
+    if (position == nullptr) {
+        return stxlib::Optional<PageId>::none();
+    }
     const PageId page = (*pages_).record_at(PagePosition{*position}).id;
     return stxlib::Optional<PageId>::of(page);
 }
 
 void PageStrip::set_hot(Hit hit) {
-    if (hot_ == hit) return;
+    if (hot_ == hit) {
+        return;
+    }
     hot_ = hit;
     // A pinned tab expands while hot, which moves the tabs after it.
     invalidate(Dirty::paint | Dirty::hit_test);
 }
 
 bool PageStrip::choose(std::size_t position, PageSelectionCause cause) {
-    if (pages_ == nullptr || position >= (*pages_).count()) return false;
+    if (pages_ == nullptr || position >= (*pages_).count()) {
+        return false;
+    }
     const PageId page = (*pages_).record_at(PagePosition{position}).id;
     const PageEditStatus status = (*pages_).select(page, cause);
-    if (!page_edit_succeeded(status)) return false;
+    if (!page_edit_succeeded(status)) {
+        return false;
+    }
     // A handler may have released the set or disposed the strip.
-    if (pages_ == nullptr || !is_alive()) return false;
-    if (focused_) keyboard_page_.set(page);
+    if (pages_ == nullptr || !is_alive()) {
+        return false;
+    }
+    if (focused_) {
+        keyboard_page_.set(page);
+    }
     const PageInvocation invoked{page, cause};
     gui_forms::detail::call_out_last(page_invoked_, invoked);
     return true;
@@ -1450,7 +1666,9 @@ bool PageStrip::choose(std::size_t position, PageSelectionCause cause) {
 // nothing, then moved there, in one batch (one pages_changed, one
 // selected_page_changed). The pages before that position keep their places.
 bool PageStrip::choose_from_list(std::size_t position) {
-    if (pages_ == nullptr || position >= (*pages_).count()) return false;
+    if (pages_ == nullptr || position >= (*pages_).count()) {
+        return false;
+    }
     const Layout& placed = layout();
     const std::size_t pinned = (*pages_).pinned_count();
     const bool hidden = placed.tabs[position].bounds.empty();
@@ -1458,13 +1676,19 @@ bool PageStrip::choose_from_list(std::size_t position) {
     const PageId page = (*pages_).record_at(PagePosition{position}).id;
     if (!relocate) {
         const bool chosen = choose(position, PageSelectionCause::pointer);
-        if (!chosen || !is_alive() || pages_ == nullptr) return chosen;
+        if (!chosen || !is_alive() || pages_ == nullptr) {
+            return chosen;
+        }
         const stxlib::Optional<PagePosition> still = (*pages_).find(page);
-        if (still.present()) reveal((*still.value()).value);
+        if (still.present()) {
+            reveal((*still.value()).value);
+        }
         return chosen;
     }
     std::size_t destination = pinned;
-    if (placed.front_end > pinned) destination = placed.front_end - 1U;
+    if (placed.front_end > pinned) {
+        destination = placed.front_end - 1U;
+    }
     const Control::Ptr keep = shared_from_this();
     PageSetBatch batch(*pages_);
     const PageEditStatus selected = (*pages_).select(page, PageSelectionCause::pointer);
@@ -1477,8 +1701,12 @@ bool PageStrip::choose_from_list(std::size_t position) {
     const PageEditStatus moved = (*pages_).move(page, PagePosition{destination});
     static_cast<void>(moved);
     batch.close();
-    if (!is_alive() || pages_ == nullptr) return false;
-    if (focused_) keyboard_page_.set(page);
+    if (!is_alive() || pages_ == nullptr) {
+        return false;
+    }
+    if (focused_) {
+        keyboard_page_.set(page);
+    }
     const PageInvocation invoked{page, PageSelectionCause::pointer};
     gui_forms::detail::call_out_last(page_invoked_, invoked);
     return true;
@@ -1486,15 +1714,23 @@ bool PageStrip::choose_from_list(std::size_t position) {
 
 void PageStrip::reveal(std::size_t position) {
     const Layout& placed = layout();
-    if (overflow.read() != PageStripOverflow::scroll) return;
-    if (!placed.overflow || position >= placed.tabs.size()) return;
+    if (overflow.read() != PageStripOverflow::scroll) {
+        return;
+    }
+    if (!placed.overflow || position >= placed.tabs.size()) {
+        return;
+    }
     const std::size_t end = placed.first_visible + placed.visible.size();
-    if (position >= placed.first_visible && position < end) return;
+    if (position >= placed.first_visible && position < end) {
+        return;
+    }
     const double scale = placed.key.scale;
     const double available = std::max(0.0, main_extent() - edge_inset * scale * 2.0);
     const double area = std::max(0.0, available - button_width * scale * 3.0);
     std::size_t first = position;
-    if (position >= end) first = first_showing(position, area);
+    if (position >= end) {
+        first = first_showing(position, area);
+    }
     first_visible_ = std::min(first, placed.last_first);
     ++scroll_revision_;
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -1502,7 +1738,9 @@ void PageStrip::reveal(std::size_t position) {
 
 bool PageStrip::scroll_by(std::int32_t direction) {
     const bool possible = direction < 0 ? can_scroll_backward() : can_scroll_forward();
-    if (!possible) return false;
+    if (!possible) {
+        return false;
+    }
     const Layout& placed = layout();
     if (direction < 0) {
         first_visible_ = placed.first_visible - 1U;
@@ -1528,9 +1766,13 @@ bool PageStrip::scroll_forward() {
 
 bool PageStrip::ensure_visible(const PageId& page) {
     require_mutable();
-    if (pages_ == nullptr) return false;
+    if (pages_ == nullptr) {
+        return false;
+    }
     const stxlib::Optional<PagePosition> found = (*pages_).find(page);
-    if (found.absent()) return false;
+    if (found.absent()) {
+        return false;
+    }
     reveal((*found.value()).value);
     return true;
 }
@@ -1557,7 +1799,9 @@ std::size_t PageStrip::hidden_count() const {
 
 bool PageStrip::select_relative(std::int32_t direction, PageSelectionCause cause) {
     require_mutable();
-    if (pages_ == nullptr || (*pages_).count() == 0U || (direction != 1 && direction != -1)) return false;
+    if (pages_ == nullptr || (*pages_).count() == 0U || (direction != 1 && direction != -1)) {
+        return false;
+    }
     const std::size_t count = (*pages_).count();
     const std::size_t current = selected_position().value_or(0U);
     const std::size_t next = direction > 0 ? (current + 1U) % count : (current + count - 1U) % count;
@@ -1567,16 +1811,24 @@ bool PageStrip::select_relative(std::int32_t direction, PageSelectionCause cause
 
 bool PageStrip::move_selected(std::int32_t direction) {
     require_mutable();
-    if (pages_ == nullptr || (direction != 1 && direction != -1)) return false;
+    if (pages_ == nullptr || (direction != 1 && direction != -1)) {
+        return false;
+    }
     const stxlib::Optional<std::size_t> held = selected_position();
     const std::size_t* const selected = held.value();
-    if (selected == nullptr) return false;
+    if (selected == nullptr) {
+        return false;
+    }
     const std::size_t pinned = (*pages_).pinned_count();
     const bool in_pinned = *selected < pinned;
     const std::size_t group_begin = in_pinned ? 0U : pinned;
     const std::size_t group_end = in_pinned ? pinned : (*pages_).count();
-    if (direction < 0 && *selected == group_begin) return false;
-    if (direction > 0 && *selected + 1U >= group_end) return false;
+    if (direction < 0 && *selected == group_begin) {
+        return false;
+    }
+    if (direction > 0 && *selected + 1U >= group_end) {
+        return false;
+    }
     const std::size_t destination = direction > 0 ? *selected + 1U : *selected - 1U;
     const PageId page = (*pages_).record_at(PagePosition{*selected}).id;
     const PageEditStatus status = (*pages_).move(page, PagePosition{destination});
@@ -1586,28 +1838,44 @@ bool PageStrip::move_selected(std::int32_t direction) {
 
 bool PageStrip::request_close(const PageId& page, PageCloseCause cause) {
     require_mutable();
-    if (pages_ == nullptr) return false;
+    if (pages_ == nullptr) {
+        return false;
+    }
     const stxlib::Optional<PagePosition> found = (*pages_).find(page);
-    if (found.absent() || !(*pages_).record_at(*found.value()).closable) return false;
+    if (found.absent() || !(*pages_).record_at(*found.value()).closable) {
+        return false;
+    }
     // The request holds its own copy of the identity: a handler may remove
     // the page `page` refers to.
     PageCloseRequest request{page, cause, false};
     const Control::Ptr keep = shared_from_this();
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     page_close_requested_, request)) return false;
-    if (!is_alive()) return request.handled;
-    if (!request.handled) close_unhandled(request);
+                                     page_close_requested_, request)) {
+        return false;
+    }
+    if (!is_alive()) {
+        return request.handled;
+    }
+    if (!request.handled) {
+        close_unhandled(request);
+    }
     return request.handled;
 }
 
 void PageStrip::close_unhandled(PageCloseRequest&) {}
 
 void PageStrip::request_pin(std::size_t position, bool pinned) {
-    if (pages_ == nullptr || position >= (*pages_).count()) return;
+    if (pages_ == nullptr || position >= (*pages_).count()) {
+        return;
+    }
     PagePinRequest request{(*pages_).record_at(PagePosition{position}).id, pinned, false};
     const Control::Ptr keep = shared_from_this();
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), page_pin_requested_, request)) return;
-    if (!is_alive() || pages_ == nullptr || request.handled) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), page_pin_requested_, request)) {
+        return;
+    }
+    if (!is_alive() || pages_ == nullptr || request.handled) {
+        return;
+    }
     static_cast<void>((*pages_).set_pinned(request.page, request.pinned));
 }
 
@@ -1633,20 +1901,26 @@ double PageStrip::local_main(Point window_point) const {
 // run under shrink_then_list.
 bool PageStrip::slidable(std::size_t position) const {
     const Layout& placed = layout();
-    if (position >= placed.tabs.size() || placed.tabs[position].bounds.empty()) return false;
+    if (position >= placed.tabs.size() || placed.tabs[position].bounds.empty()) {
+        return false;
+    }
     const bool shrinking = overflow.read() == PageStripOverflow::shrink_then_list && placed.overflow;
     const bool result = !shrinking || position < placed.front_end;
     return result;
 }
 
 stxlib::Optional<PageId> PageStrip::dragged_page() const {
-    if (drag_.phase != DragState::Phase::sliding) return stxlib::Optional<PageId>::none();
+    if (drag_.phase != DragState::Phase::sliding) {
+        return stxlib::Optional<PageId>::none();
+    }
     const PageId page = drag_.page;
     return stxlib::Optional<PageId>::of(page);
 }
 
 bool PageStrip::cancel_drag() {
-    if (drag_.phase != DragState::Phase::sliding) return false;
+    if (drag_.phase != DragState::Phase::sliding) {
+        return false;
+    }
     drag_ = {};
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
     return true;
@@ -1654,10 +1928,14 @@ bool PageStrip::cancel_drag() {
 
 void PageStrip::arm_drag(std::size_t position, Point press) {
     drag_ = {};
-    if (pages_ == nullptr || position >= (*pages_).count()) return;
+    if (pages_ == nullptr || position >= (*pages_).count()) {
+        return;
+    }
     const Layout& placed = layout();
     const Rect resting = placed.tabs[position].bounds;
-    if (resting.empty()) return;
+    if (resting.empty()) {
+        return;
+    }
     drag_.phase = DragState::Phase::armed;
     drag_.page = (*pages_).record_at(PagePosition{position}).id;
     drag_.origin = position;
@@ -1674,18 +1952,26 @@ void PageStrip::on_drag_move(Point window_point) {
     if (drag_.phase == DragState::Phase::armed) {
         const double dx = std::fabs(window_point.x - drag_.press.x);
         const double dy = std::fabs(window_point.y - drag_.press.y);
-        if (dx < page_drag_threshold && dy < page_drag_threshold) return;
+        if (dx < page_drag_threshold && dy < page_drag_threshold) {
+            return;
+        }
         PageDragStart start{drag_.page, drag_.press, window_point, false};
         const Control::Ptr keep = shared_from_this();
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         page_drag_started_, start)) return;
-        if (!is_alive() || pages_ == nullptr) return;
+                                         page_drag_started_, start)) {
+            return;
+        }
+        if (!is_alive() || pages_ == nullptr) {
+            return;
+        }
         if (start.claimed) {
             drag_.phase = DragState::Phase::claimed;
             pressed_ = {};
             // Hand the capture over, unless the claimant has already taken it.
             Window* const host = window();
-            if (host != nullptr && (*host).captured_control().get() == this) (*host).release_pointer();
+            if (host != nullptr && (*host).captured_control().get() == this) {
+                (*host).release_pointer();
+            }
             invalidate(Dirty::paint);
             return;
         }
@@ -1699,7 +1985,9 @@ void PageStrip::on_drag_move(Point window_point) {
         drag_.phase = DragState::Phase::sliding;
         pressed_ = {};
     }
-    if (drag_.phase != DragState::Phase::sliding) return;
+    if (drag_.phase != DragState::Phase::sliding) {
+        return;
+    }
     update_slide(local_main(window_point));
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -1719,7 +2007,9 @@ void PageStrip::update_slide(double pointer) {
     std::size_t first = origin;
     std::size_t last = origin;
     for (const std::size_t position : placed.visible) {
-        if ((position < pinned) != pinned_group || !slidable(position)) continue;
+        if ((position < pinned) != pinned_group || !slidable(position)) {
+            continue;
+        }
         first = std::min(first, position);
         last = std::max(last, position);
     }
@@ -1731,13 +2021,17 @@ void PageStrip::update_slide(double pointer) {
     for (std::size_t position = origin; position > first;) {
         --position;
         const Rect other = placed.tabs[position].bounds;
-        if (middle > main_start(other) + main_length(other) * 0.5) break;
+        if (middle > main_start(other) + main_length(other) * 0.5) {
+            break;
+        }
         destination = position;
     }
     if (destination == origin) {
         for (std::size_t position = origin + 1U; position <= last; ++position) {
             const Rect other = placed.tabs[position].bounds;
-            if (middle < main_start(other) + main_length(other) * 0.5) break;
+            if (middle < main_start(other) + main_length(other) * 0.5) {
+                break;
+            }
             destination = position;
         }
     }
@@ -1751,7 +2045,9 @@ void PageStrip::update_slide(double pointer) {
 Rect PageStrip::slid_bounds(std::size_t position) const {
     const Layout& placed = layout();
     const Rect bounds = placed.tabs[position].bounds;
-    if (drag_.phase != DragState::Phase::sliding || bounds.empty()) return bounds;
+    if (drag_.phase != DragState::Phase::sliding || bounds.empty()) {
+        return bounds;
+    }
     const std::size_t origin = drag_.origin;
     const std::size_t destination = drag_.destination;
     const double length = main_length(placed.tabs[origin].bounds);
@@ -1775,14 +2071,18 @@ Rect PageStrip::slid_bounds(std::size_t position) const {
 }
 
 stxlib::Optional<PagePosition> PageStrip::insertion_position_at(Point window_point) const {
-    if (pages_ == nullptr || !absolute_bounds().contains(window_point)) return stxlib::Optional<PagePosition>::none();
+    if (pages_ == nullptr || !absolute_bounds().contains(window_point)) {
+        return stxlib::Optional<PagePosition>::none();
+    }
     const Layout& placed = layout();
     const double along = local_main(window_point);
     const std::size_t pinned = (*pages_).pinned_count();
     const bool shrinking = overflow.read() == PageStripOverflow::shrink_then_list && placed.overflow;
     std::size_t gap = 0U;
     for (const std::size_t position : placed.visible) {
-        if (shrinking && position >= placed.front_end) continue;
+        if (shrinking && position >= placed.front_end) {
+            continue;
+        }
         const Rect bounds = placed.tabs[position].bounds;
         if (along < main_start(bounds) + main_length(bounds) * 0.5) {
             gap = position;
@@ -1798,13 +2098,17 @@ stxlib::Optional<PagePosition> PageStrip::insertion_position_at(Point window_poi
 // The mark lies across the row at the gap: centred on the start of the tab
 // at that position, or on the end of the tab before it.
 Rect PageStrip::insertion_mark_bounds() const {
-    if (insertion_gap_.absent() || pages_ == nullptr) return {};
+    if (insertion_gap_.absent() || pages_ == nullptr) {
+        return {};
+    }
     const Layout& placed = layout();
     const std::size_t gap = (*insertion_gap_.value()).value;
     const double thickness = insertion_thickness * placed.key.scale;
     const bool shrinking = overflow.read() == PageStripOverflow::shrink_then_list && placed.overflow;
     for (const std::size_t position : placed.visible) {
-        if (shrinking && position >= placed.front_end) continue;
+        if (shrinking && position >= placed.front_end) {
+            continue;
+        }
         const Rect bounds = placed.tabs[position].bounds;
         if (position == gap) {
             const Rect mark = drawn_band(main_start(bounds) - thickness * 0.5, thickness);
@@ -1827,18 +2131,24 @@ bool PageStrip::show_insertion_mark(PagePosition gap) {
     insertion_gap_.set(gap);
     invalidate(Dirty::paint);
     const bool shown = !insertion_mark_bounds().empty();
-    if (!shown) insertion_gap_.reset();
+    if (!shown) {
+        insertion_gap_.reset();
+    }
     return shown;
 }
 
 void PageStrip::clear_insertion_mark() noexcept {
-    if (insertion_gap_.absent()) return;
+    if (insertion_gap_.absent()) {
+        return;
+    }
     insertion_gap_.reset();
     invalidate_if_alive(Dirty::paint);
 }
 
 void PageStrip::request_context_menu(std::size_t position, Point anchor, PageContextMenuCause cause) {
-    if (pages_ == nullptr || position >= (*pages_).count()) return;
+    if (pages_ == nullptr || position >= (*pages_).count()) {
+        return;
+    }
     PageContextMenuRequest request{(*pages_).record_at(PagePosition{position}).id, anchor, cause, false};
     const Control::Ptr keep = shared_from_this();
     gui_forms::detail::call_out_last(page_context_menu_requested_, request);
@@ -1851,18 +2161,28 @@ void PageStrip::request_context_menu(std::size_t position, Point anchor, PageCon
 // strip too short to show it) anchors at the same corner of the list
 // button, or of the strip itself when there is no list button.
 Point PageStrip::keyboard_menu_anchor(std::size_t position) {
-    if (layout().tabs[position].bounds.empty()) reveal(position);
+    if (layout().tabs[position].bounds.empty()) {
+        reveal(position);
+    }
     const Layout& placed = layout();
     Rect target = placed.tabs[position].bounds;
-    if (target.empty()) target = placed.list_button;
-    if (target.empty()) target = placed.rail;
+    if (target.empty()) {
+        target = placed.list_button;
+    }
+    if (target.empty()) {
+        target = placed.rail;
+    }
     const ScaleFrame local_frame = window_frame();
     Point anchor = frame_to_outer(local_frame, Point{target.x, target.y + target.height});
-    if (placement.read() == PageStripPlacement::bottom) anchor = frame_to_outer(local_frame, Point{target.x, target.y});
+    if (placement.read() == PageStripPlacement::bottom) {
+        anchor = frame_to_outer(local_frame, Point{target.x, target.y});
+    }
     if (placement.read() == PageStripPlacement::left) {
         anchor = frame_to_outer(local_frame, Point{target.x + target.width, target.y + target.height});
     }
-    if (placement.read() == PageStripPlacement::right) anchor = frame_to_outer(local_frame, Point{target.x, target.y});
+    if (placement.read() == PageStripPlacement::right) {
+        anchor = frame_to_outer(local_frame, Point{target.x, target.y});
+    }
     return anchor;
 }
 
@@ -1870,7 +2190,9 @@ Point PageStrip::keyboard_menu_anchor(std::size_t position) {
 // menu comes from the host's context request (on_context_menu_requested),
 // which selects nothing.
 void PageStrip::on_secondary_button(PointerEvent& event, Hit hit) {
-    if (is_tab_zone(hit.zone) && pages_ != nullptr) event.handled = true;
+    if (is_tab_zone(hit.zone) && pages_ != nullptr) {
+        event.handled = true;
+    }
 }
 
 // Keeps every ordinary tab's current width until the pointer leaves the
@@ -1881,7 +2203,9 @@ void PageStrip::freeze_widths() {
     frozen_widths_.clear();
     const std::size_t count = placed.tabs.size();
     for (std::size_t position = 0; position < count; ++position) {
-        if (placed.tabs[position].pinned) continue;
+        if (placed.tabs[position].pinned) {
+            continue;
+        }
         const FrozenWidth frozen{(*pages_).record_at(PagePosition{position}).id, placed.tabs[position].width};
         frozen_widths_.push_back(frozen);
     }
@@ -1889,7 +2213,9 @@ void PageStrip::freeze_widths() {
 }
 
 void PageStrip::thaw_widths() {
-    if (!widths_frozen_) return;
+    if (!widths_frozen_) {
+        return;
+    }
     widths_frozen_ = false;
     frozen_widths_.clear();
     ++settings_revision_;
@@ -1931,16 +2257,22 @@ void PageStrip::on_pointer_release(PointerEvent& event, Hit hit) {
     const Hit pressed = pressed_;
     const bool engaged = pressed.zone != Zone::none;
     pressed_ = {};
-    if (engaged) invalidate(Dirty::paint);
+    if (engaged) {
+        invalidate(Dirty::paint);
+    }
     event.handled = engaged;
-    if (hit != pressed || pages_ == nullptr || pressed.position >= (*pages_).count()) return;
+    if (hit != pressed || pages_ == nullptr || pressed.position >= (*pages_).count()) {
+        return;
+    }
     if (pressed.zone == Zone::tab_close) {
         const PageId page = (*pages_).record_at(PagePosition{pressed.position}).id;
         freeze_widths();
         static_cast<void>(request_close(page, PageCloseCause::pointer));
         return;
     }
-    if (pressed.zone == Zone::tab_pin) request_pin(pressed.position, false);
+    if (pressed.zone == Zone::tab_pin) {
+        request_pin(pressed.position, false);
+    }
 }
 
 // A middle press on a tab, released over the same tab, closes it when it is
@@ -1950,19 +2282,29 @@ void PageStrip::on_middle_button(PointerEvent& event, Hit hit) {
     const bool on_tab = is_tab_zone(hit.zone);
     if (event.action == PointerAction::down) {
         middle_pressed_.reset();
-        if (!on_tab || pages_ == nullptr) return;
+        if (!on_tab || pages_ == nullptr) {
+            return;
+        }
         middle_pressed_.set((*pages_).record_at(PagePosition{hit.position}).id);
         event.handled = true;
         return;
     }
-    if (event.action != PointerAction::up) return;
+    if (event.action != PointerAction::up) {
+        return;
+    }
     const stxlib::Optional<PageId> pressed = middle_pressed_;
     middle_pressed_.reset();
-    if (pressed.absent() || !on_tab || pages_ == nullptr) return;
+    if (pressed.absent() || !on_tab || pages_ == nullptr) {
+        return;
+    }
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
-    if (page != (*pressed.value())) return;
+    if (page != (*pressed.value())) {
+        return;
+    }
     event.handled = true;
-    if (!(*pages_).record_at(PagePosition{hit.position}).closable) return;
+    if (!(*pages_).record_at(PagePosition{hit.position}).closable) {
+        return;
+    }
     freeze_widths();
     static_cast<void>(request_close(page, PageCloseCause::middle_button));
 }
@@ -2006,8 +2348,12 @@ void PageStrip::handle_mouse(MouseEventArgs& arguments) {
 void PageStrip::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::move) {
         const bool dragging = drag_.phase == DragState::Phase::armed || drag_.phase == DragState::Phase::sliding;
-        if (dragging) on_drag_move(event.position);
-        if (!is_alive()) return;
+        if (dragging) {
+            on_drag_move(event.position);
+        }
+        if (!is_alive()) {
+            return;
+        }
         set_hot(hit_at(event.position));
         return;
     }
@@ -2015,12 +2361,18 @@ void PageStrip::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::wheel) {
         // The wheel scrolls an overflowing strip (owner decision DK-37):
         // turned up or left towards the start.
-        if (overflow.read() != PageStripOverflow::scroll || !layout().overflow) return;
-        if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
+        if (overflow.read() != PageStripOverflow::scroll || !layout().overflow) {
+            return;
+        }
+        if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) {
+            return;
+        }
         // A vertical turn decides when there is one; else a turn to the
         // right scrolls towards the end and to the left towards the start.
         std::int32_t direction = event.wheel_delta.y > 0.0 ? -1 : 1;
-        if (event.wheel_delta.y == 0.0) direction = event.wheel_delta.x > 0.0 ? 1 : -1;
+        if (event.wheel_delta.y == 0.0) {
+            direction = event.wheel_delta.x > 0.0 ? 1 : -1;
+        }
         static_cast<void>(scroll_by(direction));
         event.handled = true;
         return;
@@ -2033,12 +2385,16 @@ void PageStrip::handle_pointer(PointerEvent& event) {
         on_secondary_button(event, hit);
         return;
     }
-    if (event.button != PointerButton::primary) return;
+    if (event.button != PointerButton::primary) {
+        return;
+    }
     if (event.action == PointerAction::up) {
         on_pointer_release(event, hit);
         return;
     }
-    if (event.action != PointerAction::down || hit.zone == Zone::none) return;
+    if (event.action != PointerAction::down || hit.zone == Zone::none) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     pressed_ = hit;
     invalidate(Dirty::paint);
@@ -2057,16 +2413,26 @@ void PageStrip::handle_pointer(PointerEvent& event) {
         return;
     }
     // A close button or pin acts on its release.
-    if (hit.zone == Zone::tab_close || hit.zone == Zone::tab_pin) return;
+    if (hit.zone == Zone::tab_close || hit.zone == Zone::tab_pin) {
+        return;
+    }
     // A tab: the selection first, so a view behind the strip can remember
     // the focus its old page held, then the focus; the press arms a drag.
     const PageId page = (*pages_).record_at(PagePosition{hit.position}).id;
     static_cast<void>(choose(hit.position, PageSelectionCause::pointer));
-    if (!is_alive()) return;
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
-    if (!is_alive() || pages_ == nullptr) return;
+    if (!is_alive()) {
+        return;
+    }
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(shared_from_this()));
+    }
+    if (!is_alive() || pages_ == nullptr) {
+        return;
+    }
     const stxlib::Optional<PagePosition> found = (*pages_).find(page);
-    if (found.present()) arm_drag((*found.value()).value, event.position);
+    if (found.present()) {
+        arm_drag((*found.value()).value, event.position);
+    }
     if (event.click_count == 2U && found.present()) {
         const PageDoubleClick doubled{page};
         gui_forms::detail::call_out_last(page_double_clicked_, doubled);
@@ -2079,15 +2445,21 @@ void PageStrip::handle_pointer(PointerEvent& event) {
 // keyboard request asks for the keyboard's tab's menu at its corner by the
 // content. Neither selects anything.
 void PageStrip::on_context_menu_requested(ContextMenuRequest& request) {
-    if (pages_ == nullptr || (*pages_).count() == 0U) return;
+    if (pages_ == nullptr || (*pages_).count() == 0U) {
+        return;
+    }
     if (request.origin == ContextRequestOrigin::pointer) {
         const Hit hit = hit_at(request.window_position);
-        if (!is_tab_zone(hit.zone)) return;
+        if (!is_tab_zone(hit.zone)) {
+            return;
+        }
         request.handled = true;
         request_context_menu(hit.position, request.window_position, PageContextMenuCause::pointer);
         return;
     }
-    if (!focused_) return;
+    if (!focused_) {
+        return;
+    }
     const std::size_t current = keyboard_position().value_or(0U);
     const Point anchor = keyboard_menu_anchor(current);
     request_context_menu(current, anchor, PageContextMenuCause::keyboard);
@@ -2096,7 +2468,9 @@ void PageStrip::on_context_menu_requested(ContextMenuRequest& request) {
 
 void PageStrip::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !focused_ || pages_ == nullptr || (*pages_).count() == 0U) return;
+    if (arguments.handled || !focused_ || pages_ == nullptr || (*pages_).count() == 0U) {
+        return;
+    }
     // The key command table matches the routed form.
     const KeyEvent pressed = key_event_of(arguments, KeyAction::down);
     const std::size_t count = (*pages_).count();
@@ -2117,12 +2491,16 @@ void PageStrip::on_key_down(KeyEventArgs& arguments) {
     if (plain && arguments.physical_key == PhysicalKey::escape) {
         // Escape ends a live reorder with nothing moved; otherwise it is not
         // the strip's.
-        if (!cancel_drag()) return;
+        if (!cancel_drag()) {
+            return;
+        }
     } else if (keys.matches(KeyCommand::close_document, pressed)) {
         // Ctrl+F4 (Cmd+W on macOS) closes the selected closable page (owner
         // decision DK-38); Delete closes nothing.
         const stxlib::Optional<PageId> selected = (*pages_).selected_page();
-        if (selected.present()) static_cast<void>(request_close((*selected.value()), PageCloseCause::keyboard));
+        if (selected.present()) {
+            static_cast<void>(request_close((*selected.value()), PageCloseCause::keyboard));
+        }
     } else if (keys.matches(KeyCommand::move_tab_later, pressed)) {
         static_cast<void>(move_selected(1));
     } else if (keys.matches(KeyCommand::move_tab_earlier, pressed)) {
@@ -2149,9 +2527,13 @@ void PageStrip::on_key_down(KeyEventArgs& arguments) {
 
 void PageStrip::on_focus_changed(bool focused) {
     focused_ = focused;
-    if (!focused_) static_cast<void>(cancel_drag());
+    if (!focused_) {
+        static_cast<void>(cancel_drag());
+    }
     keyboard_page_.reset();
-    if (focused_ && pages_ != nullptr) keyboard_page_ = (*pages_).selected_page();
+    if (focused_ && pages_ != nullptr) {
+        keyboard_page_ = (*pages_).selected_page();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -2173,24 +2555,34 @@ struct PageTitleRead final {
 } // namespace
 
 bool PageStrip::mnemonic_matches(char32_t character) const noexcept {
-    if (!mnemonics_enabled.read() || pages_ == nullptr) return false;
+    if (!mnemonics_enabled.read() || pages_ == nullptr) {
+        return false;
+    }
     const std::size_t count = (*pages_).count();
     for (std::size_t position = 0; position < count; ++position) {
         const PageTitleRead read{pages_, position};
-        if (is_mnemonic(character, detail::call_library_failing_fast("page_strip.mnemonic", read))) return true;
+        if (is_mnemonic(character, detail::call_library_failing_fast("page_strip.mnemonic", read))) {
+            return true;
+        }
     }
     return false;
 }
 
 // A mnemonic selects its page and focuses the strip on its tab.
 bool PageStrip::process_mnemonic_self(char32_t character) {
-    if (!mnemonics_enabled.read() || pages_ == nullptr) return false;
+    if (!mnemonics_enabled.read() || pages_ == nullptr) {
+        return false;
+    }
     const std::size_t count = (*pages_).count();
     for (std::size_t position = 0; position < count; ++position) {
-        if (!is_mnemonic(character, (*pages_).record_at(PagePosition{position}).title)) continue;
+        if (!is_mnemonic(character, (*pages_).record_at(PagePosition{position}).title)) {
+            continue;
+        }
         const Control::Ptr keep = shared_from_this();
         static_cast<void>(choose(position, PageSelectionCause::keyboard));
-        if (is_alive() && window() != nullptr) static_cast<void>((*window()).request_focus(keep));
+        if (is_alive() && window() != nullptr) {
+            static_cast<void>((*window()).request_focus(keep));
+        }
         return true;
     }
     return false;
@@ -2224,10 +2616,16 @@ bool PageStrip::show_page_list(MenuOpenMode mode) {
     if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer) {
         throw std::invalid_argument("PageStrip opening mode is invalid");
     }
-    if (pages_ == nullptr || attached_window() == nullptr || !effectively_enabled()) return false;
+    if (pages_ == nullptr || attached_window() == nullptr || !effectively_enabled()) {
+        return false;
+    }
     const Layout& placed = layout();
-    if (!placed.overflow) return false;
-    if (list_open_ && (*list_).is_open()) return true;
+    if (!placed.overflow) {
+        return false;
+    }
+    if (list_open_ && (*list_).is_open()) {
+        return true;
+    }
     prepare_list_commands();
     const std::size_t count = (*pages_).count();
     std::vector<MenuItemSpec> rows{};
@@ -2248,21 +2646,29 @@ bool PageStrip::show_page_list(MenuOpenMode mode) {
     Point anchor{std::max(absolute.x, right - (*list_).preferred_width.read()), absolute.y + button.y + button.height};
     // A mirrored strip's list button is at its left: the list opens
     // left-aligned below it.
-    if (mirrored()) anchor = frame_to_outer(local_frame, Point{button.x, button.y + button.height});
-    if (placement.read() == PageStripPlacement::left) anchor = {right, absolute.y + button.y};
+    if (mirrored()) {
+        anchor = frame_to_outer(local_frame, Point{button.x, button.y + button.height});
+    }
+    if (placement.read() == PageStripPlacement::left) {
+        anchor = {right, absolute.y + button.y};
+    }
     if (placement.read() == PageStripPlacement::right) {
         anchor = frame_to_outer(local_frame, Point{button.x - (*list_).preferred_width.read(), button.y});
     }
     (*list_).show(shared_from_this(), anchor, mode);
     // A list with nothing visible stays closed (A-gf-controls-06-F3).
-    if (!(*list_).is_open()) return false;
+    if (!(*list_).is_open()) {
+        return false;
+    }
     list_open_ = true;
     invalidate(Dirty::paint | Dirty::semantics);
     return true;
 }
 
 void PageStrip::close_page_list() noexcept {
-    if (list_) (*list_).close();
+    if (list_) {
+        (*list_).close();
+    }
 }
 
 bool PageStrip::page_list_open() const noexcept {
@@ -2271,7 +2677,9 @@ bool PageStrip::page_list_open() const noexcept {
 }
 
 std::vector<MenuItemSpec> PageStrip::page_list_items() const {
-    if (!page_list_open()) return {};
+    if (!page_list_open()) {
+        return {};
+    }
     const std::vector<MenuItemSpec> rows = (*list_).items();
     return rows;
 }
@@ -2280,15 +2688,21 @@ void PageStrip::on_list_open_changed(bool open) {
     list_open_ = open;
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void PageStrip::on_list_item_invoked(const MenuItemInvocation& invocation) {
-    if (pages_ == nullptr) return;
+    if (pages_ == nullptr) {
+        return;
+    }
     const PageId page{invocation.item_id};
     const stxlib::Optional<PagePosition> found = (*pages_).find(page);
-    if (found.absent()) return;
+    if (found.absent()) {
+        return;
+    }
     static_cast<void>(choose_from_list((*found.value()).value));
 }
 
@@ -2304,14 +2718,18 @@ std::string PageStrip::page_panel_identity(const PageId&) const {
 }
 
 stxlib::Optional<std::size_t> PageStrip::position_of_tab_identity(std::string_view identity) const {
-    if (pages_ == nullptr) return stxlib::Optional<std::size_t>::none();
+    if (pages_ == nullptr) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::string prefix = std::string(stable_id().value()) + ".tab.";
     if (identity.size() <= prefix.size() || identity.substr(0U, prefix.size()) != prefix) {
         return stxlib::Optional<std::size_t>::none();
     }
     const PageId page{std::string(identity.substr(prefix.size()))};
     const stxlib::Optional<PagePosition> found = (*pages_).find(page);
-    if (found.absent()) return stxlib::Optional<std::size_t>::none();
+    if (found.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*found.value()).value);
     return result;
 }
@@ -2323,7 +2741,9 @@ SemanticDescriptor PageStrip::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     const stxlib::Optional<std::size_t> held = selected_position();
     const std::size_t* const selected = held.value();
-    if (selected != nullptr) descriptor.value = layout().tabs[*selected].label;
+    if (selected != nullptr) {
+        descriptor.value = layout().tabs[*selected].label;
+    }
     descriptor.orientation.set(horizontal() ? SemanticOrientation::horizontal : SemanticOrientation::vertical);
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
@@ -2337,7 +2757,9 @@ SemanticDescriptor PageStrip::semantic_descriptor() const {
 // study §5.6).
 std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes{};
-    if (pages_ == nullptr) return nodes;
+    if (pages_ == nullptr) {
+        return nodes;
+    }
     const Layout& placed = layout();
     const Rect absolute = absolute_bounds();
     const std::size_t count = placed.tabs.size();
@@ -2356,10 +2778,18 @@ std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
         node.role = SemanticRole::tab;
         node.name = placed.tabs[position].label;
-        if (mnemonics_enabled.read()) node.access_key = mnemonic_access_key(record.title);
-        if (record.pinned) node.description = "pinned";
-        if (record.pinned && record.modified) node.description += ", ";
-        if (record.modified) node.description += "modified";
+        if (mnemonics_enabled.read()) {
+            node.access_key = mnemonic_access_key(record.title);
+        }
+        if (record.pinned) {
+            node.description = "pinned";
+        }
+        if (record.pinned && record.modified) {
+            node.description += ", ";
+        }
+        if (record.modified) {
+            node.description += "modified";
+        }
         node.position_in_set.set(position + 1U);
         node.set_size.set(count);
         node.controlled_panel = page_panel_identity(record.id);
@@ -2368,30 +2798,46 @@ std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
             node.bounds = to_window(absolute, bounds);
             node.states |= SemanticState::visible;
         }
-        if (selected != nullptr && *selected == position) node.states |= SemanticState::selected;
-        if (keyboard != nullptr && *keyboard == position) node.states |= SemanticState::focused;
+        if (selected != nullptr && *selected == position) {
+            node.states |= SemanticState::selected;
+        }
+        if (keyboard != nullptr && *keyboard == position) {
+            node.states |= SemanticState::focused;
+        }
         // Tabs publish select and, where closable, close; never press
         // (owner decision DK-35).
         node.actions = {SemanticAction::focus, SemanticAction::select};
-        if (record.closable) node.actions.push_back(SemanticAction::close);
+        if (record.closable) {
+            node.actions.push_back(SemanticAction::close);
+        }
         nodes.push_back(std::move(node));
     }
-    if (!placed.overflow) return nodes;
+    if (!placed.overflow) {
+        return nodes;
+    }
     const std::string strip_id(stable_id().value());
     if (overflow.read() == PageStripOverflow::scroll) {
-        const std::array<Rect, 2> scroll_bounds{placed.scroll_back, placed.scroll_forward};
-        const std::array<const char*, 2> scroll_ids{".scroll-back", ".scroll-forward"};
-        const std::array<const char*, 2> scroll_names{"Scroll tabs back", "Scroll tabs forward"};
-        const std::array<bool, 2> scroll_possible{can_scroll_backward(), can_scroll_forward()};
-        for (std::size_t index = 0; index < scroll_bounds.size(); ++index) {
+        struct ScrollAction final {
+            Rect bounds;
+            const char* id;
+            const char* name;
+            bool possible;
+        };
+        const stx::Array<ScrollAction, 2> actions{{
+            {placed.scroll_back, ".scroll-back", "Scroll tabs back", can_scroll_backward()},
+            {placed.scroll_forward, ".scroll-forward", "Scroll tabs forward", can_scroll_forward()},
+        }};
+        for (const ScrollAction& action : actions.view()) {
             SemanticNode button{};
-            button.stable_id = strip_id + scroll_ids[index];
+            button.stable_id = strip_id + action.id;
             button.runtime_id = virtual_semantic_runtime_id(button.stable_id);
             button.role = SemanticRole::button;
-            button.name = scroll_names[index];
-            button.bounds = to_window(absolute, scroll_bounds[index]);
+            button.name = action.name;
+            button.bounds = to_window(absolute, action.bounds);
             button.states = SemanticState::visible;
-            if (enabled && scroll_possible[index]) button.states |= SemanticState::enabled;
+            if (enabled && action.possible) {
+                button.states |= SemanticState::enabled;
+            }
             button.actions = {SemanticAction::press};
             nodes.push_back(std::move(button));
         }
@@ -2401,42 +2847,62 @@ std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
     list.runtime_id = virtual_semantic_runtime_id(list.stable_id);
     list.role = SemanticRole::menu_button;
     list.name = "All pages";
-    if (overflow.read() == PageStripOverflow::shrink_then_list) list.description = placed.list_count_text + " hidden";
+    if (overflow.read() == PageStripOverflow::shrink_then_list) {
+        list.description = placed.list_count_text + " hidden";
+    }
     list.has_popup = true;
     list.bounds = to_window(absolute, placed.list_button);
     list.states = SemanticState::visible;
-    if (enabled) list.states |= SemanticState::enabled;
-    if (list_open_) list.states |= SemanticState::expanded;
+    if (enabled) {
+        list.states |= SemanticState::enabled;
+    }
+    if (list_open_) {
+        list.states |= SemanticState::expanded;
+    }
     list.actions = {SemanticAction::press, SemanticAction::show_menu, SemanticAction::collapse};
     nodes.push_back(std::move(list));
     return nodes;
 }
 
 bool PageStrip::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
-    if (pages_ == nullptr) return false;
+    if (pages_ == nullptr) {
+        return false;
+    }
     const std::string strip_id(stable_id().value());
     if (id == strip_id + ".scroll-back" || id == strip_id + ".scroll-forward") {
-        if (action != SemanticAction::press) return false;
+        if (action != SemanticAction::press) {
+            return false;
+        }
         const bool scrolled = scroll_by(id == strip_id + ".scroll-back" ? -1 : 1);
         return scrolled;
     }
     if (id == strip_id + ".list-button") {
         if (action == SemanticAction::collapse) {
-            if (!list_open_) return false;
+            if (!list_open_) {
+                return false;
+            }
             close_page_list();
             return true;
         }
-        if (action != SemanticAction::press && action != SemanticAction::show_menu) return false;
+        if (action != SemanticAction::press && action != SemanticAction::show_menu) {
+            return false;
+        }
         const bool opened = show_page_list(MenuOpenMode::keyboard);
         return opened;
     }
     const stxlib::Optional<std::size_t> found = position_of_tab_identity(id);
     const std::size_t* const position = found.value();
-    if (position == nullptr) return false;
+    if (position == nullptr) {
+        return false;
+    }
     const Control::Ptr keep = shared_from_this();
     if (action == SemanticAction::focus) {
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(keep));
-        if (!is_alive() || pages_ == nullptr || !focused_) return false;
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(keep));
+        }
+        if (!is_alive() || pages_ == nullptr || !focused_) {
+            return false;
+        }
         if (activation.read() == PageStripActivation::automatic) {
             static_cast<void>(choose(*position, PageSelectionCause::semantic));
         } else {
@@ -2447,7 +2913,9 @@ bool PageStrip::on_semantic_child_action(std::string_view id, SemanticAction act
     // A press sent anyway still selects, as TabControl's tabs do.
     if (action == SemanticAction::select || action == SemanticAction::press) {
         const bool chosen = choose(*position, PageSelectionCause::semantic);
-        if (chosen && is_alive() && pages_ != nullptr) reveal(*position);
+        if (chosen && is_alive() && pages_ != nullptr) {
+            reveal(*position);
+        }
         return chosen;
     }
     if (action == SemanticAction::close) {
@@ -2462,17 +2930,17 @@ bool PageStrip::on_semantic_child_action(std::string_view id, SemanticAction act
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> scroll_button_states{
+constexpr stx::Array<AnatomyState, 3> scroll_button_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::disabled}};
-constexpr std::array<AnatomyState, 3> list_button_states{
+constexpr stx::Array<AnatomyState, 3> list_button_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::open}};
-constexpr std::array<AnatomyState, 2> close_button_states{{AnatomyState::hot, AnatomyState::pressed}};
-constexpr std::array<AnatomyState, 3> pin_button_states{
+constexpr stx::Array<AnatomyState, 2> close_button_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 3> pin_button_states{
     {AnatomyState::hot, AnatomyState::pressed, AnatomyState::checked}};
 
-constexpr std::array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
+constexpr stx::Array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
 
-constexpr std::array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
+constexpr stx::Array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PageStrip::Parts::region},
     {.declaration = {.name = "rail", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -2505,7 +2973,7 @@ constexpr std::array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
      .member = &PageStrip::Parts::focus},
 }};
 
-constexpr std::array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_fields{{
+constexpr stx::Array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_fields{{
     {.declaration = {.name = "tab", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PageStrip::ItemParts::tab},
     {.declaration = {.name = "tab_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2534,7 +3002,7 @@ constexpr std::array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_f
      .member = &PageStrip::ItemParts::tab_focus},
 }};
 
-constexpr std::array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state_fields{{
+constexpr stx::Array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state_fields{{
     {.state = AnatomyState::hot, .member = &PageStrip::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &PageStrip::ItemStates::pressed},
     {.state = AnatomyState::captured, .member = &PageStrip::ItemStates::captured},
@@ -2543,19 +3011,19 @@ constexpr std::array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state
     {.state = AnatomyState::focus_visible, .member = &PageStrip::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 11> page_strip_parts = part_declarations(page_strip_part_fields);
-constexpr std::array<PartDeclaration, 10> page_strip_item_parts = part_declarations(page_strip_item_part_fields);
-constexpr std::array<AnatomyState, 6> page_strip_item_states = state_declarations(page_strip_item_state_fields);
+constexpr stx::Array<PartDeclaration, 11> page_strip_parts = part_declarations(page_strip_part_fields);
+constexpr stx::Array<PartDeclaration, 10> page_strip_item_parts = part_declarations(page_strip_item_part_fields);
+constexpr stx::Array<AnatomyState, 6> page_strip_item_states = state_declarations(page_strip_item_state_fields);
 // The admitted custom states (DK-35, DK-40), in the order of pinned_state and
 // modified_state.
-constexpr std::array<CustomStateDeclaration, 2> page_strip_item_custom_states{
+constexpr stx::Array<CustomStateDeclaration, 2> page_strip_item_custom_states{
     {pinned_custom_state, modified_custom_state}};
-constexpr std::array<AnatomyState, 5> page_strip_states{
+constexpr stx::Array<AnatomyState, 5> page_strip_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
-constexpr std::array<ItemSystemDeclaration, 1> page_strip_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> page_strip_item_systems{{
     {.name = "page", .parts = page_strip_item_parts, .states = page_strip_item_states,
      .custom_states = page_strip_item_custom_states},
 }};
@@ -2636,7 +3104,7 @@ std::vector<PageStrip::Item> PageStrip::realized_items() const {
 namespace {
 
 // The events PageStrip adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 7> page_strip_interactions{{
+constexpr stx::Array<InteractionDeclaration, 7> page_strip_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "page_invoked", .payload = "PageInvocation", .mutable_payload = false},
     {.name = "page_close_requested", .payload = "PageCloseRequest", .mutable_payload = true},

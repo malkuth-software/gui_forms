@@ -87,12 +87,16 @@ gd_result encode_png(const void* bitmap, void* buffer, std::uint64_t capacity,
         RasterError error = RasterError::internal_error;
         const std::vector<std::byte> png = raster_executor().encode_png(
             *static_cast<const Bitmap*>(bitmap), &error);
-        if (error != RasterError::none) return translate_error(error);
+        if (error != RasterError::none) {
+            return translate_error(error);
+        }
         *required_size = png.size();
         if (capacity < png.size() || (!png.empty() && buffer == nullptr)) {
             return GD_ERROR_BUFFER_TOO_SMALL;
         }
-        if (!png.empty()) std::memcpy(buffer, png.data(), png.size());
+        if (!png.empty()) {
+            std::memcpy(buffer, png.data(), png.size());
+        }
         return GD_OK;
     } catch (const RasterRecordUnavailable& refusal) {
         return refusal_result(refusal);
@@ -110,7 +114,9 @@ gd_result decode_png(const void* data, std::uint64_t size, void** bitmap) {
     try {
         DecodeResult result = raster_executor().decode_png(
             {static_cast<const std::byte*>(data), static_cast<std::size_t>(size)});
-        if (!result) return translate_error(result.error);
+        if (!result) {
+            return translate_error(result.error);
+        }
         *bitmap = result.bitmap.release();
         return GD_OK;
     } catch (const RasterRecordUnavailable& refusal) {
@@ -152,7 +158,9 @@ gd_result measure_string(const void* font, const void* format,
 }
 
 gd_result resolve_font(const void* font, gd_font_resolution* resolution) {
-    if (font == nullptr || resolution == nullptr) return GD_ERROR_INVALID_ARGUMENT;
+    if (font == nullptr || resolution == nullptr) {
+        return GD_ERROR_INVALID_ARGUMENT;
+    }
     try {
         register_packaged_fonts();
         const gui_drawing::FontSnapshot snapshot =
@@ -173,14 +181,20 @@ extern "C" gd_result gui_drawing_raster_module_initialize(void) {
     gd_api_v0 api{};
     api.struct_size = sizeof(api);
     const gd_result loaded = gd_get_api_v0(GD_ABI_VERSION_0_1, &api);
-    if (loaded != GD_OK) return loaded;
-    if (api.raster_service_install == nullptr) return GD_ERROR_UNSUPPORTED_VERSION;
+    if (loaded != GD_OK) {
+        return loaded;
+    }
+    if (api.raster_service_install == nullptr) {
+        return GD_ERROR_UNSUPPORTED_VERSION;
+    }
     const gd_raster_service_v0 service{
         sizeof(gd_raster_service_v0), GD_ABI_VERSION_0_1,
         &execute, &encode_png, &decode_png, &measure_string, &resolve_font,
     };
     const gd_result installed = api.raster_service_install(&service);
-    if (installed != GD_OK) return installed;
+    if (installed != GD_OK) {
+        return installed;
+    }
     // The packaged faces on the installing thread. A failure (no record on
     // this thread, or no memory) leaves them to the thread's first raster
     // call, which registers them or refuses itself.

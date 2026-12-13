@@ -101,9 +101,13 @@ gf_utf8_view view_of(std::string_view text) noexcept {
 
 // The stable ID of `window`'s root; empty for none.
 std::string_view window_id_of(const Window* window) noexcept {
-    if (window == nullptr) return std::string_view{};
+    if (window == nullptr) {
+        return std::string_view{};
+    }
     const Control::Ptr root = (*window).root();
-    if (!root) return std::string_view{};
+    if (!root) {
+        return std::string_view{};
+    }
     return (*root).stable_id().value();
 }
 
@@ -162,7 +166,9 @@ struct Adapters final {
 bool take_reference(AdapterReferences& references) noexcept {
     std::uint32_t seen = references.count.load();
     while (seen != 0U) {
-        if (references.count.compare_exchange_weak(seen, seen + 1U)) return true;
+        if (references.count.compare_exchange_weak(seen, seen + 1U)) {
+            return true;
+        }
     }
     return false;
 }
@@ -174,11 +180,15 @@ bool drop_reference(AdapterReferences& references) noexcept {
 }
 
 void release_tool(ToolAdapter& adapter) noexcept {
-    if (adapter.release != nullptr) adapter.release(adapter.context);
+    if (adapter.release != nullptr) {
+        adapter.release(adapter.context);
+    }
 }
 
 void release_section(SectionAdapter& adapter) noexcept {
-    if (adapter.release != nullptr) adapter.release(adapter.context);
+    if (adapter.release != nullptr) {
+        adapter.release(adapter.context);
+    }
 }
 
 // ---- the call tokens ----------------------------------------------------------------
@@ -236,7 +246,9 @@ std::uintptr_t issue_token(ModelToolReply* reply, ModelInspectText* text) {
     const stxlib::ScopedLock lock(table.lock);
     for (std::size_t index = 0U; index < token_entries; ++index) {
         TokenEntry& entry = table.entries[index];
-        if (entry.live || entry.generation == maximum_token_generation) continue;
+        if (entry.live || entry.generation == maximum_token_generation) {
+            continue;
+        }
         entry.generation = entry.generation + 1U;
         entry.live = true;
         entry.reply = reply;
@@ -251,7 +263,9 @@ void revoke_token(const std::uintptr_t token) noexcept {
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry& entry = table.entries[token & (token_entries - 1U)];
-    if (!entry.live || entry.generation != (token >> token_index_bits)) return;
+    if (!entry.live || entry.generation != (token >> token_index_bits)) {
+        return;
+    }
     entry.live = false;
     entry.reply = nullptr;
     entry.text = nullptr;
@@ -261,7 +275,9 @@ void revoke_token(const std::uintptr_t token) noexcept {
 TokenEntry* live_entry(TokenTable& table, const void* token) {
     const std::uintptr_t value = reinterpret_cast<std::uintptr_t>(token);
     TokenEntry& entry = table.entries[value & (token_entries - 1U)];
-    if (!entry.live || entry.generation != (value >> token_index_bits)) return nullptr;
+    if (!entry.live || entry.generation != (value >> token_index_bits)) {
+        return nullptr;
+    }
     return &entry;
 }
 
@@ -270,7 +286,9 @@ class TokenScope final {
 public:
     explicit TokenScope(std::uintptr_t token) noexcept : token_(token) {}
     ~TokenScope() {
-        if (token_ != 0U) revoke_token(token_);
+        if (token_ != 0U) {
+            revoke_token(token_);
+        }
     }
     TokenScope(const TokenScope&) = delete;
     TokenScope& operator=(const TokenScope&) = delete;
@@ -303,13 +321,17 @@ void tool_trampoline(void* context, const ModelToolCall& call, ModelToolReply& r
         // Held: the reference taken above holds the adapter across the call.
         gui_forms::detail::call_out_held_to(adapter.call, adapter.context, &record);
     }
-    if (drop_reference(adapter.references)) release_tool(adapter);
+    if (drop_reference(adapter.references)) {
+        release_tool(adapter);
+    }
 }
 
 // The registry's handler of every C inspect section.
 void section_trampoline(void* context, const ModelInspectRequest& request, ModelInspectText& text) {
     SectionAdapter& adapter = *static_cast<SectionAdapter*>(context);
-    if (!take_reference(adapter.references)) return;
+    if (!take_reference(adapter.references)) {
+        return;
+    }
     gf_automation_inspect_call record{};
     record.struct_size = sizeof(gf_automation_inspect_call);
     record.window_id = view_of(window_id_of(request.window));
@@ -321,13 +343,17 @@ void section_trampoline(void* context, const ModelInspectRequest& request, Model
         record.text = reinterpret_cast<void*>(token);
         adapter.inspect(adapter.context, &record);
     }
-    if (drop_reference(adapter.references)) release_section(adapter);
+    if (drop_reference(adapter.references)) {
+        release_section(adapter);
+    }
 }
 
 // ---- the marks ----------------------------------------------------------------------
 
 gf_status capability_built_body(std::uint32_t* built) {
-    if (built == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, capability_built_slot, "built is required");
+    if (built == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, capability_built_slot, "built is required");
+    }
     *built = automation::mcp_capability_built() ? 1U : 0U;
     return GF_STATUS_OK;
 }
@@ -339,12 +365,18 @@ gf_status GF_CALL automation_capability_built(std::uint32_t* built) noexcept {
 // The window `object` names, on the UI thread.
 gf_status find_window(gf_object object, SlotIdentity slot, Window*& window) {
     const gf_status entered = registry().enter_ui(slot, false);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     Component::Ptr found;
     const gf_status looked = registry().find_component(object, slot, found);
-    if (looked != GF_STATUS_OK) return looked;
+    if (looked != GF_STATUS_OK) {
+        return looked;
+    }
     const std::shared_ptr<WindowHandle> handle = std::dynamic_pointer_cast<WindowHandle>(found);
-    if (handle == nullptr) return fail(GF_STATUS_WRONG_HANDLE_KIND, slot, "a window is required");
+    if (handle == nullptr) {
+        return fail(GF_STATUS_WRONG_HANDLE_KIND, slot, "a window is required");
+    }
     Window* const held = (*handle).window();
     if (!(*handle).is_alive() || held == nullptr) {
         return fail(GF_STATUS_DISPOSED, slot, "the window has been disposed or has closed");
@@ -354,10 +386,14 @@ gf_status find_window(gf_object object, SlotIdentity slot, Window*& window) {
 }
 
 gf_status set_window_drivable_body(gf_object window, std::uint32_t drivable) {
-    if (drivable > 1U) return fail(GF_STATUS_INVALID_ARGUMENT, set_window_drivable_slot, "drivable is 0 or 1");
+    if (drivable > 1U) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, set_window_drivable_slot, "drivable is 0 or 1");
+    }
     Window* found = nullptr;
     const gf_status looked = find_window(window, set_window_drivable_slot, found);
-    if (looked != GF_STATUS_OK) return looked;
+    if (looked != GF_STATUS_OK) {
+        return looked;
+    }
     automation::set_model_drivable(*found, drivable == 1U);
     return GF_STATUS_OK;
 }
@@ -367,10 +403,14 @@ gf_status GF_CALL automation_set_window_drivable(gf_object window, std::uint32_t
 }
 
 gf_status set_window_destructive_body(gf_object window, std::uint32_t destructive) {
-    if (destructive > 1U) return fail(GF_STATUS_INVALID_ARGUMENT, set_window_destructive_slot, "destructive is 0 or 1");
+    if (destructive > 1U) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, set_window_destructive_slot, "destructive is 0 or 1");
+    }
     Window* found = nullptr;
     const gf_status looked = find_window(window, set_window_destructive_slot, found);
-    if (looked != GF_STATUS_OK) return looked;
+    if (looked != GF_STATUS_OK) {
+        return looked;
+    }
     automation::set_window_destructive(*found, destructive == 1U);
     return GF_STATUS_OK;
 }
@@ -383,7 +423,9 @@ gf_status GF_CALL automation_set_window_destructive(gf_object window, std::uint3
 gf_status read_terminated(gf_utf8_view view, SlotIdentity slot, std::string& text) {
     std::string_view read{};
     const gf_status checked = read_text(view, slot, read);
-    if (checked != GF_STATUS_OK) return checked;
+    if (checked != GF_STATUS_OK) {
+        return checked;
+    }
     if (read.find('\0') != std::string_view::npos) {
         return fail(GF_STATUS_INVALID_ARGUMENT, slot, "the text holds a NUL");
     }
@@ -398,7 +440,9 @@ gf_status set_action_destructive_body(gf_utf8_view stable_id, gf_automation_acti
     }
     std::string identity{};
     const gf_status read = read_terminated(stable_id, set_action_destructive_slot, identity);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     if (!automation::set_action_destructive(identity.c_str(), static_cast<SemanticAction>(action), destructive == 1U)) {
         return fail(GF_STATUS_INVALID_ARGUMENT, set_action_destructive_slot, "the stable id is empty or too long");
     }
@@ -411,10 +455,14 @@ gf_status GF_CALL automation_set_action_destructive(gf_utf8_view stable_id, gf_a
 }
 
 gf_status set_command_hidden_body(gf_utf8_view stable_id, std::uint32_t hidden) {
-    if (hidden > 1U) return fail(GF_STATUS_INVALID_ARGUMENT, set_command_hidden_slot, "hidden is 0 or 1");
+    if (hidden > 1U) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, set_command_hidden_slot, "hidden is 0 or 1");
+    }
     std::string identity{};
     const gf_status read = read_terminated(stable_id, set_command_hidden_slot, identity);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     if (!automation::set_command_hidden_from_model(identity.c_str(), hidden == 1U)) {
         return fail(GF_STATUS_INVALID_ARGUMENT, set_command_hidden_slot, "the stable id is empty or too long");
     }
@@ -429,8 +477,12 @@ gf_status require_user_step_body(gf_utf8_view stable_id, gf_utf8_view what) {
     std::string identity{};
     std::string step{};
     gf_status read = read_terminated(stable_id, require_user_step_slot, identity);
-    if (read == GF_STATUS_OK) read = read_terminated(what, require_user_step_slot, step);
-    if (read != GF_STATUS_OK) return read;
+    if (read == GF_STATUS_OK) {
+        read = read_terminated(what, require_user_step_slot, step);
+    }
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     if (!automation::require_user_step(identity.c_str(), step.c_str())) {
         return fail(GF_STATUS_INVALID_ARGUMENT, require_user_step_slot, "each text is 1 to 4096 bytes");
     }
@@ -444,7 +496,9 @@ gf_status GF_CALL automation_require_user_step(gf_utf8_view stable_id, gf_utf8_v
 gf_status complete_user_step_body(gf_utf8_view stable_id) {
     std::string identity{};
     const gf_status read = read_terminated(stable_id, complete_user_step_slot, identity);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     automation::complete_user_step(identity.c_str());
     return GF_STATUS_OK;
 }
@@ -454,10 +508,14 @@ gf_status GF_CALL automation_complete_user_step(gf_utf8_view stable_id) noexcept
 }
 
 gf_status user_step_pending_body(gf_utf8_view stable_id, std::uint32_t* pending) {
-    if (pending == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, user_step_pending_slot, "pending is required");
+    if (pending == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, user_step_pending_slot, "pending is required");
+    }
     std::string identity{};
     const gf_status read = read_terminated(stable_id, user_step_pending_slot, identity);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     *pending = automation::user_step_pending(identity.c_str()) ? 1U : 0U;
     return GF_STATUS_OK;
 }
@@ -467,7 +525,9 @@ gf_status GF_CALL automation_user_step_pending(gf_utf8_view stable_id, std::uint
 }
 
 gf_status set_clipboard_readable_body(std::uint32_t readable) {
-    if (readable > 1U) return fail(GF_STATUS_INVALID_ARGUMENT, set_clipboard_readable_slot, "readable is 0 or 1");
+    if (readable > 1U) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, set_clipboard_readable_slot, "readable is 0 or 1");
+    }
     automation::set_clipboard_readable_by_model(readable == 1U);
     return GF_STATUS_OK;
 }
@@ -479,7 +539,9 @@ gf_status GF_CALL automation_set_clipboard_readable(std::uint32_t readable) noex
 gf_status set_identity_body(gf_utf8_view identity) {
     std::string text{};
     const gf_status read = read_terminated(identity, set_identity_slot, text);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     if (!automation::set_mcp_identity(text.c_str())) {
         return fail(GF_STATUS_INVALID_ARGUMENT, set_identity_slot, "the identity breaks the rule");
     }
@@ -503,10 +565,18 @@ gf_status register_tool_body(const gf_automation_tool* tool) {
     std::string description{};
     std::string schema{};
     gf_status read = read_terminated((*tool).name, register_tool_slot, name);
-    if (read == GF_STATUS_OK) read = read_terminated((*tool).title, register_tool_slot, title);
-    if (read == GF_STATUS_OK) read = read_terminated((*tool).description, register_tool_slot, description);
-    if (read == GF_STATUS_OK) read = read_terminated((*tool).input_schema, register_tool_slot, schema);
-    if (read != GF_STATUS_OK) return read;
+    if (read == GF_STATUS_OK) {
+        read = read_terminated((*tool).title, register_tool_slot, title);
+    }
+    if (read == GF_STATUS_OK) {
+        read = read_terminated((*tool).description, register_tool_slot, description);
+    }
+    if (read == GF_STATUS_OK) {
+        read = read_terminated((*tool).input_schema, register_tool_slot, schema);
+    }
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     std::unique_ptr<ToolAdapter> made = std::make_unique<ToolAdapter>();
     (*made).name = name;
     (*made).context = (*tool).context;
@@ -544,15 +614,21 @@ gf_status GF_CALL automation_register_tool(const gf_automation_tool* tool) noexc
 gf_status unregister_tool_body(gf_utf8_view name) {
     std::string text{};
     const gf_status read = read_terminated(name, unregister_tool_slot, text);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     ToolAdapter* adapter = nullptr;
     {
         Adapters& held = adapters();
         const stxlib::ScopedLock lock(held.lock);
         for (const std::unique_ptr<ToolAdapter>& candidate : held.tools) {
-            if ((*candidate).registered && (*candidate).name == text) adapter = candidate.get();
+            if ((*candidate).registered && (*candidate).name == text) {
+                adapter = candidate.get();
+            }
         }
-        if (adapter == nullptr) return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        if (adapter == nullptr) {
+            return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        }
         // Claimed: no other unregister finds it now.
         (*adapter).registered = false;
     }
@@ -560,7 +636,9 @@ gf_status unregister_tool_body(gf_utf8_view name) {
     // on other threads, whose handlers may register or withdraw C tools.
     // The adapter was registered, so the registry has the tool.
     static_cast<void>(automation::unregister_model_tool(text.c_str()));
-    if (drop_reference((*adapter).references)) release_tool(*adapter);
+    if (drop_reference((*adapter).references)) {
+        release_tool(*adapter);
+    }
     return GF_STATUS_OK;
 }
 
@@ -569,10 +647,14 @@ gf_status GF_CALL automation_unregister_tool(gf_utf8_view name) noexcept {
 }
 
 gf_status reply_text_body(void* reply, gf_utf8_view text) {
-    if (reply == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "reply is a call's token");
+    if (reply == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "reply is a call's token");
+    }
     std::string_view read{};
     const gf_status checked = read_text(text, reply_text_slot, read);
-    if (checked != GF_STATUS_OK) return checked;
+    if (checked != GF_STATUS_OK) {
+        return checked;
+    }
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry* const entry = live_entry(table, reply);
@@ -590,10 +672,14 @@ gf_status GF_CALL automation_reply_text(void* reply, gf_utf8_view text) noexcept
 }
 
 gf_status reply_structured_body(void* reply, gf_utf8_view json) {
-    if (reply == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, reply_structured_slot, "reply is a call's token");
+    if (reply == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_structured_slot, "reply is a call's token");
+    }
     std::string_view read{};
     const gf_status checked = read_text(json, reply_structured_slot, read);
-    if (checked != GF_STATUS_OK) return checked;
+    if (checked != GF_STATUS_OK) {
+        return checked;
+    }
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry* const entry = live_entry(table, reply);
@@ -616,7 +702,9 @@ gf_status reply_image_body(void* reply, const std::uint8_t* bytes, std::uint64_t
     }
     std::string mime{};
     const gf_status read = read_terminated(mime_type, reply_image_slot, mime);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry* const entry = live_entry(table, reply);
@@ -641,8 +729,12 @@ gf_status reply_fail_body(void* reply, gf_automation_tool_error error, gf_utf8_v
     std::string message_text{};
     std::string hint_text{};
     gf_status read = read_terminated(message, reply_fail_slot, message_text);
-    if (read == GF_STATUS_OK) read = read_terminated(hint, reply_fail_slot, hint_text);
-    if (read != GF_STATUS_OK) return read;
+    if (read == GF_STATUS_OK) {
+        read = read_terminated(hint, reply_fail_slot, hint_text);
+    }
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry* const entry = live_entry(table, reply);
@@ -668,8 +760,12 @@ gf_status register_section_body(const gf_automation_inspect_section* section) {
     std::string name{};
     std::string description{};
     gf_status read = read_terminated((*section).name, register_section_slot, name);
-    if (read == GF_STATUS_OK) read = read_terminated((*section).description, register_section_slot, description);
-    if (read != GF_STATUS_OK) return read;
+    if (read == GF_STATUS_OK) {
+        read = read_terminated((*section).description, register_section_slot, description);
+    }
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     std::unique_ptr<SectionAdapter> made = std::make_unique<SectionAdapter>();
     (*made).name = name;
     (*made).context = (*section).context;
@@ -696,20 +792,26 @@ gf_status GF_CALL automation_register_inspect_section(const gf_automation_inspec
 gf_status unregister_section_body(gf_utf8_view name) {
     std::string text{};
     const gf_status read = read_terminated(name, unregister_section_slot, text);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     SectionAdapter* adapter = nullptr;
     {
         Adapters& held = adapters();
         const stxlib::ScopedLock lock(held.lock);
         for (const std::unique_ptr<SectionAdapter>& candidate : held.sections) {
-            if ((*candidate).registered && (*candidate).name == text) adapter = candidate.get();
+            if ((*candidate).registered && (*candidate).name == text) {
+                adapter = candidate.get();
+            }
         }
         if (adapter == nullptr || !automation::unregister_model_inspect_section(text.c_str())) {
             return fail(GF_STATUS_NOT_FOUND, unregister_section_slot, "no C section has that name");
         }
         (*adapter).registered = false;
     }
-    if (drop_reference((*adapter).references)) release_section(*adapter);
+    if (drop_reference((*adapter).references)) {
+        release_section(*adapter);
+    }
     return GF_STATUS_OK;
 }
 
@@ -718,10 +820,14 @@ gf_status GF_CALL automation_unregister_inspect_section(gf_utf8_view name) noexc
 }
 
 gf_status inspect_append_body(void* text, gf_utf8_view utf8) {
-    if (text == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, inspect_append_slot, "text is a request's token");
+    if (text == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, inspect_append_slot, "text is a request's token");
+    }
     std::string_view read{};
     const gf_status checked = read_text(utf8, inspect_append_slot, read);
-    if (checked != GF_STATUS_OK) return checked;
+    if (checked != GF_STATUS_OK) {
+        return checked;
+    }
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry* const entry = live_entry(table, text);

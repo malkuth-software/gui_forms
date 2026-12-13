@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "gui_forms/host/types/host_capabilities/host_capabilities.hpp"
 
 #include "../../../json/json_text/json_text.hpp"
@@ -30,8 +31,12 @@ std::string json_escape(const std::string& text) {
 // One chord as {"key":<HID usage>,"modifiers":<Modifier bits>}; nothing for
 // an empty chord. `first` says whether no chord precedes it in the list.
 void append_chord(std::ostringstream& output, KeyChord chord, bool first) {
-    if (chord.empty()) return;
-    if (!first) output << ',';
+    if (chord.empty()) {
+        return;
+    }
+    if (!first) {
+        output << ',';
+    }
     output << "{\"key\":" << chord.physical_key
            << ",\"modifiers\":" << static_cast<std::uint32_t>(chord.modifiers) << '}';
 }
@@ -39,7 +44,7 @@ void append_chord(std::ostringstream& output, KeyChord chord, bool first) {
 } // namespace
 
 std::string HostCapabilities::to_json() const {
-    constexpr std::array<std::pair<HostCapability, const char*>, 48> names{{
+    constexpr stx::Array<std::pair<HostCapability, const char*>, 48> names{{
         {HostCapability::lifecycle, "lifecycle"},
         {HostCapability::scale_notifications, "scale_notifications"},
         {HostCapability::monitor_geometry, "monitor_geometry"},
@@ -98,10 +103,12 @@ std::string HostCapabilities::to_json() const {
            << "\",\"available_bits\":"
            << static_cast<std::uint64_t>(available) << ",\"capabilities\":[";
     bool first = true;
-    for (const std::pair<HostCapability, const char*>& named_capability : names) {
+    for (const std::pair<HostCapability, const char*>& named_capability : names.view()) {
         const HostCapability capability = named_capability.first;
         const char* const name = named_capability.second;
-        if (!supports(capability)) continue;
+        if (!supports(capability)) {
+            continue;
+        }
         output << (first ? "\"" : ",\"") << name << '"';
         first = false;
     }

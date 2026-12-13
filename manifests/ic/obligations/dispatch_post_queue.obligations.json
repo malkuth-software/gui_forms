@@ -23,10 +23,10 @@
       "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_dispatch_post.c: four scenarios pass and four broken variants fail, under each model.",
       "proved_against": {
         "proofs/genmc/gui_forms_dispatch_post.c": "b58a29d1816b4fa0d22e5a67c42d4b280eb86cb6edd2eaf9f106ea1f47c1fced",
-        "src/core/dispatcher/state/dispatcher_state.hpp": "e5dabde0b55ece536d4e08773534093b000b0d60beae39d950d29766a0b49651",
-        "src/core/dispatcher/state/post_dispatch.cpp": "2c37d0443bbd6f68d716bf0ab58de099c692e053cbbde8070969a019db101ba2",
-        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "fc50153058fbb6b77e9357e9f0f9e9023d4581f99a6c34d0d479b6ffcd5a2824",
-        "src/core/dispatcher/operation/dispatch_operation.cpp": "12c22b4a53971a74bc122c190249085a1b505a8f0180c312a2c7c983ef6fde7e"
+        "src/core/dispatcher/state/dispatcher_state.hpp": "748b232b8d71cce2fd42aa949dc597c9ee99f9b90c7f13aaa2353123caf8cec8",
+        "src/core/dispatcher/state/post_dispatch.cpp": "387cb05226f985e457c724026591cab014c27d32cd883cd73db42773106bfe0a",
+        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "0ae158a3d5a8c9fbabca4adf479b8bfb911d39c6f2733b91c61ec81829fe3bfe",
+        "src/core/dispatcher/operation/dispatch_operation.cpp": "2a6fb992a5cf315ccec8929341c8b35ef3820667975196f01624c7217bd33163"
       },
       "runs": [
         {
@@ -39,7 +39,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_dispatch_post.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.02s"
+          "last_line": "Total wall-clock time: 0.03s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_dispatch_post.c",
@@ -87,7 +87,7 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_CANCEL_STORE proofs/genmc/gui_forms_dispatch_post.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
+          "last_line": "Total wall-clock time: 0.03s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_ADD proofs/genmc/gui_forms_dispatch_post.c",

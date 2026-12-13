@@ -17,7 +17,9 @@ namespace {
 // Releases an object obtained under CoreFoundation's Create/Copy rule.
 struct CoreFoundationRelease final {
     void operator()(const void* const object) const noexcept {
-        if (object != nullptr) CFRelease(object);
+        if (object != nullptr) {
+            CFRelease(object);
+        }
     }
 };
 
@@ -65,20 +67,28 @@ struct FontTable final {
     const OwnedNumber weight = make_number(bold ? bold_core_text_weight : regular_core_text_weight);
     const OwnedNumber width = make_number(0.0);
     const OwnedNumber slant = make_number(0.0);
-    if (!name || !traits || !attributes || !weight || !width || !slant) return result;
+    if (!name || !traits || !attributes || !weight || !width || !slant) {
+        return result;
+    }
     CFDictionaryAddValue(traits.get(), kCTFontWeightTrait, weight.get());
     CFDictionaryAddValue(traits.get(), kCTFontWidthTrait, width.get());
     CFDictionaryAddValue(traits.get(), kCTFontSlantTrait, slant.get());
     CFDictionaryAddValue(attributes.get(), kCTFontTraitsAttribute, traits.get());
     CFDictionaryAddValue(attributes.get(), kCTFontFamilyNameAttribute, name.get());
     const OwnedDescriptor request(CTFontDescriptorCreateWithAttributes(attributes.get()));
-    if (!request) return result;
+    if (!request) {
+        return result;
+    }
     // The family name is mandatory: CoreText must not substitute another family.
     const void* mandatory_keys[] = {kCTFontFamilyNameAttribute};
     const OwnedSet mandatory(CFSetCreate(kCFAllocatorDefault, mandatory_keys, 1, &kCFTypeSetCallBacks));
-    if (!mandatory) return result;
+    if (!mandatory) {
+        return result;
+    }
     const OwnedDescriptor matched(CTFontDescriptorCreateMatchingFontDescriptor(request.get(), mandatory.get()));
-    if (!matched) return result;
+    if (!matched) {
+        return result;
+    }
     result.reset(CTFontCreateWithFontDescriptor(matched.get(), 0.0, nullptr));
     return result;
 }
@@ -119,13 +129,21 @@ void write_u32(std::vector<std::byte>& bytes, const std::size_t offset, const st
 std::optional<std::vector<std::byte>> core_text_font_bytes(const std::string_view family, const bool bold,
                                                            const std::size_t maximum_bytes) {
     std::optional<std::vector<std::byte>> result;
-    if (family.empty()) return result;
+    if (family.empty()) {
+        return result;
+    }
     const OwnedFont font = match_font(family, bold);
-    if (!font) return result;
+    if (!font) {
+        return result;
+    }
     const OwnedArray tags(CTFontCopyAvailableTables(font.get(), kCTFontTableOptionNoOptions));
-    if (!tags) return result;
+    if (!tags) {
+        return result;
+    }
     const CFIndex count = CFArrayGetCount(tags.get());
-    if (count <= 0 || count > 0xFFFF) return result;
+    if (count <= 0 || count > 0xFFFF) {
+        return result;
+    }
 
     // Tables in tag order, as the sfnt directory requires. The array holds
     // unboxed tags, not CFNumbers.
@@ -137,11 +155,17 @@ std::optional<std::vector<std::byte>> core_text_font_bytes(const std::string_vie
         const CTFontTableTag tag =
             static_cast<CTFontTableTag>(reinterpret_cast<std::uintptr_t>(CFArrayGetValueAtIndex(tags.get(), index)));
         OwnedData data(CTFontCopyTable(font.get(), tag, kCTFontTableOptionNoOptions));
-        if (!data) return result;
-        if (tag == cff_tag || tag == cff2_tag) outlines = cff_outlines;
+        if (!data) {
+            return result;
+        }
+        if (tag == cff_tag || tag == cff2_tag) {
+            outlines = cff_outlines;
+        }
         const std::size_t length = static_cast<std::size_t>(CFDataGetLength(data.get()));
         total += (length + 3U) & ~std::size_t{3U};
-        if (total > maximum_bytes) return result;
+        if (total > maximum_bytes) {
+            return result;
+        }
         tables.push_back(FontTable{tag, std::move(data)});
     }
     std::sort(tables.begin(), tables.end(), table_tag_less);
@@ -173,7 +197,9 @@ std::optional<std::vector<std::byte>> core_text_font_bytes(const std::string_vie
         write_u32(bytes, record + 4U, table_checksum(data, length));
         write_u32(bytes, record + 8U, static_cast<std::uint32_t>(offset));
         write_u32(bytes, record + 12U, static_cast<std::uint32_t>(length));
-        if (length != 0U) std::copy_n(reinterpret_cast<const std::byte*>(data), length, bytes.begin() + static_cast<std::ptrdiff_t>(offset));
+        if (length != 0U) {
+            std::copy_n(reinterpret_cast<const std::byte*>(data), length, bytes.begin() + static_cast<std::ptrdiff_t>(offset));
+        }
         offset += (length + 3U) & ~std::size_t{3U};
     }
     result = std::move(bytes);

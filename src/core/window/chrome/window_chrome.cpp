@@ -72,11 +72,15 @@ HostImage decode_icon(const ImageResourceView& view) {
     HostImage icon{};
     const std::uint32_t width = view.metadata.width;
     const std::uint32_t height = view.metadata.height;
-    if (width == 0U || height == 0U) return icon;
+    if (width == 0U || height == 0U) {
+        return icon;
+    }
     const std::uint64_t row_bytes = static_cast<std::uint64_t>(width) * 4U;
     // The shape is checked before the product: an image whose rows exceed
     // the host's byte limit gives the default icon.
-    if (height > HostImage::maximum_bytes / row_bytes) return icon;
+    if (height > HostImage::maximum_bytes / row_bytes) {
+        return icon;
+    }
     const std::uint64_t byte_count = row_bytes * height;
     if (view.encoding == ImageResourceEncoding::bgra32_premultiplied) {
         if (view.row_bytes < row_bytes || view.encoded.size() < view.row_bytes * (height - 1U) + row_bytes) {
@@ -133,10 +137,14 @@ WindowChromeFields Window::supported_chrome() const noexcept {
 WindowChrome Window::chrome() const {
     WindowChrome request{};
     request.text = text.read();
-    if (owned_model_sign()) request.text += (*owned_model_sign()).title_note;
+    if (owned_model_sign()) {
+        request.text += (*owned_model_sign()).title_note;
+    }
     if (icon.read().value != 0U) {
         const stxlib::Optional<ImageResourceView> found = image_resources().find(icon.read());
-        if (found.present()) request.icon = decode_icon((*found.value()));
+        if (found.present()) {
+            request.icon = decode_icon((*found.value()));
+        }
     }
     request.form_border_style = form_border_style.read();
     request.minimize_box = minimize_box.read();
@@ -153,7 +161,9 @@ WindowChrome Window::chrome() const {
 
 void Window::apply_window_chrome(WindowChromeFields fields) {
     const WindowChromeFields wanted{fields.bits & written_chrome_.bits};
-    if (owned_host_services() == nullptr || wanted.empty()) return;
+    if (owned_host_services() == nullptr || wanted.empty()) {
+        return;
+    }
     const WindowChrome request = chrome();
     const HostWindowChromeResult result = (*owned_host_services()).apply_window_chrome(request, wanted);
     // The fields asked for now leave the applied set, then those the host
@@ -168,9 +178,13 @@ void Window::set_title_note(const char* note) {
     if (given.size() > maximum_note_bytes || !valid_window_text(given)) {
         throw std::invalid_argument("GUI.Forms window title note must be UTF-8 without NUL, at most 1024 bytes");
     }
-    if (!owned_model_sign() && given.empty()) return;
+    if (!owned_model_sign() && given.empty()) {
+        return;
+    }
     detail::ModelSignState& sign = model_sign_state();
-    if (given == sign.title_note) return;
+    if (given == sign.title_note) {
+        return;
+    }
     sign.title_note = std::move(given);
     // The title the host shows is the text and the note: sent as a text
     // write, which an unwritten text becomes from here on.
@@ -179,7 +193,9 @@ void Window::set_title_note(const char* note) {
 }
 
 const char* Window::title_note() const noexcept {
-    if (!owned_model_sign()) return "";
+    if (!owned_model_sign()) {
+        return "";
+    }
     return (*owned_model_sign()).title_note.c_str();
 }
 

@@ -72,7 +72,9 @@ void count_held_change(const std::size_t before, const std::size_t after) noexce
         count_allocation(AllocationSubsystem::text_layout, after - before);
         return;
     }
-    if (before > after) count_release(AllocationSubsystem::text_layout, before - after);
+    if (before > after) {
+        count_release(AllocationSubsystem::text_layout, before - after);
+    }
 }
 
 // Whether `entry` is face `face_index` of `bytes` as `registrant` registered
@@ -90,9 +92,13 @@ void count_held_change(const std::size_t before, const std::size_t after) noexce
                                          const std::uint32_t face_index, const void* const registrant) {
     TypefaceBorrow result{};
     for (const TypefaceEntry& entry : table.entries) {
-        if (!same_face(entry, bytes, face_index, registrant)) continue;
+        if (!same_face(entry, bytes, face_index, registrant)) {
+            continue;
+        }
         std::shared_ptr<const void> keeper = entry.keeper.lock();
-        if (!keeper) continue;
+        if (!keeper) {
+            continue;
+        }
         result.keeper = std::move(keeper);
         result.typeface = entry.typeface;
         return result;
@@ -163,9 +169,13 @@ std::unique_ptr<ProgramTypeface> open_program_typeface(const std::span<const std
                                                        const std::uint32_t face_index,
                                                        const TypefaceByteLimits& limits) {
     std::unique_ptr<ProgramTypeface> result{};
-    if (bytes.empty()) return result;
+    if (bytes.empty()) {
+        return result;
+    }
     stxlib::OperationResult<stxlib::Shared<stxlib::glyphs::Typeface>> opened = open_stxlib_typeface(bytes, face_index, limits);
-    if (opened.failed()) return result;
+    if (opened.failed()) {
+        return result;
+    }
     stxlib::Shared<stxlib::glyphs::Typeface> typeface = std::move(opened).take_value();
     result = std::make_unique<ProgramTypeface>(std::shared_ptr<const void>{}, std::move(typeface));
     (*result).account();
@@ -174,7 +184,9 @@ std::unique_ptr<ProgramTypeface> open_program_typeface(const std::span<const std
 
 bool register_program_typeface(const std::span<const std::byte> bytes, const std::uint32_t face_index,
                                const std::shared_ptr<const void>& owner, const ProgramTypeface& typeface) noexcept {
-    if (bytes.empty() || !owner) return false;
+    if (bytes.empty() || !owner) {
+        return false;
+    }
     TypefaceEntry entry{};
     entry.data = bytes.data();
     entry.size = bytes.size();
@@ -198,18 +210,26 @@ bool register_program_typeface(const std::span<const std::byte> bytes, const std
 TypefaceBorrow program_typeface(const std::span<const std::byte> bytes, std::shared_ptr<const void> owner,
                                 const std::uint32_t face_index, const TypefaceByteLimits& limits) {
     TypefaceBorrow result{};
-    if (bytes.empty()) return result;
+    if (bytes.empty()) {
+        return result;
+    }
     TypefaceTable& table = typeface_table();
     const stxlib::ScopedLock lock(table.mutex);
     std::erase_if(table.entries, ExpiredTypeface{});
     if (owner) {
         result = find_locked(table, bytes, face_index, owner.get());
-        if (result.typeface != nullptr) return result;
+        if (result.typeface != nullptr) {
+            return result;
+        }
     }
     result = find_locked(table, bytes, face_index, nullptr);
-    if (result.typeface != nullptr) return result;
+    if (result.typeface != nullptr) {
+        return result;
+    }
     stxlib::OperationResult<stxlib::Shared<stxlib::glyphs::Typeface>> opened = open_stxlib_typeface(bytes, face_index, limits);
-    if (opened.failed()) return result;
+    if (opened.failed()) {
+        return result;
+    }
     stxlib::Shared<stxlib::glyphs::Typeface> typeface = std::move(opened).take_value();
     // Room for the entry first, so that a failure leaves the table as it was.
     detail::reserve_one_more(table.entries);
@@ -242,7 +262,9 @@ ExecutorFace::~ExecutorFace() { release(); }
 
 bool ExecutorFace::open(TypefaceBorrow borrow, const FaceByteLimits& limits) {
     release();
-    if (borrow.typeface == nullptr || (*borrow.typeface).retired()) return false;
+    if (borrow.typeface == nullptr || (*borrow.typeface).retired()) {
+        return false;
+    }
     stxlib::glyphs::FaceLimits face_limits{};
     face_limits.fitted_bytes = static_cast<stxlib::usize>(limits.fitted_bytes);
     face_limits.mask.width = limits.mask_width;
@@ -266,7 +288,9 @@ bool ExecutorFace::is_open() const noexcept {
 const stxlib::glyphs::Font* ExecutorFace::font() const noexcept { return face_.font(); }
 
 stxlib::OperationStatus ExecutorFace::admit() noexcept {
-    if (typeface_ == nullptr) return disposed_face();
+    if (typeface_ == nullptr) {
+        return disposed_face();
+    }
     if ((*typeface_).retired()) {
         release();
         return retired_face();
@@ -277,7 +301,9 @@ stxlib::OperationStatus ExecutorFace::admit() noexcept {
 stxlib::OperationStatus ExecutorFace::measure_run(const stxlib::View<stxlib::glyphs::RunGlyph> glyphs,
                                          const stxlib::glyphs::DrawStyle& style, stxlib::glyphs::RunBox& box) {
     const stxlib::OperationStatus admitted = admit();
-    if (admitted.failed()) return admitted;
+    if (admitted.failed()) {
+        return admitted;
+    }
     const stxlib::OperationStatus measured = face_.measure_run(glyphs, style, box);
     account();
     return measured;
@@ -286,7 +312,9 @@ stxlib::OperationStatus ExecutorFace::measure_run(const stxlib::View<stxlib::gly
 stxlib::OperationStatus ExecutorFace::draw_run(const stxlib::View<stxlib::glyphs::RunGlyph> glyphs,
                                       const stxlib::glyphs::DrawStyle& style, stxlib::glyphs::RunCoverage& coverage) {
     const stxlib::OperationStatus admitted = admit();
-    if (admitted.failed()) return admitted;
+    if (admitted.failed()) {
+        return admitted;
+    }
     const stxlib::OperationStatus drawn = face_.draw_run(glyphs, style, coverage);
     account();
     return drawn;
@@ -294,13 +322,17 @@ stxlib::OperationStatus ExecutorFace::draw_run(const stxlib::View<stxlib::glyphs
 
 std::size_t ExecutorFace::bytes_held() const noexcept {
     std::size_t held = static_cast<std::size_t>(face_.bytes_held());
-    if (typeface_ != nullptr) held += (*typeface_).bytes_held();
+    if (typeface_ != nullptr) {
+        held += (*typeface_).bytes_held();
+    }
     return held;
 }
 
 std::size_t ExecutorFace::bytes_peak() const noexcept {
     std::size_t peak = static_cast<std::size_t>(face_.bytes_peak());
-    if (typeface_ != nullptr) peak += (*typeface_).bytes_peak();
+    if (typeface_ != nullptr) {
+        peak += (*typeface_).bytes_peak();
+    }
     return peak;
 }
 
@@ -321,7 +353,9 @@ void ExecutorFace::account() noexcept {
     const std::size_t held = static_cast<std::size_t>(face_.bytes_held());
     count_held_change(counted_, held);
     counted_ = held;
-    if (typeface_ != nullptr) (*typeface_).account();
+    if (typeface_ != nullptr) {
+        (*typeface_).account();
+    }
 }
 
 } // namespace gui_forms::detail

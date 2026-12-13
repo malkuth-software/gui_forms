@@ -25,8 +25,12 @@ struct HelpAttributeLine final {
 [[nodiscard]] std::string_view trim_line(std::string_view line) noexcept {
     std::size_t begin = 0U;
     std::size_t end = line.size();
-    while (begin < end && (line[begin] == ' ' || line[begin] == '\t')) ++begin;
-    while (end > begin && (line[end - 1U] == ' ' || line[end - 1U] == '\t' || line[end - 1U] == '\r')) --end;
+    while (begin < end && (line[begin] == ' ' || line[begin] == '\t')) {
+        ++begin;
+    }
+    while (end > begin && (line[end - 1U] == ' ' || line[end - 1U] == '\t' || line[end - 1U] == '\r')) {
+        --end;
+    }
     return text_slice(line, begin, end - begin);
 }
 
@@ -81,7 +85,9 @@ struct SourceLine final {
 // Whether `line` is indented as code (four or more leading spaces).
 [[nodiscard]] bool indented_code_line(std::string_view line) noexcept {
     std::size_t spaces = 0U;
-    while (spaces < line.size() && line[spaces] == ' ') ++spaces;
+    while (spaces < line.size() && line[spaces] == ' ') {
+        ++spaces;
+    }
     return spaces >= 4U || (!line.empty() && line[0] == '\t');
 }
 
@@ -124,7 +130,9 @@ struct SourceLine final {
 void split_table_row(std::string_view line, std::vector<std::string>& cells) {
     cells.clear();
     std::string_view trimmed = trim_line(line);
-    if (!trimmed.empty() && trimmed.front() == '|') trimmed.remove_prefix(1U);
+    if (!trimmed.empty() && trimmed.front() == '|') {
+        trimmed.remove_prefix(1U);
+    }
     if (!trimmed.empty() && trimmed.back() == '|' && (trimmed.size() < 2U || trimmed[trimmed.size() - 2U] != '\\')) {
         trimmed.remove_suffix(1U);
     }
@@ -137,7 +145,9 @@ void split_table_row(std::string_view line, std::vector<std::string>& cells) {
             ++index;
             continue;
         }
-        if (character == '`') code = !code;
+        if (character == '`') {
+            code = !code;
+        }
         if (character == '|' && !code) {
             cells.push_back(std::string(trim_line(cell)));
             cell.clear();
@@ -162,7 +172,9 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
     std::size_t begin = 0U;
     while (begin < body.size()) {
         std::size_t end = body.find('\n', begin);
-        if (end == std::string_view::npos) end = body.size();
+        if (end == std::string_view::npos) {
+            end = body.size();
+        }
         lines.push_back(SourceLine{begin, end});
         begin = end + 1U;
     }
@@ -172,7 +184,9 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
     while (index < lines.size()) {
         const SourceLine line = lines[index];
         const std::string_view text = body.substr(line.begin, line.end - line.begin);
-        if (fence_line(text)) fenced = !fenced;
+        if (fence_line(text)) {
+            fenced = !fenced;
+        }
         if (fenced || indented_code_line(text)) {
             ++index;
             continue;
@@ -180,7 +194,9 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
         HelpAttributeLine attribute{};
         if (read_attribute_line(text, attribute)) {
             for (std::size_t at = line.begin; at < line.end; ++at) {
-                if (prepared[at] != '\r') prepared[at] = ' ';
+                if (prepared[at] != '\r') {
+                    prepared[at] = ' ';
+                }
             }
             attribute.line_end = line.end;
             attributes.push_back(attribute);
@@ -202,13 +218,17 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
         while (last + 1U < lines.size()) {
             const SourceLine row = lines[last + 1U];
             const std::string_view row_text = body.substr(row.begin, row.end - row.begin);
-            if (trim_line(row_text).empty() || !table_row_line(row_text)) break;
+            if (trim_line(row_text).empty() || !table_row_line(row_text)) {
+                break;
+            }
             split_table_row(row_text, cells);
             table.rows.push_back(cells);
             ++last;
         }
         for (std::size_t at = line.begin; at < lines[last].end; ++at) {
-            if (prepared[at] != '\r' && prepared[at] != '\n') prepared[at] = ' ';
+            if (prepared[at] != '\r' && prepared[at] != '\n') {
+                prepared[at] = ' ';
+            }
         }
         tables.push_back(std::move(table));
         index = last + 1U;
@@ -218,7 +238,9 @@ void prepare_body(std::string_view body, std::string& prepared, std::vector<Help
 // Appends the runs of `text`, read as inline markdown, to `page`, and its
 // links to the page's links. An unreadable cell is kept as plain text.
 void append_inline_runs(std::string_view text, HelpPageModel& page, const MarkdownLimits& limits) {
-    if (text.empty()) return;
+    if (text.empty()) {
+        return;
+    }
     MarkdownDocument document{};
     const MarkdownParseResult parsed = parse_markdown(text, document, limits);
     if (!parsed.succeeded()) {
@@ -244,7 +266,9 @@ void append_inline_runs(std::string_view text, HelpPageModel& page, const Markdo
             run.strikethrough = span.style.strikethrough;
             run.line_break = span.kind == MarkdownSpanKind::line_break;
             const std::size_t* const link = span.link.value();
-            if (link != nullptr) run.link.set(first_link + *link);
+            if (link != nullptr) {
+                run.link.set(first_link + *link);
+            }
             page.runs.push_back(std::move(run));
         }
     }
@@ -297,9 +321,13 @@ struct OpenSection final {
 
 void append_line_entries(const HelpBookSection& section, std::size_t record, HelpPageModel& page) {
     const std::uint32_t node = section.records[record].contents_node;
-    if (node == help_no_parent) return;
+    if (node == help_no_parent) {
+        return;
+    }
     for (const HelpContentsLine& line : section.contents.lines) {
-        if (line.page != node) continue;
+        if (line.page != node) {
+            continue;
+        }
         HelpPageBlock block{};
         block.kind = HelpPageBlockKind::list_item;
         block.anchor = line.stable_id;
@@ -334,9 +362,13 @@ std::string_view help_callout_name(HelpCalloutKind kind) noexcept {
 }
 
 stxlib::Optional<std::size_t> HelpPageModel::find_anchor(std::string_view anchor) const noexcept {
-    if (anchor.empty()) return stxlib::Optional<std::size_t>::none();
+    if (anchor.empty()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t index = 0U; index < blocks.size(); ++index) {
-        if (blocks[index].anchor == anchor) return stxlib::Optional<std::size_t>::of(index);
+        if (blocks[index].anchor == anchor) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -364,7 +396,9 @@ void help_heading_anchor(std::string_view heading, std::string& anchor) {
             pending_dash = !anchor.empty();
             continue;
         }
-        if (pending_dash) anchor.push_back('-');
+        if (pending_dash) {
+            anchor.push_back('-');
+        }
         pending_dash = false;
         if (byte >= 'A' && byte <= 'Z') {
             anchor.push_back(static_cast<char>(byte - 'A' + 'a'));
@@ -385,7 +419,9 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
     prepare_body(body, prepared, attributes, tables);
     MarkdownDocument document{};
     const MarkdownParseResult parsed = parse_markdown(prepared, document, limits);
-    if (!parsed.succeeded()) return parsed;
+    if (!parsed.succeeded()) {
+        return parsed;
+    }
 
     page.links.reserve(document.links.size());
     for (const MarkdownLink& link : document.links) {
@@ -393,7 +429,9 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
         page.links.push_back(HelpPageLink{target.kind, target.target, target.fragment, {}});
     }
     page.images.reserve(document.images.size());
-    for (const MarkdownImage& image : document.images) page.images.push_back(HelpPageImage{image.source, {}});
+    for (const MarkdownImage& image : document.images) {
+        page.images.push_back(HelpPageImage{image.source, {}});
+    }
 
     std::size_t next_attribute = 0U;
     std::size_t next_table = 0U;
@@ -435,7 +473,9 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
                 open_sections.pop_back();
             }
         }
-        if (!open_sections.empty()) block.section.set(open_sections.back().section);
+        if (!open_sections.empty()) {
+            block.section.set(open_sections.back().section);
+        }
         // The runs, and whether the block is one image and nothing else.
         block.first_run = page.runs.size();
         stxlib::Optional<std::size_t> only_image{};
@@ -445,7 +485,9 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
             const MarkdownSpan& span = document.spans[source_block.first_span + index];
             if (span.image.present()) {
                 page.images[(*span.image.value())].alternative.append(span.text);
-                if (only_image.present() && (*only_image.value()) != (*span.image.value())) image_only = false;
+                if (only_image.present() && (*only_image.value()) != (*span.image.value())) {
+                    image_only = false;
+                }
                 only_image = span.image;
             } else if (span.kind != MarkdownSpanKind::text || !trim_line(span.text).empty()) {
                 image_only = false;
@@ -483,7 +525,9 @@ MarkdownParseResult build_help_page(std::string_view stable_id, std::string_view
         append_table(tables[next_table], section, page, limits);
         ++next_table;
     }
-    for (const OpenSection& open : open_sections) page.sections[open.section].end = page.blocks.size();
+    for (const OpenSection& open : open_sections) {
+        page.sections[open.section].end = page.blocks.size();
+    }
     return parsed;
 }
 
@@ -492,11 +536,17 @@ MarkdownParseResult build_help_page(const HelpBookSection& section, std::size_t 
     const HelpBookRecord& source = section.records[record];
     const MarkdownParseResult parsed = build_help_page(source.stable_id, source.title, source.help, page, limits);
     page.fallback = source.fallback;
-    if (!parsed.succeeded()) return parsed;
+    if (!parsed.succeeded()) {
+        return parsed;
+    }
     for (HelpPageLink& link : page.links) {
-        if (link.kind != HelpLinkKind::topic && link.kind != HelpLinkKind::popup) continue;
+        if (link.kind != HelpLinkKind::topic && link.kind != HelpLinkKind::popup) {
+            continue;
+        }
         const stxlib::Optional<std::size_t> target = section.find(link.target);
-        if (target.present()) link.target_title = section.records[(*target.value())].title;
+        if (target.present()) {
+            link.target_title = section.records[(*target.value())].title;
+        }
     }
     append_line_entries(section, record, page);
     return parsed;

@@ -48,12 +48,18 @@ CallOutCaller CallOutCaller::with(const Component& component) const {
 }
 
 bool CallOutCaller::survived() const noexcept {
-    if (component_ != nullptr && (*component_).component == nullptr) return false;
-    if (second_ != nullptr && (*second_).component == nullptr) return false;
+    if (component_ != nullptr && (*component_).component == nullptr) {
+        return false;
+    }
+    if (second_ != nullptr && (*second_).component == nullptr) {
+        return false;
+    }
     // A window's lifetime names it until its destructor; a root presented
     // otherwise (a sub-surface) is named by none, and its lifetime outlives
     // nothing the call-out can tell apart, so only the window is checked.
-    if (names_window_ && (window_ == nullptr || (*window_).window != presenting_)) return false;
+    if (names_window_ && (window_ == nullptr || (*window_).window != presenting_)) {
+        return false;
+    }
     return true;
 }
 

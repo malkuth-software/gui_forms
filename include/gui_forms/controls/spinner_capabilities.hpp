@@ -31,7 +31,9 @@ struct SpinnerActiveCapability {
     static void assign(SpinnerActiveCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.active), incoming);
-        if (!capability.active.replace(std::move(incoming))) return;
+        if (!capability.active.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.active));
     }
 };

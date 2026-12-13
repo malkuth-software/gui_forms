@@ -80,14 +80,22 @@ CutOffTextRevealer::~CutOffTextRevealer() {
 }
 
 bool CutOffTextRevealer::reveal(const std::shared_ptr<Control>& owner, CutOffText text) {
-    if (revealing() && key_ == text.key) return true;
+    if (revealing() && key_ == text.key) {
+        return true;
+    }
     conceal();
-    if (!owner || text.text.empty()) return false;
+    if (!owner || text.text.empty()) {
+        return false;
+    }
     Window* host = (*owner).attached_window();
-    if (host == nullptr) return false;
+    if (host == nullptr) {
+        return false;
+    }
     const ResolvedTextLayout measured = (*owner).resolve_text_layout_utf8(text.text, text.font);
     const double text_width = measured.logical_size.width;
-    if (text_width <= text.cell.width + fit_tolerance) return false;
+    if (text_width <= text.cell.width + fit_tolerance) {
+        return false;
+    }
 
     // Over the row from its left edge, as wide as the row or the whole text
     // needs; moved left, then cut, to stay inside the client.
@@ -96,7 +104,9 @@ bool CutOffTextRevealer::reveal(const std::shared_ptr<Control>& owner, CutOffTex
     double width = std::max(text.row.width, needed);
     width = std::min(width, std::max(0.0, client.width - 2.0 * client_inset));
     double x = text.row.x;
-    if (x + width > client.width - client_inset) x = std::max(client_inset, client.width - client_inset - width);
+    if (x + width > client.width - client_inset) {
+        x = std::max(client_inset, client.width - client_inset - width);
+    }
     const Rect face_bounds{x, text.row.y, width, text.row.height};
     const Rect text_bounds{text.cell.x - x, text.cell.y - text.row.y, text_width + end_room, text.cell.height};
 
@@ -108,7 +118,9 @@ bool CutOffTextRevealer::reveal(const std::shared_ptr<Control>& owner, CutOffTex
     (*face).set_requested_bounds(face_bounds);
     (*layer).add_child(face);
     OverlayToken token = (*host).open_overlay(owner, layer);
-    if (!token.connected()) return false;
+    if (!token.connected()) {
+        return false;
+    }
     layer_ = std::move(layer);
     face_ = std::move(face);
     token_ = std::move(token);
@@ -130,12 +142,16 @@ bool CutOffTextRevealer::revealing() const noexcept {
 }
 
 std::string_view CutOffTextRevealer::key() const noexcept {
-    if (!revealing()) return {};
+    if (!revealing()) {
+        return {};
+    }
     return key_;
 }
 
 Rect CutOffTextRevealer::bounds() const noexcept {
-    if (!revealing()) return {};
+    if (!revealing()) {
+        return {};
+    }
     return bounds_;
 }
 

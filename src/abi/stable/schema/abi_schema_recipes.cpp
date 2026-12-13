@@ -42,7 +42,9 @@ std::vector<PropertyDescriptor> table_descriptors(const Control& control) {
     const std::span<const PropertyEntry> table = control.property_table();
     std::vector<PropertyDescriptor> descriptors{};
     descriptors.reserve(table.size());
-    for (const PropertyEntry& entry : table) descriptors.push_back(entry.describe());
+    for (const PropertyEntry& entry : table) {
+        descriptors.push_back(entry.describe());
+    }
     std::sort(descriptors.begin(), descriptors.end(), descriptor_name_less);
     return descriptors;
 }

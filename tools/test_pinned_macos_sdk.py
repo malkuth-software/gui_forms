@@ -48,7 +48,7 @@ class ToolchainTests(unittest.TestCase):
 class InstallTests(unittest.TestCase):
     def test_s2_the_sdk_carries_the_rule(self) -> None:
         cmake: str = (ROOT / 'CMakeLists.txt').read_text(encoding='utf-8')
-        self.assertRegex(cmake, r'install\(FILES "\$\{_gf_install_harness\}/cmake/llvm23-macos-sdk\.cmake"\s+'
+        self.assertRegex(cmake, r'install\(FILES "\$\{_gf_install_harness\}/cmake/llvm-macos-sdk\.cmake"\s+'
                                 r'DESTINATION \$\{CMAKE_INSTALL_LIBDIR\}/cmake/GUIForms/harness\)')
 
 

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/dock_navigator.hpp"
 #include "gui_forms/controls/dock_site.hpp"
@@ -106,14 +107,17 @@ private:
         workspace_ = std::make_unique<DockWorkspace>("gallery.containers.workspace");
         const Delegate<DockPanelCreation&> factory =
             Delegate<DockPanelCreation&>::bind<ContainersPage, &ContainersPage::make_panel>(*this);
-        constexpr std::array<std::string_view, 4> tool_ids{"toolbox", "classes", "properties", "output"};
+        constexpr stx::Array<std::string_view, 4> tool_ids{"toolbox", "classes", "properties", "output"};
         constexpr std::array<std::string_view, 4> tool_titles{"Toolbox", "Classes", "Properties", "Output"};
         constexpr std::array<DockSide, 4> tool_sides{DockSide::left, DockSide::left, DockSide::right,
                                                      DockSide::bottom};
         constexpr std::array<std::int32_t, 4> tool_priorities{2, 2, 1, 0};
-        for (std::size_t index = 0U; index < tool_ids.size(); ++index) {
+        std::size_t next_tool_ids_position = 0;
+        for (const std::string_view& tool_ids_item : tool_ids.view()) {
+            const std::size_t index = next_tool_ids_position;
+            ++next_tool_ids_position;
             DockPanelRegistration registration{};
-            registration.descriptor.id = DockPanelId(std::string(tool_ids[index]));
+            registration.descriptor.id = DockPanelId(std::string(tool_ids_item));
             registration.descriptor.default_placement.side = tool_sides[index];
             registration.descriptor.collapse_priority = tool_priorities[index];
             registration.descriptor.minimum_size = {100.0, 60.0};
@@ -122,11 +126,14 @@ private:
             registration.factory = factory;
             static_cast<void>((*workspace_).register_panel(registration));
         }
-        constexpr std::array<std::string_view, 2> document_ids{"form.cs", "program.cs"};
+        constexpr stx::Array<std::string_view, 2> document_ids{"form.cs", "program.cs"};
         constexpr std::array<std::string_view, 2> document_titles{"Form.cs", "Program.cs"};
-        for (std::size_t index = 0U; index < document_ids.size(); ++index) {
+        std::size_t next_document_ids_position = 0;
+        for (const std::string_view& document_ids_item : document_ids.view()) {
+            const std::size_t index = next_document_ids_position;
+            ++next_document_ids_position;
             DockPanelRegistration registration{};
-            registration.descriptor.id = DockPanelId(std::string(document_ids[index]));
+            registration.descriptor.id = DockPanelId(std::string(document_ids_item));
             registration.descriptor.kind = DockPanelKind::document;
             registration.descriptor.minimum_size = {160.0, 80.0};
             registration.title = std::string(document_titles[index]);

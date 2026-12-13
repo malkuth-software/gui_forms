@@ -49,8 +49,11 @@ AnchoredOverlayPlacementResult resolve_anchored_overlay(
     const bool fits_above = above_y >= margin_y;
     bool above = placement.vertical_preference == OverlayVerticalPreference::above;
     if (placement.allow_vertical_flip) {
-        if (!above && !fits_below && fits_above) above = true;
-        else if (above && !fits_above && fits_below) above = false;
+        if (!above && !fits_below && fits_above) {
+            above = true;
+        } else if (above && !fits_above && fits_below) {
+            above = false;
+        }
     }
     double y = above ? above_y : below_y;
     y = std::clamp(y, margin_y,

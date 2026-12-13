@@ -32,14 +32,18 @@ SurfaceDesk::SurfaceDesk() {
 
 SurfaceDesk::Layer* SurfaceDesk::layer(HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < layers_.size(); ++index) {
-        if (layers_[index].id == window) return &layers_[index];
+        if (layers_[index].id == window) {
+            return &layers_[index];
+        }
     }
     return nullptr;
 }
 
 const SurfaceDesk::Layer* SurfaceDesk::layer(HostWindowId window) const noexcept {
     for (std::size_t index = 0U; index < layers_.size(); ++index) {
-        if (layers_[index].id == window) return &layers_[index];
+        if (layers_[index].id == window) {
+            return &layers_[index];
+        }
     }
     return nullptr;
 }
@@ -55,7 +59,9 @@ double SurfaceDesk::top_of(const Layer& entry) const noexcept {
 }
 
 Rect SurfaceDesk::outer_of(const Layer& entry) const noexcept {
-    if (!is_framed(entry)) return entry.content;
+    if (!is_framed(entry)) {
+        return entry.content;
+    }
     const double top = top_of(entry);
     const Rect outer{entry.content.x - theme_.border_width, entry.content.y - top,
                      entry.content.width + 2.0 * theme_.border_width,
@@ -66,17 +72,39 @@ Rect SurfaceDesk::outer_of(const Layer& entry) const noexcept {
 void SurfaceDesk::set_theme(const SurfaceFrameTheme& theme) {
     theme_ = theme;
     // Measures that would make the frame meaningless fall back to 0.
-    if (!(theme_.border_width >= 0.0)) theme_.border_width = 0.0;
-    if (!(theme_.title_bar_height >= theme_.border_width)) theme_.title_bar_height = theme_.border_width;
-    if (!(theme_.grip_outside >= 0.0)) theme_.grip_outside = 0.0;
-    if (!(theme_.grip_inside >= 0.0)) theme_.grip_inside = 0.0;
-    if (!(theme_.title_box_width >= 0.0)) theme_.title_box_width = 0.0;
-    if (!(theme_.capsule_width >= 0.0)) theme_.capsule_width = 0.0;
-    if (!(theme_.capsule_height >= 0.0)) theme_.capsule_height = 0.0;
-    if (!(theme_.capsule_margin >= 0.0)) theme_.capsule_margin = 0.0;
-    if (!(theme_.capsule_help_width >= theme_.capsule_height)) theme_.capsule_help_width = theme_.capsule_height;
-    if (theme_.capsule_help_width > theme_.capsule_width) theme_.capsule_help_width = theme_.capsule_width;
-    if (theme_.snap_preview_alpha > 255U) theme_.snap_preview_alpha = 255U;
+    if (!(theme_.border_width >= 0.0)) {
+        theme_.border_width = 0.0;
+    }
+    if (!(theme_.title_bar_height >= theme_.border_width)) {
+        theme_.title_bar_height = theme_.border_width;
+    }
+    if (!(theme_.grip_outside >= 0.0)) {
+        theme_.grip_outside = 0.0;
+    }
+    if (!(theme_.grip_inside >= 0.0)) {
+        theme_.grip_inside = 0.0;
+    }
+    if (!(theme_.title_box_width >= 0.0)) {
+        theme_.title_box_width = 0.0;
+    }
+    if (!(theme_.capsule_width >= 0.0)) {
+        theme_.capsule_width = 0.0;
+    }
+    if (!(theme_.capsule_height >= 0.0)) {
+        theme_.capsule_height = 0.0;
+    }
+    if (!(theme_.capsule_margin >= 0.0)) {
+        theme_.capsule_margin = 0.0;
+    }
+    if (!(theme_.capsule_help_width >= theme_.capsule_height)) {
+        theme_.capsule_help_width = theme_.capsule_height;
+    }
+    if (theme_.capsule_help_width > theme_.capsule_width) {
+        theme_.capsule_help_width = theme_.capsule_width;
+    }
+    if (theme_.snap_preview_alpha > 255U) {
+        theme_.snap_preview_alpha = 255U;
+    }
     for (std::size_t index = 0U; index < layers_.size(); ++index) {
         Layer& entry = layers_[index];
         entry.content = clamped(entry, entry.content);
@@ -94,13 +122,19 @@ bool SurfaceDesk::shows_maximize(const Layer& entry) noexcept {
 }
 
 bool SurfaceDesk::is_shown(const Layer& entry) const noexcept {
-    if (!entry.visible) return false;
+    if (!entry.visible) {
+        return false;
+    }
     // No layer of the ownership chain is minimised; chains are at most
     // maximum_windows long.
     const Layer* current = &entry;
     for (std::size_t depth = 0U; depth <= HostWindowing::maximum_windows && current != nullptr; ++depth) {
-        if ((*current).state == SurfaceWindowState::minimized) return false;
-        if (!(*current).owner.valid()) return true;
+        if ((*current).state == SurfaceWindowState::minimized) {
+            return false;
+        }
+        if (!(*current).owner.valid()) {
+            return true;
+        }
         current = layer((*current).owner);
     }
     return true;
@@ -149,7 +183,9 @@ bool SurfaceDesk::shows_capsule(const Layer& entry) const noexcept {
 // At the controls' end of the title bar, capsule_margin in from the edge,
 // centred in the title bar's height below the frame's top edge.
 Rect SurfaceDesk::capsule_of(const Layer& entry) const noexcept {
-    if (!shows_capsule(entry)) return Rect{};
+    if (!shows_capsule(entry)) {
+        return Rect{};
+    }
     const Rect outer = outer_of(entry);
     const double bar_top = outer.y + theme_.border_width;
     const double bar_height = theme_.title_bar_height - theme_.border_width;
@@ -164,7 +200,9 @@ Rect SurfaceDesk::capsule_of(const Layer& entry) const noexcept {
 
 Rect SurfaceDesk::capsule(HostWindowId window) const noexcept {
     const Layer* entry = layer(window);
-    if (entry == nullptr) return Rect{};
+    if (entry == nullptr) {
+        return Rect{};
+    }
     const Rect result = capsule_of(*entry);
     return result;
 }
@@ -189,9 +227,15 @@ bool SurfaceDesk::can_maximize(const Layer& entry) noexcept {
 }
 
 std::int32_t SurfaceDesk::band(const Layer& entry) noexcept {
-    if (entry.kind == HostWindowKind::primary) return primary_band;
-    if (entry.kind != HostWindowKind::popup) return window_band;
-    if (host_transient_is_splash(entry.transient)) return splash_band;
+    if (entry.kind == HostWindowKind::primary) {
+        return primary_band;
+    }
+    if (entry.kind != HostWindowKind::popup) {
+        return window_band;
+    }
+    if (host_transient_is_splash(entry.transient)) {
+        return splash_band;
+    }
     return popup_band;
 }
 
@@ -200,7 +244,9 @@ std::size_t SurfaceDesk::band_end(std::int32_t band_index) const noexcept {
     std::size_t index = 0U;
     while (index < order_.size()) {
         const Layer* entry = layer(order_[index]);
-        if (entry != nullptr && band(*entry) > band_index) break;
+        if (entry != nullptr && band(*entry) > band_index) {
+            break;
+        }
         ++index;
     }
     return index;
@@ -212,13 +258,24 @@ Rect SurfaceDesk::clamped(const Layer& entry, Rect content) const noexcept {
         return whole;
     }
     Rect result = content;
-    if (!(result.width >= 1.0)) result.width = 1.0;
-    if (!(result.height >= 1.0)) result.height = 1.0;
-    if (!std::isfinite(result.x)) result.x = 0.0;
-    if (!std::isfinite(result.y)) result.y = 0.0;
-    if (entry.kind == HostWindowKind::popup) return result;
-    if (entry.state != SurfaceWindowState::normal && entry.state != SurfaceWindowState::minimized)
+    if (!(result.width >= 1.0)) {
+        result.width = 1.0;
+    }
+    if (!(result.height >= 1.0)) {
+        result.height = 1.0;
+    }
+    if (!std::isfinite(result.x)) {
+        result.x = 0.0;
+    }
+    if (!std::isfinite(result.y)) {
+        result.y = 0.0;
+    }
+    if (entry.kind == HostWindowKind::popup) {
+        return result;
+    }
+    if (entry.state != SurfaceWindowState::normal && entry.state != SurfaceWindowState::minimized) {
         return state_content(entry, result);
+    }
     // The frame inside the canvas: the size first, then the position. A
     // window is never made smaller than its minimum, even on a surface too
     // small for it (a fixed-layout dialog cut to the surface lost its OK and
@@ -253,11 +310,17 @@ void SurfaceDesk::set_extent(Size extent) {
 }
 
 bool SurfaceDesk::add(const SurfaceDeskLayerInit& init) {
-    if (!init.id.valid() || layer(init.id) != nullptr) return false;
-    if (layers_.size() >= HostWindowing::maximum_windows) return false;
+    if (!init.id.valid() || layer(init.id) != nullptr) {
+        return false;
+    }
+    if (layers_.size() >= HostWindowing::maximum_windows) {
+        return false;
+    }
     if (init.kind == HostWindowKind::primary) {
         for (std::size_t index = 0U; index < layers_.size(); ++index) {
-            if (layers_[index].kind == HostWindowKind::primary) return false;
+            if (layers_[index].kind == HostWindowKind::primary) {
+                return false;
+            }
         }
     }
     Layer entry{};
@@ -279,22 +342,30 @@ bool SurfaceDesk::add(const SurfaceDeskLayerInit& init) {
 
 void SurfaceDesk::remove(HostWindowId window) noexcept {
     for (std::size_t index = 0U; index < layers_.size(); ++index) {
-        if (layers_[index].id != window) continue;
+        if (layers_[index].id != window) {
+            continue;
+        }
         layers_.erase(layers_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
     for (std::size_t index = 0U; index < order_.size(); ++index) {
-        if (order_[index] != window) continue;
+        if (order_[index] != window) {
+            continue;
+        }
         order_.erase(order_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
     for (std::size_t scope = 0U; scope < modals_.size(); ++scope) {
         std::vector<HostWindowId>& blocked = modals_[scope].blocked;
         for (std::size_t index = blocked.size(); index > 0U; --index) {
-            if (blocked[index - 1U] == window) blocked.erase(blocked.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+            if (blocked[index - 1U] == window) {
+                blocked.erase(blocked.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+            }
         }
     }
-    if (dragging_ && drag_window_ == window) dragging_ = false;
+    if (dragging_ && drag_window_ == window) {
+        dragging_ = false;
+    }
     if (active_ == window) {
         active_ = {};
         static_cast<void>(activate_topmost());
@@ -303,9 +374,13 @@ void SurfaceDesk::remove(HostWindowId window) noexcept {
 
 void SurfaceDesk::set_visible(HostWindowId window, bool visible) noexcept {
     Layer* entry = layer(window);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     (*entry).visible = visible;
-    if (!visible) keyboard_left(window);
+    if (!visible) {
+        keyboard_left(window);
+    }
 }
 
 bool SurfaceDesk::shown(HostWindowId window) const noexcept {
@@ -316,58 +391,86 @@ bool SurfaceDesk::shown(HostWindowId window) const noexcept {
 
 void SurfaceDesk::keyboard_left(HostWindowId window) {
     // The active window, or one it owns, left the drawing.
-    if (!active_.valid()) return;
-    if (active_ != window && !owned_by(active_, window)) return;
+    if (!active_.valid()) {
+        return;
+    }
+    if (active_ != window && !owned_by(active_, window)) {
+        return;
+    }
     active_ = {};
     static_cast<void>(activate_topmost());
 }
 
 bool SurfaceDesk::minimize(HostWindowId window) {
     Layer* entry = layer(window);
-    if (entry == nullptr || !can_minimize(*entry) || blocked(window)) return false;
-    if ((*entry).state == SurfaceWindowState::minimized) return false;
+    if (entry == nullptr || !can_minimize(*entry) || blocked(window)) {
+        return false;
+    }
+    if ((*entry).state == SurfaceWindowState::minimized) {
+        return false;
+    }
     (*entry).minimized_from = (*entry).state;
     (*entry).state = SurfaceWindowState::minimized;
-    if (dragging_ && (drag_window_ == window || owned_by(drag_window_, window))) dragging_ = false;
+    if (dragging_ && (drag_window_ == window || owned_by(drag_window_, window))) {
+        dragging_ = false;
+    }
     keyboard_left(window);
     return true;
 }
 
 bool SurfaceDesk::maximize(HostWindowId window) {
     Layer* entry = layer(window);
-    if (entry == nullptr || !can_maximize(*entry) || blocked(window)) return false;
-    if ((*entry).state == SurfaceWindowState::maximized) return false;
+    if (entry == nullptr || !can_maximize(*entry) || blocked(window)) {
+        return false;
+    }
+    if ((*entry).state == SurfaceWindowState::maximized) {
+        return false;
+    }
     const bool from_normal = (*entry).state == SurfaceWindowState::normal ||
                              ((*entry).state == SurfaceWindowState::minimized &&
                               (*entry).minimized_from == SurfaceWindowState::normal);
-    if (from_normal) (*entry).restore_content = (*entry).content;
+    if (from_normal) {
+        (*entry).restore_content = (*entry).content;
+    }
     (*entry).minimized_from = SurfaceWindowState::normal;
     (*entry).state = SurfaceWindowState::maximized;
     (*entry).content = maximized_content(*entry);
-    if (dragging_ && drag_window_ == window) dragging_ = false;
+    if (dragging_ && drag_window_ == window) {
+        dragging_ = false;
+    }
     return true;
 }
 
 bool SurfaceDesk::tile(HostWindowId window, SurfaceTileSide side) {
     Layer* entry = layer(window);
-    if (entry == nullptr || !can_maximize(*entry) || blocked(window)) return false;
+    if (entry == nullptr || !can_maximize(*entry) || blocked(window)) {
+        return false;
+    }
     const SurfaceWindowState wanted =
         side == SurfaceTileSide::left ? SurfaceWindowState::tiled_left : SurfaceWindowState::tiled_right;
-    if ((*entry).state == wanted) return false;
+    if ((*entry).state == wanted) {
+        return false;
+    }
     const bool from_normal = (*entry).state == SurfaceWindowState::normal ||
                              ((*entry).state == SurfaceWindowState::minimized &&
                               (*entry).minimized_from == SurfaceWindowState::normal);
-    if (from_normal) (*entry).restore_content = (*entry).content;
+    if (from_normal) {
+        (*entry).restore_content = (*entry).content;
+    }
     (*entry).minimized_from = SurfaceWindowState::normal;
     (*entry).state = wanted;
     (*entry).content = tiled_content(*entry, side);
-    if (dragging_ && drag_window_ == window) dragging_ = false;
+    if (dragging_ && drag_window_ == window) {
+        dragging_ = false;
+    }
     return true;
 }
 
 bool SurfaceDesk::restore(HostWindowId window) {
     Layer* entry = layer(window);
-    if (entry == nullptr) return false;
+    if (entry == nullptr) {
+        return false;
+    }
     if ((*entry).state == SurfaceWindowState::minimized) {
         (*entry).state = (*entry).minimized_from;
         (*entry).minimized_from = SurfaceWindowState::normal;
@@ -401,8 +504,12 @@ bool SurfaceDesk::contains(HostWindowId window) const noexcept {
 
 std::optional<Rect> SurfaceDesk::set_content(HostWindowId window, Rect content) {
     Layer* entry = layer(window);
-    if (entry == nullptr) return std::nullopt;
-    if ((*entry).state != SurfaceWindowState::minimized) (*entry).state = SurfaceWindowState::normal;
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
+    if ((*entry).state != SurfaceWindowState::minimized) {
+        (*entry).state = SurfaceWindowState::normal;
+    }
     (*entry).content = clamped(*entry, content);
     const std::optional<Rect> applied = (*entry).content;
     return applied;
@@ -410,14 +517,18 @@ std::optional<Rect> SurfaceDesk::set_content(HostWindowId window, Rect content) 
 
 std::optional<Rect> SurfaceDesk::content(HostWindowId window) const noexcept {
     const Layer* entry = layer(window);
-    if (entry == nullptr) return std::nullopt;
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
     const std::optional<Rect> result = (*entry).content;
     return result;
 }
 
 std::optional<Rect> SurfaceDesk::outer(HostWindowId window) const noexcept {
     const Layer* entry = layer(window);
-    if (entry == nullptr) return std::nullopt;
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
     const std::optional<Rect> result = outer_of(*entry);
     return result;
 }
@@ -432,9 +543,13 @@ bool SurfaceDesk::owned_by(HostWindowId window, HostWindowId ancestor) const noe
     // Ownership chains are at most maximum_windows long.
     HostWindowId current = window;
     for (std::size_t depth = 0U; depth <= HostWindowing::maximum_windows && current.valid(); ++depth) {
-        if (current == ancestor) return true;
+        if (current == ancestor) {
+            return true;
+        }
         const Layer* entry = layer(current);
-        if (entry == nullptr) return false;
+        if (entry == nullptr) {
+            return false;
+        }
         current = (*entry).owner;
     }
     return false;
@@ -442,7 +557,9 @@ bool SurfaceDesk::owned_by(HostWindowId window, HostWindowId ancestor) const noe
 
 void SurfaceDesk::raise(HostWindowId window) {
     const Layer* entry = layer(window);
-    if (entry == nullptr || (*entry).kind == HostWindowKind::primary) return;
+    if (entry == nullptr || (*entry).kind == HostWindowKind::primary) {
+        return;
+    }
     const std::int32_t raised_band = band(*entry);
     // The family: the window, then the layers of its band it owns, in their
     // stacking order.
@@ -450,14 +567,22 @@ void SurfaceDesk::raise(HostWindowId window) {
     family_.push_back(window);
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const HostWindowId candidate = order_[index];
-        if (candidate == window) continue;
+        if (candidate == window) {
+            continue;
+        }
         const Layer* other = layer(candidate);
-        if (other == nullptr || band(*other) != raised_band) continue;
-        if (owned_by(candidate, window)) family_.push_back(candidate);
+        if (other == nullptr || band(*other) != raised_band) {
+            continue;
+        }
+        if (owned_by(candidate, window)) {
+            family_.push_back(candidate);
+        }
     }
     for (std::size_t member = 0U; member < family_.size(); ++member) {
         for (std::size_t index = 0U; index < order_.size(); ++index) {
-            if (order_[index] != family_[member]) continue;
+            if (order_[index] != family_[member]) {
+                continue;
+            }
             order_.erase(order_.begin() + static_cast<std::ptrdiff_t>(index));
             break;
         }
@@ -471,7 +596,9 @@ void SurfaceDesk::scene(std::vector<SurfaceDeskQuad>& quads) const {
     quads.clear();
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !is_shown(*entry)) continue;
+        if (entry == nullptr || !is_shown(*entry)) {
+            continue;
+        }
         SurfaceDeskQuad quad{};
         quad.window = (*entry).id;
         quad.content = (*entry).content;
@@ -493,7 +620,9 @@ void SurfaceDesk::tabs(std::vector<SurfaceDeskTab>& tabs) const {
     const double top = extent_.height - theme_.tab_height - theme_.tab_gap;
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) continue;
+        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) {
+            continue;
+        }
         SurfaceDeskTab tab{};
         tab.window = (*entry).id;
         tab.bounds = Rect{left, top, theme_.tab_width, theme_.tab_height};
@@ -503,7 +632,9 @@ void SurfaceDesk::tabs(std::vector<SurfaceDeskTab>& tabs) const {
 }
 
 Rect SurfaceDesk::box_of(const Layer& entry, SurfaceDeskPart part) const noexcept {
-    if (!is_framed(entry) || !entry.title_bar) return Rect{};
+    if (!is_framed(entry) || !entry.title_bar) {
+        return Rect{};
+    }
     if (shows_capsule(entry)) {
         // Left half, the question mark's middle, right half.
         const Rect whole = capsule_of(entry);
@@ -533,11 +664,17 @@ Rect SurfaceDesk::box_of(const Layer& entry, SurfaceDeskPart part) const noexcep
         ++slot;
         if (shows_maximize(entry)) {
             found = part == SurfaceDeskPart::maximize_box;
-            if (!found) ++slot;
+            if (!found) {
+                ++slot;
+            }
         }
     }
-    if (!found && shows_minimize(entry)) found = part == SurfaceDeskPart::minimize_box;
-    if (!found) return Rect{};
+    if (!found && shows_minimize(entry)) {
+        found = part == SurfaceDeskPart::minimize_box;
+    }
+    if (!found) {
+        return Rect{};
+    }
     const double offset = static_cast<double>(slot + 1U) * width;
     const double left = theme_.controls == SurfaceControlsSide::left
                             ? outer.x + theme_.border_width + offset - width
@@ -548,7 +685,9 @@ Rect SurfaceDesk::box_of(const Layer& entry, SurfaceDeskPart part) const noexcep
 
 Rect SurfaceDesk::box(HostWindowId window, SurfaceDeskPart part) const noexcept {
     const Layer* entry = layer(window);
-    if (entry == nullptr) return Rect{};
+    if (entry == nullptr) {
+        return Rect{};
+    }
     const Rect result = box_of(*entry, part);
     return result;
 }
@@ -562,51 +701,93 @@ SurfaceDeskPart SurfaceDesk::frame_part(const Layer& entry, Point point) const n
     const bool top = point.y < outer.y + grip;
     const bool bottom = point.y >= outer.bottom() - grip;
     if (resizable) {
-        if (top && left) return SurfaceDeskPart::corner_top_left;
-        if (top && right) return SurfaceDeskPart::corner_top_right;
-        if (bottom && left) return SurfaceDeskPart::corner_bottom_left;
-        if (bottom && right) return SurfaceDeskPart::corner_bottom_right;
-        if (left) return SurfaceDeskPart::edge_left;
-        if (right) return SurfaceDeskPart::edge_right;
-        if (top) return SurfaceDeskPart::edge_top;
-        if (bottom) return SurfaceDeskPart::edge_bottom;
+        if (top && left) {
+            return SurfaceDeskPart::corner_top_left;
+        }
+        if (top && right) {
+            return SurfaceDeskPart::corner_top_right;
+        }
+        if (bottom && left) {
+            return SurfaceDeskPart::corner_bottom_left;
+        }
+        if (bottom && right) {
+            return SurfaceDeskPart::corner_bottom_right;
+        }
+        if (left) {
+            return SurfaceDeskPart::edge_left;
+        }
+        if (right) {
+            return SurfaceDeskPart::edge_right;
+        }
+        if (top) {
+            return SurfaceDeskPart::edge_top;
+        }
+        if (bottom) {
+            return SurfaceDeskPart::edge_bottom;
+        }
     }
     if (point.y < entry.content.y) {
-        if (box_of(entry, SurfaceDeskPart::capsule_left).contains(point)) return SurfaceDeskPart::capsule_left;
-        if (box_of(entry, SurfaceDeskPart::capsule_help).contains(point)) return SurfaceDeskPart::capsule_help;
-        if (box_of(entry, SurfaceDeskPart::capsule_right).contains(point)) return SurfaceDeskPart::capsule_right;
-        if (box_of(entry, SurfaceDeskPart::close_box).contains(point)) return SurfaceDeskPart::close_box;
-        if (box_of(entry, SurfaceDeskPart::maximize_box).contains(point)) return SurfaceDeskPart::maximize_box;
-        if (box_of(entry, SurfaceDeskPart::minimize_box).contains(point)) return SurfaceDeskPart::minimize_box;
+        if (box_of(entry, SurfaceDeskPart::capsule_left).contains(point)) {
+            return SurfaceDeskPart::capsule_left;
+        }
+        if (box_of(entry, SurfaceDeskPart::capsule_help).contains(point)) {
+            return SurfaceDeskPart::capsule_help;
+        }
+        if (box_of(entry, SurfaceDeskPart::capsule_right).contains(point)) {
+            return SurfaceDeskPart::capsule_right;
+        }
+        if (box_of(entry, SurfaceDeskPart::close_box).contains(point)) {
+            return SurfaceDeskPart::close_box;
+        }
+        if (box_of(entry, SurfaceDeskPart::maximize_box).contains(point)) {
+            return SurfaceDeskPart::maximize_box;
+        }
+        if (box_of(entry, SurfaceDeskPart::minimize_box).contains(point)) {
+            return SurfaceDeskPart::minimize_box;
+        }
         return SurfaceDeskPart::title_bar;
     }
-    if (entry.content.contains(point)) return SurfaceDeskPart::client;
+    if (entry.content.contains(point)) {
+        return SurfaceDeskPart::client;
+    }
     // On the border of a window that is not resizable.
     return SurfaceDeskPart::title_bar;
 }
 
 SurfaceDeskHit SurfaceDesk::hit(Point point) const noexcept {
     SurfaceDeskHit result{};
-    if (!finite_point(point)) return result;
+    if (!finite_point(point)) {
+        return result;
+    }
     bool tabs_tried = false;
     for (std::size_t index = order_.size(); index > 0U; --index) {
         const Layer* entry = layer(order_[index - 1U]);
-        if (entry == nullptr) continue;
+        if (entry == nullptr) {
+            continue;
+        }
         // The tabs lie above the window band and below the popups.
         if (!tabs_tried && band(*entry) < popup_band) {
             tabs_tried = true;
             const SurfaceDeskHit tab = tab_hit(point);
-            if (tab.window.valid()) return tab;
+            if (tab.window.valid()) {
+                return tab;
+            }
         }
-        if (!is_shown(*entry)) continue;
+        if (!is_shown(*entry)) {
+            continue;
+        }
         // A Splash takes no input: the point passes through it.
-        if ((*entry).kind == HostWindowKind::popup && host_transient_is_splash((*entry).transient)) continue;
+        if ((*entry).kind == HostWindowKind::popup && host_transient_is_splash((*entry).transient)) {
+            continue;
+        }
         Rect reach = outer_of(*entry);
         if (is_framed(*entry) && (*entry).resizable) {
             reach = Rect{reach.x - theme_.grip_outside, reach.y - theme_.grip_outside, reach.width + 2.0 * theme_.grip_outside,
                          reach.height + 2.0 * theme_.grip_outside};
         }
-        if (!reach.contains(point)) continue;
+        if (!reach.contains(point)) {
+            continue;
+        }
         result.window = (*entry).id;
         result.local = Point{point.x - (*entry).content.x, point.y - (*entry).content.y};
         if (!is_framed(*entry)) {
@@ -621,7 +802,9 @@ SurfaceDeskHit SurfaceDesk::hit(Point point) const noexcept {
         result.part = frame_part(*entry, inside);
         return result;
     }
-    if (!tabs_tried) result = tab_hit(point);
+    if (!tabs_tried) {
+        result = tab_hit(point);
+    }
     return result;
 }
 
@@ -631,10 +814,14 @@ SurfaceDeskHit SurfaceDesk::tab_hit(Point point) const noexcept {
     const double top = extent_.height - theme_.tab_height - theme_.tab_gap;
     for (std::size_t index = 0U; index < order_.size(); ++index) {
         const Layer* entry = layer(order_[index]);
-        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) continue;
+        if (entry == nullptr || !(*entry).visible || (*entry).state != SurfaceWindowState::minimized) {
+            continue;
+        }
         const Rect bounds{left, top, theme_.tab_width, theme_.tab_height};
         left += theme_.tab_width + theme_.tab_gap;
-        if (!bounds.contains(point)) continue;
+        if (!bounds.contains(point)) {
+            continue;
+        }
         result.window = (*entry).id;
         result.part = SurfaceDeskPart::minimized_tab;
         return result;
@@ -648,7 +835,9 @@ void SurfaceDesk::begin_modal(HostWindowId modal) {
     scope.blocked.reserve(layers_.size());
     for (std::size_t index = 0U; index < layers_.size(); ++index) {
         const HostWindowId candidate = layers_[index].id;
-        if (owned_by(candidate, modal) || layers_[index].outside_modality) continue;
+        if (owned_by(candidate, modal) || layers_[index].outside_modality) {
+            continue;
+        }
         scope.blocked.push_back(candidate);
     }
     modals_.push_back(std::move(scope));
@@ -656,7 +845,9 @@ void SurfaceDesk::begin_modal(HostWindowId modal) {
 
 void SurfaceDesk::end_modal(HostWindowId modal) noexcept {
     for (std::size_t index = modals_.size(); index > 0U; --index) {
-        if (modals_[index - 1U].modal != modal) continue;
+        if (modals_[index - 1U].modal != modal) {
+            continue;
+        }
         modals_.erase(modals_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
         break;
     }
@@ -666,26 +857,36 @@ bool SurfaceDesk::blocked(HostWindowId window) const noexcept {
     for (std::size_t scope = 0U; scope < modals_.size(); ++scope) {
         const std::vector<HostWindowId>& list = modals_[scope].blocked;
         for (std::size_t index = 0U; index < list.size(); ++index) {
-            if (list[index] == window) return true;
+            if (list[index] == window) {
+                return true;
+            }
         }
     }
     return false;
 }
 
 bool SurfaceDesk::takes_keyboard(const Layer& entry) const noexcept {
-    if (!is_shown(entry)) return false;
-    if (entry.kind == HostWindowKind::popup) return false;
+    if (!is_shown(entry)) {
+        return false;
+    }
+    if (entry.kind == HostWindowKind::popup) {
+        return false;
+    }
     const bool free = !blocked(entry.id);
     return free;
 }
 
 HostWindowId SurfaceDesk::activate(HostWindowId window, bool takes_focus) {
     const Layer* entry = layer(window);
-    if (entry == nullptr) return active_;
+    if (entry == nullptr) {
+        return active_;
+    }
     if ((*entry).kind == HostWindowKind::popup) {
         // A Splash is never activated; a popup only when it takes focus.
         const bool splash = host_transient_is_splash((*entry).transient);
-        if (splash || !takes_focus || blocked(window)) return active_;
+        if (splash || !takes_focus || blocked(window)) {
+            return active_;
+        }
         active_ = window;
         return active_;
     }
@@ -695,13 +896,17 @@ HostWindowId SurfaceDesk::activate(HostWindowId window, bool takes_focus) {
         for (std::size_t scope = modals_.size(); scope > 0U; --scope) {
             const std::vector<HostWindowId>& list = modals_[scope - 1U].blocked;
             const bool blocks = std::find(list.begin(), list.end(), window) != list.end();
-            if (!blocks) continue;
+            if (!blocks) {
+                continue;
+            }
             target = modals_[scope - 1U].modal;
             break;
         }
     }
     const Layer* chosen = layer(target);
-    if (chosen == nullptr || !is_shown(*chosen)) return active_;
+    if (chosen == nullptr || !is_shown(*chosen)) {
+        return active_;
+    }
     active_ = target;
     raise(target);
     return active_;
@@ -710,7 +915,9 @@ HostWindowId SurfaceDesk::activate(HostWindowId window, bool takes_focus) {
 HostWindowId SurfaceDesk::activate_topmost() {
     for (std::size_t index = order_.size(); index > 0U; --index) {
         const Layer* entry = layer(order_[index - 1U]);
-        if (entry == nullptr || !takes_keyboard(*entry)) continue;
+        if (entry == nullptr || !takes_keyboard(*entry)) {
+            continue;
+        }
         active_ = (*entry).id;
         return active_;
     }
@@ -720,16 +927,24 @@ HostWindowId SurfaceDesk::activate_topmost() {
 
 bool SurfaceDesk::begin_frame_drag(HostWindowId window, SurfaceDeskPart part, Point point) {
     const Layer* entry = layer(window);
-    if (entry == nullptr || !is_framed(*entry) || blocked(window) || !finite_point(point)) return false;
-    if ((*entry).state != SurfaceWindowState::normal) return false;
+    if (entry == nullptr || !is_framed(*entry) || blocked(window) || !finite_point(point)) {
+        return false;
+    }
+    if ((*entry).state != SurfaceWindowState::normal) {
+        return false;
+    }
     const bool grip = part == SurfaceDeskPart::title_bar || part == SurfaceDeskPart::edge_left ||
                       part == SurfaceDeskPart::edge_right || part == SurfaceDeskPart::edge_top ||
                       part == SurfaceDeskPart::edge_bottom || part == SurfaceDeskPart::corner_top_left ||
                       part == SurfaceDeskPart::corner_top_right || part == SurfaceDeskPart::corner_bottom_left ||
                       part == SurfaceDeskPart::corner_bottom_right;
-    if (!grip) return false;
+    if (!grip) {
+        return false;
+    }
     const bool resizing = part != SurfaceDeskPart::title_bar;
-    if (resizing && !(*entry).resizable) return false;
+    if (resizing && !(*entry).resizable) {
+        return false;
+    }
     dragging_ = true;
     drag_window_ = window;
     drag_part_ = part;
@@ -740,8 +955,12 @@ bool SurfaceDesk::begin_frame_drag(HostWindowId window, SurfaceDeskPart part, Po
 
 bool SurfaceDesk::begin_capsule_move(HostWindowId window, Point point) {
     Layer* entry = layer(window);
-    if (entry == nullptr || !is_framed(*entry) || blocked(window) || !finite_point(point)) return false;
-    if ((*entry).state == SurfaceWindowState::minimized) return false;
+    if (entry == nullptr || !is_framed(*entry) || blocked(window) || !finite_point(point)) {
+        return false;
+    }
+    if ((*entry).state == SurfaceWindowState::minimized) {
+        return false;
+    }
     if ((*entry).state != SurfaceWindowState::normal) {
         // The point keeps its fraction of the frame's width and its
         // distance below the frame's top.
@@ -760,7 +979,9 @@ bool SurfaceDesk::begin_capsule_move(HostWindowId window, Point point) {
 }
 
 std::optional<Rect> SurfaceDesk::frame_drag_to(Point point) {
-    if (!dragging_ || !finite_point(point)) return std::nullopt;
+    if (!dragging_ || !finite_point(point)) {
+        return std::nullopt;
+    }
     const Layer* entry = layer(drag_window_);
     if (entry == nullptr) {
         dragging_ = false;
@@ -790,13 +1011,17 @@ std::optional<Rect> SurfaceDesk::frame_drag_to(Point point) {
         next.x = drag_start_.right() - width;
         next.width = width;
     }
-    if (moves_right) next.width = std::max(minimum_width, drag_start_.width + dx);
+    if (moves_right) {
+        next.width = std::max(minimum_width, drag_start_.width + dx);
+    }
     if (moves_top) {
         const double height = std::max(minimum_height, drag_start_.height - dy);
         next.y = drag_start_.bottom() - height;
         next.height = height;
     }
-    if (moves_bottom) next.height = std::max(minimum_height, drag_start_.height + dy);
+    if (moves_bottom) {
+        next.height = std::max(minimum_height, drag_start_.height + dy);
+    }
     const std::optional<Rect> applied = set_content(drag_window_, next);
     return applied;
 }
@@ -804,7 +1029,9 @@ std::optional<Rect> SurfaceDesk::frame_drag_to(Point point) {
 Rect SurfaceDesk::placement(HostWindowKind kind, HostWindowId owner, Size size) const {
     Rect anchor{0.0, 0.0, extent_.width, extent_.height};
     const Layer* owning = layer(owner);
-    if (owning != nullptr) anchor = (*owning).content;
+    if (owning != nullptr) {
+        anchor = (*owning).content;
+    }
     Rect result{anchor.x + (anchor.width - size.width) * 0.5, anchor.y + (anchor.height - size.height) * 0.5,
                 size.width, size.height};
     const bool floating = host_window_kind_traits(kind).floating;
@@ -815,7 +1042,9 @@ Rect SurfaceDesk::placement(HostWindowKind kind, HostWindowId owner, Size size) 
     // A window wider or taller than the surface opens at the surface's
     // left or top edge, so its title bar's start and its content's top-left
     // are on the surface.
-    if (size.width > extent_.width - 2.0 * theme_.border_width) result.x = theme_.border_width;
+    if (size.width > extent_.width - 2.0 * theme_.border_width) {
+        result.x = theme_.border_width;
+    }
     if (size.height > extent_.height - theme_.title_bar_height - theme_.border_width) {
         result.y = theme_.title_bar_height;
     }
@@ -830,9 +1059,13 @@ Rect SurfaceDesk::placement(HostWindowKind kind, HostWindowId owner, Size size) 
         bool taken = false;
         for (std::size_t index = 0U; index < layers_.size(); ++index) {
             const Rect other = layers_[index].content;
-            if (std::abs(other.x - result.x) < 1.0 && std::abs(other.y - result.y) < 1.0) taken = true;
+            if (std::abs(other.x - result.x) < 1.0 && std::abs(other.y - result.y) < 1.0) {
+                taken = true;
+            }
         }
-        if (!taken) break;
+        if (!taken) {
+            break;
+        }
         result.x += theme_.cascade_step;
         result.y += theme_.cascade_step;
     }

@@ -120,7 +120,9 @@ inline constexpr std::uint32_t contact_identity_mask = 0x3FFF'FFFFU;
 }
 
 [[nodiscard]] constexpr PointerSource pointer_source(std::uint32_t pointer_id) noexcept {
-    if ((pointer_id & contact_pointer_bit) == 0U) return PointerSource::mouse;
+    if ((pointer_id & contact_pointer_bit) == 0U) {
+        return PointerSource::mouse;
+    }
     return (pointer_id & pen_pointer_bit) != 0U ? PointerSource::pen : PointerSource::touch;
 }
 

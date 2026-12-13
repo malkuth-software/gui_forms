@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
@@ -55,9 +56,13 @@ PerceptualDepthPage::PerceptualDepthPage(const std::shared_ptr<Surface>& body) :
 
 void PerceptualDepthPage::on_laid_out(Rect bounds) {
     static_cast<void>(bounds);
-    if (following_) return;
+    if (following_) {
+        return;
+    }
     SurfaceRoot* const root = (*body_).attached_surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     following_ = true;
     on((*root).theme_changed(), *this, &PerceptualDepthPage::on_theme_changed);
     show((*root).theme());
@@ -68,11 +73,7 @@ void PerceptualDepthPage::mount_document(const std::shared_ptr<Surface>& body) {
     // into the shell's page body. The copy of the child list keeps the
     // iteration valid while the root shrinks.
     Control& root = *document_.gallery_depth_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void PerceptualDepthPage::on_measure() {
@@ -90,7 +91,7 @@ void PerceptualDepthPage::on_theme_changed(const Theme& theme) {
 
 // One swatch: the layer's ground behind its ink, the measures written on it.
 void PerceptualDepthPage::paint_swatch(Panel& plate, Label& swatch, const ThemeDepthLayerRow& row) {
-    std::array<char, 160> line{};
+    stx::Array<char, 160> line{};
     // A swatch's caption: a cut one is harmless, so the count is not read.
     static_cast<void>(std::snprintf(line.data(), line.size(), "%s  %s  L %.3f  %s%.3f  ink %s  %.1f:1",
                                     std::string(sheet_depth_layer_name(row.layer)).c_str(),
@@ -139,13 +140,19 @@ void PerceptualDepthPage::show(const Theme& theme) {
     std::size_t broken = 0U;
     std::size_t errors = 0U;
     for (const ThemeRelationRow& row : reading_.relations) {
-        if (row.passed) continue;
+        if (row.passed) {
+            continue;
+        }
         broken = broken + 1U;
-        if (row.form == RelationForm::contrast) errors = errors + 1U;
+        if (row.form == RelationForm::contrast) {
+            errors = errors + 1U;
+        }
     }
     std::string summary = std::string(theme.id()) + " · " + std::to_string(reading_.relations.size()) +
                           " relation rows · " + std::to_string(broken) + " broken";
-    if (errors != 0U) summary.append(" (" + std::to_string(errors) + " contrast)");
+    if (errors != 0U) {
+        summary.append(" (" + std::to_string(errors) + " contrast)");
+    }
     (*document_.gallery_depth_summary).text = summary;
     (*document_.gallery_depth_report).text = theme_depth_report(reading_);
 }

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/rich_text_box.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
@@ -109,10 +110,14 @@ RichTextBox::LineBlock RichTextBox::line_block(Utf8Range range, std::size_t& blo
     std::size_t index = block_cursor;
     // Blocks with an empty source sit between the others: step over them.
     while (index < blocks.size() && blocks[index].source.start.value() <= start) {
-        if (block_holds(blocks[index], start)) break;
+        if (block_holds(blocks[index], start)) {
+            break;
+        }
         ++index;
     }
-    if (index == blocks.size() || !block_holds(blocks[index], start)) return result;
+    if (index == blocks.size() || !block_holds(blocks[index], start)) {
+        return result;
+    }
     const MarkdownBlock& block = blocks[index];
     result.block.set(index);
     result.alignment = block.alignment;
@@ -136,11 +141,19 @@ RichTextBox::LineBlock RichTextBox::line_block(Utf8Range range, std::size_t& blo
 std::size_t RichTextBox::add_piece_style(const MarkdownSpanStyle& style, bool markup, bool link, FontSpec block) {
     PieceStyle piece{.style = style, .markup = markup, .link = link, .font = block};
     piece.font.size *= size_step_scale(style.size_step);
-    if (style.bold) piece.font.weight = std::max<std::uint16_t>(piece.font.weight, 700U);
-    if (style.italic) piece.font.italic = true;
-    if (style.code) piece.font.role = FontRole::monospace;
+    if (style.bold) {
+        piece.font.weight = std::max<std::uint16_t>(piece.font.weight, 700U);
+    }
+    if (style.italic) {
+        piece.font.italic = true;
+    }
+    if (style.code) {
+        piece.font.role = FontRole::monospace;
+    }
     piece.rise = script_rise(style.baseline, piece.font.size);
-    if (style.baseline != MarkdownBaseline::normal) piece.font.size *= script_scale;
+    if (style.baseline != MarkdownBaseline::normal) {
+        piece.font.size *= script_scale;
+    }
     // The line box rule TextBox uses: the shaped height, or ascent, descent
     // and the primary face's line gap, whichever is larger.
     const ResolvedTextLayout metrics = resolve_text_layout_utf8("Mg", piece.font);
@@ -172,12 +185,18 @@ void RichTextBox::line_runs(Utf8Range range, const LineBlock& block, std::size_t
         const MarkdownSpan& span = spans[index];
         const std::size_t start = span.source.start.value();
         const std::size_t end = span.source.end.value();
-        if (start >= line_end) break;
-        if (start == end || end <= cursor || span.kind != MarkdownSpanKind::text) continue;
+        if (start >= line_end) {
+            break;
+        }
+        if (start == end || end <= cursor || span.kind != MarkdownSpanKind::text) {
+            continue;
+        }
         const std::size_t from = std::max(start, cursor);
         const std::size_t to = std::min(end, line_end);
         if (from > cursor) {
-            if (!markup_style) markup_style = add_piece_style(MarkdownSpanStyle{}, true, false, block.font);
+            if (!markup_style) {
+                markup_style = add_piece_style(MarkdownSpanStyle{}, true, false, block.font);
+            }
             runs_.push_back({.start = cursor, .end = from, .style = *markup_style});
         }
         const std::size_t style = add_piece_style(span.style, false, span.link.present(), block.font);
@@ -185,7 +204,9 @@ void RichTextBox::line_runs(Utf8Range range, const LineBlock& block, std::size_t
         cursor = to;
     }
     if (cursor < line_end) {
-        if (!markup_style) markup_style = add_piece_style(MarkdownSpanStyle{}, true, false, block.font);
+        if (!markup_style) {
+            markup_style = add_piece_style(MarkdownSpanStyle{}, true, false, block.font);
+        }
         runs_.push_back({.start = cursor, .end = line_end, .style = *markup_style});
     }
 }
@@ -209,7 +230,9 @@ void RichTextBox::measure_run(const Run& run, std::size_t& chunk) {
         const std::size_t next = std::min(store.next_grapheme_boundary(position).value(), run.end);
         Cell cell{.start = cursor, .end = next, .style = run.style, .chunk = chunk};
         if (scalar == U'\t') {
-            if (chunk_graphemes > 0U) ++chunk;
+            if (chunk_graphemes > 0U) {
+                ++chunk;
+            }
             cell.chunk = chunk;
             cell.tab = true;
             cell.space = true;
@@ -282,7 +305,9 @@ void RichTextBox::layout_line(std::size_t line, double width, std::size_t& block
             return;
         }
         Cell& cell = cells_[index];
-        if (cell.tab) cell.advance = tab_advance(x, cell.style);
+        if (cell.tab) {
+            cell.advance = tab_advance(x, cell.style);
+        }
         // A space may hang past the edge; anything else past it wraps.
         const bool hanging = cell.space && !cell.tab;
         if (word_wrap.read() && index > begin && !hanging && x + cell.advance > available) {
@@ -299,7 +324,9 @@ void RichTextBox::layout_line(std::size_t line, double width, std::size_t& block
         }
         x += cell.advance;
         ++index;
-        if (cell.space) last_break = index;
+        if (cell.space) {
+            last_break = index;
+        }
     }
 }
 
@@ -316,7 +343,9 @@ void RichTextBox::place_row(const RowRequest& request, double& y) {
         ascent = std::max(ascent, set.ascent + set.rise);
         descent = std::max(descent, set.line_height - set.ascent - set.rise);
         total += cell.advance;
-        if (!cell.space || cell.tab) visible = total;
+        if (!cell.space || cell.tab) {
+            visible = total;
+        }
     }
     const double room = word_wrap.read() ? std::max(0.0, request.width) : std::max(request.width, visible);
     const double shift = alignment_shift(request.alignment, room, visible);
@@ -333,7 +362,9 @@ void RichTextBox::place_row(const RowRequest& request, double& y) {
             row.offsets.push_back(cell.end);
             row.positions.push_back(x);
         }
-        if (cell.tab) continue;
+        if (cell.tab) {
+            continue;
+        }
         const bool joins = !row.pieces.empty() && index > request.begin &&
                            cells_[index - 1U].chunk == cell.chunk && row.pieces.back().end == cell.start;
         if (joins) {
@@ -381,7 +412,9 @@ void RichTextBox::rebuild_rows(double width) {
 }
 
 double RichTextBox::document_height() const noexcept {
-    if (rows_.empty()) return 0.0;
+    if (rows_.empty()) {
+        return 0.0;
+    }
     const double height = rows_.back().y + rows_.back().height;
     return height;
 }
@@ -396,7 +429,9 @@ Rect RichTextBox::text_rectangle() const noexcept {
 
 void RichTextBox::set_scroll(Point position) {
     if (auto_scroll.read()) {
-        if (word_wrap.read()) position.x = 0.0;
+        if (word_wrap.read()) {
+            position.x = 0.0;
+        }
         static_cast<void>(scroll_to(position));
         return;
     }
@@ -422,7 +457,9 @@ bool RichTextBox::layout_current() const {
 }
 
 void RichTextBox::ensure_layout() {
-    if (layout_current()) return;
+    if (layout_current()) {
+        return;
+    }
     const Rect bounds = local_bounds();
     const Size client{bounds.width, bounds.height};
     // As TextBox: lay out at the full width first, then once more at the
@@ -470,7 +507,9 @@ std::size_t RichTextBox::caret_row() const {
     const TextSelection selection = (*editing_).selection();
     const std::size_t found = detail::upper_bound_index(rows, selection.caret.value(), before);
     std::size_t row = found == 0U ? 0U : found - 1U;
-    if (caret_upstream_ && row > 0U && rows_[row - 1U].offsets.back() == selection.caret.value()) --row;
+    if (caret_upstream_ && row > 0U && rows_[row - 1U].offsets.back() == selection.caret.value()) {
+        --row;
+    }
     return row;
 }
 
@@ -527,7 +566,9 @@ stxlib::Optional<gui_forms::String> RichTextBox::link_at(double local_x, double 
     const Point offset = scroll_offset();
     const Rect text = text_rectangle();
     const double y = local_y - text.y + offset.y;
-    if (y < 0.0 || y >= document_height()) return stxlib::Optional<gui_forms::String>::none();
+    if (y < 0.0 || y >= document_height()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     const Row& row = rows_[row_at_y(y)];
     const double x = local_x - text_left_ + offset.x;
     std::optional<std::size_t> found{};
@@ -539,7 +580,9 @@ stxlib::Optional<gui_forms::String> RichTextBox::link_at(double local_x, double 
             break;
         }
     }
-    if (!found) return stxlib::Optional<gui_forms::String>::none();
+    if (!found) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     // The last span starting at or before the character, stepping back over
     // the empty ones a parser places between.
     const std::span<const MarkdownSpan> spans(document_.spans);
@@ -548,8 +591,12 @@ stxlib::Optional<gui_forms::String> RichTextBox::link_at(double local_x, double 
     while (index > 0U) {
         --index;
         const MarkdownSpan& span = spans[index];
-        if (span.source.start == span.source.end) continue;
-        if (span.source.end.value() <= *found || span.link.absent()) return stxlib::Optional<gui_forms::String>::none();
+        if (span.source.start == span.source.end) {
+            continue;
+        }
+        if (span.source.end.value() <= *found || span.link.absent()) {
+            return stxlib::Optional<gui_forms::String>::none();
+        }
         const std::string target = document_.links[(*span.link.value())].target;
         return stxlib::Optional<gui_forms::String>::of(target);
     }
@@ -563,10 +610,18 @@ Point RichTextBox::caret_reveal_offset() const {
     Point offset = scroll_offset();
     const Row& row = rows_[caret_row()];
     const double x = boundary_x(row, (*editing_).selection().caret);
-    if (row.y < offset.y) offset.y = row.y;
-    if (row.y + row.height > offset.y + height) offset.y = row.y + row.height - height;
-    if (x < offset.x) offset.x = x;
-    if (x > offset.x + width - 1.0) offset.x = x - width + 1.0;
+    if (row.y < offset.y) {
+        offset.y = row.y;
+    }
+    if (row.y + row.height > offset.y + height) {
+        offset.y = row.y + row.height - height;
+    }
+    if (x < offset.x) {
+        offset.x = x;
+    }
+    if (x > offset.x + width - 1.0) {
+        offset.x = x - width + 1.0;
+    }
     return offset;
 }
 
@@ -574,12 +629,16 @@ Point RichTextBox::caret_reveal_offset() const {
 // asks for its own arrange, as any scroll at an event does.
 void RichTextBox::reveal_caret() {
     const bool glide = std::exchange(glide_next_reveal_, false);
-    if (!reveal_pending_ || rows_.empty()) return;
+    if (!reveal_pending_ || rows_.empty()) {
+        return;
+    }
     Point offset = caret_reveal_offset();
     reveal_pending_ = false;
     // A paging key's reveal glides; with reduced motion it lands at once.
     if (glide && auto_scroll.read()) {
-        if (word_wrap.read()) offset.x = 0.0;
+        if (word_wrap.read()) {
+            offset.x = 0.0;
+        }
         glide_to(offset);
         return;
     }
@@ -592,17 +651,23 @@ void RichTextBox::reveal_caret() {
 // arrange, and with no glide.
 void RichTextBox::reveal_caret_in_arrange() {
     glide_next_reveal_ = false;
-    if (!reveal_pending_ || rows_.empty()) return;
+    if (!reveal_pending_ || rows_.empty()) {
+        return;
+    }
     Point offset = caret_reveal_offset();
     reveal_pending_ = false;
     if (auto_scroll.read()) {
-        if (word_wrap.read()) offset.x = 0.0;
+        if (word_wrap.read()) {
+            offset.x = 0.0;
+        }
         static_cast<void>(place_scroll_in_arrange(offset));
         return;
     }
     const Point before{horizontal_offset_, vertical_offset_};
     set_scroll(offset);
-    if (Point{horizontal_offset_, vertical_offset_} != before) invalidate(Dirty::paint);
+    if (Point{horizontal_offset_, vertical_offset_} != before) {
+        invalidate(Dirty::paint);
+    }
 }
 
 void RichTextBox::reveal_after_caret_move() {
@@ -619,7 +684,9 @@ stxlib::Optional<Rect> RichTextBox::selection_band(const Row& row) const {
     const TextSelection selection = (*editing_).selection();
     const bool selected = !selection.empty() && selection.start().value() <= row.offsets.back() &&
                           selection.end().value() > row.offsets.front();
-    if (!selected) return stxlib::Optional<Rect>::none();
+    if (!selected) {
+        return stxlib::Optional<Rect>::none();
+    }
     const double left = boundary_x(row, selection.start());
     double right = boundary_x(row, selection.end());
     if (selection.end().value() > row.offsets.back()) {
@@ -709,7 +776,9 @@ Rect RichTextBox::paint_rows(Painter& painter) {
     const std::size_t first = rows_.empty() ? 0U : row_at_y(offset.y);
     for (std::size_t index = first; index < rows_.size(); ++index) {
         const Row& row = rows_[index];
-        if (row.y - offset.y > viewport.height) break;
+        if (row.y - offset.y > viewport.height) {
+            break;
+        }
         const double top = inks.origin.y + row.y;
         const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
         // Code is shaded by a chip; a run's own background is an authored
@@ -745,14 +814,18 @@ Rect RichTextBox::paint_rows(Painter& painter) {
             }
         }
         stxlib::Optional<Rect> band{};
-        if (focused_) band = selection_band(row);
+        if (focused_) {
+            band = selection_band(row);
+        }
         if (band.present()) {
             PartPaint plate;
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
             plate.bounds = {inks.origin.x + ((*band.value())).x, inks.origin.y + ((*band.value())).y, ((*band.value())).width, ((*band.value())).height};
             plate.states = declared.selection.drawn_state_set();
-            if (!themed) plate.authored_background.set(style().accent);
+            if (!themed) {
+                plate.authored_background.set(style().accent);
+            }
             // A piece of the selection: one plate per row.
             plate.key.set(PartKey{"selection", "row", row_index});
             paint_part(painter, *this, plate);
@@ -767,15 +840,20 @@ Rect RichTextBox::paint_rows(Painter& painter) {
         // in its own ink to either side.
         const double band_left = inks.origin.x + ((*band.value())).x;
         const double band_right = band_left + ((*band.value())).width;
-        const std::array<Rect, 3> spans{{
+        const stx::Array<Rect, 3> spans{{
             {viewport.x, top, std::max(0.0, band_left - viewport.x), row.height},
             {band_left, top, ((*band.value())).width, row.height},
             {band_right, top, std::max(0.0, viewport.x + viewport.width - band_right), row.height},
         }};
-        for (std::size_t span = 0U; span < spans.size(); ++span) {
-            if (spans[span].width <= 0.0) continue;
+        std::size_t next_spans_position = 0;
+        for (const Rect& spans_item : spans.view()) {
+            const std::size_t span = next_spans_position;
+            ++next_spans_position;
+            if (spans_item.width <= 0.0) {
+                continue;
+            }
             painter.save();
-            painter.clip_rect(spans[span]);
+            painter.clip_rect(spans_item);
             for (const Piece& piece : row.pieces) {
                 paint_piece(painter, row, piece, inks, span == 1U);
             }

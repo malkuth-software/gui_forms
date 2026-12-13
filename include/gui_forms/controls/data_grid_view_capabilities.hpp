@@ -40,7 +40,9 @@ struct DataGridViewAutoSizeColumnsModeCapability {
     static void assign(DataGridViewAutoSizeColumnsModeCapability& capability, DataGridViewAutoSizeColumnsMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_size_columns_mode), incoming);
-        if (!capability.auto_size_columns_mode.replace(std::move(incoming))) return;
+        if (!capability.auto_size_columns_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_size_columns_mode));
     }
 };
@@ -53,7 +55,9 @@ struct DataGridViewAutoSizeRowsModeCapability {
     static void assign(DataGridViewAutoSizeRowsModeCapability& capability, DataGridViewAutoSizeRowsMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_size_rows_mode), incoming);
-        if (!capability.auto_size_rows_mode.replace(std::move(incoming))) return;
+        if (!capability.auto_size_rows_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_size_rows_mode));
     }
 };
@@ -66,7 +70,9 @@ struct DataGridViewClipboardCopyModeCapability {
     static void assign(DataGridViewClipboardCopyModeCapability& capability, DataGridViewClipboardCopyMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.clipboard_copy_mode), incoming);
-        if (!capability.clipboard_copy_mode.replace(std::move(incoming))) return;
+        if (!capability.clipboard_copy_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.clipboard_copy_mode));
     }
 };
@@ -79,7 +85,9 @@ struct DataGridViewRowOrderPolicyCapability {
     static void assign(DataGridViewRowOrderPolicyCapability& capability, DataGridViewRowOrderPolicy incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_order_policy), incoming);
-        if (!capability.row_order_policy.replace(std::move(incoming))) return;
+        if (!capability.row_order_policy.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_order_policy));
     }
 };
@@ -92,7 +100,9 @@ struct DataGridViewRowOrderThresholdsCapability {
     static void assign(DataGridViewRowOrderThresholdsCapability& capability, DataGridViewRowOrderThresholds incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_order_thresholds), incoming);
-        if (!capability.row_order_thresholds.replace(std::move(incoming))) return;
+        if (!capability.row_order_thresholds.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_order_thresholds));
     }
 };
@@ -105,7 +115,9 @@ struct DataGridViewAllowUserToDeleteRowsCapability {
     static void assign(DataGridViewAllowUserToDeleteRowsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_user_to_delete_rows), incoming);
-        if (!capability.allow_user_to_delete_rows.replace(std::move(incoming))) return;
+        if (!capability.allow_user_to_delete_rows.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_user_to_delete_rows));
     }
 };
@@ -118,7 +130,9 @@ struct DataGridViewShowCellToolTipsCapability {
     static void assign(DataGridViewShowCellToolTipsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_cell_tool_tips), incoming);
-        if (!capability.show_cell_tool_tips.replace(std::move(incoming))) return;
+        if (!capability.show_cell_tool_tips.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_cell_tool_tips));
     }
 };
@@ -131,7 +145,9 @@ struct DataGridViewShowCellErrorsCapability {
     static void assign(DataGridViewShowCellErrorsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_cell_errors), incoming);
-        if (!capability.show_cell_errors.replace(std::move(incoming))) return;
+        if (!capability.show_cell_errors.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_cell_errors));
     }
 };
@@ -144,7 +160,9 @@ struct DataGridViewShowRowErrorsCapability {
     static void assign(DataGridViewShowRowErrorsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_row_errors), incoming);
-        if (!capability.show_row_errors.replace(std::move(incoming))) return;
+        if (!capability.show_row_errors.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_row_errors));
     }
 };
@@ -157,7 +175,9 @@ struct DataGridViewShowEditingIconCapability {
     static void assign(DataGridViewShowEditingIconCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_editing_icon), incoming);
-        if (!capability.show_editing_icon.replace(std::move(incoming))) return;
+        if (!capability.show_editing_icon.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_editing_icon));
     }
 };
@@ -170,7 +190,9 @@ struct DataGridViewDefaultCellStyleCapability {
     static void assign(DataGridViewDefaultCellStyleCapability& capability, DataGridViewCellStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.default_cell_style), incoming);
-        if (!capability.default_cell_style.replace(std::move(incoming))) return;
+        if (!capability.default_cell_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.default_cell_style));
     }
 };
@@ -183,7 +205,9 @@ struct DataGridViewRowsDefaultCellStyleCapability {
     static void assign(DataGridViewRowsDefaultCellStyleCapability& capability, DataGridViewCellStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.rows_default_cell_style), incoming);
-        if (!capability.rows_default_cell_style.replace(std::move(incoming))) return;
+        if (!capability.rows_default_cell_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.rows_default_cell_style));
     }
 };
@@ -196,7 +220,9 @@ struct DataGridViewAlternatingRowsDefaultCellStyleCapability {
     static void assign(DataGridViewAlternatingRowsDefaultCellStyleCapability& capability, DataGridViewCellStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.alternating_rows_default_cell_style), incoming);
-        if (!capability.alternating_rows_default_cell_style.replace(std::move(incoming))) return;
+        if (!capability.alternating_rows_default_cell_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.alternating_rows_default_cell_style));
     }
 };
@@ -209,7 +235,9 @@ struct DataGridViewColumnHeadersDefaultCellStyleCapability {
     static void assign(DataGridViewColumnHeadersDefaultCellStyleCapability& capability, DataGridViewCellStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_headers_default_cell_style), incoming);
-        if (!capability.column_headers_default_cell_style.replace(std::move(incoming))) return;
+        if (!capability.column_headers_default_cell_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_headers_default_cell_style));
     }
 };
@@ -222,7 +250,9 @@ struct DataGridViewRowHeadersDefaultCellStyleCapability {
     static void assign(DataGridViewRowHeadersDefaultCellStyleCapability& capability, DataGridViewCellStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_headers_default_cell_style), incoming);
-        if (!capability.row_headers_default_cell_style.replace(std::move(incoming))) return;
+        if (!capability.row_headers_default_cell_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_headers_default_cell_style));
     }
 };
@@ -235,7 +265,9 @@ struct DataGridViewEnableHeadersVisualStylesCapability {
     static void assign(DataGridViewEnableHeadersVisualStylesCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.enable_headers_visual_styles), incoming);
-        if (!capability.enable_headers_visual_styles.replace(std::move(incoming))) return;
+        if (!capability.enable_headers_visual_styles.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.enable_headers_visual_styles));
     }
 };
@@ -248,7 +280,9 @@ struct DataGridViewGridColorCapability {
     static void assign(DataGridViewGridColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.grid_color), incoming);
-        if (!capability.grid_color.replace(std::move(incoming))) return;
+        if (!capability.grid_color.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.grid_color));
     }
 };
@@ -261,7 +295,9 @@ struct DataGridViewBackgroundColorCapability {
     static void assign(DataGridViewBackgroundColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.background_color), incoming);
-        if (!capability.background_color.replace(std::move(incoming))) return;
+        if (!capability.background_color.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.background_color));
     }
 };
@@ -274,7 +310,9 @@ struct DataGridViewBorderStyleCapability {
     static void assign(DataGridViewBorderStyleCapability& capability, BorderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.border_style), incoming);
-        if (!capability.border_style.replace(std::move(incoming))) return;
+        if (!capability.border_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.border_style));
     }
 };
@@ -287,7 +325,9 @@ struct DataGridViewCellBorderStyleCapability {
     static void assign(DataGridViewCellBorderStyleCapability& capability, DataGridViewCellBorderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.cell_border_style), incoming);
-        if (!capability.cell_border_style.replace(std::move(incoming))) return;
+        if (!capability.cell_border_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.cell_border_style));
     }
 };
@@ -300,7 +340,9 @@ struct DataGridViewColumnHeadersBorderStyleCapability {
     static void assign(DataGridViewColumnHeadersBorderStyleCapability& capability, DataGridViewHeaderBorderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_headers_border_style), incoming);
-        if (!capability.column_headers_border_style.replace(std::move(incoming))) return;
+        if (!capability.column_headers_border_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_headers_border_style));
     }
 };
@@ -313,7 +355,9 @@ struct DataGridViewRowHeadersBorderStyleCapability {
     static void assign(DataGridViewRowHeadersBorderStyleCapability& capability, DataGridViewHeaderBorderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_headers_border_style), incoming);
-        if (!capability.row_headers_border_style.replace(std::move(incoming))) return;
+        if (!capability.row_headers_border_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_headers_border_style));
     }
 };
@@ -326,7 +370,9 @@ struct DataGridViewDrawModeCapability {
     static void assign(DataGridViewDrawModeCapability& capability, ItemDrawMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.draw_mode), incoming);
-        if (!capability.draw_mode.replace(std::move(incoming))) return;
+        if (!capability.draw_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.draw_mode));
     }
 };
@@ -339,7 +385,9 @@ struct DataGridViewColumnHeadersVisibleCapability {
     static void assign(DataGridViewColumnHeadersVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_headers_visible), incoming);
-        if (!capability.column_headers_visible.replace(std::move(incoming))) return;
+        if (!capability.column_headers_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_headers_visible));
     }
 };
@@ -352,7 +400,9 @@ struct DataGridViewRowHeadersVisibleCapability {
     static void assign(DataGridViewRowHeadersVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_headers_visible), incoming);
-        if (!capability.row_headers_visible.replace(std::move(incoming))) return;
+        if (!capability.row_headers_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_headers_visible));
     }
 };
@@ -365,7 +415,9 @@ struct DataGridViewColumnHeadersHeightCapability {
     static void assign(DataGridViewColumnHeadersHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_headers_height), incoming);
-        if (!capability.column_headers_height.replace(std::move(incoming))) return;
+        if (!capability.column_headers_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_headers_height));
     }
 };
@@ -378,7 +430,9 @@ struct DataGridViewColumnHeadersHeightSizeModeCapability {
     static void assign(DataGridViewColumnHeadersHeightSizeModeCapability& capability, DataGridViewColumnHeadersHeightSizeMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.column_headers_height_size_mode), incoming);
-        if (!capability.column_headers_height_size_mode.replace(std::move(incoming))) return;
+        if (!capability.column_headers_height_size_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.column_headers_height_size_mode));
     }
 };
@@ -391,7 +445,9 @@ struct DataGridViewRowHeadersWidthCapability {
     static void assign(DataGridViewRowHeadersWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_headers_width), incoming);
-        if (!capability.row_headers_width.replace(std::move(incoming))) return;
+        if (!capability.row_headers_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_headers_width));
     }
 };
@@ -404,7 +460,9 @@ struct DataGridViewRowHeightCapability {
     static void assign(DataGridViewRowHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.row_height), incoming);
-        if (!capability.row_height.replace(std::move(incoming))) return;
+        if (!capability.row_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.row_height));
     }
 };
@@ -417,7 +475,9 @@ struct DataGridViewMinimumRowHeightCapability {
     static void assign(DataGridViewMinimumRowHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.minimum_row_height), incoming);
-        if (!capability.minimum_row_height.replace(std::move(incoming))) return;
+        if (!capability.minimum_row_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.minimum_row_height));
     }
 };
@@ -430,7 +490,9 @@ struct DataGridViewFrozenRowCountCapability {
     static void assign(DataGridViewFrozenRowCountCapability& capability, std::size_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.frozen_row_count), incoming);
-        if (!capability.frozen_row_count.replace(std::move(incoming))) return;
+        if (!capability.frozen_row_count.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.frozen_row_count));
     }
 };
@@ -443,7 +505,9 @@ struct DataGridViewReadOnlyCapability {
     static void assign(DataGridViewReadOnlyCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.read_only), incoming);
-        if (!capability.read_only.replace(std::move(incoming))) return;
+        if (!capability.read_only.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.read_only));
     }
 };
@@ -456,7 +520,9 @@ struct DataGridViewAllowUserToResizeColumnsCapability {
     static void assign(DataGridViewAllowUserToResizeColumnsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_user_to_resize_columns), incoming);
-        if (!capability.allow_user_to_resize_columns.replace(std::move(incoming))) return;
+        if (!capability.allow_user_to_resize_columns.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_user_to_resize_columns));
     }
 };
@@ -469,7 +535,9 @@ struct DataGridViewAllowUserToResizeRowsCapability {
     static void assign(DataGridViewAllowUserToResizeRowsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_user_to_resize_rows), incoming);
-        if (!capability.allow_user_to_resize_rows.replace(std::move(incoming))) return;
+        if (!capability.allow_user_to_resize_rows.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_user_to_resize_rows));
     }
 };
@@ -482,7 +550,9 @@ struct DataGridViewAllowUserToOrderColumnsCapability {
     static void assign(DataGridViewAllowUserToOrderColumnsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_user_to_order_columns), incoming);
-        if (!capability.allow_user_to_order_columns.replace(std::move(incoming))) return;
+        if (!capability.allow_user_to_order_columns.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_user_to_order_columns));
     }
 };
@@ -495,7 +565,9 @@ struct DataGridViewSelectionModeCapability {
     static void assign(DataGridViewSelectionModeCapability& capability, DataGridViewSelectionMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selection_mode), incoming);
-        if (!capability.selection_mode.replace(std::move(incoming))) return;
+        if (!capability.selection_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selection_mode));
     }
 };
@@ -508,7 +580,9 @@ struct DataGridViewMultiSelectCapability {
     static void assign(DataGridViewMultiSelectCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.multi_select), incoming);
-        if (!capability.multi_select.replace(std::move(incoming))) return;
+        if (!capability.multi_select.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.multi_select));
     }
 };
@@ -521,7 +595,9 @@ struct DataGridViewEditModeCapability {
     static void assign(DataGridViewEditModeCapability& capability, DataGridViewEditMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.edit_mode), incoming);
-        if (!capability.edit_mode.replace(std::move(incoming))) return;
+        if (!capability.edit_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.edit_mode));
     }
 };
@@ -534,7 +610,9 @@ struct DataGridViewCellsOnSubSurfaceCapability {
     static void assign(DataGridViewCellsOnSubSurfaceCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.cells_on_sub_surface), incoming);
-        if (!capability.cells_on_sub_surface.replace(std::move(incoming))) return;
+        if (!capability.cells_on_sub_surface.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.cells_on_sub_surface));
     }
 };
@@ -564,7 +642,9 @@ struct DataGridViewAutoGenerateColumnsCapability {
     static void assign(DataGridViewAutoGenerateColumnsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_generate_columns), incoming);
-        if (!capability.auto_generate_columns.replace(std::move(incoming))) return;
+        if (!capability.auto_generate_columns.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_generate_columns));
     }
 };
@@ -577,7 +657,9 @@ struct DataGridViewStandardTabCapability {
     static void assign(DataGridViewStandardTabCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.standard_tab), incoming);
-        if (!capability.standard_tab.replace(std::move(incoming))) return;
+        if (!capability.standard_tab.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.standard_tab));
     }
 };

@@ -34,23 +34,37 @@ XmlDecodedCharacter decode_xml_utf8(std::string_view text, std::size_t offset) n
     } else if (lead >= 0xE0U && lead <= 0xEFU) {
         length = 3;
         scalar = lead & 0x0FU;
-        if (lead == 0xE0U) second_low = 0xA0U;
-        if (lead == 0xEDU) second_high = 0x9FU;
+        if (lead == 0xE0U) {
+            second_low = 0xA0U;
+        }
+        if (lead == 0xEDU) {
+            second_high = 0x9FU;
+        }
     } else if (lead >= 0xF0U && lead <= 0xF4U) {
         length = 4;
         scalar = lead & 0x07U;
-        if (lead == 0xF0U) second_low = 0x90U;
-        if (lead == 0xF4U) second_high = 0x8FU;
+        if (lead == 0xF0U) {
+            second_low = 0x90U;
+        }
+        if (lead == 0xF4U) {
+            second_high = 0x8FU;
+        }
     } else {
         return invalid;
     }
-    if (available < length) return invalid;
+    if (available < length) {
+        return invalid;
+    }
     const unsigned char second = static_cast<unsigned char>(text[offset + 1U]);
-    if (second < second_low || second > second_high) return invalid;
+    if (second < second_low || second > second_high) {
+        return invalid;
+    }
     scalar = (scalar << 6U) | (second & 0x3FU);
     for (std::uint32_t index = 2; index < length; ++index) {
         const unsigned char next = static_cast<unsigned char>(text[offset + index]);
-        if (!is_continuation(next)) return invalid;
+        if (!is_continuation(next)) {
+            return invalid;
+        }
         scalar = (scalar << 6U) | (next & 0x3FU);
     }
     const XmlDecodedCharacter decoded{.scalar = scalar, .length = length};

@@ -1,5 +1,6 @@
 // JSON text through a standard stream. See json_text.hpp.
 
+#include "../../collections/array.hpp"
 #include "json_text.hpp"
 
 #include "gui_forms/text/types/text_types.hpp"
@@ -26,7 +27,7 @@ void prepare_json_stream(std::ostream& stream) {
 std::ostream& operator<<(std::ostream& stream, JsonNumber number) {
     // 32 characters hold the longest shortest form of a double
     // ("-2.2250738585072014e-308" is 24).
-    std::array<char, 32> text{};
+    stx::Array<char, 32> text{};
     if (!std::isfinite(number.value)) {
         stream << "null";
         return stream;
@@ -63,7 +64,7 @@ void append_json_string(std::ostream& stream, std::string_view value) {
         case '\t': stream << "\\t"; break;
         default:
             if (character < 0x20U) {
-                const std::array<char, 6> escape{'\\', 'u', '0', '0', hex_digits[character >> 4U],
+                const stx::Array<char, 6> escape{'\\', 'u', '0', '0', hex_digits[character >> 4U],
                                                  hex_digits[character & 0x0FU]};
                 stream.write(escape.data(), static_cast<std::streamsize>(escape.size()));
             } else {

@@ -16,7 +16,9 @@ constexpr std::uint32_t iccp = 0x69434350U;
 // Compressed metadata is streamed through this much scratch and discarded.
 constexpr std::size_t scratch_bytes = 4096U;
 bool overlaps(std::span<const std::byte> left, std::span<const std::byte> right) noexcept {
-    if (left.empty() || right.empty()) return false;
+    if (left.empty() || right.empty()) {
+        return false;
+    }
     const std::uintptr_t a = stxlib::address_value(left.data());
     const std::uintptr_t b = stxlib::address_value(right.data());
     const bool overlap = a <= b ? b - a < left.size() : a - b < right.size();
@@ -38,7 +40,9 @@ bool contains_icc_profile(std::span<const std::byte> encoded) noexcept {
     while (offset < encoded.size()) {
         const std::uint32_t length = read32(encoded, offset);
         const std::uint32_t type = read32(encoded, offset + 4U);
-        if (type == iccp) return true;
+        if (type == iccp) {
+            return true;
+        }
         offset += static_cast<std::size_t>(length) + 12U;
     }
     return false;
@@ -148,7 +152,9 @@ PngPixelResult PngPixelDecoder::decode(std::span<const std::byte> encoded,
     std::size_t row_bytes) noexcept {
     PngSampleLayout layout{};
     PngPixelResult result = inspect_request(encoded, request, layout);
-    if (result.error != PngPixelError::none) return result;
+    if (result.error != PngPixelError::none) {
+        return result;
+    }
     if (!valid_pixel_target(request.target) || overlaps(encoded, pixels)) {
         result.error = PngPixelError::invalid_argument;
         return result;
@@ -158,8 +164,12 @@ PngPixelResult PngPixelDecoder::decode(std::span<const std::byte> encoded,
         return result;
     }
     try {
-        if (!workspace_) workspace_ = std::make_unique<compression::InflateStream>();
-        if (scratch_.empty()) scratch_.resize(scratch_bytes);
+        if (!workspace_) {
+            workspace_ = std::make_unique<compression::InflateStream>();
+        }
+        if (scratch_.empty()) {
+            scratch_.resize(scratch_bytes);
+        }
         // Reset-size: decode overwrites every live element it reads.
         rows_.resize(layout.row_storage_bytes);
         samples_.resize(layout.rgba_samples);

@@ -20,7 +20,9 @@ namespace {
 // The environment variable `name`, or empty when unset.
 std::string_view environment_text(const char* name) {
     const char* value = std::getenv(name);
-    if (value == nullptr) return {};
+    if (value == nullptr) {
+        return {};
+    }
     const std::string_view text{value};
     return text;
 }
@@ -34,7 +36,9 @@ public:
     OwnedLocale(OwnedLocale&&) = delete;
     OwnedLocale& operator=(OwnedLocale&&) = delete;
     ~OwnedLocale() {
-        if (locale_ != static_cast<locale_t>(0)) freelocale(locale_);
+        if (locale_ != static_cast<locale_t>(0)) {
+            freelocale(locale_);
+        }
     }
     [[nodiscard]] locale_t get() const noexcept { return locale_; }
 
@@ -47,7 +51,9 @@ private:
 std::string item_text(locale_t locale, nl_item item) {
     const char* text = nl_langinfo_l(item, locale);
     std::string result;
-    if (text != nullptr) result = text;
+    if (text != nullptr) {
+        result = text;
+    }
     return result;
 }
 
@@ -56,7 +62,9 @@ void fill_names(locale_t locale, const std::array<nl_item, Count>& items, std::a
     std::array<std::string, Count> read{};
     for (std::size_t index = 0U; index < Count; ++index) {
         read[index] = item_text(locale, items[index]);
-        if (read[index].empty()) return;
+        if (read[index].empty()) {
+            return;
+        }
     }
     names = read;
 }
@@ -72,7 +80,9 @@ void append_language_list(std::string_view list, std::vector<std::string>& langu
     std::size_t start = 0U;
     while (start < list.size()) {
         const std::size_t end = std::min(list.find(':', start), list.size());
-        if (end > start) languages.emplace_back(list.substr(start, end - start));
+        if (end > start) {
+            languages.emplace_back(list.substr(start, end - start));
+        }
         start = end + 1U;
     }
 }
@@ -83,9 +93,15 @@ void append_language_list(std::string_view list, std::vector<std::string>& langu
 std::vector<std::string> posix_message_languages() {
     std::vector<std::string> languages;
     std::string message(environment_text("LC_ALL"));
-    if (message.empty()) message = environment_text("LC_MESSAGES");
-    if (message.empty()) message = environment_text("LANG");
-    if (normalize_language_tag(message).empty()) return languages;
+    if (message.empty()) {
+        message = environment_text("LC_MESSAGES");
+    }
+    if (message.empty()) {
+        message = environment_text("LANG");
+    }
+    if (normalize_language_tag(message).empty()) {
+        return languages;
+    }
     append_language_list(environment_text("LANGUAGE"), languages);
     languages.push_back(message);
     return languages;
@@ -96,13 +112,21 @@ std::vector<std::string> posix_message_languages() {
 std::string posix_locale_name(const std::string_view lc_all, const std::string_view lc_time,
                               const std::string_view lang) {
     std::string_view chosen = lang;
-    if (!lc_time.empty()) chosen = lc_time;
-    if (!lc_all.empty()) chosen = lc_all;
+    if (!lc_time.empty()) {
+        chosen = lc_time;
+    }
+    if (!lc_all.empty()) {
+        chosen = lc_all;
+    }
     const std::size_t end = chosen.find_first_of(".@");
     std::string name{chosen.substr(0U, end)};
-    if (name == "C" || name == "POSIX") name.clear();
+    if (name == "C" || name == "POSIX") {
+        name.clear();
+    }
     for (char& character : name) {
-        if (character == '_') character = '-';
+        if (character == '_') {
+            character = '-';
+        }
     }
     return name;
 }
@@ -110,9 +134,13 @@ std::string posix_locale_name(const std::string_view lc_all, const std::string_v
 std::optional<HostLocale> read_posix_locale() {
     const std::string name =
         posix_locale_name(environment_text("LC_ALL"), environment_text("LC_TIME"), environment_text("LANG"));
-    if (name.empty()) return std::nullopt;
+    if (name.empty()) {
+        return std::nullopt;
+    }
     const OwnedLocale locale(newlocale(LC_ALL_MASK, "", static_cast<locale_t>(0)));
-    if (locale.get() == static_cast<locale_t>(0)) return std::nullopt;
+    if (locale.get() == static_cast<locale_t>(0)) {
+        return std::nullopt;
+    }
 
     HostLocale record = portable_host_locale();
     record.name = name;
@@ -137,7 +165,9 @@ std::optional<HostLocale> read_posix_locale() {
     record.pm_designator = item_text(locale.get(), PM_STR);
 
     const std::string radix = item_text(locale.get(), RADIXCHAR);
-    if (!radix.empty()) record.decimal_separator = radix;
+    if (!radix.empty()) {
+        record.decimal_separator = radix;
+    }
     record.group_separator = item_text(locale.get(), THOUSEP);
 
 #if defined(__GLIBC__)
@@ -162,7 +192,9 @@ std::optional<HostLocale> read_posix_locale() {
     const std::vector<std::string> languages = posix_message_languages();
     set_host_languages(record, languages);
 
-    if (!valid_host_locale(record)) return std::nullopt;
+    if (!valid_host_locale(record)) {
+        return std::nullopt;
+    }
     return record;
 }
 

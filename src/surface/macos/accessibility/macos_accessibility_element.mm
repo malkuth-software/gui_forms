@@ -21,10 +21,18 @@ bool semantic_state_differs(const SemanticNode& before, const SemanticNode& afte
 // (check boxes, check list items, radio buttons, switches) and a tab's
 // selection.
 bool semantic_value_differs(const SemanticNode& before, const SemanticNode& after) {
-    if (before.value != after.value) return true;
-    if (before.numeric_value != after.numeric_value) return true;
-    if (semantic_state_differs(before, after, SemanticState::checked)) return true;
-    if (semantic_state_differs(before, after, SemanticState::mixed)) return true;
+    if (before.value != after.value) {
+        return true;
+    }
+    if (before.numeric_value != after.numeric_value) {
+        return true;
+    }
+    if (semantic_state_differs(before, after, SemanticState::checked)) {
+        return true;
+    }
+    if (semantic_state_differs(before, after, SemanticState::mixed)) {
+        return true;
+    }
     const bool tab = after.role == SemanticRole::tab;
     return tab && semantic_state_differs(before, after, SemanticState::selected);
 }
@@ -162,18 +170,26 @@ namespace gui_forms::host::macos {
 
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 32 bytes per level
 bool contains_text_ranges(const SemanticNode& node) {
-    if (publishes_text_ranges(node)) return true;
+    if (publishes_text_ranges(node)) {
+        return true;
+    }
     for (const SemanticNode& child : node.children) {
-        if (contains_text_ranges(child)) return true;
+        if (contains_text_ranges(child)) {
+            return true;
+        }
     }
     return false;
 }
 
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 32 bytes per level
 bool contains_live_region(const SemanticNode& node) {
-    if (node.role == SemanticRole::live_region) return true;
+    if (node.role == SemanticRole::live_region) {
+        return true;
+    }
     for (const SemanticNode& child : node.children) {
-        if (contains_live_region(child)) return true;
+        if (contains_live_region(child)) {
+            return true;
+        }
     }
     return false;
 }
@@ -377,8 +393,12 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     _owner = owner;
     _node = node;
     self.accessibilityParent = parent;
-    if (announce) announce_live_region(owner, node.name);
-    if (value_changed) [owner postAccessibilityNotification:NSAccessibilityValueChangedNotification element:self];
+    if (announce) {
+        announce_live_region(owner, node.name);
+    }
+    if (value_changed) {
+        [owner postAccessibilityNotification:NSAccessibilityValueChangedNotification element:self];
+    }
     if (selection_changed) {
         [owner postAccessibilityNotification:NSAccessibilitySelectedTextChangedNotification element:self];
     }
@@ -527,7 +547,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (BOOL)performNodeAction:(SemanticAction)action value:(NSString*)value {
-    if (_owner == nil) return NO;
+    if (_owner == nil) {
+        return NO;
+    }
     return [_owner performSemanticAction:action
                                  control:_control
                             virtualChild:_virtualChild
@@ -543,7 +565,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSString*)answerAccessibilityRole {
-    if (_node.role == SemanticRole::text_box && _node.multiline) return NSAccessibilityTextAreaRole;
+    if (_node.role == SemanticRole::text_box && _node.multiline) {
+        return NSAccessibilityTextAreaRole;
+    }
     return native_accessibility_role(_node.role);
 }
 - (NSString*)accessibilityLabel {
@@ -625,7 +649,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSInteger)answerAccessibilityIndex {
-    if (_node.position_in_set.absent() || *_node.position_in_set.value() == 0) return 0;
+    if (_node.position_in_set.absent() || *_node.position_in_set.value() == 0) {
+        return 0;
+    }
     return static_cast<NSInteger>(*_node.position_in_set.value() - 1);
 }
 - (BOOL)isAccessibilityProtectedContent {
@@ -650,14 +676,30 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSString*)answerAccessibilitySubrole {
-    if (_node.role == SemanticRole::toggle_switch) return NSAccessibilitySwitchSubrole;
-    if (_node.role == SemanticRole::search_box) return NSAccessibilitySearchFieldSubrole;
-    if (_node.role == SemanticRole::tab_panel) return @"AXTabPanel";
-    if (_node.role == SemanticRole::tab) return NSAccessibilityTabButtonSubrole;
-    if (_node.role == SemanticRole::tree_item) return NSAccessibilityOutlineRowSubrole;
-    if (_node.role == SemanticRole::dialog) return @"AXApplicationDialog";
-    if (_node.role == SemanticRole::status_bar) return @"AXApplicationStatus";
-    if (_node.role == SemanticRole::live_region) return @"AXApplicationLog";
+    if (_node.role == SemanticRole::toggle_switch) {
+        return NSAccessibilitySwitchSubrole;
+    }
+    if (_node.role == SemanticRole::search_box) {
+        return NSAccessibilitySearchFieldSubrole;
+    }
+    if (_node.role == SemanticRole::tab_panel) {
+        return @"AXTabPanel";
+    }
+    if (_node.role == SemanticRole::tab) {
+        return NSAccessibilityTabButtonSubrole;
+    }
+    if (_node.role == SemanticRole::tree_item) {
+        return NSAccessibilityOutlineRowSubrole;
+    }
+    if (_node.role == SemanticRole::dialog) {
+        return @"AXApplicationDialog";
+    }
+    if (_node.role == SemanticRole::status_bar) {
+        return @"AXApplicationStatus";
+    }
+    if (_node.role == SemanticRole::live_region) {
+        return @"AXApplicationLog";
+    }
     return [super accessibilitySubrole];
 }
 // A tree item's depth, counting from zero as AppKit does.
@@ -668,7 +710,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSInteger)answerAccessibilityDisclosureLevel {
-    if (_node.level.absent() || *_node.level.value() == 0) return 0;
+    if (_node.level.absent() || *_node.level.value() == 0) {
+        return 0;
+    }
     return static_cast<NSInteger>(*_node.level.value() - 1);
 }
 // A row's, cell's or header's place in its table, counting from zero, and a
@@ -683,7 +727,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityRowIndexRange {
-    if (_node.row_index.absent() || *_node.row_index.value() == 0) return NSMakeRange(NSNotFound, 0);
+    if (_node.row_index.absent() || *_node.row_index.value() == 0) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     return NSMakeRange(static_cast<NSUInteger>(*_node.row_index.value() - 1), 1);
 }
 - (NSRange)accessibilityColumnIndexRange {
@@ -693,7 +739,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityColumnIndexRange {
-    if (_node.column_index.absent() || *_node.column_index.value() == 0) return NSMakeRange(NSNotFound, 0);
+    if (_node.column_index.absent() || *_node.column_index.value() == 0) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     return NSMakeRange(static_cast<NSUInteger>(*_node.column_index.value() - 1), 1);
 }
 - (NSInteger)accessibilityRowCount {
@@ -730,8 +778,12 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSAccessibilityOrientation)answerAccessibilityOrientation {
-    if (_node.orientation.absent()) return NSAccessibilityOrientationUnknown;
-    if (*_node.orientation.value() == SemanticOrientation::horizontal) return NSAccessibilityOrientationHorizontal;
+    if (_node.orientation.absent()) {
+        return NSAccessibilityOrientationUnknown;
+    }
+    if (*_node.orientation.value() == SemanticOrientation::horizontal) {
+        return NSAccessibilityOrientationHorizontal;
+    }
     return NSAccessibilityOrientationVertical;
 }
 // The tab-to-panel relation as AppKit's linked elements: the panel's element
@@ -743,15 +795,21 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSArray*)answerAccessibilityLinkedUIElements {
-    if (_owner == nil || _node.controlled_panel.empty()) return nil;
+    if (_owner == nil || _node.controlled_panel.empty()) {
+        return nil;
+    }
     id panel = [_owner semanticAccessibilityElementForStableId:native_string(_node.controlled_panel)];
-    if (panel == nil) return nil;
+    if (panel == nil) {
+        return nil;
+    }
     return @[ panel ];
 }
 // The close action has no AppKit action name; it is a custom action named
 // "Close".
 - (BOOL)performSemanticClose {
-    if (_owner == nil || !semantic_has_action(_node, SemanticAction::close)) return NO;
+    if (_owner == nil || !semantic_has_action(_node, SemanticAction::close)) {
+        return NO;
+    }
     return [self performNodeAction:SemanticAction::close value:nil];
 }
 - (NSArray<NSAccessibilityCustomAction*>*)accessibilityCustomActions {
@@ -761,7 +819,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSArray<NSAccessibilityCustomAction*>*)answerAccessibilityCustomActions {
-    if (!semantic_has_action(_node, SemanticAction::close)) return nil;
+    if (!semantic_has_action(_node, SemanticAction::close)) {
+        return nil;
+    }
     NSAccessibilityCustomAction* close =
         [[NSAccessibilityCustomAction alloc] initWithName:@"Close"
                                                    target:self
@@ -788,7 +848,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     if (_node.role == SemanticRole::tab) {
         return @(gui_forms::has_semantic_state(_node.states, SemanticState::selected));
     }
-    if (_node.numeric_value.present()) return @(*_node.numeric_value.value());
+    if (_node.numeric_value.present()) {
+        return @(*_node.numeric_value.value());
+    }
     return native_string(_node.value);
 }
 - (id)accessibilityMinValue {
@@ -814,7 +876,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (BOOL)answerAccessibilityPerformPress {
-    if (_owner == nil) return NO;
+    if (_owner == nil) {
+        return NO;
+    }
     SemanticAction action = SemanticAction::press;
     if (!semantic_has_action(_node, action)) {
         if (semantic_has_action(_node, SemanticAction::select)) {
@@ -848,7 +912,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (BOOL)answerAccessibilityPerformShowMenu {
-    if (_owner == nil) return NO;
+    if (_owner == nil) {
+        return NO;
+    }
     if (semantic_has_action(_node, SemanticAction::show_menu)) {
         return [self performNodeAction:SemanticAction::show_menu value:nil];
     }
@@ -858,8 +924,12 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     // No menu of the element's own: the show-menu action is macOS's
     // keyboard context request for the element's control, which takes
     // focus first so that the request reaches it.
-    if (!semantic_has_action(_node, SemanticAction::focus)) return NO;
-    if (![self performNodeAction:SemanticAction::focus value:nil]) return NO;
+    if (!semantic_has_action(_node, SemanticAction::focus)) {
+        return NO;
+    }
+    if (![self performNodeAction:SemanticAction::focus value:nil]) {
+        return NO;
+    }
     return [_owner dispatchKeyboardContextRequest];
 }
 - (BOOL)accessibilityPerformIncrement {
@@ -869,7 +939,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (BOOL)answerAccessibilityPerformIncrement {
-    if (_owner == nil || !semantic_has_action(_node, SemanticAction::increment)) return NO;
+    if (_owner == nil || !semantic_has_action(_node, SemanticAction::increment)) {
+        return NO;
+    }
     return [self performNodeAction:SemanticAction::increment value:nil];
 }
 - (BOOL)accessibilityPerformDecrement {
@@ -879,7 +951,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (BOOL)answerAccessibilityPerformDecrement {
-    if (_owner == nil || !semantic_has_action(_node, SemanticAction::decrement)) return NO;
+    if (_owner == nil || !semantic_has_action(_node, SemanticAction::decrement)) {
+        return NO;
+    }
     return [self performNodeAction:SemanticAction::decrement value:nil];
 }
 - (void)setAccessibilityFocused:(BOOL)focused {
@@ -901,7 +975,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (void)answerSetAccessibilityValue:(id)value {
-    if (_owner == nil || !semantic_has_action(_node, SemanticAction::set_value)) return;
+    if (_owner == nil || !semantic_has_action(_node, SemanticAction::set_value)) {
+        return;
+    }
     // The value comes from another process's accessibility client: only a
     // string, a number or an attributed string is taken. Anything else,
     // nil included, sets nothing (A-gf-host-01-F12): sending stringValue to
@@ -914,7 +990,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     } else if ([value isKindOfClass:[NSAttributedString class]]) {
         text = [(NSAttributedString*)value string];
     }
-    if (text == nil) return;
+    if (text == nil) {
+        return;
+    }
     static_cast<void>([self performNodeAction:SemanticAction::set_value value:text]);
 }
 
@@ -923,19 +1001,31 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 // Returns NO when the node publishes no text ranges, its control has left
 // the window or the window has gone.
 - (BOOL)readSemanticText {
-    if (_owner == nil || !publishes_text_ranges(_node)) return NO;
+    if (_owner == nil || !publishes_text_ranges(_node)) {
+        return NO;
+    }
     try {
         // The view republishes its tree when the semantic generation has
         // moved, which updates this element's node in place.
         static_cast<void>([_owner accessibilityChildren]);
-        if (!publishes_text_ranges(_node)) return NO;
+        if (!publishes_text_ranges(_node)) {
+            return NO;
+        }
         MacAccessibilityTreeKey key;
-        if (![_owner readAccessibilityTreeKey:key]) return NO;
-        if (_textLayoutCurrent && key == _textLayoutKey) return YES;
+        if (![_owner readAccessibilityTreeKey:key]) {
+            return NO;
+        }
+        if (_textLayoutCurrent && key == _textLayoutKey) {
+            return YES;
+        }
         _textLayoutCurrent = NO;
-        if (![_owner readSemanticTextLayout:_control layout:_textLayout]) return NO;
+        if (![_owner readSemanticTextLayout:_control layout:_textLayout]) {
+            return NO;
+        }
         // The key after the read, in case the query itself settled a layout.
-        if (![_owner readAccessibilityTreeKey:_textLayoutKey]) return NO;
+        if (![_owner readAccessibilityTreeKey:_textLayoutKey]) {
+            return NO;
+        }
         _textLayoutCurrent = YES;
         return YES;
     } catch (...) {
@@ -956,7 +1046,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSInteger)answerAccessibilityNumberOfCharacters {
-    if (![self readSemanticText]) return 0;
+    if (![self readSemanticText]) {
+        return 0;
+    }
     const std::size_t units = utf16_units_before(_node.value, _node.value.size());
     return static_cast<NSInteger>(units);
 }
@@ -967,7 +1059,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilitySelectedTextRange {
-    if (![self readSemanticText]) return NSMakeRange(0, 0);
+    if (![self readSemanticText]) {
+        return NSMakeRange(0, 0);
+    }
     std::size_t low = 0U;
     std::size_t high = 0U;
     [self selectionBytesLow:low high:high];
@@ -982,10 +1076,14 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (void)answerSetAccessibilitySelectedTextRange:(NSRange)range {
-    if (![self readSemanticText]) return;
+    if (![self readSemanticText]) {
+        return;
+    }
     std::size_t start = 0U;
     std::size_t end = 0U;
-    if (!utf8_range(_node.value, range, start, end)) return;
+    if (!utf8_range(_node.value, range, start, end)) {
+        return;
+    }
     const SemanticTextSelection selection{.anchor = gui_forms::Utf8Offset(start),
                                           .caret = gui_forms::Utf8Offset(end)};
     static_cast<void>([_owner selectSemanticText:_control selection:selection]);
@@ -997,7 +1095,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSString*)answerAccessibilitySelectedText {
-    if (![self readSemanticText]) return nil;
+    if (![self readSemanticText]) {
+        return nil;
+    }
     std::size_t low = 0U;
     std::size_t high = 0U;
     [self selectionBytesLow:low high:high];
@@ -1012,16 +1112,24 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityVisibleCharacterRange {
-    if (![self readSemanticText]) return NSMakeRange(0, 0);
+    if (![self readSemanticText]) {
+        return NSMakeRange(0, 0);
+    }
     std::optional<std::size_t> first;
     std::size_t last = 0U;
     for (const SemanticTextGrapheme& grapheme : _textLayout.graphemes) {
         const GFRect shown = GFRect::intersection(grapheme.bounds, _node.bounds);
-        if (shown.empty()) continue;
-        if (!first) first = grapheme.range.start.value();
+        if (shown.empty()) {
+            continue;
+        }
+        if (!first) {
+            first = grapheme.range.start.value();
+        }
         last = grapheme.range.end.value();
     }
-    if (!first) return NSMakeRange(0, 0);
+    if (!first) {
+        return NSMakeRange(0, 0);
+    }
     return utf16_range(_node.value, *first, last);
 }
 - (NSInteger)accessibilityInsertionPointLineNumber {
@@ -1031,7 +1139,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSInteger)answerAccessibilityInsertionPointLineNumber {
-    if (![self readSemanticText]) return 0;
+    if (![self readSemanticText]) {
+        return 0;
+    }
     const std::size_t caret = (*_node.text_selection.value()).caret.value();
     return static_cast<NSInteger>(line_of_offset(_textLayout, caret));
 }
@@ -1042,10 +1152,14 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSString*)answerAccessibilityStringForRange:(NSRange)range {
-    if (![self readSemanticText]) return nil;
+    if (![self readSemanticText]) {
+        return nil;
+    }
     std::size_t start = 0U;
     std::size_t end = 0U;
-    if (!utf8_range(_node.value, range, start, end)) return nil;
+    if (!utf8_range(_node.value, range, start, end)) {
+        return nil;
+    }
     const std::string_view text = std::string_view(_node.value).substr(start, end - start);
     return native_string(text);
 }
@@ -1059,7 +1173,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 
 - (NSAttributedString*)answerAccessibilityAttributedStringForRange:(NSRange)range {
     NSString* const text = [self accessibilityStringForRange:range];
-    if (text == nil) return nil;
+    if (text == nil) {
+        return nil;
+    }
     return [[NSAttributedString alloc] initWithString:text];
 }
 - (NSInteger)accessibilityLineForIndex:(NSInteger)index {
@@ -1069,7 +1185,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSInteger)answerAccessibilityLineForIndex:(NSInteger)index {
-    if (![self readSemanticText] || index < 0) return 0;
+    if (![self readSemanticText] || index < 0) {
+        return 0;
+    }
     const std::size_t offset =
         utf8_offset_at_units(_node.value, static_cast<std::size_t>(index), SurrogateRounding::down);
     return static_cast<NSInteger>(line_of_offset(_textLayout, offset));
@@ -1082,10 +1200,14 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityRangeForLine:(NSInteger)line {
-    if (![self readSemanticText] || line < 0) return NSMakeRange(NSNotFound, 0);
+    if (![self readSemanticText] || line < 0) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     const std::size_t index = static_cast<std::size_t>(line);
     const std::vector<SemanticTextLine>& lines = _textLayout.lines;
-    if (index >= lines.size()) return NSMakeRange(NSNotFound, 0);
+    if (index >= lines.size()) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     const std::size_t start = lines[index].range.start.value();
     const std::size_t end = index + 1U < lines.size() ? lines[index + 1U].range.start.value() : _node.value.size();
     return utf16_range(_node.value, start, end);
@@ -1099,14 +1221,22 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRect)answerAccessibilityFrameForRange:(NSRange)range {
-    if (![self readSemanticText]) return NSZeroRect;
+    if (![self readSemanticText]) {
+        return NSZeroRect;
+    }
     std::size_t start = 0U;
     std::size_t end = 0U;
-    if (!utf8_range(_node.value, range, start, end)) return NSZeroRect;
+    if (!utf8_range(_node.value, range, start, end)) {
+        return NSZeroRect;
+    }
     const std::optional<GFRect> box = range_box(_textLayout, start, end);
-    if (!box) return NSZeroRect;
+    if (!box) {
+        return NSZeroRect;
+    }
     const GFRect shown = GFRect::intersection(*box, _node.bounds);
-    if (shown.empty()) return NSZeroRect;
+    if (shown.empty()) {
+        return NSZeroRect;
+    }
     return [_owner accessibilityFrameForSemanticBounds:shown];
 }
 // The composed character at a screen point.
@@ -1117,10 +1247,14 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityRangeForPosition:(NSPoint)point {
-    if (![self readSemanticText]) return NSMakeRange(NSNotFound, 0);
+    if (![self readSemanticText]) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     const NSPoint local = [_owner semanticPointForScreenPoint:point];
     const SemanticTextGrapheme* const hit = grapheme_at_point(_textLayout, local.x, local.y);
-    if (hit == nullptr) return NSMakeRange(NSNotFound, 0);
+    if (hit == nullptr) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     return utf16_range(_node.value, (*hit).range.start.value(), (*hit).range.end.value());
 }
 // The composed character holding a UTF-16 index: its grapheme, or the line
@@ -1132,10 +1266,14 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityRangeForIndex:(NSInteger)index {
-    if (![self readSemanticText] || index < 0) return NSMakeRange(NSNotFound, 0);
+    if (![self readSemanticText] || index < 0) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     const std::size_t offset =
         utf8_offset_at_units(_node.value, static_cast<std::size_t>(index), SurrogateRounding::down);
-    if (offset >= _node.value.size()) return NSMakeRange(NSNotFound, 0);
+    if (offset >= _node.value.size()) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     for (const SemanticTextGrapheme& grapheme : _textLayout.graphemes) {
         if (grapheme.range.start.value() <= offset && offset < grapheme.range.end.value()) {
             return utf16_range(_node.value, grapheme.range.start.value(), grapheme.range.end.value());
@@ -1151,7 +1289,9 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 }
 
 - (NSRange)answerAccessibilityStyleRangeForIndex:(NSInteger)index {
-    if (![self readSemanticText] || index < 0) return NSMakeRange(NSNotFound, 0);
+    if (![self readSemanticText] || index < 0) {
+        return NSMakeRange(NSNotFound, 0);
+    }
     return utf16_range(_node.value, 0U, _node.value.size());
 }
 
@@ -1270,11 +1410,17 @@ GUIFormsAccessibilityElement* reconcile_accessibility_element(
                                                         virtualChild:child_identity];
         // A new live region that announces on appearance (a toast) is
         // spoken as it appears.
-        if (gui_forms::semantic_announcement_due(nullptr, node)) announce_live_region(owner, node.name);
+        if (gui_forms::semantic_announcement_due(nullptr, node)) {
+            announce_live_region(owner, node.name);
+        }
     } else {
         const MacAccessibilityNodeChange change = [element updateWithNode:node owner:owner parent:parent];
-        if (change.value) [changes.values addObject:element];
-        if (change.expanded) [changes.expansions addObject:element];
+        if (change.value) {
+            [changes.values addObject:element];
+        }
+        if (change.expanded) {
+            [changes.expansions addObject:element];
+        }
         // A selection change is posted on the container, once.
         if (change.selected && [parent isKindOfClass:[GUIFormsAccessibilityElement class]] &&
             ![changes.selection_parents containsObject:parent]) {
@@ -1283,10 +1429,14 @@ GUIFormsAccessibilityElement* reconcile_accessibility_element(
     }
     // Children are reconciled after their parent, so where a node and its
     // ancestor both report focus, the node (the deeper) is kept.
-    if ([element holdsSemanticFocus]) changes.focused = element;
+    if ([element holdsSemanticFocus]) {
+        changes.focused = element;
+    }
     next[key] = element;
     NSString* stable_identity = native_string(node.stable_id);
-    if (by_stable_id[stable_identity] == nil) by_stable_id[stable_identity] = element;
+    if (by_stable_id[stable_identity] == nil) {
+        by_stable_id[stable_identity] = element;
+    }
     NSMutableArray* children = [[NSMutableArray alloc]
         initWithCapacity:child_nodes.size()];
     for (SemanticNode& childNode : child_nodes) {

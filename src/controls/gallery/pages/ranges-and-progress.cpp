@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/h_scroll_bar.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
@@ -45,21 +46,20 @@ private:
         // copy of the child list keeps the iteration valid while the root
         // shrinks.
         Control& root = *document_.gallery_ranges_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         shared_ = document_.gallery_ranges_shared;
     }
 
     void connect_sliders() {
-        const std::array<std::shared_ptr<TrackBar>, 3> tracks{
+        const stx::Array<std::shared_ptr<TrackBar>, 3> tracks{
             document_.gallery_ranges_slider_0, document_.gallery_ranges_slider_1,
             document_.gallery_ranges_slider_2};
-        for (std::size_t index = 0; index < tracks.size(); ++index) {
-            (*tracks[index]).bind(level_);
-            on((*tracks[index]).scroll(), *this, &RangesPage::on_scroll, static_cast<std::int32_t>(index));
+        std::size_t next_tracks_position = 0;
+        for (const std::shared_ptr<TrackBar>& tracks_item : tracks.view()) {
+            const std::size_t index = next_tracks_position;
+            ++next_tracks_position;
+            (*tracks_item).bind(level_);
+            on((*tracks_item).scroll(), *this, &RangesPage::on_scroll, static_cast<std::int32_t>(index));
         }
         HScrollBar& horizontal = *document_.gallery_ranges_scroll_horizontal;
         horizontal.bind(level_);
@@ -70,18 +70,23 @@ private:
     }
 
     void connect_progress(const std::shared_ptr<PageContext>& context) {
-        const std::array<std::shared_ptr<ProgressBar>, 6> bars{
+        const stx::Array<std::shared_ptr<ProgressBar>, 6> bars{
             document_.gallery_ranges_progress_0, document_.gallery_ranges_progress_1,
             document_.gallery_ranges_progress_2, document_.gallery_ranges_progress_3,
             document_.gallery_ranges_progress_4, document_.gallery_ranges_progress_5};
-        (*bars[3]).animation_period = std::chrono::milliseconds(2400);
-        (*bars[4]).animation_period = std::chrono::milliseconds(850);
-        (*bars[5]).animation_period = std::chrono::milliseconds(1250);
-        for (std::size_t index = 0; index < bars.size(); ++index) {
-            (*bars[index]).bind(level_);
+        (*bars.at<3>()).animation_period = std::chrono::milliseconds(2400);
+        (*bars.at<4>()).animation_period = std::chrono::milliseconds(850);
+        (*bars.at<5>()).animation_period = std::chrono::milliseconds(1250);
+        std::size_t next_bars_position = 0;
+        for (const std::shared_ptr<ProgressBar>& bars_item : bars.view()) {
+            const std::size_t index = next_bars_position;
+            ++next_bars_position;
+            (*bars_item).bind(level_);
             // The shell's motion policy (pause, reduced motion) still reaches
             // the animated styles through the page context.
-            if (index >= 2U) (*context).animated_progress.push_back(bars[index]);
+            if (index >= 2U) {
+                (*context).animated_progress.push_back(bars_item);
+            }
         }
     }
 
@@ -100,12 +105,18 @@ private:
     }
 
     void publish_status() {
-        if (shared_) (*shared_).text = level_text_ + input_text_;
+        if (shared_) {
+            (*shared_).text = level_text_ + input_text_;
+        }
     }
 
     [[nodiscard]] static std::string source_name(const std::int32_t source) {
-        if (source == horizontal_source) return "horizontal ScrollBar";
-        if (source == vertical_source) return "vertical ScrollBar";
+        if (source == horizontal_source) {
+            return "horizontal ScrollBar";
+        }
+        if (source == vertical_source) {
+            return "vertical ScrollBar";
+        }
         if (source >= 0 && static_cast<std::size_t>(source) < track_names.size()) {
             return std::string(track_names[static_cast<std::size_t>(source)]);
         }

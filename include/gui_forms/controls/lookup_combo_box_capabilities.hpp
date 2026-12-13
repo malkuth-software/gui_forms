@@ -32,7 +32,9 @@ struct LookupComboBoxSelectedKeyCapability {
     static void assign(LookupComboBoxSelectedKeyCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selected_key), incoming);
-        if (!capability.selected_key.replace(std::move(incoming))) return;
+        if (!capability.selected_key.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selected_key));
     }
 };
@@ -45,7 +47,9 @@ struct LookupComboBoxDisplayColumnCapability {
     static void assign(LookupComboBoxDisplayColumnCapability& capability, RequestedIndex incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.display_column), incoming);
-        if (!capability.display_column.replace(std::move(incoming))) return;
+        if (!capability.display_column.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.display_column));
     }
 };
@@ -58,7 +62,9 @@ struct LookupComboBoxMaxDropDownRowsCapability {
     static void assign(LookupComboBoxMaxDropDownRowsCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.max_drop_down_rows), incoming);
-        if (!capability.max_drop_down_rows.replace(std::move(incoming))) return;
+        if (!capability.max_drop_down_rows.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.max_drop_down_rows));
     }
 };

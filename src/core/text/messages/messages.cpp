@@ -4,8 +4,10 @@
 
 #include "../../xml/xml_document/xml_document.hpp"
 #include "../../resources/user_themes/theme_files.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <stdexcept>
 #include <optional>
@@ -24,7 +26,9 @@ bool placeholder_character(char character) noexcept {
 // brace starts no placeholder.
 std::size_t placeholder_length(std::string_view text, std::size_t open) noexcept {
     std::size_t index = open + 1U;
-    while (index < text.size() && placeholder_character(text[index])) ++index;
+    while (index < text.size() && placeholder_character(text[index])) {
+        ++index;
+    }
     const bool closed = index < text.size() && text[index] == '}' && index > open + 1U;
     return closed ? index - open - 1U : 0U;
 }
@@ -49,6 +53,8 @@ MessageRefusal message_refusal_of(LocaleRefusal refusal) noexcept {
     case LocaleRefusal::unbalanced_bidi:
         return MessageRefusal::unbalanced_bidi;
     default:
+        // Text that is not UTF-8 or holds NUL (invalid_text) is refused as a
+        // control character; the help field's check makes no other refusal.
         return MessageRefusal::control_character;
     }
 }
@@ -69,7 +75,9 @@ bool refuse_text(std::string_view translation, const std::string_view* message, 
     limits.maximum_field_bytes[static_cast<std::size_t>(LocaleField::help)] = maximum_message_bytes;
     const stxlib::Optional<LocaleRefusal> refusal = check_locale_value(LocaleField::help, translation, limits);
     const LocaleRefusal* const refused = refusal.value();
-    if (refused == nullptr) return false;
+    if (refused == nullptr) {
+        return false;
+    }
     reason = message_refusal_of(*refused);
     return true;
 }
@@ -77,14 +85,18 @@ bool refuse_text(std::string_view translation, const std::string_view* message, 
 // The argument named `name`, or null.
 const MessageArgument* argument_named(std::span<const MessageArgument> arguments, std::string_view name) noexcept {
     for (const MessageArgument& argument : arguments) {
-        if (argument.name == name) return &argument;
+        if (argument.name == name) {
+            return &argument;
+        }
     }
     return nullptr;
 }
 
 bool listed_tag(const std::vector<AvailableLanguage>& languages, std::string_view tag) noexcept {
     for (const AvailableLanguage& language : languages) {
-        if (language.tag == tag) return true;
+        if (language.tag == tag) {
+            return true;
+        }
     }
     return false;
 }
@@ -101,13 +113,17 @@ void log_rejections(const AvailableLanguage& language, const std::vector<Message
     for (std::size_t index = 0U; index < shown; ++index) {
         const MessageRejection& rejection = rejections[index];
         const std::string_view reason = message_refusal_name(rejection.reason);
-        std::fprintf(stderr, "gui-forms-messages: %s: %.*s %.*s; built-in text shown\n", language.tag.c_str(),
-                     static_cast<int>(std::min<std::size_t>(rejection.name.size(), maximum_message_name_bytes)),
-                     rejection.name.data(), static_cast<int>(reason.size()), reason.data());
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(
+            stderr, "gui-forms-messages: %s: %.*s %.*s; built-in text shown\n", language.tag.c_str(),
+            static_cast<std::int32_t>(std::min<std::size_t>(rejection.name.size(), maximum_message_name_bytes)),
+            rejection.name.data(),
+            static_cast<std::int32_t>(std::min<std::size_t>(reason.size(), maximum_message_name_bytes)),
+            reason.data()));
     }
     if (rejections.size() > shown) {
-        std::fprintf(stderr, "gui-forms-messages: %s: %zu more terms refused; built-in text shown\n",
-                     language.tag.c_str(), rejections.size() - shown);
+        static_cast<void>(std::fprintf(stderr, "gui-forms-messages: %s: %zu more terms refused; built-in text shown\n",
+                                       language.tag.c_str(), rejections.size() - shown));
     }
 }
 
@@ -128,10 +144,16 @@ MessagePackError read_identity(const stxlib::xml::Document& document, stxlib::xm
     const std::optional<std::string_view> tag = detail::xml_find_attribute(document, root, "xml:lang");
     const std::optional<std::string_view> name = detail::xml_find_attribute(document, root, "name");
     const std::optional<std::string_view> direction = detail::xml_find_attribute(document, root, "direction");
-    if (!tag.has_value() || !name.has_value()) return MessagePackError::missing_identity;
+    if (!tag.has_value() || !name.has_value()) {
+        return MessagePackError::missing_identity;
+    }
     language.tag = normalize_language_tag(*tag);
-    if (language.tag.empty() || language.tag == built_in_tag) return MessagePackError::invalid_language;
-    if ((*name).empty() || (*name).size() > maximum_language_name_bytes) return MessagePackError::invalid_name;
+    if (language.tag.empty() || language.tag == built_in_tag) {
+        return MessagePackError::invalid_language;
+    }
+    if ((*name).empty() || (*name).size() > maximum_language_name_bytes) {
+        return MessagePackError::invalid_name;
+    }
     language.name = std::string(*name);
     language.direction = HostTextDirection::left_to_right;
     if (direction.has_value()) {
@@ -157,7 +179,9 @@ bool term_before(const ReadTerm& left, const ReadTerm& right) {
 // The declared message named `name`, or null.
 const Message* declared_named(const std::vector<Message>& declared, std::string_view name) noexcept {
     for (const Message& message : declared) {
-        if (message.name.value() == name) return &message;
+        if (message.name.value() == name) {
+            return &message;
+        }
     }
     return nullptr;
 }
@@ -173,7 +197,9 @@ MessagePackReadResult read_message_pack(std::string_view utf8, const AvailableLa
     MessagePackReadResult result{};
     result.language = built_in;
     // A byte order mark is allowed in a pack (editors write one).
-    if (utf8.starts_with("\xEF\xBB\xBF")) utf8.remove_prefix(3U);
+    if (utf8.starts_with("\xEF\xBB\xBF")) {
+        utf8.remove_prefix(3U);
+    }
     if (utf8.size() > maximum_message_pack_bytes) {
         result.error = MessagePackError::too_large;
         return result;
@@ -210,10 +236,14 @@ MessagePackReadResult read_message_pack(std::string_view utf8, const AvailableLa
     std::size_t count = 0U;
     for (std::optional<stxlib::xml::NodeRef> section = detail::xml_first_element(document, root); section.has_value();
          section = detail::xml_next_element(document, *section)) {
-        if (detail::xml_name(document, *section) != "terms") continue;
+        if (detail::xml_name(document, *section) != "terms") {
+            continue;
+        }
         for (std::optional<stxlib::xml::NodeRef> term = detail::xml_first_element(document, *section);
              term.has_value(); term = detail::xml_next_element(document, *term)) {
-            if (detail::xml_name(document, *term) != "term") continue;
+            if (detail::xml_name(document, *term) != "term") {
+                continue;
+            }
             ++count;
             if (count > maximum_message_pack_entries) {
                 result.error = MessagePackError::too_many_entries;
@@ -256,7 +286,9 @@ MessagePackReadResult read_message_pack(std::string_view utf8, const AvailableLa
         }
         kept.push_back(std::move(term));
     }
-    if (accepted != nullptr) *accepted = std::move(kept);
+    if (accepted != nullptr) {
+        *accepted = std::move(kept);
+    }
     result.language = std::move(language);
     result.rejections = std::move(rejections);
     return result;
@@ -269,7 +301,9 @@ bool read_language_index(const std::string& folder, std::vector<AvailableLanguag
     std::string text;
     const detail::theme_files::FileOutcome outcome =
         detail::theme_files::read_file(detail::theme_files::join_path(folder, "languages.index"), 64U * 1024U, text);
-    if (outcome != detail::theme_files::FileOutcome::done) return false;
+    if (outcome != detail::theme_files::FileOutcome::done) {
+        return false;
+    }
     // A copy: the list grows below, and a view of its first tag would dangle.
     const std::string built_in = languages.empty() ? std::string{} : languages[0].tag;
     std::size_t start = 0U;
@@ -279,12 +313,16 @@ bool read_language_index(const std::string& folder, std::vector<AvailableLanguag
         start = end + 1U;
         const std::size_t first = line.find('\t');
         const std::size_t second = first == std::string_view::npos ? std::string_view::npos : line.find('\t', first + 1U);
-        if (second == std::string_view::npos) continue;
+        if (second == std::string_view::npos) {
+            continue;
+        }
         AvailableLanguage language{};
         language.tag = normalize_language_tag(line.substr(0U, first));
         language.name = std::string(line.substr(first + 1U, second - first - 1U));
         std::string_view direction = line.substr(second + 1U);
-        if (!direction.empty() && direction.back() == '\r') direction.remove_suffix(1U);
+        if (!direction.empty() && direction.back() == '\r') {
+            direction.remove_suffix(1U);
+        }
         const bool known_direction = direction == "ltr" || direction == "rtl";
         const bool listed = listed_tag(languages, language.tag);
         if (language.tag.empty() || language.tag == built_in || listed || language.name.empty() ||
@@ -303,7 +341,7 @@ bool tag_before(const AvailableLanguage& left, const AvailableLanguage& right) {
 }
 
 std::string_view primary_of(std::string_view tag) noexcept {
-    return tag.substr(0U, tag.find('-'));
+    return text_slice(tag, 0U, tag.find('-'));
 }
 
 constexpr std::string_view pack_prefix = "locales-";
@@ -316,7 +354,9 @@ void message_name_literal_is_not_lowercase_dash_words() noexcept {}
 } // namespace detail
 
 MessageName MessageName::from_text(std::string_view name) {
-    if (!valid_message_name(name)) throw std::invalid_argument("MessageName: not a message name");
+    if (!valid_message_name(name)) {
+        throw std::invalid_argument("MessageName: not a message name");
+    }
     const MessageName checked(Checked{}, name);
     return checked;
 }
@@ -325,17 +365,46 @@ std::vector<std::string> message_placeholders(std::string_view text) {
     std::vector<std::string> names;
     for (std::size_t open = text.find('{'); open != std::string_view::npos; open = text.find('{', open + 1U)) {
         const std::size_t length = placeholder_length(text, open);
-        if (length != 0U) names.emplace_back(text.substr(open + 1U, length));
+        if (length != 0U) {
+            names.emplace_back(text.substr(open + 1U, length));
+        }
     }
     return names;
 }
 
-bool same_message_placeholders(std::string_view message, std::string_view translation) {
-    std::vector<std::string> expected = message_placeholders(message);
-    std::vector<std::string> found = message_placeholders(translation);
-    std::sort(expected.begin(), expected.end());
-    std::sort(found.begin(), found.end());
-    return expected == found;
+namespace {
+
+// How many placeholders named `name` `text` holds.
+std::size_t placeholder_count(std::string_view text, std::string_view name) noexcept {
+    std::size_t count = 0U;
+    for (std::size_t open = text.find('{'); open != std::string_view::npos; open = text.find('{', open + 1U)) {
+        const std::size_t length = placeholder_length(text, open);
+        if (length != 0U && text_slice(text, open + 1U, length) == name) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+// Whether every placeholder of `from` occurs in `to` as often as in `from`.
+bool placeholders_within(std::string_view from, std::string_view to) noexcept {
+    for (std::size_t open = from.find('{'); open != std::string_view::npos; open = from.find('{', open + 1U)) {
+        const std::size_t length = placeholder_length(from, open);
+        if (length == 0U) {
+            continue;
+        }
+        const std::string_view name = text_slice(from, open + 1U, length);
+        if (placeholder_count(from, name) != placeholder_count(to, name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool same_message_placeholders(std::string_view message, std::string_view translation) noexcept {
+    return placeholders_within(message, translation) && placeholders_within(translation, message);
 }
 
 std::string format_message(std::string_view text, std::span<const MessageArgument> arguments) {
@@ -420,7 +489,9 @@ std::string message_pack_file_name(std::string_view tag) {
 
 MessageCatalog::MessageCatalog(AvailableLanguage built_in) : built_in_(std::move(built_in)) {
     built_in_.tag = normalize_language_tag(built_in_.tag);
-    if (built_in_.tag.empty()) throw std::invalid_argument("MessageCatalog: the built-in language is not a tag");
+    if (built_in_.tag.empty()) {
+        throw std::invalid_argument("MessageCatalog: the built-in language is not a tag");
+    }
     built_in_.file.clear();
 }
 
@@ -443,7 +514,9 @@ struct DeclaredTextOrder final {
 void MessageCatalog::declare(std::span<const Message> messages) {
     std::vector<Message> declared(messages.begin(), messages.end());
     std::vector<std::size_t> by_text(declared.size());
-    for (std::size_t index = 0U; index < by_text.size(); ++index) by_text[index] = index;
+    for (std::size_t index = 0U; index < by_text.size(); ++index) {
+        by_text[index] = index;
+    }
     std::stable_sort(by_text.begin(), by_text.end(), DeclaredTextOrder{&declared});
     declared_ = std::move(declared);
     by_text_ = std::move(by_text);
@@ -453,16 +526,22 @@ MessagePackReadResult MessageCatalog::load(std::string_view utf8, std::string_vi
     clear();
     std::vector<ReadTerm> accepted{};
     MessagePackReadResult result = read_message_pack(utf8, built_in_, expected_language, declared_, &accepted);
-    if (!result) return result;
+    if (!result) {
+        return result;
+    }
     std::vector<Entry> entries{};
     entries.reserve(accepted.size());
-    for (ReadTerm& term : accepted) entries.push_back(Entry{std::move(term.name), std::move(term.text)});
+    for (ReadTerm& term : accepted) {
+        entries.push_back(Entry{std::move(term.name), std::move(term.text)});
+    }
     std::unique_ptr<std::atomic<bool>[]> logged = std::make_unique<std::atomic<bool>[]>(entries.size());
     entries_ = std::move(entries);
     logged_ = std::move(logged);
     pack_ = result.language;
     translated_ = true;
-    if (!result.rejections.empty()) log_rejections(pack_, result.rejections);
+    if (!result.rejections.empty()) {
+        log_rejections(pack_, result.rejections);
+    }
     return result;
 }
 
@@ -510,16 +589,23 @@ const MessageCatalog::Entry* MessageCatalog::find(std::string_view name) const n
 
 std::string_view MessageCatalog::text(const Message& message) const& noexcept {
     const Entry* const entry = find(message.name.value());
-    if (entry == nullptr) return message.text;
+    if (entry == nullptr) {
+        return message.text;
+    }
     const std::string_view translation = (*entry).text;
     // A message the program did not declare meets its translation here
     // first: a placeholder mismatch shows the built-in text, logged once.
-    if (same_message_placeholders(message.text, translation)) return translation;
+    if (same_message_placeholders(message.text, translation)) {
+        return translation;
+    }
     const std::size_t index = static_cast<std::size_t>(entry - entries_.data());
     if (!logged_[index].exchange(true)) {
         const std::string_view name = message.name.value();
-        std::fprintf(stderr, "gui-forms-messages: %s: %.*s placeholder_mismatch; built-in text shown\n",
-                     pack_.tag.c_str(), static_cast<int>(name.size()), name.data());
+        const std::size_t shown_name = std::min<std::size_t>(name.size(), maximum_message_name_bytes);
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr,
+                                       "gui-forms-messages: %s: %.*s placeholder_mismatch; built-in text shown\n",
+                                       pack_.tag.c_str(), static_cast<std::int32_t>(shown_name), name.data()));
     }
     return message.text;
 }
@@ -535,12 +621,16 @@ std::string_view MessageCatalog::text_for(std::string_view built_in_text) const&
             high = middle;
         }
     }
-    if (low >= by_text_.size() || declared_[by_text_[low]].text != built_in_text) return built_in_text;
+    if (low >= by_text_.size() || declared_[by_text_[low]].text != built_in_text) {
+        return built_in_text;
+    }
     const Message& message = declared_[by_text_[low]];
     for (std::size_t next = low + 1U; next < by_text_.size() && declared_[by_text_[next]].text == built_in_text;
          ++next) {
         // Declared under two names: which translation is meant is unknown.
-        if (!(declared_[by_text_[next]].name == message.name)) return built_in_text;
+        if (!(declared_[by_text_[next]].name == message.name)) {
+            return built_in_text;
+        }
     }
     return text(message);
 }
@@ -561,12 +651,16 @@ XmlWriteResult write_message_pack(const AvailableLanguage& language, std::span<c
     detail::xml_start(writer, "locale");
     detail::xml_attribute(writer, "xml:lang", language.tag);
     detail::xml_attribute(writer, "name", language.name);
-    if (language.direction == HostTextDirection::right_to_left) detail::xml_attribute(writer, "direction", "rtl");
+    if (language.direction == HostTextDirection::right_to_left) {
+        detail::xml_attribute(writer, "direction", "rtl");
+    }
     detail::xml_start(writer, "terms");
     for (const Message& message : messages) {
         detail::xml_start(writer, "term");
         detail::xml_attribute(writer, "name", message.name.value());
-        if (!message.text.empty()) detail::xml_text(writer, message.text);
+        if (!message.text.empty()) {
+            detail::xml_text(writer, message.text);
+        }
         writer.end_element();
     }
     writer.end_element();
@@ -589,22 +683,38 @@ std::string match_language(std::span<const std::string> preferences, std::span<c
     const std::string built_in_script = language_tag_script(built_in);
     for (const std::string& preference : preferences) {
         const std::string tag = normalize_language_tag(preference);
-        if (tag.empty()) continue;
-        if (tag == built_in) return built_in;
+        if (tag.empty()) {
+            continue;
+        }
+        if (tag == built_in) {
+            return built_in;
+        }
         for (const AvailableLanguage& language : available) {
-            if (language.tag == tag) return language.tag;
+            if (language.tag == tag) {
+                return language.tag;
+            }
         }
         const std::string_view primary = primary_of(tag);
         const std::string script = language_tag_script(tag);
-        if (primary == primary_of(built_in) && !scripts_differ(script, built_in_script)) return built_in;
-        for (const AvailableLanguage& language : available) {
-            if (primary_of(language.tag) != primary) continue;
-            const std::string other = language_tag_script(language.tag);
-            if (!script.empty() && other == script) return language.tag;
+        if (primary == primary_of(built_in) && !scripts_differ(script, built_in_script)) {
+            return built_in;
         }
         for (const AvailableLanguage& language : available) {
-            if (primary_of(language.tag) != primary) continue;
-            if (!scripts_differ(script, language_tag_script(language.tag))) return language.tag;
+            if (primary_of(language.tag) != primary) {
+                continue;
+            }
+            const std::string other = language_tag_script(language.tag);
+            if (!script.empty() && other == script) {
+                return language.tag;
+            }
+        }
+        for (const AvailableLanguage& language : available) {
+            if (primary_of(language.tag) != primary) {
+                continue;
+            }
+            if (!scripts_differ(script, language_tag_script(language.tag))) {
+                return language.tag;
+            }
         }
     }
     return built_in;
@@ -631,15 +741,21 @@ std::vector<AvailableLanguage> discover_message_packs(const FilePath& folder, co
     first.file.clear();
     languages.push_back(std::move(first));
     const std::string root = utf8_of(folder);
-    if (root.empty()) return languages;
+    if (root.empty()) {
+        return languages;
+    }
     if (!read_language_index(root, languages, maximum_languages)) {
         std::vector<detail::theme_files::FolderEntry> entries{};
         const detail::theme_files::FileOutcome listed =
             detail::theme_files::list_folder(root, false, maximum_entries, entries);
-        if (listed != detail::theme_files::FileOutcome::done) return languages;
+        if (listed != detail::theme_files::FileOutcome::done) {
+            return languages;
+        }
         const std::vector<Message> no_declarations{};
         for (const detail::theme_files::FolderEntry& entry : entries) {
-            if (languages.size() >= maximum_languages) break;
+            if (languages.size() >= maximum_languages) {
+                break;
+            }
             const std::string_view file = entry.path;
             if (entry.kind != detail::theme_files::EntryKind::file || !file.starts_with(pack_prefix) ||
                 !file.ends_with(pack_suffix) || file.size() <= pack_prefix.size() + pack_suffix.size()) {
@@ -649,7 +765,9 @@ std::vector<AvailableLanguage> discover_message_packs(const FilePath& folder, co
                 file.substr(pack_prefix.size(), file.size() - pack_prefix.size() - pack_suffix.size());
             // The built-in language's own file is its source pack, the
             // template a translator starts from; the language is listed.
-            if (normalize_language_tag(tag) == languages[0].tag) continue;
+            if (normalize_language_tag(tag) == languages[0].tag) {
+                continue;
+            }
             const std::string path = detail::theme_files::join_path(root, entry.path);
             std::string bytes;
             if (detail::theme_files::read_file(path, maximum_message_pack_bytes + 3U, bytes) !=
@@ -657,7 +775,9 @@ std::vector<AvailableLanguage> discover_message_packs(const FilePath& folder, co
                 continue;
             }
             MessagePackReadResult read = read_message_pack(bytes, languages[0], tag, no_declarations, nullptr);
-            if (!read || listed_tag(languages, read.language.tag)) continue;
+            if (!read || listed_tag(languages, read.language.tag)) {
+                continue;
+            }
             read.language.file = path_of(path);
             languages.push_back(std::move(read.language));
         }

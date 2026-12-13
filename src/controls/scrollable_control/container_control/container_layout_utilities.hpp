@@ -24,8 +24,12 @@ namespace gui_forms::container_layout_detail {
         std::max(std::max(0.0, available.height), requested.height)};
     // Held: a free function holding nothing; the caller holds `child`.
     Size result = detail::call_out_held_to(&Control::measure, *child, measure_available);
-    if (!std::isfinite(result.width) || result.width < 0.0) result.width = 0.0;
-    if (!std::isfinite(result.height) || result.height < 0.0) result.height = 0.0;
+    if (!std::isfinite(result.width) || result.width < 0.0) {
+        result.width = 0.0;
+    }
+    if (!std::isfinite(result.height) || result.height < 0.0) {
+        result.height = 0.0;
+    }
     return result;
 }
 
@@ -39,12 +43,20 @@ namespace gui_forms::container_layout_detail {
     const bool top = has_anchor(anchor, AnchorStyles::top);
     const bool bottom = has_anchor(anchor, AnchorStyles::bottom);
     Rect placed{area.x, area.y, width, height};
-    if (left && right) placed.width = area.width;
-    else if (right) placed.x += area.width - width;
-    else if (!left) placed.x += (area.width - width) * 0.5;
-    if (top && bottom) placed.height = area.height;
-    else if (bottom) placed.y += area.height - height;
-    else if (!top) placed.y += (area.height - height) * 0.5;
+    if (left && right) {
+        placed.width = area.width;
+    } else if (right) {
+        placed.x += area.width - width;
+    } else if (!left) {
+        placed.x += (area.width - width) * 0.5;
+    }
+    if (top && bottom) {
+        placed.height = area.height;
+    } else if (bottom) {
+        placed.y += area.height - height;
+    } else if (!top) {
+        placed.y += (area.height - height) * 0.5;
+    }
     return placed;
 }
 

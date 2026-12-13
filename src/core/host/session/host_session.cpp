@@ -91,7 +91,9 @@ bool valid_monitor(const HostMonitor& monitor) noexcept {
 }
 
 bool add_drag_size(std::size_t& total, std::size_t value) noexcept {
-    if (value > DragLimits::maximum_total_bytes - total) return false;
+    if (value > DragLimits::maximum_total_bytes - total) {
+        return false;
+    }
     total += value;
     return true;
 }
@@ -330,7 +332,9 @@ void HostSession::observe_pointer_capture(
 
 void HostSession::observe_modal_transition(
     const HostModalTransition& transition) {
-    if (snapshot_.phase == HostLifecyclePhase::shutdown) return;
+    if (snapshot_.phase == HostLifecyclePhase::shutdown) {
+        return;
+    }
     snapshot_.modal_depth = transition.depth;
     ++snapshot_.modal_transitions;
     Window* const window = window_.get();
@@ -342,11 +346,15 @@ void HostSession::observe_modal_transition(
 }
 
 void HostSession::observe_host_locale(const HostLocale& locale) {
-    if (snapshot_.phase == HostLifecyclePhase::shutdown) return;
+    if (snapshot_.phase == HostLifecyclePhase::shutdown) {
+        return;
+    }
     snapshot_.capabilities.locale = locale;
     snapshot_.capabilities.available = snapshot_.capabilities.available | HostCapability::locale;
     Window* const window = window_.get();
-    if (window != nullptr) (*window).note_host_locale(locale);
+    if (window != nullptr) {
+        (*window).note_host_locale(locale);
+    }
 }
 
 template <typename PayloadValue>
@@ -408,13 +416,17 @@ void HostSession::DispatchVisitor::operator()(
     } else if constexpr (std::is_same_v<Payload, PointerEvent>) {
         // An event the host did not stamp itself carries the HostEvent's
         // time (PointerEvent::timestamp_nanoseconds).
-        if (payload.timestamp_nanoseconds == 0U) payload.timestamp_nanoseconds = (*event).timestamp_nanoseconds;
+        if (payload.timestamp_nanoseconds == 0U) {
+            payload.timestamp_nanoseconds = (*event).timestamp_nanoseconds;
+        }
         const DeferredInputSnapshot before =
             (*window).deferred_input_snapshot();
         (*result).handled =
             (*window).dispatch_pointer(std::move(payload));
         // A handler that destroyed the window: nothing of it is read.
-        if (!caller.survived()) return;
+        if (!caller.survived()) {
+            return;
+        }
         const DeferredInputSnapshot after =
             (*window).deferred_input_snapshot();
         (*result).input_deferred = after.deferred > before.deferred;
@@ -426,7 +438,9 @@ void HostSession::DispatchVisitor::operator()(
         (*result).handled =
             (*window).dispatch_key(std::move(payload));
         // A handler that destroyed the window: nothing of it is read.
-        if (!caller.survived()) return;
+        if (!caller.survived()) {
+            return;
+        }
         const DeferredInputSnapshot after =
             (*window).deferred_input_snapshot();
         (*result).input_deferred = after.deferred > before.deferred;
@@ -438,7 +452,9 @@ void HostSession::DispatchVisitor::operator()(
         (*result).handled =
             (*window).dispatch_text(std::move(payload));
         // A handler that destroyed the window: nothing of it is read.
-        if (!caller.survived()) return;
+        if (!caller.survived()) {
+            return;
+        }
         const DeferredInputSnapshot after =
             (*window).deferred_input_snapshot();
         (*result).input_deferred = after.deferred > before.deferred;
@@ -489,11 +505,15 @@ void HostSession::DispatchVisitor::operator()(
     } else if constexpr (std::is_same_v<Payload, HostHoverEvent>) {
         (*window).dispatch_host_hover(payload.position);
     } else if constexpr (std::is_same_v<Payload, HostRelativeMotionEvent>) {
-        if (payload.timestamp_nanoseconds == 0U) payload.timestamp_nanoseconds = (*event).timestamp_nanoseconds;
+        if (payload.timestamp_nanoseconds == 0U) {
+            payload.timestamp_nanoseconds = (*event).timestamp_nanoseconds;
+        }
         ++(*session).snapshot_.relative_motion_events;
         (*result).handled = (*window).dispatch_relative_motion(payload);
     } else if constexpr (std::is_same_v<Payload, GestureEvent>) {
-        if (payload.timestamp_nanoseconds == 0U) payload.timestamp_nanoseconds = (*event).timestamp_nanoseconds;
+        if (payload.timestamp_nanoseconds == 0U) {
+            payload.timestamp_nanoseconds = (*event).timestamp_nanoseconds;
+        }
         ++(*session).snapshot_.gesture_events;
         (*result).handled = (*window).dispatch_gesture(std::move(payload));
     } else if constexpr (std::is_same_v<Payload, HostWindowStateEvent>) {
@@ -597,20 +617,28 @@ bool modifier_key(std::uint32_t physical) noexcept {
 // or Control), and a press on the window's band or chrome.
 bool offers_take_back(const Window& window, const HostEventPayload& payload) noexcept {
     if (const PointerEvent* const pointer = std::get_if<PointerEvent>(&payload)) {
-        if ((*pointer).action != PointerAction::down) return false;
+        if ((*pointer).action != PointerAction::down) {
+            return false;
+        }
         const bool on_content = window.content_rect().contains((*pointer).position);
         return on_content;
     }
     const KeyEvent* const key = std::get_if<KeyEvent>(&payload);
-    if (key == nullptr || (*key).action != KeyAction::down || (*key).repeat) return false;
+    if (key == nullptr || (*key).action != KeyAction::down || (*key).repeat) {
+        return false;
+    }
     const std::uint32_t physical = (*key).physical_key;
-    if (modifier_key(physical)) return false;
+    if (modifier_key(physical)) {
+        return false;
+    }
     const bool switcher_key = physical == PhysicalKey::tab || physical == grave_key ||
                               physical == PhysicalKey::escape;
     const bool switcher_modifier = has_modifier((*key).modifiers, Modifier::alt) ||
                                    has_modifier((*key).modifiers, Modifier::meta) ||
                                    has_modifier((*key).modifiers, Modifier::control);
-    if (switcher_key && switcher_modifier) return false;
+    if (switcher_key && switcher_modifier) {
+        return false;
+    }
     return true;
 }
 
@@ -619,7 +647,9 @@ bool offers_take_back(const Window& window, const HostEventPayload& payload) noe
 detail::GestureVerdict gesture_verdict(const Window& window, const HostEventPayload& payload, const bool from_model) {
     if (from_model) {
         const PointerEvent* const pointer = std::get_if<PointerEvent>(&payload);
-        if (pointer == nullptr) return detail::GestureVerdict::deliver;
+        if (pointer == nullptr) {
+            return detail::GestureVerdict::deliver;
+        }
         const bool down = (*pointer).action == PointerAction::down;
         const bool up = (*pointer).action == PointerAction::up;
         const bool held = (*pointer).action == PointerAction::move && (*pointer).button != PointerButton::none;

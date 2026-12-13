@@ -53,7 +53,9 @@ struct RadioButtonGroupNameCapability {
     static void assign(RadioButtonGroupNameCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.group_name), incoming);
-        if (!capability.group_name.replace(std::move(incoming))) return;
+        if (!capability.group_name.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.group_name));
     }
 };
@@ -66,7 +68,9 @@ struct RadioButtonAutoCheckCapability {
     static void assign(RadioButtonAutoCheckCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.auto_check), incoming);
-        if (!capability.auto_check.replace(std::move(incoming))) return;
+        if (!capability.auto_check.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.auto_check));
     }
 };
@@ -79,7 +83,9 @@ struct RadioButtonIndicatorStyleCapability {
     static void assign(RadioButtonIndicatorStyleCapability& capability, ChoiceIndicatorStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.indicator_style), incoming);
-        if (!capability.indicator_style.replace(std::move(incoming))) return;
+        if (!capability.indicator_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.indicator_style));
     }
 };
@@ -92,7 +98,9 @@ struct RadioButtonLampColorCapability {
     static void assign(RadioButtonLampColorCapability& capability, stxlib::Optional<Color> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.lamp_color), incoming);
-        if (!capability.lamp_color.replace(std::move(incoming))) return;
+        if (!capability.lamp_color.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.lamp_color));
     }
 };

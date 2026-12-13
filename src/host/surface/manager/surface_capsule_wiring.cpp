@@ -54,9 +54,13 @@ WindowCapsuleSection capsule_section(SurfaceDeskPart part) noexcept {
 
 bool Runtime::tile_window(HostWindowId target, SurfaceTileSide side) {
     NativeWindow* found = window(target);
-    if (found == nullptr || !desk.tile(target, side)) return false;
+    if (found == nullptr || !desk.tile(target, side)) {
+        return false;
+    }
     const std::optional<Rect> placed = desk.content(target);
-    if (placed.has_value()) (*found).apply_content(*placed);
+    if (placed.has_value()) {
+        (*found).apply_content(*placed);
+    }
     (*found).refresh_chrome();
     scene_dirty_ = true;
     return true;
@@ -66,24 +70,36 @@ void Runtime::show_capsule_look() {
     const HostWindowId current = capsule.window();
     if (capsule_shown_window_.valid() && capsule_shown_window_ != current) {
         NativeWindow* before = window(capsule_shown_window_);
-        if (before != nullptr) (*before).refresh_chrome();
+        if (before != nullptr) {
+            (*before).refresh_chrome();
+        }
     }
     capsule_shown_window_ = current;
     NativeWindow* now = window(current);
-    if (now != nullptr) (*now).refresh_chrome();
+    if (now != nullptr) {
+        (*now).refresh_chrome();
+    }
     // The snap preview may have changed.
     scene_dirty_ = true;
 }
 
 void Runtime::forget_capsule(HostWindowId target) {
-    if (capsule.window() != target) return;
-    if (desk.frame_dragging() && desk.frame_drag_window() == target && capsule.moving()) desk.end_frame_drag();
-    if (capsule.forget(target)) show_capsule_look();
+    if (capsule.window() != target) {
+        return;
+    }
+    if (desk.frame_dragging() && desk.frame_drag_window() == target && capsule.moving()) {
+        desk.end_frame_drag();
+    }
+    if (capsule.forget(target)) {
+        show_capsule_look();
+    }
 }
 
 bool Runtime::capsule_reduced_motion() noexcept {
     const NativeWindow* found = window(capsule.window());
-    if (found == nullptr) found = keyboard_window();
+    if (found == nullptr) {
+        found = keyboard_window();
+    }
     const bool reduced = found != nullptr && (*(*found).entry.model).presentation_settings().reduced_motion;
     return reduced;
 }
@@ -96,15 +112,23 @@ void Runtime::advance_capsule() {
     }
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     double elapsed = 0.0;
-    if (capsule_ticking_) elapsed = std::chrono::duration<double, std::milli>(now - capsule_clock_).count();
+    if (capsule_ticking_) {
+        elapsed = std::chrono::duration<double, std::milli>(now - capsule_clock_).count();
+    }
     capsule_ticking_ = true;
     capsule_clock_ = now;
-    if (capsule.advance(elapsed, capsule_reduced_motion())) show_capsule_look();
-    if (!capsule.animating()) capsule_ticking_ = false;
+    if (capsule.advance(elapsed, capsule_reduced_motion())) {
+        show_capsule_look();
+    }
+    if (!capsule.animating()) {
+        capsule_ticking_ = false;
+    }
 }
 
 Rect Runtime::snap_preview_rect() const noexcept {
-    if (!capsule.moving()) return Rect{};
+    if (!capsule.moving()) {
+        return Rect{};
+    }
     switch (capsule.snap()) {
     case WindowCapsuleSnap::left_half:
         return desk.tiled_outer(SurfaceTileSide::left);
@@ -122,7 +146,9 @@ void Runtime::open_capsule_help(HostWindowId target) {
         return;
     }
     NativeWindow* found = window(target);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     // The default: the program's business card in the hand over the
     // window, the one card every GUI.Forms program shows
     // (business_card.hpp). A window without a model shows the capsule's own
@@ -150,31 +176,45 @@ void Runtime::capsule_outcome(const WindowCapsuleOutcome& outcome) {
         static_cast<void>(toggle_maximized(target));
         break;
     case WindowCapsuleCommand::minimize:
-        if (minimize_window(target)) forget_capsule(target);
+        if (minimize_window(target)) {
+            forget_capsule(target);
+        }
         break;
     case WindowCapsuleCommand::begin_move: {
         NativeWindow* found = window(target);
-        if (found == nullptr || !desk.begin_capsule_move(target, outcome.origin)) break;
+        if (found == nullptr || !desk.begin_capsule_move(target, outcome.origin)) {
+            break;
+        }
         const std::optional<Rect> placed = desk.content(target);
-        if (placed.has_value()) (*found).apply_content(*placed);
+        if (placed.has_value()) {
+            (*found).apply_content(*placed);
+        }
         (*found).refresh_chrome();
         const std::optional<Rect> moved = desk.frame_drag_to(outcome.point);
-        if (moved.has_value()) (*found).apply_content(*moved);
+        if (moved.has_value()) {
+            (*found).apply_content(*moved);
+        }
         break;
     }
     case WindowCapsuleCommand::move: {
-        if (!desk.frame_dragging() || desk.frame_drag_window() != target) break;
+        if (!desk.frame_dragging() || desk.frame_drag_window() != target) {
+            break;
+        }
         const std::optional<Rect> moved = desk.frame_drag_to(outcome.point);
         NativeWindow* found = window(target);
-        if (moved.has_value() && found != nullptr) (*found).apply_content(*moved);
+        if (moved.has_value() && found != nullptr) {
+            (*found).apply_content(*moved);
+        }
         break;
     }
     case WindowCapsuleCommand::finish_move:
         desk.end_frame_drag();
-        if (outcome.snap == WindowCapsuleSnap::left_half)
+        if (outcome.snap == WindowCapsuleSnap::left_half) {
             static_cast<void>(tile_window(target, SurfaceTileSide::left));
-        if (outcome.snap == WindowCapsuleSnap::right_half)
+        }
+        if (outcome.snap == WindowCapsuleSnap::right_half) {
             static_cast<void>(tile_window(target, SurfaceTileSide::right));
+        }
         break;
     case WindowCapsuleCommand::cancel_move:
         desk.end_frame_drag();
@@ -193,11 +233,15 @@ void Runtime::capsule_outcome(const WindowCapsuleOutcome& outcome) {
     case WindowCapsuleCommand::nudge: {
         NativeWindow* found = window(target);
         const std::optional<Rect> content = desk.content(target);
-        if (found == nullptr || !content.has_value() || !desk.framed(target) || desk.blocked(target)) break;
+        if (found == nullptr || !content.has_value() || !desk.framed(target) || desk.blocked(target)) {
+            break;
+        }
         const Rect next{(*content).x + outcome.offset.x, (*content).y + outcome.offset.y, (*content).width,
                         (*content).height};
         const std::optional<Rect> placed = desk.set_content(target, next);
-        if (placed.has_value()) (*found).apply_content(*placed);
+        if (placed.has_value()) {
+            (*found).apply_content(*placed);
+        }
         (*found).refresh_chrome();
         break;
     }
@@ -208,20 +252,26 @@ void Runtime::capsule_outcome(const WindowCapsuleOutcome& outcome) {
     case WindowCapsuleCommand::close: {
         show_capsule_look();
         NativeWindow* found = window(target);
-        if (found != nullptr) (*found).close(HostCloseReason::user);
+        if (found != nullptr) {
+            (*found).close(HostCloseReason::user);
+        }
         break;
     }
     case WindowCapsuleCommand::none:
     default:
         break;
     }
-    if (outcome.redraw || outcome.command != WindowCapsuleCommand::none) show_capsule_look();
+    if (outcome.redraw || outcome.command != WindowCapsuleCommand::none) {
+        show_capsule_look();
+    }
     // With reduced motion the look takes its targets at once.
     advance_capsule();
 }
 
 bool Runtime::handle_capsule_pointer(const SurfaceInputRecord& record) {
-    if (!capsule.pressing()) return false;
+    if (!capsule.pressing()) {
+        return false;
+    }
     const SurfacePointerAction action = record.action;
     if (action == SurfacePointerAction::move || action == SurfacePointerAction::enter) {
         capsule_outcome(capsule.drag(record.position, extent));
@@ -265,7 +315,9 @@ void FrameChrome::set_capsule(bool shown, const WindowCapsuleLook& look, bool ti
         title_shown_ = title;
         (*title_).text = title ? title_text_ : std::string();
     }
-    if (layout_changed) layout();
+    if (layout_changed) {
+        layout();
+    }
 }
 
 } // namespace gui_forms::host::surface_detail

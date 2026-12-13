@@ -33,7 +33,9 @@ struct ColorDialogTitleCapability {
     static void assign(ColorDialogTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -46,7 +48,9 @@ struct ColorDialogColorCapability {
     static void assign(ColorDialogColorCapability& capability, Color incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.color), incoming);
-        if (!capability.color.replace(std::move(incoming))) return;
+        if (!capability.color.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.color));
     }
 };
@@ -59,7 +63,9 @@ struct ColorDialogAllowAlphaCapability {
     static void assign(ColorDialogAllowAlphaCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_alpha), incoming);
-        if (!capability.allow_alpha.replace(std::move(incoming))) return;
+        if (!capability.allow_alpha.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_alpha));
     }
 };

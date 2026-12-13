@@ -32,7 +32,9 @@ struct DockNavigatorReleaseModifierCapability {
     static void assign(DockNavigatorReleaseModifierCapability& capability, Modifier incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.release_modifier), incoming);
-        if (!capability.release_modifier.replace(std::move(incoming))) return;
+        if (!capability.release_modifier.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.release_modifier));
     }
 };

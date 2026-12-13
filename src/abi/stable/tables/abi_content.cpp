@@ -132,7 +132,9 @@ public:
     // Throws std::bad_alloc (nothing changes then).
     [[nodiscard]] gf_content_sink add(ContentFrameSink sink) {
         const stxlib::ScopedLock lock(mutex_);
-        if (sinks_.size() >= GF_CONTENT_MAXIMUM_SINKS) return 0U;
+        if (sinks_.size() >= GF_CONTENT_MAXIMUM_SINKS) {
+            return 0U;
+        }
         const gf_content_sink handle = next_;
         sinks_.emplace(handle, std::move(sink));
         ++next_;
@@ -144,7 +146,9 @@ public:
     [[nodiscard]] std::optional<ContentFrameSink> find(gf_content_sink handle) {
         const stxlib::ScopedLock lock(mutex_);
         const std::unordered_map<gf_content_sink, ContentFrameSink>::const_iterator found = sinks_.find(handle);
-        if (found == sinks_.end()) return std::nullopt;
+        if (found == sinks_.end()) {
+            return std::nullopt;
+        }
         std::optional<ContentFrameSink> copy((*found).second);
         return copy;
     }
@@ -156,7 +160,9 @@ public:
         {
             const stxlib::ScopedLock lock(mutex_);
             const std::unordered_map<gf_content_sink, ContentFrameSink>::iterator found = sinks_.find(handle);
-            if (found == sinks_.end()) return false;
+            if (found == sinks_.end()) {
+                return false;
+            }
             released = std::move((*found).second);
             sinks_.erase(found);
         }
@@ -189,7 +195,9 @@ gf_status hand_out(ContentFrameSink sink, gf_content_sink* handle, SlotIdentity 
 
 gf_status find_sink(gf_content_sink handle, SlotIdentity slot, ContentFrameSink& sink) {
     std::optional<ContentFrameSink> found = sinks().find(handle);
-    if (!found) return fail(GF_STATUS_STALE_HANDLE, slot, "the sink was released or never given out");
+    if (!found) {
+        return fail(GF_STATUS_STALE_HANDLE, slot, "the sink was released or never given out");
+    }
     sink = std::move(*found);
     return GF_STATUS_OK;
 }
@@ -340,9 +348,13 @@ gf_status read_semantics(const gf_content_semantics* semantics, SlotIdentity slo
                     "a gf_content_semantics needs struct_size of at least 56 and reserved zero");
     }
     const gf_status name = borrowed_text((*semantics).name, slot, out.name);
-    if (name != GF_STATUS_OK) return name;
+    if (name != GF_STATUS_OK) {
+        return name;
+    }
     const gf_status text = borrowed_text((*semantics).text, slot, out.text);
-    if (text != GF_STATUS_OK) return text;
+    if (text != GF_STATUS_OK) {
+        return text;
+    }
     const gf_status description = borrowed_text((*semantics).description, slot, out.description);
     return description;
 }
@@ -358,7 +370,9 @@ gf_status read_milliseconds(std::uint64_t value, SlotIdentity slot, std::chrono:
 }
 
 gf_status read_flag(std::uint32_t value, SlotIdentity slot, bool& out) {
-    if (value > 1U) return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a flag is 0 or 1");
+    if (value > 1U) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, slot, "a flag is 0 or 1");
+    }
     out = value == 1U;
     return GF_STATUS_OK;
 }
@@ -394,7 +408,9 @@ public:
     explicit AbiContentProgram(const gf_callback& run) : run_(std::make_unique<CallbackBinding>(run)) {}
 
     ~AbiContentProgram() override {
-        if (run_ && !started_) (*run_).disarm();
+        if (run_ && !started_) {
+            (*run_).disarm();
+        }
     }
 
     AbiContentProgram(const AbiContentProgram&) = delete;
@@ -413,7 +429,9 @@ public:
         }
         // Released after its one invoke, on this thread.
         run_.reset();
-        if (failed_) throw std::runtime_error(failure_);
+        if (failed_) {
+            throw std::runtime_error(failure_);
+        }
     }
 
     // program_fail: the failure run reports when it returns.
@@ -454,13 +472,19 @@ private:
 // Surface slots.
 
 gf_status content_open_content_body(gf_object surface, std::uint32_t opaque, gf_content_sink* sink) {
-    if (sink == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, open_content_slot, "open_content needs an output");
+    if (sink == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, open_content_slot, "open_content needs an output");
+    }
     bool opaque_value = false;
     const gf_status flag = read_flag(opaque, open_content_slot, opaque_value);
-    if (flag != GF_STATUS_OK) return flag;
+    if (flag != GF_STATUS_OK) {
+        return flag;
+    }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, open_content_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     ContentFrameSink opened = (*found).open_content(opaque_value);
     const gf_status handed = hand_out(std::move(opened), sink, open_content_slot);
     return handed;
@@ -473,7 +497,9 @@ gf_status GF_CALL content_open_content(gf_object surface, std::uint32_t opaque, 
 gf_status content_close_content_body(gf_object surface) {
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, close_content_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).close_content();
     return GF_STATUS_OK;
 }
@@ -489,10 +515,14 @@ gf_status content_start_program_body(gf_object surface, const gf_content_program
     }
     gf_callback run{};
     const gf_status read = read_callback(&(*program).run, start_program_slot, run);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, start_program_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     // A program that never runs (start_program throws) disarms itself:
     // the caller keeps the callback (N20).
     std::unique_ptr<ContentProgram> made = std::make_unique<AbiContentProgram>(run);
@@ -528,7 +558,9 @@ gf_status content_start_hosted_body(gf_object surface, const gf_hosted_options* 
     HostedContentOptions made{};
     std::string_view executable{};
     const gf_status path = read_text((*options).executable, start_hosted_slot, executable);
-    if (path != GF_STATUS_OK) return path;
+    if (path != GF_STATUS_OK) {
+        return path;
+    }
     std::u8string executable_utf8(executable.size(), u8'\0');
     std::transform(executable.begin(), executable.end(), executable_utf8.begin(), CharToChar8{});
     made.executable = std::filesystem::path(executable_utf8);
@@ -538,18 +570,26 @@ gf_status content_start_hosted_body(gf_object surface, const gf_hosted_options* 
     for (const gf_utf8_view& argument : arguments) {
         std::string_view text{};
         const gf_status read = read_text(argument, start_hosted_slot, text);
-        if (read != GF_STATUS_OK) return read;
+        if (read != GF_STATUS_OK) {
+            return read;
+        }
         made.arguments.emplace_back(text);
     }
-    if ((*options).slot_bytes != 0U) made.slot_bytes = (*options).slot_bytes;
+    if ((*options).slot_bytes != 0U) {
+        made.slot_bytes = (*options).slot_bytes;
+    }
     if ((*options).start_timeout_ms != 0U) {
         const gf_status timeout = read_milliseconds((*options).start_timeout_ms, start_hosted_slot,
                                                     made.start_timeout);
-        if (timeout != GF_STATUS_OK) return timeout;
+        if (timeout != GF_STATUS_OK) {
+            return timeout;
+        }
     }
     if ((*options).stop_grace_ms != 0U) {
         const gf_status grace = read_milliseconds((*options).stop_grace_ms, start_hosted_slot, made.stop_grace);
-        if (grace != GF_STATUS_OK) return grace;
+        if (grace != GF_STATUS_OK) {
+            return grace;
+        }
     }
     if (hosted_content_support() != HostedContentSupport::available) {
         return fail(GF_STATUS_UNSUPPORTED_CAPABILITY, start_hosted_slot,
@@ -557,7 +597,9 @@ gf_status content_start_hosted_body(gf_object surface, const gf_hosted_options* 
     }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, start_hosted_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     static_cast<void>((*found).start_hosted_content(std::move(made), (*options).opaque == 1U));
     return GF_STATUS_OK;
 }
@@ -570,7 +612,9 @@ gf_status GF_CALL content_start_hosted(gf_object surface, const gf_hosted_option
 gf_status content_terminate_body(gf_object surface) {
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, terminate_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).terminate();
     return GF_STATUS_OK;
 }
@@ -582,7 +626,9 @@ gf_status GF_CALL content_terminate(gf_object surface) noexcept {
 gf_status content_set_termination_grace_body(gf_object surface, std::uint64_t milliseconds) {
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, set_termination_grace_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     // Longer graces are lowered (gf_abi.h), as the C++ setter lowers them.
     const std::uint64_t capped = std::min<std::uint64_t>(milliseconds, GF_CONTENT_MAXIMUM_TERMINATION_GRACE_MS);
     (*found).set_termination_grace(std::chrono::milliseconds(static_cast<std::int64_t>(capped)));
@@ -596,10 +642,14 @@ gf_status GF_CALL content_set_termination_grace(gf_object surface, std::uint64_t
 gf_status content_set_stale_interval_body(gf_object surface, std::uint64_t milliseconds) {
     std::chrono::milliseconds interval{};
     const gf_status read = read_milliseconds(milliseconds, set_stale_interval_slot, interval);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, set_stale_interval_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_stale_interval(std::chrono::duration_cast<FrameInterval>(interval));
     return GF_STATUS_OK;
 }
@@ -609,10 +659,14 @@ gf_status GF_CALL content_set_stale_interval(gf_object surface, std::uint64_t mi
 }
 
 gf_status content_status_body(gf_object surface, gf_content_status* status) {
-    if (status == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, status_slot, "status needs an output");
+    if (status == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, status_slot, "status needs an output");
+    }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, status_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     *status = status_value((*found).status());
     return GF_STATUS_OK;
 }
@@ -625,9 +679,13 @@ gf_status content_failure_body(gf_object surface, char* buffer, std::uint64_t ca
                                std::uint64_t* required) {
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, failure_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     std::string_view text{};
-    if ((*found).status() == ContentSurfaceStatus::failed) text = (*found).failure();
+    if ((*found).status() == ContentSurfaceStatus::failed) {
+        text = (*found).failure();
+    }
     const gf_status written = write_text(text, buffer, capacity, required, failure_slot);
     return written;
 }
@@ -644,7 +702,9 @@ gf_status content_statistics_body(gf_object surface, gf_content_statistics* stat
     }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, statistics_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     write_statistics((*found).statistics(), *statistics);
     return GF_STATUS_OK;
 }
@@ -659,7 +719,9 @@ gf_status content_request_body(gf_object surface, gf_content_request* request) {
     }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, request_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     write_request((*found).request(), *request);
     return GF_STATUS_OK;
 }
@@ -671,13 +733,19 @@ gf_status GF_CALL content_request(gf_object surface, gf_content_request* request
 gf_status content_set_status_caption_body(gf_object surface, gf_content_status status,
                                           gf_utf8_view caption) {
     const std::optional<ContentSurfaceStatus> which = status_of(status);
-    if (!which) return fail(GF_STATUS_INVALID_ARGUMENT, set_status_caption_slot, "an unknown gf_content_status");
+    if (!which) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, set_status_caption_slot, "an unknown gf_content_status");
+    }
     std::string_view text{};
     const gf_status read = read_text(caption, set_status_caption_slot, text);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, set_status_caption_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_status_caption(*which, std::string(text));
     return GF_STATUS_OK;
 }
@@ -690,10 +758,14 @@ gf_status GF_CALL content_set_status_caption(gf_object surface, gf_content_statu
 gf_status content_set_semantics_body(gf_object surface, const gf_content_semantics* semantics) {
     ContentSemantics read{};
     const gf_status record = read_semantics(semantics, set_semantics_slot, read);
-    if (record != GF_STATUS_OK) return record;
+    if (record != GF_STATUS_OK) {
+        return record;
+    }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, set_semantics_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     // std::invalid_argument for text the C++ check refuses.
     (*found).set_content_semantics(std::move(read));
     return GF_STATUS_OK;
@@ -709,7 +781,9 @@ gf_status content_program_running_body(gf_object surface, std::uint32_t* running
     }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, program_running_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     *running = (*found).program_running() ? 1U : 0U;
     return GF_STATUS_OK;
 }
@@ -726,7 +800,9 @@ gf_status content_hosted_input_body(gf_object surface, gf_hosted_input_report* r
     }
     std::shared_ptr<ContentSurface> found;
     const gf_status entered = enter_surface(surface, hosted_input_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const HostedInput& input = (*found).hosted_input();
     (*report).connected = input.connected() ? 1U : 0U;
     (*report).dropped = input.dropped();
@@ -771,7 +847,9 @@ gf_status content_sink_publish_body(gf_content_sink sink, const gf_content_frame
     }
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_publish_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     ContentFrame made{};
     made.width = (*frame).width;
     made.height = (*frame).height;
@@ -798,7 +876,9 @@ gf_status GF_CALL content_sink_publish(gf_content_sink sink, const gf_content_fr
 gf_status content_sink_heartbeat_body(gf_content_sink sink) {
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_heartbeat_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     found.heartbeat();
     return GF_STATUS_OK;
 }
@@ -814,10 +894,14 @@ gf_status content_sink_publish_semantics_body(gf_content_sink sink, const gf_con
     }
     ContentSemantics read{};
     const gf_status record = read_semantics(semantics, sink_publish_semantics_slot, read);
-    if (record != GF_STATUS_OK) return record;
+    if (record != GF_STATUS_OK) {
+        return record;
+    }
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_publish_semantics_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     const ContentSemanticsResult published = found.publish_semantics(std::move(read));
     *result = semantics_value(published);
     return GF_STATUS_OK;
@@ -835,7 +919,9 @@ gf_status content_sink_request_body(gf_content_sink sink, gf_content_request* re
     }
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_request_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     write_request(found.request(), *request);
     return GF_STATUS_OK;
 }
@@ -852,10 +938,14 @@ gf_status content_sink_wait_for_request_body(gf_content_sink sink, std::uint64_t
     }
     std::chrono::milliseconds timeout{};
     const gf_status read = read_milliseconds(timeout_ms, sink_wait_for_request_slot, timeout);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_wait_for_request_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     // The copy keeps the channel alive through the wait even when the
     // handle is released meanwhile.
     write_request(found.wait_for_request(seen_generation, timeout), *request);
@@ -874,7 +964,9 @@ gf_status content_sink_state_body(gf_content_sink sink, std::uint32_t* revoked,
     }
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_state_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     *revoked = found.revoked() ? 1U : 0U;
     *stop_requested = found.stop_requested() ? 1U : 0U;
     return GF_STATUS_OK;
@@ -892,7 +984,9 @@ gf_status content_sink_statistics_body(gf_content_sink sink, gf_content_statisti
     }
     ContentFrameSink found{};
     const gf_status looked_up = find_sink(sink, sink_statistics_slot, found);
-    if (looked_up != GF_STATUS_OK) return looked_up;
+    if (looked_up != GF_STATUS_OK) {
+        return looked_up;
+    }
     write_statistics(found.statistics(), *statistics);
     return GF_STATUS_OK;
 }
@@ -913,7 +1007,9 @@ gf_status GF_CALL content_sink_release(gf_content_sink sink) noexcept {
 }
 
 gf_status content_program_sink_body(gf_content_sink* sink) {
-    if (sink == nullptr) return fail(GF_STATUS_INVALID_ARGUMENT, program_sink_slot, "program_sink needs an output");
+    if (sink == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, program_sink_slot, "program_sink needs an output");
+    }
     if (running_context == nullptr) {
         return fail(GF_STATUS_INVALID_STATE, program_sink_slot,
                     "program_sink is called inside a content program's run callback only");
@@ -933,7 +1029,9 @@ gf_status content_program_fail_body(gf_utf8_view message) {
     }
     std::string_view text{};
     const gf_status read = read_text(message, program_fail_slot, text);
-    if (read != GF_STATUS_OK) return read;
+    if (read != GF_STATUS_OK) {
+        return read;
+    }
     (*running_program).name_failure(std::string(text));
     return GF_STATUS_OK;
 }
@@ -951,7 +1049,9 @@ gf_status content_editor_text_revision_body(gf_object editor, std::uint64_t* rev
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_text_revision_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     *revision = (*found).text_revision();
     return GF_STATUS_OK;
 }
@@ -964,7 +1064,9 @@ gf_status content_editor_text_body(gf_object editor, char* buffer, std::uint64_t
                                    std::uint64_t* required) {
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_text_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const std::string text = (*found).text();
     const gf_status written = write_text(text, buffer, capacity, required, editor_text_slot);
     return written;
@@ -978,10 +1080,14 @@ gf_status GF_CALL content_editor_text(gf_object editor, char* buffer, std::uint6
 gf_status content_editor_set_text_body(gf_object editor, gf_utf8_view text) {
     std::string_view read{};
     const gf_status valid = read_text(text, editor_set_text_slot, read);
-    if (valid != GF_STATUS_OK) return valid;
+    if (valid != GF_STATUS_OK) {
+        return valid;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_set_text_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_text(read);
     return GF_STATUS_OK;
 }
@@ -1013,16 +1119,24 @@ gf_status content_editor_submit_layout_body(gf_object editor, const gf_content_t
     std::span<const gf_content_caret_stop> carets{};
     const gf_status line_array = layout_array((*layout).lines, (*layout).line_count, editor_submit_layout_slot,
                                               lines);
-    if (line_array != GF_STATUS_OK) return line_array;
+    if (line_array != GF_STATUS_OK) {
+        return line_array;
+    }
     const gf_status cluster_array = layout_array((*layout).clusters, (*layout).cluster_count,
                                                  editor_submit_layout_slot, clusters);
-    if (cluster_array != GF_STATUS_OK) return cluster_array;
+    if (cluster_array != GF_STATUS_OK) {
+        return cluster_array;
+    }
     const gf_status caret_array = layout_array((*layout).carets, (*layout).caret_count, editor_submit_layout_slot,
                                                carets);
-    if (caret_array != GF_STATUS_OK) return caret_array;
+    if (caret_array != GF_STATUS_OK) {
+        return caret_array;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_submit_layout_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     // Counts first, so an oversized layout is refused before a copy.
     if (lines.size() > maximum_content_layout_entries || clusters.size() > maximum_content_layout_entries ||
         carets.size() > maximum_content_layout_entries) {
@@ -1093,7 +1207,9 @@ gf_status content_editor_layout_current_body(gf_object editor, std::uint32_t* cu
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_layout_current_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     *current = (*found).layout_current() ? 1U : 0U;
     return GF_STATUS_OK;
 }
@@ -1108,10 +1224,14 @@ gf_status content_editor_open_frames_body(gf_object editor, std::uint32_t opaque
     }
     bool opaque_value = false;
     const gf_status flag = read_flag(opaque, editor_open_frames_slot, opaque_value);
-    if (flag != GF_STATUS_OK) return flag;
+    if (flag != GF_STATUS_OK) {
+        return flag;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_open_frames_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     ContentFrameSink opened = (*found).open_frames(opaque_value);
     const gf_status handed = hand_out(std::move(opened), sink, editor_open_frames_slot);
     return handed;
@@ -1129,10 +1249,14 @@ gf_status content_editor_caret_rectangle_body(gf_object editor, std::uint32_t* p
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_caret_rectangle_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const stxlib::Optional<Rect> caret = (*found).caret_rectangle();
     *present = caret.present() ? 1U : 0U;
-    if (caret.present()) *rectangle = rect_value(*caret.value());
+    if (caret.present()) {
+        *rectangle = rect_value(*caret.value());
+    }
     return GF_STATUS_OK;
 }
 
@@ -1149,7 +1273,9 @@ gf_status content_editor_selection_rectangles_body(gf_object editor, gf_logical_
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_selection_rectangles_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const std::vector<Rect> boxes = (*found).selection_rectangles();
     *required = boxes.size();
     if (capacity < boxes.size()) {
@@ -1157,7 +1283,9 @@ gf_status content_editor_selection_rectangles_body(gf_object editor, gf_logical_
                     "the buffer holds fewer boxes than the selection has");
     }
     const std::span<gf_logical_rect> out(buffer, boxes.size());
-    for (std::size_t index = 0U; index < boxes.size(); ++index) out[index] = rect_value(boxes[index]);
+    for (std::size_t index = 0U; index < boxes.size(); ++index) {
+        out[index] = rect_value(boxes[index]);
+    }
     return GF_STATUS_OK;
 }
 
@@ -1173,7 +1301,9 @@ gf_status content_editor_position_at_body(gf_object editor, gf_logical_point poi
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_position_at_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const Utf8Offset position = (*found).position_at(Point{point.x, point.y});
     *offset = position.value();
     return GF_STATUS_OK;
@@ -1187,10 +1317,14 @@ gf_status GF_CALL content_editor_position_at(gf_object editor, gf_logical_point 
 gf_status content_editor_set_draws_selection_body(gf_object editor, std::uint32_t draws) {
     bool value = false;
     const gf_status flag = read_flag(draws, editor_set_draws_selection_slot, value);
-    if (flag != GF_STATUS_OK) return flag;
+    if (flag != GF_STATUS_OK) {
+        return flag;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_set_draws_selection_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_draws_selection(value);
     return GF_STATUS_OK;
 }
@@ -1202,10 +1336,14 @@ gf_status GF_CALL content_editor_set_draws_selection(gf_object editor, std::uint
 gf_status content_editor_set_multiline_body(gf_object editor, std::uint32_t multiline) {
     bool value = false;
     const gf_status flag = read_flag(multiline, editor_set_multiline_slot, value);
-    if (flag != GF_STATUS_OK) return flag;
+    if (flag != GF_STATUS_OK) {
+        return flag;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_set_multiline_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_multiline(value);
     return GF_STATUS_OK;
 }
@@ -1217,10 +1355,14 @@ gf_status GF_CALL content_editor_set_multiline(gf_object editor, std::uint32_t m
 gf_status content_editor_set_read_only_body(gf_object editor, std::uint32_t read_only) {
     bool value = false;
     const gf_status flag = read_flag(read_only, editor_set_read_only_slot, value);
-    if (flag != GF_STATUS_OK) return flag;
+    if (flag != GF_STATUS_OK) {
+        return flag;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_set_read_only_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_read_only(value);
     return GF_STATUS_OK;
 }
@@ -1232,10 +1374,14 @@ gf_status GF_CALL content_editor_set_read_only(gf_object editor, std::uint32_t r
 gf_status content_editor_set_accepts_tab_body(gf_object editor, std::uint32_t accepts) {
     bool value = false;
     const gf_status flag = read_flag(accepts, editor_set_accepts_tab_slot, value);
-    if (flag != GF_STATUS_OK) return flag;
+    if (flag != GF_STATUS_OK) {
+        return flag;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_set_accepts_tab_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     (*found).set_accepts_tab(value);
     return GF_STATUS_OK;
 }
@@ -1252,10 +1398,14 @@ gf_status content_editor_replace_selection_body(gf_object editor, gf_utf8_view r
     }
     std::string_view read{};
     const gf_status valid = read_text(replacement, editor_replace_selection_slot, read);
-    if (valid != GF_STATUS_OK) return valid;
+    if (valid != GF_STATUS_OK) {
+        return valid;
+    }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_replace_selection_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const bool made = (*found).replace_selection(read);
     *applied = made ? 1U : 0U;
     return GF_STATUS_OK;
@@ -1274,7 +1424,9 @@ gf_status content_editor_delete_selection_body(gf_object editor, std::uint32_t* 
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_delete_selection_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const bool made = (*found).delete_selection();
     *applied = made ? 1U : 0U;
     return GF_STATUS_OK;
@@ -1292,7 +1444,9 @@ gf_status content_editor_composition_range_body(gf_object editor, std::uint32_t*
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_composition_range_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const stxlib::Optional<Utf8Range> range = (*found).composition_range();
     *present = range.present() ? 1U : 0U;
     if (range.present()) {
@@ -1314,10 +1468,14 @@ gf_status content_editor_caret_quad_body(gf_object editor, std::uint32_t* presen
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_caret_quad_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const stxlib::Optional<ContentQuad> caret = (*found).caret_quad();
     *present = caret.present() ? 1U : 0U;
-    if (caret.present()) *quad = quad_value((*caret.value()));
+    if (caret.present()) {
+        *quad = quad_value((*caret.value()));
+    }
     return GF_STATUS_OK;
 }
 
@@ -1335,7 +1493,9 @@ gf_status write_quads(const std::vector<ContentQuad>& quads, gf_content_quad* bu
         return fail(GF_STATUS_BUFFER_TOO_SMALL, slot, "the buffer holds fewer quads than there are");
     }
     const std::span<gf_content_quad> out(buffer, quads.size());
-    for (std::size_t index = 0U; index < quads.size(); ++index) out[index] = quad_value(quads[index]);
+    for (std::size_t index = 0U; index < quads.size(); ++index) {
+        out[index] = quad_value(quads[index]);
+    }
     return GF_STATUS_OK;
 }
 
@@ -1347,7 +1507,9 @@ gf_status content_editor_selection_quads_body(gf_object editor, gf_content_quad*
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_selection_quads_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const std::vector<ContentQuad> quads = (*found).selection_quads();
     const gf_status written = write_quads(quads, buffer, capacity, required, editor_selection_quads_slot);
     return written;
@@ -1367,7 +1529,9 @@ gf_status content_editor_composition_quads_body(gf_object editor, gf_content_qua
     }
     std::shared_ptr<ContentTextEditor> found;
     const gf_status entered = enter_editor(editor, editor_composition_quads_slot, found);
-    if (entered != GF_STATUS_OK) return entered;
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
     const std::vector<ContentQuad> quads = (*found).composition_quads();
     const gf_status written = write_quads(quads, buffer, capacity, required, editor_composition_quads_slot);
     return written;

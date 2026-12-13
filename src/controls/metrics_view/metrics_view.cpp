@@ -1,3 +1,5 @@
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/metrics_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -35,13 +37,17 @@ void MetricsView::written(const decltype(title)&) {
 
 void MetricsView::set_style(BasicControlStyle style) {
     require_mutable();
-    if (style_ == style) return;
+    if (style_ == style) {
+        return;
+    }
     style_ = style;
     invalidate(Dirty::paint);
 }
 
 std::string MetricsView::metrics_text() const {
-    if (window() == nullptr) return "Detached";
+    if (window() == nullptr) {
+        return "Detached";
+    }
     const MetricsSnapshot metrics = (*window()).metrics_snapshot();
     std::ostringstream text;
     text << metrics.control_count << " controls · "
@@ -49,7 +55,7 @@ std::string MetricsView::metrics_text() const {
          << metrics.display_chunks_reused << " chunks reused · "
          << metrics.input_events << " inputs · "
          << metrics.focus_scope_depth << " focus scopes · damage "
-         << gui_forms::detail::saturating_cast<unsigned long long>(std::round(metrics.painted_damage_area))
+         << gui_forms::detail::saturating_cast<std::uint64_t>(std::round(metrics.painted_damage_area))
          << " px";
     return text.str();
 }
@@ -67,9 +73,13 @@ void append_count(std::string& text, const std::uint64_t value, const char* cons
 } // namespace
 
 std::string MetricsView::frame_text() const {
-    if (window() == nullptr) return std::string{};
+    if (window() == nullptr) {
+        return std::string{};
+    }
     const FrameDrawCounts drawn = (*window()).frame_draw_counts();
-    if (!drawn.through_plan) return "Frame: drawn through the transaction";
+    if (!drawn.through_plan) {
+        return "Frame: drawn through the transaction";
+    }
     std::string text = "Frame: ";
     append_count(text, drawn.gathered_items, " items · ");
     append_count(text, drawn.runs, " runs · ");
@@ -108,11 +118,16 @@ void MetricsView::on_paint(Painter& painter, Rect) {
         ? std::string{} : painted.substr(split + 3U);
     // The figures in two lines and the frame's line, each in its own row; an
     // empty line leaves its row blank.
-    const std::array<std::string, 3> lines{first, second, frame_text()};
-    for (std::size_t row = 0U; row < lines.size(); ++row) {
-        if (lines[row].empty()) continue;
+    const stx::Array<std::string, 3> lines{first, second, frame_text()};
+    std::size_t next_lines_position = 0;
+    for (const std::string& lines_item : lines.view()) {
+        const std::size_t row = next_lines_position;
+        ++next_lines_position;
+        if (lines_item.empty()) {
+            continue;
+        }
         const double y = 48.0 + 20.0 * static_cast<double>(row);
-        painter.draw_text_utf8({16.0 * s, y * s}, lines[row], effective_font({FontRole::content, 11.0, 400, false}),
+        painter.draw_text_utf8({16.0 * s, y * s}, lines_item, effective_font({FontRole::content, 11.0, 400, false}),
                                style_.face);
     }
 }
@@ -130,7 +145,7 @@ SemanticDescriptor MetricsView::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<MetricsView::Parts>, 4> metrics_view_part_fields{{
+constexpr stx::Array<PartField<MetricsView::Parts>, 4> metrics_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &MetricsView::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -141,7 +156,7 @@ constexpr std::array<PartField<MetricsView::Parts>, 4> metrics_view_part_fields{
      .member = &MetricsView::Parts::focus},
 }};
 
-constexpr std::array<StateField<MetricsView::States>, 5> metrics_view_state_fields{{
+constexpr stx::Array<StateField<MetricsView::States>, 5> metrics_view_state_fields{{
     {.state = AnatomyState::normal, .member = &MetricsView::States::normal},
     {.state = AnatomyState::enabled, .member = &MetricsView::States::enabled},
     {.state = AnatomyState::disabled, .member = &MetricsView::States::disabled},
@@ -149,9 +164,9 @@ constexpr std::array<StateField<MetricsView::States>, 5> metrics_view_state_fiel
     {.state = AnatomyState::focus_visible, .member = &MetricsView::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 4> metrics_view_parts =
+constexpr stx::Array<PartDeclaration, 4> metrics_view_parts =
     part_declarations(metrics_view_part_fields);
-constexpr std::array<AnatomyState, 5> metrics_view_states =
+constexpr stx::Array<AnatomyState, 5> metrics_view_states =
     state_declarations(metrics_view_state_fields);
 
 constexpr ControlAnatomy metrics_view_anatomy{

@@ -51,7 +51,9 @@ struct GridAreaCapability {
     static void assign(GridAreaCapability& capability, const Control& child, std::string value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(std::as_const(capability.area), child, value);
-        if (!container.replace_area(child, std::move(value))) return;
+        if (!container.replace_area(child, std::move(value))) {
+            return;
+        }
         container.written(child);
     }
 
@@ -69,7 +71,9 @@ struct GridCellCapability {
     static void assign(GridCellCapability& capability, const Control& child, GridCell value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(std::as_const(capability.cell), child, value);
-        if (!container.replace_cell(child, value)) return;
+        if (!container.replace_cell(child, value)) {
+            return;
+        }
         container.written(child);
     }
 
@@ -294,7 +298,9 @@ private:
     // their containing block (out_of_flow.hpp), registers the controls it
     // depends on with the window, and reports each child's resolution.
     void place_absolute_children(Size client);
-    [[nodiscard]] GridContainerInput container_input(const SolveRequest& request) const noexcept;
+    [[nodiscard]] GridContainerInput container_input(const SolveRequest& request) const;
+    bool theme_row_gap_{};
+    bool theme_column_gap_{};
     [[nodiscard]] const GridItemLayout& record_for(const Control& child) const noexcept;
     [[nodiscard]] const GridPlacement& placement_for(const Control& child) const noexcept;
     void forget_departed_children();

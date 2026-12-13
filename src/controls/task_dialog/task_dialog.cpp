@@ -1,3 +1,5 @@
+#include "../../core/collections/vector.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/task_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
@@ -69,7 +71,9 @@ struct TaskDialog::State final {
 
 stxlib::Unique<TaskDialog::State> TaskDialog::make_state() {
     stxlib::OperationResult<stxlib::Unique<State>> made = stxlib::Unique<State>::make();
-    if (made.failed()) throw std::bad_alloc();
+    if (made.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::Unique<State> state = std::move(made).take_value();
     return state;
 }
@@ -137,7 +141,7 @@ struct StandardButtonName final {
     std::string_view segment{};
 };
 
-constexpr std::array<StandardButtonName, 11> standard_buttons{{
+constexpr stx::Array<StandardButtonName, 11> standard_buttons{{
     {TaskDialogStandardButton::ok, "ok", "OK", "ok"},
     {TaskDialogStandardButton::cancel, "cancel", "Cancel", "cancel"},
     {TaskDialogStandardButton::yes, "yes", "Yes", "yes"},
@@ -154,15 +158,19 @@ constexpr std::array<StandardButtonName, 11> standard_buttons{{
 // The stable-ID segment of the control for a button named `button_id`: a
 // standard name's segment, otherwise the name itself.
 std::string_view button_segment(std::string_view button_id) noexcept {
-    for (const StandardButtonName& name : standard_buttons) {
-        if (name.stable_id == button_id) return name.segment;
+    for (const StandardButtonName& name : standard_buttons.view()) {
+        if (name.stable_id == button_id) {
+            return name.segment;
+        }
     }
     return button_id;
 }
 
 const StandardButtonName* standard_name(TaskDialogStandardButton standard) noexcept {
-    for (const StandardButtonName& name : standard_buttons) {
-        if (name.standard == standard) return &name;
+    for (const StandardButtonName& name : standard_buttons.view()) {
+        if (name.standard == standard) {
+            return &name;
+        }
     }
     return nullptr;
 }
@@ -197,8 +205,12 @@ StandardIcon standard_icon(TaskDialogIcon icon) noexcept {
 }
 
 Rect bounds_union(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -226,9 +238,13 @@ public:
                              std::max(0.0, final_bounds.height - margin * 2.0)};
         const std::vector<Control::Ptr> children = snapshot_layout_children();
         for (const Control::Ptr& child : children) {
-            if (!is_current_layout_child(child)) continue;
+            if (!is_current_layout_child(child)) {
+                continue;
+            }
             Size wanted{};
-            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, available)) return;
+            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, available)) {
+                return;
+            }
             const double width = std::min(wanted.width, available.width);
             const double height = std::min(wanted.height, std::max(0.0, final_bounds.height));
             const Rect slot{std::floor((final_bounds.width - width) * 0.5),
@@ -283,8 +299,12 @@ void TaskDialog::set_page(TaskDialogPage page) {
     std::unordered_set<std::string> identities{};
     for (TaskDialogButton& button : page.buttons) {
         const StandardButtonName* const name = standard_name(button.standard);
-        if (button.stable_id.empty() && name != nullptr) button.stable_id = std::string((*name).stable_id);
-        if (button.text.empty() && name != nullptr) button.text = std::string((*name).text);
+        if (button.stable_id.empty() && name != nullptr) {
+            button.stable_id = std::string((*name).stable_id);
+        }
+        if (button.text.empty() && name != nullptr) {
+            button.text = std::string((*name).text);
+        }
         if (button.stable_id.empty() || !valid_text(button.stable_id) || !valid_text(button.text) ||
             !identities.insert(button.stable_id).second) {
             throw std::invalid_argument("TaskDialog buttons require unique, non-empty IDs and valid UTF-8");
@@ -310,9 +330,13 @@ void TaskDialog::set_page(TaskDialogPage page) {
         if (!valid_stable_id(radio.stable_id)) {
             throw std::invalid_argument("TaskDialog radio button IDs must be stable-ID segments ([a-z0-9] runs joined by '-' or '.')");
         }
-        if (radio.checked) ++checked;
+        if (radio.checked) {
+            ++checked;
+        }
     }
-    if (checked > 1U) throw std::invalid_argument("TaskDialog checks at most one radio button");
+    if (checked > 1U) {
+        throw std::invalid_argument("TaskDialog checks at most one radio button");
+    }
     if (!page.default_button.empty()) {
         bool found = false;
         for (const TaskDialogButton& button : page.buttons) {
@@ -321,7 +345,9 @@ void TaskDialog::set_page(TaskDialogPage page) {
                 break;
             }
         }
-        if (!found) throw std::invalid_argument("TaskDialog default button is not on the page");
+        if (!found) {
+            throw std::invalid_argument("TaskDialog default button is not on the page");
+        }
     }
     if (!page.expander.text.empty()) {
         const TaskDialogExpander& expander = page.expander;
@@ -370,11 +396,15 @@ void TaskDialog::set_page(TaskDialogPage page) {
         throw;
     }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (!presentation_.shown()) return;
+    if (!presentation_.shown()) {
+        return;
+    }
     // A page shown in place of another: focus moves to its default button.
     Window* const host = attached_window();
     const std::shared_ptr<Button> preferred = button(State::default_button_id(*this));
-    if (host != nullptr && preferred) static_cast<void>((*host).request_focus(preferred));
+    if (host != nullptr && preferred) {
+        static_cast<void>((*host).request_focus(preferred));
+    }
     gui_forms::detail::call_out_last(navigated_);
 }
 
@@ -415,8 +445,12 @@ void TaskDialog::rebuild_children() {
     heading_font.weight = 600;
     FontSpec footnote_font = font_;
     footnote_font.size = footnote_size;
-    if (!page_.heading.empty()) state.heading_ = State::make_paragraph(*this, ".heading", page_.heading, heading_font);
-    if (!page_.text.empty()) state.text_ = State::make_paragraph(*this, ".text", page_.text, font_);
+    if (!page_.heading.empty()) {
+        state.heading_ = State::make_paragraph(*this, ".heading", page_.heading, heading_font);
+    }
+    if (!page_.text.empty()) {
+        state.text_ = State::make_paragraph(*this, ".text", page_.text, font_);
+    }
     if (page_.input.enabled) {
         const TaskDialogInput& settings = page_.input;
         state.input_ = make_control<TextBox>(StableId(prefix + ".input"), settings.text);
@@ -431,7 +465,9 @@ void TaskDialog::rebuild_children() {
         state.progress_ = make_control<ProgressBar>(StableId(prefix + ".progress"));
         (*state.progress_).set_range(settings.minimum, settings.maximum);
         (*state.progress_).value = std::clamp(settings.value, settings.minimum, settings.maximum);
-        if (settings.marquee) (*state.progress_).visual_style = ProgressBarVisualStyle::marquee;
+        if (settings.marquee) {
+            (*state.progress_).visual_style = ProgressBarVisualStyle::marquee;
+        }
         add_child(state.progress_);
     }
     for (const TaskDialogRadioButton& radio : page_.radio_buttons) {
@@ -469,7 +505,9 @@ void TaskDialog::rebuild_children() {
             make_control<Button>(StableId(prefix + ".button." + std::string(button_segment(definition.stable_id))),
                                  definition.text);
         (*control).enabled = definition.enabled;
-        if (definition.stable_id == preferred) (*control).visual_style = ButtonVisualStyle::accent;
+        if (definition.stable_id == preferred) {
+            (*control).visual_style = ButtonVisualStyle::accent;
+        }
         add_child(control);
         state.child_tokens_.push_back((*control).clicked().subscribe(
             *this, Delegate<ButtonBase&>::bind<TaskDialog, &TaskDialog::on_child_button>(*this)));
@@ -483,46 +521,62 @@ void TaskDialog::rebuild_children() {
 stxlib::Optional<std::size_t> TaskDialog::State::button_index(const TaskDialog& self,
                                                              std::string_view button_id) noexcept {
     for (std::size_t index = 0; index < self.page_.buttons.size(); ++index) {
-        if (self.page_.buttons[index].stable_id == button_id) return stxlib::Optional<std::size_t>::of(index);
+        if (self.page_.buttons[index].stable_id == button_id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 std::string TaskDialog::State::default_button_id(const TaskDialog& self) {
-    if (!self.page_.default_button.empty()) return self.page_.default_button;
-    if (self.page_.buttons.empty()) return {};
+    if (!self.page_.default_button.empty()) {
+        return self.page_.default_button;
+    }
+    if (self.page_.buttons.empty()) {
+        return {};
+    }
     return self.page_.buttons.front().stable_id;
 }
 
 std::string TaskDialog::State::cancel_button_id(const TaskDialog& self) {
     for (const TaskDialogButton& definition : self.page_.buttons) {
-        if (definition.standard == TaskDialogStandardButton::cancel) return definition.stable_id;
+        if (definition.standard == TaskDialogStandardButton::cancel) {
+            return definition.stable_id;
+        }
     }
     return "cancel";
 }
 
 std::shared_ptr<Button> TaskDialog::button(std::string_view button_id) const {
     const stxlib::Optional<std::size_t> index = State::button_index(*this, button_id);
-    if (index.absent() || (*index.value()) >= (*state_).buttons_.size()) return nullptr;
+    if (index.absent() || (*index.value()) >= (*state_).buttons_.size()) {
+        return nullptr;
+    }
     return (*state_).buttons_[(*index.value())];
 }
 
 std::shared_ptr<RadioButton> TaskDialog::radio_button(std::string_view radio_id) const {
     for (std::size_t index = 0; index < page_.radio_buttons.size() && index < (*state_).radios_.size(); ++index) {
-        if (page_.radio_buttons[index].stable_id == radio_id) return (*state_).radios_[index];
+        if (page_.radio_buttons[index].stable_id == radio_id) {
+            return (*state_).radios_[index];
+        }
     }
     return nullptr;
 }
 
 std::string TaskDialog::input_text() const {
-    if (!(*state_).input_) return std::string();
+    if (!(*state_).input_) {
+        return std::string();
+    }
     std::string text = (*(*state_).input_).text.read();
     return text;
 }
 
 std::string TaskDialog::checked_radio_button() const {
     for (const TaskDialogRadioButton& radio : page_.radio_buttons) {
-        if (radio.checked) return radio.stable_id;
+        if (radio.checked) {
+            return radio.stable_id;
+        }
     }
     return {};
 }
@@ -536,17 +590,23 @@ bool TaskDialog::read_view(const decltype(expanded)&) const {
 void TaskDialog::write_view(const decltype(expanded)&, bool incoming) {
     State& state = *state_;
     require_mutable();
-    if (page_.expander.text.empty() || page_.expander.expanded == incoming) return;
+    if (page_.expander.text.empty() || page_.expander.expanded == incoming) {
+        return;
+    }
     TaskDialogExpander& expander = page_.expander;
     expander.expanded = incoming;
     if (state.expander_button_) {
         (*state.expander_button_).text = incoming ? expander.expanded_button_text : expander.collapsed_button_text;
     }
-    if (state.expanded_text_) set_child_layout_collapsed(state.expanded_text_, !incoming);
+    if (state.expanded_text_) {
+        set_child_layout_collapsed(state.expanded_text_, !incoming);
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     // The layer centres the dialog again at its new height.
     const Control::Ptr layer = presentation_.layer();
-    if (layer) (*layer).invalidate(Dirty::arrange);
+    if (layer) {
+        (*layer).invalidate(Dirty::arrange);
+    }
     gui_forms::detail::call_out_last(expanded_changed_, incoming);
 }
 
@@ -569,7 +629,9 @@ void TaskDialog::write_view(const decltype(verification_checked)&, bool incoming
 
 void TaskDialog::set_progress_value(double value) {
     require_mutable();
-    if (page_.progress_bar.absent() || !(*state_).progress_ || !std::isfinite(value)) return;
+    if (page_.progress_bar.absent() || !(*state_).progress_ || !std::isfinite(value)) {
+        return;
+    }
     TaskDialogProgressBar& settings = (*page_.progress_bar.value());
     settings.value = std::clamp(value, settings.minimum, settings.maximum);
     (*(*state_).progress_).value = settings.value;
@@ -590,15 +652,21 @@ void TaskDialog::on_child_button(ButtonBase& sender) {
 bool TaskDialog::click(std::string_view button_id) {
     require_mutable();
     const stxlib::Optional<std::size_t> index = State::button_index(*this, button_id);
-    if (index.absent() || !page_.buttons[(*index.value())].enabled) return false;
+    if (index.absent() || !page_.buttons[(*index.value())].enabled) {
+        return false;
+    }
     TaskDialogButtonClick request{std::string(button_id), !page_.buttons[(*index.value())].allow_close};
     // A handler may drop the dialog's last other reference; it stays alive
     // for the checks below (A-gf-controls-13-F6).
     const Control::Ptr lifetime = weak_from_this().lock();
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     button_clicked_, request)) return false;
+                                     button_clicked_, request)) {
+        return false;
+    }
     // A handler may have navigated to another page or closed the dialog.
-    if (!is_alive() || request.keep_open || !presentation_.shown()) return true;
+    if (!is_alive() || request.keep_open || !presentation_.shown()) {
+        return true;
+    }
     State::finish(*this, request.button_id);
     return true;
 }
@@ -608,25 +676,35 @@ void TaskDialog::on_expander(ButtonBase&) {
 }
 
 void TaskDialog::on_verification(bool checked) {
-    if (page_.verification_checked == checked) return;
+    if (page_.verification_checked == checked) {
+        return;
+    }
     page_.verification_checked = checked;
     gui_forms::detail::call_out_last(verification_changed_, checked);
 }
 
 void TaskDialog::on_radio(bool) {
     State& state = *state_;
-    if (synchronizing_) return;
+    if (synchronizing_) {
+        return;
+    }
     std::string newly_checked{};
     for (std::size_t index = 0; index < state.radios_.size() && index < page_.radio_buttons.size(); ++index) {
         const bool checked = (*state.radios_[index]).checked.read();
-        if (checked && !page_.radio_buttons[index].checked) newly_checked = page_.radio_buttons[index].stable_id;
+        if (checked && !page_.radio_buttons[index].checked) {
+            newly_checked = page_.radio_buttons[index].stable_id;
+        }
         page_.radio_buttons[index].checked = checked;
     }
-    if (!newly_checked.empty()) gui_forms::detail::call_out_last(state.radio_button_changed_, newly_checked);
+    if (!newly_checked.empty()) {
+        gui_forms::detail::call_out_last(state.radio_button_changed_, newly_checked);
+    }
 }
 
 void TaskDialog::on_key_preview(KeyEvent& event) {
-    if (!presentation_.shown() || event.action != KeyAction::down) return;
+    if (!presentation_.shown() || event.action != KeyAction::down) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::escape) {
         const std::string cancel = State::cancel_button_id(*this);
         if (State::button_index(*this, cancel).present()) {
@@ -637,15 +715,21 @@ void TaskDialog::on_key_preview(KeyEvent& event) {
         event.handled = true;
         return;
     }
-    if (event.physical_key != PhysicalKey::enter) return;
+    if (event.physical_key != PhysicalKey::enter) {
+        return;
+    }
     // A focused button takes its own Enter; elsewhere Enter is the default
     // button's.
     Window* const host = attached_window();
     const Control::Ptr focused = host != nullptr ? (*host).focused_control() : nullptr;
     for (const std::shared_ptr<Button>& candidate : (*state_).buttons_) {
-        if (focused == candidate) return;
+        if (focused == candidate) {
+            return;
+        }
     }
-    if (focused && focused == (*state_).expander_button_) return;
+    if (focused && focused == (*state_).expander_button_) {
+        return;
+    }
     static_cast<void>(click(State::default_button_id(*this)));
     event.handled = true;
 }
@@ -656,10 +740,14 @@ bool TaskDialog::show(const Control::Ptr& owner) {
     State& state = *state_;
     require_mutable();
     Window* const window = owner ? (*owner).attached_window() : nullptr;
-    if (presentation_.shown() || window == nullptr || parent()) return false;
+    if (presentation_.shown() || window == nullptr || parent()) {
+        return false;
+    }
     Window& host = *window;
     // A page never set has no buttons; setting it gives it the OK button.
-    if (page_.buttons.empty()) set_page(page_);
+    if (page_.buttons.empty()) {
+        set_page(page_);
+    }
     const Size client = host.client_size();
     // `lifetime` holds the dialog across the handlers the steps below run.
     const Control::Ptr lifetime = shared_from_this();
@@ -692,13 +780,17 @@ bool TaskDialog::show(const Control::Ptr& owner) {
     // containing scope, the nesting limit) takes the dialog down again
     // before it leaves, with nothing raised.
     Control::Ptr preferred = button(State::default_button_id(*this));
-    if (preferred && !((*preferred).eligible_for_input() && (*preferred).focusable.read())) preferred = {};
+    if (preferred && !((*preferred).eligible_for_input() && (*preferred).focusable.read())) {
+        preferred = {};
+    }
     FocusScopeId started{};
     try {
         if (Window* const popup = presentation_.popup_window()) {
             static_cast<void>((*popup).begin_focus_scope(presentation_.popup_root(), preferred));
         }
-        if (!is_alive() || !presentation_.shown_with(*layer)) return true;
+        if (!is_alive() || !presentation_.shown_with(*layer)) {
+            return true;
+        }
         if (presentation_.surface() == NativePopupSurface::native) {
             // The empty layer keeps the owner's keys from its controls.
             started = host.begin_focus_scope(layer);
@@ -708,11 +800,15 @@ bool TaskDialog::show(const Control::Ptr& owner) {
             started = host.begin_focus_scope(layer, first);
         }
     } catch (...) {
-        if (is_alive() && presentation_.shown_with(*layer)) abandon_show();
+        if (is_alive() && presentation_.shown_with(*layer)) {
+            abandon_show();
+        }
         throw;
     }
     if (!is_alive() || !presentation_.adopt_scope(*layer, started)) {
-        if (started) static_cast<void>(host.end_focus_scope(started));
+        if (started) {
+            static_cast<void>(host.end_focus_scope(started));
+        }
         return true;
     }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics);
@@ -726,7 +822,9 @@ DialogPresentation TaskDialog::present_natively(Window& host, const Control::Ptr
     const double margin = window_margin * effective_text_scale();
     const Size available{std::max(0.0, client.width - margin * 2.0), std::max(0.0, client.height - margin * 2.0)};
     Size wanted{};
-    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &TaskDialog::measure, *this, available)) return {};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &TaskDialog::measure, *this, available)) {
+        return {};
+    }
     const double width = std::max(1.0, std::min(wanted.width, available.width));
     const double height = std::max(1.0, std::min(wanted.height, client.height));
     const Rect bounds{std::floor((client.width - width) * 0.5), std::max(0.0, std::floor((client.height - height) * 0.5)),
@@ -775,15 +873,27 @@ void TaskDialog::on_overlay_revoked() {
 bool TaskDialog::agrees_with_itself() const noexcept {
     // The page and the child controls it describes, matched by index.
     const State& state = *state_;
-    if (page_.buttons.size() != state.buttons_.size() || page_.radio_buttons.size() != state.radios_.size()) return false;
-    if (!page_.expander.text.empty() != static_cast<bool>(state.expander_button_)) return false;
-    if (page_.verification_text.empty() == static_cast<bool>(state.verification_)) return false;
-    if (page_.input.enabled != static_cast<bool>(state.input_)) return false;
+    if (page_.buttons.size() != state.buttons_.size() || page_.radio_buttons.size() != state.radios_.size()) {
+        return false;
+    }
+    if (!page_.expander.text.empty() != static_cast<bool>(state.expander_button_)) {
+        return false;
+    }
+    if (page_.verification_text.empty() == static_cast<bool>(state.verification_)) {
+        return false;
+    }
+    if (page_.input.enabled != static_cast<bool>(state.input_)) {
+        return false;
+    }
     for (const std::shared_ptr<Button>& control : state.buttons_) {
-        if (!control || (*control).parent().get() != this) return false;
+        if (!control || (*control).parent().get() != this) {
+            return false;
+        }
     }
     // Shown: in the presentation's layer or popup root; closed: no parent.
-    if (!presentation_.shown()) return !parent();
+    if (!presentation_.shown()) {
+        return !parent();
+    }
     const Control::Ptr holder = parent();
     return holder && (holder == presentation_.layer() || holder == presentation_.popup_root());
 }
@@ -801,7 +911,9 @@ void TaskDialog::abandon_show() noexcept {
 }
 
 void TaskDialog::State::finish(TaskDialog& self, std::string button_id) {
-    if (!self.presentation_.shown()) return;
+    if (!self.presentation_.shown()) {
+        return;
+    }
     // Closed from here on, for every handler the steps below run.
     DialogPresentation closing = self.presentation_.take();
     TaskDialogResult outcome{std::move(button_id), self.page_.verification_checked, self.checked_radio_button(),
@@ -879,7 +991,9 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
         radio_group = bounds_union(radio_group, slot);
         y += radio_height * scale;
     }
-    if (!state.radios_.empty()) y += gap;
+    if (!state.radios_.empty()) {
+        y += gap;
+    }
     parts.radio_group = PartGeometry::from_bounds(radio_group);
     if (state.expander_button_) {
         const double row = expander_height * scale;
@@ -901,7 +1015,9 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
         parts.verification = PartGeometry::from_bounds({text_x, y, text_width, verification_height * scale});
         y += verification_height * scale + gap;
     }
-    if (has_icon) y = std::max(y, content_top + icon_size * scale + gap);
+    if (has_icon) {
+        y = std::max(y, content_top + icon_size * scale + gap);
+    }
     y += inset - gap;
     // The button band: buttons right-aligned, the default first in reading
     // order of the page.
@@ -911,22 +1027,26 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
     parts.button_band = PartGeometry::from_bounds({0.0, y, width, band_height});
     parts.button_divider = PartGeometry::from_bounds({0.0, y, width, 1.0});
     const FontSpec font = text_font(font_);
-    std::vector<double> widths(state.buttons_.size(), 0.0);
+    stx::Vector<double> widths(state.buttons_.size());
     double total = 0.0;
-    for (std::size_t index = 0; index < state.buttons_.size(); ++index) {
-        const ResolvedTextLayout label = resolve_text_layout_utf8(page_.buttons[index].text, font);
+    std::size_t button_index = 0;
+    for (double& measured_width : widths.mutable_view()) {
+        const ResolvedTextLayout label = resolve_text_layout_utf8(page_.buttons.at(button_index).text, font);
+        ++button_index;
         const double measured = label.logical_size.width;
-        widths[index] = std::max(minimum_button_width * scale, measured + button_text_padding * scale);
-        total += widths[index];
+        measured_width = std::max(minimum_button_width * scale, measured + button_text_padding * scale);
+        total += measured_width;
     }
-    if (!state.buttons_.empty()) total += button_gap * scale * static_cast<double>(state.buttons_.size() - 1U);
+    if (!state.buttons_.empty()) {
+        total += button_gap * scale * static_cast<double>(state.buttons_.size() - 1U);
+    }
     double x = std::max(inset, width - inset - total);
     Rect button_row{};
-    for (std::size_t index = 0; index < state.buttons_.size(); ++index) {
-        const Rect slot{x, y + band_inset, widths[index], row};
+    for (const double measured_width : widths.view()) {
+        const Rect slot{x, y + band_inset, measured_width, row};
         result.buttons.push_back(slot);
         button_row = bounds_union(button_row, slot);
-        x += widths[index] + button_gap * scale;
+        x += measured_width + button_gap * scale;
     }
     parts.button_row = PartGeometry::from_bounds(button_row);
     y += band_height;
@@ -967,20 +1087,36 @@ void TaskDialog::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Layout placed = layout(final_bounds.width);
     const Parts& parts = placed.parts;
-    if (state.heading_) set_child_layout(state.heading_, parts.heading.bounds);
-    if (state.text_) set_child_layout(state.text_, parts.text.bounds);
-    if (state.input_) set_child_layout(state.input_, parts.input.bounds);
-    if (state.progress_) set_child_layout(state.progress_, parts.progress.bounds);
+    if (state.heading_) {
+        set_child_layout(state.heading_, parts.heading.bounds);
+    }
+    if (state.text_) {
+        set_child_layout(state.text_, parts.text.bounds);
+    }
+    if (state.input_) {
+        set_child_layout(state.input_, parts.input.bounds);
+    }
+    if (state.progress_) {
+        set_child_layout(state.progress_, parts.progress.bounds);
+    }
     for (std::size_t index = 0; index < state.radios_.size() && index < placed.radios.size(); ++index) {
         set_child_layout(state.radios_[index], placed.radios[index]);
     }
-    if (state.expander_button_) set_child_layout(state.expander_button_, parts.expander_button.bounds);
-    if (state.expanded_text_) set_child_layout(state.expanded_text_, parts.expanded_text.bounds);
-    if (state.verification_) set_child_layout(state.verification_, parts.verification.bounds);
+    if (state.expander_button_) {
+        set_child_layout(state.expander_button_, parts.expander_button.bounds);
+    }
+    if (state.expanded_text_) {
+        set_child_layout(state.expanded_text_, parts.expanded_text.bounds);
+    }
+    if (state.verification_) {
+        set_child_layout(state.verification_, parts.verification.bounds);
+    }
     for (std::size_t index = 0; index < state.buttons_.size() && index < placed.buttons.size(); ++index) {
         set_child_layout(state.buttons_[index], placed.buttons[index]);
     }
-    if (state.footnote_) set_child_layout(state.footnote_, parts.footnote.bounds);
+    if (state.footnote_) {
+        set_child_layout(state.footnote_, parts.footnote.bounds);
+    }
 }
 
 // -- paint ---------------------------------------------------------------------
@@ -990,11 +1126,17 @@ void TaskDialog::paint_icon(Painter& painter, TaskDialogIcon icon, const PartGeo
     // the icon's surface state (pending for a warning, invalid for an
     // error), so dark schemes, high contrast and a theme's replacement
     // follow.
-    if (!place.present) return;
+    if (!place.present) {
+        return;
+    }
     const StandardIcon standard = standard_icon(icon);
-    if (standard.name.empty()) return;
+    if (standard.name.empty()) {
+        return;
+    }
     ControlVisualContext context = visual_context();
-    if (context.surface != ControlSurfaceState::disabled) context.surface = standard.surface;
+    if (context.surface != ControlSurfaceState::disabled) {
+        context.surface = standard.surface;
+    }
     const Color colour = product::floor_recipe(*this, ControlVisualRole::panel, context).glyph;
     const ImageId image = stock_icon_image(standard.name, StockIconStyle::solid);
     paint_stock_icon(painter, *this, image, place.bounds, colour);
@@ -1035,7 +1177,9 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         part.role = PartRole::disclosure;
         part.bounds = parts.expander_glyph.bounds;
         part.mark = expanded.read() ? PartMark::chevron_down : PartMark::chevron_right;
-        if (expanded.read()) part.states.insert(AnatomyState::open);
+        if (expanded.read()) {
+            part.states.insert(AnatomyState::open);
+        }
         part.key.set(PartKey{"expander_glyph", {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
@@ -1085,9 +1229,9 @@ SemanticDescriptor TaskDialog::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> expander_glyph_states{{AnatomyState::open}};
+constexpr stx::Array<AnatomyState, 1> expander_glyph_states{{AnatomyState::open}};
 
-constexpr std::array<PartField<TaskDialog::Parts>, 22> task_dialog_part_fields{{
+constexpr stx::Array<PartField<TaskDialog::Parts>, 22> task_dialog_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TaskDialog::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -1135,8 +1279,8 @@ constexpr std::array<PartField<TaskDialog::Parts>, 22> task_dialog_part_fields{{
      .member = &TaskDialog::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 22> task_dialog_parts = part_declarations(task_dialog_part_fields);
-constexpr std::array<AnatomyState, 5> task_dialog_states{
+constexpr stx::Array<PartDeclaration, 22> task_dialog_parts = part_declarations(task_dialog_part_fields);
+constexpr stx::Array<AnatomyState, 5> task_dialog_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -1150,7 +1294,7 @@ constexpr ControlAnatomy task_dialog_anatomy{
 };
 
 // The events TaskDialog adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> task_dialog_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> task_dialog_interactions{{
     {.name = "button_clicked", .payload = "TaskDialogButtonClick", .mutable_payload = true},
     {.name = "closed", .payload = "TaskDialogResult", .mutable_payload = false},
     {.name = "navigated", .payload = "", .mutable_payload = false},
@@ -1167,7 +1311,9 @@ const ControlAnatomy& TaskDialog::anatomy() const noexcept {
 
 void TaskDialog::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record = layout(client_rectangle().width).parts;
-    if (expanded.read()) record.expander_glyph.states.insert(AnatomyState::open);
+    if (expanded.read()) {
+        record.expander_glyph.states.insert(AnatomyState::open);
+    }
     record.button_band.drawn_states.set(anatomy_states());
     record.footnote_band.drawn_states.set(anatomy_states());
     write_parts(anatomy(), task_dialog_part_fields, record, geometry);

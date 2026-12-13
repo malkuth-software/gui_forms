@@ -14,7 +14,9 @@ struct ExecuteBoundCommand final {
     // detached button executes the command.
     void operator()(ButtonBase& source) const {
         const std::shared_ptr<Command> retained = command.lock();
-        if (!retained) return;
+        if (!retained) {
+            return;
+        }
         Window* const window = source.attached_window();
         if (window != nullptr) {
             static_cast<void>((*retained).execute_routed(*window, source.stable_id().value()));
@@ -30,9 +32,15 @@ struct SynchronizeBoundButton final {
 
     void operator()(const CommandState& state) const {
         const std::shared_ptr<ButtonBase> retained = button.lock();
-        if (!retained) return;
-        if (options.synchronize_enabled) (*retained).enabled = state.enabled;
-        if (options.synchronize_text) (*retained).text = state.text;
+        if (!retained) {
+            return;
+        }
+        if (options.synchronize_enabled) {
+            (*retained).enabled = state.enabled;
+        }
+        if (options.synchronize_text) {
+            (*retained).text = state.text;
+        }
         if (options.synchronize_visibility) {
             (*retained).visible = state.visible;
         }
@@ -60,9 +68,15 @@ CommandBinding::CommandBinding(std::shared_ptr<Command> command,
 }
 
 void CommandBinding::apply(const CommandState& state) {
-    if (options_.synchronize_enabled) (*button_).enabled = state.enabled;
-    if (options_.synchronize_text) (*button_).text = state.text;
-    if (options_.synchronize_visibility) (*button_).visible = state.visible;
+    if (options_.synchronize_enabled) {
+        (*button_).enabled = state.enabled;
+    }
+    if (options_.synchronize_text) {
+        (*button_).text = state.text;
+    }
+    if (options_.synchronize_visibility) {
+        (*button_).visible = state.visible;
+    }
     if (options_.synchronize_accessible_description) {
         (*button_).accessible_description = state.description;
     }

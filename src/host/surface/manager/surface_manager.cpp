@@ -74,8 +74,12 @@ void install_schedule_wake(Model& model, SurfaceInputQueue* queue) {
 // The device pixels of a logical extent at `scale`, at least 1.
 std::uint32_t device_extent(double logical, double scale) noexcept {
     const double device = std::round(logical * scale);
-    if (!(device >= 1.0)) return 1U;
-    if (device > 32768.0) return 32768U;
+    if (!(device >= 1.0)) {
+        return 1U;
+    }
+    if (device > 32768.0) {
+        return 32768U;
+    }
     const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(device);
     return pixels;
 }
@@ -83,8 +87,12 @@ std::uint32_t device_extent(double logical, double scale) noexcept {
 // A logical coordinate on the surface's device pixel grid.
 std::int32_t device_coordinate(double logical, double scale) noexcept {
     const double device = std::round(logical * scale);
-    if (!(device > -32768.0)) return -32768;
-    if (device > 32768.0) return 32768;
+    if (!(device > -32768.0)) {
+        return -32768;
+    }
+    if (device > 32768.0) {
+        return 32768;
+    }
     const std::int32_t pixel = gui_forms::detail::saturating_cast<std::int32_t>(device);
     return pixel;
 }
@@ -149,8 +157,9 @@ bool frame_part_clicks(SurfaceDeskPart part) noexcept {
 struct Closing final {
     NativeWindow* window;
     void operator()(HostCloseRequest& request) const {
-        if ((*window).entry.options.close_request)
+        if ((*window).entry.options.close_request) {
             gui_forms::detail::call_out_last_relaying("surface.close_request", (*window).entry.options.close_request, request);
+        }
     }
 };
 // The dialog and clipboard functions the program keeps (host_ready): like
@@ -198,9 +207,13 @@ struct WriteText final {
     std::weak_ptr<NativeWindow> owner{};
     const stxlib::ThreadIdentity thread{stxlib::current_thread()};
     HostServiceStatus operator()(std::string_view text) const {
-        if (thread != stxlib::current_thread()) return {HostServiceError::wrong_thread};
+        if (thread != stxlib::current_thread()) {
+            return {HostServiceError::wrong_thread};
+        }
         const std::shared_ptr<NativeWindow> window = owner.lock();
-        if (!window || (*window).closed) return {HostServiceError::after_shutdown};
+        if (!window || (*window).closed) {
+            return {HostServiceError::after_shutdown};
+        }
         const HostServiceStatus status = (*(*window).services).write_clipboard_text(text);
         return status;
     }
@@ -217,17 +230,26 @@ struct WindowTitle final {
     std::weak_ptr<NativeWindow> owner{};
     const stxlib::ThreadIdentity thread{stxlib::current_thread()};
     HostServiceStatus operator()(const std::string_view text) const {
-        if (thread != stxlib::current_thread()) return {HostServiceError::wrong_thread};
+        if (thread != stxlib::current_thread()) {
+            return {HostServiceError::wrong_thread};
+        }
         const std::shared_ptr<NativeWindow> window = owner.lock();
-        if (!window || (*window).closed) return {HostServiceError::after_shutdown};
+        if (!window || (*window).closed) {
+            return {HostServiceError::after_shutdown};
+        }
         try {
-            if (text.size() > 65536U || text.find('\0') != std::string_view::npos || !validate_utf8(text).valid())
+            if (text.size() > 65536U || text.find('\0') != std::string_view::npos || !validate_utf8(text).valid()) {
                 return {HostServiceError::invalid_argument};
+            }
             const std::string title(text);
             NativeWindow& native = *window;
             native.entry.options.title = title;
-            if (native.chrome) (*native.chrome).set_title(title);
-            if (is_primary(native.entry)) native.runtime.host.set_title(title);
+            if (native.chrome) {
+                (*native.chrome).set_title(title);
+            }
+            if (is_primary(native.entry)) {
+                native.runtime.host.set_title(title);
+            }
             return {};
         } catch (...) {
             return {HostServiceError::backend_failure};
@@ -241,19 +263,28 @@ struct WindowClientSize final {
     std::weak_ptr<NativeWindow> owner{};
     const stxlib::ThreadIdentity thread{stxlib::current_thread()};
     HostServiceStatus operator()(const Size client_size) const {
-        if (thread != stxlib::current_thread()) return {HostServiceError::wrong_thread};
+        if (thread != stxlib::current_thread()) {
+            return {HostServiceError::wrong_thread};
+        }
         const std::shared_ptr<NativeWindow> window = owner.lock();
-        if (!window || (*window).closed) return {HostServiceError::after_shutdown};
+        if (!window || (*window).closed) {
+            return {HostServiceError::after_shutdown};
+        }
         NativeWindow& native = *window;
         const Size minimum = native.minimum_size();
         if (!std::isfinite(client_size.width) || !std::isfinite(client_size.height) || client_size.width > 32768.0 ||
             client_size.height > 32768.0 || client_size.width < std::max(1.0, minimum.width) ||
-            client_size.height < std::max(1.0, minimum.height))
+            client_size.height < std::max(1.0, minimum.height)) {
             return {HostServiceError::invalid_argument};
-        if (!native.runtime.desk.framed(native.window_id)) return {HostServiceError::unsupported};
+        }
+        if (!native.runtime.desk.framed(native.window_id)) {
+            return {HostServiceError::unsupported};
+        }
         const Rect wanted{native.content.x, native.content.y, client_size.width, client_size.height};
         const std::optional<Rect> placed = native.runtime.desk.set_content(native.window_id, wanted);
-        if (!placed.has_value()) return {HostServiceError::backend_failure};
+        if (!placed.has_value()) {
+            return {HostServiceError::backend_failure};
+        }
         native.apply_content(*placed);
         native.refresh_chrome();
         return {};
@@ -268,7 +299,9 @@ struct WindowAction final {
     ActionKind kind{ActionKind::close};
     void operator()() const {
         const std::shared_ptr<ActionQueue> actions = queue.lock();
-        if (!actions) return;
+        if (!actions) {
+            return;
+        }
         (*actions).post(Action{window, kind});
     }
 };
@@ -354,7 +387,9 @@ void SurfaceHostDirectPath::release() noexcept {
 }
 
 void Wake::operator()() const noexcept {
-    if (queue != nullptr) (*queue).wake();
+    if (queue != nullptr) {
+        (*queue).wake();
+    }
 }
 
 void ActionQueue::post(Action action) {
@@ -366,8 +401,9 @@ void ActionQueue::post(Action action) {
 }
 
 void register_fonts(render::SkiaRaster& raster, const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts) {
-    if (!fonts || !raster.register_bundled_fonts(fonts))
+    if (!fonts || !raster.register_bundled_fonts(fonts)) {
         throw std::runtime_error("Cannot load the bundled GUI.Forms fonts for the surface window manager");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -411,13 +447,19 @@ FrameChrome::FrameChrome(Runtime& runtime, std::string_view title, double width,
     (*model_).set_text_metrics_provider(&raster_);
     (*model_).set_framebuffer_painter(&raster_);
     session_ = std::make_unique<HostSession>(*model_, runtime_.capabilities(), nullptr);
-    if (!dispatch(HostAttachEvent{size_, scale_}).accepted()) throw std::runtime_error("Frame strip attach rejected");
+    if (!dispatch(HostAttachEvent{size_, scale_}).accepted()) {
+        throw std::runtime_error("Frame strip attach rejected");
+    }
     resize(width, scale);
 }
 
 FrameChrome::~FrameChrome() {
-    if (model_) gui_forms::detail::call_failing_fast("surface.release_frame", &release_frame_model, *model_);
-    if (session_) (*session_).shutdown();
+    if (model_) {
+        gui_forms::detail::call_failing_fast("surface.release_frame", &release_frame_model, *model_);
+    }
+    if (session_) {
+        (*session_).shutdown();
+    }
 }
 
 HostDispatchResult FrameChrome::dispatch(HostEventPayload payload) {
@@ -432,7 +474,9 @@ void FrameChrome::set_title(std::string_view title) {
 }
 
 void FrameChrome::set_active(bool active) {
-    if (active == active_) return;
+    if (active == active_) {
+        return;
+    }
     active_ = active;
     if (active) {
         static_cast<void>((*root_).add_class("active"));
@@ -442,7 +486,9 @@ void FrameChrome::set_active(bool active) {
 }
 
 void FrameChrome::set_boxes(bool minimize, bool maximize, bool maximized) {
-    if (minimize == shows_minimize_ && maximize == shows_maximize_ && maximized == maximized_) return;
+    if (minimize == shows_minimize_ && maximize == shows_maximize_ && maximized == maximized_) {
+        return;
+    }
     shows_minimize_ = minimize;
     shows_maximize_ = maximize;
     maximized_ = maximized;
@@ -511,8 +557,12 @@ bool FrameChrome::paint(std::vector<Rect>& painted, bool& resized) {
     resized = false;
     static_cast<void>((*model_).drain_posted_work());
     const DamageRegion fresh = (*model_).take_damage();
-    for (std::size_t index = 0U; index < fresh.rectangles().size(); ++index) damage_.add(fresh.rectangles()[index]);
-    if (damage_.empty()) return false;
+    for (std::size_t index = 0U; index < fresh.rectangles().size(); ++index) {
+        damage_.add(fresh.rectangles()[index]);
+    }
+    if (damage_.empty()) {
+        return false;
+    }
     const void* before = raster_.pixels();
     const std::uint32_t before_width = raster_.pixel_width();
     const std::uint32_t before_height = raster_.pixel_height();
@@ -524,10 +574,14 @@ bool FrameChrome::paint(std::vector<Rect>& painted, bool& resized) {
     raster_.begin_frame(screen);
     const stxlib::Optional<PaintReceipt> receipt = (*model_).paint(raster_, damage_.rectangles());
     raster_.end_frame();
-    if (receipt.absent()) return false;
+    if (receipt.absent()) {
+        return false;
+    }
     const std::span<const Rect> changed = damage_.rectangles();
     PresentedArea area;
-    for (std::size_t index = 0U; index < changed.size(); ++index) painted.push_back(changed[index]);
+    for (std::size_t index = 0U; index < changed.size(); ++index) {
+        painted.push_back(changed[index]);
+    }
     area.rectangles = changed.size();
     static_cast<void>((*model_).notify_presented(*receipt.value(), 0U, area));
     damage_.clear();
@@ -562,7 +616,9 @@ NativeWindow::NativeWindow(Runtime& host, SurfaceApplicationWindow source, HostW
 
 NativeWindow::~NativeWindow() {
     gui_forms::detail::call_failing_fast("surface.release_window", &release_window_model, *entry.model);
-    if (session) (*session).shutdown();
+    if (session) {
+        (*session).shutdown();
+    }
 }
 
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
@@ -580,11 +636,14 @@ void NativeWindow::attach() {
     // The raster keeps its pixels between frames, so a scroll's pixels move
     // instead of repainting.
     (*entry.model).set_scroll_copies_supported(true);
-    if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted())
+    if (!dispatch(HostAttachEvent{Size{content.width, content.height}, scale}).accepted()) {
         throw std::runtime_error("Surface window attach rejected");
+    }
     static_cast<void>(dispatch(HostCompositorEvent{surface_compositor_state()}));
     report_safe_insets();
-    if (entry.options.initially_visible) set_visible(true);
+    if (entry.options.initially_visible) {
+        set_visible(true);
+    }
 }
 
 void NativeWindow::ready() {
@@ -615,13 +674,18 @@ void NativeWindow::ready() {
         gui_forms::detail::call_out_held_relaying("surface.client_size_ready", entry.options.client_size_ready,
                                                   client_size);
     }
-    if (entry.options.visibility_ready)
+    if (entry.options.visibility_ready) {
         gui_forms::detail::call_out_held_relaying("surface.visibility_ready", entry.options.visibility_ready, show, hide);
-    if (is_primary(entry)) runtime.host.set_title(entry.options.title);
+    }
+    if (is_primary(entry)) {
+        runtime.host.set_title(entry.options.title);
+    }
 }
 
 void NativeWindow::action(ActionKind kind) {
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     switch (kind) {
     case ActionKind::close:
         close(HostCloseReason::application);
@@ -634,7 +698,9 @@ void NativeWindow::action(ActionKind kind) {
         break;
     case ActionKind::fullscreen:
         // Only the primary window fills the surface the host can enlarge.
-        if (is_primary(entry)) runtime.host.toggle_full_screen();
+        if (is_primary(entry)) {
+            runtime.host.toggle_full_screen();
+        }
         break;
     default:
         break;
@@ -647,22 +713,30 @@ Size NativeWindow::minimum_size() const noexcept {
 }
 
 void NativeWindow::close(HostCloseReason reason, bool force) {
-    if (closed) return;
-    if (force && reason == HostCloseReason::session_end)
+    if (closed) {
+        return;
+    }
+    if (force && reason == HostCloseReason::session_end) {
         static_cast<void>(dispatch(HostCloseRequest{reason, false, false}));
+    }
     if (!force) {
         const HostDispatchResult result = dispatch(HostCloseRequest{reason, false, entry.options.hide_on_close});
-        if (!result.accepted() || !result.close_allowed) return;
+        if (!result.accepted() || !result.close_allowed) {
+            return;
+        }
         if (entry.options.hide_on_close) {
             set_visible(false);
-            if (runtime.windowing && (*runtime.windowing).live(window_id))
+            if (runtime.windowing && (*runtime.windowing).live(window_id)) {
                 (*runtime.windowing).report_hidden_on_close(window_id);
+            }
             return;
         }
     }
     closed = true;
     const bool was_active = runtime.desk.active() == window_id;
-    if (visible) runtime.desk.set_visible(window_id, false);
+    if (visible) {
+        runtime.desk.set_visible(window_id, false);
+    }
     visible = false;
     static_cast<void>(dispatch(HostClosedEvent{reason}));
     (*entry.model).set_dispatch_wake_handler({});
@@ -672,38 +746,59 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
     (*session).shutdown();
     runtime.desk.remove(window_id);
     runtime.scene_changed();
-    if (runtime.pressed_window == window_id) runtime.pressed_window = {};
-    if (runtime.pointer_window == window_id) runtime.pointer_window = {};
-    if (runtime.pressed_part.window == window_id) runtime.pressed_part = {};
+    if (runtime.pressed_window == window_id) {
+        runtime.pressed_window = {};
+    }
+    if (runtime.pointer_window == window_id) {
+        runtime.pointer_window = {};
+    }
+    if (runtime.pressed_part.window == window_id) {
+        runtime.pressed_part = {};
+    }
     runtime.forget_capsule(window_id);
-    if (entry.options.print_metrics_on_close)
+    if (entry.options.print_metrics_on_close) {
         std::cout << "{\"window\":" << (*entry.model).metrics_snapshot().to_json()
                   << ",\"host\":" << (*session).snapshot().to_json() << "}\n";
+    }
     // Retired before the closed callback, so the callback may open a
     // replacement under the same stable id. A host dialog has no identity
     // in the windowing table.
-    if (runtime.windowing && (*runtime.windowing).live(window_id)) (*runtime.windowing).retire(window_id);
-    if (was_active) runtime.activate_topmost();
-    if (entry.options.closed) gui_forms::detail::call_out_last_relaying("surface.closed", entry.options.closed);
+    if (runtime.windowing && (*runtime.windowing).live(window_id)) {
+        (*runtime.windowing).retire(window_id);
+    }
+    if (was_active) {
+        runtime.activate_topmost();
+    }
+    if (entry.options.closed) {
+        gui_forms::detail::call_out_last_relaying("surface.closed", entry.options.closed);
+    }
 }
 
 void NativeWindow::apply_content(Rect next) {
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     const Size before{content.width, content.height};
     content = next;
     const Size after{content.width, content.height};
     if (after != before) {
         static_cast<void>(dispatch(HostResizeEvent{after}));
         damage.add({0.0, 0.0, after.width, after.height});
-        if (chrome) (*chrome).resize(after.width, scale);
+        if (chrome) {
+            (*chrome).resize(after.width, scale);
+        }
     }
     report_safe_insets();
     runtime.scene_changed();
-    if (runtime.windowing) (*runtime.windowing).report_native_frame(*this);
+    if (runtime.windowing) {
+        (*runtime.windowing).report_native_frame(*this);
+    }
 }
 
 void NativeWindow::report_safe_insets() {
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     const SafeInsets& surface = runtime.safe_insets;
     const Size extent = runtime.extent;
     // How far each hidden band reaches into the client area.
@@ -713,45 +808,69 @@ void NativeWindow::report_safe_insets() {
     const double bottom =
         std::clamp(content.y + content.height - (extent.height - surface.bottom), 0.0, content.height);
     const SafeInsets insets{left, top, right, bottom};
-    if (safe_insets_reported && reported_safe_insets == insets) return;
-    if (!dispatch(HostSafeInsetsEvent{insets}).accepted()) return;
+    if (safe_insets_reported && reported_safe_insets == insets) {
+        return;
+    }
+    if (!dispatch(HostSafeInsetsEvent{insets}).accepted()) {
+        return;
+    }
     safe_insets_reported = true;
     reported_safe_insets = insets;
 }
 
 void NativeWindow::apply_scale(double next) {
-    if (closed || !std::isfinite(next) || next <= 0.0 || next == scale) return;
+    if (closed || !std::isfinite(next) || next <= 0.0 || next == scale) {
+        return;
+    }
     scale = next;
     static_cast<void>(dispatch(HostScaleEvent{scale}));
-    if (closed) return;
-    if (chrome) (*chrome).resize(content.width, scale);
+    if (closed) {
+        return;
+    }
+    if (chrome) {
+        (*chrome).resize(content.width, scale);
+    }
     // The whole window re-rasters at the new scale on the next frame.
     damage.add({0.0, 0.0, content.width, content.height});
     runtime.scene_changed();
 }
 
 void NativeWindow::set_visible(bool shown) {
-    if (closed || shown == visible) return;
+    if (closed || shown == visible) {
+        return;
+    }
     visible = shown;
     runtime.desk.set_visible(window_id, shown);
     static_cast<void>(dispatch(HostOcclusionEvent{!shown || runtime.host_hidden}));
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     runtime.scene_changed();
     if (shown) {
         damage.add({0.0, 0.0, content.width, content.height});
         const bool takes_focus = entry.popup.absent() || ((*entry.popup.value())).focus == HostPopupFocus::takes_focus;
-        if (takes_focus) runtime.activate(window_id, true);
+        if (takes_focus) {
+            runtime.activate(window_id, true);
+        }
     } else if (runtime.desk.active() == window_id || active) {
         runtime.activate_topmost();
     }
-    if (runtime.windowing) (*runtime.windowing).report_native_frame(*this);
+    if (runtime.windowing) {
+        (*runtime.windowing).report_native_frame(*this);
+    }
 }
 
 void NativeWindow::set_active(bool next) {
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     const bool keyed = next && runtime.host_focused;
-    if (chrome) (*chrome).set_active(next);
-    if (keyed == active) return;
+    if (chrome) {
+        (*chrome).set_active(next);
+    }
+    if (keyed == active) {
+        return;
+    }
     active = keyed;
     if (!active && composing) {
         composing = false;
@@ -763,7 +882,9 @@ void NativeWindow::set_active(bool next) {
 }
 
 void NativeWindow::refresh_chrome() {
-    if (!chrome) return;
+    if (!chrome) {
+        return;
+    }
     const SurfaceWindowState state = runtime.desk.state(window_id);
     const bool minimize = runtime.desk.box(window_id, SurfaceDeskPart::minimize_box).width > 0.0;
     const bool maximize = runtime.desk.box(window_id, SurfaceDeskPart::maximize_box).width > 0.0;
@@ -789,15 +910,22 @@ void NativeWindow::update_cursor(Point position) {
 }
 
 void NativeWindow::pointer(PointerEvent event) {
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     const Point position = event.position;
     const PointerAction action = event.action;
     const PointerButton button = event.button;
     static_cast<void>(dispatch(std::move(event)));
-    if (closed) return;
-    if (action == PointerAction::down && button == PointerButton::secondary)
+    if (closed) {
+        return;
+    }
+    if (action == PointerAction::down && button == PointerButton::secondary) {
         static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, position}));
-    if (closed) return;
+    }
+    if (closed) {
+        return;
+    }
     update_cursor(position);
 }
 
@@ -827,7 +955,9 @@ bool NativeWindow::wants_frames() const noexcept {
 }
 
 bool NativeWindow::overlay_fading() noexcept {
-    if (overlay_drawn.empty()) return false;
+    if (overlay_drawn.empty()) {
+        return false;
+    }
     InvalidationOverlay* const overlay = (*entry.model).invalidation_overlay();
     const bool fading = overlay == nullptr || !(*overlay).empty();
     return fading;
@@ -836,11 +966,15 @@ bool NativeWindow::overlay_fading() noexcept {
 void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
     overlay_composed = false;
     InvalidationOverlay* const overlay = (*entry.model).invalidation_overlay();
-    if (overlay == nullptr && overlay_drawn.empty()) return;
+    if (overlay == nullptr && overlay_drawn.empty()) {
+        return;
+    }
     const std::uint32_t width = raster.pixel_width();
     const std::uint32_t height = raster.pixel_height();
     const void* const source = raster.pixels();
-    if (source == nullptr || width == 0U || height == 0U) return;
+    if (source == nullptr || width == 0U || height == 0U) {
+        return;
+    }
     const InvalidationClock::time_point now = InvalidationClock::now();
     overlay_regions.clear();
     if (overlay != nullptr) {
@@ -859,13 +993,17 @@ void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
         }
     }
     overlay_drawn.swap(overlay_regions);
-    if (overlay == nullptr || overlay_drawn.empty()) return;
+    if (overlay == nullptr || overlay_drawn.empty()) {
+        return;
+    }
     // The whole raster into the scratch, then the outlines over it: the
     // overlay is a diagnostic, and a whole copy keeps every rectangle the
     // compose reads from the scratch consistent with the raster.
     const std::size_t row_bytes = raster.row_bytes();
     const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
-    if (overlay_scratch.size() != frame_bytes) overlay_scratch.assign(frame_bytes, std::byte{0});
+    if (overlay_scratch.size() != frame_bytes) {
+        overlay_scratch.assign(frame_bytes, std::byte{0});
+    }
     std::memcpy(overlay_scratch.data(), source, frame_bytes);
     InvalidationOverlayTarget target{};
     target.pixels = std::span<std::byte>(overlay_scratch);
@@ -878,45 +1016,68 @@ void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
 }
 
 void NativeWindow::update() {
-    if (closed) return;
-    if (entry.options.dispatch_pending)
+    if (closed) {
+        return;
+    }
+    if (entry.options.dispatch_pending) {
         gui_forms::detail::call_out_held_relaying("surface.dispatch_pending", entry.options.dispatch_pending);
-    if (closed) return;
+    }
+    if (closed) {
+        return;
+    }
     static_cast<void>((*entry.model).drain_posted_work());
     static_cast<void>((*entry.model).poll_frame_schedule(std::chrono::steady_clock::now()));
-    if (closed) return;
+    if (closed) {
+        return;
+    }
     if (chrome && visible) {
         bool resized = false;
-        if ((*chrome).paint(chrome_composed, resized)) chrome_resized = chrome_resized || resized;
+        if ((*chrome).paint(chrome_composed, resized)) {
+            chrome_resized = chrome_resized || resized;
+        }
     }
     // Gather before taking damage: a new frame beneath an overlay damages the
     // overlay's share, and that damage is taken with the rest.
     const bool regions_taken = gather_live_frames();
     const DamageRegion fresh = (*entry.model).take_damage();
     live_idle = (*entry.model).has_live_surface_presentations() && live_updates.empty() && fresh.empty();
-    if (live_idle) (*entry.model).set_live_surface_idle_waiting(true);
+    if (live_idle) {
+        (*entry.model).set_live_surface_idle_waiting(true);
+    }
     taken_copies.clear();
     (*entry.model).take_scroll_copies(taken_copies);
     for (std::size_t index = 0U; index < taken_copies.size(); ++index) {
         const ScrollCopy& copy = taken_copies[index];
-        if (!damage.empty()) damage = damage_after_scroll_copy(damage, copy.clip, copy.offset);
+        if (!damage.empty()) {
+            damage = damage_after_scroll_copy(damage, copy.clip, copy.offset);
+        }
         pending_copies.push_back(copy);
     }
     taken_copies.clear();
-    for (std::size_t index = 0U; index < fresh.rectangles().size(); ++index) damage.add(fresh.rectangles()[index]);
-    if (regions_taken) live_region_lost = true;
+    for (std::size_t index = 0U; index < fresh.rectangles().size(); ++index) {
+        damage.add(fresh.rectangles()[index]);
+    }
+    if (regions_taken) {
+        live_region_lost = true;
+    }
     if (!pending_copies.empty()) {
         for (std::size_t index = 0U; index < live_regions.size(); ++index) {
-            if (!live_regions[index].empty()) live_regions[index] = live_updates[index].clip;
+            if (!live_regions[index].empty()) {
+                live_regions[index] = live_updates[index].clip;
+            }
         }
     }
     DamageRegion screen = damage;
     for (std::size_t index = 0U; index < live_regions.size(); ++index) {
-        if (!live_regions[index].empty()) screen.add(live_regions[index]);
+        if (!live_regions[index].empty()) {
+            screen.add(live_regions[index]);
+        }
     }
     // The screen without the copies' clips, for the reference host scroll.
     screen_painted = screen;
-    for (std::size_t index = 0U; index < pending_copies.size(); ++index) screen.add(pending_copies[index].clip);
+    for (std::size_t index = 0U; index < pending_copies.size(); ++index) {
+        screen.add(pending_copies[index].clip);
+    }
     // A hidden or minimised window keeps its damage until it is shown.
     if (!visible || !runtime.desk.shown(window_id) || screen.empty()) {
         live_frames.clear();
@@ -941,13 +1102,17 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     bool copies_applied = true;
     for (std::size_t index = 0U; index < pending_copies.size(); ++index) {
         const ScrollCopy& copy = pending_copies[index];
-        if (copies_applied) copies_applied = raster.scroll_copy(copy.clip, copy.offset);
+        if (copies_applied) {
+            copies_applied = raster.scroll_copy(copy.clip, copy.offset);
+        }
         applied_copy_clips.push_back(copy.clip);
         applied_copies.push_back(copy);
     }
     pending_copies.clear();
     if (!copies_applied) {
-        for (std::size_t index = 0U; index < applied_copy_clips.size(); ++index) damage.add(applied_copy_clips[index]);
+        for (std::size_t index = 0U; index < applied_copy_clips.size(); ++index) {
+            damage.add(applied_copy_clips[index]);
+        }
     }
     compose_live_frames();
     stxlib::Optional<PaintReceipt> receipt{};
@@ -962,7 +1127,9 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
     raster.end_frame();
     live_frames.clear();
     if (!damage.empty() && receipt.absent()) {
-        for (std::size_t index = 0U; index < applied_copy_clips.size(); ++index) damage.add(applied_copy_clips[index]);
+        for (std::size_t index = 0U; index < applied_copy_clips.size(); ++index) {
+            damage.add(applied_copy_clips[index]);
+        }
         return;
     }
     // The rectangles the next compose copies: the screen's, on whole device
@@ -989,20 +1156,30 @@ void NativeWindow::paint(DamageRegion& screen, bool regions_taken) {
         copies_composable = false;
     }
     const std::span<const Rect> changed = screen.rectangles();
-    for (std::size_t index = 0U; index < changed.size(); ++index) composed.push_back(changed[index]);
+    for (std::size_t index = 0U; index < changed.size(); ++index) {
+        composed.push_back(changed[index]);
+    }
     const std::span<const Rect> painted_only = screen_painted.rectangles();
-    for (std::size_t index = 0U; index < painted_only.size(); ++index) composed_painted.push_back(painted_only[index]);
+    for (std::size_t index = 0U; index < painted_only.size(); ++index) {
+        composed_painted.push_back(painted_only[index]);
+    }
     const std::uint64_t elapsed = static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - started).count());
-    if (regions_taken) live_region_lost = false;
+    if (regions_taken) {
+        live_region_lost = false;
+    }
     // Reported when the raster holds the frame, as the X11 host reports
     // after XPutImage: the manager composes it into the surface from here.
     const bool acknowledged = report_presented(receipt, elapsed, copied);
-    if (receipt.absent()) return;
+    if (receipt.absent()) {
+        return;
+    }
     const PaintLeaseSnapshot lease = (*entry.model).paint_lease_snapshot();
     const bool shown = acknowledged || (lease.surface_epoch == (*receipt.value()).surface_epoch &&
                                         lease.presented_revision == (*receipt.value()).rendered_revision);
-    if (shown) damage.clear();
+    if (shown) {
+        damage.clear();
+    }
 }
 
 bool NativeWindow::gather_live_frames() {
@@ -1012,7 +1189,9 @@ bool NativeWindow::gather_live_frames() {
     live_regions.clear();
     live_frame_pixels.clear();
     live_frame_rectangles.clear();
-    if (!(*entry.model).has_live_surface_presentations()) return false;
+    if (!(*entry.model).has_live_surface_presentations()) {
+        return false;
+    }
     live_updates = (*entry.model).take_live_surface_presentations();
     const bool regions_usable = !live_region_lost;
     bool regions_taken = false;
@@ -1029,8 +1208,12 @@ bool NativeWindow::gather_live_frames() {
         }
         if (source == live_frames.size()) {
             LiveSurfaceFrame taken{};
-            if (presentation.surface) taken = (*presentation.surface).acquire_for_presentation(this);
-            if (taken) regions_taken = true;
+            if (presentation.surface) {
+                taken = (*presentation.surface).acquire_for_presentation(this);
+            }
+            if (taken) {
+                regions_taken = true;
+            }
             Rect changed = presentation.clip;
             if (!taken) {
                 changed = {};
@@ -1050,7 +1233,9 @@ bool NativeWindow::gather_live_frames() {
         const Rect region = presentation.damage_limited && regions_usable
                                 ? (framed ? presentation.copy_region(changed) : Rect{})
                                 : (changed.empty() ? Rect{} : presentation.clip);
-        if (region.empty()) continue;
+        if (region.empty()) {
+            continue;
+        }
         if (live_frames[source].opaque()) {
             live_regions[index] = region;
         } else {
@@ -1069,7 +1254,9 @@ void NativeWindow::compose_live_frames() {
     live_reported.clear();
     for (std::size_t index = 0U; index < live_regions.size(); ++index) {
         const Rect region = live_regions[index];
-        if (region.empty()) continue;
+        if (region.empty()) {
+            continue;
+        }
         raster.save();
         raster.clip_rect(region);
         const bool drawn = raster.draw_live_surface_frame(live_frames[live_frame_sources[index]],
@@ -1090,12 +1277,20 @@ void NativeWindow::compose_live_frames() {
 // report_live_surface_shown): the surface's producer paces to the window's
 // frame source.
 void NativeWindow::report_live_shown(std::size_t source) {
-    if (source >= live_frames.size() || !live_frames[source]) return;
-    if (live_reported.size() < live_frames.size()) live_reported.resize(live_frames.size(), false);
-    if (live_reported[source]) return;
+    if (source >= live_frames.size() || !live_frames[source]) {
+        return;
+    }
+    if (live_reported.size() < live_frames.size()) {
+        live_reported.resize(live_frames.size(), false);
+    }
+    if (live_reported[source]) {
+        return;
+    }
     live_reported[source] = true;
     for (std::size_t index = 0U; index < live_updates.size(); ++index) {
-        if (live_frame_sources[index] != source || !live_updates[index].surface) continue;
+        if (live_frame_sources[index] != source || !live_updates[index].surface) {
+            continue;
+        }
         (*entry.model).report_live_surface_shown(*live_updates[index].surface, live_frames[source].generation());
         return;
     }
@@ -1106,11 +1301,15 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
     std::uint64_t live_pixels = 0U;
     std::uint64_t live_frames_copied = 0U;
     for (std::size_t index = 0U; index < live_frame_rectangles.size(); ++index) {
-        if (live_frame_rectangles[index] == 0U) continue;
+        if (live_frame_rectangles[index] == 0U) {
+            continue;
+        }
         live_pixels += live_frame_pixels[index];
         ++live_frames_copied;
     }
-    if (live_pixels > copied.device_pixels) live_pixels = copied.device_pixels;
+    if (live_pixels > copied.device_pixels) {
+        live_pixels = copied.device_pixels;
+    }
     bool acknowledged = false;
     std::uint64_t live_elapsed = elapsed;
     if (receipt.present()) {
@@ -1127,7 +1326,9 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
     }
     const std::uint64_t live_duration = live_frames_copied == 0U ? 0U : live_elapsed / live_frames_copied;
     for (std::size_t index = 0U; index < live_frame_rectangles.size(); ++index) {
-        if (live_frame_rectangles[index] == 0U) continue;
+        if (live_frame_rectangles[index] == 0U) {
+            continue;
+        }
         PresentedArea live;
         live.device_pixels = live_frame_pixels[index];
         live.rectangles = live_frame_rectangles[index];
@@ -1155,7 +1356,9 @@ Runtime::Runtime(SurfaceHost& surface_host, std::shared_ptr<gui_forms::detail::B
 HostCapabilities Runtime::capabilities() const {
     HostCapabilities report = host.capabilities();
     report.available = report.available | HostCapability::reference_presentation | HostCapability::direct_buffers;
-    if (policy_.host_scroll) report.available = report.available | HostCapability::host_scroll;
+    if (policy_.host_scroll) {
+        report.available = report.available | HostCapability::host_scroll;
+    }
     return report;
 }
 
@@ -1172,8 +1375,9 @@ Runtime::~Runtime() {
 void Runtime::close_windows() {
     // A copy: a closed callback may open a replacement window.
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
-    for (std::size_t index = snapshot.size(); index > 0U; --index)
+    for (std::size_t index = snapshot.size(); index > 0U; --index) {
         (*snapshot[index - 1U]).close(HostCloseReason::application, true);
+    }
 }
 
 std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostWindowId window_id, Rect content,
@@ -1189,7 +1393,9 @@ std::shared_ptr<NativeWindow> Runtime::add(SurfaceApplicationWindow entry, HostW
 NativeWindow* Runtime::window(HostWindowId window_id) noexcept {
     for (std::size_t index = 0U; index < windows.size(); ++index) {
         NativeWindow& candidate = *windows[index];
-        if (!candidate.closed && candidate.window_id == window_id) return &candidate;
+        if (!candidate.closed && candidate.window_id == window_id) {
+            return &candidate;
+        }
     }
     return nullptr;
 }
@@ -1198,30 +1404,41 @@ bool Runtime::primary_open() const noexcept {
     bool open = false;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
         const NativeWindow& candidate = *windows[index];
-        if (!candidate.closed && candidate.initial && is_primary(candidate.entry)) open = true;
+        if (!candidate.closed && candidate.initial && is_primary(candidate.entry)) {
+            open = true;
+        }
     }
     return open;
 }
 
 NativeWindow* Runtime::keyboard_window() noexcept {
     NativeWindow* found = window(desk.active());
-    if (found != nullptr && desk.blocked((*found).window_id)) found = nullptr;
+    if (found != nullptr && desk.blocked((*found).window_id)) {
+        found = nullptr;
+    }
     return found;
 }
 
 void Runtime::activation_moved(HostWindowId before) {
     const HostWindowId after = desk.active();
     scene_dirty_ = true;
-    if (before == after) return;
+    if (before == after) {
+        return;
+    }
     // A capsule the keyboard held, or one armed, belongs to the window that
     // lost the keyboard.
     const HostWindowId held = capsule.window();
-    if (held.valid() && held != after && (capsule.keyboard() || capsule.arm() != WindowCapsuleArm::idle))
+    if (held.valid() && held != after && (capsule.keyboard() || capsule.arm() != WindowCapsuleArm::idle)) {
         forget_capsule(held);
+    }
     NativeWindow* lost = window(before);
-    if (lost != nullptr) (*lost).set_active(false);
+    if (lost != nullptr) {
+        (*lost).set_active(false);
+    }
     NativeWindow* gained = window(after);
-    if (gained != nullptr) (*gained).set_active(true);
+    if (gained != nullptr) {
+        (*gained).set_active(true);
+    }
 }
 
 void Runtime::activate(HostWindowId target, bool takes_focus) {
@@ -1230,7 +1447,9 @@ void Runtime::activate(HostWindowId target, bool takes_focus) {
     scene_dirty_ = true;
     if (before == after) {
         NativeWindow* same = window(after);
-        if (same != nullptr) (*same).set_active(true);
+        if (same != nullptr) {
+            (*same).set_active(true);
+        }
         return;
     }
     activation_moved(before);
@@ -1244,22 +1463,34 @@ void Runtime::activate_topmost() {
 
 bool Runtime::minimize_window(HostWindowId target) {
     NativeWindow* found = window(target);
-    if (found == nullptr) return false;
+    if (found == nullptr) {
+        return false;
+    }
     const HostWindowId before = desk.active();
-    if (!desk.minimize(target)) return false;
-    if (pressed_window.valid() && !desk.shown(pressed_window)) pressed_window = {};
+    if (!desk.minimize(target)) {
+        return false;
+    }
+    if (pressed_window.valid() && !desk.shown(pressed_window)) {
+        pressed_window = {};
+    }
     forget_capsule(target);
     activation_moved(before);
     static_cast<void>((*found).dispatch(HostOcclusionEvent{true}));
-    if (windowing && (*windowing).live(target)) (*windowing).report_minimized(target, true);
+    if (windowing && (*windowing).live(target)) {
+        (*windowing).report_minimized(target, true);
+    }
     return true;
 }
 
 bool Runtime::maximize_window(HostWindowId target) {
     NativeWindow* found = window(target);
-    if (found == nullptr || !desk.maximize(target)) return false;
+    if (found == nullptr || !desk.maximize(target)) {
+        return false;
+    }
     const std::optional<Rect> placed = desk.content(target);
-    if (placed.has_value()) (*found).apply_content(*placed);
+    if (placed.has_value()) {
+        (*found).apply_content(*placed);
+    }
     (*found).refresh_chrome();
     scene_dirty_ = true;
     return true;
@@ -1267,16 +1498,24 @@ bool Runtime::maximize_window(HostWindowId target) {
 
 bool Runtime::restore_window(HostWindowId target) {
     NativeWindow* found = window(target);
-    if (found == nullptr) return false;
+    if (found == nullptr) {
+        return false;
+    }
     const bool was_minimized = desk.state(target) == SurfaceWindowState::minimized;
-    if (!desk.restore(target)) return false;
+    if (!desk.restore(target)) {
+        return false;
+    }
     const std::optional<Rect> placed = desk.content(target);
-    if (placed.has_value()) (*found).apply_content(*placed);
+    if (placed.has_value()) {
+        (*found).apply_content(*placed);
+    }
     (*found).refresh_chrome();
     scene_dirty_ = true;
     if (was_minimized) {
         static_cast<void>((*found).dispatch(HostOcclusionEvent{host_hidden}));
-        if (windowing && (*windowing).live(target)) (*windowing).report_minimized(target, false);
+        if (windowing && (*windowing).live(target)) {
+            (*windowing).report_minimized(target, false);
+        }
         activate(target, true);
     }
     return true;
@@ -1294,7 +1533,9 @@ void Runtime::show_cursor(CursorKind cursor) {
         host.set_cursor(cursor);
         return;
     }
-    if (cursor == cursor_kind_) return;
+    if (cursor == cursor_kind_) {
+        return;
+    }
     cursor_kind_ = cursor;
     scene_dirty_ = true;
 }
@@ -1312,7 +1553,9 @@ void Runtime::reclaim() {
     // a closed runtime window goes at once.
     for (std::size_t index = windows.size(); index > 0U; --index) {
         const NativeWindow& candidate = *windows[index - 1U];
-        if (candidate.initial || !candidate.closed) continue;
+        if (candidate.initial || !candidate.closed) {
+            continue;
+        }
         windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));
         scene_dirty_ = true;
     }
@@ -1321,22 +1564,32 @@ void Runtime::reclaim() {
 std::optional<std::chrono::steady_clock::time_point> Runtime::next_deadline(bool& immediate) {
     bool work = scene_dirty_;
     for (std::size_t index = 0U; index < windows.size() && !work; ++index) {
-        if ((*windows[index]).has_compose_work()) work = true;
+        if ((*windows[index]).has_compose_work()) {
+            work = true;
+        }
     }
     immediate = work && !present_pending_ && !surface_inactive_;
     std::optional<std::chrono::steady_clock::time_point> deadline{};
     for (std::size_t index = 0U; index < windows.size(); ++index) {
         const NativeWindow& candidate = *windows[index];
-        if (candidate.closed) continue;
+        if (candidate.closed) {
+            continue;
+        }
         const stxlib::Optional<FrameTime> wake = (*candidate.entry.model).next_wake();
-        if (wake.absent()) continue;
+        if (wake.absent()) {
+            continue;
+        }
         const FrameTime armed = *wake.value();
-        if (!deadline.has_value() || armed < *deadline) deadline = armed;
+        if (!deadline.has_value() || armed < *deadline) {
+            deadline = armed;
+        }
     }
     // The capsule's animation, only while it runs.
     if (capsule.animating()) {
         const std::chrono::steady_clock::time_point frame = std::chrono::steady_clock::now() + capsule_frame_interval;
-        if (!deadline.has_value() || frame < *deadline) deadline = frame;
+        if (!deadline.has_value() || frame < *deadline) {
+            deadline = frame;
+        }
     }
     return deadline;
 }
@@ -1345,14 +1598,18 @@ PendingDialog Runtime::wait_for_dialog(std::uint64_t ticket) {
     PendingDialog pending{};
     pending.ticket = ticket;
     dialogs_.push_back(&pending);
-    while (!pending.done && !quitting && primary_open()) step();
+    while (!pending.done && !quitting && primary_open()) {
+        step();
+    }
     for (std::size_t index = dialogs_.size(); index > 0U; --index) {
         if (dialogs_[index - 1U] == &pending) {
             dialogs_.erase(dialogs_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
             break;
         }
     }
-    if (!pending.done) pending.outcome = SurfaceDialogOutcome::cancelled;
+    if (!pending.done) {
+        pending.outcome = SurfaceDialogOutcome::cancelled;
+    }
     return pending;
 }
 
@@ -1362,7 +1619,9 @@ void Runtime::step() {
     std::optional<std::chrono::steady_clock::time_point> wait = deadline;
     // Records an outer turn took and has not handled yet (a nested loop
     // began under one of them) are handled now, so nothing waits for them.
-    if (immediate || !records_.empty()) wait = std::chrono::steady_clock::now();
+    if (immediate || !records_.empty()) {
+        wait = std::chrono::steady_clock::now();
+    }
     static_cast<void>(queue.take(records_, wait));
     // The queued show, hide, close and full-screen requests.
     std::deque<Action> queued;
@@ -1372,7 +1631,9 @@ void Runtime::step() {
     }
     for (std::size_t index = 0U; index < queued.size(); ++index) {
         const std::shared_ptr<NativeWindow> target = queued[index].window.lock();
-        if (target) (*target).action(queued[index].kind);
+        if (target) {
+            (*target).action(queued[index].kind);
+        }
     }
     // One record is the native callback of this loop: application code runs
     // under it, so it goes through the fail-fast boundary. Records are taken
@@ -1392,7 +1653,9 @@ void Runtime::step() {
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         NativeWindow& candidate = *snapshot[index];
         candidate.update();
-        if (candidate.wants_frames()) wanted = true;
+        if (candidate.wants_frames()) {
+            wanted = true;
+        }
     }
     if (wanted != frames_wanted_) {
         frames_wanted_ = wanted;
@@ -1403,7 +1666,9 @@ void Runtime::step() {
 }
 
 Rect Runtime::cursor_rect() const noexcept {
-    if (host.draws_cursor() || !cursor_inside_ || cursor_sprite_.width == 0U) return Rect{};
+    if (host.draws_cursor() || !cursor_inside_ || cursor_sprite_.width == 0U) {
+        return Rect{};
+    }
     const Rect rect{pointer_position.x - static_cast<double>(cursor_sprite_.hotspot_x) / scale,
                     pointer_position.y - static_cast<double>(cursor_sprite_.hotspot_y) / scale,
                     static_cast<double>(cursor_sprite_.width) / scale,
@@ -1422,9 +1687,15 @@ void Runtime::gather_damage() {
     for (std::size_t index = 0U; index < count; ++index) {
         const bool before = index < composed_quads_.size();
         const bool now = index < quads_.size();
-        if (before && now && composed_quads_[index] == quads_[index]) continue;
-        if (before) surface_damage_.add(composed_quads_[index].outer);
-        if (now) surface_damage_.add(quads_[index].outer);
+        if (before && now && composed_quads_[index] == quads_[index]) {
+            continue;
+        }
+        if (before) {
+            surface_damage_.add(composed_quads_[index].outer);
+        }
+        if (now) {
+            surface_damage_.add(quads_[index].outer);
+        }
     }
     bool tabs_changed = tabs_.size() != composed_tabs_.size();
     for (std::size_t index = 0U; index < tabs_.size() && !tabs_changed; ++index) {
@@ -1434,7 +1705,9 @@ void Runtime::gather_damage() {
     const SurfaceFrameTheme& theme = desk.theme();
     const Rect tab_band{0.0, extent.height - theme.tab_height - 2.0 * theme.tab_gap, extent.width,
                         theme.tab_height + 2.0 * theme.tab_gap};
-    if (tabs_changed) surface_damage_.add(tab_band);
+    if (tabs_changed) {
+        surface_damage_.add(tab_band);
+    }
     // A window's rectangles land a device pixel either way of where its
     // logical origin rounds, so they are widened by one.
     const double slack = 1.0 / scale;
@@ -1442,8 +1715,9 @@ void Runtime::gather_damage() {
         NativeWindow& candidate = *windows[index];
         if (candidate.closed || !desk.shown(candidate.window_id)) {
             if (candidate.chrome && !candidate.chrome_composed.empty() && !candidate.closed &&
-                desk.state(candidate.window_id) == SurfaceWindowState::minimized)
+                desk.state(candidate.window_id) == SurfaceWindowState::minimized) {
                 surface_damage_.add(tab_band);
+            }
             candidate.chrome_composed.clear();
             continue;
         }
@@ -1496,8 +1770,12 @@ void Runtime::gather_damage() {
     // The capsule's snap preview.
     const Rect snap = snap_preview_rect();
     if (snap != snap_composed_) {
-        if (!snap_composed_.empty()) surface_damage_.add(snap_composed_);
-        if (!snap.empty()) surface_damage_.add(snap);
+        if (!snap_composed_.empty()) {
+            surface_damage_.add(snap_composed_);
+        }
+        if (!snap.empty()) {
+            surface_damage_.add(snap);
+        }
     }
     // The drawn cursor: a new sprite when its kind or the scale changed.
     if (!host.draws_cursor()) {
@@ -1509,8 +1787,12 @@ void Runtime::gather_damage() {
         }
         const Rect now = cursor_rect();
         if (now != cursor_composed_) {
-            if (!cursor_composed_.empty()) surface_damage_.add(cursor_composed_);
-            if (!now.empty()) surface_damage_.add(now);
+            if (!cursor_composed_.empty()) {
+                surface_damage_.add(cursor_composed_);
+            }
+            if (!now.empty()) {
+                surface_damage_.add(now);
+            }
         }
     }
 }
@@ -1523,7 +1805,9 @@ void Runtime::build_layers() {
     for (std::size_t index = 0U; index < quads_.size(); ++index) {
         const SurfaceDeskQuad& quad = quads_[index];
         NativeWindow* found = window(quad.window);
-        if (found == nullptr || (*found).raster.pixels() == nullptr) continue;
+        if (found == nullptr || (*found).raster.pixels() == nullptr) {
+            continue;
+        }
         const NativeWindow& target = *found;
         if (quad.framed) {
             layers_.push_back(
@@ -1543,7 +1827,7 @@ void Runtime::build_layers() {
         // The invalidation overlay's copy of the raster, outlines composed
         // (NativeWindow::compose_overlay), in the raster's place.
         if (target.overlay_composed) {
-            client_layer.pixels = reinterpret_cast<const std::uint8_t*>(target.overlay_scratch.data());
+            client_layer.pixels = stxlib::byte_view<const std::uint8_t>(target.overlay_scratch.data());
         }
         layers_.push_back(client_layer);
     }
@@ -1553,7 +1837,9 @@ void Runtime::build_layers() {
     for (std::size_t index = 0U; index < tabs_.size(); ++index) {
         const SurfaceDeskTab& tab = tabs_[index];
         NativeWindow* found = window(tab.window);
-        if (found == nullptr) continue;
+        if (found == nullptr) {
+            continue;
+        }
         const SurfaceDeviceRect bounds = device_rect(tab.bounds, scale);
         layers_.push_back(solid_layer(bounds, theme.border_inactive));
         if ((*found).chrome && (*(*found).chrome).raster().pixels() != nullptr) {
@@ -1592,7 +1878,9 @@ void Runtime::build_layers() {
 void Runtime::compose() {
     // While the host reads the last present, or another surface holds the
     // screen, the surface is left alone; the damage waits.
-    if (present_pending_ || surface_inactive_) return;
+    if (present_pending_ || surface_inactive_) {
+        return;
+    }
     scrolling_.clear();
     scrolling_damage_.clear();
     moved_areas_.clear();
@@ -1629,14 +1917,18 @@ void Runtime::compose() {
             window.copies_composable = false;
         }
         const std::span<const Rect> waiting = scrolling_damage_.rectangles();
-        for (std::size_t index = 0U; index < waiting.size(); ++index) surface_damage_.add(waiting[index]);
+        for (std::size_t index = 0U; index < waiting.size(); ++index) {
+            surface_damage_.add(waiting[index]);
+        }
         view_ = SurfaceView{};
         scene_dirty_ = true;
         return;
     }
     view_ = SurfaceView{stxlib::byte_view<std::uint8_t>((*granted).pixels), (*granted).row_bytes, width, height};
     // A new surface holds nothing yet.
-    if ((*granted).age == 0U) surface_damage_.add({0.0, 0.0, extent.width, extent.height});
+    if ((*granted).age == 0U) {
+        surface_damage_.add({0.0, 0.0, extent.width, extent.height});
+    }
     build_layers();
     // The reference host scroll: what everything but the scrolling windows
     // damaged, then each scrolling window's copies moved or composed.
@@ -1645,10 +1937,13 @@ void Runtime::compose() {
         const std::size_t foreign_count =
             surface_device_rects(surface_damage_.rectangles(), scale, width, height, foreign);
         const std::span<const SurfaceDeviceRect> foreign_rects(foreign.data(), foreign_count);
-        for (std::size_t index = 0U; index < scrolling_.size(); ++index)
+        for (std::size_t index = 0U; index < scrolling_.size(); ++index) {
             compose_scrolls(*scrolling_[index], foreign_rects);
+        }
         const std::span<const Rect> painted = scrolling_damage_.rectangles();
-        for (std::size_t index = 0U; index < painted.size(); ++index) surface_damage_.add(painted[index]);
+        for (std::size_t index = 0U; index < painted.size(); ++index) {
+            surface_damage_.add(painted[index]);
+        }
     }
     std::array<SurfaceDeviceRect, maximum_compose_rects> device{};
     const std::size_t count = surface_device_rects(surface_damage_.rectangles(), scale, width, height, device);
@@ -1659,8 +1954,9 @@ void Runtime::compose() {
     device_rects_.assign(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(count));
     const SurfaceTarget target{view_.pixels, view_.row_bytes, view_.width, view_.height};
     const SurfacePixel background = surface_opaque_pixel(desk.theme().background);
-    for (std::size_t index = 0U; index < device_rects_.size(); ++index)
+    for (std::size_t index = 0U; index < device_rects_.size(); ++index) {
         surface_compose(target, device_rects_[index], background, layers_);
+    }
     // The present: what was composed, and every area moved in place (the
     // screen changed there too).
     present_rects_.clear();
@@ -1714,7 +2010,9 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
     std::size_t client_layer = layers_.size();
     for (std::size_t index = 0U; index < layers_.size(); ++index) {
         const SurfaceComposeLayer& layer = layers_[index];
-        if (layer.pixels == static_cast<const std::uint8_t*>(window.raster.pixels())) client_layer = index;
+        if (layer.pixels == static_cast<const std::uint8_t*>(window.raster.pixels())) {
+            client_layer = index;
+        }
     }
     const bool opaque = client_layer < layers_.size() &&
                         layers_[client_layer].kind == SurfaceLayerKind::opaque_image;
@@ -1746,12 +2044,16 @@ void Runtime::compose_scrolls(NativeWindow& window, std::span<const SurfaceDevic
         for (std::size_t index = client_layer + 1U; eligible && index < layers_.size(); ++index) {
             const SurfaceDeviceRect bounds = layers_[index].bounds;
             const presentation::PresentRect above{bounds.left, bounds.top, bounds.right, bounds.bottom};
-            if (!presentation::present_rect_intersection(above, scroll.area).empty()) eligible = false;
+            if (!presentation::present_rect_intersection(above, scroll.area).empty()) {
+                eligible = false;
+            }
         }
         for (std::size_t index = 0U; eligible && index < foreign.size(); ++index) {
             const presentation::PresentRect damaged{foreign[index].left, foreign[index].top, foreign[index].right,
                                                     foreign[index].bottom};
-            if (!presentation::present_rect_intersection(damaged, scroll.area).empty()) eligible = false;
+            if (!presentation::present_rect_intersection(damaged, scroll.area).empty()) {
+                eligible = false;
+            }
         }
         bool moved = false;
         if (eligible) {
@@ -1791,7 +2093,9 @@ void Runtime::place_input() {
         }
     }
     const bool editing = caret.has_value();
-    if (caret == placed_caret_ && editing == placed_editing_) return;
+    if (caret == placed_caret_ && editing == placed_editing_) {
+        return;
+    }
     placed_caret_ = caret;
     placed_editing_ = editing;
     const Rect box = caret.has_value() ? *caret : Rect{};
@@ -1800,16 +2104,24 @@ void Runtime::place_input() {
 
 void Runtime::begin_modal_scope(HostWindowId modal) {
     desk.begin_modal(modal);
-    if (pressed_window.valid() && desk.blocked(pressed_window)) pressed_window = {};
-    if (pressed_part.window.valid() && desk.blocked(pressed_part.window)) pressed_part = {};
+    if (pressed_window.valid() && desk.blocked(pressed_window)) {
+        pressed_window = {};
+    }
+    if (pressed_part.window.valid() && desk.blocked(pressed_part.window)) {
+        pressed_part = {};
+    }
 }
 
 SurfaceDeskHit Runtime::pointer_target(Point point) const noexcept {
     SurfaceDeskHit hit = desk.hit(point);
     // A pressed window a modal loop blocked keeps nothing (A-gf-host-02-F2).
-    if (!pressed_window.valid() || desk.blocked(pressed_window)) return hit;
+    if (!pressed_window.valid() || desk.blocked(pressed_window)) {
+        return hit;
+    }
     const std::optional<Rect> content = desk.content(pressed_window);
-    if (!content.has_value()) return hit;
+    if (!content.has_value()) {
+        return hit;
+    }
     hit.window = pressed_window;
     hit.part = SurfaceDeskPart::client;
     hit.local = Point{point.x - (*content).x, point.y - (*content).y};
@@ -1846,8 +2158,12 @@ void Runtime::handle(SurfaceInputRecord& record) {
     case SurfaceInputKind::focus: {
         host_focused = record.down;
         NativeWindow* active_window = window(desk.active());
-        if (active_window != nullptr) (*active_window).set_active(true);
-        if (windowing) (*windowing).report_application_active(host_focused);
+        if (active_window != nullptr) {
+            (*active_window).set_active(true);
+        }
+        if (windowing) {
+            (*windowing).report_application_active(host_focused);
+        }
         break;
     }
     case SurfaceInputKind::visibility: {
@@ -1855,18 +2171,24 @@ void Runtime::handle(SurfaceInputRecord& record) {
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
         for (std::size_t index = 0U; index < snapshot.size(); ++index) {
             NativeWindow& candidate = *snapshot[index];
-            if (candidate.closed || !candidate.visible) continue;
+            if (candidate.closed || !candidate.visible) {
+                continue;
+            }
             static_cast<void>(candidate.dispatch(HostOcclusionEvent{host_hidden}));
         }
         break;
     }
     case SurfaceInputKind::presented:
         present_pending_ = false;
-        if (presenter_) (*presenter_).notify_released();
+        if (presenter_) {
+            (*presenter_).notify_released();
+        }
         break;
     case SurfaceInputKind::activation:
         surface_inactive_ = !record.down;
-        if (record.down) damage_surface();
+        if (record.down) {
+            damage_surface();
+        }
         break;
     case SurfaceInputKind::frame: {
         // The turn's update follows: live surfaces sample. The host reports
@@ -1878,7 +2200,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
         for (std::size_t index = 0U; index < snapshot.size(); ++index) {
             NativeWindow& candidate = *snapshot[index];
-            if (candidate.closed || !candidate.entry.model) continue;
+            if (candidate.closed || !candidate.entry.model) {
+                continue;
+            }
             static_cast<void>((*candidate.entry.model).note_presentation_completed(arrived));
         }
         break;
@@ -1886,7 +2210,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
     case SurfaceInputKind::dialog:
         for (std::size_t index = 0U; index < dialogs_.size(); ++index) {
             PendingDialog& pending = *dialogs_[index];
-            if (pending.ticket != record.request) continue;
+            if (pending.ticket != record.request) {
+                continue;
+            }
             pending.done = true;
             pending.outcome = record.outcome;
             pending.text = std::move(record.text);
@@ -1909,7 +2235,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
         for (std::size_t index = 0U; index < snapshot.size(); ++index) {
             NativeWindow& candidate = *snapshot[index];
-            if (candidate.closed) continue;
+            if (candidate.closed) {
+                continue;
+            }
             candidate.damage.add({0.0, 0.0, candidate.content.width, candidate.content.height});
         }
         break;
@@ -1920,8 +2248,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
     case SurfaceInputKind::close: {
         quitting = true;
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
-        for (std::size_t index = snapshot.size(); index > 0U; --index)
+        for (std::size_t index = snapshot.size(); index > 0U; --index) {
             (*snapshot[index - 1U]).close(HostCloseReason::session_end, true);
+        }
         break;
     }
     default:
@@ -1931,7 +2260,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
 
 void Runtime::leave_pointer_window(Point point) {
     NativeWindow* left = window(pointer_window);
-    if (left == nullptr || pressed_window.valid()) return;
+    if (left == nullptr || pressed_window.valid()) {
+        return;
+    }
     PointerEvent event;
     event.action = PointerAction::leave;
     event.pointer_id = 1U;
@@ -1945,7 +2276,9 @@ void Runtime::leave_pointer_window(Point point) {
 // the title bar maximises or restores (the desk refuses a window that
 // cannot); the title bar and the grips start a frame drag.
 void Runtime::handle_frame_press(const SurfaceInputRecord& record, const SurfaceDeskHit& hit) {
-    if (record.button != PointerButton::primary) return;
+    if (record.button != PointerButton::primary) {
+        return;
+    }
     if (frame_part_clicks(hit.part)) {
         pressed_part = PressedPart{hit.window, hit.part};
         return;
@@ -1956,7 +2289,9 @@ void Runtime::handle_frame_press(const SurfaceInputRecord& record, const Surface
             next_surface_click_count(title_clicks_, record.button, record.time, record.position,
                                      default_double_click_milliseconds, default_double_click_distance);
         const WindowCapsuleOutcome outcome = capsule.press(hit.window, section, record.position, clicks);
-        if (capsule.pressing()) host.pointer_capture(true);
+        if (capsule.pressing()) {
+            host.pointer_capture(true);
+        }
         capsule_outcome(outcome);
         return;
     }
@@ -1969,7 +2304,9 @@ void Runtime::handle_frame_press(const SurfaceInputRecord& record, const Surface
             return;
         }
     }
-    if (desk.begin_frame_drag(hit.window, hit.part, record.position)) host.pointer_capture(true);
+    if (desk.begin_frame_drag(hit.window, hit.part, record.position)) {
+        host.pointer_capture(true);
+    }
 }
 
 void Runtime::handle_pointer(const SurfaceInputRecord& record) {
@@ -1982,14 +2319,18 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
     }
     // A capsule press owns the pointer until its release, a capsule move
     // included (it is a frame drag the capsule steers).
-    if (handle_capsule_pointer(record)) return;
+    if (handle_capsule_pointer(record)) {
+        return;
+    }
     // A frame drag owns the pointer until its release.
     if (desk.frame_dragging()) {
         if (action == SurfacePointerAction::move) {
             const HostWindowId dragged = desk.frame_drag_window();
             const std::optional<Rect> moved = desk.frame_drag_to(point);
             NativeWindow* target = window(dragged);
-            if (moved.has_value() && target != nullptr) (*target).apply_content(*moved);
+            if (moved.has_value() && target != nullptr) {
+                (*target).apply_content(*moved);
+            }
             return;
         }
         if (action == SurfacePointerAction::up || action == SurfacePointerAction::cancel) {
@@ -1999,8 +2340,9 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
         return;
     }
     if (action == SurfacePointerAction::leave) {
-        if (capsule.hovered() != WindowCapsuleSection::none)
+        if (capsule.hovered() != WindowCapsuleSection::none) {
             capsule_outcome(capsule.hover(HostWindowId{}, WindowCapsuleSection::none));
+        }
         leave_pointer_window(point);
         return;
     }
@@ -2012,10 +2354,14 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
             desk.blocked(hit.window) ? WindowCapsuleSection::none : capsule_section(hit.part);
         const bool changed = hovered != capsule.hovered() ||
                              (hovered != WindowCapsuleSection::none && hit.window != capsule.window());
-        if (changed) capsule_outcome(capsule.hover(hit.window, hovered));
+        if (changed) {
+            capsule_outcome(capsule.hover(hit.window, hovered));
+        }
     }
     if (action == SurfacePointerAction::down) {
-        if (!hit.window.valid()) return;
+        if (!hit.window.valid()) {
+            return;
+        }
         if (hit.part == SurfaceDeskPart::minimized_tab) {
             pressed_part = PressedPart{hit.window, hit.part};
             return;
@@ -2025,7 +2371,9 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
         const bool passive = pressed != nullptr && (*pressed).entry.popup.present() &&
                              ((*(*pressed).entry.popup.value())).focus != HostPopupFocus::takes_focus;
         activate(hit.window, !passive);
-        if (desk.blocked(hit.window)) return;
+        if (desk.blocked(hit.window)) {
+            return;
+        }
         if (hit.part != SurfaceDeskPart::client) {
             handle_frame_press(record, hit);
             return;
@@ -2036,11 +2384,15 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
         pressed_part = {};
         const bool over = action == SurfacePointerAction::up && hit.window == pressed.window &&
                           hit.part == pressed.part;
-        if (!over) return;
+        if (!over) {
+            return;
+        }
         switch (pressed.part) {
         case SurfaceDeskPart::close_box: {
             NativeWindow* target = window(pressed.window);
-            if (target != nullptr) (*target).close(HostCloseReason::user);
+            if (target != nullptr) {
+                (*target).close(HostCloseReason::user);
+            }
             break;
         }
         case SurfaceDeskPart::minimize_box:
@@ -2066,7 +2418,9 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
         return;
     }
     NativeWindow* target = window(hit.window);
-    if (target == nullptr) return;
+    if (target == nullptr) {
+        return;
+    }
     if (pointer_window != hit.window) {
         leave_pointer_window(point);
         pointer_window = hit.window;
@@ -2076,7 +2430,9 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
         enter.position = hit.local;
         enter.modifiers = record.modifiers;
         (*target).pointer(std::move(enter));
-        if ((*target).closed) return;
+        if ((*target).closed) {
+            return;
+        }
         show_cursor((*target).current_cursor);
     }
     PointerEvent event;
@@ -2114,9 +2470,13 @@ void Runtime::handle_pointer(const SurfaceInputRecord& record) {
 
 void Runtime::handle_wheel(const SurfaceInputRecord& record) {
     const SurfaceDeskHit hit = desk.hit(record.position);
-    if (!hit.window.valid() || hit.part != SurfaceDeskPart::client || desk.blocked(hit.window)) return;
+    if (!hit.window.valid() || hit.part != SurfaceDeskPart::client || desk.blocked(hit.window)) {
+        return;
+    }
     NativeWindow* target = window(hit.window);
-    if (target == nullptr) return;
+    if (target == nullptr) {
+        return;
+    }
     const SurfaceWheel wheel = surface_wheel(record.wheel_delta, record.wheel_unit, (*target).content.height);
     PointerEvent event;
     event.action = PointerAction::wheel;
@@ -2131,17 +2491,25 @@ void Runtime::handle_wheel(const SurfaceInputRecord& record) {
 
 void Runtime::handle_key(const SurfaceInputRecord& record) {
     NativeWindow* target = keyboard_window();
-    if (target == nullptr) return;
+    if (target == nullptr) {
+        return;
+    }
     // The capsule's keyboard: Alt+Space focuses the active window's capsule;
     // while it has the keyboard it takes each press it knows, and the
     // releases.
     if (capsule.keyboard() && capsule.window() == (*target).window_id) {
-        if (!record.down) return;
+        if (!record.down) {
+            return;
+        }
         const WindowCapsuleOutcome outcome = capsule.key(record.physical_key, record.modifiers);
         capsule_outcome(outcome);
-        if (outcome.handled) return;
+        if (outcome.handled) {
+            return;
+        }
         target = keyboard_window();
-        if (target == nullptr) return;
+        if (target == nullptr) {
+            return;
+        }
     }
     const bool capsule_key = record.down && !record.repeat && record.physical_key == PhysicalKey::space &&
                              record.modifiers == Modifier::alt &&
@@ -2156,17 +2524,24 @@ void Runtime::handle_key(const SurfaceInputRecord& record) {
     key.modifiers = record.modifiers;
     key.repeat = record.repeat;
     const HostDispatchResult result = (*target).dispatch(key);
-    if ((*target).closed) return;
+    if ((*target).closed) {
+        return;
+    }
     const bool context_key = record.down && !result.handled && !key.repeat &&
                              surface_requests_keyboard_context(key.physical_key, key.modifiers);
-    if (context_key)
+    if (context_key) {
         static_cast<void>((*target).dispatch(HostContextRequestEvent{ContextRequestOrigin::keyboard, Point{}}));
+    }
 }
 
 void Runtime::handle_text(const SurfaceInputRecord& record, bool composition) {
     NativeWindow* target = keyboard_window();
-    if (target == nullptr) return;
-    if (!validate_utf8(record.text).valid()) return;
+    if (target == nullptr) {
+        return;
+    }
+    if (!validate_utf8(record.text).valid()) {
+        return;
+    }
     TextInputEvent text;
     text.text_utf8 = record.text;
     text.composing = composition;
@@ -2174,7 +2549,9 @@ void Runtime::handle_text(const SurfaceInputRecord& record, bool composition) {
         (*target).composing = !record.text.empty();
     } else {
         (*target).composing = false;
-        if (text.text_utf8.empty()) return;
+        if (text.text_utf8.empty()) {
+            return;
+        }
     }
     static_cast<void>((*target).dispatch(std::move(text)));
 }
@@ -2190,9 +2567,15 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         NativeWindow& candidate = *snapshot[index];
-        if (candidate.closed) continue;
-        if (rescaled) candidate.apply_scale(scale);
-        if (candidate.closed) continue;
+        if (candidate.closed) {
+            continue;
+        }
+        if (rescaled) {
+            candidate.apply_scale(scale);
+        }
+        if (candidate.closed) {
+            continue;
+        }
         // The desk keeps every layer's frame top reachable; the primary
         // window fills the surface, a maximised one all of it.
         const std::optional<Rect> placed = desk.content(candidate.window_id);
@@ -2209,23 +2592,31 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
 // and the resources the windows share take it once.
 void Runtime::handle_locale() {
     const HostCapabilities current = capabilities();
-    if (!current.supports(HostCapability::locale)) return;
+    if (!current.supports(HostCapability::locale)) {
+        return;
+    }
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         NativeWindow& candidate = *snapshot[index];
-        if (candidate.closed || candidate.services == nullptr) continue;
+        if (candidate.closed || candidate.services == nullptr) {
+            continue;
+        }
         static_cast<void>((*candidate.services).report_host_locale(current.locale));
     }
 }
 
 void Runtime::handle_safe_insets(const SurfaceInputRecord& record) {
     // A report that is not valid_safe_insets is dropped: the last one stands.
-    if (!valid_safe_insets(record.insets)) return;
+    if (!valid_safe_insets(record.insets)) {
+        return;
+    }
     safe_insets = record.insets;
     const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
     for (std::size_t index = 0U; index < snapshot.size(); ++index) {
         NativeWindow& candidate = *snapshot[index];
-        if (candidate.closed) continue;
+        if (candidate.closed) {
+            continue;
+        }
         candidate.report_safe_insets();
     }
 }
@@ -2234,12 +2625,17 @@ void Runtime::handle_safe_insets(const SurfaceInputRecord& record) {
 // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
 void Runtime::handle_drop(const SurfaceInputRecord& record) {
     const SurfaceDeskHit hit = desk.hit(record.position);
-    if (!hit.window.valid() || hit.part != SurfaceDeskPart::client || desk.blocked(hit.window)) return;
+    if (!hit.window.valid() || hit.part != SurfaceDeskPart::client || desk.blocked(hit.window)) {
+        return;
+    }
     NativeWindow* target = window(hit.window);
-    if (target == nullptr || record.paths.empty()) return;
+    if (target == nullptr || record.paths.empty()) {
+        return;
+    }
     DragFileListData files;
-    for (std::size_t index = 0U; index < record.paths.size() && index < DragLimits::maximum_paths; ++index)
+    for (std::size_t index = 0U; index < record.paths.size() && index < DragLimits::maximum_paths; ++index) {
         files.paths_utf8.push_back(record.paths[index]);
+    }
     // The host delivers the files after the drop, so the program sees the
     // whole gesture at once: an enter, then the drop or a leave.
     DragEvent drag;
@@ -2250,7 +2646,9 @@ void Runtime::handle_drop(const SurfaceInputRecord& record) {
     drag.modifiers = record.modifiers;
     drag.action = DragAction::enter;
     const bool accepted = (*target).dispatch(drag).drag_effect == DragEffect::copy;
-    if ((*target).closed) return;
+    if ((*target).closed) {
+        return;
+    }
     drag.handled = false;
     drag.accepted_effect = DragEffect::none;
     drag.action = accepted ? DragAction::drop : DragAction::leave;
@@ -2331,7 +2729,9 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
         runtime.windowing = std::make_unique<SurfaceWindowing>(runtime);
         const WindowingEndGuard end_guard{open_state.get(), &application, runtime.windowing.get()};
         (*open_state).windowing = runtime.windowing.get();
-        if (application.windowing_ready) application.windowing_ready(*runtime.windowing, RunOpen{open_state});
+        if (application.windowing_ready) {
+            application.windowing_ready(*runtime.windowing, RunOpen{open_state});
+        }
         // Owners first; a cycle or an unknown owner leaves windows unopened.
         std::vector<bool> opened(windows.size(), false);
         std::size_t remaining = windows.size();
@@ -2339,24 +2739,33 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
         while (remaining > 0U && progress) {
             progress = false;
             for (std::size_t index = 0U; index < windows.size(); ++index) {
-                if (opened[index]) continue;
-                if (!windows[index].owner_id.empty() &&
-                    (*runtime.windowing).find(windows[index].owner_id).absent())
+                if (opened[index]) {
                     continue;
+                }
+                if (!windows[index].owner_id.empty() &&
+                    (*runtime.windowing).find(windows[index].owner_id).absent()) {
+                    continue;
+                }
                 const HostWindowAdmission admission = (*runtime.windowing).open(std::move(windows[index]), false);
-                if (!admission.status.accepted()) return 2;
+                if (!admission.status.accepted()) {
+                    return 2;
+                }
                 opened[index] = true;
                 --remaining;
                 progress = true;
             }
         }
-        if (remaining > 0U) return 2;
+        if (remaining > 0U) {
+            return 2;
+        }
         (*runtime.windowing).mark_started();
         // The initial windows only: a ready callback may open a runtime
         // window, which open made ready itself and appended; reaching it
         // here would make it ready twice (A-gf-host-02-F11).
         const std::size_t initial_windows = runtime.windows.size();
-        for (std::size_t index = 0U; index < initial_windows; ++index) (*runtime.windows[index]).ready();
+        for (std::size_t index = 0U; index < initial_windows; ++index) {
+            (*runtime.windows[index]).ready();
+        }
         while (runtime.primary_open() && !runtime.quitting) {
             runtime.step();
             runtime.reclaim();

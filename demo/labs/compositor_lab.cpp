@@ -93,7 +93,9 @@ SurfaceMaterial mirrored_material(MaterialReflectionSource source) {
 
 void set_ordinary_material(ThemeDefinition& definition, ControlVisualRole role, const SurfaceMaterial& material) {
     ControlRoleRecipes& recipes = definition.roles[static_cast<std::size_t>(role)];
-    for (ControlVisualRecipe& recipe : recipes.ordinary) recipe.material = material;
+    for (ControlVisualRecipe& recipe : recipes.ordinary) {
+        recipe.material = material;
+    }
 }
 
 // The backplane-plane scenery: coloured bands with a light cross band, over
@@ -166,7 +168,9 @@ public:
 
     // Shows `grant` on the status line.
     void show(const WindowBackdropGrant& grant) {
-        if (status_ != nullptr) (*status_).text = status_text(grant);
+        if (status_ != nullptr) {
+            (*status_).text = status_text(grant);
+        }
     }
 
     // backdrop_changed's target, on the UI thread: shows the grant and
@@ -181,8 +185,12 @@ public:
     // name the same grant).
     void record(const WindowBackdropGrant& grant) {
         const Window* const shown = window();
-        if (!print_records_ || shown == nullptr) return;
-        if (printed_any_ && same_grant(grant, last_printed_)) return;
+        if (!print_records_ || shown == nullptr) {
+            return;
+        }
+        if (printed_any_ && same_grant(grant, last_printed_)) {
+            return;
+        }
         const std::string line = grant_record(*shown, grant);
         std::printf("%s\n", line.c_str());
         static_cast<void>(std::fflush(stdout));
@@ -227,7 +235,9 @@ WindowBackdropRequest default_request() noexcept {
 }
 
 std::optional<WindowBackdropRequest> parse_backdrop_request(std::string_view text) {
-    if (text.empty()) return default_request();
+    if (text.empty()) {
+        return default_request();
+    }
     WindowBackdropRequest request{};
     request.length = 0U;
     std::size_t start = 0U;
@@ -238,15 +248,23 @@ std::optional<WindowBackdropRequest> parse_backdrop_request(std::string_view tex
         std::optional<WindowBackdrop> found{};
         for (std::size_t index = 0U; index < window_backdrop_count; ++index) {
             const WindowBackdrop candidate = static_cast<WindowBackdrop>(index);
-            if (name == window_backdrop_name(candidate)) found = candidate;
+            if (name == window_backdrop_name(candidate)) {
+                found = candidate;
+            }
         }
-        if (!found.has_value() || request.length == WindowBackdropRequest::maximum_entries) return std::nullopt;
+        if (!found.has_value() || request.length == WindowBackdropRequest::maximum_entries) {
+            return std::nullopt;
+        }
         request.entries[request.length] = *found;
         request.length = request.length + 1U;
-        if (comma == std::string_view::npos) break;
+        if (comma == std::string_view::npos) {
+            break;
+        }
         start = comma + 1U;
     }
-    if (!window_backdrop_request_valid(request)) return std::nullopt;
+    if (!window_backdrop_request_valid(request)) {
+        return std::nullopt;
+    }
     return request;
 }
 
@@ -294,7 +312,9 @@ std::string grant_record(const Window& window, const WindowBackdropGrant& grant)
     record += ",\"request\":[";
     const WindowBackdropRequest& request = window.backdrop_request();
     for (std::size_t index = 0U; index < request.length && index < WindowBackdropRequest::maximum_entries; ++index) {
-        if (index > 0U) record += ',';
+        if (index > 0U) {
+            record += ',';
+        }
         record += '"';
         record += window_backdrop_name(request.entries[index]);
         record += '"';
@@ -312,7 +332,9 @@ std::string grant_record(const Window& window, const WindowBackdropGrant& grant)
 void record_grant_in_force(Window& window) {
     // The lab's root is a LabRoot; any other window records nothing.
     LabRoot* const root = dynamic_cast<LabRoot*>(window.root().get());
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     (*root).record(window.backdrop_grant());
 }
 

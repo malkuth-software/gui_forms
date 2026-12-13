@@ -39,7 +39,9 @@ constexpr std::uint32_t maximum_users_per_slot = 64U;
 // The next generation of a slot, skipping 0 (no slot).
 [[nodiscard]] std::uint32_t next_generation(std::uint32_t generation) noexcept {
     std::uint32_t next = generation + 1U;
-    if (next == 0U) next = 1U;
+    if (next == 0U) {
+        next = 1U;
+    }
     return next;
 }
 
@@ -73,7 +75,9 @@ void validate_layout(const ImageAtlasLayout& layout) {
 // slot count (at most 2^17 for 65536 slots).
 [[nodiscard]] std::uint32_t key_capacity(std::uint32_t slot_count) noexcept {
     std::uint32_t capacity = 2U;
-    while (capacity < slot_count * 2U) capacity *= 2U;
+    while (capacity < slot_count * 2U) {
+        capacity *= 2U;
+    }
     return capacity;
 }
 
@@ -81,7 +85,9 @@ void validate_layout(const ImageAtlasLayout& layout) {
 
 ImageAtlas::ImageAtlas(const std::shared_ptr<ApplicationResources>& resources, ImageAtlasLayout layout)
     : resources_(resources), layout_(layout) {
-    if (!resources) throw std::invalid_argument("ImageAtlas requires application resources");
+    if (!resources) {
+        throw std::invalid_argument("ImageAtlas requires application resources");
+    }
     (*resources).require_access("ImageAtlas construction");
     validate_layout(layout_);
 
@@ -91,7 +97,9 @@ ImageAtlas::ImageAtlas(const std::shared_ptr<ApplicationResources>& resources, I
     cell_height_ = layout_.slot_height + 2U * layout_.gutter;
     const ImageRegistryLimits& limits = (*resources).images().limits();
     columns_ = std::min(layout_.slot_count, limits.maximum_width / cell_width_);
-    if (columns_ == 0U) throw std::invalid_argument("ImageAtlas cell is wider than the registry's image limit");
+    if (columns_ == 0U) {
+        throw std::invalid_argument("ImageAtlas cell is wider than the registry's image limit");
+    }
     const std::uint32_t rows = (layout_.slot_count + columns_ - 1U) / columns_;
     const std::uint64_t width = static_cast<std::uint64_t>(columns_) * cell_width_;
     const std::uint64_t height = static_cast<std::uint64_t>(rows) * cell_height_;
@@ -160,7 +168,9 @@ ImageAtlas::~ImageAtlas() {
     // image to the registry's own teardown.
     // The link dies with the atlas, so the resources skip it from now on;
     // pending fills are dropped with the atlas.
-    if (link_ != nullptr) (*link_).atlas = nullptr;
+    if (link_ != nullptr) {
+        (*link_).atlas = nullptr;
+    }
     const std::shared_ptr<ApplicationResources> resources = resources_.lock();
     if (resources && (*resources).check_access()) {
         // On the resources' thread, removing a registered image cannot fail:
@@ -184,7 +194,9 @@ std::shared_ptr<ApplicationResources> ImageAtlas::require_access(const char* ope
 }
 
 bool ImageAtlas::current(ImageAtlasSlot slot) const noexcept {
-    if (slot.generation == 0U || slot.index >= slots_.size()) return false;
+    if (slot.generation == 0U || slot.index >= slots_.size()) {
+        return false;
+    }
     const SlotRecord& record = slots_[slot.index];
     const bool live = record.state != SlotState::free && record.generation == slot.generation;
     return live;
@@ -201,7 +213,9 @@ std::uint32_t ImageAtlas::find_slot_index(std::uint64_t key) const noexcept {
     std::uint32_t position = key_position(key);
     // The index is at most half full, so an empty entry ends every probe.
     while (keys_[position].slot_plus_one != 0U) {
-        if (keys_[position].key == key) return keys_[position].slot_plus_one - 1U;
+        if (keys_[position].key == key) {
+            return keys_[position].slot_plus_one - 1U;
+        }
         position = (position + 1U) & mask;
     }
     return no_slot;
@@ -223,7 +237,9 @@ void ImageAtlas::erase_key(std::uint64_t key) noexcept {
     while (keys_[hole].slot_plus_one != 0U && keys_[hole].key != key) {
         hole = (hole + 1U) & mask;
     }
-    if (keys_[hole].slot_plus_one == 0U) return;
+    if (keys_[hole].slot_plus_one == 0U) {
+        return;
+    }
     keys_[hole] = KeyEntry{};
     // Backward shift: each later entry of the run whose home is not
     // cyclically within (hole, next] moves into the hole, so every probe
@@ -231,7 +247,9 @@ void ImageAtlas::erase_key(std::uint64_t key) noexcept {
     std::uint32_t next = hole;
     for (;;) {
         next = (next + 1U) & mask;
-        if (keys_[next].slot_plus_one == 0U) return;
+        if (keys_[next].slot_plus_one == 0U) {
+            return;
+        }
         const std::uint32_t home = key_position(keys_[next].key);
         bool stays = false;
         if (hole <= next) {
@@ -239,7 +257,9 @@ void ImageAtlas::erase_key(std::uint64_t key) noexcept {
         } else {
             stays = hole < home || home <= next;
         }
-        if (stays) continue;
+        if (stays) {
+            continue;
+        }
         keys_[hole] = keys_[next];
         keys_[next] = KeyEntry{};
         hole = next;
@@ -250,9 +270,13 @@ void ImageAtlas::link_front(std::uint32_t slot) noexcept {
     SlotRecord& record = slots_[slot];
     record.newer = no_slot;
     record.older = newest_;
-    if (newest_ != no_slot) slots_[newest_].newer = slot;
+    if (newest_ != no_slot) {
+        slots_[newest_].newer = slot;
+    }
     newest_ = slot;
-    if (oldest_ == no_slot) oldest_ = slot;
+    if (oldest_ == no_slot) {
+        oldest_ = slot;
+    }
 }
 
 void ImageAtlas::unlink(std::uint32_t slot) noexcept {
@@ -272,7 +296,9 @@ void ImageAtlas::unlink(std::uint32_t slot) noexcept {
 }
 
 void ImageAtlas::touch(std::uint32_t slot) noexcept {
-    if (newest_ == slot) return;
+    if (newest_ == slot) {
+        return;
+    }
     unlink(slot);
     link_front(slot);
 }
@@ -310,7 +336,9 @@ void ImageAtlas::damage_users(std::uint32_t slot, bool whole) {
         const Rect area = entry.area;
         entry.control.reset();
         entry.area = Rect{};
-        if (!control || !(*control).is_alive()) continue;
+        if (!control || !(*control).is_alive()) {
+            continue;
+        }
         if (whole) {
             // The atlas's contract: a release or an eviction repaints each
             // user whole (its client area as a localized mark, which also
@@ -335,10 +363,14 @@ bool ImageAtlas::remember_user(std::uint32_t slot, Control& user, Rect destinati
             entry.area = Rect::united(entry.area, destination);
             return true;
         }
-        if (reusable == no_slot && entry.control.expired()) reusable = index;
+        if (reusable == no_slot && entry.control.expired()) {
+            reusable = index;
+        }
     }
     if (reusable == no_slot) {
-        if (record.user_count >= layout_.users_per_slot) return false;
+        if (record.user_count >= layout_.users_per_slot) {
+            return false;
+        }
         reusable = record.user_count;
         ++record.user_count;
     }
@@ -408,7 +440,9 @@ bool ImageAtlas::defer(std::uint32_t slot, std::uint64_t source_row_bytes,
         ++statistics_.deferred_replacements;
         return true;
     }
-    if (pending_free_.empty()) return false;
+    if (pending_free_.empty()) {
+        return false;
+    }
     record.pending_cell = pending_free_.back();
     pending_free_.pop_back();
     // Reserved for the pending capacity, which bounds the slots waiting:
@@ -421,20 +455,28 @@ bool ImageAtlas::defer(std::uint32_t slot, std::uint64_t source_row_bytes,
 
 void ImageAtlas::drop_pending(std::uint32_t slot) noexcept {
     SlotRecord& record = slots_[slot];
-    if (record.pending_cell == no_slot) return;
+    if (record.pending_cell == no_slot) {
+        return;
+    }
     // A pending cell came off pending_free_, so its place is reserved.
     push_within_capacity(pending_free_, record.pending_cell, "image_atlas.drop_pending");
     record.pending_cell = no_slot;
     Table<std::uint32_t>::iterator found = std::find(pending_order_.begin(), pending_order_.end(), slot);
-    if (found != pending_order_.end()) pending_order_.erase(found);
+    if (found != pending_order_.end()) {
+        pending_order_.erase(found);
+    }
     --statistics_.pending_now;
     ++statistics_.deferred_drops;
 }
 
 void ImageAtlas::apply_pending_fills() noexcept {
-    if (pending_order_.empty()) return;
+    if (pending_order_.empty()) {
+        return;
+    }
     const std::shared_ptr<ApplicationResources> resources = resources_.lock();
-    if (!resources || (*resources).painting()) return;
+    if (!resources || (*resources).painting()) {
+        return;
+    }
     // Taken in deferral order; each slot leaves the order before its users
     // are damaged, so the order is consistent whatever a damage request does.
     std::size_t next = 0U;
@@ -462,7 +504,9 @@ void ImageAtlas::apply_pending_fills() noexcept {
 }
 
 void ImageAtlas::settle_pending(const ApplicationResources& resources) noexcept {
-    if (pending_order_.empty() || resources.painting()) return;
+    if (pending_order_.empty() || resources.painting()) {
+        return;
+    }
     apply_pending_fills();
 }
 
@@ -507,7 +551,9 @@ ImageAtlasAcquire ImageAtlas::acquire(std::uint64_t key) {
 
 ImageAtlasSlot ImageAtlas::find(std::uint64_t key) const noexcept {
     const std::uint32_t found = find_slot_index(key);
-    if (found == no_slot) return ImageAtlasSlot{};
+    if (found == no_slot) {
+        return ImageAtlasSlot{};
+    }
     const ImageAtlasSlot slot{found, slots_[found].generation};
     return slot;
 }
@@ -574,7 +620,9 @@ void ImageAtlas::clear() {
     const std::shared_ptr<ApplicationResources> resources = require_access("ImageAtlas clear");
     settle_pending(*resources);
     for (std::uint32_t index = 0U; index < slots_.size(); ++index) {
-        if (slots_[index].state == SlotState::free) continue;
+        if (slots_[index].state == SlotState::free) {
+            continue;
+        }
         const ImageAtlasSlot slot{index, slots_[index].generation};
         static_cast<void>(release(slot));
     }
@@ -627,7 +675,9 @@ bool ImageAtlas::draw_unrecorded(Painter& painter, ImageAtlasSlot slot, Rect des
 }
 
 stxlib::Optional<Rect> ImageAtlas::source_rectangle(ImageAtlasSlot slot) const noexcept {
-    if (!current(slot)) return stxlib::Optional<Rect>::none();
+    if (!current(slot)) {
+        return stxlib::Optional<Rect>::none();
+    }
     const Rect source{static_cast<double>(cell_x(slot.index) + layout_.gutter),
                       static_cast<double>(cell_y(slot.index) + layout_.gutter),
                       static_cast<double>(layout_.slot_width), static_cast<double>(layout_.slot_height)};

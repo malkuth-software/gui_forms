@@ -1,3 +1,6 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/property_grid.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -113,7 +116,9 @@ struct PropertyGrid::Impl final {
         std::string path;
         void operator()(BindingValue proposed) const {
             const Control::Ptr retained = owner_lifetime.lock();
-            if (!retained || !(*retained).is_alive()) return;
+            if (!retained || !(*retained).is_alive()) {
+                return;
+            }
             static_cast<void>((*implementation).set_value(
                 path, std::move(proposed), false));
         }
@@ -125,7 +130,9 @@ struct PropertyGrid::Impl final {
         std::string path;
         void operator()(const PropertyEditorInputError& error) const {
             const Control::Ptr retained = owner_lifetime.lock();
-            if (!retained || !(*retained).is_alive()) return;
+            if (!retained || !(*retained).is_alive()) {
+                return;
+            }
             (*implementation).report_error(
                 path, error.attempted_value, error.message);
         }
@@ -143,7 +150,9 @@ struct PropertyGrid::Impl final {
         void operator()(const PropertyRowExpansionChange& change) const {
             const StringMap::iterator property =
                 (*implementation).row_to_property.find(change.row_id);
-            if (property == (*implementation).row_to_property.end()) return;
+            if (property == (*implementation).row_to_property.end()) {
+                return;
+            }
             const std::string canonical =
                 registered_name((*property).second);
             if (change.expanded) {
@@ -159,14 +168,18 @@ struct PropertyGrid::Impl final {
         void operator()(const PropertyResetRequest& request) const {
             const StringMap::iterator property =
                 (*implementation).row_to_property.find(request.row_id);
-            if (property == (*implementation).row_to_property.end()) return;
+            if (property == (*implementation).row_to_property.end()) {
+                return;
+            }
             static_cast<void>((*implementation).set_value(
                 (*property).second, BindingValue{}, true));
         }
     };
 
     [[nodiscard]] static bool expandable_value(const BindingValue& value) {
-        if (!compound_fields(binding_value_kind(value)).empty()) return true;
+        if (!compound_fields(binding_value_kind(value)).empty()) {
+            return true;
+        }
         if (const gui_forms::PropertyObjectValue* object = std::get_if<PropertyObjectValue>(&value)) {
             return *object && !(*object).members().empty();
         }
@@ -192,13 +205,17 @@ struct PropertyGrid::Impl final {
         for (const PathSegment& segment : path) {
             if (segment.kind == PathSegmentKind::compound_field) {
                 const std::optional<BindingValue> child = compound_field_value(value, segment.name);
-                if (!child) return {};
+                if (!child) {
+                    return {};
+                }
                 value = *child;
                 continue;
             }
             if (segment.kind == PathSegmentKind::object_member) {
                 const gui_forms::PropertyObjectValue* object = std::get_if<PropertyObjectValue>(&value);
-                if ((object == nullptr) || !*object) return {};
+                if ((object == nullptr) || !*object) {
+                    return {};
+                }
                 const std::string wanted = registered_name(segment.name);
                 const PropertyObjectMember* member = nullptr;
                 for (const PropertyObjectMember& candidate :
@@ -208,14 +225,20 @@ struct PropertyGrid::Impl final {
                         break;
                     }
                 }
-                if (member == nullptr) return {};
+                if (member == nullptr) {
+                    return {};
+                }
                 value = (*member).value;
                 continue;
             }
             const gui_forms::PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&value);
-            if ((collection == nullptr) || !*collection) return {};
+            if ((collection == nullptr) || !*collection) {
+                return {};
+            }
             const std::span<const BindingValue> items = property_collection_items(*collection);
-            if (segment.index >= items.size()) return {};
+            if (segment.index >= items.size()) {
+                return {};
+            }
             value = items[segment.index];
         }
         return value;
@@ -233,12 +256,16 @@ struct PropertyGrid::Impl final {
         const PathSegment& segment = path.front();
         const std::span<const PathSegment> remainder = path.subspan(1U);
         if (segment.kind == PathSegmentKind::compound_field) {
-            if (!remainder.empty()) return {};
+            if (!remainder.empty()) {
+                return {};
+            }
             return replace_compound_field(value, segment.name, replacement);
         }
         if (segment.kind == PathSegmentKind::object_member) {
             const gui_forms::PropertyObjectValue* object = std::get_if<PropertyObjectValue>(&value);
-            if ((object == nullptr) || !*object) return {};
+            if ((object == nullptr) || !*object) {
+                return {};
+            }
             std::vector<PropertyObjectMember> members(
                 (*object).members().begin(), (*object).members().end());
             const std::string wanted = registered_name(segment.name);
@@ -247,20 +274,30 @@ struct PropertyGrid::Impl final {
                    registered_name((*member).name) != wanted) {
                 ++member;
             }
-            if (member == members.end() || !(*member).writable) return {};
+            if (member == members.end() || !(*member).writable) {
+                return {};
+            }
             const std::optional<BindingValue> child = replace_at((*member).value, remainder, replacement);
-            if (!child) return {};
+            if (!child) {
+                return {};
+            }
             (*member).value = *child;
             return BindingValue{make_property_object(
                 std::string((*object).type_name()), std::move(members))};
         }
         const gui_forms::PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&value);
-        if ((collection == nullptr) || !*collection) return {};
+        if ((collection == nullptr) || !*collection) {
+            return {};
+        }
         const std::span<const BindingValue> current = property_collection_items(*collection);
-        if (segment.index >= current.size()) return {};
+        if (segment.index >= current.size()) {
+            return {};
+        }
         std::vector<BindingValue> items(current.begin(), current.end());
         const std::optional<BindingValue> child = replace_at(items[segment.index], remainder, replacement);
-        if (!child) return {};
+        if (!child) {
+            return {};
+        }
         items[segment.index] = *child;
         return BindingValue{make_property_collection(
             std::string((*collection).item_type_name()), (*collection).item_kind(),
@@ -270,7 +307,9 @@ struct PropertyGrid::Impl final {
     // recursion-bound: maximum_property_value_depth; stack 160 bytes per level
     [[nodiscard]] static bool same_shape(const BindingValue& left,
                                          const BindingValue& right) {
-        if (binding_value_kind(left) != binding_value_kind(right)) return false;
+        if (binding_value_kind(left) != binding_value_kind(right)) {
+            return false;
+        }
         const gui_forms::PropertyObjectValue* left_object = std::get_if<PropertyObjectValue>(&left);
         const gui_forms::PropertyObjectValue* right_object = std::get_if<PropertyObjectValue>(&right);
         if ((left_object != nullptr) || (right_object != nullptr)) {
@@ -317,9 +356,13 @@ struct PropertyGrid::Impl final {
             }
             const std::span<const BindingValue> left_items = property_collection_items(*left_collection);
             const std::span<const BindingValue> right_items = property_collection_items(*right_collection);
-            if (left_items.size() != right_items.size()) return false;
+            if (left_items.size() != right_items.size()) {
+                return false;
+            }
             for (std::size_t index = 0U; index < left_items.size(); ++index) {
-                if (!same_shape(left_items[index], right_items[index])) return false;
+                if (!same_shape(left_items[index], right_items[index])) {
+                    return false;
+                }
             }
         }
         return true;
@@ -352,17 +395,23 @@ struct PropertyGrid::Impl final {
         for (const char character : spelled) {
             const bool alphanumeric = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9');
             if (alphanumeric) {
-                if (dash_pending && !segments.empty() && segments.back() != '.') segments += '-';
+                if (dash_pending && !segments.empty() && segments.back() != '.') {
+                    segments += '-';
+                }
                 dash_pending = false;
                 segments += character;
             } else if (character == '.') {
                 dash_pending = false;
-                if (!segments.empty() && segments.back() != '.') segments += '.';
+                if (!segments.empty() && segments.back() != '.') {
+                    segments += '.';
+                }
             } else {
                 dash_pending = true;
             }
         }
-        while (!segments.empty() && segments.back() == '.') segments.pop_back();
+        while (!segments.empty() && segments.back() == '.') {
+            segments.pop_back();
+        }
         return segments.empty() ? std::string("unnamed") : segments;
     }
 
@@ -398,7 +447,9 @@ struct PropertyGrid::Impl final {
 
     [[nodiscard]] static PropertyEditorKind editor_kind(
         const PropertyDescriptor& descriptor) noexcept {
-        if (!descriptor.writable) return PropertyEditorKind::read_only;
+        if (!descriptor.writable) {
+            return PropertyEditorKind::read_only;
+        }
         if (descriptor.nullable &&
             !descriptor.standard_values_exclusive) {
             return PropertyEditorKind::text;
@@ -431,7 +482,9 @@ struct PropertyGrid::Impl final {
 
     [[nodiscard]] static PropertyEditorKind editor_kind(
         BindingValueKind kind, bool writable) noexcept {
-        if (!writable) return PropertyEditorKind::read_only;
+        if (!writable) {
+            return PropertyEditorKind::read_only;
+        }
         switch (kind) {
         case BindingValueKind::boolean:
             return PropertyEditorKind::boolean;
@@ -460,10 +513,14 @@ struct PropertyGrid::Impl final {
         const PropertyDescriptor& descriptor,
         PropertyValueOrigin origin) const {
         std::string result = descriptor.description;
-        if (!result.empty()) result += " · ";
+        if (!result.empty()) {
+            result += " · ";
+        }
         result += "Origin: ";
         result += property_value_origin_name(origin);
-        if (descriptor.resettable) result += " · Reset available";
+        if (descriptor.resettable) {
+            result += " · Reset available";
+        }
         return result;
     }
 
@@ -472,7 +529,9 @@ struct PropertyGrid::Impl final {
     }
 
     [[nodiscard]] Control::Ptr target() const noexcept {
-        if (selected.empty()) return {};
+        if (selected.empty()) {
+            return {};
+        }
         const Control::Ptr result = selected.front().lock();
         return result && (*result).is_alive() ? result : Control::Ptr{};
     }
@@ -482,7 +541,9 @@ struct PropertyGrid::Impl final {
         result.reserve(selected.size());
         for (const Control::WeakPtr& candidate : selected) {
             Control::Ptr retained = candidate.lock();
-            if (!retained || !(*retained).is_alive()) return {};
+            if (!retained || !(*retained).is_alive()) {
+                return {};
+            }
             result.push_back(std::move(retained));
         }
         return result;
@@ -504,7 +565,9 @@ struct PropertyGrid::Impl final {
         std::optional<PropertyEditorKind> authored_editor = {},
         std::vector<std::string> authored_choices = {},
         std::string owner_property_name = {}) {
-        if (owner_property_name.empty()) owner_property_name = descriptor.name;
+        if (owner_property_name.empty()) {
+            owner_property_name = descriptor.name;
+        }
         const std::string canonical = registered_name(path);
         const std::string id = row_id(path);
         const bool expandable = expandable_value(value);
@@ -550,11 +613,15 @@ struct PropertyGrid::Impl final {
                                   descriptor});
         values.insert_or_assign(canonical, value);
 
-        if (!expandable || depth >= maximum_property_value_depth) return;
+        if (!expandable || depth >= maximum_property_value_depth) {
+            return;
+        }
         for (const CompoundFieldSpec& field :
              compound_fields(binding_value_kind(value))) {
             const std::optional<BindingValue> field_value = compound_field_value(value, field.name);
-            if (!field_value) continue;
+            if (!field_value) {
+                continue;
+            }
             std::vector<PathSegment> child_segments = segments;
             child_segments.push_back(
                 {PathSegmentKind::compound_field, std::string(field.name), 0U});
@@ -637,7 +704,9 @@ struct PropertyGrid::Impl final {
     }
 
     void rebuild() {
-        if (!list) return;
+        if (!list) {
+            return;
+        }
         ++projection_revision;
         clear_subscriptions();
         installed_editors.clear();
@@ -656,12 +725,16 @@ struct PropertyGrid::Impl final {
             return;
         }
 
-        std::vector<PropertyDescriptor> visible;
+        stx::Vector<PropertyDescriptor> visible;
         for (PropertyDescriptor descriptor : (*object).property_descriptors()) {
-            if (!descriptor.browsable || !descriptor.readable) continue;
+            if (!descriptor.browsable || !descriptor.readable) {
+                continue;
+            }
             bool common = true;
             for (const Control::Ptr& peer : targets()) {
-                if (peer.get() == object.get()) continue;
+                if (peer.get() == object.get()) {
+                    continue;
+                }
                 const std::optional<PropertyDescriptor> peer_descriptor = (*peer).property_descriptor(
                     descriptor.name);
                 const std::optional<BindingValue> left_value = (*object).property_value(descriptor.name);
@@ -676,18 +749,22 @@ struct PropertyGrid::Impl final {
                 descriptor.writable = descriptor.writable &&
                     (*peer_descriptor).writable;
             }
-            if (!common) continue;
-            visible.push_back(std::move(descriptor));
+            if (!common) {
+                continue;
+            }
+            visible.append_or_throw(std::move(descriptor));
         }
-        std::sort(visible.begin(), visible.end(), DescriptorLess{sort});
+        std::sort(visible.mutable_view().begin(), visible.mutable_view().end(), DescriptorLess{sort});
 
         std::map<std::string, PropertyGroupSpec> categorized;
         PropertyGroupSpec alphabetical;
         alphabetical.stable_id = group_id("properties");
         alphabetical.title = "PROPERTIES";
-        for (const PropertyDescriptor& descriptor : visible) {
+        for (const PropertyDescriptor& descriptor : visible.view()) {
             const std::optional<BindingValue> value = (*object).property_value(descriptor.name);
-            if (!value) continue;
+            if (!value) {
+                continue;
+            }
             const std::string canonical = registered_name(descriptor.name);
             const PropertyValueOrigin origin =
                 (*object).property_value_origin(descriptor.name);
@@ -743,7 +820,9 @@ struct PropertyGrid::Impl final {
                  descriptor_entry : descriptors) {
             const std::string& canonical = descriptor_entry.first;
             const PropertyDescriptor& descriptor = descriptor_entry.second;
-            if (!descriptor.change_notifications) continue;
+            if (!descriptor.change_notifications) {
+                continue;
+            }
             SubscriptionToken subscription = (*object).subscribe_property_changed(
                 descriptor.name, owner, PropertyRefresh{this, canonical});
             if (subscription.connected()) {
@@ -766,20 +845,28 @@ struct PropertyGrid::Impl final {
     // order, stopping when a handler rebuilt the grid (that rebuild installed
     // its own editors).
     void install_custom_editors() {
-        if (!list || !editors) return;
-        const std::uint64_t expected_projection = projection_revision;
-        std::vector<std::string> canonicals;
-        canonicals.reserve(edit_targets.size());
-        for (const std::pair<const std::string, EditTarget>& target_entry : edit_targets) {
-            canonicals.push_back(target_entry.first);
+        if (!list || !editors) {
+            return;
         }
-        std::vector<EditorFailure> failures;
-        for (const std::string& canonical : canonicals) {
-            if (!owner.is_alive() || projection_revision != expected_projection) return;
+        const std::uint64_t expected_projection = projection_revision;
+        stx::Vector<std::string> canonicals;
+        canonicals.reserve_or_throw(edit_targets.size());
+        for (const std::pair<const std::string, EditTarget>& target_entry : edit_targets) {
+            canonicals.append_or_throw(target_entry.first);
+        }
+        stx::Vector<EditorFailure> failures;
+        for (const std::string& canonical : canonicals.view()) {
+            if (!owner.is_alive() || projection_revision != expected_projection) {
+                return;
+            }
             const EditTargetMap::iterator target_entry = edit_targets.find(canonical);
-            if (target_entry == edit_targets.end()) continue;
+            if (target_entry == edit_targets.end()) {
+                continue;
+            }
             const EditTarget& target_spec = (*target_entry).second;
-            if (!target_spec.writable) continue;
+            if (!target_spec.writable) {
+                continue;
+            }
             const ValueMap::iterator value = values.find(canonical);
             const StringMap::iterator row = property_to_row.find(canonical);
             if (value == values.end() || row == property_to_row.end()) {
@@ -795,8 +882,12 @@ struct PropertyGrid::Impl final {
             request.top_level = target_spec.path.empty();
             try {
                 std::optional<PropertyEditorBinding> binding = (*editors).create(request);
-                if (!owner.is_alive() || projection_revision != expected_projection) return;
-                if (!binding) continue;
+                if (!owner.is_alive() || projection_revision != expected_projection) {
+                    return;
+                }
+                if (!binding) {
+                    continue;
+                }
                 const Control::WeakPtr owner_lifetime = owner.weak_from_this();
                 SubscriptionToken committed = (*binding).connect_committed(
                     owner, CustomEditorCommit{
@@ -815,7 +906,9 @@ struct PropertyGrid::Impl final {
                             "Property editor factory returned no failure subscription");
                     }
                 }
-                if (!owner.is_alive() || projection_revision != expected_projection) return;
+                if (!owner.is_alive() || projection_revision != expected_projection) {
+                    return;
+                }
                 if (!(*list).replace_editor(row_id, (*binding).control)) {
                     throw std::logic_error(
                         "Property editor row disappeared during installation");
@@ -825,11 +918,13 @@ struct PropertyGrid::Impl final {
                     InstalledEditor{std::move(*binding), std::move(committed),
                                     std::move(failure)});
             } catch (const std::exception& error) {
-                failures.push_back(EditorFailure{request.property_path, std::string(error.what())});
+                failures.append_or_throw(EditorFailure{request.property_path, std::string(error.what())});
             }
         }
-        for (EditorFailure& failure : failures) {
-            if (!owner.is_alive() || projection_revision != expected_projection) return;
+        for (EditorFailure& failure : failures.mutable_view()) {
+            if (!owner.is_alive() || projection_revision != expected_projection) {
+                return;
+            }
             report_error(std::move(failure.property_path), "<editor>", std::move(failure.message));
         }
     }
@@ -848,7 +943,9 @@ struct PropertyGrid::Impl final {
             return;
         }
         const std::optional<BindingValue> current = (*object).property_value((*descriptor).second.name);
-        if (!current) return;
+        if (!current) {
+            return;
+        }
         const BindingValue previous = values.contains(canonical)
             ? values.at(canonical) : *current;
         const PropertyValueOrigin origin =
@@ -912,7 +1009,9 @@ struct PropertyGrid::Impl final {
     void defer_refresh(const std::string& canonical) {
         const std::vector<std::string>::iterator found =
             std::find(deferred_refreshes.begin(), deferred_refreshes.end(), canonical);
-        if (found == deferred_refreshes.end()) deferred_refreshes.push_back(canonical);
+        if (found == deferred_refreshes.end()) {
+            deferred_refreshes.push_back(canonical);
+        }
     }
 
     // Refreshes, publishing each change, the properties recorded during a
@@ -961,7 +1060,9 @@ struct PropertyGrid::Impl final {
         const Control::Ptr retained_owner = owner.weak_from_this().lock();
         const Control::Ptr object = target();
         const std::vector<Control::Ptr> objects = targets();
-        if (!object || objects.empty()) return false;
+        if (!object || objects.empty()) {
+            return false;
+        }
         const std::string canonical = registered_name(property_name);
         const EditTargetMap::iterator edit_target = edit_targets.find(canonical);
         if (edit_target == edit_targets.end()) {
@@ -974,7 +1075,9 @@ struct PropertyGrid::Impl final {
             (*edit_target).second.property_name);
         const DescriptorMap::iterator descriptor =
             descriptors.find(property_canonical);
-        if (descriptor == descriptors.end()) return false;
+        if (descriptor == descriptors.end()) {
+            return false;
+        }
         const EditTarget target_spec = (*edit_target).second;
         const PropertyDescriptor descriptor_spec = (*descriptor).second;
         const std::uint64_t expected_projection = projection_revision;
@@ -1094,19 +1197,28 @@ struct PropertyGrid::Impl final {
                 }
                 throw;
             }
-            if (!owner.is_alive() || !(*object).is_alive()) return true;
+            if (!owner.is_alive() || !(*object).is_alive()) {
+                return true;
+            }
             if (projection_revision != expected_projection ||
                 target().get() != object.get()) {
                 return true;
             }
             const std::optional<BindingValue> current_property = (*object).property_value(
                 descriptor_spec.name);
-            if (!current_property) return false;
+            if (!current_property) {
+                return false;
+            }
             const std::optional<BindingValue> current_value = value_at(*current_property,
                                                 target_spec.path);
-            if (!current_value) return false;
-            if (structural) rebuild();
-            else refresh_one(property_canonical, false);
+            if (!current_value) {
+                return false;
+            }
+            if (structural) {
+                rebuild();
+            } else {
+                refresh_one(property_canonical, false);
+            }
             last_error.reset();
             if (*current_value != previous_value || reset) {
                 const PropertyValueOrigin origin =
@@ -1119,7 +1231,9 @@ struct PropertyGrid::Impl final {
             refresh_deferred(object, expected_projection);
             return true;
         } catch (const std::exception& error) {
-            if (!owner.is_alive()) return false;
+            if (!owner.is_alive()) {
+                return false;
+            }
             if (projection_revision != expected_projection ||
                 target().get() != object.get()) {
                 return false;
@@ -1128,7 +1242,9 @@ struct PropertyGrid::Impl final {
                 refresh_one(property_canonical, false);
                 refresh_deferred(object, expected_projection);
             }
-            if (!owner.is_alive()) return false;
+            if (!owner.is_alive()) {
+                return false;
+            }
             report_error(authored_path,
                          reset ? std::string("<reset>")
                                : binding_value_to_string(value),
@@ -1140,16 +1256,24 @@ struct PropertyGrid::Impl final {
     [[nodiscard]] std::optional<PropertyCollectionValue> collection_at_path(
         std::string_view property_name) {
         const Control::Ptr object = target();
-        if (!object) return {};
+        if (!object) {
+            return {};
+        }
         const std::string canonical = registered_name(property_name);
         const EditTargetMap::iterator target_entry =
             edit_targets.find(canonical);
-        if (target_entry == edit_targets.end()) return {};
+        if (target_entry == edit_targets.end()) {
+            return {};
+        }
         const std::optional<BindingValue> property = (*object).property_value(
             (*target_entry).second.property_name);
-        if (!property) return {};
+        if (!property) {
+            return {};
+        }
         const std::optional<BindingValue> current = value_at(*property, (*target_entry).second.path);
-        if (!current) return {};
+        if (!current) {
+            return {};
+        }
         const gui_forms::PropertyCollectionValue* collection = std::get_if<PropertyCollectionValue>(&*current);
         return (collection != nullptr) && *collection
             ? std::optional<PropertyCollectionValue>{*collection}
@@ -1225,7 +1349,9 @@ struct PropertyGrid::Impl final {
                          "Collection move index is invalid");
             return false;
         }
-        if (from == to) return true;
+        if (from == to) {
+            return true;
+        }
         std::vector<BindingValue> items(current.begin(), current.end());
         BindingValue moving = std::move(items[from]);
         items.erase(items.begin() + static_cast<std::ptrdiff_t>(from));
@@ -1242,12 +1368,16 @@ struct PropertyGrid::Impl final {
     void commit_row(const PropertyValueChange& change) {
         const StringMap::iterator property =
             row_to_property.find(change.row_id);
-        if (property == row_to_property.end()) return;
+        if (property == row_to_property.end()) {
+            return;
+        }
         const std::string canonical = registered_name((*property).second);
         const EditTargetMap::iterator target_spec =
             edit_targets.find(canonical);
         const ValueMap::iterator current = values.find(canonical);
-        if (target_spec == edit_targets.end() || current == values.end()) return;
+        if (target_spec == edit_targets.end() || current == values.end()) {
+            return;
+        }
         const PropertyDescriptor& effective = (*target_spec).second.descriptor;
         const std::optional<BindingValue> converted = converters
             ? (*converters).parse(change.current_value, (*current).second, effective)
@@ -1263,7 +1393,9 @@ struct PropertyGrid::Impl final {
             const std::uint64_t expected_projection = projection_revision;
             report_error(property_name, change.current_value,
                          "Property text cannot convert through its declared converter");
-            if (!owner.is_alive() || projection_revision != expected_projection) return;
+            if (!owner.is_alive() || projection_revision != expected_projection) {
+                return;
+            }
             refresh_one(registered_name(target_name), false);
             return;
         }
@@ -1297,7 +1429,7 @@ struct PropertyGrid::Impl final {
 
 namespace {
 
-constexpr std::array<PropertyEnumChoiceSpec, 2U> property_sort_enum_choices{{{"categorized", 0}, {"alphabetical", 1}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> property_sort_enum_choices{{{"categorized", 0}, {"alphabetical", 1}}};
 constexpr PropertyEnumerationSpec property_sort_enum_spec{"property_sort", property_sort_enum_choices, false};
 constexpr PropertyEnumerationSource property_sort_enum = &property_enumeration<property_sort_enum_spec>;
 
@@ -1316,7 +1448,9 @@ PropertyGrid::~PropertyGrid() = default;
 
 void PropertyGrid::initialize_control_tree() {
     require_mutable();
-    if ((*impl_).list) return;
+    if ((*impl_).list) {
+        return;
+    }
     (*impl_).list = make_control<PropertyList>(
         StableId(std::string(stable_id().value()) + ".list"));
     (*(*impl_).list).label_width = 112.0;
@@ -1344,7 +1478,9 @@ std::vector<Control::Ptr> PropertyGrid::selected_objects() const {
 
 void PropertyGrid::set_selected_objects(std::vector<Control::Ptr> objects) {
     require_mutable();
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     std::unordered_set<Control*> identities;
     for (const Control::Ptr& object : objects) {
         if (!object || !(*object).is_alive() ||
@@ -1378,15 +1514,21 @@ void PropertyGrid::write_view(const decltype(property_sort)&, PropertySort incom
         incoming != PropertySort::alphabetical) {
         throw std::invalid_argument("PropertyGrid sort mode is invalid");
     }
-    if ((*impl_).sort == incoming) return;
+    if ((*impl_).sort == incoming) {
+        return;
+    }
     (*impl_).sort = incoming;
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     (*impl_).rebuild();
 }
 
 void PropertyGrid::refresh_properties() {
     require_mutable();
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     (*impl_).rebuild();
 }
 
@@ -1403,9 +1545,13 @@ void PropertyGrid::write_view(const decltype(converter_registry)&, std::shared_p
     if (!incoming) {
         throw std::invalid_argument("PropertyGrid requires a converter registry");
     }
-    if ((*impl_).converters == incoming) return;
+    if ((*impl_).converters == incoming) {
+        return;
+    }
     (*impl_).converters = std::move(incoming);
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     (*impl_).rebuild();
 }
 
@@ -1418,14 +1564,20 @@ void PropertyGrid::write_view(const decltype(editor_registry)&, std::shared_ptr<
     if (!incoming) {
         throw std::invalid_argument("PropertyGrid requires an editor registry");
     }
-    if ((*impl_).editors == incoming) return;
+    if ((*impl_).editors == incoming) {
+        return;
+    }
     (*impl_).editors = std::move(incoming);
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     (*impl_).rebuild();
 }
 
 Control::Ptr PropertyGrid::editor(std::string_view property_name) const {
-    if (!(*impl_).list) return {};
+    if (!(*impl_).list) {
+        return {};
+    }
     const Impl::StringMap::iterator found = (*impl_).property_to_row.find(
         registered_name(property_name));
     return found == (*impl_).property_to_row.end()
@@ -1434,7 +1586,9 @@ Control::Ptr PropertyGrid::editor(std::string_view property_name) const {
 
 std::shared_ptr<Button> PropertyGrid::reset_button(
     std::string_view property_name) const {
-    if (!(*impl_).list) return {};
+    if (!(*impl_).list) {
+        return {};
+    }
     const Impl::StringMap::iterator found = (*impl_).property_to_row.find(
         registered_name(property_name));
     return found == (*impl_).property_to_row.end()
@@ -1455,7 +1609,9 @@ std::optional<PropertyDescriptor> PropertyGrid::selected_descriptor(
 stxlib::Optional<PropertyValueOrigin> PropertyGrid::selected_origin(
     std::string_view property_name) const {
     const Control::Ptr selected = selected_object();
-    if (!selected) return {};
+    if (!selected) {
+        return {};
+    }
     const Impl::EditTargetMap::iterator target = (*impl_).edit_targets.find(
         registered_name(property_name));
     return target != (*impl_).edit_targets.end()
@@ -1466,7 +1622,9 @@ stxlib::Optional<PropertyValueOrigin> PropertyGrid::selected_origin(
 bool PropertyGrid::set_property_expanded(std::string_view property_name,
                                          bool expanded) {
     require_mutable();
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     const std::string canonical = registered_name(property_name);
     const Impl::StringMap::iterator found =
         (*impl_).property_to_row.find(canonical);
@@ -1481,7 +1639,9 @@ bool PropertyGrid::set_property_expanded(std::string_view property_name,
 
 stxlib::Optional<bool> PropertyGrid::property_expanded(
     std::string_view property_name) const {
-    if (!(*impl_).list) return {};
+    if (!(*impl_).list) {
+        return {};
+    }
     const std::string canonical = registered_name(property_name);
     const Impl::StringMap::iterator found =
         (*impl_).property_to_row.find(canonical);
@@ -1499,7 +1659,9 @@ bool PropertyGrid::try_set_property_value(std::string_view property_name,
 bool PropertyGrid::try_set_property_text(std::string_view property_name,
                                          std::string_view text) {
     require_mutable();
-    if (!(*impl_).list) initialize_control_tree();
+    if (!(*impl_).list) {
+        initialize_control_tree();
+    }
     const std::string canonical = registered_name(property_name);
     const Impl::EditTargetMap::iterator target =
         (*impl_).edit_targets.find(canonical);
@@ -1522,7 +1684,9 @@ bool PropertyGrid::try_set_property_text(std::string_view property_name,
 bool PropertyGrid::activate_property_editor(std::string_view property_name) {
     require_mutable();
     const Control::Ptr retained = editor(property_name);
-    if (!retained || !(*retained).is_alive() || !(*retained).enabled.read()) return false;
+    if (!retained || !(*retained).is_alive() || !(*retained).enabled.read()) {
+        return false;
+    }
     return detail::call_out_last_to(&Control::on_semantic_action, *retained, SemanticAction::press, std::string_view{});
 }
 
@@ -1606,7 +1770,7 @@ const ControlAnatomy& PropertyGrid::anatomy() const noexcept {
 namespace {
 
 // The events PropertyGrid adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> property_grid_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> property_grid_interactions{{
     {.name = "selected_object_changed", .payload = "Control::Ptr", .mutable_payload = false},
     {.name = "property_value_changed", .payload = "PropertyGridValueChange", .mutable_payload = false},
     {.name = "edit_failed", .payload = "PropertyGridEditError", .mutable_payload = false},
@@ -1652,7 +1816,7 @@ PropertySort PropertyValueTraits<PropertySort>::from_binding(const BindingValue&
 }
 
 const std::array<PropertyEntry, PropertyGrid::property_grid_property_count>& PropertyGrid::property_grid_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"property_sort", &describe_property<property_grid_property_sort_spec>,
          &read_cell_entry<PropertyGrid, decltype(&PropertyGrid::property_sort), &PropertyGrid::property_sort>,
          &write_cell_entry<PropertyGrid, decltype(&PropertyGrid::property_sort), &PropertyGrid::property_sort>,

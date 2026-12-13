@@ -58,12 +58,18 @@ void ControlGenerator::refuse(const std::string_view detail) {
 }
 
 void ControlGenerator::check() {
-    if (!form_language::form_identifier(options_.class_name)) refuse("the class name is not an identifier");
+    if (!form_language::form_identifier(options_.class_name)) {
+        refuse("the class name is not an identifier");
+    }
     if (!options_.namespace_name.empty() && !form_language::form_qualified_name(options_.namespace_name)) {
         refuse("the namespace is not a qualified name");
     }
-    if (source_.text.size() > maximum_embedded_control_bytes) refuse("the document is too large to embed");
-    if (source_.text.find(raw_close) != std::string_view::npos) refuse("the document holds )gfcontrol\"");
+    if (source_.text.size() > maximum_embedded_control_bytes) {
+        refuse("the document is too large to embed");
+    }
+    if (source_.text.find(raw_close) != std::string_view::npos) {
+        refuse("the document holds )gfcontrol\"");
+    }
 }
 
 void ControlGenerator::gather_child_types() {
@@ -71,9 +77,13 @@ void ControlGenerator::gather_child_types() {
     for (std::size_t index = 1U; index < objects.size(); ++index) {
         const std::size_t type = objects[index].schema_type;
         const form_language::FormSchemaType& described = definition_.schema.types[type];
-        if (described.name == base_type_name) continue;
+        if (described.name == base_type_name) {
+            continue;
+        }
         const bool listed = std::find(child_types_.begin(), child_types_.end(), type) != child_types_.end();
-        if (listed) continue;
+        if (listed) {
+            continue;
+        }
         if (described.cpp_type.empty() || described.header.empty()) {
             refuse("a child type has no C++ class or header: " + described.name);
             continue;
@@ -89,7 +99,9 @@ void ControlGenerator::write_preamble(std::string& out) const {
     out += "#pragma once\n\n";
     out += "#include \"gui_forms/composites/composite_control/composite_control.hpp\"\n";
     std::vector<std::string> headers{};
-    for (const std::size_t type : child_types_) headers.push_back(definition_.schema.types[type].header);
+    for (const std::size_t type : child_types_) {
+        headers.push_back(definition_.schema.types[type].header);
+    }
     std::sort(headers.begin(), headers.end());
     headers.erase(std::unique(headers.begin(), headers.end()), headers.end());
     for (const std::string& header : headers) {
@@ -103,9 +115,13 @@ void ControlGenerator::write_preamble(std::string& out) const {
 
 void ControlGenerator::write_accessors(std::string& out) const {
     for (const CompositePropertyDefinition& property : definition_.properties) {
-        if (property.presentational || property.command) continue;
+        if (property.presentational || property.command) {
+            continue;
+        }
         const std::string& name = property.descriptor.name;
-        if (!form_language::form_identifier(name)) continue;
+        if (!form_language::form_identifier(name)) {
+            continue;
+        }
         std::string_view type{};
         std::string_view held{};
         std::string_view fallback{};
@@ -129,7 +145,9 @@ void ControlGenerator::write_accessors(std::string& out) const {
             // Other kinds are reached through property_value by name.
             break;
         }
-        if (type.empty()) continue;
+        if (type.empty()) {
+            continue;
+        }
         out += "    // `";
         out += property.name;
         out += "`, as the registered property holds it.\n";
@@ -211,7 +229,9 @@ void ControlGenerator::write_class(std::string& out) const {
 ControlGenerateOutcome ControlGenerator::run(std::string& generated) {
     check();
     gather_child_types();
-    if (refused_) return ControlGenerateOutcome::refused;
+    if (refused_) {
+        return ControlGenerateOutcome::refused;
+    }
     std::string out{};
     write_preamble(out);
     if (!options_.namespace_name.empty()) {

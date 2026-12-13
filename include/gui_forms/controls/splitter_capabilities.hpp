@@ -31,7 +31,9 @@ struct SplitterMinSizeCapability {
     static void assign(SplitterMinSizeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.min_size), incoming);
-        if (!capability.min_size.replace(std::move(incoming))) return;
+        if (!capability.min_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.min_size));
     }
 };
@@ -44,7 +46,9 @@ struct SplitterMinExtraCapability {
     static void assign(SplitterMinExtraCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.min_extra), incoming);
-        if (!capability.min_extra.replace(std::move(incoming))) return;
+        if (!capability.min_extra.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.min_extra));
     }
 };

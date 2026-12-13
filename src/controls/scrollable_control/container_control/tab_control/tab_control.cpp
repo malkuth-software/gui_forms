@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/page_strip.hpp"
@@ -27,9 +28,13 @@ namespace {
 
 // Whether `control` is `ancestor` or inside it.
 [[nodiscard]] bool within(const Control::Ptr& control, const Control::Ptr& ancestor) {
-    if (!control || !ancestor) return false;
+    if (!control || !ancestor) {
+        return false;
+    }
     for (Control::Ptr current = control; current; current = (*current).parent()) {
-        if (current == ancestor) return true;
+        if (current == ancestor) {
+            return true;
+        }
     }
     return false;
 }
@@ -65,9 +70,15 @@ public:
 protected:
     [[nodiscard]] ControlVisualRole tab_family() const noexcept override {
         const std::shared_ptr<TabControl> owner = std::dynamic_pointer_cast<TabControl>(parent());
-        if (!owner) return ControlVisualRole::menu_item;
-        if ((*owner).appearance.read() == TabAppearance::buttons) return ControlVisualRole::button;
-        if ((*owner).appearance.read() == TabAppearance::flat_buttons) return ControlVisualRole::command_button;
+        if (!owner) {
+            return ControlVisualRole::menu_item;
+        }
+        if ((*owner).appearance.read() == TabAppearance::buttons) {
+            return ControlVisualRole::button;
+        }
+        if ((*owner).appearance.read() == TabAppearance::flat_buttons) {
+            return ControlVisualRole::command_button;
+        }
         return ControlVisualRole::menu_item;
     }
 };
@@ -129,7 +140,9 @@ void TabControl::initialize_control_tree() {
 // draw_mode is the strip's; before the strip exists it reads as normal.
 void TabControl::write_view(const decltype(draw_mode)&, ItemDrawMode incoming) {
     require_mutable();
-    if (!strip_) throw std::logic_error("TabControl has no tab strip yet");
+    if (!strip_) {
+        throw std::logic_error("TabControl has no tab strip yet");
+    }
     (*strip_).draw_mode = incoming;
 }
 
@@ -143,11 +156,15 @@ void TabControl::on_strip_draw_item_content(ItemContentPaint& item) {
 }
 
 TabControl::~TabControl() {
-    if (strip_) (*strip_).release_page_set();
+    if (strip_) {
+        (*strip_).release_page_set();
+    }
 }
 
 void TabControl::on_dispose() noexcept {
-    if (strip_) (*strip_).release_page_set();
+    if (strip_) {
+        (*strip_).release_page_set();
+    }
     selecting_token_.disconnect();
     selection_token_.disconnect();
     invoked_token_.disconnect();
@@ -173,17 +190,23 @@ std::size_t TabControl::page_count() const {
 
 std::shared_ptr<TabPage> TabControl::page_at(std::size_t index) const {
     const std::vector<std::shared_ptr<TabPage>> live = pages();
-    if (index >= live.size()) throw std::out_of_range("TabControl page index");
+    if (index >= live.size()) {
+        throw std::out_of_range("TabControl page index");
+    }
     return live[index];
 }
 
 stxlib::Optional<std::size_t> TabControl::index_of(
     const std::shared_ptr<TabPage>& page) const {
-    if (!page) return stxlib::Optional<std::size_t>::none();
+    if (!page) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::vector<std::shared_ptr<TabPage>> live = pages();
     const std::vector<std::shared_ptr<TabPage>>::const_iterator found =
         std::find(live.begin(), live.end(), page);
-    if (found == live.end()) return stxlib::Optional<std::size_t>::none();
+    if (found == live.end()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<std::size_t> index = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(found - live.begin()));
     return index;
 }
@@ -197,8 +220,12 @@ stxlib::Optional<std::size_t> TabControl::read_view(const decltype(selected_inde
 // unchanged.
 void TabControl::add_page(std::shared_ptr<TabPage> page) {
     require_mutable();
-    if (!page) throw std::invalid_argument("TabControl page may not be null");
-    if (index_of(page).present()) return;
+    if (!page) {
+        throw std::invalid_argument("TabControl page may not be null");
+    }
+    if (index_of(page).present()) {
+        return;
+    }
     synchronize_tab_set();
     PageRecord record{};
     record.id = tab_page_id(*page);
@@ -229,7 +256,9 @@ void TabControl::add_page(std::shared_ptr<TabPage> page) {
     pages_.push_back(page);
     // The strip paints over the pages' top edge, where the selected tab
     // joins its page.
-    if (strip_) (*strip_).bring_to_front();
+    if (strip_) {
+        (*strip_).bring_to_front();
+    }
     if (!selected_page_.lock()) {
         selected_page_ = page;
         (*page).visible = true;
@@ -253,7 +282,9 @@ std::shared_ptr<TabPage> TabControl::remove_page(const TabPage& page) {
            live_before[removed_index].get() != &page) {
         ++removed_index;
     }
-    if (removed_index == live_before.size()) return {};
+    if (removed_index == live_before.size()) {
+        return {};
+    }
     const stxlib::Optional<std::size_t> old_selected = selected_index.read();
     const bool removing_selected = selected_page_.lock().get() == &page;
     std::vector<std::weak_ptr<TabPage>>::iterator candidate = pages_.begin();
@@ -266,7 +297,9 @@ std::shared_ptr<TabPage> TabControl::remove_page(const TabPage& page) {
         }
     }
     const Control::Ptr removed = remove_child(page.runtime_id());
-    if (!removed) return {};
+    if (!removed) {
+        return {};
+    }
 
     const std::vector<std::shared_ptr<TabPage>> live_after = pages();
     if (removing_selected) {
@@ -289,14 +322,20 @@ std::shared_ptr<TabPage> TabControl::remove_page(const TabPage& page) {
 }
 
 void TabControl::remember_page_focus(const std::shared_ptr<TabPage>& page) {
-    if (!page || window() == nullptr) return;
+    if (!page || window() == nullptr) {
+        return;
+    }
     const Control::Ptr focused = (*window()).focused_control();
-    if (within(focused, page)) remembered_focus_[(*page).runtime_id().value] = focused;
+    if (within(focused, page)) {
+        remembered_focus_[(*page).runtime_id().value] = focused;
+    }
 }
 
 void TabControl::restore_page_focus(const std::shared_ptr<TabPage>& page,
                                     bool selection_owned_focus) {
-    if (!selection_owned_focus || !page || window() == nullptr) return;
+    if (!selection_owned_focus || !page || window() == nullptr) {
+        return;
+    }
     const RememberedFocusMap::iterator found =
         remembered_focus_.find((*page).runtime_id().value);
     if (found != remembered_focus_.end()) {
@@ -333,9 +372,13 @@ void TabControl::show_selected(std::size_t index, const std::vector<std::shared_
     // The focus handlers may have removed pages or chosen another: the
     // change is reported only while its page is still the selected one, at
     // the index it has now (commit, then notify; house style 5).
-    if (!is_alive() || selected_page_.lock() != live[index]) return;
+    if (!is_alive() || selected_page_.lock() != live[index]) {
+        return;
+    }
     const stxlib::Optional<std::size_t> placed = index_of(live[index]);
-    if (placed.absent()) return;
+    if (placed.absent()) {
+        return;
+    }
     const std::size_t now = *placed.value();
     if (old_page && old_index.present()) {
         const TabControlEvent left{old_page, *old_index.value(), TabControlAction::deselected};
@@ -354,32 +397,52 @@ bool TabControl::selection_allowed(const std::shared_ptr<TabPage>& target) {
     if (current && current_index.present()) {
         TabControlCancelEvent leaving{current, *current_index.value(), TabControlAction::deselecting, false};
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         deselecting_, leaving)) return false;
-        if (!is_alive() || leaving.cancel) return false;
+                                         deselecting_, leaving)) {
+            return false;
+        }
+        if (!is_alive() || leaving.cancel) {
+            return false;
+        }
     }
     const stxlib::Optional<std::size_t> target_index = index_of(target);
-    if (target_index.absent()) return false;
+    if (target_index.absent()) {
+        return false;
+    }
     TabControlCancelEvent choosing{target, *target_index.value(), TabControlAction::selecting, false};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), selecting_, choosing)) return false;
-    if (!is_alive() || choosing.cancel) return false;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), selecting_, choosing)) {
+        return false;
+    }
+    if (!is_alive() || choosing.cancel) {
+        return false;
+    }
     const bool result = index_of(target).present();
     return result;
 }
 
 void TabControl::write_view(const decltype(selected_index)&, stxlib::Optional<std::size_t> incoming) {
     require_mutable();
-    if (incoming.absent()) throw std::invalid_argument("TabControl selection cannot be cleared");
+    if (incoming.absent()) {
+        throw std::invalid_argument("TabControl selection cannot be cleared");
+    }
     const std::size_t index = *incoming.value();
     const std::vector<std::shared_ptr<TabPage>> live = pages();
-    if (index >= live.size()) throw std::out_of_range("TabControl selected index");
+    if (index >= live.size()) {
+        throw std::out_of_range("TabControl selected index");
+    }
     const stxlib::Optional<std::size_t> old_index = index_of(selected_page_.lock());
-    if (old_index.present() && *old_index.value() == index) return;
+    if (old_index.present() && *old_index.value() == index) {
+        return;
+    }
     const std::shared_ptr<TabPage> target = live[index];
-    if (!selection_allowed(target)) return;
+    if (!selection_allowed(target)) {
+        return;
+    }
     // The handlers may have moved the page or selected it themselves.
     const std::vector<std::shared_ptr<TabPage>> now = pages();
     const stxlib::Optional<std::size_t> placed = index_of(target);
-    if (placed.absent() || selected_page_.lock() == target) return;
+    if (placed.absent() || selected_page_.lock() == target) {
+        return;
+    }
     show_selected(*placed.value(), now);
 }
 
@@ -390,13 +453,17 @@ std::shared_ptr<TabPage> TabControl::read_view(const decltype(selected_tab)&) co
 
 void TabControl::write_view(const decltype(selected_tab)&, std::shared_ptr<TabPage> incoming) {
     const stxlib::Optional<std::size_t> index = index_of(incoming);
-    if (index.absent()) throw std::invalid_argument("TabPage does not belong to TabControl");
+    if (index.absent()) {
+        throw std::invalid_argument("TabPage does not belong to TabControl");
+    }
     selected_index = index;
 }
 
 void TabControl::set_style(BasicControlStyle style) {
     require_mutable();
-    if (style_ == style) return;
+    if (style_ == style) {
+        return;
+    }
     style_ = std::move(style);
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -424,7 +491,9 @@ void TabControl::prepare_write(const decltype(appearance)&, TabAppearance& incom
 }
 
 void TabControl::written(const decltype(appearance)&) {
-    if (strip_) (*strip_).invalidate(Dirty::paint);
+    if (strip_) {
+        (*strip_).invalidate(Dirty::paint);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -459,7 +528,9 @@ void TabControl::written(const decltype(item_size)&) {
 // unchanged list is an unchanged write on the strip as well.
 void TabControl::prepare_write(const decltype(image_list)&, std::shared_ptr<ImageList>& incoming) {
     require_mutable();
-    if (strip_) (*strip_).image_list = incoming;
+    if (strip_) {
+        (*strip_).image_list = incoming;
+    }
 }
 
 void TabControl::written(const decltype(image_list)&) {
@@ -477,11 +548,17 @@ void TabControl::on_image_list_changed(const ImageListChange&) {
 }
 
 std::string TabControl::tab_image_key(const TabPage& page) const {
-    if (!page.image_key.read().empty()) return page.image_key.read();
+    if (!page.image_key.read().empty()) {
+        return page.image_key.read();
+    }
     const std::int32_t index = page.image_index.read();
-    if (index < 0 || !image_list.read() || !(*image_list.read()).is_alive()) return {};
+    if (index < 0 || !image_list.read() || !(*image_list.read()).is_alive()) {
+        return {};
+    }
     const std::size_t position = static_cast<std::size_t>(index);
-    if (position >= (*image_list.read()).count()) return {};
+    if (position >= (*image_list.read()).count()) {
+        return {};
+    }
     std::string key((*image_list.read()).key_at(position));
     return key;
 }
@@ -492,14 +569,26 @@ std::string TabControl::tab_image_key(const TabPage& page) const {
 // size mode and item size. A fixed tab is `item_size` as the control lays it
 // out: its width along a top or bottom row, its height down a side column.
 void TabControl::configure_strip() {
-    if (!strip_) return;
+    if (!strip_) {
+        return;
+    }
     PageStripPlacement placement = PageStripPlacement::top;
-    if (alignment.read() == TabAlignment::bottom) placement = PageStripPlacement::bottom;
-    if (alignment.read() == TabAlignment::left) placement = PageStripPlacement::left;
-    if (alignment.read() == TabAlignment::right) placement = PageStripPlacement::right;
+    if (alignment.read() == TabAlignment::bottom) {
+        placement = PageStripPlacement::bottom;
+    }
+    if (alignment.read() == TabAlignment::left) {
+        placement = PageStripPlacement::left;
+    }
+    if (alignment.read() == TabAlignment::right) {
+        placement = PageStripPlacement::right;
+    }
     PageItemSizing sizing = PageItemSizing::content;
-    if (size_mode.read() == TabSizeMode::fill_to_right) sizing = PageItemSizing::fill;
-    if (size_mode.read() == TabSizeMode::fixed) sizing = PageItemSizing::fixed;
+    if (size_mode.read() == TabSizeMode::fill_to_right) {
+        sizing = PageItemSizing::fill;
+    }
+    if (size_mode.read() == TabSizeMode::fixed) {
+        sizing = PageItemSizing::fixed;
+    }
     const bool row = alignment.read() == TabAlignment::top || alignment.read() == TabAlignment::bottom;
     PageItemWidths widths = (*strip_).item_widths.read();
     widths.fixed = row ? item_size.read().width : item_size.read().height;
@@ -550,7 +639,9 @@ void TabControl::synchronize_tab_set() {
         const PageEditStatus removed = tab_set_.remove(id);
         // A refusal (the set busy selecting) leaves the record for the next
         // layout; stepping past it keeps the loop finite.
-        if (removed != PageEditStatus::applied) ++position;
+        if (removed != PageEditStatus::applied) {
+            ++position;
+        }
     }
     for (std::size_t index = 0; index < live.size() && index < tab_set_.count(); ++index) {
         const PageRecord& record = tab_set_.record_at(PagePosition{index});
@@ -567,10 +658,14 @@ void TabControl::synchronize_tab_set() {
 }
 
 void TabControl::select_in_tab_set(const std::shared_ptr<TabPage>& page) {
-    if (!page) return;
+    if (!page) {
+        return;
+    }
     const PageId id = tab_page_id(*page);
     const stxlib::Optional<PageId> current = tab_set_.selected_page();
-    if (current.present() && (*current.value()) == id) return;
+    if (current.present() && (*current.value()) == id) {
+        return;
+    }
     const TabSetEditScope editing(editing_tab_set_);
     static_cast<void>(tab_set_.select(id, PageSelectionCause::programmatic));
 }
@@ -578,7 +673,9 @@ void TabControl::select_in_tab_set(const std::shared_ptr<TabPage>& page) {
 // A press on a tab focuses the control before the page changes, so the old
 // page's focus is not remembered (the order Windows Forms users know).
 void TabControl::on_set_selecting(PageSelectingEvent& event) {
-    if (editing_tab_set_ || !is_alive()) return;
+    if (editing_tab_set_ || !is_alive()) {
+        return;
+    }
     if (event.cause == PageSelectionCause::pointer && window() != nullptr) {
         // `lifetime` keeps the control alive across the focus handlers.
         const Control::Ptr lifetime = shared_from_this();
@@ -590,9 +687,15 @@ void TabControl::on_set_selecting(PageSelectingEvent& event) {
     }
     const std::vector<std::shared_ptr<TabPage>> live = pages();
     for (const std::shared_ptr<TabPage>& page : live) {
-        if (tab_page_id(*page) != event.new_page) continue;
-        if (page == selected_page_.lock()) return;
-        if (!selection_allowed(page)) event.cancel = true;
+        if (tab_page_id(*page) != event.new_page) {
+            continue;
+        }
+        if (page == selected_page_.lock()) {
+            return;
+        }
+        if (!selection_allowed(page)) {
+            event.cancel = true;
+        }
         return;
     }
 }
@@ -601,11 +704,17 @@ void TabControl::on_set_selecting(PageSelectingEvent& event) {
 // change that agrees with the control's selection (its own edits, published
 // late) does nothing.
 void TabControl::on_set_selection_changed(const PageSelectionChange& change) {
-    if (editing_tab_set_ || change.new_page.absent() || !is_alive()) return;
+    if (editing_tab_set_ || change.new_page.absent() || !is_alive()) {
+        return;
+    }
     const std::vector<std::shared_ptr<TabPage>> live = pages();
     for (std::size_t index = 0; index < live.size(); ++index) {
-        if (tab_page_id(*live[index]) != (*change.new_page.value())) continue;
-        if (live[index] == selected_page_.lock()) return;
+        if (tab_page_id(*live[index]) != (*change.new_page.value())) {
+            continue;
+        }
+        if (live[index] == selected_page_.lock()) {
+            return;
+        }
         show_selected(index, live);
         return;
     }
@@ -614,7 +723,9 @@ void TabControl::on_set_selection_changed(const PageSelectionChange& change) {
 // A click on the selected tab (or a page chosen from the list) focuses the
 // control too.
 void TabControl::on_strip_invoked(const PageInvocation& invocation) {
-    if (invocation.cause != PageSelectionCause::pointer || window() == nullptr || !is_alive()) return;
+    if (invocation.cause != PageSelectionCause::pointer || window() == nullptr || !is_alive()) {
+        return;
+    }
     static_cast<void>((*window()).request_focus(shared_from_this()));
 }
 
@@ -622,7 +733,9 @@ void TabControl::on_strip_invoked(const PageInvocation& invocation) {
 
 TabControl::ItemParts TabControl::tab_parts(const TabPage& page) const {
     ItemParts record{};
-    if (!strip_) return record;
+    if (!strip_) {
+        return record;
+    }
     const PageStrip::ItemParts strip_parts = (*strip_).tab_parts_of(tab_page_id(page));
     // The strip's parts are in its coordinates; the control's lie one
     // offset away (the strip's origin in the control's coordinates).
@@ -635,7 +748,9 @@ TabControl::ItemParts TabControl::tab_parts(const TabPage& page) const {
     const std::array<PartGeometry*, 5> targets{&record.tab, &record.tab_label, &record.tab_focus,
                                                &record.tab_seam, &record.tab_icon};
     for (std::size_t part = 0; part < sources.size(); ++part) {
-        if (!(*sources[part]).present) continue;
+        if (!(*sources[part]).present) {
+            continue;
+        }
         const Rect bounds = (*sources[part]).bounds;
         const Rect moved{bounds.x + dx, bounds.y + dy, bounds.width, bounds.height};
         *targets[part] = PartGeometry::from_bounds(moved);
@@ -646,13 +761,17 @@ TabControl::ItemParts TabControl::tab_parts(const TabPage& page) const {
 // Empty for a tab the strip has not laid out (scrolled out of view).
 Rect TabControl::tab_bounds(std::size_t index) const {
     const std::vector<std::shared_ptr<TabPage>> live = pages();
-    if (index >= live.size()) throw std::out_of_range("TabControl tab index");
+    if (index >= live.size()) {
+        throw std::out_of_range("TabControl tab index");
+    }
     const ItemParts parts = tab_parts(*live[index]);
     return parts.tab.bounds;
 }
 
 bool TabControl::overflowing() const {
-    if (!strip_) return false;
+    if (!strip_) {
+        return false;
+    }
     const bool result = (*strip_).overflowing();
     return result;
 }
@@ -702,7 +821,9 @@ void TabControl::reconcile_pages() {
         }
     }
     const std::shared_ptr<TabPage> selected = selected_page_.lock();
-    if (selected && (*selected).is_alive() && (*selected).parent().get() == this) return;
+    if (selected && (*selected).is_alive() && (*selected).parent().get() == this) {
+        return;
+    }
     selected_page_.reset();
     const std::vector<std::shared_ptr<TabPage>> live = pages();
     if (!live.empty()) {
@@ -715,7 +836,9 @@ void TabControl::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     reconcile_pages();
     synchronize_tab_set();
-    if (strip_) set_child_layout(strip_, header_bounds());
+    if (strip_) {
+        set_child_layout(strip_, header_bounds());
+    }
     const Rect display = display_bounds();
     const std::shared_ptr<TabPage> selected = selected_page_.lock();
     for (const std::shared_ptr<TabPage>& page : pages()) {
@@ -749,18 +872,26 @@ void TabControl::on_paint(Painter& painter, Rect) {
 // Whether the focus lies inside another TabControl inside this one: that
 // control is more local and takes the tab keys (owner decision DK-30, G1-2).
 bool TabControl::nested_tab_control_has_focus() const {
-    if (window() == nullptr) return false;
+    if (window() == nullptr) {
+        return false;
+    }
     const Control::Ptr focused = (*window()).focused_control();
     for (Control::Ptr current = focused; current; current = (*current).parent()) {
-        if (current.get() == this) return false;
-        if (std::dynamic_pointer_cast<TabControl>(current)) return true;
+        if (current.get() == this) {
+            return false;
+        }
+        if (std::dynamic_pointer_cast<TabControl>(current)) {
+            return true;
+        }
     }
     return false;
 }
 
 void TabControl::select_relative(std::int32_t delta) {
     const std::vector<std::shared_ptr<TabPage>> live = pages();
-    if (live.empty()) return;
+    if (live.empty()) {
+        return;
+    }
     const std::size_t current = selected_index.read().value_or(0U);
     const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(live.size());
     const std::ptrdiff_t next = (static_cast<std::ptrdiff_t>(current) + delta + count) % count;
@@ -775,8 +906,12 @@ void TabControl::select_relative(std::int32_t delta) {
 // them instead.
 void TabControl::on_key_preview(KeyEvent& event) {
     if (event.action != KeyAction::down || !enabled.read() || page_count() == 0U ||
-        window() == nullptr) return;
-    if (nested_tab_control_has_focus()) return;
+        window() == nullptr) {
+        return;
+    }
+    if (nested_tab_control_has_focus()) {
+        return;
+    }
     const KeyMap& keys = effective_key_map();
     std::int32_t direction = 0;
     if (keys.matches(KeyCommand::cycle_forward, event) || keys.matches(KeyCommand::next_tab, event)) {
@@ -784,7 +919,9 @@ void TabControl::on_key_preview(KeyEvent& event) {
     } else if (keys.matches(KeyCommand::cycle_backward, event) || keys.matches(KeyCommand::previous_tab, event)) {
         direction = -1;
     }
-    if (direction == 0) return;
+    if (direction == 0) {
+        return;
+    }
     select_relative(direction);
     event.handled = true;
 }
@@ -795,20 +932,26 @@ void TabControl::on_key_preview(KeyEvent& event) {
 // the controls around it, as is a context request (none reaches the strip).
 void TabControl::on_key_down(KeyEventArgs& arguments) {
     ContainerControl::on_key_down(arguments);
-    if (arguments.handled || !strip_ || !focused_in_surface()) return;
+    if (arguments.handled || !strip_ || !focused_in_surface()) {
+        return;
+    }
     const KeyMap& keys = effective_key_map();
     // The key command table matches the routed form.
     const KeyEvent pressed = key_event_of(arguments, KeyAction::down);
     const bool not_offered = keys.matches(KeyCommand::close_document, pressed) ||
                              keys.matches(KeyCommand::move_tab_later, pressed) ||
                              keys.matches(KeyCommand::move_tab_earlier, pressed);
-    if (not_offered) return;
+    if (not_offered) {
+        return;
+    }
     detail::call_out_last_to(&PageStrip::on_key_down, *strip_, arguments);
 }
 
 // The strip shows the keyboard's tab while the control has focus.
 void TabControl::on_focus_changed(bool focused) {
-    if (strip_ && !detail::call_out_to(detail::CallOutCaller::of(*this), &PageStrip::on_focus_changed, *strip_, focused)) return;
+    if (strip_ && !detail::call_out_to(detail::CallOutCaller::of(*this), &PageStrip::on_focus_changed, *strip_, focused)) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -820,7 +963,9 @@ SemanticDescriptor TabControl::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
     const std::shared_ptr<TabPage> selected = selected_page_.lock();
-    if (selected) descriptor.value = (*selected).text.read();
+    if (selected) {
+        descriptor.value = (*selected).text.read();
+    }
     const bool row = alignment.read() == TabAlignment::top || alignment.read() == TabAlignment::bottom;
     descriptor.orientation.set(row ? SemanticOrientation::horizontal : SemanticOrientation::vertical);
     descriptor.actions = {SemanticAction::focus};
@@ -848,9 +993,13 @@ std::vector<SemanticNode> TabControl::semantic_virtual_children() const {
             node.bounds = frame_to_outer(local_frame, local);
             node.states |= SemanticState::visible;
         }
-        if (effectively_enabled()) node.states |= SemanticState::enabled;
+        if (effectively_enabled()) {
+            node.states |= SemanticState::enabled;
+        }
         node.states |= SemanticState::focusable;
-        if (live[index] == selected) node.states |= SemanticState::selected;
+        if (live[index] == selected) {
+            node.states |= SemanticState::selected;
+        }
         // The page is the tab's panel (owner decision DK-40). Tabs publish
         // select, not press (DK-35); a press sent anyway still selects.
         node.controlled_panel = std::string((*live[index]).stable_id().value());
@@ -867,7 +1016,9 @@ namespace {
 stxlib::Optional<std::size_t> find_semantic_tab(const TabControl& tabs, std::string_view child_stable_id) {
     const std::vector<std::shared_ptr<TabPage>> live = tabs.pages();
     for (std::size_t index = 0U; index < live.size(); ++index) {
-        if (child_stable_id != std::string((*live[index]).stable_id().value()) + ".tab") continue;
+        if (child_stable_id != std::string((*live[index]).stable_id().value()) + ".tab") {
+            continue;
+        }
         return stxlib::Optional<std::size_t>::of(index);
     }
     return stxlib::Optional<std::size_t>::none();
@@ -879,8 +1030,12 @@ bool TabControl::on_semantic_child_action(std::string_view child_stable_id,
                                           SemanticAction action,
                                           std::string_view) {
     if (action != SemanticAction::focus && action != SemanticAction::select &&
-        action != SemanticAction::press) return false;
-    if (find_semantic_tab(*this, child_stable_id).absent()) return false;
+        action != SemanticAction::press) {
+        return false;
+    }
+    if (find_semantic_tab(*this, child_stable_id).absent()) {
+        return false;
+    }
     // Focus first: its handlers may remove or reorder the pages, so the tab
     // is found again after it (commit, then notify; house style 5), and
     // `lifetime` keeps the control alive across them.
@@ -888,9 +1043,13 @@ bool TabControl::on_semantic_child_action(std::string_view child_stable_id,
     if (window() != nullptr) {
         static_cast<void>((*window()).request_focus(lifetime));
     }
-    if (!is_alive()) return true;
+    if (!is_alive()) {
+        return true;
+    }
     const stxlib::Optional<std::size_t> found = find_semantic_tab(*this, child_stable_id);
-    if (found.absent()) return true;
+    if (found.absent()) {
+        return true;
+    }
     selected_index = found;
     return true;
 }
@@ -898,14 +1057,14 @@ bool TabControl::on_semantic_child_action(std::string_view child_stable_id,
 
 namespace {
 
-constexpr std::array<PartField<TabControl::Parts>, 2> tab_control_extra_part_fields{{
+constexpr stx::Array<PartField<TabControl::Parts>, 2> tab_control_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TabControl::Parts::face},
     {.declaration = {.name = "display", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TabControl::Parts::display},
 }};
 
-constexpr std::array<PartField<TabControl::ItemParts>, 5> tab_control_item_part_fields{{
+constexpr stx::Array<PartField<TabControl::ItemParts>, 5> tab_control_item_part_fields{{
     {.declaration = {.name = "tab", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TabControl::ItemParts::tab},
     {.declaration = {.name = "tab_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -918,20 +1077,20 @@ constexpr std::array<PartField<TabControl::ItemParts>, 5> tab_control_item_part_
      .member = &TabControl::ItemParts::tab_icon},
 }};
 
-constexpr std::array<StateField<TabControl::ItemStates>, 1> tab_control_item_state_fields{{
+constexpr stx::Array<StateField<TabControl::ItemStates>, 1> tab_control_item_state_fields{{
     {.state = AnatomyState::selected, .member = &TabControl::ItemStates::selected},
 }};
 
-constexpr std::array<PartDeclaration, 5> tab_control_item_parts =
+constexpr stx::Array<PartDeclaration, 5> tab_control_item_parts =
     part_declarations(tab_control_item_part_fields);
-constexpr std::array<AnatomyState, 1> tab_control_item_states =
+constexpr stx::Array<AnatomyState, 1> tab_control_item_states =
     state_declarations(tab_control_item_state_fields);
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 2>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 2>
     tab_control_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(tab_control_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> tab_control_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> tab_control_item_systems{{
     {.name = "item", .parts = tab_control_item_parts, .states = tab_control_item_states,
      .custom_states = {}},
 }};
@@ -1027,7 +1186,7 @@ std::vector<TabControl::Item> TabControl::realized_items() const {
 namespace {
 
 // The events TabControl adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> tab_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> tab_control_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "selected_index_changed", .payload = "TabSelectionChange", .mutable_payload = false},
     {.name = "deselecting", .payload = "TabControlCancelEvent", .mutable_payload = true},

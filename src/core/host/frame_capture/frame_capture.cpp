@@ -44,13 +44,17 @@ std::string json_escape(std::string_view text) {
 }
 
 bool write_file(std::string_view path, std::span<const std::byte> bytes) {
-    if (path.empty() || bytes.empty()) return false;
+    if (path.empty() || bytes.empty()) {
+        return false;
+    }
     try {
         const std::filesystem::path target{std::string(path)};
         // Created or truncated in place, as the stream opened it; no flush
         // to the device was asked before and none is now.
         stxlib::OperationResult<stxlib::File> opened = platform::open_file(target, stxlib::FileMode::replace);
-        if (opened.failed()) return false;
+        if (opened.failed()) {
+            return false;
+        }
         stxlib::File& output = *opened.value();
         const stxlib::OperationStatus written = output.write_all(platform::stxlib_bytes(bytes));
         const stxlib::OperationStatus closed = output.close();
@@ -86,7 +90,9 @@ std::vector<std::byte> encode_presented_frame(SurfaceRoot& window, const double 
                                               const image::PngEncodeInput& input) {
     std::vector<std::byte> encoded;
     if (!window.band_presented()) {
-        if (!image::encode_png(input, encoded)) encoded.clear();
+        if (!image::encode_png(input, encoded)) {
+            encoded.clear();
+        }
         return encoded;
     }
     if (input.width == 0U || input.height == 0U || input.row_bytes < static_cast<std::uint64_t>(input.width) * 4U) {
@@ -107,7 +113,9 @@ std::vector<std::byte> encode_presented_frame(SurfaceRoot& window, const double 
     window.compose_band(target, scale, whole);
     image::PngEncodeInput composed = input;
     composed.pixels = std::span<const std::byte>(copy);
-    if (!image::encode_png(composed, encoded)) encoded.clear();
+    if (!image::encode_png(composed, encoded)) {
+        encoded.clear();
+    }
     return encoded;
 }
 

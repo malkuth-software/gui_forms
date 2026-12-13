@@ -138,6 +138,7 @@
 #include "gui_forms/controls/splitter_panel.hpp"
 #include "gui_forms/controls/status_strip.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
+#include "gui_forms/controls/svg_item.hpp"
 #include "gui_forms/controls/sweep_scope.hpp"
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/controls/tab_page.hpp"
@@ -173,7 +174,7 @@
 
 namespace gui_forms::form_catalog {
 
-inline constexpr std::array<FormCatalogEntry, 161> form_catalog{{
+inline constexpr std::array<FormCatalogEntry, 162> form_catalog{{
     {"button_base", "ButtonBase", "gui_forms/controls/button_base.hpp", &add_catalog_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", "gui_forms/controls/button.hpp", &add_catalog_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", "gui_forms/controls/drop_down_button.hpp", &add_catalog_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -194,6 +195,7 @@ inline constexpr std::array<FormCatalogEntry, 161> form_catalog{{
     {"empty_state", "EmptyState", "gui_forms/controls/empty_state.hpp", &add_catalog_type<EmptyState>, CatalogConstruction::stable_id},
     {"toast", "Toast", "gui_forms/controls/toast.hpp", &add_catalog_type<Toast>, CatalogConstruction::stable_id},
     {"picture_box", "PictureBox", "gui_forms/controls/picture_box.hpp", &add_catalog_type<PictureBox>, CatalogConstruction::stable_id},
+    {"svg_item", "SvgItem", "gui_forms/controls/svg_item.hpp", &add_catalog_type<SvgItem>, CatalogConstruction::stable_id},
     {"progress_bar", "ProgressBar", "gui_forms/controls/progress_bar.hpp", &add_catalog_type<ProgressBar>, CatalogConstruction::stable_id},
     {"progress_ring", "ProgressRing", "gui_forms/controls/progress_ring.hpp", &add_catalog_type<ProgressRing>, CatalogConstruction::stable_id},
     {"spinner", "Spinner", "gui_forms/controls/spinner.hpp", &add_catalog_type<Spinner>, CatalogConstruction::stable_id},

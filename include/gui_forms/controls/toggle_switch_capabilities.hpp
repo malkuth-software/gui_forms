@@ -32,7 +32,9 @@ struct ToggleSwitchCheckedCapability {
     static void assign(ToggleSwitchCheckedCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.checked), incoming);
-        if (!capability.checked.replace(std::move(incoming))) return;
+        if (!capability.checked.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.checked));
     }
 };
@@ -45,7 +47,9 @@ struct ToggleSwitchOnTextCapability {
     static void assign(ToggleSwitchOnTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.on_text), incoming);
-        if (!capability.on_text.replace(std::move(incoming))) return;
+        if (!capability.on_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.on_text));
     }
 };
@@ -58,7 +62,9 @@ struct ToggleSwitchOffTextCapability {
     static void assign(ToggleSwitchOffTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.off_text), incoming);
-        if (!capability.off_text.replace(std::move(incoming))) return;
+        if (!capability.off_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.off_text));
     }
 };

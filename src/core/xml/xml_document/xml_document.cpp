@@ -187,7 +187,9 @@ void give_back(XmlStorageHold& hold) noexcept STXLIB_NO_THREAD_SAFETY_ANALYSIS {
 // Sets the storage up on its first hold. The limits and the block are this
 // file's own constants, so a refusal is a defect here.
 void ensure_set_up(const ReaderSlot& slot) noexcept {
-    if ((*slot.storage).ready()) return;
+    if ((*slot.storage).ready()) {
+        return;
+    }
     const stxlib::xml::SetUp answer = (*slot.storage).set_up(slot.block, slot.bytes, slot.limits);
     if (answer != stxlib::xml::SetUp::accepted) {
         fail_fast("xml.storage_set_up", xml_view(stxlib::xml::set_up_name(answer)));
@@ -223,7 +225,9 @@ XmlHeldDocument::XmlHeldDocument(XmlHeldDocument&& other) noexcept
 }
 
 XmlHeldDocument& XmlHeldDocument::operator=(XmlHeldDocument&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     release();
     document_ = std::move(other.document_);
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -246,7 +250,9 @@ void XmlHeldDocument::release() noexcept {
     // holder ever has a document of a storage it does not hold.
     document_ = Document{};
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
-    if (!storage_.has_value()) return;
+    if (!storage_.has_value()) {
+        return;
+    }
     const XmlReader reader = *storage_;
     storage_.reset();
     const ReaderSlot slot = reader_slot(reader);
@@ -300,7 +306,9 @@ XmlDocumentRead read_xml_document(const XmlReader reader, const std::string_view
 }
 
 std::string_view xml_document_error_name(const XmlDocumentRead& read) noexcept {
-    if (read.busy) return busy_name;
+    if (read.busy) {
+        return busy_name;
+    }
     switch (read.error) {
     case stxlib::xml::Error::storage_not_ready:
     case stxlib::xml::Error::node_storage_exceeded:
@@ -405,7 +413,9 @@ XmlError public_xml_error(const stxlib::xml::Error error) noexcept {
 }
 
 XmlError public_xml_error(const XmlDocumentRead& read) noexcept {
-    if (read.busy) return XmlError::invalid_limits;
+    if (read.busy) {
+        return XmlError::invalid_limits;
+    }
     const XmlError result = public_xml_error(read.error);
     return result;
 }
@@ -428,7 +438,9 @@ namespace {
 // does nothing: storage_not_ready).
 [[nodiscard]] unsigned char* held_block(const XmlWriterKind kind, std::optional<XmlWriterKind>& block) noexcept {
     const WriterSlot slot = writer_slot(kind);
-    if (!take(*slot.hold)) return nullptr;
+    if (!take(*slot.hold)) {
+        return nullptr;
+    }
     block = kind;
     return slot.block;
 }
@@ -436,7 +448,9 @@ namespace {
 [[nodiscard]] stxlib::xml::Limits writer_limits(const XmlWriterKind kind, const XmlLimits& limits) noexcept {
     stxlib::xml::Limits result = library_xml_limits(limits);
     const std::uint32_t depth = writer_slot(kind).depth;
-    if (result.maximum_depth > depth) result.maximum_depth = depth;
+    if (result.maximum_depth > depth) {
+        result.maximum_depth = depth;
+    }
     return result;
 }
 
@@ -452,7 +466,9 @@ XmlHeldWriter::XmlHeldWriter(const XmlWriterKind kind, const XmlWriteOptions& op
                         writer_limits(kind, limits)) {}
 
 XmlHeldWriter::~XmlHeldWriter() {
-    if (!block_.has_value()) return;
+    if (!block_.has_value()) {
+        return;
+    }
     const XmlWriterKind kind = *block_;
     block_.reset();
     give_back(*writer_slot(kind).hold);
@@ -516,7 +532,9 @@ std::optional<std::string_view> xml_find_attribute(const Document& document, con
     // made only from validated bytes and `name` is the caller's.
     const std::size_t count = document.attribute_count(element);
     for (std::size_t index = 0U; index < count; ++index) {
-        if (xml_attribute_name(document, element, index) != name) continue;
+        if (xml_attribute_name(document, element, index) != name) {
+            continue;
+        }
         const std::string_view value = xml_attribute_value(document, element, index);
         return value;
     }
@@ -525,9 +543,13 @@ std::optional<std::string_view> xml_find_attribute(const Document& document, con
 
 std::string_view xml_element_text(const Document& document, const NodeRef element) noexcept {
     const stxlib::Optional<NodeRef> first = document.first_child(element);
-    if (!first.present()) return std::string_view{};
+    if (!first.present()) {
+        return std::string_view{};
+    }
     const NodeRef node = *first.value();
-    if (document.is_element(node)) return std::string_view{};
+    if (document.is_element(node)) {
+        return std::string_view{};
+    }
     const std::string_view text = xml_view(document.text(node));
     return text;
 }
@@ -536,7 +558,9 @@ std::optional<NodeRef> xml_first_element(const Document& document, const NodeRef
     stxlib::Optional<NodeRef> child = document.first_child(element);
     while (child.present()) {
         const NodeRef node = *child.value();
-        if (document.is_element(node)) return node;
+        if (document.is_element(node)) {
+            return node;
+        }
         child = document.next_sibling(node);
     }
     return std::nullopt;
@@ -546,7 +570,9 @@ std::optional<NodeRef> xml_next_element(const Document& document, const NodeRef 
     stxlib::Optional<NodeRef> sibling = document.next_sibling(node);
     while (sibling.present()) {
         const NodeRef next = *sibling.value();
-        if (document.is_element(next)) return next;
+        if (document.is_element(next)) {
+            return next;
+        }
         sibling = document.next_sibling(next);
     }
     return std::nullopt;
@@ -575,9 +601,13 @@ constexpr std::size_t kept_tree_depth = 64U;
 // closed at once (write_xml's order).
 void open_kept(stxlib::xml::Writer& writer, const XmlElement& element) noexcept {
     xml_start(writer, element.name);
-    for (const XmlAttribute& attribute : element.attributes) xml_attribute(writer, attribute.name, attribute.value);
+    for (const XmlAttribute& attribute : element.attributes) {
+        xml_attribute(writer, attribute.name, attribute.value);
+    }
     xml_text(writer, element.text);
-    if (element.children.empty()) writer.end_element();
+    if (element.children.empty()) {
+        writer.end_element();
+    }
 }
 
 } // namespace

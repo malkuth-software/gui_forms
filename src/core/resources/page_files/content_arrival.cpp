@@ -1,4 +1,5 @@
 #include "content_arrival.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 
@@ -24,8 +25,8 @@ struct Registry final {
 
 Registry& registry() {
     // Never destroyed: an arrival or a lookup may come during exit.
-    static Registry* const kept = new Registry();
-    return *kept;
+    static gui_forms::detail::ProcessStatic<Registry> kept{};
+    return kept.get();
 }
 
 std::atomic<std::uint64_t>& arrival_generation() noexcept {
@@ -50,7 +51,9 @@ void unregister_content_arrival(ApplicationResources& resources) noexcept {
     Registry& kept = registry();
     const stxlib::ScopedLock lock(kept.mutex);
     for (std::size_t index = 0U; index < kept.entries.size(); ++index) {
-        if (kept.entries[index].resources != &resources) continue;
+        if (kept.entries[index].resources != &resources) {
+            continue;
+        }
         kept.entries.erase(kept.entries.begin() + static_cast<std::ptrdiff_t>(index));
         return;
     }
@@ -65,7 +68,9 @@ void announce_content_arrival() {
     const stxlib::ThreadIdentity here = stxlib::current_thread();
     const stxlib::ScopedLock lock(kept.mutex);
     for (const Registered& entry : kept.entries) {
-        if (entry.thread != here) continue;
+        if (entry.thread != here) {
+            continue;
+        }
         (*entry.resources).relayout_for_arrived_content();
     }
 }
@@ -81,7 +86,9 @@ void set_content_arrival_wake(ArrivalWake wake) noexcept {
 
 void wake_for_arrived_content() noexcept {
     const ArrivalWake wake = arrival_wake().load(std::memory_order_acquire);
-    if (wake != nullptr) wake();
+    if (wake != nullptr) {
+        wake();
+    }
 }
 
 } // namespace gui_forms::detail

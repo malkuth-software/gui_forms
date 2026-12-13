@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/data_grid_view_row_order.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
@@ -62,7 +63,9 @@ void DataGridViewRowOrder::rebuild_chunk_table() {
         chunk_slot_[chunks_[index].serial] = index;
         fenwick_[index + 1U] += chunks_[index].ids.size();
         const std::size_t parent = index + 1U + low_bit(index + 1U);
-        if (parent <= chunks) fenwick_[parent] += fenwick_[index + 1U];
+        if (parent <= chunks) {
+            fenwick_[parent] += fenwick_[index + 1U];
+        }
     }
     ++statistics_.chunk_table_rebuilds;
 }
@@ -76,7 +79,9 @@ void DataGridViewRowOrder::fenwick_add(std::size_t chunk, std::ptrdiff_t delta) 
 // The number of rows in chunks [0, chunk).
 std::size_t DataGridViewRowOrder::fenwick_prefix(std::size_t chunk) const noexcept {
     std::size_t sum = 0U;
-    for (std::size_t index = chunk; index > 0U; index -= low_bit(index)) sum += fenwick_[index];
+    for (std::size_t index = chunk; index > 0U; index -= low_bit(index)) {
+        sum += fenwick_[index];
+    }
     return sum;
 }
 
@@ -85,7 +90,9 @@ std::size_t DataGridViewRowOrder::fenwick_prefix(std::size_t chunk) const noexce
 void DataGridViewRowOrder::locate(std::size_t position, std::size_t& chunk, std::size_t& offset) const noexcept {
     const std::size_t chunks = chunks_.size();
     std::size_t step = 1U;
-    while (step * 2U <= chunks) step *= 2U;
+    while (step * 2U <= chunks) {
+        step *= 2U;
+    }
     std::size_t index = 0U;
     std::size_t remaining = position;
     for (; step > 0U; step /= 2U) {
@@ -133,18 +140,24 @@ void DataGridViewRowOrder::reset(std::span<const DataGridViewRowId> order) {
         if (!valid_id(id.value)) {
             throw std::invalid_argument("DataGridView virtual row IDs must follow the StableId segment rule");
         }
-        if (!seen.insert(id.value).second) throw std::invalid_argument("DataGridView virtual row IDs must be unique");
+        if (!seen.insert(id.value).second) {
+            throw std::invalid_argument("DataGridView virtual row IDs must be unique");
+        }
     }
     std::vector<std::string> ids{};
     ids.reserve(order.size());
-    for (const DataGridViewRowId& id : order) ids.push_back(id.value);
+    for (const DataGridViewRowId& id : order) {
+        ids.push_back(id.value);
+    }
     clear();
     build_chunks(std::move(ids));
     mode_ = DataGridViewRowOrderMode::edit;
 }
 
 void DataGridViewRowOrder::reset_to_window(std::shared_ptr<DataGridViewRowWindowSource> source) {
-    if (!source) throw std::invalid_argument("DataGridView window mode requires a row window source");
+    if (!source) {
+        throw std::invalid_argument("DataGridView window mode requires a row window source");
+    }
     clear();
     source_ = std::move(source);
     mode_ = DataGridViewRowOrderMode::window;
@@ -152,7 +165,9 @@ void DataGridViewRowOrder::reset_to_window(std::shared_ptr<DataGridViewRowWindow
 }
 
 bool DataGridViewRowOrder::switch_to_edit() {
-    if (mode_ == DataGridViewRowOrderMode::edit || !source_) return mode_ == DataGridViewRowOrderMode::edit;
+    if (mode_ == DataGridViewRowOrderMode::edit || !source_) {
+        return mode_ == DataGridViewRowOrderMode::edit;
+    }
     const std::size_t rows = (*source_).row_count();
     std::vector<DataGridViewRowId> fetched(rows);
     if (rows > 0U) {
@@ -163,11 +178,15 @@ bool DataGridViewRowOrder::switch_to_edit() {
     std::unordered_set<std::string_view> seen{};
     seen.reserve(rows);
     for (const DataGridViewRowId& id : fetched) {
-        if (!valid_id(id.value) || !seen.insert(id.value).second) return false;
+        if (!valid_id(id.value) || !seen.insert(id.value).second) {
+            return false;
+        }
     }
     std::vector<std::string> ids{};
     ids.reserve(rows);
-    for (DataGridViewRowId& id : fetched) ids.push_back(std::move(id.value));
+    for (DataGridViewRowId& id : fetched) {
+        ids.push_back(std::move(id.value));
+    }
     forget_window();
     previous_window_.clear();
     source_.reset();
@@ -179,7 +198,9 @@ bool DataGridViewRowOrder::switch_to_edit() {
 }
 
 void DataGridViewRowOrder::switch_to_window(std::shared_ptr<DataGridViewRowWindowSource> source) {
-    if (!source) throw std::invalid_argument("DataGridView window mode requires a row window source");
+    if (!source) {
+        throw std::invalid_argument("DataGridView window mode requires a row window source");
+    }
     const bool switching = mode_ != DataGridViewRowOrderMode::window;
     chunks_.clear();
     chunk_of_.clear();
@@ -192,7 +213,9 @@ void DataGridViewRowOrder::switch_to_window(std::shared_ptr<DataGridViewRowWindo
     source_ = std::move(source);
     window_count_ = (*source_).row_count();
     mode_ = DataGridViewRowOrderMode::window;
-    if (switching) ++statistics_.mode_switches;
+    if (switching) {
+        ++statistics_.mode_switches;
+    }
 }
 
 void DataGridViewRowOrder::clear() noexcept {
@@ -218,7 +241,9 @@ std::string DataGridViewRowOrder::id_at(std::size_t position) const {
     // one a caller kept across handlers that removed rows, is no row's ID.
     // locate would place it past the chunks, and the source is promised
     // positions within row_count().
-    if (position >= count()) return std::string{};
+    if (position >= count()) {
+        return std::string{};
+    }
     if (mode_ == DataGridViewRowOrderMode::edit) {
         std::size_t chunk = 0U;
         std::size_t offset = 0U;
@@ -231,18 +256,20 @@ std::string DataGridViewRowOrder::id_at(std::size_t position) const {
         return id;
     }
     // Outside the window: one ID from the source.
-    std::array<DataGridViewRowId, 1> one{};
+    stx::Array<DataGridViewRowId, 1> one{};
     (*source_).row_ids(DataGridViewRowPosition{position}, std::span<DataGridViewRowId>(one));
     ++statistics_.window_requests;
     ++statistics_.ids_requested;
-    const std::string id = std::move(one[0].value);
+    const std::string id = std::move(one.at<0>().value);
     return id;
 }
 
 stxlib::Optional<std::size_t> DataGridViewRowOrder::position_of(std::string_view id) const {
     if (mode_ == DataGridViewRowOrderMode::edit) {
         const ChunkIndex::const_iterator found = chunk_of_.find(id);
-        if (found == chunk_of_.end()) return stxlib::Optional<std::size_t>::none();
+        if (found == chunk_of_.end()) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         const std::size_t chunk = chunk_slot_[(*found).second];
         const std::vector<std::string>& ids = chunks_[chunk].ids;
         const std::vector<std::string>::const_iterator at = std::find(ids.begin(), ids.end(), id);
@@ -250,31 +277,47 @@ stxlib::Optional<std::size_t> DataGridViewRowOrder::position_of(std::string_view
         return stxlib::Optional<std::size_t>::of(position);
     }
     const WindowIndex::const_iterator held = window_index_.find(id);
-    if (held != window_index_.end()) return stxlib::Optional<std::size_t>::of((*held).second);
-    if (!source_) return stxlib::Optional<std::size_t>::none();
+    if (held != window_index_.end()) {
+        return stxlib::Optional<std::size_t>::of((*held).second);
+    }
+    if (!source_) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     ++statistics_.position_queries;
     const DataGridViewRowId identity{std::string(id)};
     const stxlib::Optional<DataGridViewRowPosition> position = (*source_).row_position(identity);
-    if (position.absent() || (*position.value()).value >= window_count_) return stxlib::Optional<std::size_t>::none();
+    if (position.absent() || (*position.value()).value >= window_count_) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of((*position.value()).value);
 }
 
 stxlib::Optional<std::size_t> DataGridViewRowOrder::held_position(std::string_view id) const {
-    if (mode_ == DataGridViewRowOrderMode::edit) return position_of(id);
+    if (mode_ == DataGridViewRowOrderMode::edit) {
+        return position_of(id);
+    }
     const WindowIndex::const_iterator held = window_index_.find(id);
-    if (held != window_index_.end()) return stxlib::Optional<std::size_t>::of((*held).second);
+    if (held != window_index_.end()) {
+        return stxlib::Optional<std::size_t>::of((*held).second);
+    }
     const WindowIndex::const_iterator before = previous_window_.find(id);
-    if (before != previous_window_.end()) return stxlib::Optional<std::size_t>::of((*before).second);
+    if (before != previous_window_.end()) {
+        return stxlib::Optional<std::size_t>::of((*before).second);
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 
 stxlib::Optional<gui_forms::String> DataGridViewRowOrder::held_id_at(std::size_t position) const {
-    if (position >= count()) return stxlib::Optional<gui_forms::String>::none();
+    if (position >= count()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     if (mode_ == DataGridViewRowOrderMode::edit) {
         stxlib::Optional<gui_forms::String> id = stxlib::Optional<gui_forms::String>::of(id_at(position));
         return id;
     }
-    if (position < window_first_ || position >= window_end()) return stxlib::Optional<gui_forms::String>::none();
+    if (position < window_first_ || position >= window_end()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     stxlib::Optional<gui_forms::String> id = stxlib::Optional<gui_forms::String>::of(window_ids_[position - window_first_].value);
     return id;
 }
@@ -288,7 +331,9 @@ bool DataGridViewRowOrder::contains(std::string_view id) const {
 
 void DataGridViewRowOrder::forget_window() noexcept {
     // The last window that held anything is kept for held_position.
-    if (!window_index_.empty()) previous_window_.swap(window_index_);
+    if (!window_index_.empty()) {
+        previous_window_.swap(window_index_);
+    }
     window_index_.clear();
     window_ids_.clear();
     window_first_ = 0U;
@@ -310,12 +355,16 @@ void DataGridViewRowOrder::fetch_window(std::size_t first, std::size_t end) {
 }
 
 void DataGridViewRowOrder::prepare_window(std::size_t first, std::size_t end, std::size_t margin) {
-    if (mode_ != DataGridViewRowOrderMode::window || !source_) return;
+    if (mode_ != DataGridViewRowOrderMode::window || !source_) {
+        return;
+    }
     const std::size_t rows = window_count_;
     const std::size_t clamped_end = std::min(end, rows);
     const std::size_t clamped_first = std::min(first, clamped_end);
     const bool held = !window_ids_.empty() && clamped_first >= window_first_ && clamped_end <= window_end();
-    if (held || (clamped_first == clamped_end && !window_ids_.empty())) return;
+    if (held || (clamped_first == clamped_end && !window_ids_.empty())) {
+        return;
+    }
     const std::size_t wanted_first = clamped_first > margin ? clamped_first - margin : 0U;
     const std::size_t wanted_end = rows - clamped_end > margin ? clamped_end + margin : rows;
     fetch_window(wanted_first, wanted_end);
@@ -346,7 +395,9 @@ void DataGridViewRowOrder::insert_one(std::size_t position, const std::string& i
     }
     std::size_t chunk = chunks_.size() - 1U;
     std::size_t offset = chunks_.back().ids.size();
-    if (position < edit_count_) locate(position, chunk, offset);
+    if (position < edit_count_) {
+        locate(position, chunk, offset);
+    }
     std::vector<std::string>& ids = chunks_[chunk].ids;
     statistics_.slot_moves += ids.size() - offset;
     ids.insert(ids.begin() + static_cast<std::ptrdiff_t>(offset), id);
@@ -354,7 +405,9 @@ void DataGridViewRowOrder::insert_one(std::size_t position, const std::string& i
     ++statistics_.index_writes;
     fenwick_add(chunk, 1);
     ++edit_count_;
-    if (ids.size() > split_above) split_chunk(chunk);
+    if (ids.size() > split_above) {
+        split_chunk(chunk);
+    }
 }
 
 // Moves the upper half of a chunk into a new chunk after it.
@@ -397,13 +450,19 @@ void DataGridViewRowOrder::after_removal(std::size_t chunk) {
         rebuild_chunk_table();
         return;
     }
-    if (ids.size() >= merge_below) return;
+    if (ids.size() >= merge_below) {
+        return;
+    }
     std::size_t into = chunks_.size();
-    if (chunk + 1U < chunks_.size() && ids.size() + chunks_[chunk + 1U].ids.size() <= chunk_capacity) into = chunk + 1U;
+    if (chunk + 1U < chunks_.size() && ids.size() + chunks_[chunk + 1U].ids.size() <= chunk_capacity) {
+        into = chunk + 1U;
+    }
     if (into == chunks_.size() && chunk > 0U && ids.size() + chunks_[chunk - 1U].ids.size() <= chunk_capacity) {
         into = chunk - 1U;
     }
-    if (into == chunks_.size()) return;
+    if (into == chunks_.size()) {
+        return;
+    }
     // The two chunks become the lower one, in order.
     const std::size_t lower = std::min(chunk, into);
     const std::size_t upper = std::max(chunk, into);
@@ -426,10 +485,14 @@ void DataGridViewRowOrder::insert(std::size_t position, std::span<const DataGrid
         window_count_ = (*source_).row_count();
         return;
     }
-    if (position > edit_count_) throw std::out_of_range("DataGridView virtual row insertion position is past the end");
+    if (position > edit_count_) {
+        throw std::out_of_range("DataGridView virtual row insertion position is past the end");
+    }
     validate_new_ids(ids);
     statistics_.reported_changes += ids.size();
-    for (std::size_t index = 0; index < ids.size(); ++index) insert_one(position + index, ids[index].value);
+    for (std::size_t index = 0; index < ids.size(); ++index) {
+        insert_one(position + index, ids[index].value);
+    }
 }
 
 void DataGridViewRowOrder::remove(std::span<const DataGridViewRowId> ids) {
@@ -447,7 +510,9 @@ void DataGridViewRowOrder::remove(std::span<const DataGridViewRowId> ids) {
         }
     }
     statistics_.reported_changes += ids.size();
-    for (const DataGridViewRowId& id : ids) remove_one(id.value);
+    for (const DataGridViewRowId& id : ids) {
+        remove_one(id.value);
+    }
 }
 
 void DataGridViewRowOrder::move(std::string_view id, std::size_t position) {
@@ -457,8 +522,12 @@ void DataGridViewRowOrder::move(std::string_view id, std::size_t position) {
         window_count_ = (*source_).row_count();
         return;
     }
-    if (!chunk_of_.contains(id)) throw std::invalid_argument("DataGridView moved virtual row must be present");
-    if (position >= edit_count_) throw std::out_of_range("DataGridView virtual row position is past the end");
+    if (!chunk_of_.contains(id)) {
+        throw std::invalid_argument("DataGridView moved virtual row must be present");
+    }
+    if (position >= edit_count_) {
+        throw std::out_of_range("DataGridView virtual row position is past the end");
+    }
     ++statistics_.reported_changes;
     const std::string moved(id);
     remove_one(moved);

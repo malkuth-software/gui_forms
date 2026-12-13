@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <array>
@@ -18,7 +19,9 @@ PartRaster::PartRaster(const DeviceExtent extent, const DeviceScale scale)
 }
 
 std::shared_ptr<PartRaster> PartRaster::create(const DeviceExtent extent, const DeviceScale scale) {
-    if (extent.width > maximum_part_raster_side || extent.height > maximum_part_raster_side) return nullptr;
+    if (extent.width > maximum_part_raster_side || extent.height > maximum_part_raster_side) {
+        return nullptr;
+    }
     if (!std::isfinite(scale.value) || scale.value < minimum_device_scale || scale.value > maximum_device_scale) {
         return nullptr;
     }
@@ -46,15 +49,17 @@ void PartRaster::record_opacity() noexcept {
 }
 
 std::uint64_t PartRaster::content_digest() const noexcept {
-    if (content_digest_known_) return content_digest_;
+    if (content_digest_known_) {
+        return content_digest_;
+    }
     // FNV-1a over 64-bit words (a tail of fewer than eight bytes taken
     // byte by byte), seeded with the extent and the scale's bits.
     constexpr std::uint64_t prime = 1099511628211ULL;
     std::uint64_t digest = 14695981039346656037ULL;
     std::uint64_t scale_bits = 0U;
     std::memcpy(&scale_bits, &scale_.value, sizeof scale_bits);
-    const std::array<std::uint64_t, 3> seeds{{extent_.width, extent_.height, scale_bits}};
-    for (const std::uint64_t seed : seeds) {
+    const stx::Array<std::uint64_t, 3> seeds{{extent_.width, extent_.height, scale_bits}};
+    for (const std::uint64_t seed : seeds.view()) {
         digest = (digest ^ seed) * prime;
     }
     const std::size_t size = pixels_.size();
@@ -76,7 +81,9 @@ void PartRaster::record_opaque_interior(const PartRasterInterior interior) noexc
     opaque_interior_ = PartRasterInterior{};
     const bool inside = interior.left < interior.right && interior.top < interior.bottom &&
                         interior.right <= extent_.width && interior.bottom <= extent_.height;
-    if (!inside) return;
+    if (!inside) {
+        return;
+    }
     const std::size_t first = static_cast<std::size_t>(interior.left) * part_raster_bytes_per_pixel + 3U;
     const std::size_t end = static_cast<std::size_t>(interior.right) * part_raster_bytes_per_pixel;
     for (std::uint32_t y = interior.top; y < interior.bottom; ++y) {
@@ -86,7 +93,9 @@ void PartRaster::record_opaque_interior(const PartRasterInterior interior) noexc
         for (std::size_t offset = first; offset < end; offset += part_raster_bytes_per_pixel) {
             every = static_cast<std::uint8_t>(every & pixels_[row + offset]);
         }
-        if (every != 255U) return;
+        if (every != 255U) {
+            return;
+        }
     }
     opaque_interior_ = interior;
 }

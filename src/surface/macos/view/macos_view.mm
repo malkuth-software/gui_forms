@@ -29,20 +29,27 @@ struct WeakViewWork final {
 void drain_posted_work_on_main(void* context) {
     const std::unique_ptr<WeakViewWork> work(static_cast<WeakViewWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view != nil) [view drainPostedWork];
+    if (view != nil) {
+        [view drainPostedWork];
+    }
 }
 
+template<gui_forms::detail::FrameTurn Turn>
 void collect_damage_on_main(void* context) {
     const std::unique_ptr<WeakViewWork> work(static_cast<WeakViewWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view != nil) [view collectDamage];
+    if (view != nil) {
+        [view collectDamageForTurn:Turn];
+    }
 }
 
 // The wake, posted by the wake timer's handler (scheduled_wake_fired).
 void scheduled_wake_on_main(void* context) {
     const std::unique_ptr<WeakViewWork> work(static_cast<WeakViewWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view != nil) [view scheduledWake];
+    if (view != nil) {
+        [view scheduledWake];
+    }
 }
 
 // The wake timer's event handler. Its context belongs to the dispatch
@@ -60,7 +67,9 @@ void scheduled_wake_on_main(void* context) {
 void scheduled_wake_fired_steps(void* context) {
     const WeakViewWork& source = *static_cast<WeakViewWork*>(context);
     GUIFormsView* const view = source.view;
-    if (view == nil) return;
+    if (view == nil) {
+        return;
+    }
     WeakViewWork* const work = new WeakViewWork{view};
     post_main_work(work, &scheduled_wake_on_main);
 }
@@ -91,6 +100,7 @@ private:
     __weak GUIFormsView* view_;
 };
 
+template<gui_forms::detail::FrameTurn Turn>
 class CollectDamageWake final {
 public:
     explicit CollectDamageWake(GUIFormsView* view) noexcept
@@ -99,7 +109,7 @@ public:
     void operator()() const
     {
         WeakViewWork* const work = new WeakViewWork{view_};
-        post_main_work(work, &collect_damage_on_main);
+        post_main_work(work, &collect_damage_on_main<Turn>);
     }
 
 private:
@@ -116,7 +126,7 @@ void run_posted_work(GUIFormsView* view) {
     [view answerDrainPostedWork];
 }
 void run_collect_damage(GUIFormsView* view) {
-    [view collectDamage];
+    [view collectDamageForTurn:gui_forms::detail::FrameTurn::schedule];
 }
 void run_draw_retained(GUIFormsView* view, NSRect dirty) {
     [view drawRetainedRect:dirty];
@@ -374,16 +384,16 @@ void link_view_categories() noexcept {
                                       DISPATCH_TIME_FOREVER, 0);
         }
         (*_model).set_dispatch_wake_handler(DrainPostedWorkWake(self));
-        (*_model).set_paint_wake_handler(CollectDamageWake(self));
+        (*_model).set_paint_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::repaint>(self));
         // A frame request made outside this view's own wakes (a Timer
         // restarted from posted work or another window's callback, idle
         // frames armed while painting) re-arms the wake timer through a
         // damage collection, which polls and arms (armWakeTimer).
-        (*_model).set_schedule_wake_handler(CollectDamageWake(self));
+        (*_model).set_schedule_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::schedule>(self));
         // The raster keeps its pixels between draws, so a scroll's pixels
         // can be moved instead of repainted (drawRetainedRect:).
         (*_model).set_scroll_copies_supported(true);
-        (*_model).set_live_surface_idle_wake_handler(CollectDamageWake(self));
+        (*_model).set_live_surface_idle_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::repaint>(self));
         [self setWantsLayer:NO];
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         // Not registered in a high-integrity build (cmake/HighIntegrity.cmake):
@@ -437,14 +447,18 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)initializeHost {
-    if (_hostAttached == YES) return YES;
+    if (_hostAttached == YES) {
+        return YES;
+    }
     const NSRect bounds = self.bounds;
     const double scale = self.window == nil ? 1.0 : self.window.backingScaleFactor;
     const HostDispatchResult result = [self dispatchHostPayload:
         HostAttachEvent{GFSize{std::max(0.0, bounds.size.width),
                                std::max(0.0, bounds.size.height)}, scale}
                                timestampNanoseconds:host_now_nanoseconds()];
-    if (!result.accepted()) return NO;
+    if (!result.accepted()) {
+        return NO;
+    }
     _hostAttached = YES;
     [self reportInputSettings];
     // Initial ordering can precede attachment, when occlusion notifications
@@ -495,12 +509,16 @@ void link_view_categories() noexcept {
 // state change nothing.
 - (void)answerApplicationActivityChanged:(NSNotification*)notification {
     (void)notification;
-    if (_hostAttached == NO || self.window == nil) return;
+    if (_hostAttached == NO || self.window == nil) {
+        return;
+    }
     NSWindow* const window = self.window;
     const BOOL active = NSApp.isActive && window.isKeyWindow ? YES : NO;
     [self notifyActivation:active];
     // A first show still under way owns visibility until AppKit reports.
-    if (_firstShowPhase != MacFirstShowPhase::none) return;
+    if (_firstShowPhase != MacFirstShowPhase::none) {
+        return;
+    }
     const BOOL visible = window.isVisible && (window.occlusionState & NSWindowOcclusionStateVisible) != 0 ? YES : NO;
     [self notifyOcclusion:visible == YES ? NO : YES];
 }
@@ -536,12 +554,16 @@ void link_view_categories() noexcept {
 // that differs from the window's last report only by its generation is not
 // sent.
 - (void)reportCompositorState {
-    if (_hostAttached == NO || _model == nullptr) return;
+    if (_hostAttached == NO || _model == nullptr) {
+        return;
+    }
     const gui_forms::CompositorGeneration next{_compositorGeneration.value + 1U};
     const gui_forms::CompositorState state = gui_forms::host::detail::read_macos_compositor_state(next);
     gui_forms::CompositorState unchanged = state;
     unchanged.generation = (*_model).compositor_state().generation;
-    if (_compositorGeneration.value != 0U && unchanged == (*_model).compositor_state()) return;
+    if (_compositorGeneration.value != 0U && unchanged == (*_model).compositor_state()) {
+        return;
+    }
     _compositorGeneration = next;
     static_cast<void>([self dispatchHostPayload:gui_forms::HostCompositorEvent{state}
                            timestampNanoseconds:host_now_nanoseconds()]);
@@ -569,7 +591,9 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)requestCloseHiding:(BOOL)hiding reason:(HostCloseReason)reason {
-    if (_hostAttached == NO) return NO;
+    if (_hostAttached == NO) {
+        return NO;
+    }
     const HostDispatchResult result = [self dispatchHostPayload:
         HostCloseRequest{reason, false, hiding == YES}
                                            timestampNanoseconds:host_now_nanoseconds()];
@@ -577,7 +601,9 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)closeRefusedForReason:(HostCloseReason)reason {
-    if (_hostAttached == NO) return NO;
+    if (_hostAttached == NO) {
+        return NO;
+    }
     // Asked as a query: an agreeing window stays attached and closable if
     // another window then refuses the quit (A-gf-host-02-F1).
     const HostDispatchResult result = [self dispatchHostPayload:HostCloseRequest{reason, false, false, true}
@@ -590,11 +616,15 @@ void link_view_categories() noexcept {
     [self notifyClosedWithReason:HostCloseReason::user];
 }
 - (void)notifyClosedWithReason:(HostCloseReason)reason {
-    if (_hostAttached == NO) return;
+    if (_hostAttached == NO) {
+        return;
+    }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A drag from this window ends cancelled before the window reports its
     // close; AppKit's session then touches nothing of the closed window.
-    if (_hostServices != nullptr) gui_forms::host::detail::macos_drag_source_window_closed(*_hostServices);
+    if (_hostServices != nullptr) {
+        gui_forms::host::detail::macos_drag_source_window_closed(*_hostServices);
+    }
 #endif
     static_cast<void>([self dispatchHostPayload:HostClosedEvent{reason}
                                timestampNanoseconds:host_now_nanoseconds()]);
@@ -604,14 +634,18 @@ void link_view_categories() noexcept {
 // activation if it moved: AppKit posts no notification when the user changes
 // it, and the user changes it in System Settings, outside this application.
 - (void)reportInputSettings {
-    if (_hostAttached == NO) return;
+    if (_hostAttached == NO) {
+        return;
+    }
     const NSTimeInterval seconds = NSEvent.doubleClickInterval;
     const double milliseconds = std::isfinite(seconds) ? std::round(seconds * 1000.0) : 0.0;
     const double bounded = std::clamp(milliseconds, 1.0,
                                       static_cast<double>(gui_forms::maximum_double_click_milliseconds));
     const std::uint32_t interval = static_cast<std::uint32_t>(bounded);
     const gui_forms::CaretSettings caret = [self caretSettings];
-    if (interval == _reportedDoubleClickMilliseconds && caret == _reportedCaret) return;
+    if (interval == _reportedDoubleClickMilliseconds && caret == _reportedCaret) {
+        return;
+    }
     gui_forms::HostInputSettingsEvent input{interval, gui_forms::SettingOrigin::host};
     input.caret = caret;
     const HostDispatchResult reported = [self dispatchHostPayload:input
@@ -629,9 +663,13 @@ void link_view_categories() noexcept {
 - (gui_forms::CaretSettings)caretSettings {
     gui_forms::CaretSettings caret{};
     id stored = [NSUserDefaults.standardUserDefaults objectForKey:@"NSTextInsertionPointBlinkPeriodOn"];
-    if (![stored isKindOfClass:NSNumber.class]) return caret;
+    if (![stored isKindOfClass:NSNumber.class]) {
+        return caret;
+    }
     const double period = [(NSNumber*)stored doubleValue];
-    if (!std::isfinite(period) || period <= 0.0) return caret;
+    if (!std::isfinite(period) || period <= 0.0) {
+        return caret;
+    }
     caret.origin = gui_forms::SettingOrigin::host;
     if (period > static_cast<double>(gui_forms::maximum_caret_blink_milliseconds)) {
         caret.blink_milliseconds = 0U;
@@ -645,17 +683,27 @@ void link_view_categories() noexcept {
 - (void)notifyActivation:(BOOL)active {
     // Resigning key ends a Control-click whose release another loop took
     // (A-gf-host-02-F16).
-    if (active == NO) _controlClickInProgress = NO;
-    if (_hostAttached == NO) return;
-    if (active == YES) [self reportInputSettings];
+    if (active == NO) {
+        _controlClickInProgress = NO;
+    }
+    if (_hostAttached == NO) {
+        return;
+    }
+    if (active == YES) {
+        [self reportInputSettings];
+    }
     static_cast<void>([self dispatchHostPayload:HostActivationEvent{active == YES}
                                timestampNanoseconds:host_now_nanoseconds()]);
     [self collectDamage];
-    if (active == YES) [self setNeedsDisplay:YES];
+    if (active == YES) {
+        [self setNeedsDisplay:YES];
+    }
 }
 
 - (void)notifyFrameMoved {
-    if (_hostAttached == NO || !_model) return;
+    if (_hostAttached == NO || !_model) {
+        return;
+    }
     (*_model).report_frame_moved();
     // Closing a menu hides its Popup windows and gives the owner back its
     // focus: the owner repaints what changed.
@@ -673,15 +721,21 @@ void link_view_categories() noexcept {
 }
 
 - (void)refreshOcclusion {
-    if (_hostAttached == NO) return;
+    if (_hostAttached == NO) {
+        return;
+    }
     const bool showing = _firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due ||
                          _firstShowPhase == MacFirstShowPhase::ordered;
     const BOOL occluded = _appKitVisible == YES || showing ? NO : YES;
-    if (occluded == _hostOccluded) return;
+    if (occluded == _hostOccluded) {
+        return;
+    }
     const HostDispatchResult reported = [self dispatchHostPayload:HostOcclusionEvent{occluded == YES}
                                               timestampNanoseconds:host_now_nanoseconds()];
     // Refused (a closed session phase): the view keeps what the model has.
-    if (!reported.accepted()) return;
+    if (!reported.accepted()) {
+        return;
+    }
     _hostOccluded = occluded;
     if (occluded == YES) {
         [self stopDisplayLink];
@@ -700,7 +754,9 @@ void link_view_categories() noexcept {
 }
 
 - (void)notifyScaleChanged {
-    if (_hostAttached == NO) return;
+    if (_hostAttached == NO) {
+        return;
+    }
     const double scale = self.window == nil ? 1.0 : self.window.backingScaleFactor;
     static_cast<void>([self dispatchHostPayload:HostScaleEvent{scale}
                                timestampNanoseconds:host_now_nanoseconds()]);
@@ -717,7 +773,9 @@ void link_view_categories() noexcept {
 // window (apply_window_corners_impl). A refused report is tried again on
 // the next change.
 - (void)notifyWindowState {
-    if (_hostAttached == NO || self.window == nil) return;
+    if (_hostAttached == NO || self.window == nil) {
+        return;
+    }
     NSWindow* const window = self.window;
     gui_forms::NativeWindowState state = gui_forms::NativeWindowState::normal;
     if (window.isMiniaturized) {
@@ -725,17 +783,23 @@ void link_view_categories() noexcept {
     } else if (([window styleMask] & NSWindowStyleMaskFullScreen) != 0) {
         state = gui_forms::NativeWindowState::full_screen;
     }
-    if (_reportedWindowState == state) return;
+    if (_reportedWindowState == state) {
+        return;
+    }
     const HostDispatchResult reported = [self dispatchHostPayload:gui_forms::HostWindowStateEvent{state}
                                               timestampNanoseconds:host_now_nanoseconds()];
-    if (!reported.accepted()) return;
+    if (!reported.accepted()) {
+        return;
+    }
     _reportedWindowState = state;
     [self notifySafeInsets];
     [self collectDamage];
 }
 
 - (void)notifySafeInsets {
-    if (_hostAttached == NO || self.window == nil) return;
+    if (_hostAttached == NO || self.window == nil) {
+        return;
+    }
     gui_forms::SafeInsets insets{};
     const BOOL fullScreen = ([self.window styleMask] & NSWindowStyleMaskFullScreen) != 0 ? YES : NO;
     NSScreen* const screen = self.window.screen;
@@ -748,10 +812,14 @@ void link_view_categories() noexcept {
                                            static_cast<double>(edges.right), static_cast<double>(edges.bottom)};
         }
     }
-    if (_safeInsetsReported == YES && _reportedSafeInsets == insets) return;
+    if (_safeInsetsReported == YES && _reportedSafeInsets == insets) {
+        return;
+    }
     const HostDispatchResult reported = [self dispatchHostPayload:gui_forms::HostSafeInsetsEvent{insets}
                                               timestampNanoseconds:host_now_nanoseconds()];
-    if (!reported.accepted()) return;
+    if (!reported.accepted()) {
+        return;
+    }
     _safeInsetsReported = YES;
     _reportedSafeInsets = insets;
 }
@@ -929,7 +997,9 @@ void link_view_categories() noexcept {
 }
 
 - (HostServiceStatus)writeHostClipboard:(std::string_view)text {
-    if (_hostServices == nullptr) return {HostServiceError::after_shutdown};
+    if (_hostServices == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     return (*_hostServices).write_clipboard_text(text);
 }
 
@@ -963,7 +1033,9 @@ void link_view_categories() noexcept {
                                                                 owner:self
                                                              userInfo:nil];
     _trackingArea = area;
-    if (area != nil) [self addTrackingArea:area];
+    if (area != nil) {
+        [self addTrackingArea:area];
+    }
     [super updateTrackingAreas];
 }
 
@@ -982,7 +1054,9 @@ void link_view_categories() noexcept {
 
 - (void)scheduledWake {
     std::optional<MacCausalWakeScope> causalScope{};
-    if (_causalTrace && (*_causalTrace).enabled) causalScope.emplace(*_causalTrace);
+    if (_causalTrace && (*_causalTrace).enabled) {
+        causalScope.emplace(*_causalTrace);
+    }
     ++_scheduledWakeCount;
     // A libdispatch source's handler: the fail-fast boundary. On the 64-bit
     // runtime it catches an Objective-C exception as well as a C++ one.
@@ -990,7 +1064,9 @@ void link_view_categories() noexcept {
 }
 
 - (BOOL)acceptsWindowRequest {
-    if (_hostSession == nullptr) return NO;
+    if (_hostSession == nullptr) {
+        return NO;
+    }
     const gui_forms::HostLifecyclePhase phase = (*_hostSession).snapshot().phase;
     const bool live = phase == gui_forms::HostLifecyclePhase::attached ||
                       phase == gui_forms::HostLifecyclePhase::close_authorized;
@@ -1025,7 +1101,9 @@ void link_view_categories() noexcept {
         static_cast<void>([self dispatchHostPayload:HostShutdownEvent{}
                                    timestampNanoseconds:host_now_nanoseconds()]);
     }
-    if (_model) (*_model).shutdown_dispatcher();
+    if (_model) {
+        (*_model).shutdown_dispatcher();
+    }
 }
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)

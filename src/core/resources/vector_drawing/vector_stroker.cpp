@@ -28,7 +28,9 @@ bool unit_direction(const Point from, const Point to, Point& direction) noexcept
     const double dx = to.x - from.x;
     const double dy = to.y - from.y;
     const double length = stxlib::math::hypot(dx, dy);
-    if (!(length > coincident)) return false;
+    if (!(length > coincident)) {
+        return false;
+    }
     direction = Point{dx / length, dy / length};
     return true;
 }
@@ -66,7 +68,9 @@ void VectorStroker::close_polygon() {
         polygon_.clear();
         return;
     }
-    if (area < 0.0) std::reverse(polygon_.begin(), polygon_.end());
+    if (area < 0.0) {
+        std::reverse(polygon_.begin(), polygon_.end());
+    }
     points_.insert(points_.end(), polygon_.begin(), polygon_.end());
     contours_.push_back(FlattenedContour{points_.size(), true});
     polygon_.clear();
@@ -93,7 +97,9 @@ void VectorStroker::arc(const Point centre, const Point from, const double sweep
 
 void VectorStroker::segment(const Point from, const Point to) {
     Point direction{};
-    if (!unit_direction(from, to, direction)) return;
+    if (!unit_direction(from, to, direction)) {
+        return;
+    }
     const Point normal = normal_of(direction);
     const double half = shape_.half_width;
     polygon_.push_back(offset_point(from, normal, half));
@@ -106,11 +112,15 @@ void VectorStroker::segment(const Point from, const Point to) {
 void VectorStroker::join(const Point vertex, const Point before, const Point after) {
     Point incoming{};
     Point outgoing{};
-    if (!unit_direction(before, vertex, incoming) || !unit_direction(vertex, after, outgoing)) return;
+    if (!unit_direction(before, vertex, incoming) || !unit_direction(vertex, after, outgoing)) {
+        return;
+    }
     const double turn = cross(incoming, outgoing);
     const double along = dot_product(incoming, outgoing);
     // Straight on: the segments' quadrilaterals meet edge to edge.
-    if (std::fabs(turn) <= coincident && along > 0.0) return;
+    if (std::fabs(turn) <= coincident && along > 0.0) {
+        return;
+    }
     // The outer side: away from the turn. A left turn (positive cross) opens
     // the right side.
     const double side = turn > 0.0 ? -1.0 : 1.0;
@@ -125,7 +135,9 @@ void VectorStroker::join(const Point vertex, const Point before, const Point aft
         // The short way round, which is the outer side; a full reversal
         // goes round the way the path was heading.
         double sweep = stxlib::math::atan2(cross(from, to), dot_product(from, to));
-        if (std::fabs(turn) <= coincident) sweep = -side * std::numbers::pi;
+        if (std::fabs(turn) <= coincident) {
+            sweep = -side * std::numbers::pi;
+        }
         polygon_.push_back(vertex);
         arc(vertex, from, sweep);
         close_polygon();
@@ -191,7 +203,9 @@ void VectorStroker::dot(const Point centre, const Point direction) {
 
 void VectorStroker::stroke_polyline(const std::span<const Point> line, const bool closed, const Point dot_direction) {
     const std::size_t count = line.size();
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     if (count == 1U) {
         dot(line[0], dot_direction);
         return;
@@ -200,7 +214,9 @@ void VectorStroker::stroke_polyline(const std::span<const Point> line, const boo
     for (std::size_t index = 0U; index < segments; ++index) {
         segment(line[index], line[(index + 1U) % count]);
     }
-    for (std::size_t index = 1U; index + 1U < count; ++index) join(line[index], line[index - 1U], line[index + 1U]);
+    for (std::size_t index = 1U; index + 1U < count; ++index) {
+        join(line[index], line[index - 1U], line[index + 1U]);
+    }
     if (closed) {
         join(line[count - 1U], line[count - 2U], line[0]);
         join(line[0], line[count - 1U], line[1]);
@@ -208,14 +224,20 @@ void VectorStroker::stroke_polyline(const std::span<const Point> line, const boo
     }
     Point start_out{};
     Point end_out{};
-    if (unit_direction(line[1], line[0], start_out)) cap(line[0], start_out);
-    if (unit_direction(line[count - 2U], line[count - 1U], end_out)) cap(line[count - 1U], end_out);
+    if (unit_direction(line[1], line[0], start_out)) {
+        cap(line[0], start_out);
+    }
+    if (unit_direction(line[count - 2U], line[count - 1U], end_out)) {
+        cap(line[count - 1U], end_out);
+    }
 }
 
 void VectorStroker::stroke_dashed(const std::span<const Point> line, const bool closed) {
     const std::span<const double> dashes = shape_.dashes;
     double pattern = 0.0;
-    for (const double dash : dashes) pattern += dash;
+    for (const double dash : dashes) {
+        pattern += dash;
+    }
     // The dash state at the contour's start.
     double phase = shape_.dash_offset - pattern * std::floor(shape_.dash_offset / pattern);
     std::size_t dash = 0U;
@@ -235,23 +257,31 @@ void VectorStroker::stroke_dashed(const std::span<const Point> line, const bool 
         const Point from = line[index];
         const Point to = line[(index + 1U) % count];
         const double length = stxlib::math::hypot(to.x - from.x, to.y - from.y);
-        if (!unit_direction(from, to, direction)) continue;
+        if (!unit_direction(from, to, direction)) {
+            continue;
+        }
         double at = 0.0;
         while (at < length) {
             const double piece_length = std::min(dashes[dash] - phase, length - at);
             const bool on = (dash % 2U) == 0U;
             if (on) {
                 const Point start = offset_point(from, direction, at);
-                if (piece_.empty()) piece_.push_back(start);
+                if (piece_.empty()) {
+                    piece_.push_back(start);
+                }
                 // A zero-length dash stays one point: a dot, capped.
                 const Point reached = offset_point(from, direction, at + piece_length);
                 const bool moved =
                     stxlib::math::hypot(reached.x - piece_.back().x, reached.y - piece_.back().y) > coincident;
-                if (moved) piece_.push_back(reached);
+                if (moved) {
+                    piece_.push_back(reached);
+                }
             }
             at += piece_length;
             phase += piece_length;
-            if (phase < dashes[dash]) continue;
+            if (phase < dashes[dash]) {
+                continue;
+            }
             // The dash ends here: an "on" piece is done.
             if (on) {
                 if (holding_first && !first_done) {
@@ -279,8 +309,12 @@ void VectorStroker::stroke_dashed(const std::span<const Point> line, const bool 
         piece_.insert(piece_.end(), first_piece_.begin() + static_cast<std::ptrdiff_t>(skip), first_piece_.end());
         first_piece_.clear();
     }
-    if (!piece_.empty()) stroke_polyline(piece_, false, direction);
-    if (!first_piece_.empty()) stroke_polyline(first_piece_, false, direction);
+    if (!piece_.empty()) {
+        stroke_polyline(piece_, false, direction);
+    }
+    if (!first_piece_.empty()) {
+        stroke_polyline(first_piece_, false, direction);
+    }
 }
 
 void VectorStroker::stroke(const std::span<const Point> points, const std::span<const FlattenedContour> contours,
@@ -289,8 +323,12 @@ void VectorStroker::stroke(const std::span<const Point> points, const std::span<
     points_.clear();
     contours_.clear();
     polygon_.clear();
-    if (!(shape_.half_width > 0.0) || !std::isfinite(shape_.half_width)) return;
-    if (!(shape_.tolerance > 0.0)) shape_.tolerance = shape_.half_width * 0.01;
+    if (!(shape_.half_width > 0.0) || !std::isfinite(shape_.half_width)) {
+        return;
+    }
+    if (!(shape_.tolerance > 0.0)) {
+        shape_.tolerance = shape_.half_width * 0.01;
+    }
     shape_.miter_limit = std::max(shape_.miter_limit, 1.0);
     double pattern = 0.0;
     bool dash_lengths_valid = true;
@@ -307,7 +345,9 @@ void VectorStroker::stroke(const std::span<const Point> points, const std::span<
             const Point point = points[index];
             const bool repeated = !line_.empty() && stxlib::math::hypot(point.x - line_.back().x,
                                                                         point.y - line_.back().y) <= coincident;
-            if (!repeated) line_.push_back(point);
+            if (!repeated) {
+                line_.push_back(point);
+            }
         }
         start = end;
         // A closed contour repeats its start last: dropped, the closing
@@ -316,7 +356,9 @@ void VectorStroker::stroke(const std::span<const Point> points, const std::span<
             stxlib::math::hypot(line_.back().x - line_.front().x, line_.back().y - line_.front().y) <= coincident) {
             line_.pop_back();
         }
-        if (line_.empty()) continue;
+        if (line_.empty()) {
+            continue;
+        }
         const bool closed = contour.closed && line_.size() > 2U;
         if (dashed && line_.size() > 1U) {
             stroke_dashed(line_, closed);

@@ -29,14 +29,18 @@ void install_host_start(const HostStart start) noexcept {
 
 bool connect_host() noexcept {
     const HostFunction connect = installed_connect().load(std::memory_order_acquire);
-    if (connect == nullptr) return false;
+    if (connect == nullptr) {
+        return false;
+    }
     (*connect)();
     return true;
 }
 
 void release_host() noexcept {
     const HostFunction release = installed_release().load(std::memory_order_acquire);
-    if (release != nullptr) (*release)();
+    if (release != nullptr) {
+        (*release)();
+    }
 }
 
 } // namespace gui_forms::detail

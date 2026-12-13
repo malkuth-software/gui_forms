@@ -65,7 +65,9 @@ constexpr std::uint16_t toy_block = 0x7FFFU;
 // row's left dot in its highest bit. Zero draws nothing (space).
 [[nodiscard]] std::uint16_t toy_glyph(char32_t code) noexcept {
     char32_t upper = code;
-    if (code >= U'a' && code <= U'z') upper = code - U'a' + U'A';
+    if (code >= U'a' && code <= U'z') {
+        upper = code - U'a' + U'A';
+    }
     switch (upper) {
     case U' ': return 0x0000U;
     case U'A': return 0b010'101'111'101'101U;
@@ -121,10 +123,18 @@ constexpr std::uint16_t toy_block = 0x7FFFU;
 // The length of the UTF-8 sequence `lead` begins. The editor's text is
 // valid UTF-8, so a continuation byte here does not occur; it counts one.
 [[nodiscard]] std::size_t toy_sequence_length(unsigned char lead) noexcept {
-    if (lead < 0x80U) return 1U;
-    if (lead >= 0xF0U) return 4U;
-    if (lead >= 0xE0U) return 3U;
-    if (lead >= 0xC0U) return 2U;
+    if (lead < 0x80U) {
+        return 1U;
+    }
+    if (lead >= 0xF0U) {
+        return 4U;
+    }
+    if (lead >= 0xE0U) {
+        return 3U;
+    }
+    if (lead >= 0xC0U) {
+        return 2U;
+    }
     return 1U;
 }
 
@@ -132,9 +142,15 @@ constexpr std::uint16_t toy_block = 0x7FFFU;
 [[nodiscard]] char32_t toy_decode(std::string_view text, std::size_t at, std::size_t length) noexcept {
     const unsigned char lead = static_cast<unsigned char>(text[at]);
     char32_t code = lead;
-    if (length == 2U) code = lead & 0x1FU;
-    if (length == 3U) code = lead & 0x0FU;
-    if (length == 4U) code = lead & 0x07U;
+    if (length == 2U) {
+        code = lead & 0x1FU;
+    }
+    if (length == 3U) {
+        code = lead & 0x0FU;
+    }
+    if (length == 4U) {
+        code = lead & 0x07U;
+    }
     for (std::size_t index = 1U; index < length; ++index) {
         code = (code << 6U) | (static_cast<unsigned char>(text[at + index]) & 0x3FU);
     }
@@ -222,7 +238,9 @@ public:
         ContentFrame frame{};
         const std::uint32_t width = request.size.width;
         const std::uint32_t height = request.size.height;
-        if (width == 0U || height == 0U) return frame;
+        if (width == 0U || height == 0U) {
+            return frame;
+        }
         const std::uint64_t row_bytes = static_cast<std::uint64_t>(width) * 4U;
         // The request is bounded by the surface's frame limits, so the size
         // fits a std::size_t on every supported target.
@@ -268,7 +286,9 @@ private:
         for (std::uint32_t row = 0U; row < toy_glyph_rows; ++row) {
             for (std::uint32_t column = 0U; column < toy_glyph_columns; ++column) {
                 const std::uint32_t bit = (toy_glyph_rows - 1U - row) * toy_glyph_columns + (2U - column);
-                if (((glyph >> bit) & 1U) == 0U) continue;
+                if (((glyph >> bit) & 1U) == 0U) {
+                    continue;
+                }
                 fill(width, height, left + column * dot, top + row * dot, dot, dot, colour);
             }
         }
@@ -277,7 +297,9 @@ private:
     // Fills the rectangle, clipped to the frame, with an opaque colour.
     void fill(std::uint32_t width, std::uint32_t height, std::uint32_t x, std::uint32_t y, std::uint32_t w,
               std::uint32_t h, const ToyColour& colour) {
-        if (x >= width || y >= height) return;
+        if (x >= width || y >= height) {
+            return;
+        }
         const std::uint32_t right = std::min(width, x + w);
         const std::uint32_t bottom = std::min(height, y + h);
         const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
@@ -327,11 +349,7 @@ private:
         // design coordinates. The copy of the child list keeps the iteration
         // valid while the root shrinks.
         Control& root = *document_.gallery_text_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
         primary_ = document_.gallery_text_primary;
         state_ = document_.gallery_text_state;
         bar_ = document_.gallery_text_command;

@@ -55,15 +55,25 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
 [[nodiscard]] std::size_t whole_list_run_end(const FrameBatch& batch, const std::size_t first,
                                              const detail::PaintList& list) noexcept {
     const std::size_t count = list.size();
-    if (count == 0U || first + count > batch.items.size()) return first;
+    if (count == 0U || first + count > batch.items.size()) {
+        return first;
+    }
     for (std::size_t offset = 0U; offset < count; ++offset) {
         const FrameBatchItem& item = batch.items[first + offset];
-        if (item.paint_index != offset) return first;
-        if (offset > 0U && !same_paint_scope(batch.items[first + offset - 1U], item)) return first;
-        if (source_command(list, offset) == detail::no_paint_index) return first;
+        if (item.paint_index != offset) {
+            return first;
+        }
+        if (offset > 0U && !same_paint_scope(batch.items[first + offset - 1U], item)) {
+            return first;
+        }
+        if (source_command(list, offset) == detail::no_paint_index) {
+            return first;
+        }
     }
     const std::size_t end = first + count;
-    if (end < batch.items.size() && same_paint_scope(batch.items[end - 1U], batch.items[end])) return first;
+    if (end < batch.items.size() && same_paint_scope(batch.items[end - 1U], batch.items[end])) {
+        return first;
+    }
     return end;
 }
 
@@ -72,9 +82,13 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
 // group), else a pixels item's call; no_paint_index for a producer's item.
 [[nodiscard]] std::uint32_t source_command(const detail::PaintList& list, const std::size_t index) noexcept {
     const std::uint32_t source = list.source_command(index);
-    if (source != detail::no_paint_index) return source;
+    if (source != detail::no_paint_index) {
+        return source;
+    }
     const detail::PaintItem& item = list.item(index);
-    if (item.kind == detail::PaintItemKind::pixels) return list.pixels(item).command;
+    if (item.kind == detail::PaintItemKind::pixels) {
+        return list.pixels(item).command;
+    }
     return detail::no_paint_index;
 }
 
@@ -89,14 +103,18 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
                                          const double picture_scale, std::uint64_t& replayed, bool& stale) {
     const detail::PaintItem& item = list.item(index);
     const std::uint32_t command = source_command(list, index);
-    if (command == detail::no_paint_index || command >= chunk.commands().size()) return false;
+    if (command == detail::no_paint_index || command >= chunk.commands().size()) {
+        return false;
+    }
     // The state the recorder followed to the call.
     const detail::PaintSourceCall* const recorded = list.source_call(index);
     if (recorded != nullptr) {
         replayed += detail::replay_source_call(chunk, *recorded, painter, stale);
         return true;
     }
-    if (!(picture_scale > 0.0) || !item.map.axis_aligned()) return false;
+    if (!(picture_scale > 0.0) || !item.map.axis_aligned()) {
+        return false;
+    }
     const double inverse = 1.0 / picture_scale;
     detail::PaintSourceCall call{};
     call.command = command;
@@ -131,8 +149,12 @@ void draw_list_item(Painter& painter, const detail::DisplayChunk& chunk, const s
         drawn_by_call = replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
         drawn = drawn_by_call;
     }
-    if (batch.generated == nullptr) return;
-    if (!drawn) ++(*batch.generated).dropped;
+    if (batch.generated == nullptr) {
+        return;
+    }
+    if (!drawn) {
+        ++(*batch.generated).dropped;
+    }
     if (drawn_by_call) {
         ++(*batch.generated).by_call_items;
         (*batch.generated).by_call_commands += replayed - replayed_before;
@@ -159,10 +181,14 @@ void draw_window_list(Painter& painter, const detail::DisplayChunk& chunk, const
     const detail::PaintList& list = chunk.paint_list();
     for (std::size_t index = 0U; index < list.size(); ++index) {
         const detail::PaintItem& paint = list.item(index);
-        if (detail::generate_paint_item(painter, list, paint, batch.scale, stale)) continue;
+        if (detail::generate_paint_item(painter, list, paint, batch.scale, stale)) {
+            continue;
+        }
         const std::uint64_t replayed_before = replayed;
         const bool drawn_by_call = replay_source_command(painter, chunk, list, index, batch.scale, replayed, stale);
-        if (batch.generated == nullptr) continue;
+        if (batch.generated == nullptr) {
+            continue;
+        }
         if (drawn_by_call) {
             ++(*batch.generated).by_call_items;
             (*batch.generated).by_call_commands += replayed - replayed_before;
@@ -181,7 +207,9 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
         bool stale = false;
         switch (item.kind) {
         case FrameBatchItemKind::chunk:
-            if (item.chunk == nullptr) break;
+            if (item.chunk == nullptr) {
+                break;
+            }
             open_chunk_scope(*this, item);
             if (holds_direct_items(*item.chunk)) {
                 // Drawn from its list, so its direct items are drawn too: a
@@ -200,7 +228,9 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
             close_chunk_scope(*this, item);
             break;
         case FrameBatchItemKind::paint_item: {
-            if (item.chunk == nullptr) break;
+            if (item.chunk == nullptr) {
+                break;
+            }
             const detail::PaintList& list = (*item.chunk).paint_list();
             // A run of one chunk's items under one frame and clip opens its
             // scope at its first item and closes it after its last.
@@ -224,13 +254,17 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
                         (*batch.generated).by_call_items += run_end - index;
                         (*batch.generated).by_call_commands += commands;
                     }
-                    if (stale && index < batch.stale.size()) batch.stale[index] = 1U;
+                    if (stale && index < batch.stale.size()) {
+                        batch.stale[index] = 1U;
+                    }
                     index = run_end - 1U;
                     continue;
                 }
             }
             const bool closes = index + 1U == batch.items.size() || !same_paint_scope(item, batch.items[index + 1U]);
-            if (opens) open_chunk_scope(*this, item);
+            if (opens) {
+                open_chunk_scope(*this, item);
+            }
             if (item.paint_index < list.size()) {
                 const detail::PaintItem& paint = list.item(item.paint_index);
                 // A run: consecutive items of one kind in one level.
@@ -242,15 +276,21 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
                 }
                 const double picture_scale = batch.scale * item.frame.scale;
                 draw_list_item(*this, *item.chunk, item.paint_index, picture_scale, batch, replayed, stale);
-                if (new_run && batch.generated != nullptr) ++(*batch.generated).runs;
+                if (new_run && batch.generated != nullptr) {
+                    ++(*batch.generated).runs;
+                }
             } else if (batch.generated != nullptr) {
                 ++(*batch.generated).dropped;
             }
-            if (closes) close_chunk_scope(*this, item);
+            if (closes) {
+                close_chunk_scope(*this, item);
+            }
             break;
         }
         case FrameBatchItemKind::window_chunk:
-            if (item.chunk == nullptr) break;
+            if (item.chunk == nullptr) {
+                break;
+            }
             // Its list when it has one, whether the window wrote it as items
             // or recorded the piece and the recorder wrote it; its commands
             // replayed whole only when no list was written.
@@ -261,7 +301,9 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
             {
                 const std::uint64_t commands = detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
                 replayed += commands;
-                if (batch.generated != nullptr) (*batch.generated).window_chunk_commands += commands;
+                if (batch.generated != nullptr) {
+                    (*batch.generated).window_chunk_commands += commands;
+                }
             }
             break;
         case FrameBatchItemKind::group_begin: {
@@ -273,19 +315,25 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
             group.bounds = item.bounds;
             group.composite = item.composite;
             group.isolated = item.isolated;
-            if (item.effect < batch.effects.size()) group.effect = batch.effects[item.effect];
+            if (item.effect < batch.effects.size()) {
+                group.effect = batch.effects[item.effect];
+            }
             begin_group(group);
             break;
         }
         case FrameBatchItemKind::group_end:
             end_group();
             // The begin this end closes says whether it saved.
-            if (item.clipped) restore();
+            if (item.clipped) {
+                restore();
+            }
             break;
         default:
             break;
         }
-        if (stale && index < batch.stale.size()) batch.stale[index] = 1U;
+        if (stale && index < batch.stale.size()) {
+            batch.stale[index] = 1U;
+        }
     }
     return replayed;
 }

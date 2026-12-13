@@ -27,7 +27,9 @@ void ContentWatchdog::stop() noexcept {
 }
 
 ContentWatchdogVerdict ContentWatchdog::observe(FrameTime now, std::uint64_t activity) noexcept {
-    if (!watching_ || !enabled()) return ContentWatchdogVerdict::unchanged;
+    if (!watching_ || !enabled()) {
+        return ContentWatchdogVerdict::unchanged;
+    }
     // A clock read earlier than the previous check (two readers racing on
     // the owner's side) is the previous check's time: time never runs back.
     const FrameTime observed = std::max(now, last_observation_);
@@ -55,7 +57,9 @@ FrameTime ContentWatchdog::deadline() const noexcept {
 }
 
 FrameInterval ContentWatchdog::check_period() const noexcept {
-    if (!enabled()) return FrameInterval::zero();
+    if (!enabled()) {
+        return FrameInterval::zero();
+    }
     const FrameInterval quarter = interval_ / 4;
     const FrameInterval floor = minimum_content_stale_interval / 2;
     const FrameInterval result = std::max(quarter, floor);

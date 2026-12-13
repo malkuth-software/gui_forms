@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regression fixtures of exception_facts (gate G-EXC-1).
 
-Each tools/exception_graph/fixtures/<name>.<cpp|c>.in is a crash shape the
+Each tools/exception_graph/fixtures/<name>.<cpp|mm|c>.in is a crash shape the
 tool once failed on, or a shape it must handle (catch (...) handlers, whose
 caught type is null; dependent types before instantiation; lambdas;
 structured bindings; a C unit). The files end in .in so the source gates
@@ -63,6 +63,8 @@ def check(tool: Path, fixture: Path, scratch: Path) -> list[str]:
     shutil.copyfile(fixture, source)
     out: Path = scratch / (name + '.facts')
     language: list[str] = ['-xc'] if name.endswith('.c') else ['-xc++', '-std=c++20']
+    if name.endswith('.mm'):
+        language = ['-xobjective-c++', '-std=c++20', '-fobjc-runtime=macosx-14.0']
     completed = subprocess.run([str(tool), '--root', str(scratch), '--out', str(out), str(source), '--',
                                 *language], capture_output=True, text=True, check=False)
     problems: list[str] = []

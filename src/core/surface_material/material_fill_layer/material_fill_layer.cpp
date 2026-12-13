@@ -12,7 +12,9 @@ std::vector<GradientStop> copy_stops(const GradientStop* values,
     if (value_count > maximum_gradient_stops) {
         throw std::invalid_argument("gradient stop count exceeds the retained limit");
     }
-    if (value_count == 0U) return {};
+    if (value_count == 0U) {
+        return {};
+    }
     if (values == nullptr) {
         throw std::invalid_argument("gradient stops cannot be null when count is nonzero");
     }

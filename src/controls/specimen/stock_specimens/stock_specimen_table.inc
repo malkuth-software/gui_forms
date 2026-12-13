@@ -21,6 +21,7 @@
     {"empty_state", "Information display", Size{300.0, 150.0}, "Empty state", &make_empty_state, nullptr, ""},
     {"toast", "Information display", Size{320.0, 56.0}, "Theme saved", &make_toast, nullptr, ""},
     {"picture_box", "Information display", Size{160.0, 100.0}, "Picture box", &make_plain<PictureBox>, &present_picture_box, ""},
+    {"svg_item", "Information display", Size{224.0, 64.0}, "Svg item", &make_svg_item, nullptr, ""},
     {"progress_bar", "Information display", Size{224.0, 20.0}, "Progress bar", &make_ranged<ProgressBar>, nullptr, ""},
     {"progress_ring", "Information display", Size{48.0, 48.0}, "Progress ring", &make_plain<ProgressRing>, nullptr, ""},
     {"spinner", "Information display", Size{48.0, 48.0}, "Spinner", &make_plain<Spinner>, nullptr, ""},

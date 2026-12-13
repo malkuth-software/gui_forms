@@ -33,7 +33,9 @@ struct RibbonGalleryCommandCapability {
     static void assign(RibbonGalleryCommandCapability& capability, std::shared_ptr<GalleryCommand> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.command), incoming);
-        if (!capability.command.replace(std::move(incoming))) return;
+        if (!capability.command.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.command));
     }
 };
@@ -46,7 +48,9 @@ struct RibbonGalleryItemSizeCapability {
     static void assign(RibbonGalleryItemSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_size), incoming);
-        if (!capability.item_size.replace(std::move(incoming))) return;
+        if (!capability.item_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_size));
     }
 };
@@ -59,7 +63,9 @@ struct RibbonGalleryShowLabelsCapability {
     static void assign(RibbonGalleryShowLabelsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_labels), incoming);
-        if (!capability.show_labels.replace(std::move(incoming))) return;
+        if (!capability.show_labels.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_labels));
     }
 };
@@ -72,7 +78,9 @@ struct RibbonGalleryVisibleRowsCapability {
     static void assign(RibbonGalleryVisibleRowsCapability& capability, std::size_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.visible_rows), incoming);
-        if (!capability.visible_rows.replace(std::move(incoming))) return;
+        if (!capability.visible_rows.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.visible_rows));
     }
 };

@@ -23,7 +23,9 @@ int main() {
     const Size client{640.0, 480.0};
 #if GUI_FORMS_EXAMPLE_NATIVE
     ApplicationCreateResult created = Application::create(ApplicationConfig{});
-    if (!created) return 1;
+    if (!created) {
+        return 1;
+    }
     Application& application = *created.application;
     std::unique_ptr<Window> window = std::make_unique<Window>(application, page, client);
     ApplicationWindowOptions options;

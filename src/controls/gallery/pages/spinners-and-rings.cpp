@@ -48,11 +48,7 @@ void SpinnersAndRingsPage::mount_document(const std::shared_ptr<Surface>& body) 
     // copy of the child list keeps the iteration valid while the root
     // shrinks.
     Control& root = *document_.gallery_spinners_and_rings_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void SpinnersAndRingsPage::on_active_changed(bool active) {

@@ -50,7 +50,9 @@ std::uint32_t scaled_channel(std::uint32_t value, std::uint32_t opacity) noexcep
 void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double opacity, const BackplaneRegion& region,
                       const PartRasterView& image) noexcept {
     const DeviceExtent source = raster.extent();
-    if (source.width == 0U || source.height == 0U || !(placed.width > 0.0) || !(placed.height > 0.0)) return;
+    if (source.width == 0U || source.height == 0U || !(placed.width > 0.0) || !(placed.height > 0.0)) {
+        return;
+    }
     const double scale = region.scale.value;
     const double left = placed.x * scale - region.origin.x;
     const double top = placed.y * scale - region.origin.y;
@@ -68,7 +70,9 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
     const std::int64_t row_end = first_pixel(std::min(top + height, clip_bottom), rows);
     const double alpha = std::clamp(opacity, 0.0, 1.0);
     const std::uint32_t weight = static_cast<std::uint32_t>(std::floor(alpha * 255.0 + 0.5));
-    if (weight == 0U) return;
+    if (weight == 0U) {
+        return;
+    }
     const std::span<const std::uint8_t> pixels = raster.pixels();
     // The image's storage and row stride, read once: the byte stores below
     // may alias the view, so read through it every lane would load them again.
@@ -131,7 +135,9 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
             }
             saved[depth] = state;
             depth = depth + 1U;
-            if (command.operation == DisplayOperation::begin_group) state.opacity = state.opacity * command.scalar;
+            if (command.operation == DisplayOperation::begin_group) {
+                state.opacity = state.opacity * command.scalar;
+            }
             if (command.operation == DisplayOperation::begin_transform) {
                 // The map's linear part in `first` and `second`.
                 const bool translation = command.first == Point{1.0, 0.0} && command.second == Point{0.0, 1.0};
@@ -162,7 +168,9 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
             state.clip = Rect::intersection(state.clip, translated(command.rect, state.offset));
             break;
         case DisplayOperation::draw_part_raster: {
-            if (!command.part_raster) break;
+            if (!command.part_raster) {
+                break;
+            }
             if (state.transformed) {
                 skipped = skipped + 1U;
                 break;
@@ -176,7 +184,9 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
             break;
         }
         case DisplayOperation::draw_part_raster_scaled:
-            if (!command.part_raster) break;
+            if (!command.part_raster) {
+                break;
+            }
             if (state.transformed) {
                 skipped = skipped + 1U;
                 break;

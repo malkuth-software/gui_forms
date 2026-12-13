@@ -2,7 +2,7 @@
 """Generate the C ABI's event catalog from the interaction declarations.
 
 Every type declares the interactions it raises in its own
-``append_interactions`` (an ``std::array<InteractionDeclaration, N>`` in its
+``append_interactions`` (a ``stx::Array<InteractionDeclaration, N>`` in its
 source file); the C++ event is the accessor of the same name. This tool reads
 those declarations and the payload structs and enumerations in
 ``include/gui_forms`` and writes ``src/abi/stable/events/abi_event_catalog.hpp``:
@@ -121,7 +121,7 @@ PUBLISHED_AS: dict[str, str] = {
     'SurfaceRoot': 'Window',
 }
 
-ARRAY = re.compile(r'constexpr std::array<InteractionDeclaration,\s*\d+>\s+(\w+)\s*\{\{(.*?)\}\};', re.S)
+ARRAY = re.compile(r'constexpr (?:std::array|stx::Array)<InteractionDeclaration,\s*\d+>\s+(\w+)\s*\{\{(.*?)\}\};', re.S)
 ENTRY = re.compile(r'\{\s*\.name\s*=\s*"([^"]+)",\s*\.payload\s*=\s*"([^"]*)",\s*'
                    r'\.mutable_payload\s*=\s*(true|false)\s*\}')
 APPEND = re.compile(r'void ([\w:]+)::append_interactions\(std::vector<InteractionDeclaration>& interactions\) '

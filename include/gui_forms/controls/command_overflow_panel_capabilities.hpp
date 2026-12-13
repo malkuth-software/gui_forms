@@ -32,7 +32,9 @@ struct CommandOverflowGroupGapCapability {
     static void assign(CommandOverflowGroupGapCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.group_gap), incoming);
-        if (!capability.group_gap.replace(std::move(incoming))) return;
+        if (!capability.group_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.group_gap));
     }
 };

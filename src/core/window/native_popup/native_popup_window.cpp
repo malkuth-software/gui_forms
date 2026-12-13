@@ -19,7 +19,9 @@ bool popup_bounds_valid(Rect bounds) noexcept {
     const double bound = HostWindowing::maximum_desktop_coordinate;
     const bool finite = std::isfinite(bounds.x) && std::isfinite(bounds.y) && std::isfinite(bounds.width) &&
                         std::isfinite(bounds.height);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     const bool extents = bounds.width >= 1.0 && bounds.height >= 1.0 && bounds.width <= maximum_popup_extent &&
                          bounds.height <= maximum_popup_extent;
     const bool origin = std::abs(bounds.x) <= bound && std::abs(bounds.y) <= bound;
@@ -45,7 +47,9 @@ NativePopupToken::NativePopupToken(NativePopupToken&& other) noexcept
 }
 
 NativePopupToken& NativePopupToken::operator=(NativePopupToken&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     disconnect();
     native_ = std::move(other.native_);
     overlay_ = std::move(other.overlay_);
@@ -67,25 +71,33 @@ void NativePopupToken::disconnect() noexcept {
 }
 
 bool NativePopupToken::connected() const noexcept {
-    if (native_) return (*native_).connected();
+    if (native_) {
+        return (*native_).connected();
+    }
     const bool overlay = overlay_.connected();
     return overlay;
 }
 
 Event<>* NativePopupToken::closed_event() noexcept {
-    if (native_) return &(*native_).closed();
+    if (native_) {
+        return &(*native_).closed();
+    }
     Event<>* overlay = overlay_.closed_event();
     return overlay;
 }
 
 Window* NativePopupToken::window() const noexcept {
-    if (!native_) return nullptr;
+    if (!native_) {
+        return nullptr;
+    }
     Window* model = (*native_).model();
     return model;
 }
 
 HostWindowId NativePopupToken::id() const noexcept {
-    if (!native_) return HostWindowId{};
+    if (!native_) {
+        return HostWindowId{};
+    }
     const HostWindowId window = (*native_).id();
     return window;
 }
@@ -95,9 +107,15 @@ NativePopupToken Window::open_native_popup(const Control::Ptr& owner, const Cont
     require_root_thread("native popup");
     const bool owner_available = owner && (*owner).attached_surface_root() == this && (*owner).is_alive() &&
                                  (*owner).effectively_visible();
-    if (!owner_available) throw std::logic_error("GUI.Forms native popup requires a visible attached owner");
-    if (!detached_root(content)) throw std::logic_error("GUI.Forms native popup content must be a live detached root");
-    if (!popup_bounds_valid(bounds)) throw std::invalid_argument("GUI.Forms native popup bounds are out of range");
+    if (!owner_available) {
+        throw std::logic_error("GUI.Forms native popup requires a visible attached owner");
+    }
+    if (!detached_root(content)) {
+        throw std::logic_error("GUI.Forms native popup content must be a live detached root");
+    }
+    if (!popup_bounds_valid(bounds)) {
+        throw std::invalid_argument("GUI.Forms native popup bounds are out of range");
+    }
     if (options.backdrop.present() && !backdrop_chain_valid(*options.backdrop.value())) {
         throw std::invalid_argument("GUI.Forms native popup backdrop chain is not valid");
     }
@@ -125,9 +143,13 @@ NativePopupToken Window::open_native_popup(const Control::Ptr& owner, const Cont
         }
         token.refusal_ = NativePopupRefusal::host_refused;
     }
-    if (options.fallback == NativePopupFallback::refuse) return token;
+    if (options.fallback == NativePopupFallback::refuse) {
+        return token;
+    }
     // A refusal after the native request started consumed the content.
-    if (!detached_root(content)) return token;
+    if (!detached_root(content)) {
+        return token;
+    }
     (*content).set_requested_bounds(bounds);
     // The owner need only be visible, as for the native path.
     OverlayOptions overlay{};

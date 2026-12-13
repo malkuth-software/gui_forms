@@ -79,7 +79,9 @@ struct SeriesSpans final {
     [[nodiscard]] bool empty() const noexcept { return first.empty() && second.empty(); }
     // The element at `index` (< size()).
     [[nodiscard]] Element at(ElementIndex index) const noexcept {
-        if (index.value < first.size()) return first[index.value];
+        if (index.value < first.size()) {
+            return first[index.value];
+        }
         const Element result = second[index.value - first.size()];
         return result;
     }
@@ -209,7 +211,9 @@ SeriesDirtyRange SeriesColumn<Element>::take_dirty() noexcept {
 template <SeriesElement Element>
 std::size_t SeriesColumn<Element>::slot(std::size_t index) const noexcept {
     const std::size_t position = head_ + index;
-    if (position < storage_.size()) return position;
+    if (position < storage_.size()) {
+        return position;
+    }
     const std::size_t wrapped = position - storage_.size();
     return wrapped;
 }
@@ -217,7 +221,9 @@ std::size_t SeriesColumn<Element>::slot(std::size_t index) const noexcept {
 template <SeriesElement Element>
 void SeriesColumn<Element>::mark(std::uint64_t first, std::uint64_t end) noexcept {
     revision_ = revision_ + 1U;
-    if (!(first < end)) return;
+    if (!(first < end)) {
+        return;
+    }
     if (dirty_.empty()) {
         dirty_ = SeriesDirtyRange{ElementSequence{first}, ElementSequence{end}};
         return;
@@ -231,7 +237,9 @@ std::size_t SeriesColumn<Element>::count_gaps(std::span<const Element> elements)
     std::size_t count = 0U;
     if constexpr (std::is_floating_point_v<Element>) {
         for (const Element element : elements) {
-            if (std::isnan(element)) count = count + 1U;
+            if (std::isnan(element)) {
+                count = count + 1U;
+            }
         }
     }
     return count;
@@ -243,7 +251,9 @@ double SeriesColumn<Element>::finite_before(std::size_t index) const noexcept {
     while (position > 0U) {
         position = position - 1U;
         const Element element = storage_[slot(position)];
-        if (!series_gap(element)) return series_value(element);
+        if (!series_gap(element)) {
+            return series_value(element);
+        }
     }
     return std::numeric_limits<double>::quiet_NaN();
 }
@@ -258,19 +268,27 @@ template <SeriesElement Element>
 double SeriesColumn<Element>::finite_from(std::size_t index) const noexcept {
     for (std::size_t position = index; position < length_; ++position) {
         const Element element = storage_[slot(position)];
-        if (!series_gap(element)) return series_value(element);
+        if (!series_gap(element)) {
+            return series_value(element);
+        }
     }
     return std::numeric_limits<double>::quiet_NaN();
 }
 
 template <SeriesElement Element>
 bool SeriesColumn<Element>::keeps_order(double previous, std::span<const Element> elements) const noexcept {
-    if (order_ != XOrder::monotone) return true;
+    if (order_ != XOrder::monotone) {
+        return true;
+    }
     double last = previous;
     for (const Element element : elements) {
-        if (series_gap(element)) continue;
+        if (series_gap(element)) {
+            continue;
+        }
         const double value = series_value(element);
-        if (!std::isnan(last) && value < last) return false;
+        if (!std::isnan(last) && value < last) {
+            return false;
+        }
         last = value;
     }
     return true;
@@ -278,9 +296,15 @@ bool SeriesColumn<Element>::keeps_order(double previous, std::span<const Element
 
 template <SeriesElement Element>
 SeriesEditOutcome SeriesColumn<Element>::reserve(std::size_t capacity) {
-    if (mode_ != SeriesMode::growable) return SeriesEditOutcome::refused_mode;
-    if (capacity < length_) return SeriesEditOutcome::refused_capacity;
-    if (capacity == storage_.size()) return SeriesEditOutcome::applied;
+    if (mode_ != SeriesMode::growable) {
+        return SeriesEditOutcome::refused_mode;
+    }
+    if (capacity < length_) {
+        return SeriesEditOutcome::refused_capacity;
+    }
+    if (capacity == storage_.size()) {
+        return SeriesEditOutcome::applied;
+    }
     // A growable column's live elements always start at slot 0.
     std::vector<Element> grown(capacity);
     std::copy(storage_.begin(), storage_.begin() + static_cast<std::ptrdiff_t>(length_), grown.begin());
@@ -294,18 +318,24 @@ SeriesEditOutcome SeriesColumn<Element>::assign(std::span<const Element> element
     const std::size_t capacity = storage_.size();
     std::span<const Element> kept = elements;
     if (kept.size() > capacity) {
-        if (mode_ == SeriesMode::growable) return SeriesEditOutcome::refused_capacity;
+        if (mode_ == SeriesMode::growable) {
+            return SeriesEditOutcome::refused_capacity;
+        }
         kept = kept.subspan(kept.size() - capacity);
     }
     const double none = std::numeric_limits<double>::quiet_NaN();
-    if (!keeps_order(none, kept)) return SeriesEditOutcome::refused_order;
+    if (!keeps_order(none, kept)) {
+        return SeriesEditOutcome::refused_order;
+    }
     const std::size_t previous_length = length_;
     std::copy(kept.begin(), kept.end(), storage_.begin());
     head_ = 0U;
     // A growable column's sequence numbers are its indices, so they start
     // again at 0. A ring's continue: its old elements, and those of the
     // block it did not keep, count as dropped.
-    if (mode_ == SeriesMode::ring) dropped_ = dropped_ + length_ + (elements.size() - kept.size());
+    if (mode_ == SeriesMode::ring) {
+        dropped_ = dropped_ + length_ + (elements.size() - kept.size());
+    }
     const std::uint64_t first = mode_ == SeriesMode::ring ? dropped_ : 0U;
     length_ = kept.size();
     gaps_ = count_gaps(kept);
@@ -319,10 +349,14 @@ SeriesEditOutcome SeriesColumn<Element>::assign(std::span<const Element> element
 template <SeriesElement Element>
 SeriesEditOutcome SeriesColumn<Element>::append(std::span<const Element> elements) {
     if (elements.size() > storage_.size() - length_) {
-        if (mode_ == SeriesMode::ring) return SeriesEditOutcome::refused_mode;
+        if (mode_ == SeriesMode::ring) {
+            return SeriesEditOutcome::refused_mode;
+        }
         return SeriesEditOutcome::refused_capacity;
     }
-    if (!keeps_order(newest_finite(), elements)) return SeriesEditOutcome::refused_order;
+    if (!keeps_order(newest_finite(), elements)) {
+        return SeriesEditOutcome::refused_order;
+    }
     const std::uint64_t first = written();
     for (std::size_t index = 0U; index < elements.size(); ++index) {
         storage_[slot(length_ + index)] = elements[index];
@@ -335,16 +369,24 @@ SeriesEditOutcome SeriesColumn<Element>::append(std::span<const Element> element
 
 template <SeriesElement Element>
 SeriesEditOutcome SeriesColumn<Element>::write_range(ElementIndex first, std::span<const Element> elements) {
-    if (first.value > length_ || elements.size() > length_ - first.value) return SeriesEditOutcome::refused_range;
+    if (first.value > length_ || elements.size() > length_ - first.value) {
+        return SeriesEditOutcome::refused_range;
+    }
     // Order holds when the block fits between its finite neighbors.
     if (order_ == XOrder::monotone) {
-        if (!keeps_order(finite_before(first.value), elements)) return SeriesEditOutcome::refused_order;
+        if (!keeps_order(finite_before(first.value), elements)) {
+            return SeriesEditOutcome::refused_order;
+        }
         const double after = finite_from(first.value + elements.size());
         double block_last = std::numeric_limits<double>::quiet_NaN();
         for (const Element element : elements) {
-            if (!series_gap(element)) block_last = series_value(element);
+            if (!series_gap(element)) {
+                block_last = series_value(element);
+            }
         }
-        if (std::isnan(block_last)) block_last = finite_before(first.value);
+        if (std::isnan(block_last)) {
+            block_last = finite_before(first.value);
+        }
         if (!std::isnan(after) && !std::isnan(block_last) && after < block_last) {
             return SeriesEditOutcome::refused_order;
         }
@@ -352,7 +394,9 @@ SeriesEditOutcome SeriesColumn<Element>::write_range(ElementIndex first, std::sp
     std::size_t removed_gaps = 0U;
     for (std::size_t index = 0U; index < elements.size(); ++index) {
         Element& stored = storage_[slot(first.value + index)];
-        if (series_gap(stored)) removed_gaps = removed_gaps + 1U;
+        if (series_gap(stored)) {
+            removed_gaps = removed_gaps + 1U;
+        }
         stored = elements[index];
     }
     gaps_ = gaps_ - removed_gaps + count_gaps(elements);
@@ -363,30 +407,44 @@ SeriesEditOutcome SeriesColumn<Element>::write_range(ElementIndex first, std::sp
 
 template <SeriesElement Element>
 SeriesEditOutcome SeriesColumn<Element>::check_push_overwrite(std::span<const Element> elements) const noexcept {
-    if (mode_ != SeriesMode::ring) return SeriesEditOutcome::refused_mode;
+    if (mode_ != SeriesMode::ring) {
+        return SeriesEditOutcome::refused_mode;
+    }
     const std::size_t capacity = storage_.size();
-    if (capacity == 0U) return SeriesEditOutcome::refused_capacity;
+    if (capacity == 0U) {
+        return SeriesEditOutcome::refused_capacity;
+    }
     std::span<const Element> kept = elements;
-    if (kept.size() > capacity) kept = kept.subspan(kept.size() - capacity);
+    if (kept.size() > capacity) {
+        kept = kept.subspan(kept.size() - capacity);
+    }
     // Order is checked against the newest live element, even one this push
     // drops: a monotone ring's values never go back (a time axis).
-    if (!keeps_order(newest_finite(), kept)) return SeriesEditOutcome::refused_order;
+    if (!keeps_order(newest_finite(), kept)) {
+        return SeriesEditOutcome::refused_order;
+    }
     return SeriesEditOutcome::applied;
 }
 
 template <SeriesElement Element>
 SeriesEditOutcome SeriesColumn<Element>::push_overwrite(std::span<const Element> elements) {
     const SeriesEditOutcome checked = check_push_overwrite(elements);
-    if (checked != SeriesEditOutcome::applied) return checked;
+    if (checked != SeriesEditOutcome::applied) {
+        return checked;
+    }
     const std::size_t capacity = storage_.size();
     std::span<const Element> kept = elements;
-    if (kept.size() > capacity) kept = kept.subspan(kept.size() - capacity);
+    if (kept.size() > capacity) {
+        kept = kept.subspan(kept.size() - capacity);
+    }
     const std::uint64_t first = written() + (elements.size() - kept.size());
     const std::size_t overflow = length_ + kept.size() > capacity ? length_ + kept.size() - capacity : 0U;
     // Drop the oldest `overflow` elements, counting the gaps they held.
     std::size_t dropped_gaps = 0U;
     for (std::size_t index = 0U; index < overflow; ++index) {
-        if (series_gap(storage_[slot(index)])) dropped_gaps = dropped_gaps + 1U;
+        if (series_gap(storage_[slot(index)])) {
+            dropped_gaps = dropped_gaps + 1U;
+        }
     }
     head_ = slot(overflow);
     length_ = length_ - overflow;
@@ -414,7 +472,9 @@ void SeriesColumn<Element>::clear() noexcept {
 template <SeriesElement Element>
 SeriesSpans<Element> SeriesColumn<Element>::read() const noexcept {
     SeriesSpans<Element> spans{};
-    if (length_ == 0U) return spans;
+    if (length_ == 0U) {
+        return spans;
+    }
     const std::span<const Element> all(storage_.data(), storage_.size());
     const std::size_t to_end = storage_.size() - head_;
     if (length_ <= to_end) {

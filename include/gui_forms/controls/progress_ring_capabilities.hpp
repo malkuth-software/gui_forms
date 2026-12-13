@@ -32,7 +32,9 @@ struct ProgressRingValueCapability {
     static void assign(ProgressRingValueCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.value), incoming);
-        if (!capability.value.replace(std::move(incoming))) return;
+        if (!capability.value.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.value));
     }
 };
@@ -45,7 +47,9 @@ struct ProgressRingMaximumCapability {
     static void assign(ProgressRingMaximumCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum), incoming);
-        if (!capability.maximum.replace(std::move(incoming))) return;
+        if (!capability.maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.maximum));
     }
 };
@@ -58,7 +62,9 @@ struct ProgressRingIndeterminateCapability {
     static void assign(ProgressRingIndeterminateCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.indeterminate), incoming);
-        if (!capability.indeterminate.replace(std::move(incoming))) return;
+        if (!capability.indeterminate.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.indeterminate));
     }
 };
@@ -71,7 +77,9 @@ struct ProgressRingStyleCapability {
     static void assign(ProgressRingStyleCapability& capability, ProgressRingStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.ring_style), incoming);
-        if (!capability.ring_style.replace(std::move(incoming))) return;
+        if (!capability.ring_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.ring_style));
     }
 };

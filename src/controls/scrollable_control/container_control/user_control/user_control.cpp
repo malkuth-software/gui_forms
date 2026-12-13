@@ -1,3 +1,4 @@
+#include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/user_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../scrollable_anatomy.hpp"
@@ -68,7 +69,7 @@ const ControlAnatomy& UserControl::anatomy() const noexcept {
 namespace {
 
 // The events UserControl adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> user_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> user_control_interactions{{
     {.name = "loaded", .payload = "", .mutable_payload = false},
 }};
 

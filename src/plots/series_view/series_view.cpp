@@ -13,7 +13,9 @@ namespace gui_forms::plots {
 // pin and waits for it, or this check sees the flag and backs out.
 bool SeriesLeaseState::pin() noexcept {
     static_cast<void>(readers_.fetch_add(1U, stxlib::MemoryOrder::sequential));
-    if (!released_.load(std::memory_order_seq_cst)) return true;
+    if (!released_.load(std::memory_order_seq_cst)) {
+        return true;
+    }
     unpin();
     refused_.fetch_add(1U, std::memory_order_relaxed);
     return false;
@@ -21,7 +23,9 @@ bool SeriesLeaseState::pin() noexcept {
 
 void SeriesLeaseState::unpin() noexcept {
     const std::uint32_t before = readers_.fetch_sub(1U, stxlib::MemoryOrder::sequential);
-    if (before == 1U) readers_.notify_all();
+    if (before == 1U) {
+        readers_.notify_all();
+    }
 }
 
 void SeriesLeaseState::release() noexcept {
@@ -44,27 +48,35 @@ SeriesLease::~SeriesLease() {
 SeriesLease::SeriesLease(SeriesLease&& other) noexcept : state_(std::move(other.state_)) {}
 
 SeriesLease& SeriesLease::operator=(SeriesLease&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     release();
     state_ = std::move(other.state_);
     return *this;
 }
 
 void SeriesLease::release() noexcept {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     (*state_).release();
 }
 
 // -- SeriesPin -----------------------------------------------------------------
 
 SeriesPin::SeriesPin(const std::shared_ptr<SeriesLeaseState>& lease) noexcept {
-    if (!lease) return;
+    if (!lease) {
+        return;
+    }
     lease_ = lease.get();
     held_ = (*lease_).pin();
 }
 
 SeriesPin::~SeriesPin() {
-    if (held_) (*lease_).unpin();
+    if (held_) {
+        (*lease_).unpin();
+    }
 }
 
 } // namespace gui_forms::plots

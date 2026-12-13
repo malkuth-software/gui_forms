@@ -32,7 +32,9 @@ struct ChoiceGroupPresentationCapability {
     static void assign(ChoiceGroupPresentationCapability& capability, ChoiceGroupPresentation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.presentation), incoming);
-        if (!capability.presentation.replace(std::move(incoming))) return;
+        if (!capability.presentation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.presentation));
     }
 };
@@ -45,7 +47,9 @@ struct ChoiceGroupSelectedIndexCapability {
     static void assign(ChoiceGroupSelectedIndexCapability& capability, int incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selected_index), incoming);
-        if (!capability.selected_index.replace(std::move(incoming))) return;
+        if (!capability.selected_index.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selected_index));
     }
 };

@@ -32,7 +32,9 @@ struct BadgeCountCapability {
     static void assign(BadgeCountCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.count), incoming);
-        if (!capability.count.replace(std::move(incoming))) return;
+        if (!capability.count.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.count));
     }
 };
@@ -45,7 +47,9 @@ struct BadgeMaximumCapability {
     static void assign(BadgeMaximumCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.maximum), incoming);
-        if (!capability.maximum.replace(std::move(incoming))) return;
+        if (!capability.maximum.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.maximum));
     }
 };
@@ -58,7 +62,9 @@ struct BadgeModeCapability {
     static void assign(BadgeModeCapability& capability, BadgeMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.mode), incoming);
-        if (!capability.mode.replace(std::move(incoming))) return;
+        if (!capability.mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.mode));
     }
 };
@@ -71,7 +77,9 @@ struct BadgeShowZeroCapability {
     static void assign(BadgeShowZeroCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_zero), incoming);
-        if (!capability.show_zero.replace(std::move(incoming))) return;
+        if (!capability.show_zero.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_zero));
     }
 };

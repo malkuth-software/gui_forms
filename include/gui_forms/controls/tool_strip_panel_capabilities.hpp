@@ -32,7 +32,9 @@ struct ToolStripPanelEdgePropertyCapability {
     static void assign(ToolStripPanelEdgePropertyCapability& capability, ToolStripPanelEdge incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.edge), incoming);
-        if (!capability.edge.replace(std::move(incoming))) return;
+        if (!capability.edge.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.edge));
     }
 };

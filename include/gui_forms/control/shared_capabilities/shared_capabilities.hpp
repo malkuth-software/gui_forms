@@ -27,7 +27,9 @@ struct TextCapability {
     static void assign(TextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text));
     }
 };
@@ -43,7 +45,9 @@ struct FontCapability {
     static void assign(FontCapability& capability, FontSpec incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.font), incoming);
-        if (!capability.font.replace(std::move(incoming))) return;
+        if (!capability.font.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.font));
     }
 };

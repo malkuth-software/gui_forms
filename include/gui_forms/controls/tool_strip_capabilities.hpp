@@ -34,7 +34,9 @@ struct ToolStripGripVisibleCapability {
     static void assign(ToolStripGripVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.grip_visible), incoming);
-        if (!capability.grip_visible.replace(std::move(incoming))) return;
+        if (!capability.grip_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.grip_visible));
     }
 };
@@ -47,7 +49,9 @@ struct ToolStripAllowMergeCapability {
     static void assign(ToolStripAllowMergeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.allow_merge), incoming);
-        if (!capability.allow_merge.replace(std::move(incoming))) return;
+        if (!capability.allow_merge.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.allow_merge));
     }
 };
@@ -60,7 +64,9 @@ struct ToolStripOrientationCapability {
     static void assign(ToolStripOrientationCapability& capability, Orientation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.orientation), incoming);
-        if (!capability.orientation.replace(std::move(incoming))) return;
+        if (!capability.orientation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.orientation));
     }
 };
@@ -73,7 +79,9 @@ struct ToolStripSizingGripVisibleCapability {
     static void assign(ToolStripSizingGripVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.sizing_grip_visible), incoming);
-        if (!capability.sizing_grip_visible.replace(std::move(incoming))) return;
+        if (!capability.sizing_grip_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.sizing_grip_visible));
     }
 };
@@ -86,7 +94,9 @@ struct ToolStripEndReserveCapability {
     static void assign(ToolStripEndReserveCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.end_reserve), incoming);
-        if (!capability.end_reserve.replace(std::move(incoming))) return;
+        if (!capability.end_reserve.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.end_reserve));
     }
 };

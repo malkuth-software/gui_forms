@@ -160,8 +160,12 @@ Color colour_at(const PrimitiveParameterBlock& block, std::size_t index) noexcep
 // its every parameter.
 bool block_of(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block,
               const PrimitiveDescriptor& descriptor) noexcept {
-    if (primitive == nullptr) return false;
-    if (&(*primitive).descriptor() != &descriptor) return false;
+    if (primitive == nullptr) {
+        return false;
+    }
+    if (&(*primitive).descriptor() != &descriptor) {
+        return false;
+    }
     const bool complete = block.count == descriptor.parameters.size();
     return complete;
 }
@@ -386,16 +390,22 @@ struct NeedleMemo final : PartGeneratorMemo {
 // slot is emptied (part_generator.hpp: at rest a generator keeps nothing).
 template <typename Memo>
 Memo* lend_memo(const PrimitiveTarget& target) noexcept {
-    if (target.memo == nullptr) return nullptr;
+    if (target.memo == nullptr) {
+        return nullptr;
+    }
     std::unique_ptr<PartGeneratorMemo>& slot = *target.memo;
     const bool moving = target.generator != nullptr && (*target.generator).moving;
     if (!moving) {
         slot.reset();
         return nullptr;
     }
-    if (slot && (*slot).kind() == Memo::memo_kind) return static_cast<Memo*>(slot.get());
+    if (slot && (*slot).kind() == Memo::memo_kind) {
+        return static_cast<Memo*>(slot.get());
+    }
     std::unique_ptr<Memo> made(new (std::nothrow) Memo());
-    if (!made) return nullptr;
+    if (!made) {
+        return nullptr;
+    }
     Memo* const held = made.get();
     slot = std::move(made);
     return held;
@@ -412,7 +422,9 @@ Memo* lend_memo(const PrimitiveTarget& target) noexcept {
 // fails fast with its message (as material_primitive's finish).
 template <typename Memo>
 void abandon_planes(Memo* memo, const PartRasterView& destination) noexcept {
-    if (memo != nullptr) (*memo).held = false;
+    if (memo != nullptr) {
+        (*memo).held = false;
+    }
     clear_destination(destination);
 }
 
@@ -420,8 +432,12 @@ void abandon_planes(Memo* memo, const PartRasterView& destination) noexcept {
 // and equal.
 bool same_content(const std::shared_ptr<const PartGeneratorContent>& left,
                   const std::shared_ptr<const PartGeneratorContent>& right) noexcept {
-    if (left == right) return true;
-    if (!left || !right || (*left).kind() != (*right).kind()) return false;
+    if (left == right) {
+        return true;
+    }
+    if (!left || !right || (*left).kind() != (*right).kind()) {
+        return false;
+    }
     const bool same = (*left).same_content(*right);
     return same;
 }
@@ -678,28 +694,36 @@ namespace gui_forms::engine_lcd {
 
 bool read_lcd_film_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block,
                             LcdFilmSettings& settings) noexcept {
-    if (!engine_primitives::block_of(primitive, block, engine_primitives::film_descriptor)) return false;
+    if (!engine_primitives::block_of(primitive, block, engine_primitives::film_descriptor)) {
+        return false;
+    }
     engine_primitives::film_from(block, settings);
     return true;
 }
 
 bool read_lcd_ink_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block,
                            LcdInkSettings& settings) noexcept {
-    if (!engine_primitives::block_of(primitive, block, engine_primitives::ink_descriptor)) return false;
+    if (!engine_primitives::block_of(primitive, block, engine_primitives::ink_descriptor)) {
+        return false;
+    }
     engine_primitives::ink_from(block, settings);
     return true;
 }
 
 bool read_lcd_glass_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block,
                              LcdGlassSettings& settings) noexcept {
-    if (!engine_primitives::block_of(primitive, block, engine_primitives::glass_descriptor)) return false;
+    if (!engine_primitives::block_of(primitive, block, engine_primitives::glass_descriptor)) {
+        return false;
+    }
     engine_primitives::glass_from(block, settings);
     return true;
 }
 
 bool read_lcd_needle_settings(const EnginePrimitive* primitive, const PrimitiveParameterBlock& block,
                               LcdNeedleSettings& settings) noexcept {
-    if (!engine_primitives::block_of(primitive, block, engine_primitives::needle_descriptor)) return false;
+    if (!engine_primitives::block_of(primitive, block, engine_primitives::needle_descriptor)) {
+        return false;
+    }
     engine_primitives::needle_from(block, settings);
     return true;
 }

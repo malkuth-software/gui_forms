@@ -28,17 +28,27 @@ namespace {
 stxlib::Optional<ImageResourceView> matching_view(const ImageRegistry& registry, ImageId image, std::uint32_t width,
                                                std::uint32_t height) noexcept {
     const stxlib::Optional<ImageResourceView> view = registry.find(image);
-    if (view.absent()) return stxlib::Optional<ImageResourceView>::none();
-    if (((*view.value())).metadata.width != width || ((*view.value())).metadata.height != height) return stxlib::Optional<ImageResourceView>::none();
-    if (width == 0U || height == 0U) return stxlib::Optional<ImageResourceView>::none();
+    if (view.absent()) {
+        return stxlib::Optional<ImageResourceView>::none();
+    }
+    if (((*view.value())).metadata.width != width || ((*view.value())).metadata.height != height) {
+        return stxlib::Optional<ImageResourceView>::none();
+    }
+    if (width == 0U || height == 0U) {
+        return stxlib::Optional<ImageResourceView>::none();
+    }
     return view;
 }
 
 // A declared pixel length as a count: 0 unless it is a whole number in
 // range.
 std::uint32_t pixel_count(double declared) noexcept {
-    if (!(declared >= 1.0) || declared > static_cast<double>(maximum_part_raster_side)) return 0U;
-    if (std::floor(declared) != declared) return 0U;
+    if (!(declared >= 1.0) || declared > static_cast<double>(maximum_part_raster_side)) {
+        return 0U;
+    }
+    if (std::floor(declared) != declared) {
+        return 0U;
+    }
     const std::uint32_t count = static_cast<std::uint32_t>(declared);
     return count;
 }
@@ -129,13 +139,17 @@ bool read_material_image(const ImageRegistry& registry, const ImageId image, con
     pixels.width = 0U;
     pixels.height = 0U;
     const stxlib::Optional<ImageResourceView> found = matching_view(registry, image, width, height);
-    if (found.absent()) return false;
+    if (found.absent()) {
+        return false;
+    }
     const ImageResourceView& view = (*found.value());
     const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
     // The registry bounds an image's sides (4096 by default) and pixels, so
     // the product fits; checked anyway, as the decoder's storage is sized
     // from it.
-    if (row_bytes / 4U != width || row_bytes > std::numeric_limits<std::size_t>::max() / height) return false;
+    if (row_bytes / 4U != width || row_bytes > std::numeric_limits<std::size_t>::max() / height) {
+        return false;
+    }
     std::vector<std::uint8_t> bytes(row_bytes * height, 0U);
     if (view.encoding != ImageResourceEncoding::bgra32_premultiplied) {
         image::ResourcePixelDecoder decoder{};
@@ -149,7 +163,9 @@ bool read_material_image(const ImageRegistry& registry, const ImageId image, con
         // Premultiplied BGRA rows of view.row_bytes each, copied into tightly
         // packed rows. The stride and both extents are checked before any
         // byte is copied, so a short or narrow resource fails.
-        if (view.row_bytes > std::numeric_limits<std::size_t>::max()) return false;
+        if (view.row_bytes > std::numeric_limits<std::size_t>::max()) {
+            return false;
+        }
         const std::size_t source_row = static_cast<std::size_t>(view.row_bytes);
         if (source_row < row_bytes || view.encoded.size() / source_row < height - 1U ||
             view.encoded.size() - source_row * (height - 1U) < row_bytes) {
@@ -200,7 +216,9 @@ ImageVariantRequest image_variant_request(const MaterialFillLayer& fill, const s
         return request;
     }
     request.extent = DeviceExtent{variant_length(across.length), variant_length(down.length)};
-    if (fill.image_mode != MaterialImageMode::nine_patch) return request;
+    if (fill.image_mode != MaterialImageMode::nine_patch) {
+        return request;
+    }
     request.source_slice = fill.image_slice;
     const std::uint32_t left = fixed_length(across.destination_start, request.extent.width);
     const std::uint32_t top = fixed_length(down.destination_start, request.extent.height);
@@ -219,7 +237,9 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
         // Each centre's place within its tile, counted from where one tile
         // starts.
         const double tile = placement.tile_length;
-        if (!(tile > 0.0)) return;
+        if (!(tile > 0.0)) {
+            return;
+        }
         for (std::uint32_t output = 0U; output < outputs; ++output) {
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
             const double within = along - tile * std::floor(along / tile);
@@ -233,14 +253,18 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
         // with m in [0, 2n), m itself in the first, 2n - 1 - m in the
         // second (ImagePatternWrap::mirror).
         const double tile = placement.tile_length;
-        if (!(tile > 0.0)) return;
+        if (!(tile > 0.0)) {
+            return;
+        }
         const double pair = tile * 2.0;
         const double last = pixels * 2.0 - 1.0;
         for (std::uint32_t output = 0U; output < outputs; ++output) {
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
             const double within = along - pair * std::floor(along / pair);
             double index = std::clamp(std::floor(within * pixels / tile), 0.0, last);
-            if (index >= pixels) index = last - index;
+            if (index >= pixels) {
+                index = last - index;
+            }
             map[output] = static_cast<std::uint32_t>(index);
         }
         return;
@@ -249,7 +273,9 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
         // The one tile, its first pixel before it and its last after it
         // (ImagePatternWrap::clamp).
         const double tile = placement.tile_length;
-        if (!(tile > 0.0)) return;
+        if (!(tile > 0.0)) {
+            return;
+        }
         for (std::uint32_t output = 0U; output < outputs; ++output) {
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
             const double index = std::clamp(std::floor(along * pixels / tile), 0.0, pixels - 1.0);
@@ -263,7 +289,9 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
         for (std::uint32_t output = 0U; output < outputs; ++output) {
             map[output] = outside_image;
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
-            if (!(tile > 0.0) || along < 0.0 || along >= tile) continue;
+            if (!(tile > 0.0) || along < 0.0 || along >= tile) {
+                continue;
+            }
             const double index = std::clamp(std::floor(along * pixels / tile), 0.0, pixels - 1.0);
             map[output] = static_cast<std::uint32_t>(index);
         }
@@ -290,7 +318,9 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
         // over, since the next one starts where it does.
         std::size_t chosen = 0U;
         for (std::size_t index = 1U; index < segment_count; ++index) {
-            if (centre >= segments[index].destination_start) chosen = index;
+            if (centre >= segments[index].destination_start) {
+                chosen = index;
+            }
         }
         map[output] = segment_pixel(segments[chosen], centre, variant_length);
     }

@@ -26,6 +26,7 @@
 #define _GNU_SOURCE
 #endif
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -80,7 +81,9 @@ public:
     Descriptor& operator=(const Descriptor&) = delete;
     ~Descriptor() { reset(); }
     void reset(int descriptor = -1) noexcept {
-        if (descriptor_ >= 0) static_cast<void>(close(descriptor_));
+        if (descriptor_ >= 0) {
+            static_cast<void>(close(descriptor_));
+        }
         descriptor_ = descriptor;
     }
     [[nodiscard]] int get() const noexcept { return descriptor_; }
@@ -102,11 +105,15 @@ public:
     Mapping(const Mapping&) = delete;
     Mapping& operator=(const Mapping&) = delete;
     ~Mapping() {
-        if (address_ != nullptr) static_cast<void>(munmap(address_, size_));
+        if (address_ != nullptr) {
+            static_cast<void>(munmap(address_, size_));
+        }
     }
     [[nodiscard]] bool map(int descriptor, std::size_t size) noexcept {
         void* const mapped = mmap(nullptr, size, PROT_READ, MAP_SHARED, descriptor, 0);
-        if (mapped == MAP_FAILED) return false;
+        if (mapped == MAP_FAILED) {
+            return false;
+        }
         address_ = mapped;
         size_ = size;
         return true;
@@ -124,7 +131,9 @@ private:
 
 [[nodiscard]] bool set_close_on_exec(int descriptor) noexcept {
     const int flags = fcntl(descriptor, F_GETFD);
-    if (flags < 0) return false;
+    if (flags < 0) {
+        return false;
+    }
     const bool result = fcntl(descriptor, F_SETFD, flags | FD_CLOEXEC) == 0;
     return result;
 }
@@ -145,7 +154,9 @@ private:
 int create_frame_region(std::uint64_t size) {
 #if defined(__linux__)
     const int descriptor = memfd_create("gui_forms_hosted_frames", MFD_CLOEXEC | MFD_ALLOW_SEALING);
-    if (descriptor < 0) fail_system("memfd_create");
+    if (descriptor < 0) {
+        fail_system("memfd_create");
+    }
     if (ftruncate(descriptor, static_cast<off_t>(size)) != 0) {
         static_cast<void>(close(descriptor));
         fail_system("ftruncate");
@@ -161,7 +172,9 @@ int create_frame_region(std::uint64_t size) {
     // macOS limits the name to 31 bytes; it is unlinked at once.
     const std::string name = "/gfh." + std::to_string(static_cast<long>(getpid())) + "." + std::to_string(serial);
     const int descriptor = shm_open(name.c_str(), O_RDWR | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR);
-    if (descriptor < 0) fail_system("shm_open");
+    if (descriptor < 0) {
+        fail_system("shm_open");
+    }
     static_cast<void>(shm_unlink(name.c_str()));
     if (!set_close_on_exec(descriptor) || ftruncate(descriptor, static_cast<off_t>(size)) != 0) {
         static_cast<void>(close(descriptor));
@@ -175,7 +188,9 @@ int create_frame_region(std::uint64_t size) {
 // fixed numbers (3 and 4) never maps a descriptor onto itself.
 int high_duplicate(int descriptor) {
     const int duplicate = fcntl(descriptor, F_DUPFD_CLOEXEC, 10);
-    if (duplicate < 0) fail_system("duplicating a descriptor");
+    if (duplicate < 0) {
+        fail_system("duplicating a descriptor");
+    }
     return duplicate;
 }
 
@@ -256,20 +271,26 @@ public:
     // reaped here; when the host has no watch, waits run to their bound.
     void watch(detail::HostedChannel* channel) noexcept {
         channel_ = nullptr;
-        if (channel == nullptr || process_ <= 0) return;
+        if (channel == nullptr || process_ <= 0) {
+            return;
+        }
         if ((*channel).watch_process(static_cast<std::int64_t>(process_))) {
             channel_ = channel;
             return;
         }
         // Refused: gone (reaped below), or no watch on this host.
         static_cast<void>(poll());
-        if (process_ > 0) channel_ = channel;
+        if (process_ > 0) {
+            channel_ = channel;
+        }
     }
 
     // Reaps without waiting; none while it runs. Once reaped, the end that
     // was read.
     [[nodiscard]] ProcessEnd poll() noexcept {
-        if (process_ <= 0) return end_;
+        if (process_ <= 0) {
+            return end_;
+        }
         int status = 0;
         const pid_t reaped = waitpid(process_, &status, WNOHANG);
         if (reaped == process_) {
@@ -292,7 +313,9 @@ public:
     // the bound alone ends the wait.
     [[nodiscard]] ProcessEnd wait_for(std::chrono::milliseconds bound) noexcept {
         const ProcessEnd ended = poll();
-        if (ended.reaped || process_ <= 0 || channel_ == nullptr) return ended;
+        if (ended.reaped || process_ <= 0 || channel_ == nullptr) {
+            return ended;
+        }
         static_cast<void>((*channel_).wait_exited(bound));
         const ProcessEnd end = poll();
         return end;
@@ -301,14 +324,20 @@ public:
     // Kills it and reaps it within the reap bound; past that a detached
     // thread reaps it later.
     ProcessEnd kill_and_reap() noexcept {
-        if (process_ <= 0) return end_;
+        if (process_ <= 0) {
+            return end_;
+        }
         // A child already ended, or reaped elsewhere, is not signalled: its
         // number may have been reused (A-gf-host-02-F7).
         const ProcessEnd ended = poll();
-        if (ended.reaped || process_ <= 0) return ended;
+        if (ended.reaped || process_ <= 0) {
+            return ended;
+        }
         static_cast<void>(kill(process_, SIGKILL));
         const ProcessEnd end = wait_for(hosted_reap_bound);
-        if (end.reaped || process_ <= 0) return end;
+        if (end.reaped || process_ <= 0) {
+            return end;
+        }
         try {
             std::unique_ptr<LateReaper> late_reaper = std::make_unique<LateReaper>(process_);
             stxlib::OperationResult<stxlib::Thread> started =
@@ -345,7 +374,7 @@ void wake_on_stop(void* const context) noexcept {
 class ChildEnvironment final {
 public:
     explicit ChildEnvironment(std::uint64_t slot_bytes) {
-        const std::array<std::pair<std::string_view, std::string>, 4> ours{{
+        const stx::Array<std::pair<std::string_view, std::string>, 4> ours{{
             {hosted_environment_channel, std::to_string(hosted_channel_descriptor)},
             {hosted_environment_frames, std::to_string(hosted_frames_descriptor)},
             {hosted_environment_slot_bytes, std::to_string(slot_bytes)},
@@ -354,22 +383,28 @@ public:
         for (char** entry = environ; entry != nullptr && *entry != nullptr; ++entry) {
             const std::string_view variable(*entry);
             bool replaced = false;
-            for (const std::pair<std::string_view, std::string>& setting : ours) {
+            for (const std::pair<std::string_view, std::string>& setting : ours.view()) {
                 const bool named = variable.size() > setting.first.size() &&
                                    variable.substr(0U, setting.first.size()) == setting.first &&
                                    variable[setting.first.size()] == '=';
-                if (named) replaced = true;
+                if (named) {
+                    replaced = true;
+                }
             }
-            if (!replaced) strings_.emplace_back(variable);
+            if (!replaced) {
+                strings_.emplace_back(variable);
+            }
         }
-        for (const std::pair<std::string_view, std::string>& setting : ours) {
+        for (const std::pair<std::string_view, std::string>& setting : ours.view()) {
             std::string assignment(setting.first);
             assignment += '=';
             assignment += setting.second;
             strings_.push_back(std::move(assignment));
         }
         pointers_.reserve(strings_.size() + 1U);
-        for (std::string& value : strings_) pointers_.push_back(value.data());
+        for (std::string& value : strings_) {
+            pointers_.push_back(value.data());
+        }
         pointers_.push_back(nullptr);
     }
     [[nodiscard]] char* const* pointers() noexcept { return pointers_.data(); }
@@ -387,7 +422,9 @@ public:
         strings_.push_back(executable.string());
         strings_.insert(strings_.end(), arguments.begin(), arguments.end());
         pointers_.reserve(strings_.size() + 1U);
-        for (std::string& value : strings_) pointers_.push_back(value.data());
+        for (std::string& value : strings_) {
+            pointers_.push_back(value.data());
+        }
         pointers_.push_back(nullptr);
     }
     [[nodiscard]] char* const* pointers() noexcept { return pointers_.data(); }
@@ -402,7 +439,9 @@ private:
 class SpawnSetup final {
 public:
     SpawnSetup() {
-        if (posix_spawn_file_actions_init(&actions_) != 0) throw std::runtime_error("hosted content: spawn setup failed");
+        if (posix_spawn_file_actions_init(&actions_) != 0) {
+            throw std::runtime_error("hosted content: spawn setup failed");
+        }
         if (posix_spawnattr_init(&attributes_) != 0) {
             posix_spawn_file_actions_destroy(&actions_);
             throw std::runtime_error("hosted content: spawn setup failed");
@@ -459,7 +498,9 @@ pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) 
         const int added = open_here
             ? posix_spawn_file_actions_addinherit_np(&setup.actions_, standard)
             : posix_spawn_file_actions_addopen(&setup.actions_, standard, "/dev/null", O_RDWR, 0);
-        if (added != 0) throw std::runtime_error("hosted content: spawn file actions failed");
+        if (added != 0) {
+            throw std::runtime_error("hosted content: spawn file actions failed");
+        }
     }
 #endif
     posix_spawnattr_setsigmask(&setup.attributes_, &empty_mask);
@@ -520,7 +561,9 @@ bool PosixHostedProgram::queue_control(HostedMessageKind kind, std::span<const s
 void PosixHostedProgram::send_control(HostedMessageKind kind, std::span<const std::byte> payload) {
     // A program whose reader has stopped while it keeps sending frames
     // would grow the backlog without end (A-gf-host-02-F8).
-    if (queue_control(kind, payload)) fail_protocol("its input channel stopped reading");
+    if (queue_control(kind, payload)) {
+        fail_protocol("its input channel stopped reading");
+    }
 }
 
 void PosixHostedProgram::send_configure(const ContentRequest& request) {
@@ -546,8 +589,12 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
     switch (message.kind) {
     case HostedMessageKind::hello: {
         std::uint32_t version = 0U;
-        if (started_) fail_protocol("a second hello");
-        if (!decode_hosted_hello(message.payload, version)) fail_protocol("an unsupported protocol version");
+        if (started_) {
+            fail_protocol("a second hello");
+        }
+        if (!decode_hosted_hello(message.payload, version)) {
+            fail_protocol("an unsupported protocol version");
+        }
         started_ = true;
         (*input_).connected.store(true, std::memory_order_release);
         send_configure(sink.request());
@@ -555,9 +602,13 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
     }
     case HostedMessageKind::frame: {
         HostedFrameRecord record{};
-        if (!decode_hosted_frame(message.payload, record)) fail_protocol("a malformed frame record");
+        if (!decode_hosted_frame(message.payload, record)) {
+            fail_protocol("a malformed frame record");
+        }
         const HostedFrameView view = view_hosted_frame(record, region, hosted_slot_count, options_.slot_bytes);
-        if (view.check == HostedFrameCheck::refused_slot) fail_protocol("a frame in a slot that does not exist");
+        if (view.check == HostedFrameCheck::refused_slot) {
+            fail_protocol("a frame in a slot that does not exist");
+        }
         // A refused frame is counted by the sink as in-process content's
         // is, and the last good frame stays; an accepted one is copied out
         // here, on the worker's thread.
@@ -571,7 +622,9 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
         return;
     case HostedMessageKind::semantics: {
         ContentSemantics semantics{};
-        if (!decode_hosted_semantics(message.payload, semantics)) fail_protocol("semantic text that is not valid");
+        if (!decode_hosted_semantics(message.payload, semantics)) {
+            fail_protocol("semantic text that is not valid");
+        }
         static_cast<void>(sink.publish_semantics(std::move(semantics)));
         return;
     }
@@ -609,15 +662,21 @@ void PosixHostedProgram::stop_process(detail::HostedChannel& channel) {
     while (!closed) {
         const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
         const std::chrono::milliseconds bound = std::chrono::duration_cast<std::chrono::milliseconds>(left);
-        if (bound.count() <= 0) break;
-        if (channel.wait(bound, detail::hosted_backlog_pending(*input_)) == detail::HostedWait::timed_out) break;
+        if (bound.count() <= 0) {
+            break;
+        }
+        if (channel.wait(bound, detail::hosted_backlog_pending(*input_)) == detail::HostedWait::timed_out) {
+            break;
+        }
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         discard.clear();
         static_cast<void>(channel.take(discard));
         closed = channel.finished();
     }
     const ProcessEnd exited = closed ? child_.wait_for(std::chrono::milliseconds(20)) : ProcessEnd{};
-    if (!exited.reaped) static_cast<void>(child_.kill_and_reap());
+    if (!exited.reaped) {
+        static_cast<void>(child_.kill_and_reap());
+    }
 }
 
 void PosixHostedProgram::end_after_disconnect() {
@@ -626,7 +685,9 @@ void PosixHostedProgram::end_after_disconnect() {
         static_cast<void>(child_.kill_and_reap());
         throw std::runtime_error("hosted program closed its channel and did not exit; it was killed");
     }
-    if (end.exited && end.exit_status == 0) return;
+    if (end.exited && end.exit_status == 0) {
+        return;
+    }
     if (end.exited) {
         throw std::runtime_error("hosted program exited with status " + std::to_string(end.exit_status));
     }
@@ -640,11 +701,15 @@ void PosixHostedProgram::run(ContentContext& context) {
     // after the channel's stream closed.
     std::string loop_error{};
     const std::shared_ptr<stxlib::io::LoopThread> loop = detail::acquire_hosted_loop(loop_error);
-    if (!loop) throw std::runtime_error("hosted content: " + loop_error);
+    if (!loop) {
+        throw std::runtime_error("hosted content: " + loop_error);
+    }
     const std::uint64_t region_bytes = options_.slot_bytes * hosted_slot_count;
     const Descriptor frames(create_frame_region(region_bytes));
     Mapping mapping;
-    if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) fail_system("mmap");
+    if (!mapping.map(frames.get(), static_cast<std::size_t>(region_bytes))) {
+        fail_system("mmap");
+    }
 
     // Close-on-exec from creation where the host can (Linux: SOCK_CLOEXEC),
     // so a process another thread starts meanwhile never inherits either
@@ -654,9 +719,13 @@ void PosixHostedProgram::run(ContentContext& context) {
     // there uses POSIX_SPAWN_CLOEXEC_DEFAULT, which passes only what it names.
     int pair[2] = {-1, -1};
 #if defined(SOCK_CLOEXEC)
-    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) != 0) fail_system("socketpair");
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair) != 0) {
+        fail_system("socketpair");
+    }
 #else
-    if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0) fail_system("socketpair");
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0) {
+        fail_system("socketpair");
+    }
 #endif
     Descriptor parent_end(pair[0]);
     Descriptor child_end(pair[1]);
@@ -733,8 +802,12 @@ void PosixHostedProgram::run(ContentContext& context) {
             reader.feed(chunk);
             for (;;) {
                 const HostedReadResult result = reader.next(message);
-                if (result == HostedReadResult::need_more) break;
-                if (result != HostedReadResult::message) fail_protocol(std::string(hosted_read_result_name(result)));
+                if (result == HostedReadResult::need_more) {
+                    break;
+                }
+                if (result != HostedReadResult::message) {
+                    fail_protocol(std::string(hosted_read_result_name(result)));
+                }
                 handle(message, sink, mapping.bytes());
             }
         }
@@ -761,12 +834,16 @@ HostedContentSupport hosted_content_support() noexcept {
 HostedInput::HostedInput(std::shared_ptr<detail::HostedInputState> state) noexcept : state_(std::move(state)) {}
 
 bool HostedInput::forward(HostedMessageKind kind, std::span<const std::byte> payload, bool droppable) {
-    if (!state_) return false;
+    if (!state_) {
+        return false;
+    }
     std::vector<std::byte> message{};
     append_hosted_message(message, kind, payload);
     const bool queued = (*state_).connected.load(std::memory_order_acquire) &&
                         detail::hosted_queue_message(*state_, message, droppable) == detail::HostedQueued::queued;
-    if (!queued) (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+    if (!queued) {
+        (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+    }
     return queued;
 }
 
@@ -787,7 +864,9 @@ bool HostedInput::send_text(std::string_view text, bool composing) {
     // Text over the payload limit is dropped and counted, as the header
     // promises, rather than thrown (A-gf-host-02-F17).
     if (text.size() > hosted_maximum_payload_bytes - 4U) {
-        if (state_) (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+        if (state_) {
+            (*state_).dropped.fetch_add(1U, std::memory_order_relaxed);
+        }
         return false;
     }
     std::vector<std::byte> payload{};
@@ -821,13 +900,17 @@ bool HostedInput::send_focus(bool focused) {
 }
 
 std::uint64_t HostedInput::dropped() const noexcept {
-    if (!state_) return 0U;
+    if (!state_) {
+        return 0U;
+    }
     const std::uint64_t count = (*state_).dropped.load(std::memory_order_relaxed);
     return count;
 }
 
 bool HostedInput::connected() const noexcept {
-    if (!state_) return false;
+    if (!state_) {
+        return false;
+    }
     const bool result = (*state_).connected.load(std::memory_order_acquire);
     return result;
 }

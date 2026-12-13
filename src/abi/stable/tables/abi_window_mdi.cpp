@@ -206,7 +206,9 @@ gf_status windows_activate_mdi_child_body(gf_object window_or_root, gf_utf8_view
     }
     const DockPanelId id{std::string(text)};
     const bool done = (*window).activate_mdi_child(id);
-    if (activated != nullptr) *activated = done ? 1U : 0U;
+    if (activated != nullptr) {
+        *activated = done ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 
@@ -221,7 +223,9 @@ gf_status windows_layout_mdi_body(gf_object window_or_root, gf_mdi_layout layout
         return found;
     }
     const bool done = (*window).layout_mdi(static_cast<MdiLayout>(layout));
-    if (arranged != nullptr) *arranged = done ? 1U : 0U;
+    if (arranged != nullptr) {
+        *arranged = done ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 

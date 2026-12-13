@@ -59,7 +59,9 @@ struct GUI_FORMS_API Colormap final {
             return false;
         }
         for (std::size_t index = 0U; index < left.stop_count; ++index) {
-            if (!(left.stops[index] == right.stops[index])) return false;
+            if (!(left.stops[index] == right.stops[index])) {
+                return false;
+            }
         }
         return true;
     }

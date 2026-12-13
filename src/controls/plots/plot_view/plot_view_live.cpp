@@ -21,7 +21,9 @@ constexpr std::size_t live_signal_capacity = 8192U;
 
 void PlotLivePost::operator()() const {
     const std::shared_ptr<PlotLiveInbox> held = inbox.lock();
-    if (!held || (*held).owner == nullptr) return;
+    if (!held || (*held).owner == nullptr) {
+        return;
+    }
     (*(*held).owner).take_live_notice(notice);
 }
 
@@ -82,13 +84,19 @@ void PlotLiveFrame::take_state(PlotLiveState state) {
         const std::span<const plots::Axis> current_x = engine_.model().x_axes();
         const std::span<const plots::Axis> current_y = engine_.model().y_axes();
         for (std::size_t index = 0U; index < xs.size() && index < current_x.size(); ++index) {
-            if (current_x[index].kind == xs[index].axis.kind) xs[index].axis.range = current_x[index].range;
+            if (current_x[index].kind == xs[index].axis.kind) {
+                xs[index].axis.range = current_x[index].range;
+            }
         }
         for (std::size_t index = 0U; index < ys.size() && index < current_y.size(); ++index) {
-            if (current_y[index].kind == ys[index].axis.kind) ys[index].axis.range = current_y[index].range;
+            if (current_y[index].kind == ys[index].axis.kind) {
+                ys[index].axis.range = current_y[index].range;
+            }
         }
     }
-    if (reset) view_moved_ = false;
+    if (reset) {
+        view_moved_ = false;
+    }
     engine_.set_axes(xs, ys);
     gather();
     const Rect arranged = committed_arranged_bounds();
@@ -142,7 +150,9 @@ double PlotLiveFrame::device_scale() const noexcept {
 
 void PlotLiveFrame::update_ambient() {
     SurfaceRoot* const root = surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     MotionClock& clock = (*root).motion_clock();
     bool produced = false;
     for (std::size_t index = 0U; index < state_.series.size(); ++index) {
@@ -154,7 +164,9 @@ void PlotLiveFrame::update_ambient() {
     }
     const FrameInterval interval = std::chrono::ceil<FrameInterval>(std::chrono::duration<double>(1.0 / plots::signal_tick_rate));
     const bool started = clock.enlist_control_ambient(*this, interval);
-    if (started) signal_clock_.rebase();
+    if (started) {
+        signal_clock_.rebase();
+    }
 }
 
 bool PlotLiveFrame::on_ambient_frame(FrameTime now) {
@@ -165,17 +177,23 @@ bool PlotLiveFrame::on_ambient_frame(FrameTime now) {
         SeriesData& data = data_[index];
         if (series.channel) {
             const std::size_t needed = (*series.channel).capacity() * 2U;
-            if (channel_scratch_.size() < needed) channel_scratch_.resize(needed);
+            if (channel_scratch_.size() < needed) {
+                channel_scratch_.resize(needed);
+            }
             std::array<plots::SeriesColumn<double>*, 2> columns{&data.xs, &data.ys};
             changed = (*series.channel).consume(columns, channel_scratch_) != 0U || changed;
             continue;
         }
-        if (series.signal.absent() || frame.tick_count == 0U) continue;
+        if (series.signal.absent() || frame.tick_count == 0U) {
+            continue;
+        }
         plots::SignalFrame own = frame;
         own.samples_per_tick = ((*series.signal.value())).samples_per_tick;
         (*signal_sink_).clear();
         plots::run_signal((*series.signal.value()), own, *signal_sink_);
-        if ((*signal_sink_).count == 0U) continue;
+        if ((*signal_sink_).count == 0U) {
+            continue;
+        }
         const std::span<const double> times((*signal_sink_).times.data(), (*signal_sink_).count);
         const std::span<const double> values((*signal_sink_).values.data(), (*signal_sink_).count);
         // Both columns take the block or neither does (A-gf-controls-10-F3).
@@ -188,7 +206,9 @@ bool PlotLiveFrame::on_ambient_frame(FrameTime now) {
         changed = true;
     }
     frames_run_ = frames_run_ + 1U;
-    if (!changed) return true;
+    if (!changed) {
+        return true;
+    }
     gather();
     static_cast<void>(engine_.follow(gathered_));
     invalidate(Dirty::paint);
@@ -235,7 +255,9 @@ void PlotLiveFrame::on_attached_to_window() {
 
 void PlotLiveFrame::on_detached_from_window() noexcept {
     SurfaceRoot* const root = surface_root();
-    if (root != nullptr) (*root).motion_clock().withdraw_control_ambient(*this);
+    if (root != nullptr) {
+        (*root).motion_clock().withdraw_control_ambient(*this);
+    }
     Control::on_detached_from_window();
 }
 
@@ -278,18 +300,28 @@ void PlotLiveFrame::report(const PlotEngineOutcome& outcome) {
 }
 
 void PlotLiveFrame::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     gather();
     const ScaleFrame local_frame = window_frame();
     const Point local = frame_to_inner(local_frame, event.position);
     PlotEngineOptions options{};
     options.crosshair = state_.crosshair;
     const PlotEngineOutcome outcome = engine_.pointer(event, local, gathered_, device_scale(), options);
-    if (outcome.capture) set_pointer_capture(true);
-    if (outcome.release) set_pointer_capture(false);
-    if (!outcome.handled) return;
+    if (outcome.capture) {
+        set_pointer_capture(true);
+    }
+    if (outcome.release) {
+        set_pointer_capture(false);
+    }
+    if (!outcome.handled) {
+        return;
+    }
     event.handled = true;
-    if (outcome.repaint) invalidate(Dirty::paint);
+    if (outcome.repaint) {
+        invalidate(Dirty::paint);
+    }
     report(outcome);
 }
 
@@ -299,7 +331,9 @@ void PlotLiveFrame::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -307,7 +341,9 @@ void PlotLiveFrame::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -315,7 +351,9 @@ void PlotLiveFrame::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -323,7 +361,9 @@ void PlotLiveFrame::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -331,17 +371,25 @@ void PlotLiveFrame::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void PlotLiveFrame::handle_key(KeyEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     gather();
     const PlotEngineOutcome outcome = engine_.key(event, gathered_);
-    if (!outcome.handled) return;
+    if (!outcome.handled) {
+        return;
+    }
     event.handled = true;
-    if (outcome.repaint) invalidate(Dirty::paint);
+    if (outcome.repaint) {
+        invalidate(Dirty::paint);
+    }
     report(outcome);
 }
 
@@ -350,18 +398,26 @@ void PlotLiveFrame::handle_key(KeyEvent& event) {
 // form.
 void PlotLiveFrame::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void PlotLiveFrame::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (arguments.handled || arguments.released_by_deactivation) return;
+    if (arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::up);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 // -- content ---------------------------------------------------------------------------
@@ -374,7 +430,9 @@ Control::Ptr PlotLiveContent::build_root() {
 
 void PlotLiveContent::apply_update(SubSurfaceContentUpdate& update) {
     PlotLiveUpdate* const live_update = dynamic_cast<PlotLiveUpdate*>(&update);
-    if (live_update == nullptr || !frame_) return;
+    if (live_update == nullptr || !frame_) {
+        return;
+    }
     (*frame_).take_state(std::move((*live_update).state));
 }
 

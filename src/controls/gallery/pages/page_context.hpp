@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
 #include "gui_forms/application/application.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
@@ -137,7 +138,9 @@ struct PageContext final {
     }
 
     void update_motion_status() {
-        if (!status) return;
+        if (!status) {
+            return;
+        }
         const MotionPolicy policy = motion_policy();
         if (!policy.enabled) {
             (*status).text = "Motion disabled · zero animation wakeups";
@@ -156,7 +159,9 @@ struct PageContext final {
 
     void apply_motion_policy() {
         const MotionPolicy policy = motion_policy();
-        if (easing) (*easing).motion_policy = policy;
+        if (easing) {
+            (*easing).motion_policy = policy;
+        }
         for (const std::shared_ptr<gui_forms::ProgressBar>& progress : animated_progress) {
             (*progress).motion_policy = policy;
         }
@@ -173,7 +178,9 @@ struct PageContext final {
     // through its binding).
     static void live_motion_changed(PageContext& context, const RuleFiring& firing) {
         static_cast<void>(firing);
-        if (!context.compiled) return;
+        if (!context.compiled) {
+            return;
+        }
         context.live_motion = (*context.compiled).model.live_motion.get();
         context.apply_motion_policy();
     }
@@ -193,8 +200,11 @@ struct PageContext final {
             (*navigation).ensure_visible(index);
         }
         if (ui_timer) {
-            if (selected_page == timing_page) (*ui_timer).start();
-            else if ((*ui_timer).enabled()) (*ui_timer).stop();
+            if (selected_page == timing_page) {
+                (*ui_timer).start();
+            } else if ((*ui_timer).enabled()) {
+                (*ui_timer).stop();
+            }
         }
         (*status).text = std::string(page_titles[index]) +
                          "  ·  public GUI.Forms behavior  ·  CPU retained renderer";
@@ -232,8 +242,8 @@ inline std::shared_ptr<LayoutGroup> group(std::string id, std::string title,
 // bounds as its design slot there. The copy of the child list keeps the
 // iteration valid while the root shrinks. The root is left empty.
 inline void mount_form_children(Control& root, Surface& body) {
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
+    const stx::Vector<Control::Ptr> children = stx::Vector<Control::Ptr>::snapshot(root.children());
+    for (const Control::Ptr& child : children.view()) {
         Control::Ptr moved = root.remove_child((*child).runtime_id());
         body.add_child(std::move(moved));
     }

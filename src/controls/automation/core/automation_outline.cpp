@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/collections/array.hpp"
 #include "automation_internal.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -40,7 +42,9 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
     flat.name = node.name;
     flat.states = node.states;
     // Study 9.1: a password field's value is never read.
-    if (!has_semantic_state(node.states, SemanticState::protected_content)) flat.value = node.value;
+    if (!has_semantic_state(node.states, SemanticState::protected_content)) {
+        flat.value = node.value;
+    }
     if (const double* const numeric = node.numeric_value.value()) {
         flat.has_numeric = true;
         flat.numeric_value = *numeric;
@@ -56,8 +60,12 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
     flat.bounds = node.bounds;
     flat.actions = node.actions;
     flat.has_popup = node.has_popup;
-    if (const std::size_t* const position = node.position_in_set.value()) flat.position_in_set = *position;
-    if (const std::size_t* const size = node.set_size.value()) flat.set_size = *size;
+    if (const std::size_t* const position = node.position_in_set.value()) {
+        flat.position_in_set = *position;
+    }
+    if (const std::size_t* const size = node.set_size.value()) {
+        flat.set_size = *size;
+    }
     flat.opens_dialog = (!node.stable_id.empty() && opens_dialog_mark(node.stable_id, flat.dialog_tool)) ||
                         (!node.has_popup && names_an_opener(node.name));
     flat.depth = depth;
@@ -74,9 +82,15 @@ void mark_deepest(std::vector<FlatNode>& nodes, std::size_t control_index, Point
     if (pointer_inside) {
         const std::size_t end = control_index + nodes[control_index].subtree_size;
         for (std::size_t index = control_index + 1U; index < end; ++index) {
-            if (!nodes[index].is_virtual) continue;
-            if (!contains_point(nodes[index].bounds, pointer)) continue;
-            if (nodes[index].depth > nodes[marked].depth || marked == control_index) marked = index;
+            if (!nodes[index].is_virtual) {
+                continue;
+            }
+            if (!contains_point(nodes[index].bounds, pointer)) {
+                continue;
+            }
+            if (nodes[index].depth > nodes[marked].depth || marked == control_index) {
+                marked = index;
+            }
         }
     }
     if (hovered) {
@@ -87,7 +101,7 @@ void mark_deepest(std::vector<FlatNode>& nodes, std::size_t control_index, Point
 }
 
 void append_number(double value, std::string& text) {
-    std::array<char, 32> buffer{};
+    stx::Array<char, 32> buffer{};
     const std::to_chars_result result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     if (result.ec != std::errc{}) {
         text += "?";
@@ -106,7 +120,9 @@ void append_quoted(std::string_view value, std::string& text) {
     if (length > maximum_quoted_bytes) {
         length = maximum_quoted_bytes;
         // Back to the start of a UTF-8 sequence.
-        while (length > 0U && (static_cast<unsigned char>(value[length]) & 0xC0U) == 0x80U) --length;
+        while (length > 0U && (static_cast<unsigned char>(value[length]) & 0xC0U) == 0x80U) {
+            --length;
+        }
         cut = true;
     }
     text += '"';
@@ -125,9 +141,13 @@ void append_quoted(std::string_view value, std::string& text) {
             text += character;
         }
     }
-    if (cut) text += "...";
+    if (cut) {
+        text += "...";
+    }
     text += '"';
-    if (cut) text += " (cut at 200 bytes: text reads all " + std::to_string(value.size()) + ")";
+    if (cut) {
+        text += " (cut at 200 bytes: text reads all " + std::to_string(value.size()) + ")";
+    }
 }
 
 // The states an outline line names, without "enabled" and "visible" (the
@@ -136,7 +156,7 @@ struct StateName final {
     SemanticState state{SemanticState::none};
     const char* name{};
 };
-constexpr std::array<StateName, 11> listed_states{{
+constexpr stx::Array<StateName, 11> listed_states{{
     {SemanticState::selected, "selected"},
     {SemanticState::checked, "checked"},
     {SemanticState::mixed, "mixed"},
@@ -151,24 +171,44 @@ constexpr std::array<StateName, 11> listed_states{{
 }};
 
 void append_states(const FlatNode& node, std::string& text) {
-    if (!has_semantic_state(node.states, SemanticState::enabled)) text += " disabled";
-    if (!has_semantic_state(node.states, SemanticState::visible)) text += " hidden";
+    if (!has_semantic_state(node.states, SemanticState::enabled)) {
+        text += " disabled";
+    }
+    if (!has_semantic_state(node.states, SemanticState::visible)) {
+        text += " hidden";
+    }
     // Whether a password field has focus is never exposed (study 9.1).
-    if (has_semantic_state(node.states, SemanticState::focused) && !node.protected_content()) text += " focused";
-    for (const StateName& entry : listed_states) {
-        if (!has_semantic_state(node.states, entry.state)) continue;
+    if (has_semantic_state(node.states, SemanticState::focused) && !node.protected_content()) {
+        text += " focused";
+    }
+    for (const StateName& entry : listed_states.view()) {
+        if (!has_semantic_state(node.states, entry.state)) {
+            continue;
+        }
         text += ' ';
         text += entry.name;
     }
-    if (node.modal) text += " modal";
+    if (node.modal) {
+        text += " modal";
+    }
     // Enter presses the default button and Escape the cancel button.
-    if (node.default_button) text += " default";
-    if (node.cancel_button) text += " cancel";
-    if (node.hovered) text += " hovered";
-    if (node.pressed) text += " pressed";
+    if (node.default_button) {
+        text += " default";
+    }
+    if (node.cancel_button) {
+        text += " cancel";
+    }
+    if (node.hovered) {
+        text += " hovered";
+    }
+    if (node.pressed) {
+        text += " pressed";
+    }
     // An opener needs the user (MCP round 1): the dialog it opens is the
     // user's to answer.
-    if (node.opens_dialog) text += " needs_user";
+    if (node.opens_dialog) {
+        text += " needs_user";
+    }
 }
 
 // The node's actions beyond focus (focusable says that), and what its
@@ -176,29 +216,43 @@ void append_states(const FlatNode& node, std::string& text) {
 void append_actions(const FlatNode& node, std::string& text) {
     std::string listed{};
     for (const SemanticAction action : node.actions) {
-        if (action == SemanticAction::focus) continue;
-        if (!listed.empty()) listed += ',';
+        if (action == SemanticAction::focus) {
+            continue;
+        }
+        if (!listed.empty()) {
+            listed += ',';
+        }
         listed += semantic_action_name(action);
     }
-    if (!listed.empty()) text += " actions=" + listed;
+    if (!listed.empty()) {
+        text += " actions=" + listed;
+    }
     const bool presses = std::find(node.actions.begin(), node.actions.end(), SemanticAction::press) !=
                          node.actions.end();
     if (node.opens_dialog) {
         text += presses ? " press=opens_dialog" : " opens=dialog";
-        if (!node.dialog_tool.empty()) text += " instead=" + node.dialog_tool;
+        if (!node.dialog_tool.empty()) {
+            text += " instead=" + node.dialog_tool;
+        }
     } else if (node.has_popup) {
         text += presses ? " press=opens_popup" : " opens=popup";
     }
 }
 
 char lower(char character) noexcept {
-    if (character >= 'A' && character <= 'Z') return static_cast<char>(character - 'A' + 'a');
+    if (character >= 'A' && character <= 'Z') {
+        return static_cast<char>(character - 'A' + 'a');
+    }
     return character;
 }
 
 bool contains_text(std::string_view haystack, std::string_view needle) noexcept {
-    if (needle.empty()) return true;
-    if (needle.size() > haystack.size()) return false;
+    if (needle.empty()) {
+        return true;
+    }
+    if (needle.size() > haystack.size()) {
+        return false;
+    }
     for (std::size_t start = 0U; start + needle.size() <= haystack.size(); ++start) {
         bool same = true;
         for (std::size_t index = 0U; index < needle.size(); ++index) {
@@ -207,7 +261,9 @@ bool contains_text(std::string_view haystack, std::string_view needle) noexcept 
                 break;
             }
         }
-        if (same) return true;
+        if (same) {
+            return true;
+        }
     }
     return false;
 }
@@ -219,7 +275,9 @@ bool node_matches(const FlatNode& node, std::string_view filter) noexcept {
 }
 
 std::string node_key(const FlatNode& node) {
-    if (!node.stable_id.empty()) return node.stable_id;
+    if (!node.stable_id.empty()) {
+        return node.stable_id;
+    }
     std::string key = "#r" + std::to_string(node.runtime_id);
     return key;
 }
@@ -237,7 +295,9 @@ void index_nodes(std::span<const FlatNode> nodes, NodeIndex& index) {
 
 std::size_t focused_node(std::span<const FlatNode> nodes) noexcept {
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
-        if (has_semantic_state(nodes[index].states, SemanticState::focused)) return index;
+        if (has_semantic_state(nodes[index].states, SemanticState::focused)) {
+            return index;
+        }
     }
     return no_parent;
 }
@@ -274,7 +334,9 @@ void append_subtree_changes(std::span<const FlatNode> nodes, const NodeIndex& ot
         // The whole subtree is new or gone: its nodes are not listed again.
         index += node.subtree_size;
     }
-    if (more != 0U) text += std::string(label) + "... and " + std::to_string(more) + " more\n";
+    if (more != 0U) {
+        text += std::string(label) + "... and " + std::to_string(more) + " more\n";
+    }
     if (terse && subtrees != 0U) {
         text += std::string(label) + std::to_string(subtrees) + (subtrees == 1U ? " subtree, " : " subtrees, ") +
                 std::to_string(total) + (total == 1U ? " node\n" : " nodes\n");
@@ -294,7 +356,9 @@ bool contains_any_case(std::string_view haystack, std::string_view needle) noexc
 
 bool known_role_name(std::string_view name) noexcept {
     for (std::size_t index = 0U; index < semantic_role_count; ++index) {
-        if (name == semantic_role_name(static_cast<SemanticRole>(index))) return true;
+        if (name == semantic_role_name(static_cast<SemanticRole>(index))) {
+            return true;
+        }
     }
     return false;
 }
@@ -302,7 +366,9 @@ bool known_role_name(std::string_view name) noexcept {
 std::string role_names() {
     std::string names{};
     for (std::size_t index = 0U; index < semantic_role_count; ++index) {
-        if (!names.empty()) names += ", ";
+        if (!names.empty()) {
+            names += ", ";
+        }
         names += semantic_role_name(static_cast<SemanticRole>(index));
     }
     return names;
@@ -312,29 +378,32 @@ void flatten_snapshot(const SemanticSnapshot& snapshot, const InteractionSnapsho
                       std::vector<FlatNode>& nodes) {
     nodes.clear();
     nodes.reserve(snapshot.node_count);
-    std::vector<FlattenFrame> work{};
+    stx::Vector<FlattenFrame> work{};
     for (std::size_t index = snapshot.roots.size(); index > 0U; --index) {
-        work.push_back(FlattenFrame{&snapshot.roots[index - 1U], 0U, no_parent, 0U});
+        work.append_or_throw(FlattenFrame{&snapshot.roots[index - 1U], 0U, no_parent, 0U});
     }
     while (!work.empty()) {
-        const FlattenFrame frame = work.back();
-        work.pop_back();
+        const FlattenFrame frame = work.take_last();
         const std::size_t position = nodes.size();
         nodes.push_back(flat_node_of(*frame.node, frame.depth, frame.parent, frame.control_runtime_id));
         const std::uint64_t control = nodes[position].control_runtime_id;
         const std::vector<SemanticNode>& children = (*frame.node).children;
         for (std::size_t index = children.size(); index > 0U; --index) {
-            work.push_back(FlattenFrame{&children[index - 1U], frame.depth + 1U, position, control});
+            work.append_or_throw(FlattenFrame{&children[index - 1U], frame.depth + 1U, position, control});
         }
     }
     // Preorder: a parent comes before its children, so one backward pass
     // sums each subtree into its parent.
     for (std::size_t index = nodes.size(); index > 0U; --index) {
         const FlatNode& node = nodes[index - 1U];
-        if (node.parent != no_parent) nodes[node.parent].subtree_size += node.subtree_size;
+        if (node.parent != no_parent) {
+            nodes[node.parent].subtree_size += node.subtree_size;
+        }
     }
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
-        if (nodes[index].is_virtual) continue;
+        if (nodes[index].is_virtual) {
+            continue;
+        }
         if (interaction.hovered.value != 0U && nodes[index].runtime_id == interaction.hovered.value) {
             mark_deepest(nodes, index, interaction.pointer_position, interaction.pointer_inside, true);
         }
@@ -400,14 +469,24 @@ void append_rows_shown(std::span<const FlatNode> nodes, std::size_t parent, std:
     const std::size_t end = parent + nodes[parent].subtree_size;
     for (std::size_t index = parent + 1U; index < end; index += nodes[index].subtree_size) {
         const FlatNode& child = nodes[index];
-        if (child.position_in_set == 0U || child.set_size == 0U) continue;
-        if (first == 0U || child.position_in_set < first) first = child.position_in_set;
-        if (child.position_in_set > last) last = child.position_in_set;
+        if (child.position_in_set == 0U || child.set_size == 0U) {
+            continue;
+        }
+        if (first == 0U || child.position_in_set < first) {
+            first = child.position_in_set;
+        }
+        if (child.position_in_set > last) {
+            last = child.position_in_set;
+        }
         total = std::max(total, child.set_size);
-        if (example.empty()) example = node_reference(child);
+        if (example.empty()) {
+            example = node_reference(child);
+        }
         ++shown;
     }
-    if (shown == 0U || shown >= total) return;
+    if (shown == 0U || shown >= total) {
+        return;
+    }
     text += " rows=" + std::to_string(first) + ".." + std::to_string(last) + "/" + std::to_string(total) + " (" +
             std::to_string(total - shown) + " more rows not shown: act on a row by its ID, as " + example +
             " is named, even when it is not shown)";
@@ -428,7 +507,9 @@ void append_outline(std::span<const FlatNode> nodes, const OutlineOptions& optio
     std::vector<bool> shown(end - first, options.filter.empty());
     if (!options.filter.empty()) {
         for (std::size_t index = first; index < end; ++index) {
-            if (!node_matches(nodes[index], options.filter)) continue;
+            if (!node_matches(nodes[index], options.filter)) {
+                continue;
+            }
             std::size_t ancestor = index;
             while (ancestor != no_parent && ancestor >= first && !shown[ancestor - first]) {
                 shown[ancestor - first] = true;
@@ -440,7 +521,9 @@ void append_outline(std::span<const FlatNode> nodes, const OutlineOptions& optio
     std::size_t left_out = 0U;
     std::size_t without_identity = 0U;
     for (std::size_t index = first; index < end; ++index) {
-        if (!shown[index - first]) continue;
+        if (!shown[index - first]) {
+            continue;
+        }
         if (written >= options.node_limit) {
             ++left_out;
             continue;
@@ -448,10 +531,14 @@ void append_outline(std::span<const FlatNode> nodes, const OutlineOptions& optio
         const FlatNode& node = nodes[index];
         text.append(2U * (node.depth - base_depth + 1U), ' ');
         append_node_line(node, options.with_bounds, text);
-        if (options.with_actions) append_actions(node, text);
+        if (options.with_actions) {
+            append_actions(node, text);
+        }
         append_rows_shown(nodes, index, text);
         text += '\n';
-        if (node.stable_id.empty()) ++without_identity;
+        if (node.stable_id.empty()) {
+            ++without_identity;
+        }
         ++written;
     }
     if (left_out != 0U) {
@@ -474,12 +561,16 @@ bool names_an_opener(std::string_view name) noexcept {
 
 std::string modal_scope_of(const Window& window) {
     const Control::Ptr scope = window.active_focus_scope_root();
-    if (!scope || scope == window.root()) return std::string{};
+    if (!scope || scope == window.root()) {
+        return std::string{};
+    }
     // A modal dialog at or above the scope's root (a menu's scope is not
     // modal, and leaves the tree whole).
     for (Control::Ptr ancestor = scope; ancestor != nullptr; ancestor = (*ancestor).parent()) {
         const SemanticDescriptor descriptor = (*ancestor).semantic_descriptor();
-        if (descriptor.role != SemanticRole::dialog || !descriptor.modal) continue;
+        if (descriptor.role != SemanticRole::dialog || !descriptor.modal) {
+            continue;
+        }
         const std::string_view id = (*ancestor).stable_id().value();
         return id.empty() ? std::string("dialog") : std::string(id);
     }
@@ -498,20 +589,30 @@ void append_diff(std::span<const FlatNode> before, std::span<const FlatNode> aft
     std::size_t more = 0U;
     for (const FlatNode& node : after) {
         const NodeIndex::const_iterator found = before_index.find(node_key(node));
-        if (found == before_index.end()) continue;
+        if (found == before_index.end()) {
+            continue;
+        }
         const FlatNode& old = before[(*found).second];
         std::string entry{};
         const bool hidden = node.protected_content() || old.protected_content();
         for (const SemanticState state : semantic_states) {
-            if (state == SemanticState::focused && hidden) continue;
+            if (state == SemanticState::focused && hidden) {
+                continue;
+            }
             const bool was = has_semantic_state(old.states, state);
             const bool is = has_semantic_state(node.states, state);
-            if (was == is) continue;
+            if (was == is) {
+                continue;
+            }
             entry += is ? " +" : " -";
             entry += state == SemanticState::protected_content ? "protected" : semantic_state_name(state);
         }
-        if (old.hovered != node.hovered) entry += node.hovered ? " +hovered" : " -hovered";
-        if (old.pressed != node.pressed) entry += node.pressed ? " +pressed" : " -pressed";
+        if (old.hovered != node.hovered) {
+            entry += node.hovered ? " +hovered" : " -hovered";
+        }
+        if (old.pressed != node.pressed) {
+            entry += node.pressed ? " +pressed" : " -pressed";
+        }
         if (old.name != node.name) {
             entry += " name ";
             append_quoted(old.name, entry);
@@ -530,13 +631,17 @@ void append_diff(std::span<const FlatNode> before, std::span<const FlatNode> aft
                 append_quoted(node.value, entry);
             }
         }
-        if (entry.empty()) continue;
+        if (entry.empty()) {
+            continue;
+        }
         if (options.terse) {
             ++more;
             continue;
         }
         if (changed < maximum_entries) {
-            if (changed != 0U) changes += ';';
+            if (changed != 0U) {
+                changes += ';';
+            }
             changes += ' ';
             changes += node_reference(node);
             changes += entry;
@@ -547,7 +652,9 @@ void append_diff(std::span<const FlatNode> before, std::span<const FlatNode> aft
     }
     if (changed != 0U) {
         text += "changed:" + changes;
-        if (more != 0U) text += "; ... and " + std::to_string(more) + " more";
+        if (more != 0U) {
+            text += "; ... and " + std::to_string(more) + " more";
+        }
         text += '\n';
     } else if (options.terse && more != 0U) {
         text += "changed: " + std::to_string(more) + (more == 1U ? " node\n" : " nodes\n");
@@ -593,13 +700,17 @@ ResolvedTarget resolve_target(std::span<const FlatNode> nodes, std::string_view 
         const char* const first = target.data() + 2;
         const char* const last = target.data() + target.size();
         const std::from_chars_result result = std::from_chars(first, last, runtime);
-        if (result.ec != std::errc{} || result.ptr != last) runtime = 0U;
+        if (result.ec != std::errc{} || result.ptr != last) {
+            runtime = 0U;
+        }
     }
     std::vector<std::size_t> matches{};
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
         const bool same = by_runtime ? nodes[index].runtime_id == runtime && runtime != 0U
                                      : nodes[index].stable_id == target;
-        if (!same) continue;
+        if (!same) {
+            continue;
+        }
         if (!within.empty()) {
             bool inside = false;
             std::size_t ancestor = nodes[index].parent;
@@ -610,7 +721,9 @@ ResolvedTarget resolve_target(std::span<const FlatNode> nodes, std::string_view 
                 }
                 ancestor = nodes[ancestor].parent;
             }
-            if (!inside) continue;
+            if (!inside) {
+                continue;
+            }
         }
         matches.push_back(index);
     }
@@ -623,7 +736,9 @@ ResolvedTarget resolve_target(std::span<const FlatNode> nodes, std::string_view 
         resolved.resolution = Resolution::ambiguous;
         resolved.hint = "the ID is repeated; name the parent with `within`: under ";
         for (std::size_t index = 0U; index < matches.size() && index < 8U; ++index) {
-            if (index != 0U) resolved.hint += ", ";
+            if (index != 0U) {
+                resolved.hint += ", ";
+            }
             const std::size_t parent = nodes[matches[index]].parent;
             resolved.hint += parent == no_parent ? std::string("(the window)") : node_reference(nodes[parent]);
         }
@@ -636,10 +751,18 @@ ResolvedTarget resolve_target(std::span<const FlatNode> nodes, std::string_view 
     std::string close{};
     std::size_t listed = 0U;
     for (const FlatNode& node : nodes) {
-        if (listed >= 5U) break;
-        if (node.stable_id.empty() || segment.empty()) continue;
-        if (!contains_text(node.stable_id, segment) && !contains_text(node.name, segment)) continue;
-        if (listed != 0U) close += ", ";
+        if (listed >= 5U) {
+            break;
+        }
+        if (node.stable_id.empty() || segment.empty()) {
+            continue;
+        }
+        if (!contains_text(node.stable_id, segment) && !contains_text(node.name, segment)) {
+            continue;
+        }
+        if (listed != 0U) {
+            close += ", ";
+        }
         close += node_reference(node);
         ++listed;
     }
@@ -648,10 +771,14 @@ ResolvedTarget resolve_target(std::span<const FlatNode> nodes, std::string_view 
 }
 
 bool subtree_protected(std::span<const FlatNode> nodes, std::size_t index) noexcept {
-    if (index >= nodes.size()) return false;
+    if (index >= nodes.size()) {
+        return false;
+    }
     const std::size_t end = index + nodes[index].subtree_size;
     for (std::size_t position = index; position < end && position < nodes.size(); ++position) {
-        if (nodes[position].protected_content()) return true;
+        if (nodes[position].protected_content()) {
+            return true;
+        }
     }
     return false;
 }

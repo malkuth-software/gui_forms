@@ -123,7 +123,9 @@ public:
         return root.backplane_wanted_;
     }
     static void apply_deferred_image_fills(SurfaceRoot& root) noexcept {
-        if (root.resources_) (*root.resources_).apply_deferred_image_fills();
+        if (root.resources_) {
+            (*root.resources_).apply_deferred_image_fills();
+        }
     }
     [[nodiscard]] static Control::Ptr& root(SurfaceRoot& root) noexcept { return root.root_; }
     [[nodiscard]] static double& scale(SurfaceRoot& root) noexcept { return root.scale_; }

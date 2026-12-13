@@ -1,3 +1,4 @@
+#include "../../../collections/array.hpp"
 #include "gui_forms/image_list.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -20,13 +21,21 @@ namespace {
 
 [[nodiscard]] bool same_key(std::string_view left,
                             std::string_view right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     for (std::size_t index = 0; index < left.size(); ++index) {
         unsigned char lhs = static_cast<unsigned char>(left[index]);
         unsigned char rhs = static_cast<unsigned char>(right[index]);
-        if (lhs >= 'A' && lhs <= 'Z') lhs = static_cast<unsigned char>(lhs + 32U);
-        if (rhs >= 'A' && rhs <= 'Z') rhs = static_cast<unsigned char>(rhs + 32U);
-        if (lhs != rhs) return false;
+        if (lhs >= 'A' && lhs <= 'Z') {
+            lhs = static_cast<unsigned char>(lhs + 32U);
+        }
+        if (rhs >= 'A' && rhs <= 'Z') {
+            rhs = static_cast<unsigned char>(rhs + 32U);
+        }
+        if (lhs != rhs) {
+            return false;
+        }
     }
     return true;
 }
@@ -119,7 +128,9 @@ void ImageList::validate_image_size(Size image_size) {
 void ImageList::set_image_size(Size image_size) {
     require_access("ImageList image-size mutation");
     validate_image_size(image_size);
-    if (same_value(image_size_, image_size)) return;
+    if (same_value(image_size_, image_size)) {
+        return;
+    }
     image_size_ = image_size;
     emit_change(ImageListChangeKind::layout, 0U, {});
 }
@@ -130,13 +141,17 @@ stxlib::Optional<std::size_t> ImageList::index_of_key(
     while (found != entries_.end() && !same_key((*found).key, key)) {
         ++found;
     }
-    if (found == entries_.end()) return {};
+    if (found == entries_.end()) {
+        return {};
+    }
     return stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(std::distance(entries_.begin(), found)));
 }
 
 std::size_t ImageList::require_index(std::string_view key) const {
     const stxlib::Optional<std::size_t> index = index_of_key(key);
-    if (index.absent()) throw std::out_of_range("ImageList key is not present");
+    if (index.absent()) {
+        throw std::out_of_range("ImageList key is not present");
+    }
     return (*index.value());
 }
 
@@ -156,7 +171,9 @@ Size ImageList::source_size(ImageId image) const {
     const std::shared_ptr<ApplicationResources> owner = resources_.lock();
     const stxlib::Optional<ImageResourceView> resource = owner ? (*owner).images().find(image)
                                 : stxlib::Optional<ImageResourceView>::none();
-    if (resource.absent()) throw std::invalid_argument("ImageList requires a live Window image ID");
+    if (resource.absent()) {
+        throw std::invalid_argument("ImageList requires a live Window image ID");
+    }
     return {static_cast<double>(((*resource.value())).metadata.width),
             static_cast<double>(((*resource.value())).metadata.height)};
 }
@@ -177,7 +194,9 @@ ImageLoadResult ImageList::add_png(std::string key,
     }
     const std::shared_ptr<ApplicationResources> owner = resources_.lock();
     ImageLoadResult loaded = (*owner).load_png(encoded);
-    if (!loaded) return loaded;
+    if (!loaded) {
+        return loaded;
+    }
     std::size_t changed_index{};
     try {
         const Variant variant{ImageVisualState::normal, density_scale,
@@ -209,7 +228,9 @@ ImageLoadResult ImageList::set_variant_png(
     std::string_view key, ImageVisualState state, double density_scale,
     std::span<const std::byte> encoded) {
     require_access("ImageList PNG variant mutation");
-    if (!valid_state(state)) throw std::invalid_argument("invalid ImageList visual state");
+    if (!valid_state(state)) {
+        throw std::invalid_argument("invalid ImageList visual state");
+    }
     validate_density(density_scale);
     const std::size_t entry_index = require_index(key);
     Entry& entry = entries_[entry_index];
@@ -218,7 +239,9 @@ ImageLoadResult ImageList::set_variant_png(
     if (existing.present() && entry.variants[(*existing.value())].owned) {
         Variant& variant = entry.variants[(*existing.value())];
         ImageLoadResult replaced = (*owner).replace_png(variant.image, encoded);
-        if (!replaced) return replaced;
+        if (!replaced) {
+            return replaced;
+        }
         variant.image = replaced.image;
         variant.source_size = source_size(replaced.image);
         emit_change(ImageListChangeKind::replaced, entry_index, entry.key);
@@ -226,7 +249,9 @@ ImageLoadResult ImageList::set_variant_png(
     }
 
     ImageLoadResult loaded = (*owner).load_png(encoded);
-    if (!loaded) return loaded;
+    if (!loaded) {
+        return loaded;
+    }
     ImageListChangeKind change_kind = ImageListChangeKind::added;
     try {
         Variant next{state, density_scale, loaded.image,
@@ -286,7 +311,9 @@ std::size_t ImageList::add_image(std::string key, ImageId image,
 void ImageList::set_variant_image(std::string_view key, ImageVisualState state,
                                   double density_scale, ImageId image) {
     require_access("ImageList image variant mutation");
-    if (!valid_state(state)) throw std::invalid_argument("invalid ImageList visual state");
+    if (!valid_state(state)) {
+        throw std::invalid_argument("invalid ImageList visual state");
+    }
     validate_density(density_scale);
     const Size source = source_size(image);
     const std::size_t entry_index = require_index(key);
@@ -294,10 +321,14 @@ void ImageList::set_variant_image(std::string_view key, ImageVisualState state,
     const stxlib::Optional<std::size_t> existing = variant_index(entry, state, density_scale);
     if (existing.present()) {
         Variant& previous = entry.variants[(*existing.value())];
-        if (previous.image == image) return;
+        if (previous.image == image) {
+            return;
+        }
         if (previous.owned) {
             const std::shared_ptr<ApplicationResources> owner = resources_.lock();
-            if (owner) static_cast<void>((*owner).remove_image(previous.image));
+            if (owner) {
+                static_cast<void>((*owner).remove_image(previous.image));
+            }
         }
         previous = {state, density_scale, image, source, false};
         emit_change(ImageListChangeKind::replaced, entry_index, entry.key);
@@ -311,28 +342,38 @@ void ImageList::set_variant_image(std::string_view key, ImageVisualState state,
 }
 
 std::string_view ImageList::key_at(std::size_t index) const {
-    if (index >= entries_.size()) throw std::out_of_range("ImageList index is outside the collection");
+    if (index >= entries_.size()) {
+        throw std::out_of_range("ImageList index is outside the collection");
+    }
     return entries_[index].key;
 }
 
 void ImageList::set_key_name(std::size_t index, std::string key) {
     require_access("ImageList key mutation");
-    if (index >= entries_.size()) throw std::out_of_range("ImageList index is outside the collection");
+    if (index >= entries_.size()) {
+        throw std::out_of_range("ImageList index is outside the collection");
+    }
     validate_key(key);
     if (const stxlib::Optional<std::size_t> duplicate = index_of_key(key); duplicate.present() && (*duplicate.value()) != index) {
         throw std::invalid_argument("ImageList keys are unique ignoring ASCII case");
     }
     Entry& entry = entries_[index];
-    if (entry.key == key) return;
+    if (entry.key == key) {
+        return;
+    }
     entry.key = std::move(key);
     emit_change(ImageListChangeKind::renamed, index, entry.key);
 }
 
 void ImageList::release_entry(Entry& entry) noexcept {
     const std::shared_ptr<ApplicationResources> owner = resources_.lock();
-    if (!owner) return;
+    if (!owner) {
+        return;
+    }
     for (Variant& variant : entry.variants) {
-        if (!variant.owned || variant.image.value == 0U) continue;
+        if (!variant.owned || variant.image.value == 0U) {
+            continue;
+        }
         try {
             static_cast<void>((*owner).remove_image(variant.image));
         } catch (...) {
@@ -344,13 +385,17 @@ void ImageList::release_entry(Entry& entry) noexcept {
 }
 
 void ImageList::release_all() noexcept {
-    for (Entry& entry : entries_) release_entry(entry);
+    for (Entry& entry : entries_) {
+        release_entry(entry);
+    }
     entries_.clear();
 }
 
 bool ImageList::remove_at(std::size_t index) {
     require_access("ImageList removal");
-    if (index >= entries_.size()) return false;
+    if (index >= entries_.size()) {
+        return false;
+    }
     const std::string key = entries_[index].key;
     release_entry(entries_[index]);
     entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(index));
@@ -366,7 +411,9 @@ bool ImageList::remove_by_key(std::string_view key) {
 
 void ImageList::clear() {
     require_access("ImageList clear");
-    if (entries_.empty()) return;
+    if (entries_.empty()) {
+        return;
+    }
     release_all();
     emit_change(ImageListChangeKind::reset, 0U, {});
 }
@@ -375,7 +422,9 @@ ImageListResolution ImageList::resolve(std::string_view key,
                                        ImageVisualState state,
                                        double density_scale) const noexcept {
     const stxlib::Optional<std::size_t> index = index_of_key(key);
-    if (index.present()) return resolve((*index.value()), state, density_scale);
+    if (index.present()) {
+        return resolve((*index.value()), state, density_scale);
+    }
     ImageListResolution result;
     result.requested_state = state;
     result.requested_scale = density_scale;
@@ -389,9 +438,13 @@ ImageListResolution ImageList::resolve(std::size_t index,
     result.requested_state = state;
     result.requested_scale = density_scale;
     if (!is_alive() || index >= entries_.size() || !valid_state(state) ||
-        !std::isfinite(density_scale) || density_scale <= 0.0) return result;
+        !std::isfinite(density_scale) || density_scale <= 0.0) {
+        return result;
+    }
     const std::shared_ptr<ApplicationResources> owner = resources_.lock();
-    if (!owner) return result;
+    if (!owner) {
+        return result;
+    }
 
     std::array<ImageVisualState, 3> states{state, ImageVisualState::normal,
                                           ImageVisualState::normal};
@@ -419,9 +472,12 @@ ImageListResolution ImageList::resolve(std::size_t index,
         const Variant* smaller{};
         for (const Variant& variant : entry.variants) {
             if (variant.state != candidate_state ||
-                (*owner).images().find(variant.image).absent()) continue;
-            if (variant.density_scale == density_scale) exact = &variant;
-            else if (variant.density_scale > density_scale &&
+                (*owner).images().find(variant.image).absent()) {
+                continue;
+            }
+            if (variant.density_scale == density_scale) {
+                exact = &variant;
+            } else if (variant.density_scale > density_scale &&
                      ((larger == nullptr) || variant.density_scale < (*larger).density_scale)) {
                 larger = &variant;
             } else if (variant.density_scale < density_scale &&
@@ -430,7 +486,9 @@ ImageListResolution ImageList::resolve(std::size_t index,
             }
         }
         const Variant* chosen = (exact != nullptr) ? exact : ((larger != nullptr) ? larger : smaller);
-        if (chosen == nullptr) continue;
+        if (chosen == nullptr) {
+            continue;
+        }
         result.image = (*chosen).image;
         result.source_size = (*chosen).source_size;
         result.resolved_state = candidate_state;
@@ -485,7 +543,7 @@ void ImageList::on_dispose() noexcept {
 namespace {
 
 // The events ImageList adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> image_list_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> image_list_interactions{{
     {.name = "changed", .payload = "ImageListChange", .mutable_payload = false},
 }};
 

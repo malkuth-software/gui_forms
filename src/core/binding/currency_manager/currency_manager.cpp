@@ -40,11 +40,15 @@ bool CurrencyManager::set_position(std::ptrdiff_t position_value) {
 }
 
 void CurrencyManager::cancel_current_edit() {
-    if (source_ != nullptr) (*source_).cancel_edit();
+    if (source_ != nullptr) {
+        (*source_).cancel_edit();
+    }
 }
 
 void CurrencyManager::end_current_edit() {
-    if (source_ != nullptr) (*source_).end_edit();
+    if (source_ != nullptr) {
+        (*source_).end_edit();
+    }
 }
 
 bool CurrencyManager::remove_at(std::size_t index) {
@@ -52,11 +56,15 @@ bool CurrencyManager::remove_at(std::size_t index) {
 }
 
 void CurrencyManager::suspend_binding() {
-    if (source_ != nullptr) (*source_).suspend_binding();
+    if (source_ != nullptr) {
+        (*source_).suspend_binding();
+    }
 }
 
 void CurrencyManager::resume_binding() {
-    if (source_ != nullptr) (*source_).resume_binding();
+    if (source_ != nullptr) {
+        (*source_).resume_binding();
+    }
 }
 
 bool CurrencyManager::pull_data() {
@@ -93,7 +101,9 @@ Event<const BindingListChange&>& CurrencyManager::list_changed() noexcept {
 }
 
 void CurrencyManager::refresh() {
-    if (source_ != nullptr) (*source_).reset_bindings(false);
+    if (source_ != nullptr) {
+        (*source_).reset_bindings(false);
+    }
 }
 
 BindingSource& CurrencyManager::source() const noexcept { return *source_; }

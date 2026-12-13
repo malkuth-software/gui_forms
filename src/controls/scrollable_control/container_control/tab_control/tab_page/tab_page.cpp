@@ -1,3 +1,4 @@
+#include "../../../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/tab_page.hpp"
 #include "../../../../panel/panel_anatomy.hpp"
 
@@ -39,9 +40,15 @@ void TabPage::written(const decltype(text)&) {
 // equal key still writes while an index is set, and the reverse.
 void TabPage::write_view(const decltype(image_key)&, std::string incoming) {
     require_mutable();
-    if (incoming.size() > 256U) throw std::invalid_argument("TabPage image key exceeds 256 bytes");
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("TabPage image key must be valid UTF-8");
-    if (image_key_ == incoming && image_index_ == -1) return;
+    if (incoming.size() > 256U) {
+        throw std::invalid_argument("TabPage image key exceeds 256 bytes");
+    }
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("TabPage image key must be valid UTF-8");
+    }
+    if (image_key_ == incoming && image_index_ == -1) {
+        return;
+    }
     image_key_ = std::move(incoming);
     image_index_ = -1;
     invalidate_tab();
@@ -53,8 +60,12 @@ std::string TabPage::read_view(const decltype(image_key)&) const {
 
 void TabPage::write_view(const decltype(image_index)&, std::int32_t incoming) {
     require_mutable();
-    if (incoming < -1) throw std::out_of_range("TabPage image index must be -1 or nonnegative");
-    if (image_index_ == incoming && image_key_.empty()) return;
+    if (incoming < -1) {
+        throw std::out_of_range("TabPage image index must be -1 or nonnegative");
+    }
+    if (image_index_ == incoming && image_key_.empty()) {
+        return;
+    }
     image_index_ = incoming;
     image_key_.clear();
     invalidate_tab();
@@ -115,7 +126,7 @@ constexpr PropertySpec tab_page_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, TabPage::tab_page_property_count>& TabPage::tab_page_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"text", &describe_property<tab_page_text_spec>,
          &read_cell_entry<TabPage, decltype(&TabPage::text), &TabPage::text>,
          &write_cell_entry<TabPage, decltype(&TabPage::text), &TabPage::text>,

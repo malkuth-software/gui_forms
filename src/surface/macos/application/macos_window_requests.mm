@@ -18,7 +18,9 @@ struct DispatchAndCollectWork final {
 
 void dispatch_and_collect_on_main(void* context) {
     const std::unique_ptr<DispatchAndCollectWork> work(static_cast<DispatchAndCollectWork*>(context));
-    if ((*work).dispatch_pending) (*work).dispatch_pending();
+    if ((*work).dispatch_pending) {
+        (*work).dispatch_pending();
+    }
     [(*work).view collectDamage];
 }
 
@@ -65,7 +67,9 @@ void request_close_on_main(void* context) {
 void order_out_on_main(void* context) {
     const std::unique_ptr<WindowViewWork> work(static_cast<WindowViewWork*>(context));
     GUIFormsView* const view = (*work).view;
-    if (view != nil) [view cancelFirstShow];
+    if (view != nil) {
+        [view cancelFirstShow];
+    }
     [(*work).window orderOut:nil];
 }
 
@@ -90,17 +94,24 @@ void RequestNativeShow::operator()() const
 }
 
 HostServiceStatus RequestNativeTitle::operator()(const std::string_view title) const {
-    if (![NSThread isMainThread]) return {HostServiceError::wrong_thread};
+    if (![NSThread isMainThread]) {
+        return {HostServiceError::wrong_thread};
+    }
     try {
         @try {
             NSWindow* const window = window_;
             GUIFormsView* const view = view_;
-            if (window == nil || view == nil || ![view acceptsWindowRequest])
+            if (window == nil || view == nil || ![view acceptsWindowRequest]) {
                 return {HostServiceError::after_shutdown};
+            }
             if (title.size() > 65536U || title.find('\0') != std::string_view::npos ||
-                !validate_utf8(title).valid()) return {HostServiceError::invalid_argument};
+                !validate_utf8(title).valid()) {
+                return {HostServiceError::invalid_argument};
+            }
             NSString* const text = native_string(title);
-            if (text == nil) return {HostServiceError::backend_failure};
+            if (text == nil) {
+                return {HostServiceError::backend_failure};
+            }
             [window setTitle:text];
             return {};
         } @catch (NSException* failure) {
@@ -111,23 +122,29 @@ HostServiceStatus RequestNativeTitle::operator()(const std::string_view title) c
 }
 
 HostServiceStatus RequestNativeClientSize::operator()(const GFSize clientSize) const {
-    if (![NSThread isMainThread]) return {HostServiceError::wrong_thread};
+    if (![NSThread isMainThread]) {
+        return {HostServiceError::wrong_thread};
+    }
     try {
         @try {
             NSWindow* const window = window_;
             GUIFormsView* const view = view_;
-            if (window == nil || view == nil || ![view acceptsWindowRequest])
+            if (window == nil || view == nil || ![view acceptsWindowRequest]) {
                 return {HostServiceError::after_shutdown};
+            }
             if (!std::isfinite(clientSize.width) || !std::isfinite(clientSize.height) ||
-                clientSize.width > 32768.0 || clientSize.height > 32768.0)
+                clientSize.width > 32768.0 || clientSize.height > 32768.0) {
                 return {HostServiceError::invalid_argument};
+            }
             const NSSize minimum = [window contentMinSize];
             if (clientSize.width < std::max(1.0, static_cast<double>(minimum.width)) ||
-                clientSize.height < std::max(1.0, static_cast<double>(minimum.height)))
+                clientSize.height < std::max(1.0, static_cast<double>(minimum.height))) {
                 return {HostServiceError::invalid_argument};
+            }
             const bool fullScreen = ([window styleMask] & NSWindowStyleMaskFullScreen) != 0;
-            if (fullScreen || [window isMiniaturized] || [window isZoomed])
+            if (fullScreen || [window isMiniaturized] || [window isZoomed]) {
                 return {HostServiceError::unsupported};
+            }
             [window setContentSize:NSMakeSize(clientSize.width, clientSize.height)];
             return {};
         } @catch (NSException* failure) {

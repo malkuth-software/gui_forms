@@ -2067,7 +2067,9 @@ FamiliarThemeBuild build_from_floor(const FamiliarDescription& description, cons
         detail::compile_built_in_theme(*definition, description.parts_file, sheet, stock_control_anatomies());
     result.diagnostics.insert(result.diagnostics.end(), compiled.diagnostics.begin(), compiled.diagnostics.end());
     result.compile_operations += compiled.operations;
-    if (compiled.theme != nullptr) result.theme = std::move(compiled.theme);
+    if (compiled.theme != nullptr) {
+        result.theme = std::move(compiled.theme);
+    }
     const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
     result.build_time = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start);
     return result;
@@ -2203,9 +2205,15 @@ PerceptualThemeBuild build_from_package(std::string_view id, Color accent, Theme
     PerceptualThemeBuild result{};
     const ThemePackage package = detail::built_in_theme_package(id);
     for (const ThemePackageFile& file : package.files) {
-        if (file.path == "floor.css") result.floor_sheet = file.bytes;
-        if (file.path == "floor-dark.css") result.dark_floor_sheet = file.bytes;
-        if (file.path == "parts.css") result.parts_sheet = file.bytes;
+        if (file.path == "floor.css") {
+            result.floor_sheet = file.bytes;
+        }
+        if (file.path == "floor-dark.css") {
+            result.dark_floor_sheet = file.bytes;
+        }
+        if (file.path == "parts.css") {
+            result.parts_sheet = file.bytes;
+        }
     }
     ThemeCompileOptions options{};
     options.controls = stock_control_anatomies();
@@ -2262,7 +2270,9 @@ const PerceptualThemeBuild& gui_material_build() {
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
     PerceptualSeed result{};
     const Color* const accent = hints.accent.value();
-    if (accent != nullptr) result.accent = *accent;
+    if (accent != nullptr) {
+        result.accent = *accent;
+    }
     return result;
 }
 
@@ -2274,14 +2284,18 @@ PerceptualThemeBuild build_gui_material_theme(const GuiMaterialSeed& seed) {
 GuiMaterialSeed host_accent_gui_material(const SystemColourHints& hints) noexcept {
     GuiMaterialSeed result{};
     const Color* const accent = hints.accent.value();
-    if (accent != nullptr) result.accent = *accent;
+    if (accent != nullptr) {
+        result.accent = *accent;
+    }
     return result;
 }
 
 CandySeed host_accent_candy(const SystemColourHints& hints, double tint_strength) noexcept {
     CandySeed result{};
     const Color* const accent = hints.accent.value();
-    if (accent != nullptr) result.accent = *accent;
+    if (accent != nullptr) {
+        result.accent = *accent;
+    }
     result.tint_strength = tint_strength;
     return result;
 }
@@ -2324,13 +2338,17 @@ PerceptualThemeBuild build_perceptual_theme(const PerceptualSeed& seed) {
 
 std::string_view familiar_theme_id(FamiliarTheme theme) noexcept {
     const std::size_t index = static_cast<std::size_t>(theme);
-    if (index >= familiar_theme_count) return {};
+    if (index >= familiar_theme_count) {
+        return {};
+    }
     return descriptions[index].id;
 }
 
 stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept {
     for (std::size_t index = 0U; index < familiar_theme_count; ++index) {
-        if (descriptions[index].id == id) return stxlib::Optional<FamiliarTheme>::of(static_cast<FamiliarTheme>(index));
+        if (descriptions[index].id == id) {
+            return stxlib::Optional<FamiliarTheme>::of(static_cast<FamiliarTheme>(index));
+        }
     }
     return stxlib::Optional<FamiliarTheme>::none();
 }
@@ -2340,10 +2358,18 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
     // exhaustion, reported and stopped (STXC A5).
     try {
         const std::size_t index = static_cast<std::size_t>(theme);
-        if (index >= familiar_theme_count) return {};
-        if (theme == FamiliarTheme::lodestone) return lodestone_build().floor_sheet;
-        if (theme == FamiliarTheme::candy) return candy_build().floor_sheet;
-        if (theme == FamiliarTheme::gui_material) return gui_material_build().floor_sheet;
+        if (index >= familiar_theme_count) {
+            return {};
+        }
+        if (theme == FamiliarTheme::lodestone) {
+            return lodestone_build().floor_sheet;
+        }
+        if (theme == FamiliarTheme::candy) {
+            return candy_build().floor_sheet;
+        }
+        if (theme == FamiliarTheme::gui_material) {
+            return gui_material_build().floor_sheet;
+        }
         return descriptions[index].sheet;
     } catch (const std::exception& error) {
         detail::fail_fast("familiar_themes.floor_sheet", error.what());
@@ -2354,10 +2380,18 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
     // As familiar_theme_floor_sheet.
     try {
         const std::size_t index = static_cast<std::size_t>(theme);
-        if (index >= familiar_theme_count) return {};
-        if (theme == FamiliarTheme::lodestone) return lodestone_build().dark_floor_sheet;
-        if (theme == FamiliarTheme::candy) return candy_build().dark_floor_sheet;
-        if (theme == FamiliarTheme::gui_material) return gui_material_build().dark_floor_sheet;
+        if (index >= familiar_theme_count) {
+            return {};
+        }
+        if (theme == FamiliarTheme::lodestone) {
+            return lodestone_build().dark_floor_sheet;
+        }
+        if (theme == FamiliarTheme::candy) {
+            return candy_build().dark_floor_sheet;
+        }
+        if (theme == FamiliarTheme::gui_material) {
+            return gui_material_build().dark_floor_sheet;
+        }
         return descriptions[index].dark_sheet;
     } catch (const std::exception& error) {
         detail::fail_fast("familiar_themes.floor_sheet", error.what());

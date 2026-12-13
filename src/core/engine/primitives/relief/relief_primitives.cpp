@@ -104,7 +104,9 @@ Unit plate_pixel(const PlateLook& look, std::int64_t x, std::int64_t y) noexcept
     blend_over(pixel, premultiply(look.border, shape_coverage(look.shape, look.plate, 1.0, x, y)));
     const PartShape face_shape = inset_shape(look.shape, look.line);
     const double face = shape_coverage(face_shape, look.face, 1.0, x, y);
-    if (face <= 0.0) return pixel;
+    if (face <= 0.0) {
+        return pixel;
+    }
     const double t = look.face.height > 0.0 ? (py + 0.5 - look.face.y) / look.face.height : 0.0;
     blend_over(pixel, premultiply(gradient_at(look.face_top, look.face_bottom, t), face));
     const Rect& f = look.face;
@@ -640,10 +642,14 @@ void GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primit
         // Integer dot counters (CERT FLP30-C): 1 + 4n is exact.
         for (std::uint32_t dot_row = 0U;; ++dot_row) {
             const double y = 1.0 + 4.0 * static_cast<double>(dot_row);
-            if (!(y + 2.0 <= logical_height)) break;
+            if (!(y + 2.0 <= logical_height)) {
+                break;
+            }
             const double top = std::floor(y * scale + 0.5);
             const double r = static_cast<double>(row);
-            if (r >= top && r < top + dot) row_ink = true;
+            if (r >= top && r < top + dot) {
+                row_ink = true;
+            }
         }
         // A row between dots is clear throughout.
         if (!row_ink) {
@@ -656,10 +662,14 @@ void GripPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primit
             bool inked = false;
             for (std::uint32_t dot_column = 0U;; ++dot_column) {
                 const double x = 1.0 + 4.0 * static_cast<double>(dot_column);
-                if (!(x + 2.0 <= logical_width)) break;
+                if (!(x + 2.0 <= logical_width)) {
+                    break;
+                }
                 const double left = std::floor(x * scale + 0.5);
                 const double c = static_cast<double>(column);
-                if (c >= left && c < left + dot) inked = true;
+                if (c >= left && c < left + dot) {
+                    inked = true;
+                }
             }
             store(destination, start + static_cast<std::size_t>(column) * part_raster_bytes_per_pixel,
                   inked ? ink : clear);

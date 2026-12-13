@@ -46,14 +46,18 @@ RackModulePanel::RackModulePanel(StableId stable_id)
 }
 
 void RackModulePanel::set_compact(bool compact) {
-    if (compact_ == compact) return;
+    if (compact_ == compact) {
+        return;
+    }
     compact_ = compact;
     invalidate(invalidation::bounds);
 }
 
 void RackModulePanel::set_severity(std::optional<NoticeSeverity> severity) {
     require_mutable();
-    if (severity_ == severity) return;
+    if (severity_ == severity) {
+        return;
+    }
     severity_ = severity;
     invalidate(Dirty::paint);
 }
@@ -64,13 +68,17 @@ const ControlAnatomy& RackModulePanel::anatomy() const noexcept {
 
 AnatomyStateSet RackModulePanel::anatomy_states() const {
     AnatomyStateSet states = Panel::anatomy_states();
-    if (severity_) states.insert(CustomStateIndex{static_cast<std::uint8_t>(*severity_)});
+    if (severity_) {
+        states.insert(CustomStateIndex{static_cast<std::uint8_t>(*severity_)});
+    }
     return states;
 }
 
 void RackModulePanel::on_paint(Painter& painter, Rect local_damage) {
     Panel::on_paint(painter, local_damage);
-    if (!severity_) return;
+    if (!severity_) {
+        return;
+    }
     // The keyline over the face, inside the line border, in the severity's
     // colour as a notice's: an authored foreground over the module's role.
     const Rect bounds = local_bounds();
@@ -169,7 +177,9 @@ bool RackModulePanel::on_semantic_action(SemanticAction action,
         // The request is the rack's (application code), called behind the
         // fail-fast gate.
         const bool upward = action == SemanticAction::increment;
-        if (move_request) call_object_failing_fast("rack_module_panel.move", move_request, upward);
+        if (move_request) {
+            call_object_failing_fast("rack_module_panel.move", move_request, upward);
+        }
         return true;
     }
     return Panel::on_semantic_action(action, value);

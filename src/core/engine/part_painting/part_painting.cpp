@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
@@ -140,7 +141,9 @@ void paint_surface(Painter& painter, const PartPaint& part, const ControlVisualR
     // A copy for this paint: the part's corner radius, and a frameless
     // part's ground without the material's borders (PartPaint::frame).
     SurfaceMaterial shaped = recipe.material;
-    if (part.corner_radius.present()) shaped.corner_radius = std::max(0.0, *part.corner_radius.value());
+    if (part.corner_radius.present()) {
+        shaped.corner_radius = std::max(0.0, *part.corner_radius.value());
+    }
     if (frameless) {
         shaped.border.reset();
         shaped.border_edges = MaterialBorderEdges{};
@@ -164,7 +167,9 @@ void paint_rule(Painter& painter, Rect bounds, const ControlVisualRecipe& recipe
 // surface whose corners have `radius`.
 void paint_preselect(Painter& painter, Rect bounds, const ControlVisualRecipe& recipe, double radius) {
     const double width = recipe.default_width;
-    if (width <= 0.0 || bounds.width <= width * 2.0 || bounds.height <= width * 2.0) return;
+    if (width <= 0.0 || bounds.width <= width * 2.0 || bounds.height <= width * 2.0) {
+        return;
+    }
     const double inset = width * 0.5;
     const Rect ring{bounds.x + inset, bounds.y + inset,
                     bounds.width - inset * 2.0, bounds.height - inset * 2.0};
@@ -207,14 +212,20 @@ bool paint_dotted_ring(Painter& painter, Rect ring, double width, Color colour) 
     // stroke's outer corner to its far side less one width.
     const double across = ring.width;
     const double down = ring.height;
-    if (across <= 0.0 || down <= 0.0) return true;
-    if (!(width >= least_dotted_width)) return false;
+    if (across <= 0.0 || down <= 0.0) {
+        return true;
+    }
+    if (!(width >= least_dotted_width)) {
+        return false;
+    }
     const double pitch = width * 2.0;
     // Counted as doubles and compared before the conversion, so a count
     // past the bound (or not finite) is never converted.
     const double across_dots = std::ceil(across / pitch);
     const double down_dots = std::ceil(down / pitch);
-    if (!(across_dots <= maximum_dots_per_side) || !(down_dots <= maximum_dots_per_side)) return false;
+    if (!(across_dots <= maximum_dots_per_side) || !(down_dots <= maximum_dots_per_side)) {
+        return false;
+    }
     const std::size_t across_count = gui_forms::detail::saturating_cast<std::size_t>(across_dots);
     const std::size_t down_count = gui_forms::detail::saturating_cast<std::size_t>(down_dots);
     const double left = ring.x - half;
@@ -232,7 +243,9 @@ bool paint_dotted_ring(Painter& painter, Rect ring, double width, Color colour) 
 // house ring inset inside them; dotted when the recipe says so. It follows a
 // surface whose corners have `corner_radius`.
 void paint_focus_ring(Painter& painter, Rect bounds, const ControlVisualRecipe& recipe, double corner_radius) {
-    if (recipe.focus_width <= 0.0 || bounds.width <= 8.0 || bounds.height <= 8.0) return;
+    if (recipe.focus_width <= 0.0 || bounds.width <= 8.0 || bounds.height <= 8.0) {
+        return;
+    }
     Rect ring{};
     double radius = 0.0;
     if (recipe.authored_focus_outline) {
@@ -244,8 +257,12 @@ void paint_focus_ring(Painter& painter, Rect bounds, const ControlVisualRecipe& 
         ring = Rect{bounds.x + inset, bounds.y + inset, bounds.width - inset * 2.0, bounds.height - inset * 2.0};
         radius = std::max(0.0, corner_radius - inset);
     }
-    if (ring.empty()) return;
-    if (recipe.dotted_focus && paint_dotted_ring(painter, ring, recipe.focus_width, recipe.focus_ring)) return;
+    if (ring.empty()) {
+        return;
+    }
+    if (recipe.dotted_focus && paint_dotted_ring(painter, ring, recipe.focus_width, recipe.focus_ring)) {
+        return;
+    }
     painter.stroke_rounded_rect(ring, radius, recipe.focus_ring, recipe.focus_width);
 }
 
@@ -281,7 +298,9 @@ constexpr double maximum_arrow_strips = 1024.0;
 void fill_arrow(Painter& painter, Rect bounds, PartMark direction, Color color) {
     const double side = std::min(bounds.width, bounds.height);
     // Tested so a box that is not a number draws nothing.
-    if (!(side >= 2.0)) return;
+    if (!(side >= 2.0)) {
+        return;
+    }
     const double half = std::min(std::floor(side * 0.5), maximum_arrow_strips);
     const double centre_x = std::floor(bounds.x + bounds.width * 0.5);
     const double centre_y = std::floor(bounds.y + bounds.height * 0.5);
@@ -319,7 +338,9 @@ Rect square_in(Rect box) noexcept {
 void paint_dialog_launcher(Painter& painter, Rect box, Color ink) {
     const Rect square = square_in(box);
     const double side = square.width;
-    if (side < 4.0) return;
+    if (side < 4.0) {
+        return;
+    }
     const double corner = side * 0.6;
     const Point origin{square.x + 0.5, square.y + 0.5};
     painter.draw_line(origin, {origin.x + corner, origin.y}, ink, 1.0);
@@ -336,7 +357,9 @@ void paint_dialog_launcher(Painter& painter, Rect box, Color ink) {
 void paint_more(Painter& painter, Rect box, Color ink) {
     const Rect square = square_in(box);
     const double side = square.width;
-    if (side < 4.0) return;
+    if (side < 4.0) {
+        return;
+    }
     const double bar = std::max(1.0, std::floor(side / 8.0));
     const double bar_top = std::floor(side * 0.2);
     painter.fill_rect({square.x, square.y + bar_top, side, bar}, ink);
@@ -349,7 +372,9 @@ void paint_more(Painter& painter, Rect box, Color ink) {
 void paint_overflow(Painter& painter, Rect box, Color ink) {
     const Rect square = square_in(box);
     const double side = square.width;
-    if (side < 4.0) return;
+    if (side < 4.0) {
+        return;
+    }
     const double half = side * 0.25;
     const double middle = square.y + side * 0.5;
     const double gap = side / 3.0;
@@ -367,7 +392,9 @@ void paint_overflow(Painter& painter, Rect box, Color ink) {
 void paint_customize(Painter& painter, Rect box, Color ink) {
     const Rect square = square_in(box);
     const double side = square.width;
-    if (side < 4.0) return;
+    if (side < 4.0) {
+        return;
+    }
     const double bar = std::max(1.0, std::floor(side / 8.0));
     const double inset = std::floor(side * 0.2);
     painter.fill_rect({square.x + inset, square.y + std::floor(side * 0.25), side - inset * 2.0, bar}, ink);
@@ -400,7 +427,9 @@ Point pin_point(Rect square, bool upright, double across, double down) noexcept 
 // with the needle pointing left (owner decision DK-35, J1).
 void paint_pin(Painter& painter, Rect box, bool pinned, Color ink) {
     const Rect square = square_in(box);
-    if (square.width < 6.0) return;
+    if (square.width < 6.0) {
+        return;
+    }
     const Point barrel_top_left = pin_point(square, pinned, 0.3, 0.05);
     const Point barrel_top_right = pin_point(square, pinned, 0.7, 0.05);
     const Point barrel_bottom_left = pin_point(square, pinned, 0.3, 0.5);
@@ -455,7 +484,9 @@ Rect dock_shape_fill(Rect interior, DockShapeRegion region) noexcept {
 void paint_dock_shape(Painter& painter, Rect box, DockShapeRegion region, Color ink) {
     const Rect square = square_in(box);
     const double side = square.width;
-    if (side < 8.0) return;
+    if (side < 8.0) {
+        return;
+    }
     painter.fill_rect({square.x, square.y, side, 2.0}, ink);
     const double left = square.x + 0.5;
     const double right = square.x + side - 0.5;
@@ -494,7 +525,9 @@ void paint_window_outline(Painter& painter, Rect frame, Color ink) {
 // Minimize: a one-unit rule across the span, two thirds of the way down.
 void paint_minimize(Painter& painter, Rect box, Color ink) {
     const Rect span = window_mark_span(box);
-    if (span.width < 4.0) return;
+    if (span.width < 4.0) {
+        return;
+    }
     const double y = std::floor(span.y + span.height * (2.0 / 3.0)) + 0.5;
     painter.draw_line({span.x, y}, {span.x + span.width, y}, ink, 1.0);
 }
@@ -502,7 +535,9 @@ void paint_minimize(Painter& painter, Rect box, Color ink) {
 // Maximize: the span as one window outline.
 void paint_maximize(Painter& painter, Rect box, Color ink) {
     const Rect span = window_mark_span(box);
-    if (span.width < 5.0) return;
+    if (span.width < 5.0) {
+        return;
+    }
     paint_window_outline(painter, span, ink);
 }
 
@@ -512,7 +547,9 @@ void paint_maximize(Painter& painter, Rect box, Color ink) {
 // show.
 void paint_restore(Painter& painter, Rect box, Color ink) {
     const Rect span = window_mark_span(box);
-    if (span.width < 7.0) return;
+    if (span.width < 7.0) {
+        return;
+    }
     const double offset = std::max(2.0, std::floor(span.width * 0.25));
     const double side = span.width - offset;
     const Rect front{span.x, span.y + offset, side, side};
@@ -529,7 +566,9 @@ void paint_restore(Painter& painter, Rect box, Color ink) {
 
 // A filled disc of `radius` about `centre`.
 void fill_disc(Painter& painter, Point centre, double radius, Color ink) {
-    if (!(radius > 0.0)) return;
+    if (!(radius > 0.0)) {
+        return;
+    }
     painter.fill_rounded_rect({centre.x - radius, centre.y - radius, radius * 2.0, radius * 2.0}, radius, ink);
 }
 
@@ -553,8 +592,9 @@ MarkFrame mark_frame(Rect box) noexcept {
 // Three dots in a row, a seventh of the side across, spaced by 0.22.
 void paint_ellipsis(Painter& painter, Rect box, Color ink) {
     const MarkFrame frame = mark_frame(box);
-    for (std::int32_t dot = -1; dot <= 1; ++dot)
+    for (std::int32_t dot = -1; dot <= 1; ++dot) {
         fill_disc(painter, frame.at(0.22 * static_cast<double>(dot), 0.0), frame.side * 0.07, ink);
+    }
 }
 
 // Two note heads, their stems and the beam joining the stems' tops.
@@ -573,10 +613,12 @@ void paint_speaker(Painter& painter, Rect box, Color ink, bool waves) {
     const MarkFrame frame = mark_frame(box);
     const double side = frame.side;
     painter.fill_rect({frame.centre.x - side * 0.32, frame.centre.y - side * 0.1, side * 0.14, side * 0.2}, ink);
-    const std::array<Point, 4> cone{frame.at(-0.2, -0.1), frame.at(0.02, -0.3), frame.at(0.02, 0.3),
+    const stx::Array<Point, 4> cone{frame.at(-0.2, -0.1), frame.at(0.02, -0.3), frame.at(0.02, 0.3),
                                     frame.at(-0.2, 0.1)};
     painter.fill_polygon(cone, ink, PolygonFillRule::nonzero);
-    if (!waves) return;
+    if (!waves) {
+        return;
+    }
     painter.draw_line(frame.at(0.14, -0.12), frame.at(0.2, 0.0), ink, 1.6);
     painter.draw_line(frame.at(0.2, 0.0), frame.at(0.14, 0.12), ink, 1.6);
     painter.draw_line(frame.at(0.24, -0.24), frame.at(0.34, 0.0), ink, 1.6);
@@ -596,10 +638,10 @@ void paint_motion(Painter& painter, Rect box, Color ink) {
 void paint_gear(Painter& painter, Rect box, Color ink) {
     const MarkFrame frame = mark_frame(box);
     constexpr double diagonal = 0.70710678118654752;
-    constexpr std::array<Point, 8> directions{{{1.0, 0.0}, {diagonal, diagonal}, {0.0, 1.0}, {-diagonal, diagonal},
+    constexpr stx::Array<Point, 8> directions{{{1.0, 0.0}, {diagonal, diagonal}, {0.0, 1.0}, {-diagonal, diagonal},
                                                {-1.0, 0.0}, {-diagonal, -diagonal}, {0.0, -1.0},
                                                {diagonal, -diagonal}}};
-    for (const Point direction : directions) {
+    for (const Point direction : directions.view()) {
         const Point root = frame.at(direction.x * 0.2, direction.y * 0.2);
         const Point tip = frame.at(direction.x * 0.36, direction.y * 0.36);
         painter.draw_line(root, tip, ink, frame.side * 0.13);
@@ -696,7 +738,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         // past 2^53.
         const double across_dots = std::floor((box.width + 1.0) / 4.0);
         const double down_dots = std::floor((box.height + 1.0) / 4.0);
-        if (!(across_dots >= 1.0) || !(down_dots >= 1.0)) return;
+        if (!(across_dots >= 1.0) || !(down_dots >= 1.0)) {
+            return;
+        }
         const std::int32_t across = static_cast<std::int32_t>(std::min(across_dots, maximum_grip_dots_per_side));
         const std::int32_t down = static_cast<std::int32_t>(std::min(down_dots, maximum_grip_dots_per_side));
         for (std::int32_t row = 0; row < down; ++row) {
@@ -754,7 +798,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         // A one-unit ring holding an exclamation mark: a bar and a dot.
         const Rect square = square_in(box);
         const double side = square.width;
-        if (side < 5.0) return;
+        if (side < 5.0) {
+            return;
+        }
         const Rect ring{square.x + 0.5, square.y + 0.5, side - 1.0, side - 1.0};
         painter.stroke_rounded_rect(ring, (side - 1.0) * 0.5, ink, 1.0);
         const double bar_x = std::floor(square.x + side * 0.5 - 0.5);
@@ -767,7 +813,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         // one-and-a-half-unit handle from it to the lower right corner.
         const Rect square = square_in(box);
         const double side = square.width;
-        if (side < 5.0) return;
+        if (side < 5.0) {
+            return;
+        }
         const double lens = side * 0.66;
         const Rect ring{square.x + 0.5, square.y + 0.5, lens - 1.0, lens - 1.0};
         painter.stroke_rounded_rect(ring, (lens - 1.0) * 0.5, ink, 1.0);
@@ -781,7 +829,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         // exclamation mark upside down).
         const Rect square = square_in(box);
         const double side = square.width;
-        if (side < 5.0) return;
+        if (side < 5.0) {
+            return;
+        }
         const Rect ring{square.x + 0.5, square.y + 0.5, side - 1.0, side - 1.0};
         painter.stroke_rounded_rect(ring, (side - 1.0) * 0.5, ink, 1.0);
         const double bar_x = std::floor(square.x + side * 0.5 - 0.5);
@@ -793,7 +843,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         // A one-unit triangle, apex up, holding an exclamation mark.
         const Rect square = square_in(box);
         const double side = square.width;
-        if (side < 5.0) return;
+        if (side < 5.0) {
+            return;
+        }
         const Point apex{square.x + side * 0.5, square.y + 0.5};
         const Point left{square.x + 0.5, square.y + side - 0.5};
         const Point right{square.x + side - 0.5, square.y + side - 0.5};
@@ -810,7 +862,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         // the ring's middle half.
         const Rect square = square_in(box);
         const double side = square.width;
-        if (side < 5.0) return;
+        if (side < 5.0) {
+            return;
+        }
         const Rect ring{square.x + 0.5, square.y + 0.5, side - 1.0, side - 1.0};
         painter.stroke_rounded_rect(ring, (side - 1.0) * 0.5, ink, 1.0);
         const Rect inner{square.x + side * 0.25, square.y + side * 0.3, side * 0.5, side * 0.4};
@@ -878,7 +932,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
 // height with the glyph tops towards the left (bottom_to_top) or the right
 // (top_to_bottom), so its line box is centred across the width.
 void paint_text(Painter& painter, const PartPaint& part, Color color) {
-    if (part.text.empty()) return;
+    if (part.text.empty()) {
+        return;
+    }
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
                                              : painter.measure_text_utf8(part.text, part.font);
     const double line_height = std::max(measured.height, part.font.size * 1.2);
@@ -917,7 +973,9 @@ void paint_text(Painter& painter, const PartPaint& part, Color color) {
 // bounds as an unturned horizontal line is, then turned about the bounds'
 // centre, clipped to the rectangle bounding the turned bounds.
 void paint_rotated_text(Painter& painter, const PartPaint& part, Color color) {
-    if (part.text.empty() || !std::isfinite(part.text_angle)) return;
+    if (part.text.empty() || !std::isfinite(part.text_angle)) {
+        return;
+    }
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
                                              : painter.measure_text_utf8(part.text, part.font);
     const double line_height = std::max(measured.height, part.font.size * 1.2);
@@ -992,9 +1050,13 @@ void fill_round_dot(Painter& painter, Point centre, double side, Color colour) {
 // fill's colour, or a gradient's first or last stop; transparent where the
 // material has no fill.
 Color material_face_colour(const SurfaceMaterial& material, bool top) noexcept {
-    if (material.fills.empty()) return Color::rgba(0, 0, 0, 0);
+    if (material.fills.empty()) {
+        return Color::rgba(0, 0, 0, 0);
+    }
     const MaterialFillLayer& fill = material.fills.front();
-    if (fill.kind == MaterialFillKind::solid || fill.stops.empty()) return fill.color;
+    if (fill.kind == MaterialFillKind::solid || fill.stops.empty()) {
+        return fill.color;
+    }
     const Color result = top ? fill.stops.front().color : fill.stops.back().color;
     return result;
 }
@@ -1015,8 +1077,8 @@ Color material_face_colour(const SurfaceMaterial& material, bool top) noexcept {
 // allocated here (a painter's trim reuses its own scratch).
 void stroke_circle_arc(Painter& painter, Point centre, double radius, double start, double sweep, Color colour,
                        double width) {
-    const std::array<PaintPathVerb, 2> verbs{{PaintPathVerb::arc_to, PaintPathVerb::close}};
-    const std::array<Point, 3> points{{centre, Point{radius, radius}, Point{-90.0, 360.0}}};
+    const stx::Array<PaintPathVerb, 2> verbs{{PaintPathVerb::arc_to, PaintPathVerb::close}};
+    const stx::Array<Point, 3> points{{centre, Point{radius, radius}, Point{-90.0, 360.0}}};
     PaintPathView circle{};
     circle.verbs = verbs;
     circle.points = points;
@@ -1042,14 +1104,20 @@ void stroke_circle_arc(Painter& painter, Point centre, double radius, double sta
 // alarm range (invalid) keeps its solid band in the invalid edge colour.
 void paint_arc(Painter& painter, const PartPaint& part, const ControlVisualRecipe& recipe,
                ControlVisualContext context) {
-    if (!part.arc.present()) return;
+    if (!part.arc.present()) {
+        return;
+    }
     const double width = recipe.stroke_width;
     const double start = (*part.arc.value()).start;
     const double sweep = std::clamp((*part.arc.value()).sweep, -whole_turn, whole_turn);
-    if (width <= 0.0 || !std::isfinite(start) || !std::isfinite(sweep) || sweep == 0.0) return;
+    if (width <= 0.0 || !std::isfinite(start) || !std::isfinite(sweep) || sweep == 0.0) {
+        return;
+    }
     const InscribedCircle circle = inscribed_circle(part.bounds);
     const double radius = circle.radius - width * 0.5;
-    if (radius <= 0.0) return;
+    if (radius <= 0.0) {
+        return;
+    }
     const bool selected = part.states.contains(AnatomyState::selected);
     Color colour = recipe.glyph;
     if (selected) {
@@ -1069,7 +1137,9 @@ void paint_arc(Painter& painter, const PartPaint& part, const ControlVisualRecip
     const double outer = radius + half;
     const double inner = radius - half;
     stroke_circle_arc(painter, circle.centre, outer, start, sweep, colour, outline_width);
-    if (inner > 0.0) stroke_circle_arc(painter, circle.centre, inner, start, sweep, colour, outline_width);
+    if (inner > 0.0) {
+        stroke_circle_arc(painter, circle.centre, inner, start, sweep, colour, outline_width);
+    }
     const double end = start + sweep;
     const double inner_reach = std::max(0.0, inner);
     painter.draw_line(point_at_angle(circle.centre, inner_reach, start), point_at_angle(circle.centre, outer, start),
@@ -1083,12 +1153,18 @@ void paint_arc(Painter& painter, const PartPaint& part, const ControlVisualRecip
 // blade is drawn as eight sections narrowing from the stroke width towards
 // one unit.
 void paint_needle(Painter& painter, const PartPaint& part, const ControlVisualRecipe& recipe) {
-    if (!part.arc.present()) return;
+    if (!part.arc.present()) {
+        return;
+    }
     const double width = recipe.stroke_width;
     const double angle = (*part.arc.value()).start;
-    if (width <= 0.0 || !std::isfinite(angle)) return;
+    if (width <= 0.0 || !std::isfinite(angle)) {
+        return;
+    }
     const InscribedCircle circle = inscribed_circle(part.bounds);
-    if (circle.radius <= 0.0) return;
+    if (circle.radius <= 0.0) {
+        return;
+    }
     const Color colour = recipe.glyph;
     switch (recipe.needle_shape) {
     case NeedleShape::dot: {
@@ -1162,7 +1238,9 @@ void paint_beak(Painter& painter, const PartPaint& part, const ControlVisualReci
     const bool down = mark == PartMark::arrow_down;
     const bool left = mark == PartMark::arrow_left;
     const bool right = mark == PartMark::arrow_right;
-    if (!up && !down && !left && !right) return;
+    if (!up && !down && !left && !right) {
+        return;
+    }
     const bool vertical = up || down;
     const Color face = material_face_colour(recipe.material, up);
     const double depth = vertical ? box.height : box.width;
@@ -1178,13 +1256,23 @@ void paint_beak(Painter& painter, const PartPaint& part, const ControlVisualReci
         const double across_x = box.x + box.width * 0.5 - half;
         const double across_y = box.y + box.height * 0.5 - half;
         Rect band{};
-        if (up) band = Rect{across_x, box.y + offset, half * 2.0, strip};
-        if (down) band = Rect{across_x, box.y + box.height - offset - strip, half * 2.0, strip};
-        if (left) band = Rect{box.x + offset, across_y, strip, half * 2.0};
-        if (right) band = Rect{box.x + box.width - offset - strip, across_y, strip, half * 2.0};
+        if (up) {
+            band = Rect{across_x, box.y + offset, half * 2.0, strip};
+        }
+        if (down) {
+            band = Rect{across_x, box.y + box.height - offset - strip, half * 2.0, strip};
+        }
+        if (left) {
+            band = Rect{box.x + offset, across_y, strip, half * 2.0};
+        }
+        if (right) {
+            band = Rect{box.x + box.width - offset - strip, across_y, strip, half * 2.0};
+        }
         painter.fill_rect(band, face);
     }
-    if (recipe.material.border.absent()) return;
+    if (recipe.material.border.absent()) {
+        return;
+    }
     const Color edge = (*recipe.material.border.value()).color;
     const double edge_width = std::max(1.0, (*recipe.material.border.value()).width);
     const BeakCorners corners = beak_corners(box, mark);
@@ -1209,7 +1297,9 @@ void paint_content_color(Painter& painter, const PartPaint& part, Color color) {
 // Whether `part` paints a ground: a surface role, or an indicator, trace or
 // glyph without a mark (paint_part_from_recipe paints those as surfaces too).
 bool ground_role(const PartPaint& part) noexcept {
-    if (surface_role(part.role)) return true;
+    if (surface_role(part.role)) {
+        return true;
+    }
     const bool marked = part.mark != PartMark::none;
     const bool pointer_like = part.role == PartRole::indicator || part.role == PartRole::trace ||
                               part.role == PartRole::glyph || part.role == PartRole::marker ||
@@ -1229,7 +1319,9 @@ void apply_authored_colours(const PartPaint& part, bool disabled, bool important
     if (part.authored_background.present() && ground_role(part)) {
         recipe.material.fills.assign(1U, MaterialFillLayer::solid(*part.authored_background.value()));
     }
-    if (!part.authored_foreground.present() || disabled) return;
+    if (!part.authored_foreground.present() || disabled) {
+        return;
+    }
     const Color ink = *part.authored_foreground.value();
     switch (part.role) {
     case PartRole::caption:
@@ -1252,7 +1344,9 @@ void apply_authored_colours(const PartPaint& part, bool disabled, bool important
     case PartRole::disclosure:
     case PartRole::grip:
     case PartRole::needle:
-        if (!important_glyph) recipe.glyph = ink;
+        if (!important_glyph) {
+            recipe.glyph = ink;
+        }
         return;
     case PartRole::arc:
         // paint_arc strokes an unselected arc in the border's colour, else
@@ -1379,7 +1473,9 @@ constexpr std::size_t pointed_face_strips = 9U;
 
 // The nose length of a pointed part, within its bounds (zero when none).
 double pointed_length(const PartPaint& part) noexcept {
-    if (!part.point.present() || !surface_role(part.role)) return 0.0;
+    if (!part.point.present() || !surface_role(part.role)) {
+        return 0.0;
+    }
     const double length = std::clamp(*part.point.value(), 0.0, std::max(0.0, part.bounds.width));
     return length;
 }
@@ -1414,7 +1510,9 @@ void paint_pointed_part(Painter& painter, const Control& control, const PartPain
     paint_part_clipped(painter, control, whole, clips);
     const ControlVisualContext context = part_visual_context(control, part.states);
     const ControlVisualRecipe& recipe = control.effective_theme().resolve(part.family, context);
-    if (part.frame == PartFrame::none || recipe.material.border.absent()) return;
+    if (part.frame == PartFrame::none || recipe.material.border.absent()) {
+        return;
+    }
     const Color edge = (*recipe.material.border.value()).color;
     const double tip_x = leading ? bounds.x + 0.5 : bounds.x + bounds.width - 0.5;
     const Point tip{tip_x, bounds.y + bounds.height * 0.5};
@@ -1429,7 +1527,9 @@ constexpr std::size_t part_profile_strips = 12U;
 
 // Whether `part` carries a profile that draws anything.
 bool profiled(const PartPaint& part) noexcept {
-    if (!part.profile.present() || part.point.present() || !surface_role(part.role)) return false;
+    if (!part.profile.present() || part.point.present() || !surface_role(part.role)) {
+        return false;
+    }
     const PartProfile& profile = *part.profile.value();
     const bool any = profile.taper > 0.0 || profile.flare > 0.0 || profile.edge_shadow > 0.0;
     return any;
@@ -1481,7 +1581,9 @@ std::size_t profile_rows(Rect bounds, double taper, double radius, std::span<Pro
         const double start = top + std::round(rest * static_cast<double>(strip) / static_cast<double>(part_profile_strips));
         const double end =
             top + std::round(rest * static_cast<double>(strip + 1U) / static_cast<double>(part_profile_strips));
-        if (end <= start) continue;
+        if (end <= start) {
+            continue;
+        }
         rows[count] = ProfileRow{start, end, profile_outline(bounds, taper, radius, start)};
         ++count;
     }
@@ -1512,7 +1614,9 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
         control.effective_theme().resolve(control, part.family, context, part.states, part_name, part.control_type);
     const SurfaceMaterial& material = resolved.recipe().material;
     double radius = part.corner_radius.present() ? std::max(0.0, *part.corner_radius.value()) : material.corner_radius;
-    if (!part.corner_radius.present() && material.corner_radii.present()) radius = (*material.corner_radii.value()).top_right;
+    if (!part.corner_radius.present() && material.corner_radii.present()) {
+        radius = (*material.corner_radii.value()).top_right;
+    }
     radius = std::clamp(radius, 0.0, std::min(maximum_part_shape, bounds.height));
     // Without a taper the outline is the straight right edge; its rounded
     // top corner is the face's own and only the shadow follows it.
@@ -1521,7 +1625,7 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
     if (falloff > 0.0) {
         const Color clear = Color::rgba(profile.edge_shadow_colour.red, profile.edge_shadow_colour.green,
                                         profile.edge_shadow_colour.blue, 0);
-        const std::array<GradientStop, 2> stops{GradientStop{0.0, profile.edge_shadow_colour}, GradientStop{1.0, clear}};
+        const stx::Array<GradientStop, 2> stops{GradientStop{0.0, profile.edge_shadow_colour}, GradientStop{1.0, clear}};
         for (std::size_t index = 0U; index < row_count; ++index) {
             const ProfileRow& row = rows[index];
             const double middle = (row.top + row.bottom) * 0.5;
@@ -1539,7 +1643,9 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
         painter.restore();
         for (std::size_t index = 0U; index < row_count; ++index) {
             const ProfileRow& row = rows[index];
-            if (row.outline <= shoulder) continue;
+            if (row.outline <= shoulder) {
+                continue;
+            }
             painter.save();
             painter.clip_rect({shoulder, row.top, row.outline - shoulder, row.bottom - row.top});
             paint_part(painter, control, whole);
@@ -1554,7 +1660,9 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
             // An integer row counter (CERT FLP30-C).
             for (std::size_t row = 1U;; ++row) {
                 const double y = bounds.y + static_cast<double>(row);
-                if (!(y <= corner_end)) break;
+                if (!(y <= corner_end)) {
+                    break;
+                }
                 const Point to{profile_outline(bounds, taper, radius, y) - 0.5, y};
                 painter.draw_line(from, to, *taper_line, 1.0);
                 from = to;
@@ -1562,7 +1670,9 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
             painter.draw_line(from, {right - 0.5, bottom}, *taper_line, 1.0);
         }
     }
-    if (flare <= 0.0) return;
+    if (flare <= 0.0) {
+        return;
+    }
     // The lip: a concave quarter at each bottom corner, flat where it meets
     // what lies below the part.
     const double lip_strip = flare / static_cast<double>(part_profile_strips);
@@ -1570,7 +1680,9 @@ void paint_profiled_part(Painter& painter, const Control& control, const PartPai
         const double top = bottom - flare + lip_strip * static_cast<double>(strip);
         const double depth = (top + lip_strip * 0.5) - (bottom - flare);
         const double reach = flare - std::sqrt(std::max(0.0, flare * flare - depth * depth));
-        if (reach <= 0.0) continue;
+        if (reach <= 0.0) {
+            continue;
+        }
         painter.fill_rect({bounds.x - reach, top, reach, lip_strip}, profile.flare_colour);
         painter.fill_rect({right, top, reach, lip_strip}, profile.flare_colour);
     }
@@ -1586,8 +1698,12 @@ namespace {
 bool opaque_surface_part(const PartPaint& part, const SurfaceMaterial& material) noexcept {
     // A fill with a content colour paints that colour, not the material.
     const bool content = part.role == PartRole::fill && part.content_color.present();
-    if (!surface_role(part.role) || content || part.point.present()) return false;
-    if (part.corner_radius.present() && *part.corner_radius.value() != 0.0) return false;
+    if (!surface_role(part.role) || content || part.point.present()) {
+        return false;
+    }
+    if (part.corner_radius.present() && *part.corner_radius.value() != 0.0) {
+        return false;
+    }
     const bool opaque = surface_material_opaque(material);
     return opaque;
 }
@@ -1595,9 +1711,13 @@ bool opaque_surface_part(const PartPaint& part, const SurfaceMaterial& material)
 } // namespace
 
 bool pointed_face_contains(Rect bounds, double point, Point position) noexcept {
-    if (!bounds.contains(position)) return false;
+    if (!bounds.contains(position)) {
+        return false;
+    }
     const double half_height = bounds.height * 0.5;
-    if (point <= 0.0 || half_height <= 0.0) return true;
+    if (point <= 0.0 || half_height <= 0.0) {
+        return true;
+    }
     const double tip = std::min(point, bounds.width);
     const double distance = std::abs(position.y - bounds.y - half_height);
     const double edge = bounds.x + bounds.width - tip * distance / half_height;
@@ -1626,10 +1746,14 @@ struct AccentFill final {
 };
 
 std::optional<AccentFill> primitive_accent_fill(const Control& control, const PartPaint& part) {
-    if (part.accent.absent() || !surface_role(part.role) || !paintable(part.bounds)) return std::nullopt;
+    if (part.accent.absent() || !surface_role(part.role) || !paintable(part.bounds)) {
+        return std::nullopt;
+    }
     const Theme& theme = control.effective_theme();
     const ThemeEngine::PartPlan decided = theme.engine().plan(control, part);
-    if (decided.drawing != ThemeEngine::PartDrawing::primitive) return std::nullopt;
+    if (decided.drawing != ThemeEngine::PartDrawing::primitive) {
+        return std::nullopt;
+    }
     const ControlVisualContext context = part_visual_context(control, part.states);
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
     const ResolvedControlRecipe resolved =
@@ -1645,7 +1769,9 @@ void paint_primitive_accent_clipped(Painter& painter, const Control& control, co
                                     const std::span<const Rect> clips) {
     // Resolved once; a part with no accent records nothing, as before.
     const std::optional<AccentFill> fill = primitive_accent_fill(control, part);
-    if (!fill) return;
+    if (!fill) {
+        return;
+    }
     if (clips.empty()) {
         painter.fill_rounded_rect(part.bounds, (*fill).radius, (*fill).color);
         return;
@@ -1679,7 +1805,9 @@ void draw_light_plane_raster(Painter& painter, const PartPaint& part, const std:
 // A content surface's frame (PartPaint::live_surface): content, composed
 // into the part's bounds as given, once or under each of `clips`.
 void paint_live_surface_part(Painter& painter, const PartPaint& part, const std::span<const Rect> clips) {
-    if (!paintable(part.bounds)) return;
+    if (!paintable(part.bounds)) {
+        return;
+    }
     if (clips.empty()) {
         painter.draw_live_surface(part.live_surface, part.bounds, 1.0);
         return;
@@ -1701,12 +1829,18 @@ void paint_live_surface_part(Painter& painter, const PartPaint& part, const std:
 bool paint_light_plane_part(Painter& painter, const Control& control, const PartPaint& part,
                             const std::span<const Rect> clips) {
     const PartLightPlanes& light = (*part.light_planes.value());
-    if (!light.planes || !paintable(part.bounds)) return false;
-    if (part_visual_context(control, part.states).high_contrast) return false;
+    if (!light.planes || !paintable(part.bounds)) {
+        return false;
+    }
+    if (part_visual_context(control, part.states).high_contrast) {
+        return false;
+    }
     // The composite is the presenter's, kept per control and part in its
     // slot of the record (stage C, 2.7); a control in no surface keeps none.
     detail::RecordingServices* const services = detail::recording_services_of(control);
-    if (services == nullptr) return false;
+    if (services == nullptr) {
+        return false;
+    }
     const double scale = (*services).recording_surface_scale();
     const double device_width = std::round(part.bounds.width * scale);
     const double device_height = std::round(part.bounds.height * scale);
@@ -1720,10 +1854,14 @@ bool paint_light_plane_part(Painter& painter, const Control& control, const Part
                               gui_forms::detail::saturating_cast<std::uint32_t>(device_height)};
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
     engine_light::LightPlaneRaster* const kept = (*services).recording_light_raster(control, part_name);
-    if (kept == nullptr) return false;
+    if (kept == nullptr) {
+        return false;
+    }
     const std::shared_ptr<const PartRaster> raster =
         (*kept).composite(light.planes, light.down, light.drive, light.settings, extent, DeviceScale{scale});
-    if (!raster) return false;
+    if (!raster) {
+        return false;
+    }
     if (clips.empty()) {
         draw_light_plane_raster(painter, part, raster);
         return true;
@@ -1744,7 +1882,9 @@ void paint_part_clipped(Painter& painter, const Control& control, const PartPain
                         const std::span<const Rect> clips) {
     // A bake carries the part's whole look; where it cannot be shown the
     // part goes on to its recipe.
-    if (part.light_planes.present() && paint_light_plane_part(painter, control, part, clips)) return;
+    if (part.light_planes.present() && paint_light_plane_part(painter, control, part, clips)) {
+        return;
+    }
     // A content surface's frame is content: no theme, rule or high-contrast
     // recipe draws it.
     if (part.live_surface && part.role == PartRole::image) {
@@ -1794,12 +1934,16 @@ void paint_part_clipped(Painter& painter, const Control& control, const PartPain
     // set_fore_color) under the part's own: its own background fills every
     // ground, an inherited one every ground but a well.
     stxlib::Optional<Color> background = part.authored_background;
-    if (background.absent() && !suspended) background = control.back_color.read();
+    if (background.absent() && !suspended) {
+        background = control.back_color.read();
+    }
     if (background.absent() && !suspended && part.role != PartRole::well) {
         background = control.ambient_back_color();
     }
     stxlib::Optional<Color> foreground = part.authored_foreground;
-    if (foreground.absent() && !suspended) foreground = control.ambient_fore_color();
+    if (foreground.absent() && !suspended) {
+        foreground = control.ambient_fore_color();
+    }
     const bool unchanged = background == part.authored_background && foreground == part.authored_foreground;
     if (unchanged) {
         theme.engine().paint_clipped(painter, control, part, clips);
@@ -1820,14 +1964,18 @@ void detail::paint_part_of(Painter& painter, const detail::tracker::Record& reco
     // In a specification run the part is retained, not painted (stage B):
     // the test is here and never in paint_part_clipped, which the pointed
     // and profiled parts re-enter while presenting.
-    if (detail::specified_part_stored(painter, control, part)) return;
+    if (detail::specified_part_stored(painter, control, part)) {
+        return;
+    }
     paint_part_clipped(painter, control, part, std::span<const Rect>{});
 }
 
 void detail::paint_text_part_at_of(Painter& painter, const detail::tracker::Record& record, PartPaint part,
                                    Point origin, double width) {
     const Control& control = detail::ControlTreeAccess::control_of(record);
-    if (part.text.empty()) return;
+    if (part.text.empty()) {
+        return;
+    }
     // The line box paint_text centres the text in: its height and ascent.
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
                                              : painter.measure_text_utf8(part.text, part.font);
@@ -1848,8 +1996,12 @@ namespace {
 // is content and drawn as given. False, drawing nothing, for any other part.
 bool paint_stock_icon_part(Painter& painter, const Control& control, const PartPaint& part,
                            const ControlVisualRecipe& recipe, ControlVisualContext context) {
-    if (part.role != PartRole::icon && part.role != PartRole::image) return false;
-    if (!is_stock_icon_image(part.image)) return false;
+    if (part.role != PartRole::icon && part.role != PartRole::image) {
+        return false;
+    }
+    if (!is_stock_icon_image(part.image)) {
+        return false;
+    }
     const bool disabled = context.surface == ControlSurfaceState::disabled;
     const double opacity = part.role == PartRole::icon && disabled ? 0.45 : 1.0;
     paint_stock_icon(painter, control, part.image, part.bounds, recipe.glyph, opacity);
@@ -1860,7 +2012,9 @@ bool paint_stock_icon_part(Painter& painter, const Control& control, const PartP
 
 void paint_part_with_built_in_recipe(Painter& painter, const Control& control, const PartPaint& part,
                                      const SurfaceMaterial* resolved_material) {
-    if (!paintable(part.bounds)) return;
+    if (!paintable(part.bounds)) {
+        return;
+    }
     const ControlVisualContext context = part_visual_context(control, part.states);
     const Theme& theme = control.effective_theme();
     // The control's recipe fields (T3 P6f) in the part's states: a label
@@ -1883,7 +2037,9 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     bool opaque_face = false;
     if (authored || resolved_ground) {
         ControlVisualRecipe styled = recipe;
-        if (resolved_ground) styled.material = *resolved_material;
+        if (resolved_ground) {
+            styled.material = *resolved_material;
+        }
         const bool disabled = context.surface == ControlSurfaceState::disabled;
         if (authored) {
             apply_authored_colours(part, disabled, resolved.important_text(), resolved.important_glyph(), styled);
@@ -1904,9 +2060,13 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     if (opaque_face) {
         // Through the root's presenting services (stage C, 2.7).
         detail::RecordingServices* const services = detail::recording_services_of(control);
-        if (services != nullptr) (*services).recording_report_cover(control, painter, part.bounds);
+        if (services != nullptr) {
+            (*services).recording_report_cover(control, painter, part.bounds);
+        }
     }
-    if (part.accent.absent() || !surface_role(part.role)) return;
+    if (part.accent.absent() || !surface_role(part.role)) {
+        return;
+    }
     // Provisional accent (design language §8.5): the ramp colour, which
     // carries its own translucency, laid over the part's material in the
     // part's shape. T4 replaces this with the engine's tint.
@@ -1917,7 +2077,9 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
 
 void paint_part_from_recipe(Painter& painter, const PartPaint& part,
                             const ControlVisualRecipe& recipe, ControlVisualContext context) {
-    if (!paintable(part.bounds)) return;
+    if (!paintable(part.bounds)) {
+        return;
+    }
     const bool disabled = context.surface == ControlSurfaceState::disabled;
     switch (part.role) {
     case PartRole::region:
@@ -2018,7 +2180,9 @@ void paint_part_from_recipe(Painter& painter, const PartPaint& part,
                    part.tone == PartTextTone::secondary && !disabled ? recipe.muted_text : recipe.text);
         return;
     case PartRole::icon:
-        if (part.image.value != 0U) painter.draw_image(part.image, part.bounds, disabled ? 0.45 : 1.0);
+        if (part.image.value != 0U) {
+            painter.draw_image(part.image, part.bounds, disabled ? 0.45 : 1.0);
+        }
         return;
     case PartRole::image:
         // Content, drawn exactly as given, disabled or not (GIVEN H1-1): a
@@ -2037,10 +2201,14 @@ void paint_part_from_recipe(Painter& painter, const PartPaint& part,
         paint_mark(painter, part, recipe);
         return;
     case PartRole::focus:
-        if (context.focused) paint_focus_ring(painter, part.bounds, recipe, part_corner_radius(part, recipe));
+        if (context.focused) {
+            paint_focus_ring(painter, part.bounds, recipe, part_corner_radius(part, recipe));
+        }
         return;
     case PartRole::preselect:
-        if (context.defaulted) paint_preselect(painter, part.bounds, recipe, part_corner_radius(part, recipe));
+        if (context.defaulted) {
+            paint_preselect(painter, part.bounds, recipe, part_corner_radius(part, recipe));
+        }
         return;
     }
     // A role outside the enumeration paints nothing.

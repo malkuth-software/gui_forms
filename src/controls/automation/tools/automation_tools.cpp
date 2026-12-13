@@ -83,27 +83,39 @@ ToolReply ToolReply::failure(ToolError error, std::string message, std::string h
 // A section is named only inside inspect's arguments, which no client
 // renames: '.' stays allowed there.
 bool valid_section_name(std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_tool_name_bytes) return false;
+    if (name.empty() || name.size() > maximum_tool_name_bytes) {
+        return false;
+    }
     const bool letter_first = (name[0] >= 'a' && name[0] <= 'z') || (name[0] >= 'A' && name[0] <= 'Z');
-    if (!letter_first) return false;
+    if (!letter_first) {
+        return false;
+    }
     for (const char character : name) {
         const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
         const bool digit = character >= '0' && character <= '9';
         const bool punctuation = character == '_' || character == '-' || character == '.';
-        if (!letter && !digit && !punctuation) return false;
+        if (!letter && !digit && !punctuation) {
+            return false;
+        }
     }
     return true;
 }
 
 bool valid_tool_name(std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_tool_name_bytes) return false;
+    if (name.empty() || name.size() > maximum_tool_name_bytes) {
+        return false;
+    }
     const bool letter_first = (name[0] >= 'a' && name[0] <= 'z') || (name[0] >= 'A' && name[0] <= 'Z');
-    if (!letter_first) return false;
+    if (!letter_first) {
+        return false;
+    }
     for (const char character : name) {
         const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
         const bool digit = character >= '0' && character <= '9';
         const bool punctuation = character == '_' || character == '-';
-        if (!letter && !digit && !punctuation) return false;
+        if (!letter && !digit && !punctuation) {
+            return false;
+        }
     }
     return true;
 }
@@ -131,21 +143,33 @@ bool valid_utf8(std::string_view text) noexcept {
             length = 2U;
         } else if (lead >= 0xE0U && lead <= 0xEFU) {
             length = 3U;
-            if (lead == 0xE0U) low = 0xA0U;
-            if (lead == 0xEDU) high = 0x9FU;
+            if (lead == 0xE0U) {
+                low = 0xA0U;
+            }
+            if (lead == 0xEDU) {
+                high = 0x9FU;
+            }
         } else if (lead >= 0xF0U && lead <= 0xF4U) {
             length = 4U;
-            if (lead == 0xF0U) low = 0x90U;
-            if (lead == 0xF4U) high = 0x8FU;
+            if (lead == 0xF0U) {
+                low = 0x90U;
+            }
+            if (lead == 0xF4U) {
+                high = 0x8FU;
+            }
         } else {
             return false;
         }
-        if (text.size() - index < length) return false;
+        if (text.size() - index < length) {
+            return false;
+        }
         for (std::size_t offset = 1U; offset < length; ++offset) {
             const unsigned char next = static_cast<unsigned char>(text[index + offset]);
             const unsigned char floor = offset == 1U ? low : static_cast<unsigned char>(0x80U);
             const unsigned char ceiling = offset == 1U ? high : static_cast<unsigned char>(0xBFU);
-            if (next < floor || next > ceiling) return false;
+            if (next < floor || next > ceiling) {
+                return false;
+            }
         }
         index += length;
     }
@@ -154,7 +178,9 @@ bool valid_utf8(std::string_view text) noexcept {
 
 // A NUL-terminated text as a view; empty for null.
 std::string_view view_of(const char* text) noexcept {
-    if (text == nullptr) return std::string_view{};
+    if (text == nullptr) {
+        return std::string_view{};
+    }
     const std::string_view view(text, std::strlen(text));
     return view;
 }
@@ -166,7 +192,9 @@ bool reserved_tool_name(std::string_view name) noexcept {
                                              "wait",    "capture",  "inspect", "batch",   "release_control",
                                              "find",    "reset"};
     for (const std::string_view reserved : built_in) {
-        if (name == reserved) return true;
+        if (name == reserved) {
+            return true;
+        }
     }
     const bool command = name.size() > 8U && text_slice(name, 0U, 8U) == "command_";
     return command;
@@ -174,8 +202,12 @@ bool reserved_tool_name(std::string_view name) noexcept {
 
 // An empty schema, or one JSON object.
 bool valid_schema(std::string_view schema) {
-    if (schema.empty()) return true;
-    if (schema.size() > maximum_tool_schema_bytes) return false;
+    if (schema.empty()) {
+        return true;
+    }
+    if (schema.size() > maximum_tool_schema_bytes) {
+        return false;
+    }
     const gui_forms::detail::JsonReadResult read = gui_forms::detail::read_json(schema);
     const bool object = read && read.root.kind == gui_forms::detail::JsonKind::object;
     return object;
@@ -184,20 +216,30 @@ bool valid_schema(std::string_view schema) {
 } // namespace
 
 ToolRegistration ToolRegistry::add(ToolSpec spec, ToolHandler handler, void* context) {
-    if (!valid_tool_name(spec.name)) return ToolRegistration::invalid_name;
+    if (!valid_tool_name(spec.name)) {
+        return ToolRegistration::invalid_name;
+    }
     if (handler == nullptr || spec.description.size() > maximum_tool_description_bytes ||
         !valid_utf8(spec.title) || !valid_utf8(spec.description) || !valid_schema(spec.input_schema)) {
         return ToolRegistration::invalid_spec;
     }
     // An acting tool runs on the UI thread, where the dialog rule, the
     // user's hold and the destructive question are applied to it.
-    if (spec.access == ToolAccess::acting && spec.thread != ToolThread::ui) return ToolRegistration::invalid_spec;
-    if (reserved_tool_name(spec.name)) return ToolRegistration::duplicate;
+    if (spec.access == ToolAccess::acting && spec.thread != ToolThread::ui) {
+        return ToolRegistration::invalid_spec;
+    }
+    if (reserved_tool_name(spec.name)) {
+        return ToolRegistration::duplicate;
+    }
     const stxlib::ScopedLock lock(mutex_);
     for (const ToolEntry& entry : tools_) {
-        if (entry.spec.name == spec.name) return ToolRegistration::duplicate;
+        if (entry.spec.name == spec.name) {
+            return ToolRegistration::duplicate;
+        }
     }
-    if (tools_.size() >= maximum_registered_tools) return ToolRegistration::full;
+    if (tools_.size() >= maximum_registered_tools) {
+        return ToolRegistration::full;
+    }
     tools_.push_back(ToolEntry{std::move(spec), handler, context, this, next_serial_});
     ++next_serial_;
     ++generation_;
@@ -220,7 +262,9 @@ bool ToolRegistry::removal_may_return(const void* context) noexcept {
 
 bool ToolRegistry::others_ended(const std::uint64_t serial, const stxlib::ThreadIdentity thread) const noexcept {
     for (const RunningToolCall* const running : running_) {
-        if ((*running).serial == serial && !((*running).thread == thread)) return false;
+        if ((*running).serial == serial && !((*running).thread == thread)) {
+            return false;
+        }
     }
     return true;
 }
@@ -230,19 +274,25 @@ bool ToolRegistry::remove(std::string_view name) {
     stxlib::ScopedLock lock(mutex_);
     std::uint64_t serial = 0U;
     for (std::size_t index = 0U; index < tools_.size(); ++index) {
-        if (tools_[index].spec.name != name) continue;
+        if (tools_[index].spec.name != name) {
+            continue;
+        }
         serial = tools_[index].serial;
         tools_.erase(tools_.begin() + static_cast<std::ptrdiff_t>(index));
         ++generation_;
         break;
     }
-    if (serial == 0U) return false;
+    if (serial == 0U) {
+        return false;
+    }
     // Cancel, then join: every running call of the tool sees the
     // withdrawal before this waits for it. The calling thread's own calls
     // (a handler withdrawing its tool, perhaps nested) are below this frame
     // and are not waited for.
     for (RunningToolCall* const running : running_) {
-        if ((*running).serial == serial) (*running).withdrawn.store(true, std::memory_order_release);
+        if ((*running).serial == serial) {
+            (*running).withdrawn.store(true, std::memory_order_release);
+        }
     }
     const RemoveWait wait{this, serial, self};
     // stxc-wait: join the withdrawn tool's calls on other threads, each cancelled just above; ended by their handlers' return
@@ -254,9 +304,13 @@ bool ToolRegistry::begin_call(RunningToolCall& call) {
     const stxlib::ScopedLock lock(mutex_);
     bool registered = false;
     for (const ToolEntry& entry : tools_) {
-        if (entry.serial == call.serial) registered = true;
+        if (entry.serial == call.serial) {
+            registered = true;
+        }
     }
-    if (!registered) return false;
+    if (!registered) {
+        return false;
+    }
     running_.push_back(&call);
     return true;
 }
@@ -264,7 +318,9 @@ bool ToolRegistry::begin_call(RunningToolCall& call) {
 void ToolRegistry::end_call(RunningToolCall& call) {
     const stxlib::ScopedLock lock(mutex_);
     for (std::size_t index = 0U; index < running_.size(); ++index) {
-        if (running_[index] != &call) continue;
+        if (running_[index] != &call) {
+            continue;
+        }
         running_.erase(running_.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -274,7 +330,9 @@ void ToolRegistry::end_call(RunningToolCall& call) {
 bool ToolRegistry::find(std::string_view name, ToolEntry& entry) const {
     const stxlib::ScopedLock lock(mutex_);
     for (const ToolEntry& candidate : tools_) {
-        if (candidate.spec.name != name) continue;
+        if (candidate.spec.name != name) {
+            continue;
+        }
         entry = candidate;
         return true;
     }
@@ -285,20 +343,28 @@ void ToolRegistry::fill_specs(std::vector<ToolSpec>& specs) const {
     const stxlib::ScopedLock lock(mutex_);
     specs.clear();
     specs.reserve(tools_.size());
-    for (const ToolEntry& entry : tools_) specs.push_back(entry.spec);
+    for (const ToolEntry& entry : tools_) {
+        specs.push_back(entry.spec);
+    }
 }
 
 ToolRegistration ToolRegistry::add_inspect_section(std::string name, std::string description,
                                                    InspectSectionHandler handler, void* context) {
-    if (!valid_section_name(name)) return ToolRegistration::invalid_name;
+    if (!valid_section_name(name)) {
+        return ToolRegistration::invalid_name;
+    }
     if (handler == nullptr || description.size() > maximum_tool_description_bytes || !valid_utf8(description)) {
         return ToolRegistration::invalid_spec;
     }
     const stxlib::ScopedLock lock(mutex_);
     for (const InspectSectionEntry& entry : sections_) {
-        if (entry.name == name) return ToolRegistration::duplicate;
+        if (entry.name == name) {
+            return ToolRegistration::duplicate;
+        }
     }
-    if (sections_.size() >= maximum_inspect_sections) return ToolRegistration::full;
+    if (sections_.size() >= maximum_inspect_sections) {
+        return ToolRegistration::full;
+    }
     sections_.push_back(InspectSectionEntry{std::move(name), std::move(description), handler, context});
     return ToolRegistration::added;
 }
@@ -306,7 +372,9 @@ ToolRegistration ToolRegistry::add_inspect_section(std::string name, std::string
 bool ToolRegistry::remove_inspect_section(std::string_view name) {
     const stxlib::ScopedLock lock(mutex_);
     for (std::size_t index = 0U; index < sections_.size(); ++index) {
-        if (sections_[index].name != name) continue;
+        if (sections_[index].name != name) {
+            continue;
+        }
         sections_.erase(sections_.begin() + static_cast<std::ptrdiff_t>(index));
         return true;
     }
@@ -316,7 +384,9 @@ bool ToolRegistry::remove_inspect_section(std::string_view name) {
 bool ToolRegistry::find_inspect_section(std::string_view name, InspectSectionEntry& entry) const {
     const stxlib::ScopedLock lock(mutex_);
     for (const InspectSectionEntry& candidate : sections_) {
-        if (candidate.name != name) continue;
+        if (candidate.name != name) {
+            continue;
+        }
         entry = candidate;
         return true;
     }
@@ -362,30 +432,46 @@ ToolRegistry& model_tool_registry() noexcept {
 
 bool ModelToolReply::text(const char* utf8, std::size_t bytes) {
     ModelToolReplyState& state = *state_;
-    if (bytes == 0U) return true;
-    if (utf8 == nullptr) return false;
+    if (bytes == 0U) {
+        return true;
+    }
+    if (utf8 == nullptr) {
+        return false;
+    }
     const std::string_view text(utf8, bytes);
-    if (!valid_utf8(text) || state.success.text.size() + bytes > maximum_reply_text_bytes) return false;
+    if (!valid_utf8(text) || state.success.text.size() + bytes > maximum_reply_text_bytes) {
+        return false;
+    }
     state.success.text.append(text);
     return true;
 }
 
 bool ModelToolReply::structured(const char* json, std::size_t bytes) {
     ModelToolReplyState& state = *state_;
-    if (state.failed || json == nullptr || bytes == 0U || bytes > maximum_reply_text_bytes) return false;
+    if (state.failed || json == nullptr || bytes == 0U || bytes > maximum_reply_text_bytes) {
+        return false;
+    }
     const std::string_view text(json, bytes);
-    if (!valid_utf8(text)) return false;
+    if (!valid_utf8(text)) {
+        return false;
+    }
     const gui_forms::detail::JsonReadResult read = gui_forms::detail::read_json(text);
-    if (!read || read.root.kind != gui_forms::detail::JsonKind::object) return false;
+    if (!read || read.root.kind != gui_forms::detail::JsonKind::object) {
+        return false;
+    }
     state.success.structured_json.assign(text);
     return true;
 }
 
 bool ModelToolReply::image(const unsigned char* bytes, std::size_t count, const char* mime_type) {
     ModelToolReplyState& state = *state_;
-    if (state.failed || bytes == nullptr || count == 0U || count > maximum_reply_image_bytes) return false;
+    if (state.failed || bytes == nullptr || count == 0U || count > maximum_reply_image_bytes) {
+        return false;
+    }
     const std::string_view mime = mime_type == nullptr ? std::string_view("image/png") : view_of(mime_type);
-    if (mime.size() < 7U || mime.size() > 64U || mime.substr(0U, 6U) != "image/" || !valid_utf8(mime)) return false;
+    if (mime.size() < 7U || mime.size() > 64U || mime.substr(0U, 6U) != "image/" || !valid_utf8(mime)) {
+        return false;
+    }
     ToolImage image{};
     image.mime_type.assign(mime);
     image.bytes.resize(count);
@@ -396,13 +482,17 @@ bool ModelToolReply::image(const unsigned char* bytes, std::size_t count, const 
 
 void ModelToolReply::fail(ModelToolError error, const char* message, const char* hint) {
     ModelToolReplyState& state = *state_;
-    if (state.failed) return;
+    if (state.failed) {
+        return;
+    }
     state.failed = true;
     state.failure.error = error;
     const std::string_view message_text = view_of(message);
     const std::string_view hint_text = view_of(hint);
     state.failure.message.assign(valid_utf8(message_text) ? message_text : std::string_view("the tool failed"));
-    if (valid_utf8(hint_text)) state.failure.hint.assign(hint_text);
+    if (valid_utf8(hint_text)) {
+        state.failure.hint.assign(hint_text);
+    }
 }
 
 bool ModelToolReply::cancelled() const noexcept {
@@ -519,10 +609,16 @@ ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
 }
 
 bool ModelInspectText::append(const char* utf8, std::size_t bytes) {
-    if (bytes == 0U) return true;
-    if (utf8 == nullptr) return false;
+    if (bytes == 0U) {
+        return true;
+    }
+    if (utf8 == nullptr) {
+        return false;
+    }
     const std::string_view text(utf8, bytes);
-    if (!valid_utf8(text)) return false;
+    if (!valid_utf8(text)) {
+        return false;
+    }
     (*state_).text.append(text);
     return true;
 }

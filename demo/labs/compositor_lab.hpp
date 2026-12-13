@@ -73,7 +73,9 @@ struct RecordWhenReady final {
                     std::function<HostDialogResult(const HostDialogRequest&)> show_dialog,
                     std::function<HostClipboardTextResult()> read_clipboard_text,
                     std::function<HostServiceStatus(std::string_view)> write_clipboard_text) const {
-        if (window != nullptr) record_grant_in_force(*window);
+        if (window != nullptr) {
+            record_grant_in_force(*window);
+        }
         if (previous) {
             // The previous link, called behind the fail-fast gate as every
             // callback is (the gate passes the services as lvalues: copied).

@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/components/error_provider/error_provider.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -47,9 +48,13 @@ struct ErrorProvider::TargetBoundsObserver final {
 
     void operator()(Rect) const {
         const std::shared_ptr<Control> retained = target.lock();
-        if (!retained) return;
+        if (!retained) {
+            return;
+        }
         Entry* entry = (*provider).find_entry(*retained);
-        if (entry != nullptr) (*provider).position_visual(*entry);
+        if (entry != nullptr) {
+            (*provider).position_visual(*entry);
+        }
     }
 };
 
@@ -96,7 +101,9 @@ void ErrorProvider::presentation_settings_changed(
 
 void ErrorProvider::root_bounds_changed(Rect) {
     Window* owner = bound_window();
-    if (owner == nullptr) return;
+    if (owner == nullptr) {
+        return;
+    }
     for (std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped_entry :
          entries_) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
@@ -127,7 +134,9 @@ void ErrorProvider::require_access(std::string_view operation) const {
 
 bool ErrorProvider::can_extend(const std::shared_ptr<Control>& target) const {
     Window* owner = bound_window();
-    if ((owner == nullptr) || !target || !(*target).is_alive()) return false;
+    if ((owner == nullptr) || !target || !(*target).is_alive()) {
+        return false;
+    }
     (*owner).verify_access("ErrorProvider target query");
     return (*target).attached_window() == owner &&
            (*owner).find((*target).stable_id().value()).get() == target.get();
@@ -150,7 +159,9 @@ ErrorProvider::Entry& ErrorProvider::require_entry(
         throw std::invalid_argument(
             "GUI.Forms ErrorProvider target must be live and attached to its Window");
     }
-    if (Entry* existing = find_entry(*target)) return *existing;
+    if (Entry* existing = find_entry(*target)) {
+        return *existing;
+    }
     std::unique_ptr<gui_forms::ErrorProvider::Entry> entry = std::make_unique<Entry>();
     (*entry).target = target;
     const std::weak_ptr<Control> weak_target = target;
@@ -168,7 +179,9 @@ void ErrorProvider::set_error(const std::shared_ptr<Control>& target,
         throw std::invalid_argument("GUI.Forms error text must be valid UTF-8");
     }
     Entry& entry = require_entry(target);
-    if (entry.error == error_value) return;
+    if (entry.error == error_value) {
+        return;
+    }
     entry.error = std::move(error_value);
     if (entry.error.empty()) {
         detail::ControlProviderAccess::clear_provider_error(*target, provider_id_);
@@ -178,12 +191,16 @@ void ErrorProvider::set_error(const std::shared_ptr<Control>& target,
     refresh_visual(entry, true);
     const ErrorProviderChange change{
         std::string((*target).stable_id().value()), entry.error};
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), error_changed_, change)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), error_changed_, change)) {
+        return;
+    }
     erase_if_empty((*target).runtime_id().value);
 }
 
 std::string ErrorProvider::error(const Control& target) const {
-    if (Window* owner = bound_window()) (*owner).verify_access("ErrorProvider error query");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("ErrorProvider error query");
+    }
     const Entry* entry = find_entry(target);
     return (entry != nullptr) ? (*entry).error : std::string{};
 }
@@ -222,7 +239,9 @@ void ErrorProvider::set_icon_alignment(const std::shared_ptr<Control>& target,
         throw std::invalid_argument("GUI.Forms error icon alignment is invalid");
     }
     Entry& entry = require_entry(target);
-    if (entry.alignment == alignment) return;
+    if (entry.alignment == alignment) {
+        return;
+    }
     entry.alignment = alignment;
     position_visual(entry);
 }
@@ -243,7 +262,9 @@ void ErrorProvider::set_icon_padding(const std::shared_ptr<Control>& target,
             "GUI.Forms error icon padding must be finite and bounded");
     }
     Entry& entry = require_entry(target);
-    if (entry.padding == padding) return;
+    if (entry.padding == padding) {
+        return;
+    }
     entry.padding = padding;
     position_visual(entry);
 }
@@ -356,7 +377,9 @@ void ErrorProvider::write_view(const decltype(data_source)&, std::shared_ptr<Bin
             *this, Delegate<>::bind<
                 ErrorProvider, &ErrorProvider::source_disposed>(*this));
     }
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) {
+        return;
+    }
     update_binding();
 }
 
@@ -403,13 +426,17 @@ void ErrorProvider::prepare_write(const decltype(data_member)&, std::string& inc
         throw std::invalid_argument(
             "GUI.Forms ErrorProvider data member must be valid UTF-8");
     }
-    if (!incoming.empty()) incoming = canonical_binding_name(incoming);
+    if (!incoming.empty()) {
+        incoming = canonical_binding_name(incoming);
+    }
 }
 
 void ErrorProvider::written(const decltype(data_member)&) {
     binding_errors_.clear();
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     data_member_changed_, data_member.read())) return;
+                                     data_member_changed_, data_member.read())) {
+        return;
+    }
     update_binding();
 }
 
@@ -433,15 +460,21 @@ void ErrorProvider::clear_bound_errors() noexcept {
 }
 
 void ErrorProvider::binding_completed(BindingCompleteEvent& event) {
-    if ((event.binding == nullptr) || (*event.binding).source() != data_source_.lock()) return;
+    if ((event.binding == nullptr) || (*event.binding).source() != data_source_.lock()) {
+        return;
+    }
     Control* raw = (*event.binding).target();
-    if (raw == nullptr) return;
+    if (raw == nullptr) {
+        return;
+    }
     const std::shared_ptr<gui_forms::Control> target = (*raw).weak_from_this().lock();
     if (event.state == BindingCompleteState::success && !event.cancel) {
         binding_errors_.erase(event.binding);
     } else if (target) {
         std::string error = event.error_text;
-        if (error.empty()) error = "The value was not accepted.";
+        if (error.empty()) {
+            error = "The value was not accepted.";
+        }
         binding_errors_[event.binding] = {target, std::move(error)};
     }
     update_binding();
@@ -464,15 +497,21 @@ void ErrorProvider::update_binding() {
     const std::vector<std::shared_ptr<Binding>> bindings = (*source).bindings();
     std::unordered_set<const Binding*> active_bindings;
     for (const std::shared_ptr<gui_forms::Binding>& binding : bindings) {
-        if (binding) active_bindings.insert(binding.get());
+        if (binding) {
+            active_bindings.insert(binding.get());
+        }
         Control* raw = binding ? (*binding).target() : nullptr;
         const std::shared_ptr<gui_forms::Control> target = (raw != nullptr) ? (*raw).weak_from_this().lock() : nullptr;
-        if (!target || !can_extend(target)) continue;
+        if (!target || !can_extend(target)) {
+            continue;
+        }
         Aggregate& aggregate = aggregates[(*target).runtime_id().value];
         aggregate.target = target;
         append_unique_error(aggregate.errors, (*source).current_error({}));
         std::string field = (*binding).data_member();
-        if (!data_member.read().empty()) field = data_member.read() + "." + field;
+        if (!data_member.read().empty()) {
+            field = data_member.read() + "." + field;
+        }
         std::string record_error = (*source).current_error(field);
         if (record_error.empty() && !data_member.read().empty()) {
             record_error = (*source).current_error((*binding).data_member());
@@ -494,7 +533,9 @@ void ErrorProvider::update_binding() {
         Aggregate& aggregate = aggregate_entry.second;
         std::string text;
         for (const std::string& item : aggregate.errors) {
-            if (!text.empty()) text += "\n";
+            if (!text.empty()) {
+                text += "\n";
+            }
             text += item;
         }
         set_error(aggregate.target, std::move(text));
@@ -551,12 +592,18 @@ ErrorIconAlignment mirrored_alignment(ErrorIconAlignment alignment) noexcept {
 Rect ErrorProvider::icon_bounds(const Entry& entry) const noexcept {
     const std::shared_ptr<gui_forms::Control> target = entry.target.lock();
     Window* owner = bound_window();
-    if (!target || (owner == nullptr)) return {};
+    if (!target || (owner == nullptr)) {
+        return {};
+    }
     const stxlib::Optional<Rect> anchor_bounds = (*target).hit_absolute_bounds();
-    if (anchor_bounds.absent()) return {};
+    if (anchor_bounds.absent()) {
+        return {};
+    }
     const Rect anchor = (*anchor_bounds.value());
     ErrorIconAlignment alignment = entry.alignment;
-    if (right_to_left.read()) alignment = mirrored_alignment(alignment);
+    if (right_to_left.read()) {
+        alignment = mirrored_alignment(alignment);
+    }
     const bool left = alignment == ErrorIconAlignment::top_left ||
                       alignment == ErrorIconAlignment::middle_left ||
                       alignment == ErrorIconAlignment::bottom_left;
@@ -585,7 +632,9 @@ void ErrorProvider::position_visual(Entry& entry) {
 void ErrorProvider::close_visual(Entry& entry) noexcept {
     // The glyph's tooltip (its error text) goes with the glyph: closing the
     // overlay detaches it, which closes a tooltip that shows for it.
-    if (entry.overlay) (*entry.overlay).disconnect();
+    if (entry.overlay) {
+        (*entry.overlay).disconnect();
+    }
     entry.overlay.reset();
     entry.glyph.reset();
     entry.layer.reset();
@@ -601,7 +650,9 @@ void ErrorProvider::refresh_visual(Entry& entry, bool error_changed) {
         return;
     }
 
-    if (entry.overlay && !(*entry.overlay).connected()) close_visual(entry);
+    if (entry.overlay && !(*entry.overlay).connected()) {
+        close_visual(entry);
+    }
     if (!entry.overlay) {
         const std::string prefix = "error-provider." +
             std::to_string(provider_id_) + "." +
@@ -634,13 +685,17 @@ void ErrorProvider::refresh_all_visuals(bool restart_blink) {
          entries_) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
         refresh_visual(*entry, restart_blink);
-        if ((*entry).glyph) (*(*entry).glyph).refresh_motion_policy();
+        if ((*entry).glyph) {
+            (*(*entry).glyph).refresh_motion_policy();
+        }
     }
 }
 
 void ErrorProvider::erase_if_empty(std::uint64_t runtime_id) {
     const EntryMap::iterator found = entries_.find(runtime_id);
-    if (found == entries_.end()) return;
+    if (found == entries_.end()) {
+        return;
+    }
     const Entry& entry = *(*found).second;
     if (entry.error.empty() && entry.alignment == ErrorIconAlignment::middle_right &&
         entry.padding == 0.0) {
@@ -649,7 +704,9 @@ void ErrorProvider::erase_if_empty(std::uint64_t runtime_id) {
 }
 
 ErrorProviderSnapshot ErrorProvider::snapshot() const {
-    if (Window* owner = bound_window()) (*owner).verify_access("ErrorProvider snapshot");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("ErrorProvider snapshot");
+    }
     ErrorProviderSnapshot result;
     result.icons.reserve(entries_.size());
     for (const std::pair<const std::uint64_t, std::unique_ptr<Entry>>&
@@ -664,7 +721,9 @@ ErrorProviderSnapshot ErrorProvider::snapshot() const {
         if (!(*entry).error.empty() && target && (*target).is_alive()) {
             ++result.live_errors;
         }
-        if (presented) ++result.presented_icons;
+        if (presented) {
+            ++result.presented_icons;
+        }
         result.icons.push_back({
             target ? std::string((*target).stable_id().value()) : std::string{},
             (*entry).error, icon_bounds(*entry), available, presented,
@@ -676,7 +735,9 @@ ErrorProviderSnapshot ErrorProvider::snapshot() const {
 }
 
 void ErrorProvider::verify_dispose_thread() {
-    if (Window* owner = bound_window()) (*owner).verify_access("ErrorProvider disposal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("ErrorProvider disposal");
+    }
 }
 
 void ErrorProvider::on_dispose() noexcept {
@@ -709,7 +770,7 @@ void ErrorProvider::on_dispose() noexcept {
 namespace {
 
 // The events ErrorProvider adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> error_provider_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> error_provider_interactions{{
     {.name = "right_to_left_changed", .payload = "bool", .mutable_payload = false},
     {.name = "data_source_changed", .payload = "", .mutable_payload = false},
     {.name = "data_member_changed", .payload = "std::string", .mutable_payload = false},

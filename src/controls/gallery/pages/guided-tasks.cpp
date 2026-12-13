@@ -119,11 +119,7 @@ void GuidedTasksPage::mount_document(const std::shared_ptr<Surface>& body) {
     static_cast<void>(root.remove_child((*document_.gallery_guided_popup_calendar).runtime_id()));
     Control& side = *document_.gallery_guided_side;
     static_cast<void>(side.remove_child((*document_.gallery_guided_callout).runtime_id()));
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void GuidedTasksPage::on_agree_changed(bool agreed) {
@@ -150,12 +146,16 @@ void GuidedTasksPage::on_cancelled() {
 
 void GuidedTasksPage::on_show_callout(ButtonBase&) {
     Callout& callout = *document_.gallery_guided_callout;
-    if (callout.is_shown()) return;
+    if (callout.is_shown()) {
+        return;
+    }
     static_cast<void>(callout.show(document_.gallery_guided_callout_target));
 }
 
 void GuidedTasksPage::on_open_modal(ButtonBase&) {
-    if ((*modal_).is_shown()) return;
+    if ((*modal_).is_shown()) {
+        return;
+    }
     static_cast<void>((*modal_).show(document_.gallery_guided_open_modal, document_.gallery_guided_modal_content));
 }
 
@@ -173,7 +173,9 @@ void GuidedTasksPage::on_modal_closed(DialogResult result) {
 }
 
 void GuidedTasksPage::on_about(ButtonBase&) {
-    if ((*about_).shown()) return;
+    if ((*about_).shown()) {
+        return;
+    }
     static_cast<void>((*about_).show(document_.gallery_guided_about));
 }
 

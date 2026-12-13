@@ -66,7 +66,8 @@ private:
     // The square of a mark of side `side` at `ratio` along the sweep, on the
     // circle of `radius`.
     [[nodiscard]] static Rect mark_at(Point centre, double radius, double ratio, double side) noexcept;
-    [[nodiscard]] Rect caption_bounds(const Face& placed) const;
+    [[nodiscard]] static Rect caption_bounds(const Face& placed, const Caption& reading);
+    [[nodiscard]] Parts placed_parts(const Face& placed, const Caption& reading, bool collect_bounds) const;
 };
 
 } // namespace gui_forms

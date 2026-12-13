@@ -20,6 +20,7 @@
 // lines go once maximum_lines are kept.
 
 #include "../tools/automation_tools.hpp"
+#include "../../../core/collections/history_ring.hpp"
 
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
@@ -105,7 +106,9 @@ private:
     void label_span(std::vector<ConsoleSpan>& spans) const;
 
     mutable stxlib::Mutex mutex_{};
-    std::vector<ConsoleLine> lines_{};
+    // Preserve the transcript's existing 200-line retirement policy.
+    using History = stx::HistoryRing<ConsoleLine, maximum_lines, 200U>;
+    History lines_{};
     std::uint64_t serial_{};
     // Under mutex_.
     std::string session_{};

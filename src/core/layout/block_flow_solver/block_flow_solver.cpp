@@ -56,9 +56,15 @@ double block_item_x(const BlockFlowItemInput& item, double available, bool right
     const double from_left = left;
     const double from_right = available - right - item.width;
     if (free >= 0.0) {
-        if (item.auto_margin_left && item.auto_margin_right) return free / 2.0;
-        if (item.auto_margin_left) return from_right;
-        if (item.auto_margin_right) return from_left;
+        if (item.auto_margin_left && item.auto_margin_right) {
+            return free / 2.0;
+        }
+        if (item.auto_margin_left) {
+            return from_right;
+        }
+        if (item.auto_margin_right) {
+            return from_left;
+        }
     }
     return right_to_left ? from_right : from_left;
 }
@@ -136,7 +142,9 @@ struct LineMetrics final {
 // its top margin and its own baseline, or its whole margin box when it has
 // none.
 double item_ascent(const BlockFlowItemInput& item) noexcept {
-    if (std::isnan(item.baseline)) return outer_height(item);
+    if (std::isnan(item.baseline)) {
+        return outer_height(item);
+    }
     const double ascent = item.margin.top + item.baseline;
     return ascent;
 }
@@ -224,7 +232,9 @@ void place_inline_run(const BlockFlowContainerInput& container, std::span<const 
         std::size_t stop = start;
         while (stop < end) {
             const double outer = outer_width(items[stop]);
-            if (stop > start && used + outer > available + line_fit_tolerance) break;
+            if (stop > start && used + outer > available + line_fit_tolerance) {
+                break;
+            }
             used += outer;
             ++stop;
         }
@@ -297,7 +307,9 @@ BlockFlowSolveOutcome solve_block_flow(const BlockFlowContainerInput& container,
     while (index < count) {
         if (items[index].level == BlockFlowLevel::inline_level) {
             std::size_t end = index;
-            while (end < count && items[end].level == BlockFlowLevel::inline_level) ++end;
+            while (end < count && items[end].level == BlockFlowLevel::inline_level) {
+                ++end;
+            }
             place_inline_run(container, items, index, end, workspace.items_, workspace.lines_, state);
             index = end;
             continue;

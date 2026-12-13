@@ -3,6 +3,7 @@
 #include "hosted_channel.hpp"
 
 #include "../channel/content_channel.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -47,7 +48,9 @@ stxlib::io::StreamOptions hosted_stream_options() noexcept {
 
 std::chrono::milliseconds hosted_wait_bound(std::chrono::steady_clock::time_point deadline) noexcept {
     const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
-    if (left <= std::chrono::steady_clock::duration::zero()) return std::chrono::milliseconds(0);
+    if (left <= std::chrono::steady_clock::duration::zero()) {
+        return std::chrono::milliseconds(0);
+    }
     const std::chrono::milliseconds result = std::chrono::ceil<std::chrono::milliseconds>(left);
     return result;
 }
@@ -55,7 +58,9 @@ std::chrono::milliseconds hosted_wait_bound(std::chrono::steady_clock::time_poin
 std::shared_ptr<stxlib::io::LoopThread> acquire_hosted_loop(std::string& error) {
     const stxlib::ScopedLock lock(hosted_loop_mutex);
     std::shared_ptr<stxlib::io::LoopThread> running = hosted_loop.lock();
-    if (running) return running;
+    if (running) {
+        return running;
+    }
     stxlib::OperationResult<stxlib::io::LoopThread> started =
         stxlib::io::LoopThread::start(hosted_loop_limits(hosted_loop_streams), stxlib::io::UiWake{});
     if (started.failed()) {
@@ -189,13 +194,17 @@ bool HostedChannel::process_gone(const void* context) noexcept {
 
 HostedWait HostedChannel::wait_exited(std::chrono::milliseconds timeout) noexcept {
     stxlib::ScopedLock lock(mutex_);
-    if (exited_) return HostedWait::ready;
+    if (exited_) {
+        return HostedWait::ready;
+    }
     if (timeout.count() < 0) {
         // stxc-wait: peer the watched process's exit (the loop's process watch) ends it; the caller kills it first
         changed_.wait(lock, &HostedChannel::process_gone, this);
         return HostedWait::ready;
     }
-    if (timeout.count() == 0) return HostedWait::timed_out;
+    if (timeout.count() == 0) {
+        return HostedWait::timed_out;
+    }
     // stxc-wait: peer bounded by the owner (the stop grace, the reap bound); the exit's event ends it early
     const stxlib::WaitResult waited = changed_.wait_for(lock, &HostedChannel::process_gone, this,
                                                         stxlib::Duration::milliseconds(timeout.count()));
@@ -205,11 +214,15 @@ HostedWait HostedChannel::wait_exited(std::chrono::milliseconds timeout) noexcep
 
 HostedRequestWake::HostedRequestWake(const ContentFrameSink& sink, HostedChannel& channel) noexcept
     : content_(ContentSinkAccess::channel(sink)) {
-    if (content_) set_content_request_waker(*content_, &HostedRequestWake::wake_channel, &channel);
+    if (content_) {
+        set_content_request_waker(*content_, &HostedRequestWake::wake_channel, &channel);
+    }
 }
 
 HostedRequestWake::~HostedRequestWake() {
-    if (content_) set_content_request_waker(*content_, nullptr, nullptr);
+    if (content_) {
+        set_content_request_waker(*content_, nullptr, nullptr);
+    }
 }
 
 void HostedRequestWake::wake_channel(void* context) noexcept {
@@ -268,7 +281,9 @@ std::size_t HostedChannel::take(std::vector<std::byte>& out) {
         resume = held_ && !ended_;
         held_ = false;
     }
-    if (resume) (*loop_).resume(stream_);
+    if (resume) {
+        (*loop_).resume(stream_);
+    }
     return taken;
 }
 
@@ -283,15 +298,21 @@ std::ptrdiff_t HostedChannel::send_some(std::span<const std::byte> bytes) noexce
         const stxlib::ScopedLock lock(mutex_);
         // After the peer's end nothing sent is read; a send that met the
         // closed socket would end the stream, and the process watch with it.
-        if (closed_ || ended_ || receive_ended_) return -1;
+        if (closed_ || ended_ || receive_ended_) {
+            return -1;
+        }
     }
     std::size_t sent = 0U;
     while (sent < bytes.size()) {
         const std::size_t piece = std::min(hosted_channel_send_piece, bytes.size() - sent);
         const stxlib::io::SendResult result = (*loop_).send(
             stream_, stxlib::View<stxlib::Byte>(stxlib::byte_view<const stxlib::Byte>(bytes.data() + sent), piece));
-        if (result == stxlib::io::SendResult::would_block) break;
-        if (result != stxlib::io::SendResult::accepted) return -1;
+        if (result == stxlib::io::SendResult::would_block) {
+            break;
+        }
+        if (result != stxlib::io::SendResult::accepted) {
+            return -1;
+        }
         sent += piece;
     }
     return static_cast<std::ptrdiff_t>(sent);
@@ -306,9 +327,13 @@ bool HostedChannel::send_all(std::span<const std::byte> bytes) noexcept {
             before = writable_;
         }
         const std::ptrdiff_t taken = send_some(bytes.subspan(sent));
-        if (taken < 0) return false;
+        if (taken < 0) {
+            return false;
+        }
         sent += static_cast<std::size_t>(taken);
-        if (sent == bytes.size() || taken > 0) continue;
+        if (sent == bytes.size() || taken > 0) {
+            continue;
+        }
         stxlib::ScopedLock lock(mutex_);
         send_before_ = before;
         // stxc-wait: peer the parent reads, closes the channel or kills this process (its stop grace)
@@ -328,7 +353,9 @@ void HostedChannel::wake() noexcept {
 void HostedChannel::close(stxlib::io::CloseMode mode) noexcept {
     {
         const stxlib::ScopedLock lock(mutex_);
-        if (closed_) return;
+        if (closed_) {
+            return;
+        }
         closed_ = true;
     }
     static_cast<void>((*loop_).close(stream_, mode));
@@ -351,27 +378,40 @@ stxlib::io::StreamProgress HostedChannel::progress() const noexcept {
 
 HostedQueued hosted_queue_message(HostedInputState& state, std::span<const std::byte> message, bool droppable) {
     const stxlib::ScopedLock lock(state.mutex);
-    if (!state.channel) return HostedQueued::dropped;
+    if (!state.channel) {
+        return HostedQueued::dropped;
+    }
     if (!state.backlog.empty()) {
-        if (state.backlog.size() > hosted_input_backlog_hard_limit) return HostedQueued::stalled;
-        if (droppable && state.backlog.size() > hosted_input_backlog_limit) return HostedQueued::dropped;
-        state.backlog.insert(state.backlog.end(), message.begin(), message.end());
+        if (state.backlog.size() > hosted_input_backlog_hard_limit) {
+            return HostedQueued::stalled;
+        }
+        if (droppable && state.backlog.size() > hosted_input_backlog_limit) {
+            return HostedQueued::dropped;
+        }
+        if (!state.backlog.append(message)) {
+            throw std::bad_alloc();
+        }
         return HostedQueued::queued;
     }
     const std::ptrdiff_t sent = (*state.channel).send_some(message);
-    if (sent < 0) return HostedQueued::dropped;
+    if (sent < 0) {
+        return HostedQueued::dropped;
+    }
     const std::size_t taken = static_cast<std::size_t>(sent);
-    if (taken < message.size()) state.backlog.insert(state.backlog.end(), message.begin() + taken, message.end());
+    if (taken < message.size() && !state.backlog.append(message.subspan(taken))) {
+        throw std::bad_alloc();
+    }
     return HostedQueued::queued;
 }
 
 bool hosted_flush_backlog(HostedInputState& state) {
     const stxlib::ScopedLock lock(state.mutex);
-    if (!state.channel || state.backlog.empty()) return true;
-    const std::ptrdiff_t sent = (*state.channel).send_some(state.backlog);
-    if (sent < 0) return false;
-    state.backlog.erase(state.backlog.begin(), state.backlog.begin() + sent);
-    return true;
+    if (!state.channel || state.backlog.empty()) {
+        return true;
+    }
+    // send_some copies into STXlib's ticketed lanes synchronously.
+    // Only the acknowledged prefix retires, including a zero-byte stall.
+    return state.backlog.drain(*state.channel);
 }
 
 bool hosted_backlog_pending(HostedInputState& state) {
@@ -382,15 +422,21 @@ bool hosted_backlog_pending(HostedInputState& state) {
 
 void hosted_connect_input(HostedInputState& state, std::shared_ptr<HostedChannel> channel) {
     const stxlib::ScopedLock lock(state.mutex);
-    if (!channel) state.connected.store(false, std::memory_order_release);
+    if (!channel) {
+        state.connected.store(false, std::memory_order_release);
+    }
     state.channel = std::move(channel);
-    state.backlog.clear();
+    if (!state.backlog.clear()) {
+        fail_fast("hosted.connect", "backlog still granted under the input lock");
+    }
 }
 
 bool open_hosted_client_channel(HostedClientChannelState& state, std::int64_t handle, stxlib::io::HandleKind kind) {
     stxlib::OperationResult<stxlib::io::LoopThread> started =
         stxlib::io::LoopThread::start(hosted_loop_limits(1U), stxlib::io::UiWake{});
-    if (started.failed()) return false;
+    if (started.failed()) {
+        return false;
+    }
     state.loop = std::make_unique<stxlib::io::LoopThread>(std::move(started).take_value());
     std::string error{};
     state.channel = HostedChannel::adopt((*state.loop).loop(), handle, kind, error);

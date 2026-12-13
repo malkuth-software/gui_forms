@@ -33,7 +33,9 @@ struct BorderStyleCapability {
     static void assign(BorderStyleCapability& capability, BorderStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.border_style), incoming);
-        if (!capability.border_style.replace(std::move(incoming))) return;
+        if (!capability.border_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.border_style));
     }
 };
@@ -46,7 +48,9 @@ struct VisualRoleCapability {
     static void assign(VisualRoleCapability& capability, ControlVisualRole incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.visual_role), incoming);
-        if (!capability.visual_role.replace(std::move(incoming))) return;
+        if (!capability.visual_role.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.visual_role));
     }
 };

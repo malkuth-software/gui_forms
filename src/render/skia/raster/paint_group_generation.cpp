@@ -27,7 +27,9 @@ using stx_skia::blit::PixelRect;
 // The whole device pixels a rectangle touches (empty for one not finite).
 [[nodiscard]] PixelRect pixels_of(const Rect rect) noexcept {
     const double limit = stx_skia::blit::coordinate_limit;
-    if (!rect.finite() || rect.empty()) return PixelRect{};
+    if (!rect.finite() || rect.empty()) {
+        return PixelRect{};
+    }
     const double left = std::clamp(std::floor(rect.x), -limit, limit);
     const double top = std::clamp(std::floor(rect.y), -limit, limit);
     const double right = std::clamp(std::ceil(rect.right()), -limit, limit);
@@ -63,7 +65,9 @@ public:
         std::vector<std::uint8_t>& pixels = scratch.levels_[level].pixels;
         const std::size_t bytes = static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4U;
         try {
-            if (pixels.size() < bytes) pixels.resize(bytes);
+            if (pixels.size() < bytes) {
+                pixels.resize(bytes);
+            }
         } catch (const std::exception&) {
             // std::bad_alloc, or std::length_error past max_size: not held.
             return false;
@@ -76,7 +80,9 @@ public:
                                      const PaintRaster& target, const PixelRect& clip,
                                      const stx_skia::blit::BlitClip& composite_clip, PaintRangeGenerator& inner,
                                      PaintGroupScratch& scratch) {
-        if (begin >= list.size()) return PaintGroupResult::refused;
+        if (begin >= list.size()) {
+            return PaintGroupResult::refused;
+        }
         const detail::PaintItem& item = list.item(begin);
         if (item.kind != detail::PaintItemKind::begin_group || item.partner == detail::no_paint_index ||
             item.partner <= begin || item.partner >= list.size()) {
@@ -184,7 +190,9 @@ public:
             } catch (const std::bad_alloc&) {
                 status = detail::GroupEffectStatus::refused;
             }
-            if (status != detail::GroupEffectStatus::applied) ++scratch.counts_.effects_refused;
+            if (status != detail::GroupEffectStatus::applied) {
+                ++scratch.counts_.effects_refused;
+            }
         }
         // The result as a pixels item: blended onto the raster beneath at the
         // group's opacity by its composite, within what is shown.

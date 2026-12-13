@@ -69,7 +69,9 @@ struct ObjectViewSelectionModeCapability {
     static void assign(ObjectViewSelectionModeCapability& capability, ObjectSelectionMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selection_mode), incoming);
-        if (!capability.selection_mode.replace(std::move(incoming))) return;
+        if (!capability.selection_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selection_mode));
     }
 };
@@ -82,7 +84,9 @@ struct ObjectViewIconCellSizeCapability {
     static void assign(ObjectViewIconCellSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.icon_cell_size), incoming);
-        if (!capability.icon_cell_size.replace(std::move(incoming))) return;
+        if (!capability.icon_cell_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.icon_cell_size));
     }
 };
@@ -95,7 +99,9 @@ struct ObjectViewDetailsRowHeightCapability {
     static void assign(ObjectViewDetailsRowHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.details_row_height), incoming);
-        if (!capability.details_row_height.replace(std::move(incoming))) return;
+        if (!capability.details_row_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.details_row_height));
     }
 };
@@ -108,7 +114,9 @@ struct ObjectViewShowSecondaryTextCapability {
     static void assign(ObjectViewShowSecondaryTextCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_secondary_text), incoming);
-        if (!capability.show_secondary_text.replace(std::move(incoming))) return;
+        if (!capability.show_secondary_text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_secondary_text));
     }
 };
@@ -121,7 +129,9 @@ struct ObjectViewImageListCapability {
     static void assign(ObjectViewImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_list), incoming);
-        if (!capability.image_list.replace(std::move(incoming))) return;
+        if (!capability.image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_list));
     }
 };

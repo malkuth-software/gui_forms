@@ -31,7 +31,9 @@ struct DockSiteKeyboardIncrementCapability {
     static void assign(DockSiteKeyboardIncrementCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.keyboard_increment), incoming);
-        if (!capability.keyboard_increment.replace(std::move(incoming))) return;
+        if (!capability.keyboard_increment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.keyboard_increment));
     }
 };
@@ -44,7 +46,9 @@ struct DockSiteDragThresholdCapability {
     static void assign(DockSiteDragThresholdCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drag_threshold), incoming);
-        if (!capability.drag_threshold.replace(std::move(incoming))) return;
+        if (!capability.drag_threshold.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drag_threshold));
     }
 };

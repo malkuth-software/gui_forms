@@ -51,7 +51,9 @@ private:
              {.id = 3, .label = "Rebuild items"}});
     }
     void on_command(const gf::CommandItem& item) {
-        if (item.id == 2) model_.run.set_enabled(!model_.run.state().enabled);
+        if (item.id == 2) {
+            model_.run.set_enabled(!model_.run.state().enabled);
+        }
         if (item.id == 3) {
             alternate_ = !alternate_;
             rebuild_commands();
@@ -93,7 +95,9 @@ int main() {
         config.theme.packages.push_back(reference::collection_gallery_theme());
         gf::ApplicationCreateResult created = gf::Application::create(std::move(config));
         report_findings(created.findings);
-        if (!created) return 1;
+        if (!created) {
+            return 1;
+        }
         gf::Application& application = *created.application;
         {
             reference::GalleryModel model{};   // declared before the window it binds
@@ -105,7 +109,9 @@ int main() {
             options.initial_size = {760.0, 610.0};
             options.minimum_size = {760.0, 610.0};
             const gf::ApplicationResult result = application.run(std::move(window), options);
-            if (!result.accepted()) return 1;
+            if (!result.accepted()) {
+                return 1;
+            }
         }
         // Once, after the last run: ends the rendering library for the process.
         const gf::ApplicationResult ended = gf::Application::shutdown();

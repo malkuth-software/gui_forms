@@ -33,7 +33,9 @@ struct TreeListViewIndentationCapability {
     static void assign(TreeListViewIndentationCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.indentation), incoming);
-        if (!capability.indentation.replace(std::move(incoming))) return;
+        if (!capability.indentation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.indentation));
     }
 };
@@ -46,7 +48,9 @@ struct TreeListViewImageListCapability {
     static void assign(TreeListViewImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_list), incoming);
-        if (!capability.image_list.replace(std::move(incoming))) return;
+        if (!capability.image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_list));
     }
 };
@@ -76,7 +80,9 @@ struct TreeListViewCheckBoxesCapability {
     static void assign(TreeListViewCheckBoxesCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.check_boxes), incoming);
-        if (!capability.check_boxes.replace(std::move(incoming))) return;
+        if (!capability.check_boxes.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.check_boxes));
     }
 };
@@ -89,7 +95,9 @@ struct TreeListViewCascadingChecksCapability {
     static void assign(TreeListViewCascadingChecksCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.cascading_checks), incoming);
-        if (!capability.cascading_checks.replace(std::move(incoming))) return;
+        if (!capability.cascading_checks.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.cascading_checks));
     }
 };

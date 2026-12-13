@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -54,15 +55,23 @@ namespace {
 // malformed or is still composing.
 [[nodiscard]] stxlib::Optional<char32_t> typed_character(
     const TextInputEvent& event) noexcept {
-    if (event.composing || event.text_utf8.empty()) return stxlib::Optional<char32_t>::none();
+    if (event.composing || event.text_utf8.empty()) {
+        return stxlib::Optional<char32_t>::none();
+    }
     const Utf8ValidationResult validation = validate_utf8(event.text_utf8);
-    if (!validation.valid() || validation.scalar_count != 1U) return stxlib::Optional<char32_t>::none();
+    if (!validation.valid() || validation.scalar_count != 1U) {
+        return stxlib::Optional<char32_t>::none();
+    }
     const std::string_view text = event.text_utf8;
     const char32_t lead = static_cast<unsigned char>(text[0]);
     char32_t scalar = lead;
-    if (text.size() == 2U) scalar = lead & 0x1FU;
-    else if (text.size() == 3U) scalar = lead & 0x0FU;
-    else if (text.size() == 4U) scalar = lead & 0x07U;
+    if (text.size() == 2U) {
+        scalar = lead & 0x1FU;
+    } else if (text.size() == 3U) {
+        scalar = lead & 0x0FU;
+    } else if (text.size() == 4U) {
+        scalar = lead & 0x07U;
+    }
     for (std::size_t offset = 1U; offset < text.size(); ++offset) {
         scalar = (scalar << 6U) |
                  (static_cast<char32_t>(static_cast<unsigned char>(text[offset])) & 0x3FU);
@@ -119,7 +128,9 @@ struct ContextMenu::Impl final {
 
     // Lets go of the open menu's controls: none reaches the menu again.
     void unlink() noexcept {
-        if (link) (*link).impl = nullptr;
+        if (link) {
+            (*link).impl = nullptr;
+        }
         link.reset();
     }
 
@@ -144,7 +155,9 @@ struct ContextMenu::Impl final {
         // the menu. The layer's leave reaches no owner.
         void on_mouse_down(MouseEventArgs& arguments) override {
             if (!offer_outside(arguments) && arguments.button != PointerButton::none) {
-                if (Impl* const impl = live()) (*impl).close();
+                if (Impl* const impl = live()) {
+                    (*impl).close();
+                }
                 arguments.handled = true;
             }
             Control::on_mouse_down(arguments);
@@ -168,13 +181,17 @@ struct ContextMenu::Impl final {
         // Whether the owner's handler took the event (it is then handled).
         bool offer_outside(MouseEventArgs& arguments) {
             Impl* const impl = live();
-            if (impl == nullptr || !(*impl).outside_pointer_handler) return false;
+            if (impl == nullptr || !(*impl).outside_pointer_handler) {
+                return false;
+            }
             const PointerEvent event = pointer_event_of(arguments);
             // Nothing of the layer is read after the handler (the arguments
             // are the caller's): held for the call.
             const bool taken = detail::call_out_held_relaying("context_menu.outside_pointer",
                                                             (*impl).outside_pointer_handler, event);
-            if (taken) arguments.handled = true;
+            if (taken) {
+                arguments.handled = true;
+            }
             return taken;
         }
 
@@ -193,14 +210,20 @@ struct ContextMenu::Impl final {
 
         // A key no subscriber handled goes to the open menu.
         void forward(KeyEventArgs& arguments, KeyAction action) {
-            if (arguments.handled || arguments.released_by_deactivation) return;
+            if (arguments.handled || arguments.released_by_deactivation) {
+                return;
+            }
             Impl* const impl = live();
-            if (impl != nullptr && (*impl).forward_key(key_event_of(arguments, action))) arguments.handled = true;
+            if (impl != nullptr && (*impl).forward_key(key_event_of(arguments, action))) {
+                arguments.handled = true;
+            }
         }
 
         void on_text_input(TextInputEvent& event) override {
             Impl* const impl = live();
-            if (impl != nullptr && (*impl).forward_text(event)) event.handled = true;
+            if (impl != nullptr && (*impl).forward_text(event)) {
+                event.handled = true;
+            }
         }
 
         // Transparent: the layer only takes outside clicks and keys, so
@@ -269,14 +292,18 @@ struct ContextMenu::Impl final {
         // Whether the panel casts its shadow (true until changed): an opaque
         // Popup window holds the face alone (owner, 2026-11-08: Q-S2 (b)).
         void set_shadow(const bool cast) noexcept {
-            if (shadow_ == cast) return;
+            if (shadow_ == cast) {
+                return;
+            }
             shadow_ = cast;
             invalidate_if_alive(Dirty::layout | Dirty::paint);
         }
 
         [[nodiscard]] Insets visual_outsets() const noexcept override {
             const Insets panel = Panel::visual_outsets();
-            if (!shadow_) return panel;
+            if (!shadow_) {
+                return panel;
+            }
             const Insets shadow = overlay_shadow_outsets(*this);
             const Insets result{std::max(panel.left, shadow.left), std::max(panel.top, shadow.top),
                                 std::max(panel.right, shadow.right), std::max(panel.bottom, shadow.bottom)};
@@ -293,7 +320,9 @@ struct ContextMenu::Impl final {
         }
 
         void on_mouse_down(MouseEventArgs& arguments) override {
-            if (arguments.button != PointerButton::none) arguments.handled = true;
+            if (arguments.button != PointerButton::none) {
+                arguments.handled = true;
+            }
             Control::on_mouse_down(arguments);
         }
 
@@ -325,7 +354,9 @@ struct ContextMenu::Impl final {
         void on_key_down(KeyEventArgs& arguments) override {
             Control::on_key_down(arguments);
             Impl* const impl = live();
-            if (arguments.handled || impl == nullptr) return;
+            if (arguments.handled || impl == nullptr) {
+                return;
+            }
             if (arguments.physical_key == PhysicalKey::down || arguments.physical_key == PhysicalKey::home) {
                 (*impl).focus_edge(depth_, false);
             } else if (arguments.physical_key == PhysicalKey::up || arguments.physical_key == PhysicalKey::end) {
@@ -347,7 +378,9 @@ struct ContextMenu::Impl final {
         // a native Windows menu; Alt is not needed.
         void on_text_input(TextInputEvent& event) override {
             Impl* const impl = live();
-            if (impl == nullptr) return;
+            if (impl == nullptr) {
+                return;
+            }
             const stxlib::Optional<char32_t> character = typed_character(event);
             if (character.present() && (*impl).type_mnemonic(depth_, std::nullopt, *character.value())) {
                 event.handled = true;
@@ -415,7 +448,9 @@ struct ContextMenu::Impl final {
         void reveal(bool upward) {
             upward_ = upward;
             reveal_.jump_to(0.0);
-            if (reveal_.animate_to(1.0) != MotionStart::started) reveal_.jump_to(1.0);
+            if (reveal_.animate_to(1.0) != MotionStart::started) {
+                reveal_.jump_to(1.0);
+            }
             place();
         }
 
@@ -446,7 +481,9 @@ struct ContextMenu::Impl final {
         }
 
         void place() {
-            if (!panel_) return;
+            if (!panel_) {
+                return;
+            }
             const double progress = std::clamp(reveal_.current(), 0.0, 1.0);
             const double height = face_.height * (pop_start + (1.0 - pop_start) * progress);
             const double slide = slide_distance * (1.0 - progress);
@@ -478,7 +515,9 @@ struct ContextMenu::Impl final {
         }
 
         void set_hot(bool hot) {
-            if (hot_ == hot) return;
+            if (hot_ == hot) {
+                return;
+            }
             hot_ = hot;
             invalidate(Dirty::paint);
         }
@@ -496,7 +535,9 @@ struct ContextMenu::Impl final {
             // plate's 2 by 1 inset is the edge and stays.
             Impl* const impl = live();
             // A row of a menu that closed paints nothing.
-            if (impl == nullptr) return;
+            if (impl == nullptr) {
+                return;
+            }
             mirrored_ = (*impl).right_to_left;
             const double scale = (*impl).text_scale();
             const double label_left = menu_label_left * scale;
@@ -505,10 +546,16 @@ struct ContextMenu::Impl final {
             // theme's engine draws; a row is hot while hot or focused and
             // disabled with its item.
             AnatomyStateSet states{};
-            if (hot_ || focused_) states.insert(AnatomyState::hot);
-            if (!enabled_item()) states.insert(AnatomyState::disabled);
+            if (hot_ || focused_) {
+                states.insert(AnatomyState::hot);
+            }
+            if (!enabled_item()) {
+                states.insert(AnatomyState::disabled);
+            }
             const bool submenu_shown = item_.kind == MenuItemKind::submenu && (*impl).submenu_open(depth_, index_);
-            if (submenu_shown) states.insert(AnatomyState::open);
+            if (submenu_shown) {
+                states.insert(AnatomyState::open);
+            }
             if (item_.kind == MenuItemKind::separator) {
                 // The panel's divider, as the two-pane application menu
                 // draws it: a menu item's own rule is its border, which is
@@ -579,7 +626,9 @@ struct ContextMenu::Impl final {
             label.font = font;
             // A destructive command's red ink, provisionally an authored
             // colour until the theme has a text tone for it (asked).
-            if (item_.command_state.destructive) label.authored_foreground.set(menu_ink(item_, style));
+            if (item_.command_state.destructive) {
+                label.authored_foreground.set(menu_ink(item_, style));
+            }
             const double label_width = std::max(0.0, bounds.width - label_left);
             if (mirrored_) {
                 // Right-aligned against the gutter, which is on the right.
@@ -659,21 +708,27 @@ struct ContextMenu::Impl final {
                 const bool invoke = pressed_ && absolute_bounds().contains(arguments.window_position);
                 pressed_ = false;
                 Impl* const impl = live();
-                if (invoke && impl != nullptr) (*impl).activate(depth_, index_);
+                if (invoke && impl != nullptr) {
+                    (*impl).activate(depth_, index_);
+                }
                 arguments.handled = true;
             }
             Control::on_mouse_up(arguments);
         }
 
         void on_mouse_leave() override {
-            if (item_.kind != MenuItemKind::separator) pressed_ = false;
+            if (item_.kind != MenuItemKind::separator) {
+                pressed_ = false;
+            }
             Control::on_mouse_leave();
         }
 
         void on_key_down(KeyEventArgs& arguments) override {
             Control::on_key_down(arguments);
             Impl* const impl = live();
-            if (arguments.handled || !focused_ || impl == nullptr) return;
+            if (arguments.handled || !focused_ || impl == nullptr) {
+                return;
+            }
             // The keyboard takes over: a row the pointer rested on no
             // longer opens or closes a submenu when its delay elapses.
             (*impl).cancel_settle();
@@ -710,7 +765,9 @@ struct ContextMenu::Impl final {
 
         void on_text_input(TextInputEvent& event) override {
             Impl* const impl = live();
-            if (!focused_ || impl == nullptr) return;
+            if (!focused_ || impl == nullptr) {
+                return;
+            }
             (*impl).cancel_settle();
             const stxlib::Optional<char32_t> character = typed_character(event);
             if (character.present() && (*impl).type_mnemonic(depth_, index_, *character.value())) {
@@ -722,7 +779,9 @@ struct ContextMenu::Impl final {
             focused_ = focused;
             set_hot(focused);
             Impl* const impl = live();
-            if (focused && impl != nullptr) (*impl).ensure_visible(depth_, index_);
+            if (focused && impl != nullptr) {
+                (*impl).ensure_visible(depth_, index_);
+            }
             invalidate(Dirty::paint | Dirty::semantics);
         }
 
@@ -734,23 +793,33 @@ struct ContextMenu::Impl final {
             descriptor.access_key = mnemonic_access_key(item_.text);
             descriptor.description = item_.command_state.description;
             if (!item_.command_state.shortcut.empty()) {
-                if (!descriptor.description.empty()) descriptor.description += " · ";
+                if (!descriptor.description.empty()) {
+                    descriptor.description += " · ";
+                }
                 descriptor.description += item_.command_state.shortcut;
             }
             if (!enabled_item() && !item_.command_state.availability_reason.empty()) {
-                if (!descriptor.description.empty()) descriptor.description += " · ";
+                if (!descriptor.description.empty()) {
+                    descriptor.description += " · ";
+                }
                 descriptor.description += item_.command_state.availability_reason;
             } else if (!enabled_item() &&
                        item_.kind == MenuItemKind::submenu) {
-                if (!descriptor.description.empty()) descriptor.description += " · ";
+                if (!descriptor.description.empty()) {
+                    descriptor.description += " · ";
+                }
                 descriptor.description += "No commands are currently available";
             }
             // A check or radio item can be checked whether or not it is now;
             // a command item while its command is checked.
             const bool can_check = item_.kind == MenuItemKind::check || item_.kind == MenuItemKind::radio ||
                                    item_.command_state.checked;
-            if (can_check) descriptor.states |= SemanticState::checkable;
-            if (item_.command_state.checked) descriptor.states |= SemanticState::checked;
+            if (can_check) {
+                descriptor.states |= SemanticState::checkable;
+            }
+            if (item_.command_state.checked) {
+                descriptor.states |= SemanticState::checked;
+            }
             Impl* const impl = live();
             if (item_.kind == MenuItemKind::submenu && impl != nullptr &&
                 (*impl).submenu_open(depth_, index_)) {
@@ -774,10 +843,14 @@ struct ContextMenu::Impl final {
                                 std::string_view) override {
             // A row of a menu that closed takes no action.
             Impl* const impl = live();
-            if (impl == nullptr) return false;
+            if (impl == nullptr) {
+                return false;
+            }
             (*impl).cancel_settle();
             if (action == SemanticAction::focus) {
-                if (window() != nullptr) return (*window()).request_focus(shared_from_this());
+                if (window() != nullptr) {
+                    return (*window()).request_focus(shared_from_this());
+                }
                 return false;
             }
             if (action == SemanticAction::press &&
@@ -807,7 +880,9 @@ struct ContextMenu::Impl final {
 
         bool process_mnemonic_self(char32_t character) override {
             Impl* const impl = live();
-            if (impl == nullptr || !mnemonic_matches(character)) return false;
+            if (impl == nullptr || !mnemonic_matches(character)) {
+                return false;
+            }
             (*impl).activate(depth_, index_);
             return true;
         }
@@ -858,13 +933,17 @@ struct ContextMenu::Impl final {
         // Closing the open menu ran its handlers, which may have detached
         // the owner or destroyed its window: the menu then stays closed
         // (found by the IC fuzzer's hostile_context_menu).
-        if ((*invoker).attached_window() == nullptr) return;
+        if ((*invoker).attached_window() == nullptr) {
+            return;
+        }
         snapshot = snapshot_items(specs);
         // Every command hidden (or nothing but separators) is a state the
         // application reaches through command visibility, and show runs
         // from pointer and key handlers: the menu stays closed rather than
         // throwing out of input handling (A-gf-controls-06-F3).
-        if (snapshot.empty()) return;
+        if (snapshot.empty()) {
+            return;
+        }
         window = (*invoker).attached_window();
         // Every other menu on the window closes first (one menu chain per
         // window); this one is closed and not yet subscribed, so it is not
@@ -883,7 +962,9 @@ struct ContextMenu::Impl final {
         layer = make_control<MenuLayer>(
             StableId(owner.stable_id_ + ".overlay.layer"), *this);
         // Fresh controls without inline styles: the override cannot be refused.
-        if (invoker_theme) (*layer).set_theme_override(invoker_theme);
+        if (invoker_theme) {
+            (*layer).set_theme_override(invoker_theme);
+        }
         (*layer).set_requested_bounds({0.0, 0.0, client.width, client.height});
         // The layer opens first in every case: it takes outside clicks and,
         // with Popup windows, the owner's focus. The panels open in the
@@ -902,7 +983,9 @@ struct ContextMenu::Impl final {
         }
         popup_mode = panels[0U].in_popup;
         Control::Ptr preferred = mode == MenuOpenMode::pointer ? panels[0U].panel : first_focusable(0U);
-        if (!preferred) preferred = panels[0U].panel;
+        if (!preferred) {
+            preferred = panels[0U].panel;
+        }
         // Moving the focus runs focus handlers, which may close the menu
         // or destroy it (A-gf-controls-06-F2): after each move the menu
         // goes on only if neither happened, and a scope begun for a menu
@@ -913,7 +996,9 @@ struct ContextMenu::Impl final {
         if (popup_mode) {
             (*layer).focusable = true;
             const FocusScopeId scope = shown_in.begin_focus_scope(layer, layer);
-            if (!keep_scope(shown_in, scope, gone, closes)) return;
+            if (!keep_scope(shown_in, scope, gone, closes)) {
+                return;
+            }
             popup_closed = shown_in.popup_window_closed().subscribe(
                 owner, Delegate<std::size_t>::bind<Impl, &Impl::on_popup_closed>(*this));
             owner_active = shown_in.active_changed().subscribe(
@@ -921,10 +1006,14 @@ struct ContextMenu::Impl final {
             owner_moved = shown_in.frame_moved().subscribe(
                 owner, Delegate<>::bind<Impl, &Impl::on_owner_moved>(*this));
             static_cast<void>(focus_row(0U, preferred));
-            if (*gone || close_count != closes) return;
+            if (*gone || close_count != closes) {
+                return;
+            }
         } else {
             const FocusScopeId scope = shown_in.begin_focus_scope(layer, preferred);
-            if (!keep_scope(shown_in, scope, gone, closes)) return;
+            if (!keep_scope(shown_in, scope, gone, closes)) {
+                return;
+            }
         }
         open = true;
         gui_forms::detail::call_out_last(owner.open_changed_, true);
@@ -944,7 +1033,9 @@ struct ContextMenu::Impl final {
     }
 
     void close() noexcept {
-        if (closing) return;
+        if (closing) {
+            return;
+        }
         closing = true;
         ++close_count;
         if ((window != nullptr) && focus_scope) {
@@ -959,11 +1050,15 @@ struct ContextMenu::Impl final {
         // Released when close returns, after the menu's last use here.
         const Control::Ptr invoker = reset_visual_state();
         closing = false;
-        if (changed && owner.is_alive()) detail::call_out_last_failing_fast("context_menu.close", owner.open_changed_, false);
+        if (changed && owner.is_alive()) {
+            detail::call_out_last_failing_fast("context_menu.close", owner.open_changed_, false);
+        }
     }
 
     void on_overlay_revoked() noexcept {
-        if (closing) return;
+        if (closing) {
+            return;
+        }
         if ((window != nullptr) && focus_scope) {
             static_cast<void>(detail::end_focus_scope_failing_fast("context_menu.overlay_revoked", *window, focus_scope,
                                                                    FocusScopeCloseReason::owner_unavailable));
@@ -990,11 +1085,15 @@ struct ContextMenu::Impl final {
     // The owner's Popup window of a shown panel closed (the host destroyed
     // it), or the owner window stopped being active: the menu closes.
     void on_popup_closed(std::size_t slot) {
-        if (slot < panels.size() && panels[slot].in_popup) close();
+        if (slot < panels.size() && panels[slot].in_popup) {
+            close();
+        }
     }
 
     void on_owner_active(bool active) {
-        if (!active) close();
+        if (!active) {
+            close();
+        }
     }
 
     // The owner moved under its Popup windows: they no longer sit by the
@@ -1008,9 +1107,15 @@ struct ContextMenu::Impl final {
     void hide_popups() noexcept {
         for (std::size_t depth = panels.size(); depth > 0U; --depth) {
             PanelState& state = panels[depth - 1U];
-            if (!state.in_popup) continue;
-            if (window != nullptr) (*window).hide_popup_window(depth - 1U);
-            if (state.frame) (*state.frame).release();
+            if (!state.in_popup) {
+                continue;
+            }
+            if (window != nullptr) {
+                (*window).hide_popup_window(depth - 1U);
+            }
+            if (state.frame) {
+                (*state.frame).release();
+            }
             state.in_popup = false;
         }
         popup_closed.disconnect();
@@ -1023,7 +1128,9 @@ struct ContextMenu::Impl final {
     [[nodiscard]] Window* host_of(std::size_t depth) const noexcept {
         if (depth < panels.size() && panels[depth].in_popup && (window != nullptr)) {
             Window* const model = (*window).popup_window_model(depth);
-            if (model != nullptr) return model;
+            if (model != nullptr) {
+                return model;
+            }
         }
         return window;
     }
@@ -1032,7 +1139,9 @@ struct ContextMenu::Impl final {
     // window that hosts it; keys then go there.
     bool focus_row(std::size_t depth, const Control::Ptr& control) {
         Window* const host = host_of(depth);
-        if (host == nullptr || !control) return false;
+        if (host == nullptr || !control) {
+            return false;
+        }
         focus_depth = depth;
         const bool focused = (*host).request_focus(control);
         return focused;
@@ -1043,14 +1152,18 @@ struct ContextMenu::Impl final {
     // in Popup windows.
     bool forward_key(const KeyEvent& event) {
         Window* const model = popup_mode ? host_of(focus_depth) : nullptr;
-        if (model == nullptr || model == window) return false;
+        if (model == nullptr || model == window) {
+            return false;
+        }
         const bool handled = (*model).dispatch_key(event);
         return handled;
     }
 
     bool forward_text(const TextInputEvent& event) {
         Window* const model = popup_mode ? host_of(focus_depth) : nullptr;
-        if (model == nullptr || model == window) return false;
+        if (model == nullptr || model == window) {
+            return false;
+        }
         const bool handled = (*model).dispatch_text(event);
         return handled;
     }
@@ -1060,7 +1173,9 @@ struct ContextMenu::Impl final {
     // and starts its reveal. False when the window cannot show it.
     bool present_in_popup(std::size_t depth, PanelState& state, Rect face, bool upward) {
         // The picker slot above the menu depths is the drop-downs' (PopupLift).
-        if ((window == nullptr) || depth >= frames.size() || depth >= Window::picker_popup_window_slot) return false;
+        if ((window == nullptr) || depth >= frames.size() || depth >= Window::picker_popup_window_slot) {
+            return false;
+        }
         std::shared_ptr<PopupFrame>& frame = frames[depth];
         if (!frame) {
             frame = make_control<PopupFrame>(
@@ -1113,7 +1228,9 @@ struct ContextMenu::Impl final {
     [[nodiscard]] Rect placement_area(const Point at) const {
         const Size client = (*window).client_size();
         const Rect client_area{0.0, 0.0, client.width, client.height};
-        if (!popup_mode) return client_area;
+        if (!popup_mode) {
+            return client_area;
+        }
         const stxlib::Optional<Rect> work_area = (*window).popup_work_area(at);
         const Rect area = work_area.value_or(client_area);
         return area;
@@ -1128,14 +1245,18 @@ struct ContextMenu::Impl final {
         double labels = 0.0;
         double shortcuts = 0.0;
         for (const MenuSnapshot& item : items) {
-            if (item.kind == MenuItemKind::separator) continue;
+            if (item.kind == MenuItemKind::separator) {
+                continue;
+            }
             FontSpec label_font = menu_label_font(item);
             label_font.size *= scale;
             label_font.letter_spacing *= scale;
             const std::string display_text = menu_display_text(item.text);
             const ResolvedTextLayout label = (*window).resolve_text_layout_utf8(display_text, label_font);
             labels = std::max(labels, label.logical_size.width);
-            if (item.command_state.shortcut.empty()) continue;
+            if (item.command_state.shortcut.empty()) {
+                continue;
+            }
             FontSpec shortcut_font = menu_shortcut_font();
             shortcut_font.size *= scale;
             shortcut_font.letter_spacing *= scale;
@@ -1153,11 +1274,15 @@ struct ContextMenu::Impl final {
     void open_panel(std::size_t depth, const std::vector<MenuSnapshot>& items,
                     double requested_x, double requested_y,
                     std::optional<std::size_t> parent_index) {
-        if (!layer || (window == nullptr) || depth >= maximum_menu_depth) return;
+        if (!layer || (window == nullptr) || depth >= maximum_menu_depth) {
+            return;
+        }
         const std::uint64_t closes = close_count;
         remove_panels_from(depth);
         // `items` lies in the snapshot, which a close destroys.
-        if (close_count != closes || panels.size() != depth) return;
+        if (close_count != closes || panels.size() != depth) {
+            return;
+        }
         const Rect area = placement_area(Point{requested_x, requested_y});
         const double area_right = area.x + area.width;
         const double area_bottom = area.y + area.height;
@@ -1166,7 +1291,9 @@ struct ContextMenu::Impl final {
         const double wanted_width = std::max(owner.preferred_width.read() * text_scale(), content_width(items));
         const double panel_width = std::max(0.0, std::min(wanted_width, area.width - 8.0));
         double content = menu_border * 2.0;
-        for (const MenuSnapshot& item : items) content += row_height(item, text_scale());
+        for (const MenuSnapshot& item : items) {
+            content += row_height(item, text_scale());
+        }
         const double maximum_height = std::max(command_row_height + menu_border * 2.0,
                                                 area.height - 8.0);
         const double viewport = std::min(content, maximum_height);
@@ -1195,7 +1322,9 @@ struct ContextMenu::Impl final {
         (*state.panel).set_requested_bounds({x, y, panel_width, viewport});
         // A panel in a Popup window is not under the layer: it carries the
         // invoker's theme itself.
-        if (invoker_theme) (*state.panel).set_theme_override(invoker_theme);
+        if (invoker_theme) {
+            (*state.panel).set_theme_override(invoker_theme);
+        }
         state.face = Rect{x, y, panel_width, viewport};
         state.rows.reserve(items.size());
         for (std::size_t index = 0; index < items.size(); ++index) {
@@ -1214,7 +1343,9 @@ struct ContextMenu::Impl final {
         const bool presented = popup_mode && present_in_popup(depth, placed, face, upward);
         // Showing the Popup window may have closed the menu, destroying
         // `placed`.
-        if (close_count != closes || panels.size() != depth + 1U) return;
+        if (close_count != closes || panels.size() != depth + 1U) {
+            return;
+        }
         if (!presented) {
             // Placed against the work area but refused a Popup (the host
             // refused, or the depth is past the menu slots): back inside
@@ -1233,7 +1364,9 @@ struct ContextMenu::Impl final {
     }
 
     void layout_rows(std::size_t depth) {
-        if (depth >= panels.size()) return;
+        if (depth >= panels.size()) {
+            return;
+        }
         PanelState& state = panels[depth];
         double y = menu_border - state.scroll_offset;
         for (std::size_t index = 0; index < state.rows.size(); ++index) {
@@ -1249,7 +1382,9 @@ struct ContextMenu::Impl final {
     void remove_panels_from(std::size_t depth) {
         // A row the pointer rests on in a panel that goes would name a row
         // of whatever panel shows at that depth next.
-        if (settle_target && (*settle_target).depth >= depth) cancel_settle();
+        if (settle_target && (*settle_target).depth >= depth) {
+            cancel_settle();
+        }
         while (panels.size() > depth) {
             // Out of the list first: hiding the window may run code that
             // reads the panels (or closes the menu and empties them).
@@ -1257,8 +1392,12 @@ struct ContextMenu::Impl final {
             PanelState removed = std::move(panels.back());
             panels.pop_back();
             if (removed.in_popup) {
-                if (window != nullptr) (*window).hide_popup_window(slot);
-                if (removed.frame) (*removed.frame).release();
+                if (window != nullptr) {
+                    (*window).hide_popup_window(slot);
+                }
+                if (removed.frame) {
+                    (*removed.frame).release();
+                }
             }
             const std::shared_ptr<MenuPanel>& panel = removed.panel;
             if (layer && panel && (*panel).parent().get() == layer.get()) {
@@ -1279,18 +1418,26 @@ struct ContextMenu::Impl final {
     }
 
     [[nodiscard]] Control::Ptr first_focusable(std::size_t depth) const {
-        if (depth >= panels.size()) return {};
-        for (const std::shared_ptr<gui_forms::ContextMenu::Impl::MenuRow>& row : panels[depth].rows) {
-            if ((*row).focusable.read() && (*row).effectively_visible()) return row;
+        if (depth >= panels.size()) {
+            return {};
         }
         for (const std::shared_ptr<gui_forms::ContextMenu::Impl::MenuRow>& row : panels[depth].rows) {
-            if ((*row).focusable.read()) return row;
+            if ((*row).focusable.read() && (*row).effectively_visible()) {
+                return row;
+            }
+        }
+        for (const std::shared_ptr<gui_forms::ContextMenu::Impl::MenuRow>& row : panels[depth].rows) {
+            if ((*row).focusable.read()) {
+                return row;
+            }
         }
         return {};
     }
 
     void ensure_visible(std::size_t depth, std::size_t index) {
-        if (depth >= panels.size() || index >= panels[depth].rows.size()) return;
+        if (depth >= panels.size() || index >= panels[depth].rows.size()) {
+            return;
+        }
         PanelState& state = panels[depth];
         double top = menu_border;
         for (std::size_t current = 0; current < index; ++current) {
@@ -1299,8 +1446,9 @@ struct ContextMenu::Impl final {
         const double bottom = top + row_height((*state.items)[index], text_scale());
         const double visible_top = state.scroll_offset + menu_border;
         const double visible_bottom = state.scroll_offset + state.viewport_height - menu_border;
-        if (top < visible_top) state.scroll_offset = std::max(0.0, top - menu_border);
-        else if (bottom > visible_bottom) {
+        if (top < visible_top) {
+            state.scroll_offset = std::max(0.0, top - menu_border);
+        } else if (bottom > visible_bottom) {
             state.scroll_offset = std::min(
                 std::max(0.0, state.content_height - state.viewport_height),
                 bottom - state.viewport_height + menu_border);
@@ -1309,7 +1457,9 @@ struct ContextMenu::Impl final {
     }
 
     void scroll(std::size_t depth, std::int32_t rows) {
-        if (depth >= panels.size()) return;
+        if (depth >= panels.size()) {
+            return;
+        }
         PanelState& state = panels[depth];
         const double maximum = std::max(0.0,
             state.content_height - state.viewport_height);
@@ -1317,7 +1467,9 @@ struct ContextMenu::Impl final {
             state.scroll_offset + static_cast<double>(rows) * command_row_height *
                 text_scale(),
             0.0, maximum);
-        if (next == state.scroll_offset) return;
+        if (next == state.scroll_offset) {
+            return;
+        }
         state.scroll_offset = next;
         layout_rows(depth);
     }
@@ -1326,7 +1478,9 @@ struct ContextMenu::Impl final {
     // the menu's focus. False when the menu closed meanwhile (a focus
     // handler may close it) or the row is gone.
     bool mark_hot(std::size_t depth, std::size_t index) {
-        if (depth >= panels.size() || index >= panels[depth].rows.size()) return false;
+        if (depth >= panels.size() || index >= panels[depth].rows.size()) {
+            return false;
+        }
         for (std::size_t current = 0; current < panels[depth].rows.size(); ++current) {
             (*panels[depth].rows[current]).set_hot(current == index);
         }
@@ -1350,7 +1504,9 @@ struct ContextMenu::Impl final {
     // window that hosts the panel), if any.
     [[nodiscard]] std::optional<std::size_t> inert_row_at(std::size_t depth, const Point window_position) const {
         std::optional<std::size_t> found;
-        if (depth >= panels.size() || panels[depth].items == nullptr) return found;
+        if (depth >= panels.size() || panels[depth].items == nullptr) {
+            return found;
+        }
         const std::vector<std::shared_ptr<MenuRow>>& rows = panels[depth].rows;
         for (std::size_t index = 0U; index < rows.size() && index < (*panels[depth].items).size(); ++index) {
             const bool inert = inert_item((*panels[depth].items)[index]);
@@ -1367,14 +1523,18 @@ struct ContextMenu::Impl final {
     // submenu opens, and a submenu of another row of the panel closes.
     void hover(std::size_t depth, std::size_t index) {
         cancel_settle();
-        if (depth >= panels.size() || index >= panels[depth].rows.size()) return;
+        if (depth >= panels.size() || index >= panels[depth].rows.size()) {
+            return;
+        }
         // An inert row never turns hot; resting on it only closes the
         // submenu of another row.
         if (inert_item((*panels[depth].items)[index])) {
             remove_panels_after(depth);
             return;
         }
-        if (!mark_hot(depth, index)) return;
+        if (!mark_hot(depth, index)) {
+            return;
+        }
         const MenuSnapshot& item = (*panels[depth].items)[index];
         if (item.kind == MenuItemKind::submenu) {
             open_submenu(depth, index, false);
@@ -1425,14 +1585,18 @@ struct ContextMenu::Impl final {
         std::uint64_t closes{};
 
         void operator()(FrameTime) const {
-            if (*gone) return;
+            if (*gone) {
+                return;
+            }
             (*impl).settle_elapsed(closes);
         }
     };
 
     // The menu show delay the owner window reports now.
     [[nodiscard]] std::chrono::milliseconds menu_show_delay() const noexcept {
-        if (window == nullptr) return std::chrono::milliseconds(0);
+        if (window == nullptr) {
+            return std::chrono::milliseconds(0);
+        }
         const std::uint32_t delay = (*window).presentation_settings().pointer.menu_show_milliseconds;
         return std::chrono::milliseconds(delay);
     }
@@ -1472,7 +1636,9 @@ struct ContextMenu::Impl final {
     }
 
     void settle_elapsed(std::uint64_t closes) {
-        if (closes != close_count || !settle_target) return;
+        if (closes != close_count || !settle_target) {
+            return;
+        }
         const SettleTarget target = *settle_target;
         cancel_settle();
         hover(target.depth, target.index);
@@ -1481,14 +1647,18 @@ struct ContextMenu::Impl final {
     // A pointer move over the row at `depth` and `index`, at
     // `window_position` in the window that hosts the row's panel.
     void pointer_moved(std::size_t depth, std::size_t index, const Point window_position) {
-        if (depth >= panels.size() || index >= panels[depth].rows.size() || window == nullptr) return;
+        if (depth >= panels.size() || index >= panels[depth].rows.size() || window == nullptr) {
+            return;
+        }
         const Point at = owner_point(depth, window_position);
         const std::optional<PointerSample> from = last_pointer;
         last_pointer = PointerSample{at, depth};
         ++pointer_moves;
         // In a panel deeper than the row waited on: the pointer reached the
         // submenu, which stays.
-        if (settle_target && (*settle_target).depth < depth) cancel_settle();
+        if (settle_target && (*settle_target).depth < depth) {
+            cancel_settle();
+        }
         const std::optional<std::size_t> source = panels[depth].child_source_index;
         const bool submenu_shown = source.has_value() && panels.size() > depth + 1U;
         const bool on_source = submenu_shown && *source == index;
@@ -1507,7 +1677,9 @@ struct ContextMenu::Impl final {
         const bool waiting_here = settle_target && (*settle_target).depth == depth && (*settle_target).index == index;
         const MenuSnapshot& item = (*panels[depth].items)[index];
         const bool inert = inert_item(item);
-        if (!inert && !mark_hot(depth, index)) return;
+        if (!inert && !mark_hot(depth, index)) {
+            return;
+        }
         const bool opens = item.kind == MenuItemKind::submenu && !item.children.empty() && snapshot_enabled(item);
         if (!opens && !submenu_shown) {
             cancel_settle();
@@ -1519,15 +1691,21 @@ struct ContextMenu::Impl final {
             return;
         }
         // The wait runs from the move that entered the row.
-        if (waiting_here) return;
+        if (waiting_here) {
+            return;
+        }
         schedule_settle(depth, index, delay);
     }
 
     void open_submenu(std::size_t depth, std::size_t index, bool focus_first) {
-        if (depth >= panels.size() || index >= panels[depth].rows.size()) return;
+        if (depth >= panels.size() || index >= panels[depth].rows.size()) {
+            return;
+        }
         const MenuSnapshot& item = (*panels[depth].items)[index];
         if (item.kind != MenuItemKind::submenu || item.children.empty() ||
-            !snapshot_enabled(item)) return;
+            !snapshot_enabled(item)) {
+            return;
+        }
         if (panels[depth].child_source_index != index ||
             panels.size() <= depth + 1U) {
             // In the owner's client coordinates: the parent's face, and the
@@ -1562,7 +1740,9 @@ struct ContextMenu::Impl final {
             const std::uint64_t closes = close_count;
             // Its first row level with the row that opened it.
             open_panel(depth + 1U, item.children, x, row.y - menu_border, index);
-            if (!row_still_shown(depth, index, closes)) return;
+            if (!row_still_shown(depth, index, closes)) {
+                return;
+            }
             panels[depth].child_source_index = index;
             if (replaced && *replaced != index && *replaced < panels[depth].rows.size()) {
                 (*panels[depth].rows[*replaced]).submenu_changed();
@@ -1578,7 +1758,9 @@ struct ContextMenu::Impl final {
 
     void close_submenu(std::size_t depth) {
         if (depth == 0U) {
-            if (navigate_root(-1)) return;
+            if (navigate_root(-1)) {
+                return;
+            }
             close();
             return;
         }
@@ -1591,7 +1773,9 @@ struct ContextMenu::Impl final {
     }
 
     void move_focus(std::size_t depth, std::size_t index, std::int32_t direction) {
-        if (depth >= panels.size() || panels[depth].rows.empty()) return;
+        if (depth >= panels.size() || panels[depth].rows.empty()) {
+            return;
+        }
         const std::size_t count = panels[depth].rows.size();
         for (std::size_t step = 1U; step <= count; ++step) {
             const std::ptrdiff_t raw = static_cast<std::ptrdiff_t>(index) +
@@ -1603,20 +1787,26 @@ struct ContextMenu::Impl final {
                 static_cast<std::ptrdiff_t>(count));
             if ((*panels[depth].rows[candidate]).focusable.read()) {
                 ensure_visible(depth, candidate);
-                if (window != nullptr) static_cast<void>(focus_row(depth, panels[depth].rows[candidate]));
+                if (window != nullptr) {
+                    static_cast<void>(focus_row(depth, panels[depth].rows[candidate]));
+                }
                 return;
             }
         }
     }
 
     void focus_edge(std::size_t depth, bool last) {
-        if (depth >= panels.size()) return;
+        if (depth >= panels.size()) {
+            return;
+        }
         std::vector<std::shared_ptr<MenuRow>>& rows = panels[depth].rows;
         if (last) {
             for (std::size_t index = rows.size(); index > 0U; --index) {
                 if ((*rows[index - 1U]).focusable.read()) {
                     ensure_visible(depth, index - 1U);
-                    if (window != nullptr) static_cast<void>(focus_row(depth, rows[index - 1U]));
+                    if (window != nullptr) {
+                        static_cast<void>(focus_row(depth, rows[index - 1U]));
+                    }
                     return;
                 }
             }
@@ -1624,7 +1814,9 @@ struct ContextMenu::Impl final {
             for (std::size_t index = 0U; index < rows.size(); ++index) {
                 if ((*rows[index]).focusable.read()) {
                     ensure_visible(depth, index);
-                    if (window != nullptr) static_cast<void>(focus_row(depth, rows[index]));
+                    if (window != nullptr) {
+                        static_cast<void>(focus_row(depth, rows[index]));
+                    }
                     return;
                 }
             }
@@ -1632,13 +1824,17 @@ struct ContextMenu::Impl final {
     }
 
     void activate(std::size_t depth, std::size_t index) {
-        if (depth >= panels.size() || index >= panels[depth].rows.size()) return;
+        if (depth >= panels.size() || index >= panels[depth].rows.size()) {
+            return;
+        }
         const MenuSnapshot& item = (*panels[depth].items)[index];
         if (item.kind == MenuItemKind::submenu) {
             open_submenu(depth, index, true);
             return;
         }
-        if (item.kind == MenuItemKind::separator || !item.command_state.enabled) return;
+        if (item.kind == MenuItemKind::separator || !item.command_state.enabled) {
+            return;
+        }
         const std::string source_id = std::string(
             (*panels[depth].rows[index]).stable_id().value());
         const std::string item_id = item.stable_id;
@@ -1666,15 +1862,21 @@ struct ContextMenu::Impl final {
         } else if (command) {
             executed = (*command).execute(source_id);
         }
-        if (*gone) return;
+        if (*gone) {
+            return;
+        }
         if (executed && owner.is_alive()) {
             MenuItemInvocation invocation{owner.stable_id_, item_id,
                                           command_id, source_id};
             // The menu owns this state: its survival is this state's.
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(owner),
-                                             owner.item_invoked_, invocation)) return;
+                                             owner.item_invoked_, invocation)) {
+                return;
+            }
         }
-        if (*gone) return;
+        if (*gone) {
+            return;
+        }
         close();
     }
 
@@ -1686,7 +1888,9 @@ struct ContextMenu::Impl final {
     // menus and ToolStripDropDown). Returns false when nothing matches.
     bool type_mnemonic(std::size_t depth, std::optional<std::size_t> focused,
                        char32_t character) {
-        if (depth >= panels.size() || (panels[depth].items == nullptr)) return false;
+        if (depth >= panels.size() || (panels[depth].items == nullptr)) {
+            return false;
+        }
         const PanelState& state = panels[depth];
         const std::size_t count = std::min((*state.items).size(), state.rows.size());
         std::vector<std::size_t> matches;
@@ -1706,7 +1910,9 @@ struct ContextMenu::Impl final {
                 }
             }
         }
-        if (matches.empty()) return false;
+        if (matches.empty()) {
+            return false;
+        }
         if (matches.size() == 1U) {
             activate(depth, matches.front());
             return true;
@@ -1721,7 +1927,9 @@ struct ContextMenu::Impl final {
             }
         }
         ensure_visible(depth, next);
-        if (window != nullptr) static_cast<void>(focus_row(depth, panels[depth].rows[next]));
+        if (window != nullptr) {
+            static_cast<void>(focus_row(depth, panels[depth].rows[next]));
+        }
         return true;
     }
 
@@ -1810,7 +2018,9 @@ ContextMenu::~ContextMenu() {
 }
 
 void ContextMenu::set_items(std::vector<MenuItemSpec> items) {
-    if (!is_alive()) throw std::logic_error("disposed ContextMenu cannot change items");
+    if (!is_alive()) {
+        throw std::logic_error("disposed ContextMenu cannot change items");
+    }
     std::unordered_set<std::string> identities;
     std::size_t count{};
     validate_specs(items, identities, 1U, count);
@@ -1828,16 +2038,21 @@ void ContextMenu::prepare_write(const decltype(preferred_width)&, double& incomi
         throw std::invalid_argument(
             "ContextMenu preferred width must be finite and between 120 and 1024");
     }
-    if (same_value(preferred_width.read(), incoming)) return;
+    if (same_value(preferred_width.read(), incoming)) {
+        return;
+    }
     close();
 }
 
 void ContextMenu::written(const decltype(preferred_width)&) {}
 
 void ContextMenu::show(const Control::Ptr& owner, const Point window_position, const MenuOpenMode mode) {
-    if (!is_alive()) throw std::logic_error("disposed ContextMenu cannot open");
-    if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer)
+    if (!is_alive()) {
+        throw std::logic_error("disposed ContextMenu cannot open");
+    }
+    if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer) {
         throw std::invalid_argument("ContextMenu opening mode is invalid");
+    }
     if (!std::isfinite(window_position.x) || !std::isfinite(window_position.y)) {
         throw std::invalid_argument("ContextMenu position must be finite");
     }
@@ -1845,7 +2060,9 @@ void ContextMenu::show(const Control::Ptr& owner, const Point window_position, c
 }
 
 void ContextMenu::close() noexcept {
-    if (impl_) (*impl_).close();
+    if (impl_) {
+        (*impl_).close();
+    }
 }
 
 bool ContextMenu::is_open() const noexcept {
@@ -1869,7 +2086,9 @@ std::uint64_t ContextMenu::pointer_moves_over_rows() const noexcept {
 
 stxlib::Optional<Rect> ContextMenu::panel_face(const std::size_t depth) const noexcept {
     stxlib::Optional<Rect> face{};
-    if (!impl_ || !(*impl_).open || depth >= (*impl_).panels.size()) return face;
+    if (!impl_ || !(*impl_).open || depth >= (*impl_).panels.size()) {
+        return face;
+    }
     face.set((*impl_).panels[depth].face);
     return face;
 }
@@ -1881,7 +2100,7 @@ void ContextMenu::on_dispose() noexcept {
 namespace {
 
 // The events ContextMenu adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> context_menu_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> context_menu_interactions{{
     {.name = "item_invoked", .payload = "MenuItemInvocation", .mutable_payload = false},
     {.name = "open_changed", .payload = "bool", .mutable_payload = false},
 }};

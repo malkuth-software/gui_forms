@@ -36,7 +36,9 @@ template <typename Element>
 }
 
 [[nodiscard]] std::string_view text_of(const char* text, stxlib::usize bytes) noexcept {
-    if (text == nullptr) return std::string_view();
+    if (text == nullptr) {
+        return std::string_view();
+    }
     const std::string_view view(text, static_cast<std::size_t>(bytes));
     return view;
 }
@@ -50,7 +52,9 @@ stxlib::Unique<FormDocumentCheckState> form_document_check_state(
     const theme_language::ThemeDiagnosticList& diagnostics, bool compiled) {
     stxlib::OperationResult<stxlib::Unique<FormDocumentCheckState>> made =
         stxlib::Unique<FormDocumentCheckState>::make();
-    if (made.failed()) return stxlib::Unique<FormDocumentCheckState>();
+    if (made.failed()) {
+        return stxlib::Unique<FormDocumentCheckState>();
+    }
     stxlib::Unique<FormDocumentCheckState> state = std::move(made).take_value();
     (*state).compiled = compiled;
     (*state).errors = diagnostics.error_count();
@@ -66,7 +70,9 @@ stxlib::Unique<FormDocumentCheckState> form_document_check_state(
 
 // The schema's types; the registry's when the schema holds none.
 const form_language::FormSchema& form_document_schema(const FormDocumentSchemaState* state) {
-    if (state == nullptr || (*state).schema == nullptr) return form_catalog::process_registry_schema();
+    if (state == nullptr || (*state).schema == nullptr) {
+        return form_catalog::process_registry_schema();
+    }
     return *(*state).schema;
 }
 
@@ -96,7 +102,9 @@ stxlib::usize FormDocumentType::interaction_count() const noexcept {
 
 stxlib::View<char> FormDocumentType::interaction(stxlib::usize index) const noexcept {
     const std::vector<std::string>& interactions = (*(*state_).schema).types[index_].interactions;
-    if (index >= interactions.size()) return stxlib::View<char>();
+    if (index >= interactions.size()) {
+        return stxlib::View<char>();
+    }
     return view_of(std::string_view(interactions[static_cast<std::size_t>(index)]));
 }
 
@@ -123,7 +131,9 @@ stxlib::usize FormDocumentSchema::find(const char* name, stxlib::usize name_byte
     const std::string_view wanted = text_of(name, name_bytes);
     const std::vector<form_language::FormSchemaType>& types = (*(*state_).schema).types;
     for (std::size_t index = 0U; index < types.size(); ++index) {
-        if (types[index].name == wanted) return static_cast<stxlib::usize>(index);
+        if (types[index].name == wanted) {
+            return static_cast<stxlib::usize>(index);
+        }
     }
     return type_count();
 }
@@ -143,18 +153,24 @@ bool FormDocumentCheck::compiled() const noexcept {
 }
 
 stxlib::usize FormDocumentCheck::count() const noexcept {
-    if (!state_.present()) return 0U;
+    if (!state_.present()) {
+        return 0U;
+    }
     return static_cast<stxlib::usize>((*state_).records.size());
 }
 
 stxlib::usize FormDocumentCheck::error_count() const noexcept {
-    if (!state_.present()) return 0U;
+    if (!state_.present()) {
+        return 0U;
+    }
     return static_cast<stxlib::usize>((*state_).errors);
 }
 
 FormDocumentDiagnostic FormDocumentCheck::diagnostic(stxlib::usize index) const& noexcept {
     FormDocumentDiagnostic diagnostic{};
-    if (index >= count()) return diagnostic;
+    if (index >= count()) {
+        return diagnostic;
+    }
     const detail::FormDocumentCheckRecord& kept = (*state_).records[static_cast<std::size_t>(index)];
     const theme_language::ThemeDiagnostic& record = kept.record;
     diagnostic.error =
@@ -196,12 +212,16 @@ FormDocumentWindow::FormDocumentWindow(stxlib::Unique<detail::FormDocumentWindow
     : state_(std::move(state)), check_(std::move(check)) {}
 
 Window* FormDocumentWindow::window() const& noexcept {
-    if (!state_.present()) return nullptr;
+    if (!state_.present()) {
+        return nullptr;
+    }
     return (*state_).window.get();
 }
 
 stxlib::View<char> FormDocumentWindow::title() const& noexcept {
-    if (!state_.present()) return stxlib::View<char>();
+    if (!state_.present()) {
+        return stxlib::View<char>();
+    }
     return view_of(std::string_view((*state_).title));
 }
 
@@ -211,7 +231,9 @@ FormDocumentWindow load_form_document_window(const FormDocumentSchema& schema, c
     // A program that declared its windows fixed at build time carries only
     // the bakes its declared themes reach (theme_bakes.hpp): a window made
     // here is a path its build did not prove.
-    if (detail::program_theme_bakes().fixed_windows) detail::report_dynamic_window_in_fixed_program();
+    if (detail::program_theme_bakes().fixed_windows) {
+        detail::report_dynamic_window_in_fixed_program();
+    }
     const form_language::FormSources sources{};
     theme_language::ThemeDiagnosticList diagnostics{};
     form_language::LoadedWindowResult loaded = form_language::load_window(

@@ -51,7 +51,9 @@ void run_main_work_perform(GUIFormsMainWork* object) {
     void* const context = _context;
     _function = nullptr;
     _context = nullptr;
-    if (function != nullptr) function(context);
+    if (function != nullptr) {
+        function(context);
+    }
 }
 @end
 

@@ -180,8 +180,12 @@ public:
         const ImageRead* const read = std::get_if<ImageRead>(&state_);
         const NothingRead* const empty = std::get_if<NothingRead>(&state_);
         std::uint64_t generation = 0U;
-        if (read != nullptr) generation = (*read).generation;
-        if (empty != nullptr) generation = (*empty).generation;
+        if (read != nullptr) {
+            generation = (*read).generation;
+        }
+        if (empty != nullptr) {
+            generation = (*empty).generation;
+        }
         return generation;
     }
     // Moves the image out of a result the caller is finished with
@@ -190,7 +194,9 @@ public:
     [[nodiscard]] std::optional<HostImage> release_image() && noexcept {
         ImageRead* const read = std::get_if<ImageRead>(&state_);
         std::optional<HostImage> released{};
-        if (read != nullptr) released.emplace(std::move((*read).image));
+        if (read != nullptr) {
+            released.emplace(std::move((*read).image));
+        }
         return released;
     }
 

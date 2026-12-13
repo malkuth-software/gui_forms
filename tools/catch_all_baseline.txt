@@ -48,7 +48,6 @@ src/controls/automation/presenter/stock_presenter.cpp StockPresenter::close_dial
 src/controls/automation/presenter/stock_presenter.cpp StockPresenter::close_dialog_now 1
 src/controls/automation/presenter/stock_presenter.cpp StockPresenter::countdown_ticked 2
 src/controls/automation/presenter/stock_presenter.cpp StockPresenter::dialog_closed 1
-src/controls/automation/presenter/stock_presenter.cpp StockPresenter::pointer_moved 1
 src/controls/automation/presenter/stock_presenter.cpp StockPresenter::rest 1
 src/controls/automation/presenter/stock_presenter.cpp StockPresenter::show_sign 1
 src/controls/automation/presenter/stock_presenter.cpp StockPresenter::update_console 1

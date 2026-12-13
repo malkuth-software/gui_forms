@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/container_control.hpp"
 #include "gui_forms/window.hpp"
 #include "../scrollable_anatomy.hpp"
@@ -70,9 +71,13 @@ AutoValidate ContainerControl::effective_auto_validate() const noexcept {
 
 bool ContainerControl::validate(bool check_auto_validate) {
     require_mutable();
-    if (window() == nullptr) return true;
+    if (window() == nullptr) {
+        return true;
+    }
     if (check_auto_validate &&
-        effective_auto_validate() == AutoValidate::disable) return true;
+        effective_auto_validate() == AutoValidate::disable) {
+        return true;
+    }
     Control::Ptr current = active_control();
     bool accepted = true;
     while (current && current.get() != this) {
@@ -117,7 +122,7 @@ const ControlAnatomy& ContainerControl::anatomy() const noexcept {
 namespace {
 
 // The events ContainerControl adds to those of ScrollableControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> container_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> container_control_interactions{{
     {.name = "auto_validate_changed", .payload = "AutoValidate", .mutable_payload = false},
 }};
 

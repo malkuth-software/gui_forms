@@ -1,6 +1,8 @@
 #include "../failure/fail_fast.hpp"
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -86,17 +88,23 @@ public:
     static constexpr std::size_t max_depth = depth_limit(std::numeric_limits<std::size_t>::max());
     static_assert(max_depth <= 17U, "the depth bound covers every size_t row count");
 
-    struct Node final {
+    // The tree needs middle insertion and erasure. Bind even temporary
+    // levels to STXlib when a static consumer owns global operator new.
+    template <typename T>
+    using Storage = std::vector<T, LibraryAllocator<T>>;
+    using Entries = Storage<Entry>;
+
+    struct Node final : LibraryAllocated {
         Node* parent{};
         bool leaf{true};
         std::size_t count{};
         Summary summary{};
         // A leaf's entries, in order.
-        std::vector<Entry> entries{};
+        Entries entries{};
         // A branch's children, in order, with each one's count and summary.
-        std::vector<std::unique_ptr<Node>> children{};
-        std::vector<std::size_t> child_counts{};
-        std::vector<Summary> child_summaries{};
+        Storage<std::unique_ptr<Node>> children{};
+        Storage<std::size_t> child_counts{};
+        Storage<Summary> child_summaries{};
     };
 
     // Where a row falls: its leaf, the entry there, and the rows before it
@@ -291,7 +299,7 @@ public:
     // Re-loads the entries bottom-up at bulk_fill (the leaf table keeps its
     // size). Allocates one array of the entries first.
     void compact() {
-        std::vector<Entry> entries;
+        Entries entries;
         entries.reserve(entry_total());
         for (const Node* leaf = first_leaf(); leaf != nullptr; leaf = next_leaf(leaf)) {
             entries.insert(entries.end(), (*leaf).entries.begin(), (*leaf).entries.end());
@@ -366,7 +374,7 @@ private:
         if (entries.empty()) {
             return;
         }
-        std::vector<std::unique_ptr<Node>> level;
+        Storage<std::unique_ptr<Node>> level;
         level.reserve(entries.size() / bulk_fill + 1U);
         std::size_t start = 0U;
         while (start < entries.size()) {
@@ -383,7 +391,7 @@ private:
         }
         std::size_t levels = 1U;
         while (level.size() > 1U) {
-            std::vector<std::unique_ptr<Node>> above;
+            Storage<std::unique_ptr<Node>> above;
             above.reserve(level.size() / bulk_fill + 1U);
             std::size_t first = 0U;
             while (first < level.size()) {
@@ -565,7 +573,7 @@ private:
 
     std::unique_ptr<Node> root_;
     // Tracked leaves: the leaf holding each key, or null; indexed by key.
-    std::vector<Node*> leaf_of_;
+    Storage<Node*> leaf_of_;
     std::size_t nodes_{};
     std::size_t depth_{1U};
 };

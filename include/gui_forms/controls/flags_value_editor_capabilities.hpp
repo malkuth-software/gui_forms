@@ -83,7 +83,9 @@ struct FlagsValueEditorOverlayWidthCapability {
     static void assign(FlagsValueEditorOverlayWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.overlay_width), incoming);
-        if (!capability.overlay_width.replace(std::move(incoming))) return;
+        if (!capability.overlay_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.overlay_width));
     }
 };

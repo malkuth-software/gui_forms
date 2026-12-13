@@ -36,7 +36,9 @@ constexpr stxlib::TextView model_meta_key = "model";
 // here is the program's own or the core's, so that does not happen).
 stxlib::TextView text_view(const std::string_view text) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
-    if (checked.failed()) return stxlib::TextView{};
+    if (checked.failed()) {
+        return stxlib::TextView{};
+    }
     return *checked.value();
 }
 
@@ -71,7 +73,9 @@ void client_seen(void* context, const stxlib::mcp::ClientIdentity& client) noexc
         identity.client_name = standard_text(client.name());
         identity.client_version = standard_text(client.version());
         identity.model_name = standard_text(client.model());
-        if (!events.attached) (*events.run).stdio_client_seen();
+        if (!events.attached) {
+            (*events.run).stdio_client_seen();
+        }
         (*events.run).post_client(identity);
     } catch (...) {
         // Out of memory: the title note keeps the last name.
@@ -82,7 +86,9 @@ void input_ended(void* context) noexcept {
     const EventsContext& events = *static_cast<const EventsContext*>(context);
     // An attach connection's end ends its session only: the attach server
     // sees the server's wait return and ends the core's session.
-    if (events.attached) return;
+    if (events.attached) {
+        return;
+    }
     // Standard input's end ends the stdio session only, never the program:
     // the command folder and the socket back it up (owner, MCP 1.0.6).
     try {
@@ -137,9 +143,13 @@ void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::m
         reply.fail(text_view(code), text_view(failure.message), text_view(failure.hint));
         // The structured detail (a failed batch's steps) as its own item,
         // JSON, never escaped inside the error's text (round 2).
-        if (!failure.detail_json.empty()) reply.text(text_view(failure.detail_json));
+        if (!failure.detail_json.empty()) {
+            reply.text(text_view(failure.detail_json));
+        }
         // The text the tool gave with its failure.
-        if (!failure.text.empty()) reply.text(text_view(failure.text));
+        if (!failure.text.empty()) {
+            reply.text(text_view(failure.text));
+        }
     } catch (const std::exception& failure) {
         // Viewed, not copied: the handler of an MCP edge allocates nothing
         // (STXC A5).
@@ -230,11 +240,15 @@ void McpTransport::request_stop() noexcept {
     // Server::abort is safe from any thread at any time; the attach server
     // calls this only once serve has returned. Every caller is program exit
     // or a forced stop, so queued output is discarded, never waited on.
-    if (state_) (*state_).server.abort();
+    if (state_) {
+        (*state_).server.abort();
+    }
 }
 
 void McpTransport::wait() noexcept {
-    if (!state_ || !serving()) return;
+    if (!state_ || !serving()) {
+        return;
+    }
     static_cast<void>((*state_).server.wait());
     const stxlib::ScopedLock lock((*state_).mutex);
     (*state_).serving = false;
@@ -244,7 +258,9 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
                          const std::vector<ToolSpec>& specs, std::string& error) {
     State& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
-    if (state.serving) return true;
+    if (state.serving) {
+        return true;
+    }
     state.identity = identity;
     state.instructions = instructions;
     state.app_note = app_note;
@@ -256,7 +272,9 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
     options.model_meta_key = model_meta_key;
     // An attach connection's lines are the attach stream's (a longer one
     // arrives skipped, and the server answers it -32600).
-    if (state.attach.loop != nullptr) options.message_limit = maximum_console_line;
+    if (state.attach.loop != nullptr) {
+        options.message_limit = maximum_console_line;
+    }
     stxlib::mcp::ServerEvents events{};
     state.events.run = state.run;
     events.context = &state.events;
@@ -272,7 +290,9 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
     // Everything known now is bound before serving starts, so a client
     // sees the whole list at once and no list_changed for it.
     for (const ToolSpec& spec : specs) {
-        if (bind_one(state, spec)) state.bound.push_back(spec);
+        if (bind_one(state, spec)) {
+            state.bound.push_back(spec);
+        }
     }
     if (!state.app_note.empty()) {
         stxlib::mcp::ResourceSpec note{};
@@ -288,7 +308,9 @@ bool McpTransport::serve(const std::string& identity, const std::string& instruc
         // The attach server forwards the connection's events from here on;
         // the first line, held back until now, arrives once start resumes
         // the stream.
-        if (state.attach.route != nullptr) state.attach.route(state.attach.route_context, state.server.stream_events());
+        if (state.attach.route != nullptr) {
+            state.attach.route(state.attach.route_context, state.server.stream_events());
+        }
         started = state.server.start(*state.attach.loop, state.attach.stream, state.attach.stream);
     } else {
         started = state.server.start(std::move(state.streams.input), std::move(state.streams.output));
@@ -308,7 +330,9 @@ McpTransport::~McpTransport() {
 }
 
 void McpTransport::stop() noexcept {
-    if (!state_ || !serving()) return;
+    if (!state_ || !serving()) {
+        return;
+    }
     // Program exit: the escalated close, which no client holds.
     (*state_).server.abort();
     static_cast<void>((*state_).server.wait());
@@ -324,7 +348,9 @@ bool McpTransport::serving() const noexcept {
 void McpTransport::bind_tools(const std::vector<ToolSpec>& specs) {
     State& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
-    if (!state.serving) return;
+    if (!state.serving) {
+        return;
+    }
     // Only what changed: each bind or unbind sends the client list_changed,
     // so tools whose spec is the same are left bound.
     std::size_t index = 0U;
@@ -352,7 +378,9 @@ void McpTransport::bind_tools(const std::vector<ToolSpec>& specs) {
                 break;
             }
         }
-        if (!present && bind_one(state, spec)) state.bound.push_back(spec);
+        if (!present && bind_one(state, spec)) {
+            state.bound.push_back(spec);
+        }
     }
 }
 

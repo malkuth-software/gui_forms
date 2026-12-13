@@ -203,7 +203,9 @@ inline void validate_specs(const std::vector<MenuItemSpec>& items,
         }
         MenuItemSpec kept = item;
         kept.children = prune_empty_submenus(item.children);
-        if (!kept.children.empty()) shown.push_back(std::move(kept));
+        if (!kept.children.empty()) {
+            shown.push_back(std::move(kept));
+        }
     }
     return shown;
 }
@@ -223,8 +225,12 @@ inline std::vector<MenuSnapshot> snapshot_items(
         snapshot.image = spec.image;
         if (spec.command) {
             snapshot.command_state = (*spec.command).state();
-            if (!snapshot.command_state.visible) continue;
-            if (snapshot.text.empty()) snapshot.text = snapshot.command_state.text;
+            if (!snapshot.command_state.visible) {
+                continue;
+            }
+            if (snapshot.text.empty()) {
+                snapshot.text = snapshot.command_state.text;
+            }
         } else {
             // An item without a Command (GAPS E9) carries its own state.
             snapshot.command_state.enabled = spec.enabled;
@@ -259,8 +265,12 @@ struct EnabledSnapshot final {
 
 [[nodiscard]] inline bool snapshot_enabled(
     const MenuSnapshot& item) noexcept {
-    if (item.kind == MenuItemKind::separator) return false;
-    if (item.kind != MenuItemKind::submenu) return item.command_state.enabled;
+    if (item.kind == MenuItemKind::separator) {
+        return false;
+    }
+    if (item.kind != MenuItemKind::submenu) {
+        return item.command_state.enabled;
+    }
     return std::any_of(item.children.begin(), item.children.end(),
                        EnabledSnapshot{});
 }
@@ -270,7 +280,9 @@ inline Color menu_ink(const MenuSnapshot& item,
     if (!snapshot_enabled(item)) {
         return style.disabled_text;
     }
-    if (item.command_state.destructive) return Color::rgba(145, 44, 42);
+    if (item.command_state.destructive) {
+        return Color::rgba(145, 44, 42);
+    }
     return style.text;
 }
 

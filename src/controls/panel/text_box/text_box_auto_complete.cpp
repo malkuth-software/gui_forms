@@ -41,22 +41,32 @@ bool appends(AutoCompleteMode mode) noexcept {
 // already there, up to the suggestion limit.
 void add_match(std::string_view candidate, std::string_view typed, bool case_sensitive,
                std::vector<std::string>& matches) {
-    if (matches.size() >= maximum_auto_complete_suggestions) return;
+    if (matches.size() >= maximum_auto_complete_suggestions) {
+        return;
+    }
     const stxlib::Optional<std::size_t> found =
         find_text_match(candidate, typed, TextMatchMode::prefix, case_sensitive);
-    if (found.absent()) return;
+    if (found.absent()) {
+        return;
+    }
     const std::vector<std::string>::const_iterator existing =
         std::find(matches.cbegin(), matches.cend(), candidate);
-    if (existing != matches.cend()) return;
+    if (existing != matches.cend()) {
+        return;
+    }
     matches.emplace_back(candidate);
 }
 
 // Whether `ancestor` is `control` itself or a control that contains it.
 bool contains_or_is(const Control& ancestor, const Control& control) {
-    if (&ancestor == &control) return true;
+    if (&ancestor == &control) {
+        return true;
+    }
     Control::Ptr current = control.parent();
     while (current) {
-        if (current.get() == &ancestor) return true;
+        if (current.get() == &ancestor) {
+            return true;
+        }
         current = (*current).parent();
     }
     return false;
@@ -75,11 +85,15 @@ void release_overlay(detail::TextBoxAutoCompleteSession& session, OverlayRelease
     session.list_selection.disconnect();
     session.list_activation.disconnect();
     session.dismissal.disconnect();
-    if (release == OverlayRelease::close) session.revocation.disconnect();
+    if (release == OverlayRelease::close) {
+        session.revocation.disconnect();
+    }
     session.collection_change.disconnect();
     session.lift_closed.disconnect();
     session.lift.release();
-    if (release == OverlayRelease::close) session.token.disconnect();
+    if (release == OverlayRelease::close) {
+        session.token.disconnect();
+    }
     session.list.reset();
     session.layer.reset();
 }
@@ -152,7 +166,9 @@ HostServiceStatus TextBox::auto_complete_source_status() {
     const stxlib::Optional<HostAutoCompleteSource> held_source =
         host_auto_complete_source(auto_complete_source.read());
     const HostAutoCompleteSource* const host_source = held_source.value();
-    if (host_source == nullptr) return status;
+    if (host_source == nullptr) {
+        return status;
+    }
     Window* const host = window();
     HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
     if (services == nullptr) {
@@ -177,13 +193,17 @@ bool TextBox::auto_complete_open() const noexcept {
 }
 
 std::span<const std::string> TextBox::auto_complete_suggestions() const noexcept {
-    if (!auto_complete_session_ || !(*auto_complete_session_).open) return {};
+    if (!auto_complete_session_ || !(*auto_complete_session_).open) {
+        return {};
+    }
     const std::span<const std::string> result((*auto_complete_session_).suggestions);
     return result;
 }
 
 stxlib::Optional<std::size_t> TextBox::auto_complete_highlighted() const noexcept {
-    if (!auto_complete_session_ || !(*auto_complete_session_).open) return stxlib::Optional<std::size_t>::none();
+    if (!auto_complete_session_ || !(*auto_complete_session_).open) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return (*auto_complete_session_).highlighted;
 }
 
@@ -200,14 +220,18 @@ bool TextBox::auto_complete_active() const noexcept {
 }
 
 detail::TextBoxAutoCompleteSession& TextBox::auto_complete_session() {
-    if (!auto_complete_session_) auto_complete_session_ = std::make_unique<detail::TextBoxAutoCompleteSession>();
+    if (!auto_complete_session_) {
+        auto_complete_session_ = std::make_unique<detail::TextBoxAutoCompleteSession>();
+    }
     return *auto_complete_session_;
 }
 
 void TextBox::collect_auto_complete_candidates(std::string_view typed,
                                                std::vector<std::string>& matches) {
     matches.clear();
-    if (typed.empty()) return;
+    if (typed.empty()) {
+        return;
+    }
     if (auto_complete_source.read() == AutoCompleteSource::custom_source) {
         const std::span<const std::string> items = (*auto_complete_custom_source.read()).items();
         for (const std::string& candidate : items) {
@@ -218,14 +242,20 @@ void TextBox::collect_auto_complete_candidates(std::string_view typed,
     const stxlib::Optional<HostAutoCompleteSource> held_source =
         host_auto_complete_source(auto_complete_source.read());
     const HostAutoCompleteSource* const host_source = held_source.value();
-    if (host_source == nullptr) return;
+    if (host_source == nullptr) {
+        return;
+    }
     Window* const host = window();
     HostServices* const services = host != nullptr ? (*host).host_services() : nullptr;
-    if (services == nullptr) return;
+    if (services == nullptr) {
+        return;
+    }
     const HostAutoCompleteRequest request{.source = *host_source, .prefix_utf8 = typed,
                                           .maximum_candidates = maximum_auto_complete_suggestions};
     const HostAutoCompleteResult result = (*services).query_auto_complete(request);
-    if (!result.status.accepted()) return;
+    if (!result.status.accepted()) {
+        return;
+    }
     for (const std::string& candidate : result.candidates_utf8) {
         add_match(candidate, typed, auto_complete_case_sensitive.read(), matches);
     }
@@ -251,16 +281,22 @@ void TextBox::auto_complete_after_edit(TextEditKind kind, bool composing) {
     if (appends(auto_complete_mode.read()) && kind == TextEditKind::typing && caret_at_end) {
         const std::size_t typed_size = session.typed.size();
         for (const std::string& candidate : session.suggestions) {
-            if (candidate.size() <= typed_size) continue;
+            if (candidate.size() <= typed_size) {
+                continue;
+            }
             // The typed text keeps its case; the rest comes from the
             // candidate, and must begin on a grapheme boundary of the result.
             std::string completed = session.typed;
             completed.append(candidate, typed_size, std::string::npos);
             const TextStore probe(completed);
             const Utf8Offset typed_end(typed_size);
-            if (!probe.is_grapheme_boundary(typed_end)) continue;
+            if (!probe.is_grapheme_boundary(typed_end)) {
+                continue;
+            }
             const std::size_t length_limit = (*editing_).maximum_length();
-            if (length_limit != 0U && probe.scalar_count().value() > length_limit) break;
+            if (length_limit != 0U && probe.scalar_count().value() > length_limit) {
+                break;
+            }
             const Utf8Offset completed_end(completed.size());
             show_completion_text(completed, TextSelection{.anchor = typed_end, .caret = completed_end});
             session.appended = true;
@@ -276,7 +312,9 @@ void TextBox::auto_complete_after_edit(TextEditKind kind, bool composing) {
 }
 
 bool TextBox::auto_complete_completion_pending() const noexcept {
-    if (!auto_complete_session_) return false;
+    if (!auto_complete_session_) {
+        return false;
+    }
     const detail::TextBoxAutoCompleteSession& session = *auto_complete_session_;
     const bool result = session.appended && session.shown &&
         session.shown_revision == (*editing_).store().revision() &&
@@ -285,11 +323,15 @@ bool TextBox::auto_complete_completion_pending() const noexcept {
 }
 
 bool TextBox::auto_complete_key(const KeyEvent& event) {
-    if (!auto_complete_session_) return false;
+    if (!auto_complete_session_) {
+        return false;
+    }
     detail::TextBoxAutoCompleteSession& session = *auto_complete_session_;
     const bool open = session.open;
     const bool pending = auto_complete_completion_pending();
-    if (!open && !pending) return false;
+    if (!open && !pending) {
+        return false;
+    }
     const bool plain = event.modifiers == Modifier::none;
     if (open && plain && (event.physical_key == PhysicalKey::down ||
                           event.physical_key == PhysicalKey::up)) {
@@ -373,7 +415,9 @@ void TextBox::highlight_auto_complete(stxlib::Optional<std::size_t> index) {
 
 void TextBox::restore_auto_complete_typed_text() {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (!session.shown || session.shown_revision != (*editing_).store().revision()) return;
+    if (!session.shown || session.shown_revision != (*editing_).store().revision()) {
+        return;
+    }
     // The text is still the completion the box showed: put back what the
     // user typed, with the caret where it was.
     const std::string typed = session.typed;
@@ -390,14 +434,20 @@ void TextBox::accept_auto_complete(std::string accepted) {
     session.appended = false;
     session.highlighted.reset();
     close_auto_complete_list();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     publish_change(auto_complete_accepted_, accepted);
 }
 
 void TextBox::end_auto_complete(bool restore_typed) {
-    if (!auto_complete_session_) return;
+    if (!auto_complete_session_) {
+        return;
+    }
     detail::TextBoxAutoCompleteSession& session = *auto_complete_session_;
-    if (restore_typed) restore_auto_complete_typed_text();
+    if (restore_typed) {
+        restore_auto_complete_typed_text();
+    }
     session.shown = false;
     session.appended = false;
     session.highlighted.reset();
@@ -416,11 +466,15 @@ void TextBox::open_auto_complete_list() {
         place_auto_complete_list();
         return;
     }
-    if (!attached() || window() == nullptr || !effectively_visible() || !effectively_enabled()) return;
+    if (!attached() || window() == nullptr || !effectively_visible() || !effectively_enabled()) {
+        return;
+    }
     // The anchor is this box or a control that contains it; a stale or
     // unrelated anchor falls back to this box.
     Control::Ptr anchor = auto_complete_anchor_.lock();
-    if (!anchor || !contains_or_is(*anchor, *this)) anchor = shared_from_this();
+    if (!anchor || !contains_or_is(*anchor, *this)) {
+        anchor = shared_from_this();
+    }
     const std::string prefix(stable_id().value());
     std::shared_ptr<AnchoredOverlayLayer> layer =
         make_control<AnchoredOverlayLayer>(StableId(prefix + ".auto-complete"), anchor);
@@ -470,7 +524,9 @@ void TextBox::open_auto_complete_list() {
 
 void TextBox::place_auto_complete_list() {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (!session.layer || !session.list) return;
+    if (!session.layer || !session.list) {
+        return;
+    }
     const Control::Ptr anchor = (*session.layer).anchor();
     const Rect anchor_bounds = anchor ? (*anchor).absolute_bounds() : absolute_bounds();
     const double row_height = (*session.list).item_height.read() * effective_text_scale();
@@ -481,26 +537,36 @@ void TextBox::place_auto_complete_list() {
     if (session.lift.lifted() && window() != nullptr) {
         const stxlib::Optional<Rect> face =
             drop_down_popup_face(*window(), anchor_bounds, list_size, anchor_bounds.x);
-        if (face.present()) static_cast<void>(session.lift.move((*face.value())));
+        if (face.present()) {
+            static_cast<void>(session.lift.move((*face.value())));
+        }
     }
 }
 
 void TextBox::close_auto_complete_list() {
-    if (!auto_complete_session_) return;
+    if (!auto_complete_session_) {
+        return;
+    }
     detail::TextBoxAutoCompleteSession& session = *auto_complete_session_;
-    if (!session.open && !session.layer) return;
+    if (!session.open && !session.layer) {
+        return;
+    }
     session.closing = true;
     release_overlay(session, OverlayRelease::close);
     const bool changed = session.open;
     session.open = false;
     session.closing = false;
-    if (!changed) return;
+    if (!changed) {
+        return;
+    }
     invalidate(Dirty::semantics);
     publish_change(auto_complete_open_changed_, false);
 }
 
 void TextBox::discard_auto_complete_list() noexcept {
-    if (!auto_complete_session_) return;
+    if (!auto_complete_session_) {
+        return;
+    }
     detail::TextBoxAutoCompleteSession& session = *auto_complete_session_;
     session.closing = true;
     release_overlay(session, OverlayRelease::close);
@@ -513,16 +579,22 @@ void TextBox::discard_auto_complete_list() noexcept {
 
 void TextBox::auto_complete_list_selection_changed(const ListSelectionChange& change) {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (session.synchronizing || change.active_index.absent()) return;
+    if (session.synchronizing || change.active_index.absent()) {
+        return;
+    }
     // A press on a row highlights it, as Up and Down do; the release accepts it.
     const std::size_t active = *change.active_index.value();
-    if (active >= session.suggestions.size()) return;
+    if (active >= session.suggestions.size()) {
+        return;
+    }
     highlight_auto_complete(stxlib::Optional<std::size_t>::of(active));
 }
 
 void TextBox::auto_complete_list_activated(std::size_t index) {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (index >= session.suggestions.size()) return;
+    if (index >= session.suggestions.size()) {
+        return;
+    }
     std::string accepted = session.suggestions[index];
     accept_auto_complete(std::move(accepted));
 }
@@ -534,30 +606,40 @@ void TextBox::auto_complete_list_dismissed(OverlayDismissReason) {
 
 void TextBox::auto_complete_overlay_revoked() {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (session.closing) return;
+    if (session.closing) {
+        return;
+    }
     // The window closed the list (this box was hidden, disabled or removed).
     release_overlay(session, OverlayRelease::already_closed);
     const bool changed = session.open;
     session.open = false;
     session.highlighted.reset();
-    if (!changed) return;
+    if (!changed) {
+        return;
+    }
     invalidate(Dirty::semantics);
     publish_change(auto_complete_open_changed_, false);
 }
 
 void TextBox::auto_complete_popup_closed(const std::size_t slot) {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (slot != Window::picker_popup_window_slot || !session.lift.lifted()) return;
+    if (slot != Window::picker_popup_window_slot || !session.lift.lifted()) {
+        return;
+    }
     end_auto_complete(false);
 }
 
 void TextBox::auto_complete_collection_changed() {
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    if (!session.open) return;
+    if (!session.open) {
+        return;
+    }
     // The candidates changed under the open list: match the typed text
     // again, keeping the highlight on the same text when it is still there.
     std::optional<std::string> highlighted_text{};
-    if (session.highlighted.present()) highlighted_text = session.suggestions[*session.highlighted.value()];
+    if (session.highlighted.present()) {
+        highlighted_text = session.suggestions[*session.highlighted.value()];
+    }
     collect_auto_complete_candidates(session.typed, session.suggestions);
     if (session.suggestions.empty()) {
         close_auto_complete_list();

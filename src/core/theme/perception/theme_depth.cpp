@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/theme/perception/theme_depth.hpp"
 
 #include "gui_forms/theme/perception/perception.hpp"
@@ -22,7 +23,7 @@ namespace gui_forms {
 
 namespace {
 
-constexpr std::array<SheetDepthLayer, 4> ground_layers{SheetDepthLayer::back, SheetDepthLayer::surface,
+constexpr stx::Array<SheetDepthLayer, 4> ground_layers{SheetDepthLayer::back, SheetDepthLayer::surface,
                                                         SheetDepthLayer::raised, SheetDepthLayer::overlay};
 
 // A lightness step below this is "equal" (about one just-noticeable
@@ -31,7 +32,7 @@ constexpr double equal_lightness_step = 0.01;
 
 // The families a state relation applies to when it names none: those a
 // user acts on.
-constexpr std::array<ControlVisualRole, 5> acted_on_families{ControlVisualRole::button, ControlVisualRole::accent_button,
+constexpr stx::Array<ControlVisualRole, 5> acted_on_families{ControlVisualRole::button, ControlVisualRole::accent_button,
                                                              ControlVisualRole::command_button, ControlVisualRole::choice,
                                                              ControlVisualRole::menu_item};
 
@@ -152,7 +153,9 @@ void read_scheme_faces(const Theme& theme, bool dark, SchemeFaces& faces) {
         const SheetDepthLayer layer = faces.layer_of[index];
         const bool ground = layer != SheetDepthLayer::accent && layer != SheetDepthLayer::ink;
         const std::size_t at = ground_index(layer);
-        if (!ground || faces.represented[at]) continue;
+        if (!ground || faces.represented[at]) {
+            continue;
+        }
         faces.representative[at] = static_cast<ControlVisualRole>(index);
         faces.represented[at] = true;
     }
@@ -163,17 +166,25 @@ void read_scheme_faces(const Theme& theme, bool dark, SchemeFaces& faces) {
     resting.dark = dark;
     faces.behind[0] = paper;
     for (std::size_t at = 0U; at < ground_layers.size(); ++at) {
-        if (at == 1U) faces.behind[1] = faces.ground[0];
-        if (at >= 2U) faces.behind[at] = faces.ground[1];
+        if (at == 1U) {
+            faces.behind[1] = faces.ground[0];
+        }
+        if (at >= 2U) {
+            faces.behind[at] = faces.ground[1];
+        }
         faces.ground[at] = faces.behind[at];
-        if (!faces.represented[at]) continue;
+        if (!faces.represented[at]) {
+            continue;
+        }
         const ControlVisualRecipe recipe = detail::resolve_family_recipe(theme, faces.representative[at], resting);
         faces.ground_sampled[at] = detail::material_face_colour(recipe.material, faces.behind[at], faces.ground[at]);
     }
 }
 
 std::string scheme_subject(std::string subject, bool dark) {
-    if (dark) subject.append(" (dark)");
+    if (dark) {
+        subject.append(" (dark)");
+    }
     return subject;
 }
 
@@ -193,9 +204,13 @@ void state_scope(const RelationDeclaration& relation, std::vector<ControlVisualR
     for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
         const ControlVisualRole family = static_cast<ControlVisualRole>(index);
         const bool named = !relation.within.empty() && control_visual_role_name(family) == relation.within;
-        if (named) families.push_back(family);
+        if (named) {
+            families.push_back(family);
+        }
     }
-    if (!relation.within.empty()) return;
+    if (!relation.within.empty()) {
+        return;
+    }
     families.assign(acted_on_families.begin(), acted_on_families.end());
 }
 
@@ -221,7 +236,9 @@ void check_layer_order(const Theme& theme, const RelationDeclaration& relation, 
             const ControlVisualRecipe recipe =
                 detail::resolve_family_recipe(theme, faces.representative[upper], resting);
             passed = !recipe.material.shadows.empty();
-            if (!passed) row.subject.append(", equal without a shadow");
+            if (!passed) {
+                row.subject.append(", equal without a shadow");
+            }
         }
         row.passed = !row.known || passed;
         rows.push_back(std::move(row));
@@ -332,7 +349,9 @@ bool term_colour(const Theme& theme, const RelationTerm& term, const SchemeFaces
         const ControlVisualRole family = static_cast<ControlVisualRole>(index);
         const bool accent = term.kind == RelationTermKind::layer && faces.layer_of[index] == SheetDepthLayer::accent;
         const bool named = term.kind == RelationTermKind::family && control_visual_role_name(family) == term.name;
-        if (!accent && !named) continue;
+        if (!accent && !named) {
+            continue;
+        }
         Color ink{};
         ControlVisualContext resting{};
         resting.dark = faces.dark;
@@ -356,11 +375,15 @@ void check_distinct(const Theme& theme, const RelationDeclaration& relation, con
     bool found = false;
     Color kept{};
     for (const SheetReservedColour& entry : reserved) {
-        if (entry.name != name) continue;
+        if (entry.name != name) {
+            continue;
+        }
         kept = faces.dark ? entry.dark : entry.light;
         found = true;
     }
-    if (!found) row.subject.append(", not reserved by the theme");
+    if (!found) {
+        row.subject.append(", not reserved by the theme");
+    }
     row.known = sampled && found;
     row.measured = oklab_distance(colour, kept);
     row.minimum = relation.numbers[0];
@@ -372,17 +395,25 @@ void check_distinct(const Theme& theme, const RelationDeclaration& relation, con
 void check_contrast(const Theme& theme, const RelationDeclaration& relation, const SchemeFaces& faces,
                     std::vector<ThemeRelationRow>& rows) {
     const RelationTerm& target = relation.terms[1];
-    constexpr std::array<RelationState, 4> states{RelationState::rest, RelationState::hover, RelationState::pressed,
+    constexpr stx::Array<RelationState, 4> states{RelationState::rest, RelationState::hover, RelationState::pressed,
                                                   RelationState::selected};
     for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
         const ControlVisualRole family = static_cast<ControlVisualRole>(index);
         const SheetDepthLayer layer = faces.layer_of[index];
         const bool ground = layer != SheetDepthLayer::accent && layer != SheetDepthLayer::ink;
         bool chosen = false;
-        if (target.kind == RelationTermKind::every_layer) chosen = ground;
-        if (target.kind == RelationTermKind::layer) chosen = layer == target.layer;
-        if (target.kind == RelationTermKind::family) chosen = control_visual_role_name(family) == target.name;
-        if (!chosen) continue;
+        if (target.kind == RelationTermKind::every_layer) {
+            chosen = ground;
+        }
+        if (target.kind == RelationTermKind::layer) {
+            chosen = layer == target.layer;
+        }
+        if (target.kind == RelationTermKind::family) {
+            chosen = control_visual_role_name(family) == target.name;
+        }
+        if (!chosen) {
+            continue;
+        }
         // The family's worst state, one row a family.
         ThemeRelationRow row = row_of(relation, faces.dark, kebab(control_visual_role_name(family)));
         row.minimum = relation.numbers[0];
@@ -390,13 +421,17 @@ void check_contrast(const Theme& theme, const RelationDeclaration& relation, con
         row.measured = 21.0;
         bool any = false;
         RelationState worst = RelationState::rest;
-        for (const RelationState state : states) {
+        for (const RelationState state : states.view()) {
             Color face{};
             Color ink{};
-            if (!family_face(theme, faces, family, state_context(state, faces.dark), face, ink)) continue;
+            if (!family_face(theme, faces, family, state_context(state, faces.dark), face, ink)) {
+                continue;
+            }
             const double ratio = detail::contrast_ratio(ink, face);
             any = true;
-            if (ratio >= row.measured) continue;
+            if (ratio >= row.measured) {
+                continue;
+            }
             row.measured = ratio;
             worst = state;
         }
@@ -438,9 +473,12 @@ void check_scheme(const Theme& theme, std::span<const RelationDeclaration> relat
 }
 
 void append_layer_rows(const SchemeFaces& faces, const Theme& theme, std::vector<ThemeDepthLayerRow>& rows) {
-    for (std::size_t at = 0U; at < ground_layers.size(); ++at) {
+    std::size_t next_ground_layers_position = 0;
+    for (const SheetDepthLayer& ground_layers_item : ground_layers.view()) {
+        const std::size_t at = next_ground_layers_position;
+        ++next_ground_layers_position;
         ThemeDepthLayerRow row{};
-        row.layer = ground_layers[at];
+        row.layer = ground_layers_item;
         row.dark = faces.dark;
         row.family = faces.representative[at];
         row.ground = faces.ground[at];
@@ -459,7 +497,7 @@ void append_layer_rows(const SchemeFaces& faces, const Theme& theme, std::vector
 }
 
 void append_number(std::string& text, double value, std::int32_t precision) {
-    std::array<char, 32> buffer{};
+    stx::Array<char, 32> buffer{};
     // A report's number: a cut one is harmless, so the count is not read.
     static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%.*f", precision, value));
     text.append(buffer.data());
@@ -467,7 +505,9 @@ void append_number(std::string& text, double value, std::int32_t precision) {
 
 void append_padded(std::string& text, std::string_view word, std::size_t width) {
     text.append(word);
-    for (std::size_t count = word.size(); count < width; ++count) text.push_back(' ');
+    for (std::size_t count = word.size(); count < width; ++count) {
+        text.push_back(' ');
+    }
 }
 
 } // namespace
@@ -515,7 +555,9 @@ SheetDepthLayer family_depth_layer(const Theme& theme, ControlVisualRole family)
     const std::string_view name = control_visual_role_name(family);
     SheetDepthLayer layer = default_family_depth_layer(family);
     for (const SheetLayerTag& tag : theme.definition().rules.depth.family_layers) {
-        if (tag.name == name) layer = tag.layer;
+        if (tag.name == name) {
+            layer = tag.layer;
+        }
     }
     return layer;
 }
@@ -528,9 +570,11 @@ void read_theme_depth(const Theme& theme, ThemeDepthReading& reading) {
     reading.role_layers = depth.role_layers;
     reading.reserved = depth.reserved;
     reading.has_dark = theme.definition().dark_variant != ThemeDarkVariant::none;
-    const std::array<bool, 2> schemes{false, true};
-    for (const bool dark : schemes) {
-        if (dark && !reading.has_dark) continue;
+    const stx::Array<bool, 2> schemes{false, true};
+    for (const bool dark : schemes.view()) {
+        if (dark && !reading.has_dark) {
+            continue;
+        }
         SchemeFaces faces{};
         read_scheme_faces(theme, dark, faces);
         append_layer_rows(faces, theme, reading.layers);
@@ -540,13 +584,17 @@ void read_theme_depth(const Theme& theme, ThemeDepthReading& reading) {
 
 std::string theme_depth_report(const ThemeDepthReading& reading) {
     std::string text{};
-    const std::array<bool, 2> schemes{false, true};
-    for (const bool dark : schemes) {
-        if (dark && !reading.has_dark) continue;
+    const stx::Array<bool, 2> schemes{false, true};
+    for (const bool dark : schemes.view()) {
+        if (dark && !reading.has_dark) {
+            continue;
+        }
         text.append(dark ? "dark\n" : "light\n");
         text.append("layer     family          color   L(Y^.55)  step    chroma  ink      contrast\n");
         for (const ThemeDepthLayerRow& row : reading.layers) {
-            if (row.dark != dark) continue;
+            if (row.dark != dark) {
+                continue;
+            }
             append_padded(text, sheet_depth_layer_name(row.layer), 10U);
             append_padded(text, row.sampled ? kebab(control_visual_role_name(row.family)) : std::string("(none)"), 16U);
             append_padded(text, colour_hex(row.ground), 9U);
@@ -557,7 +605,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
             if (row.layer == SheetDepthLayer::back) {
                 number = "-";
             } else {
-                if (row.step >= 0.0) number.push_back('+');
+                if (row.step >= 0.0) {
+                    number.push_back('+');
+                }
                 append_number(number, row.step, 3);
             }
             append_padded(text, number, 8U);
@@ -571,7 +621,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
         text.push_back('\n');
     }
     text.append("relations\n");
-    if (reading.relations.empty()) text.append("  (the theme states none)\n");
+    if (reading.relations.empty()) {
+        text.append("  (the theme states none)\n");
+    }
     for (const ThemeRelationRow& row : reading.relations) {
         text.append("  ");
         text.append(row.passed ? "ok    " : (row.form == RelationForm::contrast ? "ERROR " : "warn  "));
@@ -591,7 +643,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
         text.append("]\n");
     }
     text.append("\nfamilies placed by the sheet\n");
-    if (reading.family_layers.empty()) text.append("  (none: every family on its default layer)\n");
+    if (reading.family_layers.empty()) {
+        text.append("  (none: every family on its default layer)\n");
+    }
     for (const SheetLayerTag& tag : reading.family_layers) {
         text.append("  ");
         append_padded(text, kebab(tag.name), 18U);
@@ -599,7 +653,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
         text.push_back('\n');
     }
     text.append("\nroles tagged by the sheet\n");
-    if (reading.role_layers.empty()) text.append("  (none)\n");
+    if (reading.role_layers.empty()) {
+        text.append("  (none)\n");
+    }
     for (const SheetLayerTag& tag : reading.role_layers) {
         text.append("  ");
         append_padded(text, tag.name, 28U);
@@ -607,7 +663,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
         text.push_back('\n');
     }
     text.append("\nreserved colors\n");
-    if (reading.reserved.empty()) text.append("  (none)\n");
+    if (reading.reserved.empty()) {
+        text.append("  (none)\n");
+    }
     for (const SheetReservedColour& reserved : reading.reserved) {
         text.append("  ");
         append_padded(text, reserved.name, 18U);
@@ -619,7 +677,9 @@ std::string theme_depth_report(const ThemeDepthReading& reading) {
         std::string_view nearest_layer = "none";
         for (const ThemeDepthLayerRow& row : reading.layers) {
             const double distance = oklab_distance(row.dark ? reserved.dark : reserved.light, row.ground);
-            if (distance >= nearest) continue;
+            if (distance >= nearest) {
+                continue;
+            }
             nearest = distance;
             nearest_layer = sheet_depth_layer_name(row.layer);
         }

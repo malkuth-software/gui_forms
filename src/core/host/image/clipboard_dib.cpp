@@ -10,7 +10,9 @@ namespace gui_forms::detail {
 namespace {
 std::uint32_t u32(std::span<const std::byte> bytes, std::size_t offset) noexcept {
     std::uint32_t value = 0;
-    for (std::uint32_t index = 0; index < 4; ++index) value |= std::to_integer<std::uint32_t>(bytes[offset + index]) << (8U * index);
+    for (std::uint32_t index = 0; index < 4; ++index) {
+        value |= std::to_integer<std::uint32_t>(bytes[offset + index]) << (8U * index);
+    }
     return value;
 }
 std::uint16_t u16(std::span<const std::byte> bytes, std::size_t offset) noexcept {
@@ -18,7 +20,9 @@ std::uint16_t u16(std::span<const std::byte> bytes, std::size_t offset) noexcept
         (std::to_integer<std::uint32_t>(bytes[offset + 1]) << 8U));
 }
 void put32(std::span<std::byte> bytes, std::size_t offset, std::uint32_t value) noexcept {
-    for (std::uint32_t index = 0; index < 4; ++index) bytes[offset + index] = static_cast<std::byte>(value >> (8U * index));
+    for (std::uint32_t index = 0; index < 4; ++index) {
+        bytes[offset + index] = static_cast<std::byte>(value >> (8U * index));
+    }
 }
 bool byte_mask(std::uint32_t mask) noexcept {
     return mask == 0x000000ffU || mask == 0x0000ff00U || mask == 0x00ff0000U || mask == 0xff000000U;
@@ -30,7 +34,9 @@ std::uint32_t shift_for(std::uint32_t mask) noexcept {
 }
 }
 std::vector<std::byte> encode_clipboard_dib(HostImageView image) {
-    if (validate_host_image(image) != HostImageError::none) throw std::invalid_argument("invalid clipboard image");
+    if (validate_host_image(image) != HostImageError::none) {
+        throw std::invalid_argument("invalid clipboard image");
+    }
     const std::size_t stride = static_cast<std::size_t>(image.width) * 4U;
     std::vector<std::byte> bytes(124U + stride * image.height);
     put32(bytes, 0, 124U); // BITMAPV5HEADER
@@ -60,9 +66,13 @@ HostClipboardImageResult decode_clipboard_dib(std::span<const std::byte> bytes, 
     // represent is unsupported, and one over the pixel bound too large.
     const HostClipboardImageResult malformed = HostClipboardImageResult::failed(HostServiceError::backend_failure);
     const HostClipboardImageResult unsupported = HostClipboardImageResult::failed(HostServiceError::unsupported);
-    if (bytes.size() < 40U) return malformed;
+    if (bytes.size() < 40U) {
+        return malformed;
+    }
     const std::uint32_t header = u32(bytes, 0);
-    if ((header != 40U && header != 108U && header != 124U) || bytes.size() < header) return malformed;
+    if ((header != 40U && header != 108U && header != 124U) || bytes.size() < header) {
+        return malformed;
+    }
     const std::uint32_t width = u32(bytes, 4);
     const std::uint32_t signed_height = u32(bytes, 8);
     const bool top_down = (signed_height & 0x80000000U) != 0U;
@@ -71,7 +81,9 @@ HostClipboardImageResult decode_clipboard_dib(std::span<const std::byte> bytes, 
         return malformed;
     }
     const std::uint64_t pixel_count = static_cast<std::uint64_t>(width) * height;
-    if (pixel_count > HostImage::maximum_pixels) return HostClipboardImageResult::failed(HostServiceError::too_large);
+    if (pixel_count > HostImage::maximum_pixels) {
+        return HostClipboardImageResult::failed(HostServiceError::too_large);
+    }
     const std::uint16_t bits = u16(bytes, 14);
     const std::uint32_t compression = u32(bytes, 16);
     std::size_t start = header;
@@ -88,14 +100,22 @@ HostClipboardImageResult decode_clipboard_dib(std::span<const std::byte> bytes, 
     }
     if (compression == 3U) {
         if (header == 40U) {
-            if (bytes.size() < 52U) return malformed;
+            if (bytes.size() < 52U) {
+                return malformed;
+            }
             start += 12U;
         }
-        for (std::size_t index = 0; index < 3U; ++index) masks[index] = u32(bytes, 40U + index * 4U);
-        if (header >= 108U) masks[3] = u32(bytes, 52);
+        for (std::size_t index = 0; index < 3U; ++index) {
+            masks[index] = u32(bytes, 40U + index * 4U);
+        }
+        if (header >= 108U) {
+            masks[3] = u32(bytes, 52);
+        }
         std::uint32_t occupied = 0U;
         for (std::size_t index = 0; index < 4U; ++index) {
-            if (index == 3U && masks[index] == 0U) continue;
+            if (index == 3U && masks[index] == 0U) {
+                continue;
+            }
             if (!byte_mask(masks[index]) || (occupied & masks[index]) != 0U) {
                 return unsupported;
             }
@@ -103,10 +123,14 @@ HostClipboardImageResult decode_clipboard_dib(std::span<const std::byte> bytes, 
         }
     }
     const std::uint32_t palette = u32(bytes, 32);
-    if (palette > 256U || palette * 4U > bytes.size() - start) return malformed;
+    if (palette > 256U || palette * 4U > bytes.size() - start) {
+        return malformed;
+    }
     start += palette * 4U;
     const std::uint64_t stride = ((static_cast<std::uint64_t>(width) * bits + 31U) / 32U) * 4U;
-    if (stride * height > bytes.size() - start) return malformed;
+    if (stride * height > bytes.size() - start) {
+        return malformed;
+    }
     HostImage image{};
     image.width = width;
     image.height = height;
@@ -137,7 +161,9 @@ HostClipboardImageResult decode_clipboard_dib(std::span<const std::byte> bytes, 
     // fill makes it opaque. The DIB's straight red, green and blue are
     // premultiplied into the host image's blue, green, red order.
     std::uint32_t shifts[4]{};
-    for (std::size_t channel = 0; channel < 4U; ++channel) shifts[channel] = shift_for(masks[channel]);
+    for (std::size_t channel = 0; channel < 4U; ++channel) {
+        shifts[channel] = shift_for(masks[channel]);
+    }
     const std::byte alpha_fill = masks[3] == 0U ? std::byte{255} : std::byte{0};
     for (std::uint32_t y = 0; y < height; ++y) {
         const std::byte* source = first_source_row + source_step * static_cast<std::ptrdiff_t>(y);

@@ -32,7 +32,9 @@ struct ReviewCardRecordCapability {
     static void assign(ReviewCardRecordCapability& capability, ReviewRecord incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.record), incoming);
-        if (!capability.record.replace(std::move(incoming))) return;
+        if (!capability.record.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.record));
     }
 };

@@ -24,7 +24,9 @@ void ProvisionalChild::commit() noexcept {
 }
 
 void ProvisionalChild::undo() noexcept {
-    if (settled_) return;
+    if (settled_) {
+        return;
+    }
     settled_ = true;
     try {
         static_cast<void>((*parent_).remove_child((*child_).runtime_id()));
@@ -78,19 +80,29 @@ DialogPresentation DialogPresentation::native(PresentationLayer owner, Presentat
 }
 
 PresentationLayer* DialogPresentation::owner_half() noexcept {
-    if (Overlay* const shown = std::get_if<Overlay>(&state_)) return &(*shown).owner;
-    if (Native* const shown = std::get_if<Native>(&state_)) return &(*shown).owner;
+    if (Overlay* const shown = std::get_if<Overlay>(&state_)) {
+        return &(*shown).owner;
+    }
+    if (Native* const shown = std::get_if<Native>(&state_)) {
+        return &(*shown).owner;
+    }
     return nullptr;
 }
 
 const PresentationLayer* DialogPresentation::owner_half() const noexcept {
-    if (const Overlay* const shown = std::get_if<Overlay>(&state_)) return &(*shown).owner;
-    if (const Native* const shown = std::get_if<Native>(&state_)) return &(*shown).owner;
+    if (const Overlay* const shown = std::get_if<Overlay>(&state_)) {
+        return &(*shown).owner;
+    }
+    if (const Native* const shown = std::get_if<Native>(&state_)) {
+        return &(*shown).owner;
+    }
     return nullptr;
 }
 
 PresentationPopup* DialogPresentation::popup_half() noexcept {
-    if (Native* const shown = std::get_if<Native>(&state_)) return &(*shown).popup;
+    if (Native* const shown = std::get_if<Native>(&state_)) {
+        return &(*shown).popup;
+    }
     return nullptr;
 }
 
@@ -100,14 +112,20 @@ bool DialogPresentation::shown() const noexcept {
 }
 
 NativePopupSurface DialogPresentation::surface() const noexcept {
-    if (std::holds_alternative<Native>(state_)) return NativePopupSurface::native;
-    if (std::holds_alternative<Overlay>(state_)) return NativePopupSurface::overlay;
+    if (std::holds_alternative<Native>(state_)) {
+        return NativePopupSurface::native;
+    }
+    if (std::holds_alternative<Overlay>(state_)) {
+        return NativePopupSurface::overlay;
+    }
     return NativePopupSurface::none;
 }
 
 Control::Ptr DialogPresentation::layer() const noexcept {
     const PresentationLayer* const owner = owner_half();
-    if (owner == nullptr) return Control::Ptr{};
+    if (owner == nullptr) {
+        return Control::Ptr{};
+    }
     return (*owner).layer;
 }
 
@@ -119,19 +137,25 @@ bool DialogPresentation::shown_with(const Control& layer) const noexcept {
 
 Window* DialogPresentation::popup_window() const noexcept {
     const Native* const shown = std::get_if<Native>(&state_);
-    if (shown == nullptr) return nullptr;
+    if (shown == nullptr) {
+        return nullptr;
+    }
     Window* const result = (*shown).popup.popup.window();
     return result;
 }
 
 Control::Ptr DialogPresentation::popup_root() const noexcept {
     const Native* const shown = std::get_if<Native>(&state_);
-    if (shown == nullptr) return Control::Ptr{};
+    if (shown == nullptr) {
+        return Control::Ptr{};
+    }
     return (*shown).popup.root;
 }
 
 bool DialogPresentation::adopt_scope(const Control& layer, FocusScopeId scope) noexcept {
-    if (!shown_with(layer)) return false;
+    if (!shown_with(layer)) {
+        return false;
+    }
     PresentationLayer* const owner = owner_half();
     (*owner).scope = scope;
     return true;
@@ -150,18 +174,28 @@ DialogPresentation DialogPresentation::take() noexcept {
 // owner's window.
 void DialogPresentation::dismantle(Control& presented, FocusScopeCloseReason reason) {
     PresentationLayer* const owner = owner_half();
-    if (owner == nullptr) return;
+    if (owner == nullptr) {
+        return;
+    }
     PresentationPopup* const popup = popup_half();
     (*owner).overlay_closed.disconnect();
-    if (popup != nullptr) (*popup).popup_closed.disconnect();
+    if (popup != nullptr) {
+        (*popup).popup_closed.disconnect();
+    }
     // The scope is the owner's window's, where the layer is.
     Window* const host = (*owner).layer ? (*(*owner).layer).attached_window() : nullptr;
-    if (host != nullptr && (*owner).scope) static_cast<void>((*host).end_focus_scope((*owner).scope, reason));
+    if (host != nullptr && (*owner).scope) {
+        static_cast<void>((*host).end_focus_scope((*owner).scope, reason));
+    }
     (*owner).scope = {};
-    if ((*owner).layer) static_cast<void>((*(*owner).layer).remove_child(presented.runtime_id()));
+    if ((*owner).layer) {
+        static_cast<void>((*(*owner).layer).remove_child(presented.runtime_id()));
+    }
     if (popup != nullptr) {
         const Control::Ptr root = std::move((*popup).root);
-        if (root) static_cast<void>((*root).remove_child(presented.runtime_id()));
+        if (root) {
+            static_cast<void>((*root).remove_child(presented.runtime_id()));
+        }
         (*popup).popup.disconnect();
     }
     (*owner).overlay.disconnect();
@@ -171,10 +205,14 @@ void DialogPresentation::dismantle(Control& presented, FocusScopeCloseReason rea
 
 void DialogPresentation::dismantle_on_dispose() noexcept {
     PresentationLayer* const owner = owner_half();
-    if (owner == nullptr) return;
+    if (owner == nullptr) {
+        return;
+    }
     (*owner).overlay_closed.disconnect();
     PresentationPopup* const popup = popup_half();
-    if (popup != nullptr) (*popup).popup_closed.disconnect();
+    if (popup != nullptr) {
+        (*popup).popup_closed.disconnect();
+    }
     Window* const host = (*owner).layer ? (*(*owner).layer).attached_window() : nullptr;
     if ((*owner).scope && host != nullptr) {
         try {
@@ -189,7 +227,9 @@ void DialogPresentation::dismantle_on_dispose() noexcept {
 
 void DialogPresentation::abandon() noexcept {
     PresentationLayer* const owner = owner_half();
-    if (owner == nullptr) return;
+    if (owner == nullptr) {
+        return;
+    }
     PresentationPopup* const popup = popup_half();
     (*owner).overlay_closed.disconnect();
     if (popup != nullptr) {

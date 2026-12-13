@@ -2,6 +2,7 @@
 // (painter.hpp, paint_marks.hpp). Each validates its whole input before it
 // draws anything, then draws through the minimal primitives (fill_rect,
 // draw_line, the rounded fills and clips), with fixed-size storage only.
+#include "../../collections/array.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -25,7 +26,9 @@ bool finite_point(Point point) noexcept {
 
 bool all_finite(std::span<const Point> points) noexcept {
     for (const Point point : points) {
-        if (!finite_point(point)) return false;
+        if (!finite_point(point)) {
+            return false;
+        }
     }
     return true;
 }
@@ -59,7 +62,9 @@ void fill_even_odd_spans(Painter& painter, std::span<const ScanCrossing> crossin
     for (std::size_t index = 0U; index + 1U < crossings.size(); index = index + 2U) {
         const double left = crossings[index].x;
         const double right = crossings[index + 1U].x;
-        if (right > left) painter.fill_rect(Rect{left, top, right - left, height}, color);
+        if (right > left) {
+            painter.fill_rect(Rect{left, top, right - left, height}, color);
+        }
     }
 }
 
@@ -68,10 +73,14 @@ void fill_nonzero_spans(Painter& painter, std::span<const ScanCrossing> crossing
     std::int32_t winding = 0;
     for (std::size_t index = 0U; index + 1U < crossings.size(); ++index) {
         winding = winding + crossings[index].winding;
-        if (winding == 0) continue;
+        if (winding == 0) {
+            continue;
+        }
         const double left = crossings[index].x;
         const double right = crossings[index + 1U].x;
-        if (right > left) painter.fill_rect(Rect{left, top, right - left, height}, color);
+        if (right > left) {
+            painter.fill_rect(Rect{left, top, right - left, height}, color);
+        }
     }
 }
 
@@ -90,7 +99,9 @@ void scan_fill_contours(Painter& painter, std::span<const Point> points, std::sp
     }
     const double first_row = std::floor(top);
     const double height = std::ceil(bottom) - first_row;
-    if (!(height > 0.0)) return;
+    if (!(height > 0.0)) {
+        return;
+    }
     const double step = height > maximum_scan_rows ? height / maximum_scan_rows : 1.0;
     const double rows = std::ceil(height / step);
     const SpanFiller fill_spans = rule == PolygonFillRule::even_odd ? &fill_even_odd_spans : &fill_nonzero_spans;
@@ -106,7 +117,9 @@ void scan_fill_contours(Painter& painter, std::span<const Point> points, std::sp
                 const Point to = index + 1U < contour_end ? points[index + 1U] : points[contour_start];
                 const bool downward = from.y <= sample && to.y > sample;
                 const bool upward = to.y <= sample && from.y > sample;
-                if (!downward && !upward) continue;
+                if (!downward && !upward) {
+                    continue;
+                }
                 const double amount = (sample - from.y) / (to.y - from.y);
                 crossings[count].x = from.x + (to.x - from.x) * amount;
                 crossings[count].winding = downward ? 1 : -1;
@@ -121,7 +134,7 @@ void scan_fill_contours(Painter& painter, std::span<const Point> points, std::sp
 
 // One closed polygon: scan_fill_contours with a single contour.
 void scan_fill_polygon(Painter& painter, std::span<const Point> points, Color color, PolygonFillRule rule) {
-    const std::array<std::size_t, 1> whole{points.size()};
+    const stx::Array<std::size_t, 1> whole{points.size()};
     scan_fill_contours(painter, points, whole, color, rule);
 }
 
@@ -154,9 +167,13 @@ Color average_colour(Color first, Color second) noexcept {
 } // namespace
 
 void Painter::stroke_polyline(std::span<const Point> points, const StrokeStyle& style) {
-    if (!valid_stroke_style(style) || points.size() < 2U) return;
+    if (!valid_stroke_style(style) || points.size() < 2U) {
+        return;
+    }
     for (const Point point : points) {
-        if (std::isinf(point.x) || std::isinf(point.y)) return;
+        if (std::isinf(point.x) || std::isinf(point.y)) {
+            return;
+        }
     }
     bool have_previous = false;
     Point previous{};
@@ -165,7 +182,9 @@ void Painter::stroke_polyline(std::span<const Point> points, const StrokeStyle& 
             have_previous = false;
             continue;
         }
-        if (have_previous) draw_line(previous, point, style.color, style.width);
+        if (have_previous) {
+            draw_line(previous, point, style.color, style.width);
+        }
         previous = point;
         have_previous = true;
     }
@@ -173,16 +192,22 @@ void Painter::stroke_polyline(std::span<const Point> points, const StrokeStyle& 
 
 void Painter::fill_polygon(std::span<const Point> points, Color color, PolygonFillRule rule) {
     const bool known_rule = rule == PolygonFillRule::nonzero || rule == PolygonFillRule::even_odd;
-    if (!known_rule || points.size() < 3U || !all_finite(points)) return;
+    if (!known_rule || points.size() < 3U || !all_finite(points)) {
+        return;
+    }
     scan_fill_polygon(*this, points, color, rule);
 }
 
 void Painter::fill_path(PaintPathView path, Color color, PolygonFillRule rule) {
     const bool known_rule = rule == PolygonFillRule::nonzero || rule == PolygonFillRule::even_odd;
-    if (!known_rule || !valid_paint_path(path)) return;
+    if (!known_rule || !valid_paint_path(path)) {
+        return;
+    }
     FallbackPath flattened{};
     flatten_for_fallback(path, flattened);
-    if (flattened.written.contour_count == 0U) return;
+    if (flattened.written.contour_count == 0U) {
+        return;
+    }
     std::array<std::size_t, maximum_fallback_path_contours> ends{};
     for (std::size_t index = 0U; index < flattened.written.contour_count; ++index) {
         ends[index] = flattened.contours[index].end;
@@ -219,13 +244,19 @@ void Painter::clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule
 
 bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept {
     const std::size_t offsets = ramp.offsets.size();
-    if (ramp.owner == nullptr || offsets == 0U || offsets > 64U) return false;
+    if (ramp.owner == nullptr || offsets == 0U || offsets > 64U) {
+        return false;
+    }
     const std::size_t per_span = static_cast<std::size_t>(gradient_ramp_steps) + 1U;
     const std::size_t expected = offsets == 1U ? 1U : (offsets - 1U) * per_span;
-    if (ramp.samples.size() != expected) return false;
+    if (ramp.samples.size() != expected) {
+        return false;
+    }
     float previous = 0.0F;
     for (const float offset : ramp.offsets) {
-        if (!(offset >= previous) || offset > 1.0F) return false;
+        if (!(offset >= previous) || offset > 1.0F) {
+            return false;
+        }
         previous = offset;
     }
     return true;
@@ -293,12 +324,16 @@ void Painter::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
 // minimal painter keeps no scratch, so a trimmed stroke allocates once per
 // call.
 void Painter::stroke_path(PaintPathView path, const StrokeStyle& style) {
-    if (!valid_stroke_style(style) || !valid_paint_path(path)) return;
+    if (!valid_stroke_style(style) || !valid_paint_path(path)) {
+        return;
+    }
     PaintPath trimmed;
     PaintPathView drawn = path;
     if (!stroke_trim_keeps_whole(style.trim)) {
         const PaintPathTrimResult result = trim_paint_path(path, style.trim, stroke_trim_tolerance, trimmed);
-        if (result != PaintPathTrimResult::trimmed) return;
+        if (result != PaintPathTrimResult::trimmed) {
+            return;
+        }
         drawn = trimmed.view();
     }
     FallbackPath flattened{};
@@ -313,8 +348,10 @@ void Painter::stroke_path(PaintPathView path, const StrokeStyle& style) {
 }
 
 void Painter::fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color) {
-    if (upper.size() < 2U || upper.size() != lower.size() || !all_finite(upper) || !all_finite(lower)) return;
-    std::array<Point, 4> quad{};
+    if (upper.size() < 2U || upper.size() != lower.size() || !all_finite(upper) || !all_finite(lower)) {
+        return;
+    }
+    stx::Array<Point, 4> quad{};
     for (std::size_t index = 0U; index + 1U < upper.size(); ++index) {
         quad = {upper[index], upper[index + 1U], lower[index + 1U], lower[index]};
         scan_fill_polygon(*this, quad, color, PolygonFillRule::nonzero);
@@ -323,24 +360,34 @@ void Painter::fill_band(std::span<const Point> upper, std::span<const Point> low
 
 void Painter::fill_rects(std::span<const Rect> rects, Color color) {
     for (const Rect rect : rects) {
-        if (rect.empty() || !rect.finite()) continue;
+        if (rect.empty() || !rect.finite()) {
+            continue;
+        }
         fill_rect(rect, color);
     }
 }
 
 void Painter::fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors) {
-    if (rects.size() != colors.size()) return;
+    if (rects.size() != colors.size()) {
+        return;
+    }
     for (std::size_t index = 0U; index < rects.size(); ++index) {
         const Rect rect = rects[index];
-        if (rect.empty() || !rect.finite()) continue;
+        if (rect.empty() || !rect.finite()) {
+            continue;
+        }
         fill_rect(rect, colors[index]);
     }
 }
 
 void Painter::stroke_segments(std::span<const PaintSegment> segments, const StrokeStyle& style) {
-    if (!valid_stroke_style(style)) return;
+    if (!valid_stroke_style(style)) {
+        return;
+    }
     for (const PaintSegment segment : segments) {
-        if (!finite_point(segment.from) || !finite_point(segment.to)) continue;
+        if (!finite_point(segment.from) || !finite_point(segment.to)) {
+            continue;
+        }
         draw_line(segment.from, segment.to, style.color, style.width);
     }
 }
@@ -348,19 +395,25 @@ void Painter::stroke_segments(std::span<const PaintSegment> segments, const Stro
 // The base marker fallbacks draw every marker's fill, then every marker's
 // edge.
 void Painter::draw_markers(std::span<const Point> centers, const MarkerStyle& style) {
-    if (!valid_marker_style(style)) return;
+    if (!valid_marker_style(style)) {
+        return;
+    }
     const bool draw_fill = style.fill.alpha != 0U;
     const bool draw_edge = style.edge.alpha != 0U && style.edge_width > 0.0;
     const double half = style.size * 0.5;
     if (style.shape == MarkerShape::circle) {
         for (std::size_t index = 0U; draw_fill && index < centers.size(); ++index) {
             const Point center = centers[index];
-            if (!finite_point(center)) continue;
+            if (!finite_point(center)) {
+                continue;
+            }
             fill_rounded_rect(Rect{center.x - half, center.y - half, style.size, style.size}, half, style.fill);
         }
         for (std::size_t index = 0U; draw_edge && index < centers.size(); ++index) {
             const Point center = centers[index];
-            if (!finite_point(center)) continue;
+            if (!finite_point(center)) {
+                continue;
+            }
             const Rect box{center.x - half, center.y - half, style.size, style.size};
             stroke_rounded_rect(box, half, style.edge, style.edge_width);
         }
@@ -371,23 +424,31 @@ void Painter::draw_markers(std::span<const Point> centers, const MarkerStyle& st
     if (outlined) {
         for (std::size_t index = 0U; draw_fill && index < centers.size(); ++index) {
             const Point center = centers[index];
-            if (!finite_point(center)) continue;
+            if (!finite_point(center)) {
+                continue;
+            }
             const std::size_t count = marker_outline(style.shape, center, style.size, outline);
             scan_fill_polygon(*this, std::span<const Point>(outline.data(), count), style.fill,
                               PolygonFillRule::nonzero);
         }
         for (std::size_t index = 0U; draw_edge && index < centers.size(); ++index) {
             const Point center = centers[index];
-            if (!finite_point(center)) continue;
+            if (!finite_point(center)) {
+                continue;
+            }
             const std::size_t count = marker_outline(style.shape, center, style.size, outline);
             stroke_outline(*this, std::span<const Point>(outline.data(), count), style.edge, style.edge_width);
         }
         return;
     }
-    if (!draw_edge) return;
+    if (!draw_edge) {
+        return;
+    }
     std::array<PaintSegment, maximum_marker_lines> lines{};
     for (const Point center : centers) {
-        if (!finite_point(center)) continue;
+        if (!finite_point(center)) {
+            continue;
+        }
         const std::size_t count = marker_lines(style.shape, center, style.size, lines);
         for (std::size_t index = 0U; index < count; ++index) {
             draw_line(lines[index].from, lines[index].to, style.edge, style.edge_width);
@@ -409,7 +470,7 @@ void Painter::fill_conic_gradient(Rect rect, Point center, double start_degrees,
     constexpr double wedge_degrees = 360.0 / static_cast<double>(wedges);
     save();
     clip_rect(rect);
-    std::array<Point, 3> wedge{};
+    stx::Array<Point, 3> wedge{};
     for (std::uint32_t index = 0U; index < wedges; ++index) {
         const double first_angle = (start_degrees + static_cast<double>(index) * wedge_degrees) * degrees_to_radians;
         const double second_angle = first_angle + wedge_degrees * degrees_to_radians;
@@ -448,21 +509,29 @@ void Painter::fill_checker(Rect rect, const CheckerPattern& pattern) {
     const std::int64_t row_end = gui_forms::detail::saturating_cast<std::int64_t>(last_row);
     for (std::int64_t row = row_begin; row < row_end; ++row) {
         for (std::int64_t column = column_begin; column < column_end; ++column) {
-            if ((column + row) % 2 == 0) continue;
+            if ((column + row) % 2 == 0) {
+                continue;
+            }
             const Rect cell{pattern.anchor.x + static_cast<double>(column) * pattern.cell,
                             pattern.anchor.y + static_cast<double>(row) * pattern.cell, pattern.cell, pattern.cell};
             const Rect shown = Rect::intersection(cell, rect);
-            if (!shown.empty()) fill_rect(shown, pattern.second);
+            if (!shown.empty()) {
+                fill_rect(shown, pattern.second);
+            }
         }
     }
 }
 
 void Painter::fill_hatch(Rect rect, const HatchPattern& pattern) {
-    if (rect.empty() || !rect.finite() || !valid_hatch_pattern(pattern)) return;
+    if (rect.empty() || !rect.finite() || !valid_hatch_pattern(pattern)) {
+        return;
+    }
     std::size_t marked_per_cell = 0U;
     for (std::uint32_t row = 0U; row < hatch_cell_squares; ++row) {
         for (std::uint32_t column = 0U; column < hatch_cell_squares; ++column) {
-            if (hatch_square_marked(pattern.style, column, row)) ++marked_per_cell;
+            if (hatch_square_marked(pattern.style, column, row)) {
+                ++marked_per_cell;
+            }
         }
     }
     const double first_column = std::floor((rect.x - pattern.anchor.x) / pattern.cell);
@@ -487,11 +556,15 @@ void Painter::fill_hatch(Rect rect, const HatchPattern& pattern) {
             const double cell_left = pattern.anchor.x + static_cast<double>(cell_column) * pattern.cell;
             for (std::uint32_t row = 0U; row < hatch_cell_squares; ++row) {
                 for (std::uint32_t column = 0U; column < hatch_cell_squares; ++column) {
-                    if (!hatch_square_marked(pattern.style, column, row)) continue;
+                    if (!hatch_square_marked(pattern.style, column, row)) {
+                        continue;
+                    }
                     const Rect placed{cell_left + static_cast<double>(column) * square,
                                       cell_top + static_cast<double>(row) * square, square, square};
                     const Rect shown = Rect::intersection(placed, rect);
-                    if (!shown.empty()) fill_rect(shown, pattern.fore);
+                    if (!shown.empty()) {
+                        fill_rect(shown, pattern.fore);
+                    }
                 }
             }
         }
@@ -499,7 +572,9 @@ void Painter::fill_hatch(Rect rect, const HatchPattern& pattern) {
 }
 
 void Painter::fill_grid_pattern(Rect rect, const GridPattern& pattern) {
-    if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) return;
+    if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) {
+        return;
+    }
     const double half = pattern.line_width * 0.5;
     const detail::GridLineRange columns =
         detail::grid_line_range(rect.x, rect.right(), pattern.origin.x, pattern.spacing, half);
@@ -512,12 +587,16 @@ void Painter::fill_grid_pattern(Rect rect, const GridPattern& pattern) {
         const bool majors = pass == 1;
         const Color colour = majors ? pattern.major : pattern.minor;
         for (std::int64_t index = columns.first; index < columns.first + columns.count; ++index) {
-            if (detail::grid_line_is_major(index, pattern.major_every) != majors) continue;
+            if (detail::grid_line_is_major(index, pattern.major_every) != majors) {
+                continue;
+            }
             const double x = pattern.origin.x + static_cast<double>(index) * pattern.spacing;
             fill_rect(Rect{x - half, rect.y, pattern.line_width, rect.height}, colour);
         }
         for (std::int64_t index = rows.first; index < rows.first + rows.count; ++index) {
-            if (detail::grid_line_is_major(index, pattern.major_every) != majors) continue;
+            if (detail::grid_line_is_major(index, pattern.major_every) != majors) {
+                continue;
+            }
             const double y = pattern.origin.y + static_cast<double>(index) * pattern.spacing;
             fill_rect(Rect{rect.x, y - half, rect.width, pattern.line_width}, colour);
         }
@@ -526,7 +605,9 @@ void Painter::fill_grid_pattern(Rect rect, const GridPattern& pattern) {
 }
 
 void Painter::fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color) {
-    if (rect.empty()) return;
+    if (rect.empty()) {
+        return;
+    }
     save();
     clip_rounded_rect_corners(rect, radii);
     fill_rect(rect, color);

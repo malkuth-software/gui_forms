@@ -49,11 +49,13 @@ struct X11RootPosition final {
 // nearest and at least 1 (an X window has no empty side), at most 32768.
 [[nodiscard]] inline unsigned device_extent(double logical, double scale) noexcept {
   const double device = std::round(logical * scale);
-  if (!(device >= 1.0))
-    return 1U;
-  if (device > 32768.0)
-    return 32768U;
-  const unsigned pixels = gui_forms::detail::saturating_cast<unsigned>(device);
+  if (!(device >= 1.0)) {
+        return 1U;
+    }
+    if (device > 32768.0) {
+        return 32768U;
+    }
+    const unsigned pixels = gui_forms::detail::saturating_cast<unsigned>(device);
   return pixels;
 }
 // An X client area as a device extent: a side the server reports below 0
@@ -74,13 +76,16 @@ struct X11RootPosition final {
 // logical position a program or a control gives goes through here
 // (A-gf-host-01-F9).
 [[nodiscard]] inline int device_coordinate(double device) noexcept {
-  if (std::isnan(device))
-    return 0;
-  if (device < -32768.0)
-    return -32768;
-  if (device > 32767.0)
-    return 32767;
-  const int coordinate = gui_forms::detail::saturating_cast<int>(device);
+  if (std::isnan(device)) {
+        return 0;
+    }
+    if (device < -32768.0) {
+        return -32768;
+    }
+    if (device > 32767.0) {
+        return 32767;
+    }
+    const int coordinate = gui_forms::detail::saturating_cast<int>(device);
   return coordinate;
 }
 // Application-scope windowing on X11 (stage DK phase W0, decisions 6 and 7;

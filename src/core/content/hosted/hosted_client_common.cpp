@@ -23,10 +23,14 @@ HostedClient::HostedClient(std::int32_t channel, std::byte* region, std::uint64_
     : channel_(channel), region_(region), slot_bytes_(slot_bytes), slot_count_(slot_count) {}
 
 void HostedClient::close_channel(bool flush) noexcept {
-    if (!connected()) return;
+    if (!connected()) {
+        return;
+    }
     channel_ = -1;
     channel_handle_ = 0U;
-    if (!channel_state_.present() || !(*channel_state_).channel) return;
+    if (!channel_state_.present() || !(*channel_state_).channel) {
+        return;
+    }
     detail::HostedChannel& channel = *(*channel_state_).channel;
     channel.close(flush ? stxlib::io::CloseMode::flush : stxlib::io::CloseMode::discard);
     // After a flush, the parent takes the last bytes (goodbye, the last
@@ -35,10 +39,14 @@ void HostedClient::close_channel(bool flush) noexcept {
 }
 
 bool HostedClient::send(HostedMessageKind kind, std::span<const std::byte> payload) {
-    if (!connected()) return false;
+    if (!connected()) {
+        return false;
+    }
     outgoing_.clear();
     append_hosted_message(outgoing_, kind, payload);
-    if ((*(*channel_state_).channel).send_all(outgoing_)) return true;
+    if ((*(*channel_state_).channel).send_all(outgoing_)) {
+        return true;
+    }
     close_channel(false);
     return false;
 }
@@ -47,36 +55,48 @@ void HostedClient::handle(const HostedMessage& message) {
     switch (message.kind) {
     case HostedMessageKind::configure: {
         HostedConfigureRecord record{};
-        if (decode_hosted_configure(message.payload, record)) request_ = record;
+        if (decode_hosted_configure(message.payload, record)) {
+            request_ = record;
+        }
         return;
     }
     case HostedMessageKind::release: {
         std::uint32_t slot = 0U;
-        if (decode_hosted_slot(message.payload, slot) && slot < slot_count_) slot_free_[slot] = true;
+        if (decode_hosted_slot(message.payload, slot) && slot < slot_count_) {
+            slot_free_[slot] = true;
+        }
         return;
     }
     case HostedMessageKind::key: {
         HostedClientInput input{};
         input.kind = HostedMessageKind::key;
-        if (decode_hosted_key(message.payload, input.key)) input_.push_back(std::move(input));
+        if (decode_hosted_key(message.payload, input.key)) {
+            input_.push_back(std::move(input));
+        }
         return;
     }
     case HostedMessageKind::text: {
         HostedClientInput input{};
         input.kind = HostedMessageKind::text;
-        if (decode_hosted_text(message.payload, input.text, input.composing)) input_.push_back(std::move(input));
+        if (decode_hosted_text(message.payload, input.text, input.composing)) {
+            input_.push_back(std::move(input));
+        }
         return;
     }
     case HostedMessageKind::pointer: {
         HostedClientInput input{};
         input.kind = HostedMessageKind::pointer;
-        if (decode_hosted_pointer(message.payload, input.pointer)) input_.push_back(std::move(input));
+        if (decode_hosted_pointer(message.payload, input.pointer)) {
+            input_.push_back(std::move(input));
+        }
         return;
     }
     case HostedMessageKind::focus: {
         HostedClientInput input{};
         input.kind = HostedMessageKind::focus;
-        if (decode_hosted_focus(message.payload, input.focused)) input_.push_back(std::move(input));
+        if (decode_hosted_focus(message.payload, input.focused)) {
+            input_.push_back(std::move(input));
+        }
         return;
     }
     case HostedMessageKind::stop:
@@ -103,14 +123,18 @@ bool HostedClient::pump(std::chrono::milliseconds timeout) {
     std::chrono::milliseconds wait = std::max(timeout, std::chrono::milliseconds(0));
     while (connected() && !stop_requested_) {
         detail::HostedChannel& channel = *(*channel_state_).channel;
-        if (channel.wait(wait, false) == detail::HostedWait::timed_out) break;
+        if (channel.wait(wait, false) == detail::HostedWait::timed_out) {
+            break;
+        }
         chunk_.clear();
         static_cast<void>(channel.take(chunk_));
         if (!chunk_.empty()) {
             reader_.feed(chunk_);
             while (connected()) {
                 const HostedReadResult result = reader_.next(message_);
-                if (result == HostedReadResult::need_more) break;
+                if (result == HostedReadResult::need_more) {
+                    break;
+                }
                 if (result != HostedReadResult::message) {
                     close_channel(false);
                     break;
@@ -124,7 +148,9 @@ bool HostedClient::pump(std::chrono::milliseconds timeout) {
             break;
         }
         // After the first bytes, take only what is already there.
-        if (chunk_.empty()) break;
+        if (chunk_.empty()) {
+            break;
+        }
         wait = std::chrono::milliseconds(0);
     }
     const bool running = connected() && !stop_requested_;
@@ -137,27 +163,39 @@ stxlib::Optional<std::uint32_t> HostedClient::acquire_slot(std::chrono::millisec
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + bounded;
     for (;;) {
         for (std::uint32_t slot = 0U; slot < slot_count_; ++slot) {
-            if (slot_free_[slot]) return stxlib::Optional<std::uint32_t>::of(slot);
+            if (slot_free_[slot]) {
+                return stxlib::Optional<std::uint32_t>::of(slot);
+            }
         }
         const std::chrono::steady_clock::duration left = deadline - std::chrono::steady_clock::now();
         const std::chrono::milliseconds wait = std::chrono::duration_cast<std::chrono::milliseconds>(left);
-        if (wait.count() <= 0) return stxlib::Optional<std::uint32_t>::none();
-        if (!pump(wait)) return stxlib::Optional<std::uint32_t>::none();
+        if (wait.count() <= 0) {
+            return stxlib::Optional<std::uint32_t>::none();
+        }
+        if (!pump(wait)) {
+            return stxlib::Optional<std::uint32_t>::none();
+        }
     }
 }
 
 std::span<std::byte> HostedClient::slot_pixels(std::uint32_t slot) noexcept {
-    if (slot >= slot_count_ || region_ == nullptr) return std::span<std::byte>{};
+    if (slot >= slot_count_ || region_ == nullptr) {
+        return std::span<std::byte>{};
+    }
     const std::uint64_t start = static_cast<std::uint64_t>(slot) * slot_bytes_;
     const std::span<std::byte> pixels(region_ + start, static_cast<std::size_t>(slot_bytes_));
     return pixels;
 }
 
 bool HostedClient::publish(const HostedFrameRecord& record) {
-    if (record.slot >= slot_count_ || !slot_free_[record.slot]) return false;
+    if (record.slot >= slot_count_ || !slot_free_[record.slot]) {
+        return false;
+    }
     encode_hosted_frame(payload_, record);
     const bool sent = send(HostedMessageKind::frame, payload_);
-    if (sent) slot_free_[record.slot] = false;
+    if (sent) {
+        slot_free_[record.slot] = false;
+    }
     return sent;
 }
 
@@ -178,7 +216,9 @@ bool HostedClient::goodbye() {
 }
 
 void HostedClient::take_input(std::vector<HostedClientInput>& out) {
-    for (HostedClientInput& input : input_) out.push_back(std::move(input));
+    for (HostedClientInput& input : input_) {
+        out.push_back(std::move(input));
+    }
     input_.clear();
 }
 
