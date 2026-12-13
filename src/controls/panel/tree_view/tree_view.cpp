@@ -9,7 +9,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tree_view_ic_checks.hpp"
-#include "../../scrollable_control/wheel_rows.hpp"
+#include "../../scrollable_control/row_scroll.hpp"
 
 #include <vector>
 #include <string>
@@ -239,6 +239,9 @@ void TreeView::set_top_row(std::size_t row) {
     if (top_row_ == row) return;
     const bool hot_row = hovered_row_.present();
     top_row_ = row;
+    // Any move of the top row lands on a row boundary; a precise wheel sets
+    // its offset again after it (row_scroll.hpp).
+    row_offset_ = 0.0;
     // The hot row is the row under the pointer, which the scroll moved
     // away: it is found again at the next pointer move.
     hovered_row_.reset();
@@ -258,7 +261,7 @@ void TreeView::invalidate_row(std::size_t row) {
     const Rect bounds = local_bounds();
     if (bounds.empty()) return;
     const double row_height = item_height.read() * effective_text_scale();
-    const double y = 2.0 + static_cast<double>(row - top_row_) * row_height;
+    const double y = 2.0 + static_cast<double>(row - top_row_) * row_height - top_row_offset();
     invalidate(Rect{2.0, y, std::max(0.0, bounds.width - 4.0), row_height});
 }
 
@@ -315,9 +318,14 @@ void TreeView::rebuild_visible() {
 TouchDeclaration TreeView::touch_declaration(Point window_position) const {
     TouchDeclaration declaration = Panel::touch_declaration(window_position);
     const double row_extent = item_height.read() * effective_text_scale();
+    const double offset = top_row_offset();
     if (visible_.size() > visible_row_count()) declaration.pans = declaration.pans | TouchAction::pan_y;
-    declaration.pan_position =
-        Point{declaration.pan_position.x, static_cast<double>(top_row_) * row_extent + wheel_row_remainder_};
+    declaration.pan_position = Point{declaration.pan_position.x, static_cast<double>(top_row_) * row_extent + offset};
+    // The wheel lets the last row reach the top.
+    const std::size_t last_top = visible_.empty() ? 0U : visible_.size() - 1U;
+    const double snap = gui_forms::detail::row_snap_travel(gui_forms::detail::RowScroll{top_row_, offset}, row_extent,
+                                                           last_top, scroll_snap.read());
+    declaration.snap_travel = Point{0.0, snap};
     return declaration;
 }
 
@@ -345,7 +353,7 @@ void TreeView::reveal_cut_off_text(std::size_t visible_row) {
     const ScaleFrame bounds_frame = window_frame();
     const Rect bounds = frame_to_outer(bounds_frame, client_rectangle());
     const double row_height = item_height.read() * effective_text_scale();
-    const double y = 2.0 + static_cast<double>(visible_row - top_row_) * row_height;
+    const double y = 2.0 + static_cast<double>(visible_row - top_row_) * row_height - top_row_offset();
     const double left = text_left(item, row_height);
     const double clip_right = std::max(0.0, bounds.width - 2.0);
     // A right-to-left row is cut off at the view's left edge, which the
@@ -379,8 +387,16 @@ void TreeView::conceal_cut_off_text() noexcept {
 }
 
 std::size_t TreeView::shown_row_end() const noexcept {
-    const std::size_t end = std::min(visible_.size(), top_row_ + visible_row_count() + 1U);
+    // One row past the fully visible ones, and one more while a precise
+    // scroll leaves the top row partly shown.
+    const std::size_t partly = top_row_offset() > 0.0 ? 2U : 1U;
+    const std::size_t end = std::min(visible_.size(), top_row_ + visible_row_count() + partly);
     return end;
+}
+
+double TreeView::top_row_offset() const noexcept {
+    const double offset = row_offset_top_ == top_row_ ? row_offset_ : 0.0;
+    return offset;
 }
 
 std::size_t TreeView::visible_row_count() const noexcept {
@@ -398,8 +414,9 @@ stxlib::Optional<std::size_t> TreeView::visible_row_at(Point absolute) const noe
     const double local_y = (*local.value()).y;
     if (!(*bounds.value()).contains(absolute) || local_y < 2.0) return stxlib::Optional<std::size_t>::none();
     const double row_height = item_height.read() * effective_text_scale();
+    // The rows stand top_row_offset() higher than a whole-row scroll.
     const std::size_t row = top_row_ + gui_forms::detail::saturating_cast<std::size_t>(
-        std::floor((local_y - 2.0) / row_height));
+        std::floor((local_y - 2.0 + top_row_offset()) / row_height));
     if (row >= visible_.size()) return stxlib::Optional<std::size_t>::none();
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of(row);
     return result;
@@ -410,8 +427,12 @@ void TreeView::ensure_visible(std::size_t row) {
     const std::size_t previous_top = top_row_;
     if (row < top_row_) top_row_ = row;
     else if (row >= top_row_ + count) top_row_ = row - count + 1U;
-    // A scroll moves the rows under the pointer (set_top_row's rule).
-    if (top_row_ != previous_top) hovered_row_.reset();
+    // A scroll moves the rows under the pointer (set_top_row's rule), and
+    // lands on a row boundary.
+    if (top_row_ != previous_top) {
+        hovered_row_.reset();
+        row_offset_ = 0.0;
+    }
 }
 
 void TreeView::select_visible_row(std::size_t row, bool activate) {
@@ -568,18 +589,37 @@ void TreeView::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down) conceal_cut_off_text();
     if (event.action == PointerAction::wheel && !visible_.empty() &&
         event.wheel_delta.y != 0.0) {
-        // A notch is three rows; a precise device's pixels move whole rows
-        // of their travel (wheel_rows.hpp).
         const std::size_t last_top = visible_.size() - 1U;
-        const double row_extent = item_height.read() * effective_text_scale();
-        const std::ptrdiff_t rows = gui_forms::detail::wheel_row_steps(
-            wheel_row_remainder_, event.wheel_delta.y, event.wheel_unit, event.wheel_phase, row_extent, 3,
-            top_row_ > 0U, top_row_ < last_top);
-        const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
-            static_cast<std::ptrdiff_t>(top_row_) + rows,
-            0, static_cast<std::ptrdiff_t>(last_top));
         const stxlib::Optional<std::size_t> previous_hot = hovered_row_;
-        set_top_row(static_cast<std::size_t>(next));
+        if (gui_forms::detail::precise_wheel(event.wheel_unit)) {
+            // A precise device's pixels move the rows that far
+            // (row_scroll.hpp): the top row and the offset into it.
+            const double row_extent = item_height.read() * effective_text_scale();
+            const gui_forms::detail::RowScroll from{top_row_, top_row_offset()};
+            const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
+                from, event.wheel_delta.y, gui_forms::detail::UniformRowExtent{row_extent}, 0U, last_top);
+            const bool moved = to.top != from.top || to.offset != from.offset;
+            set_top_row(to.top);
+            if (!is_alive()) return;
+            row_offset_ = to.offset;
+            row_offset_top_ = to.top;
+            // The rows moved by part of a row: every shown row moved.
+            if (moved) {
+                conceal_cut_off_text();
+                invalidate(Dirty::paint | Dirty::semantics);
+            }
+        } else {
+            // A notch is three rows, and lands on a row boundary.
+            const std::ptrdiff_t rows = gui_forms::detail::wheel_notch_rows(event.wheel_delta.y, 3);
+            const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
+                static_cast<std::ptrdiff_t>(top_row_) + rows,
+                0, static_cast<std::ptrdiff_t>(last_top));
+            const bool offset = top_row_offset() > 0.0;
+            row_offset_ = 0.0;
+            set_top_row(static_cast<std::size_t>(next));
+            if (!is_alive()) return;
+            if (offset) invalidate(Dirty::paint | Dirty::semantics);
+        }
         // The pointer is where the wheel turned: the row now under it is
         // hot. When that changes the hot row, only the old and the new hot
         // rows are repainted.
@@ -796,7 +836,7 @@ std::vector<SemanticNode> TreeView::semantic_virtual_children() const {
         // The items are published flat, in display order; the level says
         // how deep each one is (counting from one at the top level).
         node.level.set(item.depth + 1U);
-        const double row_top = 2.0 + static_cast<double>(row - top_row_) * row_height;
+        const double row_top = 2.0 + static_cast<double>(row - top_row_) * row_height - top_row_offset();
         node.bounds =
             frame_to_outer(tree_bounds_frame, Rect{2.0, row_top, std::max(0.0, tree_bounds.width - 4.0), row_height});
         node.states = SemanticState::visible | SemanticState::focusable;
@@ -965,7 +1005,7 @@ TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
     const TreeViewItem& node = items_[visible_[top_row_ + item]];
     const double text_scale = effective_text_scale();
     const double row_height = item_height.read() * text_scale;
-    const double y = 2.0 + static_cast<double>(item) * row_height;
+    const double y = 2.0 + static_cast<double>(item) * row_height - top_row_offset();
     const Rect row{2.0, y, std::max(0.0, bounds.width - 4.0), row_height};
     const double indent = 7.0 + static_cast<double>(node.depth) * indentation.read() * text_scale;
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;

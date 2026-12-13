@@ -5,6 +5,7 @@
 #include "gui_forms/controls/label_values.hpp"
 #include "gui_forms/controls/lcd_values.hpp"
 #include "gui_forms/controls/scaled_layout_values.hpp"
+#include "gui_forms/controls/scroll_snap_values.hpp"
 
 namespace gui_forms {
 
@@ -39,6 +40,13 @@ struct PropertyValueTraits<LcdBacklight> {
     static PropertyType type();
     static BindingValue to_binding(LcdBacklight value);
     static LcdBacklight from_binding(const BindingValue& value);
+};
+
+template <>
+struct PropertyValueTraits<ScrollSnap> {
+    static PropertyType type();
+    static BindingValue to_binding(ScrollSnap value);
+    static ScrollSnap from_binding(const BindingValue& value);
 };
 
 } // namespace gui_forms

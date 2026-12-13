@@ -1,6 +1,8 @@
 #pragma once
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
+#include "gui_forms/control/shared_capabilities/shared_capabilities.hpp"
+#include "gui_forms/controls/shared_property_enums.hpp"
 #include "gui_forms/types.hpp"
 
 #include <cstdint>
@@ -99,6 +101,7 @@ struct ScrollableControlCapabilities : public AutoScrollCapability<Declaring>,
                                        public AutoScrollMarginCapability<Declaring>,
                                        public AutoScrollMinSizeCapability<Declaring>,
                                        public AutoScrollPositionCapability<Declaring>,
-                                       public WheelScrollsCapability<Declaring> {};
+                                       public WheelScrollsCapability<Declaring>,
+                                       public ScrollSnapCapability<Declaring> {};
 
 } // namespace gui_forms

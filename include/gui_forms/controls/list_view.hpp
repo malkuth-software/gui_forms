@@ -392,8 +392,9 @@ public:
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // A finger pans the rows when they overflow (TouchAction); its pan
-    // position is the top row in logical units plus the part of a row a
-    // precise wheel has travelled (scrollable_control/wheel_rows.hpp).
+    // position is the top row in logical units plus the offset a
+    // precise wheel left in the top row; its snap travel is the way to the
+    // row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
     [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
@@ -576,6 +577,10 @@ private:
         std::size_t page_lines{1U}; // fully visible lines
         std::size_t visible_lines{}; // lines at least partly visible
         std::size_t top_line{};     // clamped
+        // How far the top line stands scrolled away (up, or left in the
+        // list view), in the viewport's units, where a precise wheel left
+        // it (top_line_scroll); zero on a line boundary.
+        double line_scroll{};
         // A grouped view's groups and header line extent; a grouped view's
         // lines differ in extent, so its offsets come from line_offset().
         bool grouped{};
@@ -594,6 +599,17 @@ private:
     // key (Control::LayoutKey, and the model revision where one is read)
     // has moved. The reference is valid until the next layout().
     [[nodiscard]] const Layout& layout() const;
+    // One line's extent along the scrolling axis (a grouped view's lines
+    // differ), and the part of the top line a precise wheel left scrolled
+    // away for `placed` (Layout::line_scroll).
+    [[nodiscard]] double scroll_line_extent(const Layout& placed, std::size_t line) const noexcept;
+    [[nodiscard]] double top_line_scroll(const Layout& placed) const noexcept;
+    // The line extents row_scroll.hpp's precise_row_scroll walks.
+    struct LineExtent final {
+        const ListView* view{};
+        const Layout* placed{};
+        [[nodiscard]] double operator()(std::size_t line) const noexcept;
+    };
     [[nodiscard]] Layout layout_for(Rect client) const;
     mutable Layout kept_layout_{};
     mutable LayoutKey kept_layout_key_{};
@@ -811,8 +827,11 @@ private:
     mutable std::uint64_t display_revision_{};
     mutable bool display_valid_{};
     double horizontal_offset_{};
-    // The part of a line a precise wheel has travelled (wheel_rows.hpp).
-    double wheel_row_remainder_{};
+    // Where a precise wheel left the lines within the top line
+    // (row_scroll.hpp): Layout::line_scroll while the top line is
+    // row_offset_top_ (top_line_scroll), else on a boundary.
+    double row_offset_{};
+    std::size_t row_offset_top_{};
     stxlib::Optional<std::size_t> sort_column_{};
     ListViewSortOrder sort_order_{ListViewSortOrder::none};
     // Moves with every change to the items, their order, the columns or the
@@ -850,7 +869,7 @@ private:
     // property_codemod begin ListView (tools/property_families/list_view.json; generated, do not edit)
 public:
     // ListView's property table: Control's entries, then its own.
-    static constexpr std::size_t list_view_property_count = Control::control_property_count + 11U;
+    static constexpr std::size_t list_view_property_count = Control::control_property_count + 12U;
     [[nodiscard]] static const std::array<PropertyEntry, list_view_property_count>& list_view_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -876,6 +895,7 @@ private:
     friend struct ListViewLabelEditCapability<ListView>;
     friend struct ListViewActivationCapability<ListView>;
     friend struct ListViewHeaderStyleCapability<ListView>;
+    friend struct ScrollSnapCapability<ListView>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(view)& cell, ListViewView& incoming);
     void written(const decltype(view)& cell);
@@ -905,6 +925,8 @@ private:
     void written(const decltype(activation)& cell);
     void prepare_write(const decltype(header_style)& cell, ListViewHeaderStyle& incoming);
     void written(const decltype(header_style)& cell);
+    void prepare_write(const decltype(scroll_snap)& cell, ScrollSnap& incoming);
+    void written(const decltype(scroll_snap)& cell);
     // property_codemod end ListView
 };
 

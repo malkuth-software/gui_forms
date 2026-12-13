@@ -2,6 +2,7 @@
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
 #include "gui_forms/control/shared_capabilities/shared_capabilities.hpp"
+#include "gui_forms/controls/shared_property_enums.hpp"
 #include "gui_forms/image_list.hpp"
 
 #include <cstdint>
@@ -101,7 +102,8 @@ struct TreeListViewCapabilities : public TreeListViewIndentationCapability<Decla
                                   public FontCapability<Declaring>,
                                   public TreeListViewSelectedIdCapability<Declaring>,
                                   public TreeListViewCheckBoxesCapability<Declaring>,
-                                  public TreeListViewCascadingChecksCapability<Declaring> {
+                                  public TreeListViewCascadingChecksCapability<Declaring>,
+                                  public ScrollSnapCapability<Declaring> {
     TreeListViewCapabilities() : FontCapability<Declaring>(FontSpec{FontRole::content, 10.5, 400, false}) {}
 };
 

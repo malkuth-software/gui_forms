@@ -57,8 +57,9 @@ public:
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // A finger pans the rows when they overflow (TouchAction); its pan
-    // position is the top row in logical units plus the part of a row a
-    // precise wheel has travelled (scrollable_control/wheel_rows.hpp).
+    // position is the top row in logical units plus the offset a precise
+    // wheel left in it, and its snap travel is the way to the row boundary
+    // its scroll_snap rests on (scrollable_control/row_scroll.hpp).
     [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id,
@@ -170,6 +171,11 @@ private:
                          stxlib::Optional<std::size_t> active);
     void ensure_visible(std::size_t index);
     [[nodiscard]] std::size_t visible_row_count() const noexcept;
+    // The lowest top row: the last item at the bottom, no empty rows below.
+    [[nodiscard]] std::size_t last_top_index() const noexcept;
+    // How far up a precise wheel left the rows within the top row: the
+    // offset while the top row is the one it was set for, else zero.
+    [[nodiscard]] double top_row_offset() const noexcept;
     // Repaints one shown row; nothing for a row outside the shown window.
     void invalidate_row(std::size_t index);
     // The index of an authored stable item ID, or none.
@@ -202,8 +208,12 @@ private:
     stxlib::Optional<std::size_t> anchor_index_;
     stxlib::Optional<std::size_t> hovered_index_;
     std::size_t top_index_{};
-    // The part of a row a precise wheel has travelled (wheel_rows.hpp).
-    double wheel_row_remainder_{};
+    // Where a precise wheel left the list within its top row
+    // (row_scroll.hpp): the rows stand row_offset_ higher while the top row
+    // is row_offset_top_; any other move of the top row leaves them on a
+    // boundary (top_row_offset).
+    double row_offset_{};
+    std::size_t row_offset_top_{};
     bool focused_{};
     Event<const ListSelectionChange&> selection_changed_;
     Event<std::size_t> item_activated_;

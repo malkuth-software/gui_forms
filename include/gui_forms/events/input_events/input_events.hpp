@@ -178,11 +178,18 @@ inline constexpr TouchAction touch_action_all = TouchAction::pan_x | TouchAction
 //     that scrolls nothing). The nearest such control on the path is the
 //     pan's target;
 //   pan_position: where its scrolling stands on those axes (its scroll
-//     offset), which a fling reads to stop at the content's edge.
+//     offset), which a fling reads to stop at the content's edge;
+//   snap_travel: the wheel-signed travel (positive toward the start, as
+//     wheel deltas are) that would bring its scrolling to rest on a snap
+//     point under its scroll_snap (ScrollSnap), zero when it stands on one
+//     or does not snap. The window reads it when any precise scroll (a
+//     touchpad's, a smooth mouse's, a pan's or a fling's) comes to rest,
+//     not only for touch, and glides that far.
 struct GUI_FORMS_API TouchDeclaration final {
     TouchAction allows{TouchAction::automatic};
     TouchAction pans{TouchAction::automatic};
     Point pan_position{};
+    Point snap_travel{};
 };
 
 // One pointer event as a host hands it to a window (SurfaceRoot::

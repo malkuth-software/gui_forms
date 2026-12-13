@@ -2,6 +2,7 @@
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
 #include "gui_forms/control/shared_capabilities/shared_capabilities.hpp"
+#include "gui_forms/controls/shared_property_enums.hpp"
 #include "gui_forms/controls/list_view_values.hpp"
 #include "gui_forms/image_list.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
@@ -236,7 +237,8 @@ struct ListViewCapabilities : public ListViewViewCapability<Declaring>,
                               public DefaultGroupHeaderCapability<Declaring>,
                               public ListViewLabelEditCapability<Declaring>,
                               public ListViewActivationCapability<Declaring>,
-                              public ListViewHeaderStyleCapability<Declaring> {
+                              public ListViewHeaderStyleCapability<Declaring>,
+                              public ScrollSnapCapability<Declaring> {
     ListViewCapabilities() : FontCapability<Declaring>(FontSpec{FontRole::content, 10.5, 400, false}) {}
 };
 

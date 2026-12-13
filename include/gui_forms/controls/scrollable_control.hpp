@@ -418,7 +418,7 @@ private:
     // property_codemod begin ScrollableControl (tools/property_families/scrollable_control.json; generated, do not edit)
 public:
     // ScrollableControl's property table: Control's entries, then its own.
-    static constexpr std::size_t scrollable_control_property_count = Control::control_property_count + 5U;
+    static constexpr std::size_t scrollable_control_property_count = Control::control_property_count + 6U;
     [[nodiscard]] static const std::array<PropertyEntry, scrollable_control_property_count>& scrollable_control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -428,6 +428,7 @@ private:
     friend struct AutoScrollMinSizeCapability<ScrollableControl>;
     friend struct AutoScrollPositionCapability<ScrollableControl>;
     friend struct WheelScrollsCapability<ScrollableControl>;
+    friend struct ScrollSnapCapability<ScrollableControl>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(auto_scroll)& cell, bool& incoming);
     void written(const decltype(auto_scroll)& cell);
@@ -439,6 +440,8 @@ private:
     [[nodiscard]] Point read_view(const decltype(auto_scroll_position)& cell) const;
     void prepare_write(const decltype(wheel_scrolls)& cell, bool& incoming);
     void written(const decltype(wheel_scrolls)& cell);
+    void prepare_write(const decltype(scroll_snap)& cell, ScrollSnap& incoming);
+    void written(const decltype(scroll_snap)& cell);
     // property_codemod end ScrollableControl
 };
 

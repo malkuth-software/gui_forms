@@ -16,7 +16,8 @@
 #include "tree_list_view_ic_checks.hpp"
 #include "../../../platform/optional_text_bridge.hpp"
 #include "gui_forms/types/string/string.hpp"
-#include "../../scrollable_control/wheel_rows.hpp"
+#include "../../scrollable_control/row_scroll.hpp"
+#include "../../scrollable_control/scroll_snap_property.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -986,6 +987,9 @@ void TreeListView::set_top_row(std::size_t row) {
     const std::size_t clamped = std::min(row, maximum_top_row(placed));
     if (clamped == top_row_ && clamped == placed.top_row) return;
     top_row_ = clamped;
+    // Any move of the top row lands on a row boundary; a precise wheel sets
+    // its offset again after it (row_scroll.hpp).
+    if (clamped != placed.top_row) row_offset_ = 0.0;
     advance_layout_revision();
     // With no hot row the scroll moves the rows and changes none: the rows
     // specified before may be kept at their new places.
@@ -1007,9 +1011,28 @@ TouchDeclaration TreeListView::touch_declaration(Point window_position) const {
     if (!placed.horizontal_bar.empty()) pans = pans | TouchAction::pan_x;
     if (maximum_top_row(placed) > 0U) pans = pans | TouchAction::pan_y;
     declaration.pans = pans;
-    declaration.pan_position = Point{placed.horizontal_offset,
-                                     static_cast<double>(placed.top_row) * placed.row_height + wheel_row_remainder_};
+    declaration.pan_position =
+        Point{placed.horizontal_offset, row_top(placed, placed.top_row) + placed.row_scroll};
+    const double snap = gui_forms::detail::row_snap_travel(
+        gui_forms::detail::RowScroll{placed.top_row, placed.row_scroll}, row_extent(placed, placed.top_row),
+        maximum_top_row(placed), scroll_snap.read());
+    declaration.snap_travel = Point{0.0, snap};
     return declaration;
+}
+
+double TreeListView::top_row_scroll(const Layout& placed) const noexcept {
+    // The offset a precise wheel left holds while its row is the top one
+    // and the view can still move on from it; anything else that moved the
+    // top row leaves it on a boundary.
+    if (row_offset_top_ != placed.top_row || placed.top_row >= maximum_top_row(placed)) return 0.0;
+    const double extent = row_extent(placed, placed.top_row);
+    const double offset = std::clamp(row_offset_, 0.0, std::max(0.0, extent));
+    return offset;
+}
+
+double TreeListView::RowExtent::operator()(std::size_t row) const noexcept {
+    const double extent = (*view).row_extent(*placed, row);
+    return extent;
 }
 
 void TreeListView::scroll_rows(std::ptrdiff_t rows) {
@@ -1256,8 +1279,10 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
         placed.corner = {content.x + content.width - scroll_bar_extent,
                          content.y + content.height - scroll_bar_extent, scroll_bar_extent, scroll_bar_extent};
     }
-    placed.visible_rows = touched_rows(area.height, row);
     placed.top_row = std::min(top_row_, maximum_top_row(placed));
+    placed.row_scroll = top_row_scroll(placed);
+    // A top row partly scrolled away shows one more row's part below.
+    placed.visible_rows = touched_rows(area.height + placed.row_scroll, row);
     if (row_source_ && placed.shown_rows > 0U) {
         // Measure what is shown, then clamp again with the heights found.
         // A clamp that moves the top shows rows the first pass did not
@@ -1267,6 +1292,7 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
         const std::size_t measured_top = placed.top_row;
         placed.top_row = std::min(top_row_, maximum_top_row(placed));
         if (placed.top_row != measured_top) measure_rows(placed.top_row, area.height, scale, estimate);
+        placed.row_scroll = top_row_scroll(placed);
         placed.visible_rows = end_realized(placed) - placed.top_row;
     }
     const double maximum_offset = std::max(0.0, (columns_width - area.width) / scale);
@@ -1292,7 +1318,8 @@ std::size_t TreeListView::maximum_top_row(const Layout& placed) const noexcept {
 std::size_t TreeListView::end_realized(const Layout& placed) const noexcept {
     if (row_source_) {
         if (placed.shown_rows == 0U) return 0U;
-        const double bottom = (*row_heights_).offset_of(placed.top_row) + placed.viewport.height / placed.scale;
+        const double bottom = (*row_heights_).offset_of(placed.top_row) +
+                              (placed.viewport.height + placed.row_scroll) / placed.scale;
         const std::size_t end = std::min(placed.shown_rows, row_after_offset(bottom));
         return end;
     }
@@ -1301,7 +1328,8 @@ std::size_t TreeListView::end_realized(const Layout& placed) const noexcept {
 }
 
 Rect TreeListView::row_bounds(const Layout& placed, std::size_t row) const noexcept {
-    const double relative = row_top(placed, row) - row_top(placed, placed.top_row);
+    // The rows stand row_scroll higher than a whole-row scroll.
+    const double relative = row_top(placed, row) - row_top(placed, placed.top_row) - placed.row_scroll;
     const Rect bounds{placed.viewport.x - placed.horizontal_offset * placed.scale, placed.viewport.y + relative,
                       placed.columns_width, row_extent(placed, row)};
     return bounds;
@@ -1830,7 +1858,8 @@ TreeListView::Hit TreeListView::hit_test(const Layout& placed, Point local) cons
         return hit;
     }
     if (placed.viewport.empty() || !placed.viewport.contains(local)) return hit;
-    const double down = local.y - placed.viewport.y;
+    // Measured from the rows' own origin, row_scroll above the viewport.
+    const double down = local.y - placed.viewport.y + placed.row_scroll;
     std::size_t row = placed.top_row + gui_forms::detail::saturating_cast<std::size_t>(down / placed.row_height);
     if (row_source_) {
         const RowHeightIndex& heights = *row_heights_;
@@ -1980,22 +2009,30 @@ void TreeListView::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::wheel) {
         if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
         // A precise device's travel (a trackpad, a touch pan and its fling)
-        // moves both axes at once: the columns by its pixels, the rows by
-        // the whole rows its pixels make (wheel_rows.hpp).
+        // moves both axes at once by its pixels: the columns, and the rows
+        // to a top row and an offset into it (row_scroll.hpp).
         const bool precise =
             event.wheel_unit == WheelDeltaUnit::pixels && !has_modifier(event.modifiers, Modifier::shift);
         if (precise) {
             if (event.wheel_delta.x != 0.0) {
                 set_horizontal_offset(std::max(0.0, horizontal_offset_ - event.wheel_delta.x));
             }
-            if (event.wheel_delta.y != 0.0) {
-                const Layout& placed = layout();
-                const std::size_t top = placed.top_row;
-                const std::size_t maximum = maximum_top_row(placed);
-                const std::ptrdiff_t rows = gui_forms::detail::wheel_row_steps(
-                    wheel_row_remainder_, event.wheel_delta.y, event.wheel_unit, event.wheel_phase, placed.row_height,
-                    wheel_rows, top > 0U, top < maximum);
-                if (rows != 0) scroll_rows(rows);
+            if (event.wheel_delta.y != 0.0 && is_alive()) {
+                const Layout placed = layout();
+                const gui_forms::detail::RowScroll from{placed.top_row, placed.row_scroll};
+                const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
+                    from, event.wheel_delta.y, RowExtent{this, &placed}, 0U, maximum_top_row(placed));
+                if (to.top != from.top || to.offset != from.offset) {
+                    // The top row first (which leaves it on a boundary),
+                    // then the offset into it.
+                    set_top_row(to.top);
+                    if (!is_alive()) return;
+                    row_offset_ = to.offset;
+                    row_offset_top_ = to.top;
+                    advance_layout_revision();
+                    // The rows moved by part of a row: every shown row moved.
+                    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+                }
             }
             event.handled = true;
             return;
@@ -2005,6 +2042,12 @@ void TreeListView::handle_pointer(PointerEvent& event) {
             const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;
             set_horizontal_offset(std::max(0.0, horizontal_offset_ - delta * horizontal_key_step * 2.0));
         } else {
+            // A notch lands on a row boundary, even where the rows end.
+            if (row_offset_ != 0.0) {
+                row_offset_ = 0.0;
+                advance_layout_revision();
+                invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+            }
             scroll_rows(event.wheel_delta.y > 0.0 ? -wheel_rows : wheel_rows);
         }
         event.handled = true;
@@ -2933,8 +2976,25 @@ constexpr PropertySpec tree_list_view_cascading_checks_spec{
 
 } // namespace
 
+namespace {
+
+constexpr PropertySpec tree_list_view_scroll_snap_spec{
+    .name = "scroll_snap",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or "
+                   "always (mandatory), as CSS scroll-snap-type.",
+    .default_value = PropertyDefault::enumerator("scroll_snap", "none", 0),
+    .effects = Dirty::none,
+    .enumeration = scroll_snap_detail::scroll_snap_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+} // namespace
+
 const std::array<PropertyEntry, TreeListView::tree_list_view_property_count>& TreeListView::tree_list_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr std::array<PropertyEntry, 3U> own{{
         {"check_boxes", &describe_property<tree_list_view_check_boxes_spec>,
          &read_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
          &write_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
@@ -2943,6 +3003,11 @@ const std::array<PropertyEntry, TreeListView::tree_list_view_property_count>& Tr
         {"cascading_checks", &describe_property<tree_list_view_cascading_checks_spec>,
          &read_cell_entry<TreeListView, decltype(&TreeListView::cascading_checks), &TreeListView::cascading_checks>,
          &write_cell_entry<TreeListView, decltype(&TreeListView::cascading_checks), &TreeListView::cascading_checks>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"scroll_snap", &describe_property<tree_list_view_scroll_snap_spec>,
+         &read_cell_entry<TreeListView, decltype(&TreeListView::scroll_snap), &TreeListView::scroll_snap>,
+         &write_cell_entry<TreeListView, decltype(&TreeListView::scroll_snap), &TreeListView::scroll_snap>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};
@@ -2996,6 +3061,18 @@ void TreeListView::prepare_write(const decltype(cascading_checks)&, bool&) {
 void TreeListView::written(const decltype(cascading_checks)&) {
     invalidate(Dirty::none);
 }
+
+// scroll_snap is read where a precise scroll comes to rest (the window's
+// snap, through touch_declaration's snap_travel); a write has nothing to
+// touch.
+void TreeListView::prepare_write(const decltype(scroll_snap)&, ScrollSnap& incoming) {
+    require_mutable();
+    if (incoming != ScrollSnap::none && incoming != ScrollSnap::proximity && incoming != ScrollSnap::mandatory) {
+        throw std::invalid_argument("TreeListView scroll snap is unknown");
+    }
+}
+
+void TreeListView::written(const decltype(scroll_snap)&) {}
 
 // property_codemod end TreeListView
 

@@ -2021,6 +2021,11 @@ public:
     // A touch fling is running: the momentum of a touch pan, on the
     // window's display-paced frames (settle_touch_action's notes).
     [[nodiscard]] bool touch_fling_running() const noexcept;
+    // A scroll snap is waiting for its scroll to rest or gliding to its
+    // snap point (ScrollSnap; touch_pan/window_touch_pan.cpp): the glide of
+    // a precise scroll that came to rest off a snap point of a control whose
+    // scroll_snap asks for one.
+    [[nodiscard]] bool scroll_snap_running() const noexcept;
     // Whether the window wants touchpad gestures: set here (an explicit
     // opt-in), or by a control in its tree that asked with
     // Control::set_gesture_input. A host whose gesture source changes other
@@ -2695,6 +2700,24 @@ private:
     // The fling's frame target: the window's frame request belongs to the
     // root's schedule, so it never outlives the root it calls.
     struct TouchFlingFrame final {
+        SurfaceRoot* root{};
+        void operator()(FrameTime now) const;
+    };
+    // Scroll snap (ScrollSnap). A precise wheel was routed to `target`: at
+    // its rest (a momentum_ended, or an ended that no fling follows) asks
+    // the controls from `target` to the root for their snap_travel and
+    // starts a glide for the first that has one. A touchpad's ended waits
+    // scroll_snap_momentum_wait first, since its momentum may follow.
+    void note_scroll_rest(const PointerEvent& event, const Control::Ptr& target);
+    // Input that is not the glide's own (a press, a wheel) ends a waiting or
+    // gliding snap at once, raising nothing.
+    void interrupt_scroll_snap(const PointerEvent& event) noexcept;
+    // Ends the snap: disconnects its frames, then, when `announce` and the
+    // glide moved, dispatches its momentum_ended.
+    void stop_scroll_snap(bool announce);
+    // One display-paced frame of the snap (ScrollSnapFrame).
+    void scroll_snap_frame(FrameTime now);
+    struct ScrollSnapFrame final {
         SurfaceRoot* root{};
         void operator()(FrameTime now) const;
     };
@@ -4392,6 +4415,27 @@ private:
         std::uint64_t fling_frames{};
     };
     TouchPanRecord touch_pan_{};
+    // The scroll snap in progress (note_scroll_rest): the control that
+    // snaps (observed), the pointer and position its wheels carry, the
+    // travel still to go (wheel-signed), the earliest frame it may start
+    // (a touchpad's momentum may follow its ended), and its frames.
+    struct ScrollSnapRecord final {
+        bool waiting{};
+        bool gliding{};
+        Control::WeakPtr target{};
+        std::uint32_t pointer_id{};
+        Point position{};
+        Point remaining{};
+        FrameTime not_before{};
+        bool ticked{};
+        FrameTime last_frame{};
+        FrameRequestToken frames{};
+        // Set while the snap dispatches its own wheel, so that wheel does
+        // not interrupt it or start another snap.
+        bool dispatching{};
+        std::uint64_t snaps{};
+    };
+    ScrollSnapRecord scroll_snap_{};
     // The window's own gesture opt-in, and how many attached controls asked
     // (gesture_input_requested).
     bool gesture_input_{};

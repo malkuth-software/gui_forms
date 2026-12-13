@@ -7,6 +7,7 @@
 #include "../instruments/lcd/lcd_backlight_property.hpp"
 #include "../label/horizontal_alignment_property.hpp"
 #include "../scrollable_control/container_control/scaled_aspect_property.hpp"
+#include "../scrollable_control/scroll_snap_property.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -74,6 +75,20 @@ BindingValue PropertyValueTraits<LcdBacklight>::to_binding(LcdBacklight value) {
 LcdBacklight PropertyValueTraits<LcdBacklight>::from_binding(const BindingValue& value) {
     const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
     return static_cast<LcdBacklight>(choice.value);
+}
+
+PropertyType PropertyValueTraits<ScrollSnap>::type() {
+    return PropertyType{BindingValueKind::enumeration, false, scroll_snap_detail::scroll_snap_enum()};
+}
+
+BindingValue PropertyValueTraits<ScrollSnap>::to_binding(ScrollSnap value) {
+    BindingValue general = enumeration_value_to_binding(value, scroll_snap_detail::scroll_snap_enum());
+    return general;
+}
+
+ScrollSnap PropertyValueTraits<ScrollSnap>::from_binding(const BindingValue& value) {
+    const ScrollSnap typed = enumeration_value_from_binding<ScrollSnap>(value);
+    return typed;
 }
 
 } // namespace gui_forms

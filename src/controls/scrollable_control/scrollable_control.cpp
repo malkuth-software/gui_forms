@@ -3,6 +3,8 @@
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "scrolling_utilities.hpp"
 #include "scrollable_anatomy.hpp"
+#include "row_scroll.hpp"
+#include "scroll_snap_property.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -137,6 +139,18 @@ void ScrollableControl::prepare_write(const decltype(wheel_scrolls)&, bool&) {
 }
 
 void ScrollableControl::written(const decltype(wheel_scrolls)&) {}
+
+// scroll_snap is read where a precise scroll comes to rest (the window's
+// settle asks touch_declaration for snap_travel), so a write has nothing to
+// touch: a glide already under way finishes.
+void ScrollableControl::prepare_write(const decltype(scroll_snap)&, ScrollSnap& incoming) {
+    require_mutable();
+    if (incoming != ScrollSnap::none && incoming != ScrollSnap::proximity && incoming != ScrollSnap::mandatory) {
+        throw std::invalid_argument("ScrollableControl scroll snap is unknown");
+    }
+}
+
+void ScrollableControl::written(const decltype(scroll_snap)&) {}
 
 bool ScrollableControl::content_scrolls() const noexcept {
     const bool scrolls = auto_scroll.read();
@@ -1713,10 +1727,32 @@ constexpr PropertySpec scrollable_control_wheel_scrolls_spec{
     .assignable_member = true,
 };
 
+constexpr std::array<PropertyEnumChoiceSpec, 3U> scroll_snap_enum_choices{
+    {{"none", 0}, {"proximity", 1}, {"mandatory", 2}}};
+constexpr PropertyEnumerationSpec scroll_snap_enum_spec{"scroll_snap", scroll_snap_enum_choices, false};
+
+constexpr PropertySpec scrollable_control_scroll_snap_spec{
+    .name = "scroll_snap",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or "
+                   "always (mandatory), as CSS scroll-snap-type.",
+    .default_value = PropertyDefault::enumerator("scroll_snap", "none", 0),
+    .effects = Dirty::none,
+    .enumeration = scroll_snap_detail::scroll_snap_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
 } // namespace
 
+std::shared_ptr<const PropertyEnumDescriptor> scroll_snap_detail::scroll_snap_enum() {
+    std::shared_ptr<const PropertyEnumDescriptor> enumeration = property_enumeration<scroll_snap_enum_spec>();
+    return enumeration;
+}
+
 const std::array<PropertyEntry, ScrollableControl::scrollable_control_property_count>& ScrollableControl::scrollable_control_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr std::array<PropertyEntry, 6U> own{{
         {"auto_scroll", &describe_property<scrollable_control_auto_scroll_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::auto_scroll), &ScrollableControl::auto_scroll>,
@@ -1740,6 +1776,11 @@ const std::array<PropertyEntry, ScrollableControl::scrollable_control_property_c
         {"wheel_scrolls", &describe_property<scrollable_control_wheel_scrolls_spec>,
          &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::wheel_scrolls), &ScrollableControl::wheel_scrolls>,
          &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::wheel_scrolls), &ScrollableControl::wheel_scrolls>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"scroll_snap", &describe_property<scrollable_control_scroll_snap_spec>,
+         &read_cell_entry<ScrollableControl, decltype(&ScrollableControl::scroll_snap), &ScrollableControl::scroll_snap>,
+         &write_cell_entry<ScrollableControl, decltype(&ScrollableControl::scroll_snap), &ScrollableControl::scroll_snap>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};
