@@ -53,15 +53,22 @@ on:
 permissions:
   contents: read
   actions: read
+# Runners: a Linux x64 job runs on the self-hosted NUC (the label in the org
+# variable LINUX_X64_RUNNER) for a same-repository event, and on GitHub's
+# ubuntu-24.04 for a fork's pull request or while the variable is unset.
+# The CI freeze (org variable CI_FREEZE=1) skips the jobs that never run on the NUC.
 jobs:
   # tools/ci_reuse.py finds a producer's job by this name: the calling job is
   # named "native (<runner>, <platform>, <shell>)", so the job reads
   # "native (<runner>, <platform>, <shell>) / build".
   # A documentation-only pull request skips this job, which then reports
   # success under its usual check name without building (native.yml, changes).
+  # The CI freeze (CI_FREEZE=1) skips every runner but ubuntu-24.04 (the NUC's
+  # platform), and the skipped job also reports success under its check name,
+  # so branch protection does not wait.
   build:
-    if: ${{ !inputs.docs_only }}
-    runs-on: ${{ inputs.runner }}
+    if: ${{ !inputs.docs_only && (vars.CI_FREEZE != '1' || inputs.runner == 'ubuntu-24.04') }}
+    runs-on: ${{ inputs.runner == 'ubuntu-24.04' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || inputs.runner }}
     # 50 on every host: the owner's line (30 minutes is the budget, over 50 is
     # a problem; the limit is never raised). Measured: the rollup 1 push
     # (run 46370624374, a near-cold rebuild after the flag changes) took
