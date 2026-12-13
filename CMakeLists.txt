@@ -174,11 +174,6 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
 option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer" OFF)
-# The Wayland host is built into the Linux host where its packages are found
-# (cmake/WaylandHost.cmake); a run picks it on a Wayland session
-# (GUI_FORMS_LINUX_HOST, docs/user/native-hosts.md). Not in a
-# high-integrity build or beside the prepared-text raster.
-option(GUI_FORMS_ENABLE_WAYLAND_HOST "Build the native Wayland host into the Linux host when its packages are found" ON)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -2290,11 +2285,6 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         target_link_libraries(gui_forms_host_linux PUBLIC X11::Xi)
         target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_HAVE_XI2=1)
     endif()
-    set(GUI_FORMS_WAYLAND_HOST_BUILT OFF)
-    if(GUI_FORMS_ENABLE_WAYLAND_HOST AND NOT GUI_FORMS_HIGH_INTEGRITY AND NOT TARGET gui_forms_prepared_text_impl)
-        include(cmake/WaylandHost.cmake)
-        gui_forms_add_wayland_host(gui_forms_host_linux)
-    endif()
     add_library(gui_forms_application STATIC src/runtime/application_bundle.cpp src/runtime/application/application.cpp
         src/runtime/offscreen/offscreen_raster_create.cpp src/runtime/stxlib_state_probe.cpp)
     add_library(GUIForms::Application ALIAS gui_forms_application)
@@ -2318,9 +2308,6 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
             list(APPEND GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES X11::${_gf_x11})
         endif()
     endforeach()
-    if(GUI_FORMS_WAYLAND_HOST_BUILT)
-        list(APPEND GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES PkgConfig::GUI_FORMS_WAYLAND)
-    endif()
     gui_forms_application_library(gui_forms_application
         ARCHIVES ${_gf_application_archives}
         LIBRARIES ${_gf_application_libraries} ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})

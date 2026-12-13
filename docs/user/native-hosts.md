@@ -59,8 +59,8 @@ its present limits.
 
 {src}`src/surface/linux/` is built with `-DGUI_FORMS_ENABLE_LINUX_HOST=ON`. It uses Xlib
 for windows and events, Xcursor for cursors, X11 selections for the clipboard, XDND for
-drag and drop both ways, and ATK and AT-SPI for accessibility. A Wayland session runs
-the Wayland host below where the build has it, else the X11 host through XWayland.
+drag and drop both ways, and ATK and AT-SPI for accessibility. There is no Wayland
+adapter: a Wayland session runs the X11 host through XWayland.
 
 - **Scale.** The density is the XSETTINGS manager's `Xft/DPI`, else the resource
   database's `Xft.dpi` (the root window's `RESOURCE_MANAGER`, as `xrdb` writes it), else
@@ -100,70 +100,6 @@ X11 limits:
   otherwise through the server's pointer emulation. A pen is the server's pointer
   emulation.
 - The live clock is a 16 ms poll, not phased to the display.
-
-## Linux (Wayland)
-
-{src}`src/surface/linux/wayland/` is built into the Linux host when CMake finds
-`wayland-client`, `wayland-cursor`, `xkbcommon`, `wayland-protocols` 1.32 or later and
-`wayland-scanner` (`GUI_FORMS_ENABLE_WAYLAND_HOST`, on by default; off in a
-high-integrity build). On Ubuntu 24.04 the packages are `libwayland-dev`,
-`wayland-protocols` and `libxkbcommon-dev`. The X11 host stays in the same build.
-
-**Choosing the Linux host.** A run takes the Wayland host when `WAYLAND_DISPLAY` is set,
-and the X11 host otherwise. `GUI_FORMS_LINUX_HOST=x11` forces X11 (through XWayland on a
-Wayland session); `GUI_FORMS_LINUX_HOST=wayland` asks for Wayland without
-`WAYLAND_DISPLAY` (libwayland then tries `wayland-0`). When no compositor answers, or it
-lacks `wl_compositor` 4, `wl_shm` or `xdg_wm_base`, the run says so on standard error and
-runs the X11 host.
-
-- **Windows.** A window is an `xdg_toplevel`; an owned window or dialog names its owner's
-  toplevel as parent. Menus, drop-downs and context menus are `xdg_popup`s placed by an
-  `xdg_positioner` at the point the core asked for (the compositor may slide them to keep
-  them on the output) and grab the seat with the press that opened them, so a press
-  outside dismisses them. Tool tips and other Splash windows are popups with no input
-  region. A focus-taking popup, or one with no owner, is refused, and the core shows it
-  as an overlay in its owner. Buffers go out opaque (`XRGB8888`): transient windows have
-  no shadow or fade.
-- **Decorations.** Where the compositor offers `zxdg_decoration_manager_v1` it draws the
-  frame. Elsewhere (Weston) the host draws a GUI.Forms title strip above the content, as
-  the surface window manager's: the title and the window capsule, styled by the
-  program's theme. A press on the title moves the window, a double click maximizes or
-  restores it, and its top and side edges resize it. The strip is hidden in full screen
-  and for `FormBorderStyle::None`.
-- **Paint first, then display.** A shown window commits its role with no buffer, paints
-  its first frame at the size the compositor's configure gives, and is mapped by that
-  frame's commit.
-- **Pacing.** A window draws only when its last frame callback came (a configure that
-  resizes it is answered at once). Where the compositor has `wp_presentation`, each
-  frame's feedback gives the window the display's timing; otherwise the callbacks are
-  the estimator's stamps. Without either the output's mode gives a nominal rate.
-- **Scale.** `wp_fractional_scale_v1` with `wp_viewporter` gives a fractional scale where
-  the compositor sends one; otherwise the largest integer scale of the outputs the
-  window is on (`wl_surface.set_buffer_scale`). Coordinates from the compositor are
-  logical units already.
-- **Input.** The keyboard is `xkbcommon` with the compositor's keymap, modifiers and
-  repeat rate; the host repeats keys on its own loop. Wheels report detents
-  (`axis_value120`) as lines, touchpads and other continuous sources as precise pixels
-  with began, changed and ended phases. Touch screens go through the same touch rules as
-  the other hosts (tap, drag, hold for a context request, double tap, two-finger pan and
-  pinch) at GUI.Forms' default measures. Touchpad swipes and pinches
-  (`zwp_pointer_gestures_v1`) are gestures. Cursors are `wp_cursor_shape_v1` shapes where
-  offered, otherwise the cursor theme's images (`XCURSOR_THEME`, `XCURSOR_SIZE`).
-- **Clipboard.** Text through `wl_data_device`, as `text/plain;charset=utf-8` and the
-  older names; a read waits at most a second for the other client.
-- **Monitors.** One record per `wl_output`: its mode over its scale, at the position the
-  compositor gives. Wayland publishes no work area, so the work area is the monitor.
-
-Wayland limits:
-
-- Wayland gives a client no global position: every toplevel's frame is reported at the
-  desktop origin, and a request to move one changes only its size. The pointer's
-  position and the window at a point are known only over the program's own windows.
-- No stacking requests: bringing a window to the front is unsupported.
-- Not yet: accessibility (AT-SPI), drag and drop, clipboard images, sound cues, input
-  methods (`text-input-v3`; keys give xkbcommon's text, without compose sequences),
-  pointer confinement and warps, relative motion, and the splash screen before the run.
-  The touchpad hold gesture has no portable gesture kind and is dropped.
 
 ## Headless
 
