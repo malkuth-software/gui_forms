@@ -3,6 +3,9 @@
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
+#if defined(GUI_FORMS_HAVE_WAYLAND)
+#include "../wayland/wayland_host_start.hpp"
+#endif
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -3265,6 +3268,15 @@ std::atomic<Display*>& connected_display() noexcept {
 } // namespace
 
 void connect_linux_host() noexcept {
+#if defined(GUI_FORMS_HAVE_WAYLAND)
+  // A Wayland session connects to its compositor instead: opening the X
+  // display there would start Xwayland for nothing. The X display is opened
+  // by the run only if Wayland fails.
+  if (wayland_host_chosen()) {
+    connect_wayland_host();
+    return;
+  }
+#endif
   if (connected_display().load(std::memory_order_relaxed) != nullptr)
     return;
   // A refusal leaves the run to open the display and report it.
@@ -3274,6 +3286,9 @@ void connect_linux_host() noexcept {
 }
 
 void release_linux_host() noexcept {
+#if defined(GUI_FORMS_HAVE_WAYLAND)
+  release_wayland_host();
+#endif
   Display* const held = take_linux_connected_display();
   if (held != nullptr)
     XCloseDisplay(held);
@@ -3390,6 +3405,16 @@ std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
     // The run's Splash baker (Part S, phase 2), after the fonts it paints with and
     // before every window, so it outlives each tooltip that reads it.
     const gui_forms::render::SkiaSplashBakeRun splash_baking(run_fonts);
+#if defined(GUI_FORMS_HAVE_WAYLAND)
+    // The Wayland host where the session is Wayland's (wayland_host_chosen);
+    // a compositor that does not answer, or lacks a required global, leaves
+    // the windows to the X11 host below.
+    if (wayland_host_chosen()) {
+      const std::optional<std::int32_t> wayland_exit = run_wayland_application(windows, application, run_fonts);
+      if (wayland_exit.has_value())
+        return *wayland_exit;
+    }
+#endif
     linux_detail::Runtime runtime;
     runtime.windowing = std::make_unique<linux_detail::X11Windowing>(runtime);
     // Ends the windowing on every exit from here, before ~Runtime closes the
