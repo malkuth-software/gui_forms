@@ -424,6 +424,12 @@ span types are identical.
 | 1,041 | 0.776 ms | 1.380 ms | 0.566 ms | 0.181 ms |
 | 4,161 | 4.211 ms | 4.713 ms | 2.601 ms | 1.009 ms |
 
+![Time to release a window against its number of controls, on logarithmic axes. The medians follow a line of about one microsecond per control, and all three sizes stay under one 60 Hz frame.](diagrams/release-time.svg)
+
+The cost grows in step with the tree, about one microsecond per control
+even with every check switched on, so a window has to hold well over ten
+thousand controls before its release could cost a frame.
+
 Each window held a root and 1, 16 or 64 groups of 64 leaf controls.
 The timer surrounded destruction of a real Window with its tree
 attached, without a native host. It excludes window-manager latency,

@@ -2334,6 +2334,51 @@ def hybrid_io():
     s.out('hybrid-io.svg','STXlib socket I/O and one gathered write')
 
 
+# ---------------------------------------------------------------- measured: releasing a window
+@figure
+def release_time():
+    """reliability-memory.md "Time spent releasing a window": medians and longest of 21 runs."""
+    s = Svg()
+    y = s.header('Closing a large window stays inside one frame',
+                 'Time to release a window and every control in it, against the number of '
+                 'controls. M4, instrumented build (ASan, UBSan, checked borrows); median of 21 '
+                 'runs, with the bar reaching the longest.')
+    x0, x1 = 92, R - 8
+    top, bot = y + 34, y + 334
+    lx0, lx1 = math.log10(30), math.log10(10000)
+    ly0, ly1 = math.log10(0.01), math.log10(40)
+    X = lambda n: x0 + (math.log10(n) - lx0) / (lx1 - lx0) * (x1 - x0)
+    Y = lambda ms: bot - (math.log10(ms) - ly0) / (ly1 - ly0) * (bot - top)
+    # grid and axes
+    for ms, lab in ((0.01, '0.01 ms'), (0.1, '0.1 ms'), (1, '1 ms'), (10, '10 ms')):
+        s.poly([(x0, Y(ms)), (x1, Y(ms))], BAND, 1, arrow=False, check=False)
+        s.text(x0 - 8, Y(ms) + 5, lab, fill=MUTED, anchor='end')
+    for n, lab in ((100, '100'), (1000, '1,000'), (10000, '10,000')):
+        s.poly([(X(n), top), (X(n), bot)], BAND, 1, arrow=False, check=False)
+        s.text(X(n), bot + 22, lab, fill=MUTED, anchor='middle')
+    s.poly([(x0, top), (x0, bot), (x1, bot)], LINE, 1.2, arrow=False, check=False)
+    s.text((x0 + x1) / 2, bot + 46, 'controls in the window', fill=INK, anchor='middle')
+    # frame budgets
+    for ms, lab, col in ((16.7, 'one frame at 60 Hz: 16.7 ms', RED), (8.3, 'one frame at 120 Hz: 8.3 ms', AMB)):
+        s.poly([(x0, Y(ms)), (x1, Y(ms))], col, 1.4, dash='6 4', arrow=False, check=False)
+        s.text(x1 - 4, Y(ms) - 6, lab, fill=col, anchor='end')
+    # one microsecond per control
+    s.poly([(X(40), Y(0.040)), (X(9000), Y(9.0))], LINE, 1.2, dash='2 4', arrow=False, check=False)
+    s.text(X(110), Y(0.110) - 12, '1 µs per control', fill=MUTED, anchor='end')
+    # measurements: median, and the longest of 21
+    pts = [(66, 0.063, 0.076, '0.063 ms'), (1041, 0.776, 1.380, '0.78 ms'), (4161, 4.211, 4.713, '4.2 ms')]
+    s.poly([(X(n), Y(m)) for n, m, _, _ in pts], ACC, 2.2, arrow=False, check=False)
+    for n, m, hi, lab in pts:
+        s.poly([(X(n), Y(m)), (X(n), Y(hi))], ACC, 1.6, arrow=False, check=False)
+        s.poly([(X(n) - 5, Y(hi)), (X(n) + 5, Y(hi))], ACC, 1.6, arrow=False, check=False)
+        s.circle(X(n), Y(m), 4.5, ACC)
+        right = n > 2000
+        s.text(X(n) + (-12 if right else 10), Y(m) + (6 if right else 20), f'{n:,} controls: {lab}',
+               fill=ACC, bold=True, anchor='end' if right else 'start')
+    s.h = bot + 64
+    s.out('release-time.svg', 'Time to release a window against its number of controls')
+
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():
